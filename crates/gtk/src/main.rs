@@ -1,0 +1,285 @@
+//! Bodil-appen for Linux: GTK 4 og libadwaita. Et tynt skall, all logikk bor i
+//! `bodil-core`. Ingenting sendes ut av maskinen.
+//!
+//! Start i mappa der regnskapet ligger, eller sett `BODIL_MAPPE`.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::rc::Rc;
+
+use adw::prelude::*;
+use bodil_core::{i_dag, kjerne, laas, sikre};
+use gtk::{gio, glib};
+
+struct Ui {
+    rot: PathBuf,
+    win: adw::ApplicationWindow,
+    tittel: adw::WindowTitle,
+    aarboks: gtk::Box,
+    fristboks: gtk::Box,
+    /// Siste melding per år: (tekst, er det en feil).
+    meldinger: RefCell<HashMap<i32, (String, bool)>>,
+    laasmelding: RefCell<Option<(String, bool)>>,
+    sikremappe: RefCell<Option<PathBuf>>,
+}
+
+fn etikett(tekst: &str, klasser: &[&str]) -> gtk::Label {
+    gtk::Label::builder().label(tekst).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(klasser.to_vec()).build()
+}
+
+fn overskrift(tekst: &str) -> gtk::Label {
+    etikett(&tekst.to_uppercase(), &["caption-heading", "dim-label"])
+}
+
+fn melding(tekst: &str, feil: bool) -> gtk::Label {
+    let l = etikett(tekst, &["monospace", "caption", "melding", if feil { "error" } else { "success" }]);
+    l.set_selectable(true);
+    l
+}
+
+fn toem(boks: &gtk::Box) {
+    while let Some(barn) = boks.first_child() {
+        boks.remove(&barn);
+    }
+}
+
+impl Ui {
+    /// Tegner alt på nytt fra det som ligger på disk. Utsatt til GTK er ledig, så
+    /// en knapp aldri fjernes mens den selv behandler et trykk.
+    fn oppdater(self: &Rc<Self>) {
+        let ui = self.clone();
+        glib::idle_add_local_once(move || ui.tegn());
+    }
+
+    fn meld(self: &Rc<Self>, aar: i32, resultat: Result<String, String>) {
+        let (tekst, feil) = match resultat {
+            Ok(t) => (t, false),
+            Err(t) => (t, true),
+        };
+        self.meldinger.borrow_mut().insert(aar, (tekst, feil));
+        self.oppdater();
+    }
+
+    fn tegn(self: &Rc<Self>) {
+        let rot = &self.rot;
+        self.tittel.set_title(kjerne::selskapsnavn(rot).as_deref().unwrap_or("Bodil"));
+        toem(&self.aarboks);
+        toem(&self.fristboks);
+
+        let (funn, _) = laas::kontroller(rot, false);
+        if !funn.is_empty() {
+            let boks = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(4).css_classes(["card", "kort"]).build();
+            boks.append(&etikett("Et låst år er endret", &["heading", "error"]));
+            for f in &funn {
+                boks.append(&etikett(&format!("•  {f}"), &[]));
+            }
+            self.aarboks.append(&boks);
+        }
+        if !rot.join("selskap.yaml").exists() {
+            self.aarboks.append(&etikett("Start her: kopier selskap.example.yaml til selskap.yaml og fyll inn selskapet.", &["warning"]));
+        }
+        self.aarboks.append(&overskrift("Regnskapsår"));
+        let aar: Vec<kjerne::Aar> = laas::aarsmapper(rot).into_iter().rev().map(|a| kjerne::status(rot, a)).collect();
+        if aar.is_empty() {
+            self.aarboks.append(&etikett("Ingen regnskapsår ennå. Lag en mappe med årstallet og legg bankeksporten der.", &["dim-label"]));
+        }
+        for a in &aar {
+            self.aarboks.append(&self.aarkort(a));
+        }
+
+        self.fristboks.append(&overskrift("Frister"));
+        for f in kjerne::frister(i_dag()) {
+            let rad = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+            let dager = gtk::Label::builder().label(f.dager.to_string()).width_chars(3).xalign(1.0).valign(gtk::Align::Start).css_classes(["title-2", "numeric"]).build();
+            if f.dager <= 21 {
+                dager.add_css_class("warning");
+            }
+            dager.set_tooltip_text(Some(&format!("{} dager igjen", f.dager)));
+            let tekst = gtk::Box::new(gtk::Orientation::Vertical, 2);
+            tekst.append(&etikett(f.navn, &["heading"]));
+            tekst.append(&etikett(&format!("{} · for {} · om {} dager", f.dato.format("%d.%m.%Y"), f.for_aar, f.dager), &["caption", "dim-label"]));
+            rad.append(&dager);
+            rad.append(&tekst);
+            self.fristboks.append(&rad);
+        }
+        self.fristboks.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+        self.fristboks.append(&overskrift("Låste år"));
+        let sjekk = gtk::Button::builder().label("Kontroller låste år").halign(gtk::Align::Start).build();
+        let ui = self.clone();
+        sjekk.connect_clicked(move |_| {
+            let (funn, merknader) = laas::kontroller(&ui.rot, false);
+            let mut linjer: Vec<String> = merknader.iter().map(|m| format!("Merk: {m}")).collect();
+            let feil = !funn.is_empty();
+            if feil {
+                linjer.extend(funn.iter().map(|f| format!("- {f}")));
+            } else {
+                linjer.push("OK: låste år er uendret.".into());
+            }
+            *ui.laasmelding.borrow_mut() = Some((linjer.join("\n"), feil));
+            ui.oppdater();
+        });
+        self.fristboks.append(&sjekk);
+        if let Some((tekst, feil)) = &*self.laasmelding.borrow() {
+            self.fristboks.append(&melding(tekst, *feil));
+        }
+    }
+
+    fn aarkort(self: &Rc<Self>, a: &kjerne::Aar) -> gtk::Box {
+        let aar = a.aar;
+        let kort = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(10).css_classes(["card", "kort"]).build();
+
+        let hode = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        hode.append(&gtk::Label::builder().label(aar.to_string()).xalign(0.0).hexpand(true).css_classes(["title-1", "numeric"]).build());
+        let (tekst, klasse) = match (a.laast, a.sikret) {
+            (true, true) => ("Låst og sikret", "success"),
+            (true, false) => ("Låst", "success"),
+            _ => ("Åpent", "dim-label"),
+        };
+        hode.append(&gtk::Label::builder().label(tekst).css_classes(["caption", klasse]).build());
+        kort.append(&hode);
+
+        let steg = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).column_spacing(14).row_spacing(2).max_children_per_line(8).homogeneous(false).build();
+        for s in &a.steg {
+            let l = gtk::Label::new(Some(&format!("{} {}", if s.ferdig { "●" } else { "○" }, s.navn)));
+            l.add_css_class(if s.ferdig { "ferdig" } else { "dim-label" });
+            l.set_tooltip_text(Some(if s.ferdig { "Gjort" } else { "Ikke gjort" }));
+            let barn = gtk::FlowBoxChild::builder().child(&l).focusable(false).build();
+            steg.append(&barn);
+        }
+        kort.append(&steg);
+
+        kort.append(&overskrift(if a.neste.is_some() { "Neste steg" } else { "Status" }));
+        kort.append(&etikett(a.neste.as_deref().unwrap_or("Ferdig. Året er låst og sikret."), &[]));
+
+        let knapper = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        if a.foert && !a.laast {
+            let k = gtk::Button::with_label("Lås året");
+            let ui = self.clone();
+            k.connect_clicked(move |_| ui.spor_om_laas(aar));
+            knapper.append(&k);
+        }
+        if a.laast && !a.sikret {
+            if !sikre::nokkelsti().exists() {
+                let k = gtk::Button::with_label("Lag nøkkel");
+                let ui = self.clone();
+                k.connect_clicked(move |_| {
+                    let r = sikre::ny_nokkel(&ui.rot, &i_dag().to_string()).map(|(sti, offentlig)| {
+                        format!("Nøkkel laget: {}\nOffentlig del: {offentlig}\n\nVIKTIG: Mister du nøkkelfila, kan ingen sikrede år leses igjen.\nSkriv den ut, og lagre den i en passordbehandler.\nLegg den aldri i git eller sammen med kopiene.", sti.display())
+                    });
+                    ui.meld(aar, r);
+                });
+                knapper.append(&k);
+            } else {
+                let velg = gtk::Button::with_label("Velg mappe …");
+                let ui = self.clone();
+                velg.connect_clicked(move |_| {
+                    let dialog = gtk::FileDialog::builder().title("Mappe for sikkerhetskopier").modal(true).build();
+                    let ui2 = ui.clone();
+                    dialog.select_folder(Some(&ui.win), gio::Cancellable::NONE, move |valgt| {
+                        if let Some(sti) = valgt.ok().and_then(|f| f.path()) {
+                            *ui2.sikremappe.borrow_mut() = Some(sti);
+                            ui2.oppdater();
+                        }
+                    });
+                });
+                knapper.append(&velg);
+                let mappe = self.sikremappe.borrow().clone();
+                let sikre_knapp = gtk::Button::builder().label("Sikre kryptert kopi").css_classes(["suggested-action"]).sensitive(mappe.is_some()).build();
+                if let Some(m) = mappe {
+                    sikre_knapp.set_tooltip_text(Some(&format!("Legges i {}", m.display())));
+                    let ui = self.clone();
+                    sikre_knapp.connect_clicked(move |_| ui.meld(aar, sikre::sikre(&ui.rot, aar, &m, &i_dag().to_string())));
+                }
+                knapper.append(&sikre_knapp);
+            }
+        }
+        if knapper.first_child().is_some() {
+            kort.append(&knapper);
+        }
+        if a.laast && !a.sikret {
+            if let Some(m) = &*self.sikremappe.borrow() {
+                kort.append(&etikett(&format!("Kopien legges i {}", m.display()), &["caption", "dim-label"]));
+            }
+        }
+        if let Some((tekst, feil)) = self.meldinger.borrow().get(&aar) {
+            kort.append(&melding(tekst, *feil));
+        }
+        kort
+    }
+
+    fn spor_om_laas(self: &Rc<Self>, aar: i32) {
+        let dialog = adw::AlertDialog::new(
+            Some(&format!("Låse {aar}?")),
+            Some("Gjør dette først når året er sendt inn og bekreftet. En lås kan ikke skrives på nytt: feil rettes etterpå med bilag i det åpne året."),
+        );
+        dialog.add_responses(&[("avbryt", "Avbryt"), ("laas", &format!("Lås {aar}"))]);
+        dialog.set_response_appearance("laas", adw::ResponseAppearance::Suggested);
+        dialog.set_default_response(Some("avbryt"));
+        dialog.set_close_response("avbryt");
+        let ui = self.clone();
+        dialog.connect_response(None, move |_, svar| {
+            if svar == "laas" {
+                let r = laas::laas(&ui.rot, aar, &i_dag().to_string()).map(|merknader| {
+                    let mut linjer = vec![format!("Låst: {aar}/{}", laas::LAASFIL)];
+                    linjer.extend(merknader.iter().map(|m| format!("Merk: {m}")));
+                    linjer.push(format!("Gjør låsen varig: commit, tagg innsendt/{aar} og push."));
+                    linjer.join("\n")
+                });
+                ui.meld(aar, r);
+            }
+        });
+        dialog.present(Some(&self.win));
+    }
+}
+
+const CSS: &str = "
+.kort { padding: 18px; }
+.ferdig { color: @success_color; }
+.melding { padding: 10px; border-radius: 8px; background: alpha(currentColor, 0.07); }
+";
+
+fn bygg(app: &adw::Application, rot: PathBuf) {
+    let provider = gtk::CssProvider::new();
+    provider.load_from_string(CSS);
+    gtk::style_context_add_provider_for_display(&gtk::gdk::Display::default().expect("en skjerm"), &provider, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
+
+    let tittel = adw::WindowTitle::new("Bodil", "Regnskap for passivt holdingselskap");
+    let hode = adw::HeaderBar::builder().title_widget(&tittel).build();
+    let oppdater = gtk::Button::builder().icon_name("view-refresh-symbolic").tooltip_text("Les mappa på nytt").build();
+    oppdater.update_property(&[gtk::accessible::Property::Label("Oppdater")]);
+    hode.pack_end(&oppdater);
+
+    let aarboks = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).margin_top(18).margin_bottom(18).margin_start(18).margin_end(18).build();
+    let fristboks = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).margin_top(18).margin_bottom(18).margin_start(16).margin_end(16).width_request(280).build();
+    let hoved = gtk::ScrolledWindow::builder().hexpand(true).hscrollbar_policy(gtk::PolicyType::Never).child(&adw::Clamp::builder().maximum_size(760).child(&aarboks).build()).build();
+    let side = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).child(&fristboks).build();
+    let innhold = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    innhold.append(&hoved);
+    innhold.append(&gtk::Separator::new(gtk::Orientation::Vertical));
+    innhold.append(&side);
+
+    let bunn = gtk::Label::builder().label("Kjører bare på denne maskinen. Ingenting sendes ut. Bodil er et hjelpeverktøy, ikke en regnskapsfører.").wrap(true).css_classes(["caption", "dim-label"]).margin_top(6).margin_bottom(6).build();
+    let visning = adw::ToolbarView::new();
+    visning.add_top_bar(&hode);
+    visning.set_content(Some(&innhold));
+    visning.add_bottom_bar(&bunn);
+
+    let win = adw::ApplicationWindow::builder().application(app).title("Bodil").default_width(1080).default_height(760).content(&visning).build();
+    let ui = Rc::new(Ui { rot, win, tittel, aarboks, fristboks, meldinger: RefCell::default(), laasmelding: RefCell::default(), sikremappe: RefCell::default() });
+    let u = ui.clone();
+    oppdater.connect_clicked(move |_| u.oppdater());
+    ui.tegn();
+    ui.win.present();
+}
+
+fn main() -> glib::ExitCode {
+    let rot = std::env::var_os("BODIL_MAPPE").map(PathBuf::from).or_else(|| std::env::current_dir().ok()).and_then(|m| m.canonicalize().ok());
+    let Some(rot) = rot else {
+        eprintln!("Fant ikke mappa.");
+        return glib::ExitCode::FAILURE;
+    };
+    let app = adw::Application::builder().application_id("no.michelli.Bodil").flags(gio::ApplicationFlags::NON_UNIQUE).build();
+    app.connect_activate(move |app| bygg(app, rot.clone()));
+    app.run_with_args::<&str>(&[])
+}

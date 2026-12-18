@@ -51,4 +51,4 @@ site/
 !bankeksport.example.csv
 
 # Rust-appen bygges lokalt
-app/target/
+target/

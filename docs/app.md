@@ -1,29 +1,48 @@
 # Appen
 
-Bodil har en liten app som viser hvor regnskapet står og lar deg kjøre stegene med knapper i stedet for kommandoer. Den er skrevet i Rust og er ett program uten installasjon.
+Bodil har en app som viser hvor hvert regnskapsår står, hva som er neste steg, og når fristene er. Den låser året, kontrollerer låste år og lager den krypterte sikkerhetskopien med knapper. Appen er skrevet i Rust og bruker plattformens eget grensesnitt. Den er ikke en nettside i et vindu, og den sender ingenting ut av maskinen.
+
+![Appen på Linux](app.png)
+
+## Oppbygging
+
+| Del | Innhold |
+|---|---|
+| `crates/core` | All logikk: status, frister, låsing, kontroll og kryptert sikring. Ingen `unsafe`, ingen avhengighet til et grensesnitt |
+| `crates/cli` | Programmet `bodil` for terminalen |
+| `crates/gtk` | Programmet `bodil-app` for Linux, med GTK 4 og libadwaita |
+
+Kjernen skriver de samme filene som Python-skriptene: `laast.json` fra appen godtas av `scripts/laas.py --kontroller`, og en kopi kryptert av appen kan leses med `scripts/sikre.py` eller `age`, og omvendt.
+
+Mac og Windows er ikke bygget ennå. Planen er et eget grensesnitt per plattform (SwiftUI og WinUI 3) oppå den samme kjernen.
+
+## Bygg og kjør
 
 ```bash
-cd app && cargo build --release      # én gang, krever Rust (rustup.rs)
-./app/target/release/bodil           # start i mappa der regnskapet ligger
+sudo apt install libgtk-4-dev libadwaita-1-dev   # Ubuntu 24.04 eller nyere
+cargo build --release
+cd <mappa med regnskapet>
+/sti/til/bodil/target/release/bodil-app          # vindu
+/sti/til/bodil/target/release/bodil              # terminal
 ```
 
-Appen åpner nettleseren på en adresse som bare finnes på din maskin. Der ser du:
+Appen leser mappa den startes i. Sett `BODIL_MAPPE` for å peke et annet sted.
 
-- hvert regnskapsår med stegene som er gjort, og neste steg
-- de nærmeste fristene, med dager igjen
-- et varsel hvis et låst år er endret
+## Terminalen
 
-og kan kjøre: kontroll mot modellen, låsing, kontroll av låste år, og kryptert sikring.
+```
+bodil                          status for alle år, og frister
+bodil kontroller [--streng]    regn ut alle låser på nytt
+bodil laas <år>                lås et innsendt år
+bodil ny-nokkel                lag krypteringsnøkkel
+bodil sikre <år> --til <mappe> kryptert kopi av et låst år
+bodil les-kopi <fil>           prøv at en kopi kan leses
+```
 
-## Hva appen er, og ikke er
+## Hva appen ikke gjør ennå
 
-Appen er et vindu, ikke en ny regnemotor. Knappene kjører de samme skriptene som kommandolinja (`scripts/` og modellen i `tla/`), så du trenger fortsatt Python, Java og `tla2tools.jar` for kontrollen (se [Formell kontroll og SAF-T](tla.md)) og `age` for sikringen. Selve bokføringen, protokollen og Wenche-fila lages fortsatt av Claude via skillene.
+Bokføringen, kontrollen mot modellen og SAF-T-fila lages fortsatt av skillene og `scripts/tla_sjekk.py`. Appen viser om stegene er gjort, men utfører dem ikke.
 
-## Sikkerhet
+## Tester
 
-- Appen lytter bare på `127.0.0.1`. Den kan ikke nås fra andre maskiner.
-- Hver start lager en ny, tilfeldig nøkkel som ligger i adressen appen åpner. Uten den svarer appen ikke, så en annen nettside du har åpen kan ikke kjøre noe.
-- Appen kan bare kjøre en fast liste med kommandoer. Ingenting fra nettleseren går til et skall.
-- Ingenting sendes ut av maskinen, og siden laster ingenting fra nettet.
-
-Valg: `bodil [MAPPE] [--port N] [--ikke-aapne]`.
+`cargo test --workspace` kjører kjernens tester: et år fra tom mappe til sikret kopi, at endring, sletting og tillegg i et låst år oppdages, at år låses i rekkefølge, og at en skadet kopi eller feil nøkkel ikke kan leses.

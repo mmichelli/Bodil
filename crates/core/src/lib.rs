@@ -1,0 +1,13 @@
+//! Bodils kjerne. All logikk bor her, uten `unsafe`, og er den samme på alle
+//! plattformer. Appene (`crates/gtk` på Linux) og kommandolinja (`crates/cli`)
+//! er tynne skall rundt den.
+
+pub mod kjerne;
+pub mod laas;
+pub mod regnskap;
+pub mod sikre;
+
+/// Dagens dato på denne maskinen.
+pub fn i_dag() -> chrono::NaiveDate {
+    chrono::Local::now().date_naive()
+}

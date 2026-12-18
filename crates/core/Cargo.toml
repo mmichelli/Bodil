@@ -1,0 +1,20 @@
+[package]
+name = "bodil-core"
+description = "Bodils kjerne: status, låsing og kryptert sikring av regnskapsår. Felles for alle plattformer."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+age = "0.11"
+tar = { version = "0.4", default-features = false }
+flate2 = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[dev-dependencies]
+tempfile = "3"

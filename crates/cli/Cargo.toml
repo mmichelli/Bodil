@@ -1,0 +1,12 @@
+[package]
+name = "bodil"
+description = "Bodil på kommandolinja."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bodil-core = { path = "../core" }

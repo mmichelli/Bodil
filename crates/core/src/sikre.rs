@@ -1,0 +1,202 @@
+//! Kryptert sikring av et låst år. Samme format som `scripts/sikre.py`: en
+//! tar.gz av årets mappe, kryptert med age til mottakerne i `mottakere.txt`.
+
+use std::fs;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+
+use serde_json::{json, Value};
+
+use crate::laas::{er_laast, filer_i_aar, sha256, sti_i_aar, LAASFIL};
+
+const MOTTAKERE: &str = "mottakere.txt";
+const KVITTERINGER: &str = "sikring";
+
+pub fn nokkelsti() -> PathBuf {
+    if let Some(s) = std::env::var_os("BODIL_NOKKEL") {
+        return PathBuf::from(s);
+    }
+    let hjem = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from).unwrap_or_default();
+    hjem.join(".config").join("bodil").join("nokkel.txt")
+}
+
+pub fn er_sikret(rot: &Path, aar: i32) -> bool {
+    rot.join(KVITTERINGER).join(format!("{aar}.json")).exists()
+}
+
+fn les_mottakere(rot: &Path) -> Vec<String> {
+    fs::read_to_string(rot.join(MOTTAKERE))
+        .unwrap_or_default()
+        .lines()
+        .map(|l| l.split('#').next().unwrap_or("").trim().to_string())
+        .filter(|l| !l.is_empty())
+        .collect()
+}
+
+/// Lager nøkkelen og legger den offentlige delen i `mottakere.txt`.
+pub fn ny_nokkel(rot: &Path, i_dag: &str) -> Result<(PathBuf, String), String> {
+    use age::secrecy::ExposeSecret;
+    let sti = nokkelsti();
+    if sti.exists() {
+        return Err(format!("{} finnes allerede. En nøkkel overskrives aldri.", sti.display()));
+    }
+    let id = age::x25519::Identity::generate();
+    let offentlig = id.to_public().to_string();
+    if let Some(m) = sti.parent() {
+        fs::create_dir_all(m).map_err(|e| e.to_string())?;
+    }
+    let innhold = format!("# created: {i_dag}\n# public key: {offentlig}\n{}\n", id.to_string().expose_secret());
+    let mut valg = fs::OpenOptions::new();
+    valg.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        valg.mode(0o600);
+    }
+    valg.open(&sti).and_then(|mut f| f.write_all(innhold.as_bytes())).map_err(|e| e.to_string())?;
+    let mut f = fs::OpenOptions::new().append(true).create(true).open(rot.join(MOTTAKERE)).map_err(|e| e.to_string())?;
+    writeln!(f, "{offentlig}  # eier, {i_dag}").map_err(|e| e.to_string())?;
+    Ok((sti, offentlig))
+}
+
+fn pakk(mappe: &Path) -> Result<Vec<u8>, String> {
+    let gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    let mut tar = tar::Builder::new(gz);
+    let aar = mappe.file_name().unwrap().to_string_lossy().into_owned();
+    let mut navn = vec![LAASFIL.to_string()];
+    navn.extend(filer_i_aar(mappe));
+    for n in navn {
+        tar.append_path_with_name(sti_i_aar(mappe, &n), format!("{aar}/{n}")).map_err(|e| format!("{n}: {e}"))?;
+    }
+    tar.into_inner().and_then(|gz| gz.finish()).map_err(|e| e.to_string())
+}
+
+fn krypter(data: &[u8], mottakere: &[String]) -> Result<Vec<u8>, String> {
+    let nokler: Vec<age::x25519::Recipient> = mottakere
+        .iter()
+        .map(|m| m.parse().map_err(|e| format!("Ugyldig mottaker i {MOTTAKERE}: {m} ({e})")))
+        .collect::<Result<_, _>>()?;
+    let enc = age::Encryptor::with_recipients(nokler.iter().map(|n| n as &dyn age::Recipient)).map_err(|e| e.to_string())?;
+    let mut ut = Vec::new();
+    let mut w = enc.wrap_output(&mut ut).map_err(|e| e.to_string())?;
+    w.write_all(data).map_err(|e| e.to_string())?;
+    w.finish().map_err(|e| e.to_string())?;
+    Ok(ut)
+}
+
+fn dekrypter(fil: &Path) -> Result<Vec<u8>, String> {
+    let sti = nokkelsti();
+    if !sti.exists() {
+        return Err(format!("Fant ikke nøkkelen {}. Uten den kan kopien ikke leses.", sti.display()));
+    }
+    let identiteter = age::IdentityFile::from_file(sti.to_string_lossy().into_owned())
+        .map_err(|e| e.to_string())?
+        .into_identities()
+        .map_err(|e| e.to_string())?;
+    let kryptert = fs::read(fil).map_err(|e| format!("{}: {e}", fil.display()))?;
+    let dec = age::Decryptor::new(&kryptert[..]).map_err(|e| format!("Kopien kan ikke leses: {e}"))?;
+    let mut leser = dec.decrypt(identiteter.iter().map(|i| i.as_ref() as &dyn age::Identity)).map_err(|e| format!("Kopien kan ikke leses: {e}"))?;
+    let mut ut = Vec::new();
+    leser.read_to_end(&mut ut).map_err(|e| format!("Kopien kan ikke leses: {e}"))?;
+    Ok(ut)
+}
+
+/// Pakker ut til `til` og returnerer årets mappe. Stier som peker ut av mappa avvises av `tar`.
+fn pakk_ut(fil: &Path, til: &Path) -> Result<PathBuf, String> {
+    let data = dekrypter(fil)?;
+    let mut arkiv = tar::Archive::new(flate2::read::GzDecoder::new(&data[..]));
+    arkiv.unpack(til).map_err(|e| format!("Kopien kan ikke pakkes ut: {e}"))?;
+    let mapper: Vec<PathBuf> = fs::read_dir(til).map_err(|e| e.to_string())?.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+    match mapper.as_slice() {
+        [m] if m.join(LAASFIL).exists() => Ok(m.clone()),
+        _ => Err(format!("{} ser ikke ut som et sikret regnskapsår.", fil.display())),
+    }
+}
+
+fn midlertidig_mappe() -> Result<PathBuf, String> {
+    let m = std::env::temp_dir().join(format!("bodil-sikre-{}-{}", std::process::id(), chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0)));
+    fs::create_dir_all(&m).map_err(|e| e.to_string())?;
+    Ok(m)
+}
+
+/// Dekrypterer kopien og sjekker hver fil mot låsen den inneholder og mot repoet.
+pub fn kontroller(rot: &Path, fil: &Path) -> Result<Vec<String>, String> {
+    let tmp = midlertidig_mappe()?;
+    let resultat = (|| {
+        let mappe = pakk_ut(fil, &tmp)?;
+        let laas: Value = serde_json::from_str(&fs::read_to_string(mappe.join(LAASFIL)).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        let mut funn = Vec::new();
+        if let Some(filer) = laas["filer"].as_object() {
+            for (navn, d) in filer {
+                let f = sti_i_aar(&mappe, navn);
+                if !f.exists() {
+                    funn.push(format!("{navn} mangler i kopien."));
+                } else if sha256(&f).ok().as_deref() != d["sha256"].as_str() {
+                    funn.push(format!("{navn} i kopien stemmer ikke med låsen."));
+                }
+            }
+        }
+        let aar = laas["aar"].as_i64().unwrap_or(0);
+        let lokal = rot.join(aar.to_string()).join(LAASFIL);
+        if lokal.exists() && sha256(&lokal)? != sha256(&mappe.join(LAASFIL))? {
+            funn.push(format!("Låsen i kopien er ikke den samme som {aar}/{LAASFIL}."));
+        }
+        Ok(funn)
+    })();
+    let _ = fs::remove_dir_all(&tmp);
+    resultat
+}
+
+/// Krypterer det låste året til `<maal>/<år>.tar.gz.age`, leser kopien tilbake, og skriver kvittering.
+pub fn sikre(rot: &Path, aar: i32, maal: &Path, i_dag: &str) -> Result<String, String> {
+    if !er_laast(rot, aar) {
+        return Err(format!("{aar} er ikke låst. Lås året først."));
+    }
+    let mottakere = les_mottakere(rot);
+    if mottakere.is_empty() {
+        return Err(format!("Ingen mottakere i {MOTTAKERE}. Lag en nøkkel først."));
+    }
+    let mappe = rot.join(aar.to_string());
+    let laas: Value = serde_json::from_str(&fs::read_to_string(mappe.join(LAASFIL)).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let tom = serde_json::Map::new();
+    let filer = laas["filer"].as_object().unwrap_or(&tom);
+    let mangler: Vec<&String> = filer.keys().filter(|n| !sti_i_aar(&mappe, n).exists()).collect();
+    if !mangler.is_empty() {
+        return Err(format!(
+            "Disse filene står i låsen, men finnes ikke her: {}. Sikre året fra maskinen som har alt.",
+            mangler.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
+        ));
+    }
+    let ut = maal.join(format!("{aar}.tar.gz.age"));
+    if ut.exists() {
+        return Err(format!("{} finnes allerede. En sikret kopi overskrives ikke.", ut.display()));
+    }
+    let kryptert = krypter(&pakk(&mappe)?, &mottakere)?;
+    fs::create_dir_all(maal).map_err(|e| format!("{}: {e}", maal.display()))?;
+    fs::write(&ut, kryptert).map_err(|e| format!("{}: {e}", ut.display()))?;
+
+    // En sikkerhetskopi som ikke er prøvd, er ikke en kopi.
+    let lest_tilbake = if nokkelsti().exists() {
+        let funn = kontroller(rot, &ut)?;
+        if !funn.is_empty() {
+            return Err(format!("Kopien ble skrevet, men kan ikke leses tilbake riktig:\n  - {}", funn.join("\n  - ")));
+        }
+        true
+    } else {
+        false
+    };
+    let kvittering = json!({
+        "aar": aar, "sikret": i_dag, "fil": ut.file_name().unwrap().to_string_lossy(),
+        "sha256": sha256(&ut)?, "laas_sha256": sha256(&mappe.join(LAASFIL))?,
+        "antall_filer": filer.len(), "mottakere": mottakere,
+    });
+    fs::create_dir_all(rot.join(KVITTERINGER)).map_err(|e| e.to_string())?;
+    fs::write(rot.join(KVITTERINGER).join(format!("{aar}.json")), serde_json::to_string_pretty(&kvittering).unwrap() + "\n").map_err(|e| e.to_string())?;
+    Ok(format!(
+        "Sikret: {} ({} filer, kryptert til {} mottaker(e)).{}",
+        ut.display(),
+        filer.len(),
+        mottakere.len(),
+        if lest_tilbake { " Lest tilbake og kontrollert mot låsen." } else { " Ikke lest tilbake: nøkkelen finnes ikke på denne maskinen." }
+    ))
+}

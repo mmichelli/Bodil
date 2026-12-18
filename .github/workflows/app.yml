@@ -1,13 +1,13 @@
 name: App
 
-# Bygger og tester Rust-appen i app/. Kjøres bare når appen endres.
+# Bygger og tester Rust-kjernen, terminalprogrammet og Linux-appen.
 
 on:
   push:
     branches: [main]
-    paths: ["app/**", ".github/workflows/app.yml"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "tests/fixtures/regnskap/**", ".github/workflows/app.yml"]
   pull_request:
-    paths: ["app/**", ".github/workflows/app.yml"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "tests/fixtures/regnskap/**", ".github/workflows/app.yml"]
 
 permissions:
   contents: read
@@ -15,13 +15,13 @@ permissions:
 jobs:
   app:
     name: Bygg og test
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: GTK og libadwaita
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libadwaita-1-dev
       - name: Test
-        working-directory: app
-        run: cargo test --locked
+        run: cargo test --workspace --locked
       - name: Bygg
-        working-directory: app
         run: cargo build --release --locked
