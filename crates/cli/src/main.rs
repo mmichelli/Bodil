@@ -117,7 +117,7 @@ fn main() {
                 if s.foert && !s.laast {
                     let mangler = kjerne::bilag(&rot, a).unwrap_or_default().iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count();
                     if mangler > 0 {
-                        println!("      {mangler} påkrevde bilag mangler (bodil bilag {a}).");
+                        println!("      {} (bodil bilag {a}).", kjerne::bilag_mangler(mangler));
                     }
                 }
                 println!();
@@ -234,7 +234,7 @@ fn main() {
                         println!("{merke} {:>2}. {}", r.nr, r.krav.gjelder);
                         println!("       {} ({})", r.krav.dokument, if r.krav.paakrevd { "påkrevd" } else { "anbefalt" });
                         match r.filer.as_slice() {
-                            [] => println!("       mangler. {}", r.krav.hvorfor),
+                            [] => println!("       {} {}", if r.krav.paakrevd { "mangler." } else { "ikke lagt ved." }, r.krav.hvorfor.trim_start_matches("Anbefalt: ")),
                             filer => println!("       lagt ved: {}", filer.join(", ")),
                         }
                         if let Some(f) = &r.feil {
@@ -242,7 +242,7 @@ fn main() {
                         }
                     }
                     let mangler = rader.iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count();
-                    println!("\n{}\nLegg ved et bilag: bodil bilag {a} <nr> <fil>\nFila kopieres til {a}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien.", if mangler == 0 { "Alle påkrevde bilag er lagt ved.".to_string() } else { format!("{mangler} påkrevde bilag mangler.") });
+                    println!("\n{}\nLegg ved et bilag: bodil bilag {a} <nr> <fil>\nFila kopieres til {a}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien.", if mangler == 0 { "Alle påkrevde bilag er lagt ved.".to_string() } else { format!("{}.", kjerne::bilag_mangler(mangler)) });
                     0
                 }),
             }

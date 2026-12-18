@@ -380,7 +380,7 @@ pub fn foer_laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, Strin
     let mut ut: Vec<String> = ["protokoll.md", "config.yaml"].iter().filter(|n| !mappe.join(n).exists()).map(|n| format!("{aar}/{n} finnes ikke og blir ikke med i låsen.")).collect();
     let uten: Vec<String> = bilag(rot, aar).unwrap_or_default().into_iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).map(|r| format!("{} ({})", r.krav.dokument, r.krav.gjelder)).collect();
     if !uten.is_empty() {
-        ut.push(format!("{} påkrevde bilag mangler, og kan ikke legges ved etter at året er låst (bodil bilag {aar}):\n      - {}", uten.len(), uten.join("\n      - ")));
+        ut.push(format!("{}, og kan ikke legges ved etter at året er låst (bodil bilag {aar}):\n      - {}", bilag_mangler(uten.len()), uten.join("\n      - ")));
     }
     Ok(ut)
 }
@@ -388,6 +388,11 @@ pub fn foer_laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, Strin
 // --- Bilag ---------------------------------------------------------------------------
 
 pub const BILAGSLISTE: &str = "bilag.yaml";
+
+/// «1 påkrevd bilag mangler» eller «3 påkrevde bilag mangler».
+pub fn bilag_mangler(antall: usize) -> String {
+    format!("{antall} {} bilag mangler", if antall == 1 { "påkrevd" } else { "påkrevde" })
+}
 
 /// Et bilagskrav med filene som er lagt ved.
 #[derive(Debug, Clone)]
@@ -576,6 +581,8 @@ pub fn skriv_config(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato
 
 /// Utfallet av et svar i veiviseren.
 #[derive(Debug)]
+// Brukes én gang per svar, så størrelsen betyr ingenting.
+#[allow(clippy::large_enum_variant)]
 pub enum Svarutfall {
     /// Svaret er lagret. Veiviseren slik den står etterpå.
     Lagret(crate::veiviser::Veiviser),

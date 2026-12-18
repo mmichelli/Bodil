@@ -15,7 +15,10 @@ fn grunnlag(aar: i32, selskap: &str, bank: &str, fjor: Option<&str>) -> Grunnlag
 }
 
 /// Svarer på spørsmålene i tur og orden. Hvert svar er (id, valg, felt).
-fn kjor(mut g: Grunnlag, svar: &[(&str, &str, &[(&str, &str)])]) -> (Veiviser, Grunnlag) {
+/// Ett svar: spørsmålets id, valget og feltene.
+type Svarsett<'a> = (&'a str, &'a str, &'a [(&'a str, &'a str)]);
+
+fn kjor(mut g: Grunnlag, svar: &[Svarsett]) -> (Veiviser, Grunnlag) {
     for (id, valg, felt) in svar {
         let vv = v::kjor(&g).unwrap();
         let s = vv.neste.as_ref().unwrap_or_else(|| panic!("ventet spørsmålet {id}, men veiviseren er ferdig eller stoppet: {:?}", vv.utenfor));
@@ -28,7 +31,7 @@ fn kjor(mut g: Grunnlag, svar: &[(&str, &str, &[(&str, &str)])]) -> (Veiviser, G
 }
 
 /// Svarene som gir eksempelåret: selskapet er eldre enn Bodil, så fjoråret må oppgis.
-const EKSEMPEL: &[(&str, &str, &[(&str, &str)])] = &[
+const EKSEMPEL: &[Svarsett] = &[
     ("fremfoert", "ingen", &[]),
     ("fjor", "tall", &[("andre_driftskostnader", "100")]),
     ("linje-4", "vedtatt", &[("vedtaksdato", "2025-06-01")]),
@@ -332,7 +335,7 @@ fn bankeksporten_leses_strengt() {
         assert!(feil.contains(del), "{csv:?}: {feil}");
     }
     // Tabellskilletegn i beskrivelsen skal ikke kunne ødelegge regnskap.md.
-    assert_eq!(les("dato,beskrivelse,belop\n2025-02-03,a|b\nc,-5\n").err().is_some(), true);
+    assert!(les("dato,beskrivelse,belop\n2025-02-03,a|b\nc,-5\n").is_err());
     assert_eq!(les("dato,beskrivelse,belop\n2025-02-03,a|b,-5\n").unwrap()[0].beskrivelse, "a/b");
 }
 

@@ -12,6 +12,9 @@ use adw::prelude::*;
 use bodil_core::{i_dag, kjerne, laas, logg, sikre};
 use gtk::{gio, glib};
 
+mod steg;
+mod veiviser;
+
 struct Ui {
     rot: PathBuf,
     win: adw::ApplicationWindow,
@@ -155,18 +158,66 @@ impl Ui {
         kort.append(&steg);
 
         kort.append(&overskrift(if a.neste.is_some() { "Neste steg" } else { "Status" }));
-        kort.append(&etikett(a.neste.as_deref().unwrap_or("Ferdig. Året er låst og sikret."), &[]));
-
-        let knapper = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        kort.append(&etikett(&a.neste.as_deref().map(uten_kommandoer).unwrap_or_else(|| "Ferdig. Året er låst og sikret.".into()), &[]));
         if a.foert && !a.laast {
+            let mangler = kjerne::bilag(&self.rot, aar).unwrap_or_default().iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count();
+            if mangler > 0 {
+                kort.append(&etikett(&format!("{}.", kjerne::bilag_mangler(mangler)), &["caption", "warning"]));
+            }
+        }
+        // Knappen for neste steg er den som er framhevet.
+        let neste_knapp = match a.steg.iter().position(|s| !s.ferdig) {
+            _ if a.laast => "",
+            Some(0..=2) => "veiviser",
+            Some(3) => "Protokoll",
+            Some(4) if self.rot.join(aar.to_string()).join("config.yaml").exists() => "Filer til myndighetene",
+            Some(4) => "Tallgrunnlag",
+            _ => "Lås året",
+        };
+
+        let knapper = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).column_spacing(8).row_spacing(8).max_children_per_line(6).homogeneous(false).build();
+        if !a.laast {
+            // Veiviseren er hovedveien inn til et åpent år, enten det er ført eller ikke.
+            let k = gtk::Button::builder().label(if a.foert { "Åpne veiviseren" } else { "Før året" }).build();
+            if neste_knapp == "veiviser" {
+                k.add_css_class("suggested-action");
+            }
+            let ui = self.clone();
+            k.connect_clicked(move |_| {
+                let ui2 = ui.clone();
+                veiviser::aapne(&ui.win, ui.rot.clone(), aar, move || ui2.tegn());
+            });
+            knapper.insert(&k, -1);
+        }
+        if a.foert && !a.laast {
+            type Steg = fn(&Rc<Ui>, i32);
+            let videre: [(&str, &str, Steg); 5] = [
+                ("Bilag", "Se hva året trenger av dokumentasjon, og legg det ved", steg::bilag),
+                ("Gjennomgang", "Lag en samlet gjennomgang av året til regnskapsfører", steg::gjennomgang_til_fil),
+                ("Protokoll", "Lag protokollen for generalforsamlingen", steg::protokoll),
+                ("Tallgrunnlag", "Lag config.yaml med tallene til innsendingen", steg::config),
+                ("Filer til myndighetene", "Lag filene som sendes inn", steg::innsending),
+            ];
+            for (navn, hjelp, handling) in videre {
+                let k = gtk::Button::builder().label(navn).tooltip_text(hjelp).build();
+                if navn == neste_knapp {
+                    k.add_css_class("suggested-action");
+                }
+                let ui = self.clone();
+                k.connect_clicked(move |_| handling(&ui, aar));
+                knapper.insert(&k, -1);
+            }
             let k = gtk::Button::with_label("Kontroller regnskapet");
             let ui = self.clone();
             k.connect_clicked(move |_| ui.meld("sjekk", aar, kontroller_regnskap(&ui.rot, aar)));
-            knapper.append(&k);
+            knapper.insert(&k, -1);
             let k = gtk::Button::with_label("Lås året");
+            if neste_knapp == "Lås året" {
+                k.add_css_class("suggested-action");
+            }
             let ui = self.clone();
             k.connect_clicked(move |_| ui.spor_om_laas(aar));
-            knapper.append(&k);
+            knapper.insert(&k, -1);
         }
         if a.laast && !a.sikret {
             if !sikre::nokkelsti().exists() {
@@ -178,7 +229,7 @@ impl Ui {
                     });
                     ui.meld("ny-nokkel", aar, r);
                 });
-                knapper.append(&k);
+                knapper.insert(&k, -1);
             } else {
                 let velg = gtk::Button::with_label("Velg mappe …");
                 let ui = self.clone();
@@ -192,7 +243,7 @@ impl Ui {
                         }
                     });
                 });
-                knapper.append(&velg);
+                knapper.insert(&velg, -1);
                 let mappe = self.sikremappe.borrow().clone();
                 let sikre_knapp = gtk::Button::builder().label("Sikre kryptert kopi").css_classes(["suggested-action"]).sensitive(mappe.is_some()).build();
                 if let Some(m) = mappe {
@@ -200,7 +251,7 @@ impl Ui {
                     let ui = self.clone();
                     sikre_knapp.connect_clicked(move |_| ui.meld("sikre", aar, sikre::sikre(&ui.rot, aar, &m, &i_dag().to_string())));
                 }
-                knapper.append(&sikre_knapp);
+                knapper.insert(&sikre_knapp, -1);
             }
         }
         if knapper.first_child().is_some() {
@@ -218,10 +269,16 @@ impl Ui {
     }
 
     fn spor_om_laas(self: &Rc<Self>, aar: i32) {
-        let dialog = adw::AlertDialog::new(
-            Some(&format!("Låse {aar}?")),
-            Some("Gjør dette først når året er sendt inn og bekreftet. En lås kan ikke skrives på nytt: feil rettes etterpå med bilag i det åpne året."),
-        );
+        // Samme kontroll som i terminalen: et år med avvik låses ikke, og det som mangler vises først.
+        let mangler = match kjerne::foer_laas(&self.rot, aar, &i_dag().to_string()) {
+            Ok(m) => m,
+            Err(e) => return self.meld("laas", aar, Err(e)),
+        };
+        let mut tekst = "Gjør dette først når året er sendt inn og bekreftet. En lås kan ikke skrives på nytt: feil rettes etterpå med bilag i det åpne året.".to_string();
+        if !mangler.is_empty() {
+            tekst += &format!("\n\nMerk:\n{}", mangler.iter().map(|m| format!("•  {m}")).collect::<Vec<_>>().join("\n"));
+        }
+        let dialog = adw::AlertDialog::new(Some(&format!("Låse {aar}?")), Some(&tekst));
         dialog.add_responses(&[("avbryt", "Avbryt"), ("laas", &format!("Lås {aar}"))]);
         dialog.set_response_appearance("laas", adw::ResponseAppearance::Suggested);
         dialog.set_default_response(Some("avbryt"));
@@ -240,6 +297,18 @@ impl Ui {
         });
         dialog.present(Some(&self.win));
     }
+}
+
+/// Teksten for neste steg uten kommandoene fra terminalen: i appen er det knapper.
+fn uten_kommandoer(tekst: &str) -> String {
+    let mut ut = tekst.replace(", eller knappen i appen", "");
+    while let Some(start) = ut.find(" (bodil ") {
+        match ut[start..].find(')') {
+            Some(slutt) => ut.replace_range(start..start + slutt + 1, ""),
+            None => break,
+        }
+    }
+    ut
 }
 
 /// Kjører årets regnskap gjennom bokføringsmodellen og skriver spesifikasjoner og SAF-T.
@@ -267,6 +336,7 @@ fn vis_logg(ui: &Rc<Ui>) {
 
 const CSS: &str = "
 .kort { padding: 18px; }
+.valg { padding: 12px 14px; }
 .ferdig { color: @success_color; }
 .melding { padding: 10px; border-radius: 8px; background: alpha(currentColor, 0.07); }
 ";
@@ -307,6 +377,14 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
     loggknapp.connect_clicked(move |_| vis_logg(&u));
     ui.tegn();
     ui.win.present();
+    // BODIL_VEIVISER=<år> åpner veiviseren med en gang (brukes til skjermbilder).
+    if let Some(aar) = std::env::var("BODIL_BILAG").ok().and_then(|a| a.parse().ok()) {
+        steg::bilag(&ui, aar);
+    }
+    if let Some(aar) = std::env::var("BODIL_VEIVISER").ok().and_then(|a| a.parse().ok()) {
+        let ui2 = ui.clone();
+        veiviser::aapne(&ui.win, ui.rot.clone(), aar, move || ui2.tegn());
+    }
 }
 
 fn main() -> glib::ExitCode {
