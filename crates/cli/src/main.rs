@@ -20,6 +20,7 @@ const HJELP: &str = "Bodil: regnskap for et passivt holdingselskap. Alt ligger i
 Slik går et år, i denne rekkefølgen:
 
   bodil                         Vis hvor hvert år står, neste steg og fristene.
+  bodil start                   Lag selskap.yaml (malen) i en ny mappe.
   bodil foer <år>               Før året fra bankens transaksjoner, ett spørsmål om gangen.
                                 Svarene lagres underveis, så du kan avslutte og fortsette.
       --bank <fil>              Hent inn fila fra banken (legges i <år>/bankeksport.csv).
@@ -33,6 +34,7 @@ Slik går et år, i denne rekkefølgen:
       --til <fil>               Skriv den til en fil i stedet for skjermen.
   bodil bilag <år>              Vis hvilke bilag året trenger, og hva som er lagt ved.
   bodil bilag <år> <nr> <fil>   Legg ved et bilag. Fila kopieres til <år>/bilag/.
+  bodil bilag <år> --fjern <navn>  Ta ut et bilag som ble lagt ved ved en feil (før året er låst).
   bodil protokoll <år>          Lag protokollen for generalforsamlingen. Spør om møtedatoen.
       --dato <dato>             Møtedatoen, i stedet for å bli spurt.
   bodil config <år>             Lag tallgrunnlaget for innsendingen (<år>/config.yaml).
@@ -51,7 +53,7 @@ Slik går et år, i denne rekkefølgen:
 
 Bodil er et hjelpeverktøy, ikke en regnskapsfører.";
 
-const KOMMANDOER: [&str; 15] = ["bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp"];
+const KOMMANDOER: [&str; 16] = ["start", "bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp"];
 
 /// Antall endringer mellom to ord, for å foreslå kommandoen brukeren mente.
 fn avstand(a: &str, b: &str) -> usize {
@@ -103,10 +105,18 @@ fn main() {
         "status" => {
             let aarene = laas::aarsmapper(&rot);
             if !rot.join("selskap.yaml").exists() {
-                println!("Start her:\n  1. Lag selskap.yaml med selskapets opplysninger og åpningsbalansen{}.\n  2. Last ned fjorårets transaksjoner fra nettbanken som CSV.\n  3. Kjør: bodil foer <år> --bank <fila fra banken>\n     Bodil fører det reglene avgjør og spør deg om resten, ett spørsmål om gangen.\n\nbodil hjelp viser alle kommandoene.\n", if rot.join("selskap.example.yaml").exists() { " (kopier selskap.example.yaml og fyll inn)" } else { "" });
+                println!("Start her:\n  1. Kjør: bodil start\n     Den lager selskap.yaml, en mal med forklaring til hvert felt. Fyll inn selskapet ditt og åpningsbalansen.\n  2. Last ned fjorårets transaksjoner fra nettbanken som CSV.\n  3. Kjør: bodil foer <år> --bank <fila fra banken>\n     Bodil fører det reglene avgjør og spør deg om resten, ett spørsmål om gangen.\n\nbodil hjelp viser alle kommandoene.\n");
             } else if aarene.is_empty() {
                 println!("Selskapet er på plass. Neste steg: last ned årets transaksjoner fra nettbanken som CSV, og kjør\n  bodil foer <år> --bank <fila fra banken>\n");
             }
+            // Et låst år som er endret skal ikke kunne overses.
+            let (funn, _) = laas::kontroller(&rot, false);
+            if !funn.is_empty() {
+                println!("ET LÅST ÅR ER ENDRET:");
+                funn.iter().for_each(|f| println!("  - {f}"));
+                println!("Legg filene tilbake slik de var (fra den sikrede kopien eller git). bodil kontroller viser detaljene.\n");
+            }
+            let siste = aarene.last().copied();
             for a in aarene {
                 let s = kjerne::status(&rot, a);
                 let steg: Vec<String> = s.steg.iter().map(|x| format!("{} {}", if x.ferdig { "✓" } else { "·" }, x.navn)).collect();
@@ -121,6 +131,10 @@ fn main() {
                     }
                 }
                 println!();
+            }
+            // Siste år er låst, og et nytt år er over: da er det neste som skal føres.
+            if let Some(siste) = siste.filter(|a| laas::er_laast(&rot, *a) && i_dag().format("%Y").to_string().parse::<i32>().is_ok_and(|naa| naa > a + 1)) {
+                println!("{} er over og kan føres: last ned transaksjonene fra nettbanken som CSV, og kjør\n  bodil foer {} --bank <fila fra banken>\n", siste + 1, siste + 1);
             }
             println!("Frister:");
             for f in kjerne::frister(i_dag()).iter().take(3) {
@@ -210,9 +224,19 @@ fn main() {
                 }
             })
         }
+        "start" => kjerne::start(&rot).map(|k| {
+            k.linjer.into_iter().for_each(&mut si);
+            filer = k.filer;
+            0
+        }),
         "bilag" => {
             let a = aar(1);
             match (args.get(2), args.get(3)) {
+                (Some(f), Some(navn)) if f == "--fjern" => kjerne::fjern_bilag(&rot, a, navn).map(|k| {
+                    k.linjer.into_iter().for_each(&mut si);
+                    filer = k.filer;
+                    0
+                }),
                 (Some(nr), Some(fil)) => {
                     let sti = PathBuf::from(fil);
                     let sti = if sti.is_absolute() || sti.exists() { sti } else { rot.join(sti) };
@@ -242,13 +266,16 @@ fn main() {
                         }
                     }
                     let mangler = rader.iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count();
-                    println!("\n{}\nLegg ved et bilag: bodil bilag {a} <nr> <fil>\nFila kopieres til {a}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien.", if mangler == 0 { "Alle påkrevde bilag er lagt ved.".to_string() } else { format!("{}.", kjerne::bilag_mangler(mangler)) });
+                    println!("\n{}\nLegg ved et bilag: bodil bilag {a} <nr> <fil>\nLa du ved feil fil: bodil bilag {a} --fjern <navnet i lista>\nFila kopieres til {a}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien.", if mangler == 0 { "Alle påkrevde bilag er lagt ved.".to_string() } else { format!("{}.", kjerne::bilag_mangler(mangler)) });
                     0
                 }),
             }
         }
         "protokoll" => {
             let a = aar(1);
+            if let Err(e) = kjerne::kan_lage_dokumenter(&rot, a) {
+                avslutt(&e);
+            }
             let flagg = args.iter().position(|x| x == "--dato").map(|i| args.get(i + 1).cloned().unwrap_or_else(|| avslutt("--dato trenger en dato.")));
             let mut forsoek = flagg.clone();
             loop {
@@ -277,6 +304,9 @@ fn main() {
         }
         "config" => {
             let a = aar(1);
+            if let Err(e) = kjerne::kan_lage_dokumenter(&rot, a) {
+                avslutt(&e);
+            }
             let vedtak = args.iter().position(|x| x == "--vedtaksdato").map(|i| args.get(i + 1).cloned().unwrap_or_else(|| avslutt("--vedtaksdato trenger en dato.")));
             let formue = match args.iter().position(|x| x == "--formuesverdi") {
                 Some(i) => Some(args.get(i + 1).and_then(|v| bodil_core::regnskap::til_ore(v)).filter(|v| *v >= 0).unwrap_or_else(|| avslutt("--formuesverdi trenger et beløp i kroner, 0 eller mer."))),
@@ -287,7 +317,7 @@ fn main() {
                             None => break None,
                             Some(v) => match bodil_core::regnskap::til_ore(&v).filter(|v| *v >= 0) {
                                 Some(ore) => break Some(ore),
-                                None => println!("  «{v}» er ikke et beløp. Skriv det i kroner, for eksempel 50000."),
+                                None => println!("  «{v}» er ikke et beløp. Skriv det i kroner, for eksempel 50000. Vet du det ikke ennå, avbryt med Ctrl+C: bilag, gjennomgang og protokoll kan gjøres i mellomtiden."),
                             },
                         }
                     }
@@ -334,7 +364,7 @@ fn main() {
         }
     };
     // Å se på status, loggen eller hjelpen er ikke en hendelse.
-    if ["foer", "bilag", "protokoll", "config", "sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel"].contains(&kommando.as_str()) {
+    if ["foer", "start", "bilag", "protokoll", "config", "sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel"].contains(&kommando.as_str()) {
         let utfall = match &resultat {
             Err(e) => Utfall::Feil(e),
             Ok(_) if !avvik.is_empty() => Utfall::Avvik(&avvik),
@@ -353,12 +383,16 @@ fn main() {
 /// Stiller et spørsmål i terminalen. `None` når det ikke kommer noe svar.
 fn spoer(ledetekst: &str) -> Option<String> {
     use std::io::Write;
-    print!("{ledetekst}");
-    std::io::stdout().flush().ok();
-    let mut linje = String::new();
-    match std::io::stdin().read_line(&mut linje) {
-        Ok(n) if n > 0 && !linje.trim().is_empty() => Some(linje.trim().to_string()),
-        _ => None,
+    // En tom linje er ikke et svar: spørsmålet stilles igjen. Slutt på inndata avbryter.
+    loop {
+        print!("{ledetekst}");
+        std::io::stdout().flush().ok();
+        let mut linje = String::new();
+        match std::io::stdin().read_line(&mut linje) {
+            Ok(n) if n > 0 && !linje.trim().is_empty() => return Some(linje.trim().to_string()),
+            Ok(n) if n > 0 => println!("  Skriv svaret og trykk Enter. Ctrl+C avbryter uten at noe skrives."),
+            _ => return None,
+        }
     }
 }
 

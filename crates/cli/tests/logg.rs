@@ -37,7 +37,7 @@ fn en_kommando_etterlater_en_linje_med_utfall_og_filer() {
     assert_eq!(l["utfall"], "ok");
     assert!(l["tid"].as_str().unwrap().len() >= 19, "{l}");
     assert!(l["versjon"].as_str().is_some_and(|v| !v.is_empty()));
-    assert!(l["linjer"].as_array().unwrap().iter().any(|m| m == "Ingenting er sendt."));
+    assert!(l["linjer"].as_array().unwrap().iter().any(|m| m.as_str().is_some_and(|t| t.starts_with("Ingenting er sendt."))));
     let filer = l["filer"].as_array().unwrap();
     assert_eq!(filer.len(), 4);
     assert_eq!(filer[0]["sti"], "2025/innsending/aarsregnskap_2025_123456789_hovedskjema.xml");

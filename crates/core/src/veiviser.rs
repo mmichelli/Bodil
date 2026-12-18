@@ -55,8 +55,18 @@ fn csv_felt(linje: &str, skille: char) -> Option<Vec<String>> {
     Some(felt.into_iter().map(|f| f.trim().to_string()).collect())
 }
 
-fn iso_dato(s: &str) -> Option<String> {
+pub fn iso_dato(s: &str) -> Option<String> {
     let s = s.trim();
+    // «15. juni 2026» skrives om til 15.6.2026 før den leses.
+    const MAANEDER: [&str; 12] = ["januar", "februar", "mars", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"];
+    let med_navn = {
+        let deler: Vec<&str> = s.split_whitespace().collect();
+        match deler.as_slice() {
+            [dag, maaned, aar] => MAANEDER.iter().position(|m| *m == maaned.to_lowercase()).map(|i| format!("{}.{}.{aar}", dag.trim_end_matches('.'), i + 1)),
+            _ => None,
+        }
+    };
+    let s = med_navn.as_deref().unwrap_or(s);
     let dato = ["%Y-%m-%d", "%d.%m.%Y", "%d/%m/%Y"].iter().find_map(|f| chrono::NaiveDate::parse_from_str(s, f).ok()).filter(|d| chrono::Datelike::year(d) > 1900)?;
     Some(dato.format("%Y-%m-%d").to_string())
 }
@@ -365,6 +375,9 @@ const ORD_GEBYR: [&str; 9] = ["gebyr", "kontohold", "årsavgift", "aarsavgift", 
 const ORD_KAPITAL: [&str; 7] = ["kapitalforhøyelse", "kapitalforhoyelse", "aksjeinnskudd", "emisjon", "tilskudd", "kapitalinnskudd", "innbetalt kapital"];
 const ORD_EIER: [&str; 5] = ["eier", "aksjonær", "aksjonaer", "aksjeeier", "privat"];
 const ORD_SKATT: [&str; 4] = ["skatteetaten", "skatt", "skatteoppgjør", "skatteoppgjor"];
+/// Betalinger til det offentlige som ikke uten videre gir fradrag.
+const ORD_OFFENTLIG: [&str; 9] = ["skatteetaten", "skatt", "tvangsmulkt", "forsinkelsesgebyr", "forsinkelsesavgift", "brønnøysund", "bronnoysund", "regnskapsregisteret", "innkrevingssentral"];
+const OFFENTLIG_FLAGG: &str = "Betalingen ser ut til å gå til det offentlige, og er ført som en vanlig kostnad med fradrag. Skatt, tilleggsskatt, renter på skatt, forsinkelsesgebyr og tvangsmulkt gir ikke alltid fradrag, og Bodil trekker fra alle driftskostnader. Avklar med regnskapsfører hva betalingen var, og om skattemeldingen må rettes.";
 const ORD_SALG: [&str; 3] = ["salg", "solgt", "realisasjon"];
 const ORD_KJOP: [&str; 4] = ["kjøp", "kjop", "tegning", "aksjekjøp"];
 
@@ -466,6 +479,9 @@ impl Regler<'_> {
             "nedbetaling" => vec![NedbetalingLaan { belop }],
             "vedtatt" => {
                 let dato = svar.and_then(|s| s.felt.get("vedtaksdato")).and_then(|d| iso_dato(d)).ok_or("Oppgi datoen generalforsamlingen vedtok utbyttet (DD.MM.ÅÅÅÅ). Den står i protokollen.")?;
+                if !dato.starts_with(&format!("{}-", &l.dato[..4])) {
+                    return Err(format!("Vedtaket er datert {}, som ikke er i {}. «Utbytte vedtatt i år» gjelder et vedtak gjort i samme år som utbetalingen. Ble utbyttet vedtatt da fjorårets regnskap ble godkjent, er det utbetaling av avsatt utbytte.", dato_no(&dato), &l.dato[..4]));
+                }
                 if dato > l.dato {
                     return Err(format!("Vedtaket er datert {}, etter utbetalingen {}. Et utbytte må være vedtatt før det betales ut (aksjeloven § 8-2). Var det ikke vedtatt da, er utbetalingen noe annet: avklar med regnskapsfører.", dato_no(&dato), dato_no(&l.dato)));
                 }
@@ -588,6 +604,9 @@ impl Regler<'_> {
             spm = format!("{} gikk det ut {} med teksten «{}». Hva er dette?", dato_no(&l.dato), kr(belop), l.beskrivelse);
             let kostnad = valg("kostnad", "En kostnad for selskapet (gebyr, regning)", "Føres som «andre driftskostnader».");
             let stor = belop > STOR_POST;
+            if har(&tekst, &ORD_OFFENTLIG) {
+                hjelp.push("Teksten tyder på en betaling til det offentlige. Er det selskapets skatt, velg det. Er det et gebyr eller en mulkt, er det en kostnad i regnskapet, men ikke alltid med fradrag i skattemeldingen: Bodil merker den, så regnskapsføreren ser den.".into());
+            }
             if stor {
                 hjelp.push(format!("{} er en uvanlig stor post for et passivt holdingselskap. Se over at den hører hjemme i selskapet.", kr(belop)));
             }
@@ -690,13 +709,13 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             for p in &g.selskap.eierposter {
                 p.er_datter()?;
             }
-            g.selskap.aapning.clone()
+            g.selskap.aapning_for(aar)
         }
     };
     let (eiendeler, ek_gjeld) = (aapning.bank + aapning.datter + aapning.andre, aapning.aksjekapital + aapning.overkurs + aapning.annen_ek + aapning.laan + aapning.lev + aapning.skatt + aapning.avsatt);
     if eiendeler != ek_gjeld {
         return Err(format!(
-            "Åpningsbalansen går ikke opp: eiendeler er {}, egenkapital og gjeld er {}. Rett {} før året føres.",
+            "Åpningsbalansen går ikke opp: eiendeler er {}, egenkapital og gjeld er {}. Rett {} før året føres. Er fjoråret låst, er fila endret etter låsingen: bodil kontroller viser hva, og fila skal da legges tilbake slik den var.",
             kr(eiendeler),
             kr(ek_gjeld),
             if fjor.is_some() { format!("{}/regnskap.md", aar - 1) } else { "aapningsbalanse og eierposter i selskap.yaml".to_string() }
@@ -746,7 +765,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         aapning.fremfoert = if svar.valg == "oppgi" {
             match svar.belop("belop").filter(|b| *b >= 0) {
                 Some(b) => b,
-                None => spoer!(Spoersmaal { feil: Some("Oppgi et beløp som ikke er negativt.".into()), ..s }),
+                None => spoer!(Spoersmaal { feil: Some("Underskuddet må oppgis som et beløp i kroner, 0 eller mer, for eksempel 12500.".into()), ..s }),
             }
         } else {
             0
@@ -789,6 +808,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             (_, Some((id, _))) if *id != svar.valg => Some(format!("Bodils regel ville ført linja som «{}», men eieren svarte «{}».", s.valg.iter().find(|v| v.id == *id).map(|v| v.tekst.as_str()).unwrap_or(id), svartekst(&s, svar))),
             _ => None,
         });
+        let flagg = flagg.or_else(|| (svar.as_ref().is_some_and(|s| s.valg == "kostnad") && har(&l.beskrivelse.to_lowercase(), &ORD_OFFENTLIG)).then(|| OFFENTLIG_FLAGG.to_string()));
         let (valgt, grunn, automatisk) = match (&svar, auto) {
             (Some(svar), _) => (svar.valg.clone(), "Ditt svar.".to_string(), false),
             (None, Some((id, grunn))) => (id, grunn, true),
@@ -867,7 +887,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         "saldo",
         "Stemmer banken?",
         &format!("Hva sto på selskapets bankkonto 31.12.{aar}, ifølge årsoppgaven eller kontoutskriften fra banken?"),
-        &["Bodil regner saldoen fra åpningssaldoen og linjene i bankeksporten. Stemmer den ikke med banken, mangler det en transaksjon, eller åpningssaldoen er feil. Da skal ikke året føres før det er funnet."],
+        &[&format!("Åpningssaldoen 01.01.{aar} er {}, hentet fra {}.", kr(aapning.bank), if fjor.is_some() { format!("{}/regnskap.md", aar - 1) } else { "åpningsbalansen i selskap.yaml".to_string() }), "Bodil regner saldoen fra åpningssaldoen og linjene i bankeksporten. Stemmer den ikke med banken, mangler det en transaksjon, eller åpningssaldoen er feil. Da skal ikke året føres før det er funnet."],
         vec![oppgi],
     );
     let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
@@ -925,6 +945,8 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                     Some("Leverandør mangler: skriv hvem regningen er fra.".to_string())
                 } else if iso_dato(raa_dato).is_none() {
                     Some(format!("Fakturadato: «{raa_dato}» er ikke en dato. Skriv den som DD.MM.ÅÅÅÅ, for eksempel 15.12.{aar}."))
+                } else if iso_dato(raa_dato).is_some_and(|d| d[..4].parse::<i32>().is_ok_and(|a| a != aar && a != aar + 1)) {
+                    Some(format!("Fakturadato: {} er verken i {aar} eller tidlig i {}. En ubetalt regning her er en kostnad for {aar} som sto ubetalt 31.12.{aar}. En eldre regning hører til et tidligere år: avklar med regnskapsfører.", dato_no(&iso_dato(raa_dato).unwrap_or_default()), aar + 1))
                 } else if svar.belop("belop").filter(|b| *b > 0).is_none() {
                     Some(format!("Beløp: «{raatt_belop}» er ikke et beløp over 0. Skriv det i kroner, for eksempel 6250 eller 6 250,50."))
                 } else {
@@ -1206,6 +1228,7 @@ pub fn kontroller_felt(f: &Felt, verdi: &str) -> Result<(), String> {
     }
     match &f.slag {
         Feltslag::Belop if til_ore(verdi).is_none() => Err(format!("«{verdi}» er ikke et beløp. Skriv det i kroner, for eksempel 1250 eller 1 250,50.")),
+        Feltslag::Belop if til_ore(verdi).is_some_and(|v| v < 0) => Err(format!("«{verdi}» er negativt. Skriv beløpet uten minus.")),
         Feltslag::Dato if iso_dato(verdi).is_none() => Err(format!("«{verdi}» er ikke en dato. Skriv den som DD.MM.ÅÅÅÅ, for eksempel 15.12.2025.")),
         Feltslag::Valg(a) if !a.iter().any(|(id, _)| id == verdi) => Err(format!("«{verdi}» er ikke et av alternativene.")),
         _ => Ok(()),

@@ -85,7 +85,19 @@ impl Ui {
             self.aarboks.append(&boks);
         }
         if !rot.join("selskap.yaml").exists() {
-            self.aarboks.append(&etikett("Start her: kopier selskap.example.yaml til selskap.yaml og fyll inn selskapet.", &["warning"]));
+            self.aarboks.append(&etikett("Start her: knappen under lager selskap.yaml, en mal med forklaring til hvert felt. Åpne den i et tekstprogram og fyll inn selskapet ditt.", &["warning"]));
+            let k = gtk::Button::builder().label("Lag selskap.yaml").halign(gtk::Align::Start).css_classes(["suggested-action"]).build();
+            let ui = self.clone();
+            k.connect_clicked(move |_| {
+                let r = kjerne::start(&ui.rot).map(|k| k.linjer.join("\n"));
+                let _ = logg::foer_svar(&ui.rot, "start", None, &r);
+                *ui.laasmelding.borrow_mut() = Some(match r {
+                    Ok(t) => (t, false),
+                    Err(t) => (t, true),
+                });
+                ui.oppdater();
+            });
+            self.aarboks.append(&k);
         }
         self.aarboks.append(&overskrift("Regnskapsår"));
         let aar: Vec<kjerne::Aar> = laas::aarsmapper(rot).into_iter().rev().map(|a| kjerne::status(rot, a)).collect();

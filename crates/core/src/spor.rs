@@ -95,6 +95,23 @@ pub struct Selskap {
     pub eierposter: Vec<Eierpost>,
 }
 
+impl Selskap {
+    /// Åpningsbalansen for det første året som føres i Bodil. Eierposter kjøpt i året
+    /// eller senere regnes ikke med: de kommer inn når kjøpet føres. Poster kjøpt
+    /// tidligere sto i balansen ved inngangen til året.
+    pub fn aapning_for(&self, aar: i32) -> Aapning {
+        let mut a = self.aapning.clone();
+        for p in self.eierposter.iter().filter(|p| p.kjopt_aar.is_some_and(|k| k < aar)) {
+            match p.er_datter() {
+                Ok(true) => a.datter += p.kostpris,
+                Ok(false) => a.andre += p.kostpris,
+                Err(_) => {}
+            }
+        }
+        a
+    }
+}
+
 /// Et tall i YAML som hundredeler (kroner -> øre, prosent -> hundredels prosent). Avkortes som i Python-utgaven.
 fn hundredeler(y: &Yaml) -> Option<i64> {
     let tekst = match y {
@@ -215,7 +232,7 @@ pub fn aapningsbalanse(r: &Regnskap, selskap: Option<&Selskap>) -> Result<(Aapni
                 p.er_datter()?;
             }
             merknader.push("Åpningsbalansen er hentet fra selskap.yaml (ingen fjorårstall i regnskap.md).".to_string());
-            s.aapning.clone()
+            s.aapning_for(r.aar)
         }
     };
     aap.fremfoert = tall(&r.skatt, 1, "fremførbart underskudd 01.01").unwrap_or_else(|| {

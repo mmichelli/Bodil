@@ -168,3 +168,43 @@ fn bilag_listes_og_legges_ved_fra_terminalen() {
     let (_, logg) = kjor(rot, &["logg"], "");
     assert!(logg.contains("bilag 2025"), "{logg}");
 }
+
+#[test]
+fn start_lager_malen_og_statusen_viser_veien() {
+    let t = tempfile::tempdir().unwrap();
+    let (_, ut) = kjor(t.path(), &[], "");
+    assert!(ut.contains("bodil start"), "{ut}");
+    let (kode, ut) = kjor(t.path(), &["start"], "");
+    assert_eq!(kode, 0, "{ut}");
+    assert!(t.path().join("selskap.yaml").exists() && ut.contains("Laget selskap.yaml"), "{ut}");
+}
+
+#[test]
+fn protokoll_for_et_aar_som_ikke_er_foert_spoer_ikke_om_noe() {
+    let t = tempfile::tempdir().unwrap();
+    fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
+    for kommando in ["protokoll", "config"] {
+        let (kode, ut) = kjor(t.path(), &[kommando, "2025"], "20.05.2026\n");
+        assert_eq!(kode, 2, "{ut}");
+        assert!(ut.contains("bodil foer 2025") && !ut.contains("Hvilken dato") && !ut.contains("Formuesverdien av aksjene"), "{ut}");
+    }
+}
+
+#[test]
+fn et_endret_laast_aar_vises_i_statusen_og_neste_aar_foreslaas() {
+    let t = tempfile::tempdir().unwrap();
+    let rot = t.path();
+    fs::write(rot.join("selskap.yaml"), SELSKAP.replace("01010112345", "24847799354")).unwrap();
+    fs::write(rot.join("bank.csv"), BANK.replace("2025-", "2024-")).unwrap();
+    let (kode, ut) = kjor(rot, &["foer", "2024", "--bank", "bank.csv"], "1\n2\n100\n\n\n\n\n\n\n\n2\n01.06.2024\n67413\n1\n1\nj\n");
+    assert_eq!(kode, 0, "{ut}");
+    assert_eq!(kjor(rot, &["laas", "2024", "--ja"], "").0, 0);
+    let (_, ut) = kjor(rot, &[], "");
+    assert!(ut.contains("2025 er over og kan føres") && !ut.contains("ET LÅST ÅR ER ENDRET") && !ut.contains("taggen"), "{ut}");
+    // Bilagslista kan fortsatt leses.
+    let (_, ut) = kjor(rot, &["bilag", "2024"], "");
+    assert!(ut.contains("Bankinnskudd 31.12.2024"), "{ut}");
+    fs::write(rot.join("2024/regnskap.md"), fs::read_to_string(rot.join("2024/regnskap.md")).unwrap() + "x").unwrap();
+    let (_, ut) = kjor(rot, &[], "");
+    assert!(ut.contains("ET LÅST ÅR ER ENDRET") && ut.contains("2024/regnskap.md"), "{ut}");
+}

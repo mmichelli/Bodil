@@ -1,6 +1,6 @@
 # Appen
 
-Bodil har en app som viser hvor hvert regnskapsår står, hva som er neste steg, og når fristene er. Den låser året, kontrollerer låste år og lager den krypterte sikkerhetskopien med knapper. Appen er skrevet i Rust og bruker plattformens eget grensesnitt. Den er ikke en nettside i et vindu, og den sender ingenting ut av maskinen.
+Bodil har en app som viser hvor hvert regnskapsår står, hva som er neste steg, og når fristene er. Veiviseren fører året, og resten av stegene (bilag, gjennomgang, protokoll, tallgrunnlag, filer, låsing og kryptert kopi) er knapper på årskortet. Appen er skrevet i Rust og bruker plattformens eget grensesnitt. Den er ikke en nettside i et vindu, og den sender ingenting ut av maskinen.
 
 ![Appen på Linux](app.png)
 
@@ -30,33 +30,42 @@ Appen leser mappa den startes i. Sett `BODIL_MAPPE` for å peke et annet sted.
 
 ## Terminalen
 
+`bodil hjelp` viser alle kommandoene. De viktigste, i den rekkefølgen et år går:
+
 ```
-bodil                          status for alle år, og frister
-bodil sjekk <år>               kontroller regnskapet, skriv spesifikasjoner og SAF-T
-bodil kontroller [--streng]    regn ut alle låser på nytt
-bodil laas <år>                lås et innsendt år
-bodil ny-nokkel                lag krypteringsnøkkel
-bodil sikre <år> --til <mappe> kryptert kopi av et låst år
-bodil les-kopi <fil>           prøv at en kopi kan leses
-bodil innsending <år>          skriv filene til myndighetene fra <år>/config.yaml
-bodil logg [<år>]              vis hva som er gjort, kontrollert og skrevet
-      [--til <mappe>] [--partsnummer <n>]
+bodil                           status for alle år, neste steg og frister
+bodil foer <år> [--bank <fil>]  veiviseren: fra bankfil til regnskap.md
+bodil bilag <år> [<nr> <fil>]   hva året trenger av bilag, og legg ved
+bodil gjennomgang <år>          alt en regnskapsfører trenger for å se over
+bodil protokoll <år>            protokollen for generalforsamlingen
+bodil config <år>               tallgrunnlaget for innsendingen
+bodil innsending <år>           filene til myndighetene (ingenting sendes)
+bodil laas <år>                 lås et innsendt år
+bodil sikre <år> --til <mappe>  kryptert kopi av et låst år
+bodil sjekk <år>                kontroller regnskapet, skriv spesifikasjoner og SAF-T
+bodil kontroller                regn ut alle låser på nytt
+bodil logg [<år>]               hva som er gjort, kontrollert og skrevet
 ```
 
-**Loggen.** Hver kommando som kontrollerer eller skriver noe (`sjekk`, `innsending`, `kontroller`, `laas`, `sikre`, `les-kopi`, `ny-nokkel`), og hver knapp i appen, fører én linje i `logg/bodil.jsonl`: tidspunkt, Bodil-versjon, kommando, år, utfall (ok, avvik eller kunne ikke kjøres), meldingene som ble vist, og filene som ble skrevet med størrelse og SHA-256. Linjer legges bare til. `bodil logg` og Logg-knappen i appen viser den, nyeste først. Loggen inneholder aldri fødselsnummer (bare det som vises på skjermen, og filnavn og sjekksummer), og kan ligge i git sammen med regnskapet.
+Appen har de samme stegene som knapper på årskortet, og veiviseren og bilagene i egne vinduer. [Slik går et år](bruk.md) forklarer hvert steg.
 
-`bodil innsending <år>` skriver årsregnskapet til Brønnøysund (RR-0002) og aksjonærregisteroppgaven til Skatteetaten (RF-1086, ett underskjema per aksjonær) til `<år>/innsending/`, eller til `--til <mappe>`. Skattemeldingen kontrolleres alltid, og beregnet skatt vises ved siden av ført skattekostnad. Filene til skattemeldingen (RF-1028, næringsspesifikasjonen RF-1167 og konvolutten) skrives når `--partsnummer` er oppgitt: det er Skatteetatens nummer for selskapet, og står i den forhåndsutfylte skattemeldingen. Ingenting sendes. Hvert dokument kontrolleres for seg, og et dokument med feil skrives ikke. Aksjonærregisterfilene inneholder fødselsnummer og er unntatt fra git. Et låst år får ikke nye filer, bruk `--til`.
+**For skript og AI-assistenter.** `bodil foer <år> --neste` skriver veiviserens tilstand som JSON: neste spørsmål med valg, forklaringer og felt, det som er ført så langt, og bilagene året trenger. `bodil foer <år> --svar <id> <valg> [felt=verdi …]` svarer. Et svar som ikke kan brukes lagres ikke, og kommer tilbake i `avvist`. `protokoll --dato`, `config --formuesverdi` og `laas --ja` gjør de andre stegene uten spørsmål.
+
+**Loggen.** Hver kommando som kontrollerer eller skriver noe, hvert svar i veiviseren og hver knapp i appen fører én linje i `logg/bodil.jsonl`: tidspunkt, Bodil-versjon, kommando, år, utfall (ok, avvik eller kunne ikke kjøres), meldingene som ble vist, og filene som ble skrevet med størrelse og SHA-256. Linjer legges bare til. Loggen inneholder aldri fødselsnummer, og kan ligge i git sammen med regnskapet.
+
+**Innsendingsfilene.** `bodil innsending <år>` skriver årsregnskapet til Brønnøysund (RR-0002) og aksjonærregisteroppgaven til Skatteetaten (RF-1086, ett underskjema per aksjonær) til `<år>/innsending/`, eller til `--til <mappe>`. Skattemeldingen kontrolleres alltid, og beregnet skatt vises ved siden av ført skattekostnad. Filene til skattemeldingen (RF-1028, næringsspesifikasjonen RF-1167 og konvolutten) skrives når `--partsnummer` er oppgitt: det er Skatteetatens nummer for selskapet, og står i den forhåndsutfylte skattemeldingen. Hvert dokument kontrolleres for seg, og et dokument med feil skrives ikke. Aksjonærregisterfilene inneholder fødselsnummer og er unntatt fra git.
 
 ## Hva appen ikke gjør ennå
 
-- Den kontrollerer et ført regnskap, men fører det ikke: bokføringen gjøres fortsatt av `bokforing`-skillen.
-- Den validerer ikke SAF-T-fila mot Skatteetatens XSD og kjører ikke innholdskontrollen. Det gjør `scripts/tla_sjekk.py`, og CI validerer filene Rust skriver med `xmllint`.
-- Den sender ikke inn. Årsregnskap, aksjonærregisteroppgave og skattemelding skrives som filer, men selve sendingen (Maskinporten, Altinn, Skatteetaten) og henting av den forhåndsutfylte skattemeldingen er ikke bygget inn ennå. Til da sendes det med Wenche.
-- Notene til årsregnskapet og tekstsammendraget av skattemeldingen lages fortsatt av Wenche.
-- Protokoll, `config.yaml`, lovoppslag og import fra Folio er fortsatt skill og skript.
+- Den sender ikke inn. Årsregnskap, aksjonærregisteroppgave og skattemelding skrives som filer, men selve sendingen (Maskinporten, Altinn, Skatteetaten) og henting av den forhåndsutfylte skattemeldingen er ikke bygget. Til da sendes det med Wenche.
+- Notene til årsregnskapet og tekstsammendraget av skattemeldingen lages av Wenche.
+- Den validerer ikke SAF-T-fila mot Skatteetatens XSD selv. Det gjør `scripts/tla_sjekk.py`, og CI validerer filene Rust skriver med `xmllint`.
+- Lovoppslag (`scripts/lov.py`), kalenderfil med frister og import fra Folio er fortsatt skript.
+- Mac- og Windows-app, og ferdige nedlastinger.
+- Knappene i vinduet er ikke dekket av automatiske tester. Logikken bak dem er det: vinduet tegner bare det kjernen gir.
 
 ## Tester
 
-`cargo test --workspace` trenger verken Java eller Python. Testene dekker modellen regel for regel (vakter, avrunding, fremført underskudd, årsavslutning), lesingen av `regnskap.md`, hele kontrollen med feil lagt inn, SAF-T og spesifikasjoner mot fasit skrevet av Python-utgaven, årsregnskap, aksjonærregisteroppgave og skattemelding mot fasit skrevet av Wenche (46 tilfeller for aksjonærregisteret og 60 for skattemeldingen, med feilmeldingene), skatteberegningen regel for regel, filene til Skatteetaten mot skjemaene i `skjema/rf-1086/` og `skjema/skattemelding/` (med `xmllint` når det finnes, alltid i CI), og et år fra tom mappe til sikret kopi.
+`cargo test --workspace` trenger verken Java eller Python. Testene dekker modellen regel for regel (vakter, avrunding, fremført underskudd, årsavslutning), lesingen av `regnskap.md`, hele kontrollen med feil lagt inn, SAF-T og spesifikasjoner mot fasit skrevet av Python-utgaven, årsregnskap, aksjonærregisteroppgave og skattemelding mot fasit skrevet av Wenche (46 tilfeller for aksjonærregisteret og 60 for skattemeldingen, med feilmeldingene), skatteberegningen regel for regel, filene til Skatteetaten mot skjemaene i `skjema/rf-1086/` og `skjema/skattemelding/` (med `xmllint` når det finnes, alltid i CI), veiviseren spørsmål for spørsmål (også 1500 tilfeldige år der balansen alltid skal gå opp), bilagene, protokollen og tallgrunnlaget, og et år fra tom mappe til sikret kopi.
 
 At Rust-modellen er den samme som `tla/Bodil.tla`, kontrolleres for seg med `scripts/rust_mot_tla.sh` (`tla.md`). Det er en kontroll av koden, og ingenting en bruker trenger.

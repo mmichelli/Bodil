@@ -45,7 +45,13 @@ fn k(ore: i64) -> String {
 }
 
 fn iso(dato: &str) -> Option<chrono::NaiveDate> {
-    chrono::NaiveDate::parse_from_str(dato.trim(), "%Y-%m-%d").or_else(|_| chrono::NaiveDate::parse_from_str(dato.trim(), "%d.%m.%Y")).ok()
+    // Samme regler som i veiviseren: også «15. juni 2026», og aldri et tosifret årstall.
+    crate::veiviser::iso_dato(dato).and_then(|d| chrono::NaiveDate::parse_from_str(&d, "%Y-%m-%d").ok())
+}
+
+/// Leser en dato slik brukeren skriver den.
+pub fn les_dato(dato: &str) -> Option<chrono::NaiveDate> {
+    iso(dato)
 }
 
 struct Grunnlag {
@@ -310,7 +316,7 @@ pub fn config(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, S
     let andeler: Vec<i64> = g.sjekk.spor.iter().filter_map(|p| if let Hendelse::UtbytteMottatt { andel, .. } = p.hendelse { Some(andel) } else { None }).collect();
     let eierandel = andeler.iter().copied().filter(|a| *a >= 2000).max().or_else(|| andeler.iter().copied().max()).or_else(|| g.selskap.eierposter.iter().filter_map(|p| p.eierandel).max()).unwrap_or(10_000);
     ut += &format!(
-        "\nskattemelding:\n  underskudd_til_fremfoering: {}\n  anvend_fritaksmetoden: true\n  eierandel_for_fritaksmetoden: {}\n  boersnotert: false\n  formuesverdi_aksjer: {}\n",
+        "\nskattemelding:\n  # Fremførbart underskudd fra tidligere år, per 01.01. Årets underskudd regner skattemeldingen ut selv.\n  underskudd_til_fremfoering: {}\n  anvend_fritaksmetoden: true\n  eierandel_for_fritaksmetoden: {}\n  boersnotert: false\n  formuesverdi_aksjer: {}\n",
         k(g.sjekk.aapning.fremfoert),
         k(eierandel),
         k(formue)

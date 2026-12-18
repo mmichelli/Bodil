@@ -87,8 +87,12 @@ pub fn vis(rot: &Path, aar: Option<i32>, antall: usize) -> String {
             _ => uleselige += 1,
         }
     }
+    let i_alt = oppfoeringer.iter().filter(|v| aar.is_none_or(|a| v["aar"].as_i64() == Some(i64::from(a)))).count();
     let valgte: Vec<&Value> = oppfoeringer.iter().rev().filter(|v| aar.is_none_or(|a| v["aar"].as_i64() == Some(i64::from(a)))).take(antall).collect();
     let mut ut = String::new();
+    if i_alt > valgte.len() {
+        ut += &format!("Viser de {} nyeste av {i_alt} oppføringer. Hele loggen ligger i {LOGGFIL}.\n\n", valgte.len());
+    }
     for v in &valgte {
         let utfall = match v["utfall"].as_str() {
             Some("ok") => "OK",

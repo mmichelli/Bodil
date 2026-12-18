@@ -63,6 +63,9 @@ eierposter:
     org_nummer: "987654321"
     eierandel_prosent: 25
     kostpris: 50000
+    # kjopt_aar: 2025               # Valgfri. Sett kjøpsåret når aksjene er kjøpt i et år du fører i
+                                     # Bodil: da regnes de ikke med i åpningsbalansen, men kommer
+                                     # inn når kjøpet føres fra bankeksporten
     # datterselskap: true            # Valgfri. Overstyrer eierandelen når stemmeandelen
                                      # avviker fra den, eller kontrollen følger av avtale
                                      # (f.eks. rett til å velge flertallet av styret)

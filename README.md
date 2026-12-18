@@ -1,47 +1,82 @@
 # Bodil
 
-[![Release](https://img.shields.io/badge/release-v1.5.0-blue)](https://github.com/olefredrik/Bodil/releases)
 [![Lisens: MIT](https://img.shields.io/badge/lisens-MIT-blue)](LICENSE)
-[![Status: aktiv](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
-[![Wenche-kompatibilitet](https://github.com/olefredrik/Bodil/actions/workflows/wenche-kompatibilitet.yml/badge.svg)](https://github.com/olefredrik/Bodil/actions/workflows/wenche-kompatibilitet.yml)
-[![Dokumentasjon](https://img.shields.io/badge/docs-olefredrik.github.io%2FBodil-teal)](https://olefredrik.github.io/Bodil/)
-[![Drevet av Claude Code](https://img.shields.io/badge/drevet%20av-Claude%20Code-d97757)](https://claude.com/claude-code)
+[![Skrevet i Rust](https://img.shields.io/badge/skrevet%20i-Rust-b7410e)](crates/)
+[![Dokumentasjon](https://img.shields.io/badge/docs-mmichelli.github.io%2FBodil-teal)](https://mmichelli.github.io/Bodil/)
 
-**Regnskap for holdingselskap, følgeverktøy til [Wenche](https://github.com/olefredrik/Wenche).**
+**Regnskap for et passivt holdingselskap, på din egen maskin.**
 
-Bodil fører regnskap «i git» for et **passivt holdingselskap**, drevet av [Claude Code](https://claude.com/claude-code). Repoet gjør om en bankeksport (CSV) til et lesbart regnskap, en generalforsamlingsprotokoll og en ferdig `config.yaml` som Wenche sender inn til myndighetene.
+Et holdingselskap som bare eier aksjer og har en bankkonto, må likevel føre regnskap og levere årsregnskap, skattemelding og aksjonærregisteroppgave hvert år. Bodil er en lokal app som tar deg fra bankens CSV-fil til ferdige filer, ett spørsmål om gangen. Ingenting sendes ut av maskinen, og du trenger verken regnskapssystem eller abonnement.
 
-Bodil og Wenche er to verktøy med hver sin jobb: Bodil fører bøkene, Wenche sender inn. Wenche kan brukes alene hvis du allerede har tallene; trenger du å føre regnskapet først, kobler du på Bodil. Begge er gratis og åpen kildekode. Den eneste kostnaden er at Bodil kjøres av Claude Code og derfor forutsetter tilgang til Claude.
+![Veiviseren](docs/veiviser.png)
 
-> **Bodil er et hjelpeverktøy, ikke en regnskapsfører.** Genererte dokumenter er utkast du må kontrollere før innsending. Driftsselskaper er utenfor scope. Se [Ansvar](https://olefredrik.github.io/Bodil/ansvar/).
+> **Bodil er et hjelpeverktøy, ikke en regnskapsfører.** Det appen lager må kontrolleres før innsending. La en regnskapsfører se over det første året. Driftsselskaper (ansatte, salg, mva) er utenfor det Bodil gjør. Se [Ansvar](docs/ansvar.md).
 
-## 📖 Dokumentasjon
+## Slik går et år
 
-Full dokumentasjon: **[olefredrik.github.io/Bodil](https://olefredrik.github.io/Bodil/)**
+| Steg | Hva du gjør | Hva Bodil gjør |
+|---|---|---|
+| 1. Bank | Laster ned årets transaksjoner som CSV fra nettbanken | Leser fila, også norske formater med semikolon og egne inn/ut-kolonner |
+| 2. Veiviser | Svarer på det bare du vet: hva en overføring til deg var, saldoen 31.12, ubetalte regninger, utbytte | Fører alt annet selv etter en [låst modell](docs/modellen.md), forklarer hvert valg, og stopper på det den ikke kan føre |
+| 3. Bilag | Legger ved fakturaer, protokoller og årsoppgaven | Sier nøyaktig hvilke dokumenter året trenger og hvorfor, og oppdager om et bilag endres |
+| 4. Gjennomgang | Sender én fil til regnskapsføreren, eller lar en AI-assistent lese den | Samler svar, regler, transaksjoner, skatteberegning og kontroller. Uten fødselsnummer |
+| 5. Protokoll | Oppgir når generalforsamlingen ble holdt | Skriver protokollen fra det kontrollerte regnskapet |
+| 6. Filer | Oppgir formuesverdien av aksjene | Lager årsregnskapet (RR-0002), skattemeldingen med næringsspesifikasjon og aksjonærregisteroppgaven (RF-1086) |
+| 7. Lås | Bekrefter at alt er sendt inn | Låser året med sjekksummer, og lager en kryptert kopi du kan legge hvor du vil |
 
-- [Hva er Bodil?](https://olefredrik.github.io/Bodil/)
-- [Bodil og Wenche](https://olefredrik.github.io/Bodil/bodil-og-wenche/)
-- [Kom i gang](https://olefredrik.github.io/Bodil/kom-i-gang/)
-- [Bruk (samtale eller skills) og årshjul](https://olefredrik.github.io/Bodil/bruk/)
-- [Den låste modellen](https://olefredrik.github.io/Bodil/modellen/)
-- [Formell kontroll (TLA+) og SAF-T](https://olefredrik.github.io/Bodil/tla/)
-- [Folio-integrasjon](https://olefredrik.github.io/Bodil/folio/)
-- [Oppdatere en eksisterende kopi](https://olefredrik.github.io/Bodil/oppdatere/)
+Hvert tall kontrolleres mot bokføringsmodellen før noe skrives. Alt som gjøres, står i en logg du kan lese.
+
+## Status
+
+Dette er under utvikling. Ærlig om hvor det står:
+
+| | |
+|---|---|
+| Veiviser, bilag, protokoll, tallgrunnlag, innsendingsfiler, låsing, kryptert kopi | Ferdig, i terminalen (`bodil`) og i appen (`bodil-app`) |
+| Linux-app (GTK 4 / libadwaita) | Ferdig |
+| Mac- og Windows-app | Ikke bygget. Terminalprogrammet kan bygges der |
+| Ferdige nedlastinger | Finnes ikke ennå. Du bygger fra kildekoden |
+| Innsending fra appen (Maskinporten, Altinn, Skatteetaten) | Ikke bygget. Filene lages, og sendes foreløpig med [Wenche](https://github.com/olefredrik/Wenche) |
+| Notene til årsregnskapet | Lages av Wenche |
+| Nettbasert kryptert kopi med BankID | Planlagt |
 
 ## Kom i gang
 
-Engangsoppsett (detaljer i [dokumentasjonen](https://olefredrik.github.io/Bodil/kom-i-gang/)):
+```bash
+sudo apt install libgtk-4-dev libadwaita-1-dev     # Ubuntu 24.04 eller nyere, bare for appen
+git clone https://github.com/mmichelli/Bodil && cd Bodil
+cargo build --release
 
-1. **Lag din egen private kopi.** Dette offentlige repoet er malen og inneholder kun verktøyet, aldri regnskapsdata. Bruk «Use this template» på GitHub til et **privat** repo.
-2. **Åpne ditt private repo i [Claude Code](https://claude.com/claude-code).** Skillene i `.claude/skills/` oppdages automatisk.
-3. **Fyll inn stamdata:** `cp selskap.example.yaml selskap.yaml` og fyll inn selskapet ditt (`selskap.yaml` er gitignored, den inneholder fødselsnummer).
+mkdir ~/holding && cd ~/holding                    # mappa der regnskapet ditt skal ligge
+/sti/til/Bodil/target/release/bodil start          # lager selskap.yaml: fyll inn selskapet ditt
+/sti/til/Bodil/target/release/bodil-app            # vindu
+/sti/til/Bodil/target/release/bodil                # eller terminal: viser hvor du står
+```
 
-Deretter fører du regnskapet ett år av gangen: `/bokforing` → avgjør utbytte for året → `python3 scripts/tla_sjekk.py <år>` → `/protokoll` → `/wenche-config`. Innsending skjer i **Wenche**, enklest på hostet [wenche.cloud](https://wenche.cloud) (last opp `config.yaml`, ingenting å installere), eller self-hosted lokalt. Se [Bruk](https://olefredrik.github.io/Bodil/bruk/) og [Bodil og Wenche](https://olefredrik.github.io/Bodil/bodil-og-wenche/).
+Så: `bodil foer 2025 --bank <fila fra banken>`, og følg det appen sier. `bodil hjelp` viser alt. Mer i [Kom i gang](docs/kom-i-gang.md) og [Bruk](docs/bruk.md).
+
+## Trenger jeg en AI?
+
+Nei. Appen stiller spørsmålene selv, og regner selv.
+
+Vil du ha noen å spørre underveis, kan en AI-assistent som [Claude Code](https://claude.com/claude-code) åpne mappa og lede deg gjennom året (`veiviser`-skillen) eller se over et ferdig år som en kritisk leser (`gjennomgang`-skillen). Assistenten bruker de samme kommandoene som deg, svarer aldri på dine vegne, og endrer ikke tallene.
 
 ## Personvern
 
-Fødselsnummer og nøkler skal aldri i git. `selskap.yaml`, `<år>/config.yaml`, `*.pem`, `.env` og bilag er gitignored fra start, og bankeksporten ignoreres som standard. Pusher du til et remote-repo: hold det **privat** og behold `.gitignore` som den er.
+- Alt ligger i en mappe på maskinen din. Appen kobler seg ikke til noe.
+- Fødselsnummer står bare i `selskap.yaml`, `<år>/config.yaml` og aksjonærregisterfilene. De er unntatt fra git, og fødselsnummer skrives aldri i regnskapet, protokollen, loggen eller gjennomgangen.
+- Bilag og bankeksport er også unntatt fra git, men blir med i låsen og i den krypterte kopien.
+- Kopien krypteres med [age](https://age-encryption.org) og en nøkkel som bare du har. Mister du nøkkelen, kan ingen lese kopien.
 
-## Lisens
+## Hvordan vet jeg at det er riktig?
 
-Utgitt under [MIT-lisensen](LICENSE). Leveres «som det er», uten garanti.
+- Bokføringsmodellen er liten og låst: [modellen](docs/modellen.md) lister hver hendelse Bodil fører. Alt annet stopper den på.
+- Modellen finnes også som formell spesifikasjon i TLA+ ([docs/tla.md](docs/tla.md)), og Rust-koden kontrolleres mot den. Det er utviklernes verktøy: du trenger verken Java eller TLA+.
+- Innsendingsfilene valideres mot Skatteetatens og Brønnøysundregistrenes skjemaer, og sammenlignes med det Wenche lager for de samme tallene.
+- Over 200 automatiske tester, og gjentatte brukertester med ulike typer brukere.
+
+Det erstatter ikke at et menneske som kan regnskap ser over.
+
+## Opphav og lisens
+
+Bodil bygger på [olefredrik/Bodil](https://github.com/olefredrik/Bodil), som fører det samme regnskapet gjennom Claude Code, og på [Wenche](https://github.com/olefredrik/Wenche) for innsending. Denne utgaven legger til den lokale appen, veiviseren og kontrollene. Utgitt under [MIT-lisensen](LICENSE), «som det er», uten garanti.

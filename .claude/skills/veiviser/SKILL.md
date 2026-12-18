@@ -17,16 +17,16 @@ Bygg appen om nødvendig med `cargo build --release` (`target/release/bodil`). K
 
 Start alltid med `bodil` (uten noe mer). Den viser hvor hvert år står og hva som er neste steg. Følg den, ikke denne lista, hvis de er uenige.
 
-1. **Stamdata.** Finnes ikke `selskap.yaml`, be eieren kopiere `selskap.example.yaml` og fylle den ut. Du leser ikke `selskap.yaml` og ber ikke om fødselsnummer i samtalen.
-2. **Bankeksporten.** Eieren laster ned årets transaksjoner som CSV fra nettbanken. `bodil foer <år> --bank <fil>` henter den inn.
+1. **Stamdata.** Finnes ikke `selskap.yaml`, kjør `bodil start`: den lager malen med forklaring til hvert felt. Eieren fyller den ut selv i et tekstprogram. Du ber ikke om fødselsnummer i samtalen, og gjengir det aldri. Felt som er stavet feil blir ikke lest, så la eieren beholde feltnavnene fra malen. Åpningsbalansen er det som sto i balansen 31.12 året før det første året som føres. Mangler noe, sier `bodil foer` og `bodil config` hva.
+2. **Bankeksporten.** Eieren laster ned årets transaksjoner som CSV fra nettbanken. `bodil foer <år> --bank <fil> --neste` henter den inn og gir første spørsmål som JSON. Uten `--neste` starter dialogen i terminalen, som er laget for eieren selv.
 3. **Spørsmålene** (se under).
 4. **Bilagene.** `bodil bilag <år>` viser hva året trenger. Gå gjennom lista med eieren: hva dokumentet er, hvorfor det trengs, og hvor de pleier å finne det. Eieren legger ved med `bodil bilag <år> <nr> <fil>`. Du åpner ikke bilagene med mindre eieren ber om det.
 5. **Gjennomgang.** Tilby å se over året (`gjennomgang`-skillen), og minn om at regnskapsfører bør se år 1: `bodil gjennomgang <år> --til gjennomgang-<år>.md` lager det de trenger.
-6. **Protokollen.** Spør eieren når generalforsamlingen ble holdt, og kjør `bodil protokoll <år> --dato <dato>`. Er møtet ikke holdt ennå, vent: en protokoll dateres ikke fram i tid og aldri tilbake.
+6. **Protokollen.** Spør eieren når generalforsamlingen ble holdt, og kjør `bodil protokoll <år> --dato <dato>`. Er møtet ikke holdt ennå, vent: Bodil avviser en dato fram i tid, og en protokoll dateres aldri tilbake. Har eieren rettet protokollen for hånd, skriver Bodil ikke over den.
 7. **Tallgrunnlaget.** `bodil config <år> --formuesverdi <kr>`. Formuesverdien står i aksjeoppgaven (RF-1088) fra selskapene det eies aksjer i. Eieren oppgir den, du gjetter den ikke.
-8. **Filene til myndighetene.** `bodil innsending <år>`. Eieren sender inn selv, og du sender ingenting.
+8. **Filene til myndighetene.** `bodil innsending <år>`. Skattemeldingens filer skrives først når eieren oppgir partsnummeret (`--partsnummer <nummer>`, står i den forhåndsutfylte skattemeldingen): «Klar til innsending» betyr ikke at de finnes. Eieren sender inn selv, med Wenche eller i Altinn, og du sender ingenting.
 9. **Låsing.** Bare når eieren bekrefter at alt er sendt inn og godtatt. Spør uttrykkelig, og kjør så `bodil laas <år>`: eieren skriver årstallet selv. En lås kan ikke angres.
-10. **Sikring.** `bodil sikre <år> --til <mappe>`.
+10. **Sikring.** Første gang: `bodil ny-nokkel` (eieren må ta vare på nøkkelen: uten den kan ingen lese kopien). Så `bodil sikre <år> --til <mappe>`.
 
 ## Spørsmålene
 
@@ -38,10 +38,13 @@ Start alltid med `bodil` (uten noe mer). Den viser hvor hvert år står og hva s
   - Trenger valget `felt`, be om dem. Beløp er i kroner. Datoer som DD.MM.ÅÅÅÅ eller ÅÅÅÅ-MM-DD.
   - Send svaret: `bodil foer <år> --svar <id> <valg-id> [felt=verdi ...]`.
   - Kommer `avvist` tilbake, er ingenting lagret. Les begrunnelsen opp for eieren og spør på nytt. Prøv ikke et annet svar selv.
-- **`klar_til_aa_skrives`**: vis `noekkeltall` og `ferdige` (hva som ble ført, og hva som bygger på eierens svar), og nevn hvert `flagg` og hver merknad. Spør om det stemmer. Først når eieren sier ja: `bodil foer <år> --skriv`.
+  - Er svaret eieren mener er riktig `sperret`, stopp. Velg aldri nabovalget for å komme videre. Les grunnen opp: enten er åpningsbalansen i `selskap.yaml` feil (da rettes den), eller så er dette noe en regnskapsfører må se på.
+- **`klar_til_aa_skrives`**: vis `noekkeltall` og `ferdige`. Steg med `automatisk: false` bygger på eierens svar, resten avgjorde reglene (`grunn` sier hvilken). Nevn hvert `flagg` som ikke er tomt, og hver linje i `merknader`. Spør om det stemmer. Først når eieren sier ja: `bodil foer <år> --skriv`.
 - **`utenfor_modellen`**: året kan ikke føres med Bodil slik det står. Les `utenfor` for eieren. Var svaret feil, kan det tas tilbake (`slik_svarer_du` sier hvordan). Var det riktig, må en regnskapsfører føre året, og `bodil gjennomgang <år>` lager det de trenger. Prøv ikke å komme rundt stoppet.
 
-Angret eieren et svar: `bodil foer <år> --angre <id>`. Det er eierens valg, ikke ditt.
+Angret eieren et svar: `bodil foer <år> --angre <id>`. Den svarer med tekst, ikke JSON: kjør `--neste` etterpå. Det er eierens valg, ikke ditt.
+
+`lov` i et spørsmål viser til paragrafer (`asl 8-1` er aksjeloven § 8-1).
 
 ## Når noe ikke stemmer
 
@@ -53,6 +56,6 @@ Angret eieren et svar: `bodil foer <år> --angre <id>`. Det er eierens valg, ikk
 ## Slik snakker du
 
 - Ett spørsmål om gangen. Eieren er ikke regnskapsfører: forklar ord som avsetning, fritaksmetoden og fri egenkapital første gang de dukker opp.
-- Viser du til en paragraf, hent teksten med `python3 scripts/lov.py <lov> <paragraf>` og bygg på den. Er svaret uklart, si det og be eieren ta det med regnskapsfører.
+- Viser du til en paragraf, hent teksten med `python3 scripts/lov.py <lov> <paragraf>` og bygg på den. Finnes ikke skriptet der du er, vis til lovdata.no og si at du ikke har slått opp teksten: siter ikke fra hukommelsen. Er svaret uklart, si det og be eieren ta det med regnskapsfører.
 - Si hvor langt dere er kommet (`steg` av `steg_i_alt`), og hva som gjenstår.
 - Du er ikke regnskapsfører. Det Bodil lager må kontrolleres før innsending.

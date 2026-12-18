@@ -228,7 +228,7 @@ fn uferdig(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
     ut += &veiviserdel(&vv);
     ut += "\n## Bankeksporten\n\n";
     ut += &tabell("| Dato | Tekst i banken | Beløp | Ført som |", g.bank.iter().map(|l| format!("| {} | {} | {} | {} |", l.dato, l.beskrivelse, kr(l.belop).trim_end_matches(" kr"), vv.ferdige.iter().find(|f| f.linje.as_ref().is_some_and(|x| x.nr == l.nr)).map(|f| f.utfall.as_str()).unwrap_or("ikke ført"))));
-    let a = &g.selskap.aapning;
+    let a = &g.selskap.aapning_for(g.aar);
     if g.fjor_md.is_none() {
         ut += &format!("\nÅpningsbalansen i selskap.yaml: bankinnskudd {}, aksjer {}, aksjekapital {}, annen egenkapital {}, lån fra aksjonær {}, avsatt utbytte {}.\n", kr(a.bank), kr(a.datter + a.andre), kr(a.aksjekapital), kr(a.annen_ek), kr(a.laan), kr(a.avsatt));
     } else {

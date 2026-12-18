@@ -1,50 +1,109 @@
-# Bruk
+# Slik går et år
 
-Det er ingen app å installere og starte, og ingen nettside. Du «kjører» Bodil ved å snakke med Claude Code: skillene ligger i `.claude/skills/` og oppdages automatisk når du åpner repoet.
+Du fører ett regnskapsår av gangen, etter at året er slutt. Kjør `bodil` (uten noe mer) når som helst: den viser hvor hvert år står og hva som er neste steg. I appen står det samme på årskortet, og knappen for neste steg er framhevet.
 
-## Samtalebasert eller kommandobasert?
+![Årskortet i appen](app.png)
 
-Du starter en skill på én av to måter, og kan blande dem fritt:
+## 1. Hent bankfila
 
-- **Kommandobasert (eksplisitt):** skriv en skråstrek-kommando i chatten. Når du taster `/` dukker en liste opp, og du skal se `/bokforing`, `/protokoll`, `/wenche-config` og (valgfritt) `/folio-import` der.
-- **Samtalebasert (la Claude velge):** be om det med vanlige ord, f.eks. «før regnskapet for 2026», så starter Claude riktig skill selv.
-
-Begge gjør det samme. Skråstrek gir deg eksplisitt kontroll; vanlige ord er ofte nok når du vet hva du vil ha gjort.
-
-!!! note "Én skill av gangen"
-    Du kjører én skill, ser på resultatet, og går videre til neste. Claude sender **ingenting** selv. Innsendingen gjør du i Wenche helt til slutt. Og Claude stopper og spør hvis noe ikke passer den [låste modellen](modellen.md), i stedet for å gjette.
-
-## Årshjul
-
-For hvert regnskapsår kjører du skillene slik. Bytt ut `<år>` med året, f.eks. legg bankeksporten i `2026/bankeksport.csv`:
-
-1. **`/bokforing`** → lager `<år>/regnskap.md` (resultatregnskap + balanse + skattemessige tall + transaksjonslogg). Finnes det ikke et Bodil-ført fjorår å hente det fra, spør Claude om fremførbart underskudd fra fjorårets skattemelding.
-2. **Avgjør utbytte for året** sammen med Claude (kun hvis det er fri egenkapital å dele ut). Utbyttet avsettes som gjeld per 31.12 og utbetales året etter.
-3. **Kontroller regnskapet** med `python3 scripts/tla_sjekk.py <år>`. Skriptet kjører transaksjonsloggen gjennom den [formelle modellen](tla.md), sammenligner hvert tall, og skriver hovedboken som SAF-T.
-4. **`/protokoll`** → lager `<år>/protokoll.md` (godkjenner regnskapet og vedtar avsetningen, og er bilaget for den).
-5. **`/wenche-config`** → lager `<år>/config.yaml` + en sjekkliste, og kjører `wenche valider-aarsregnskap` for deg.
-6. **Overfør til Wenche og send inn** (se under).
-
-Bruker selskapet Folio som bank, kan du la [Folio-integrasjonen](folio.md) hente bankeksporten automatisk før steg 1. Ellers laster du ned CSV-en fra banken selv.
-
-!!! info "Frister"
-    Aksjonærregisteroppgave 31. januar · skattemelding 31. mai · årsregnskap 31. juli. Merk: det manuelle skjemaet for aksjonærregisteroppgaven fases ut, så fra januar 2027 må også den gå via Wenche. `python3 scripts/frister.py` viser hva som står for tur, og `--ics` lager en kalenderfil med varsler (se [Frister og påminnelser](tla.md#frister-og-paminnelser)).
-
-## Overfør til Wenche og send inn
-
-`config.yaml` er broen til Wenche. Du sender inn på én av to måter:
-
-- **Hostet ([wenche.cloud](https://wenche.cloud), anbefalt):** gå til wenche.cloud, koble selskapet til Altinn, og under **Tall** klikk **Hent tall fra Bodil** og last opp `<år>/config.yaml`. Ingen installasjon nødvendig.
-- **Self-hosted (lokalt):** `cd <år> && wenche`, som laster `config.yaml` fra mappen.
-
-Begge veier: gå gjennom fanene, fyll inn noter i **Dokumenter**-fanen, kontroller tallene, og send inn. Detaljer og personvern (fødselsnummer i `config.yaml`) står i [Bodil og Wenche](bodil-og-wenche.md).
-
-## Lås året
-
-Når innsendingen er bekreftet, lås året så det ikke kan endres uten spor:
+Last ned alle transaksjonene på selskapets konto fra 01.01 til 31.12 som CSV fra nettbanken.
 
 ```bash
-python3 scripts/laas.py <år>
+bodil foer 2025 --bank ~/Nedlastinger/kontoutskrift.csv
 ```
 
-Skriptet skriver `<år>/laast.json` og viser kommandoene for commit, tagg og push. Hele arbeidsflyten med grener, tagger og rettelser står i [Arbeidsflyt og låsing](arbeidsflyt.md).
+Bodil kopierer fila inn i `2025/bankeksport.csv` og lar originalen stå. Den leser komma og semikolon, norske datoer og beløp, og både én beløpskolonne og egne kolonner for inn og ut. Kjenner den ikke igjen kolonnene, sier den hvilke den fant.
+
+## 2. Svar på spørsmålene
+
+Veiviseren går gjennom året linje for linje. Det den kan avgjøre selv (bankgebyrer, renter, utbytte fra et selskap du eier) fører den, og viser hvilken regel som avgjorde det. Resten spør den om:
+
+- Fremførbart underskudd og fjorårets tall, det første året.
+- Linjer bare du kan forklare, som en overføring til eller fra deg selv.
+- Saldoen i banken 31.12. Stemmer den ikke med det bankfila gir, stopper året til feilen er funnet.
+- Regninger for året som sto ubetalt 31.12.
+- Om styret foreslår utbytte for året.
+
+Hvert valg forklarer hva det gjør med regnskapet. Et valg som ikke er lov (for eksempel utbytte uten fri egenkapital, aksjeloven § 8-1) er sperret, med grunnen. Et valg som er utenfor det Bodil kan føre, er merket: velger du det, stopper veiviseren, og en regnskapsfører må føre året.
+
+Svarene lagres etter hvert i `<år>/svar.yaml`, så du kan avbryte og fortsette senere. `a` angrer forrige svar. Til slutt ser du nøkkeltallene, og bekrefter før `<år>/regnskap.md` skrives og kontrolleres mot [bokføringsmodellen](modellen.md).
+
+![Når alle spørsmål er besvart](veiviser-ferdig.png)
+
+## 3. Legg ved bilagene
+
+```bash
+bodil bilag 2025                      # hva året trenger, og hva som er lagt ved
+bodil bilag 2025 3 ~/Dokumenter/protokoll-juni.pdf
+```
+
+Det som er bokført skal kunne dokumenteres (bokføringsloven § 10). Bodil utleder kravene av det som er ført:
+
+| Ført | Bilag | |
+|---|---|---|
+| En kostnad som ikke er bankgebyr, eller en ubetalt regning | Faktura eller kvittering | påkrevd |
+| Utbytte vedtatt og utbetalt i året | Protokollen fra generalforsamlingen som vedtok det | påkrevd |
+| Kjøp eller salg av aksjer | Avtale eller sluttseddel | påkrevd |
+| Betaling av skatt | Skatteoppgjøret | påkrevd |
+| Bankinnskuddet 31.12 | Årsoppgaven fra banken | påkrevd |
+| Lån fra deg til selskapet | Låneavtale | anbefalt |
+| Utbytte mottatt | Utbyttemelding fra selskapet | anbefalt |
+
+Bankgebyrer og bankrenter er dokumentert av bankens egne utskrifter. Du trenger ingen kontokoder: dem setter Bodil.
+
+Fila kopieres til `<år>/bilag/` og føres med sjekksum i `<år>/bilag.yaml`. Endres eller forsvinner et bilag etterpå, sier kontrollen fra. Bilagene skal oppbevares i fem år.
+
+## 4. La noen se over
+
+```bash
+bodil gjennomgang 2025 --til gjennomgang-2025.md
+```
+
+Gjennomgangen er én fil med alt en regnskapsfører trenger for å se over året: det som bygger på dine svar, det reglene avgjorde, transaksjonene, åpningsbalansen, tallene, skatteberegningen steg for steg, bilagene og kontrollene. Den inneholder ikke fødselsnummer. **La en regnskapsfører se over det første året.**
+
+## 5. Protokoll
+
+```bash
+bodil protokoll 2025
+```
+
+Bodil spør om datoen generalforsamlingen ble holdt (frist 30. juni), og skriver `<år>/protokoll.md` fra det kontrollerte regnskapet. Les den, rett det som ikke stemmer med møtet, og signer. Bodil daterer aldri et vedtak tilbake: er utbytte allerede utbetalt i året, omtales det som et faktum.
+
+## 6. Filer til myndighetene
+
+```bash
+bodil config 2025         # spør om formuesverdien av aksjene (står i RF-1088 fra selskapene du eier i)
+bodil innsending 2025     # årsregnskap, skattemelding og aksjonærregisteroppgave som filer
+```
+
+Ingenting sendes. Innsendingen gjør du med Wenche, se [Bodil og Wenche](bodil-og-wenche.md).
+
+!!! info "Frister"
+    Aksjonærregisteroppgaven 31. januar · skattemeldingen 31. mai · generalforsamling 30. juni · årsregnskapet 31. juli. `bodil` viser hvor mange dager det er igjen, og sier fra når en frist er passert.
+
+## 7. Lås og sikre
+
+Når innsendingen er bekreftet:
+
+```bash
+bodil laas 2025                          # ber deg skrive årstallet for å bekrefte
+bodil ny-nokkel                          # én gang: lag krypteringsnøkkelen
+bodil sikre 2025 --til /media/minnepinne # kryptert kopi av hele året
+```
+
+Et låst år endres aldri. Låsen har sjekksummen av hver fil, og `bodil kontroller` oppdager enhver endring. En feil i et låst år rettes med et bilag i det åpne året, se [Arbeidsflyt og låsing](arbeidsflyt.md). Mister du nøkkelen, kan ingen lese kopien: skriv den ut, og legg den i en passordbehandler.
+
+## Når noe ikke stemmer
+
+- `bodil sjekk <år>` kontrollerer regnskapet på nytt. Endrer du bankfila eller et svar etter at regnskapet er skrevet, ser Bodil at regnskapet ikke lenger følger av grunnlaget, og ber deg kjøre veiviseren igjen.
+- `bodil logg` viser alt som er gjort, med tidspunkt, svar og filer.
+- Stopper veiviseren fordi noe er utenfor modellen, er svarene lagret. `bodil gjennomgang <år>` lager da det en regnskapsfører trenger for å føre året.
+
+## Med en AI-assistent
+
+Appen trenger ingen AI. Men åpner du mappa i [Claude Code](https://claude.com/claude-code) med Bodil-repoets skills, kan assistenten:
+
+- **Lede deg gjennom året** (`veiviser`-skillen): den stiller veiviserens spørsmål med vanlige ord, forklarer begrepene, og sender svarene dine videre. Den svarer aldri på dine vegne og gjetter aldri et tall.
+- **Se over et ferdig år** (`gjennomgang`-skillen): den leser gjennomgangen som en kritisk leser og sier hva en regnskapsfører ville stilt spørsmål ved. Den endrer ingenting.
+
+Assistenten bruker de samme kommandoene som deg (`bodil foer <år> --neste` og `--svar` gir og tar spørsmålene som JSON), så tallene er Bodils uansett.

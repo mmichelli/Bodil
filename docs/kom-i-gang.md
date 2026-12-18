@@ -1,60 +1,59 @@
 # Kom i gang
 
-Engangsoppsett. Dette gjør du bare én gang.
+Engangsoppsett. Etterpå fører du ett år av gangen, se [Slik går et år](bruk.md).
 
-## 1. Lag din egen private kopi
+## 1. Bygg appen
 
-Det offentlige Bodil-repoet er **malen**, og inneholder kun verktøyet, aldri regnskapsdata. Trykk **«Use this template»** på [GitHub](https://github.com/olefredrik/Bodil) (eller klon repoet) til et eget repo. Det er der tallene dine havner.
-
-!!! warning "Repoet må være privat"
-    Velg **Private** når du oppretter ditt eget repo. Selv uten fødselsnummer er regnskapstall private. Se [Lokalt eller privat repo?](#lokalt-eller-privat-repo) under.
-
-## 2. Åpne repoet i Claude Code
-
-Åpne ditt private repo i [Claude Code](https://claude.com/claude-code). Skillene i `.claude/skills/` oppdages automatisk. Bodil drives av Claude Code, så dette forutsetter at du har tilgang til Claude (et abonnement eller API-tilgang). Det er den eneste kostnaden; selve verktøyene er gratis.
-
-## 3. Fyll inn stamdata
-
-Kopier `selskap.example.yaml` til `selskap.yaml` og fyll inn selskapet ditt: navn, org.nr., aksjekapital, aksjonærer, åpningsbalanse og eierposter.
+Det finnes ikke ferdige nedlastinger ennå, så du bygger fra kildekoden. Du trenger [Rust](https://rustup.rs), og for vinduet GTK 4 og libadwaita (Linux).
 
 ```bash
-cp selskap.example.yaml selskap.yaml
+sudo apt install libgtk-4-dev libadwaita-1-dev     # Ubuntu 24.04 eller nyere, bare for appen
+git clone https://github.com/mmichelli/Bodil && cd Bodil
+cargo build --release
 ```
 
-`selskap.yaml` holdes utenfor git fordi den inneholder fødselsnummer.
+Du får to programmer i `target/release/`: `bodil-app` (vinduet) og `bodil` (terminalen). De gjør det samme og leser de samme filene, så du kan bytte fritt. Legg dem gjerne et sted som ligger i `PATH`.
 
-Ble selskapet stiftet ved at du skjøt inn aksjer i et annet selskap i stedet for penger, sett `tinginnskudd_ved_stiftelse` til den delen av aksjekapitalen. Uten den rapporteres hele stiftelsesinnskuddet som kontantinnskudd i første regnskapsår. Beløpet kan ikke leses ut av bankeksporten, siden et tinginnskudd aldri går gjennom bankkontoen.
+## 2. Lag mappa for regnskapet
 
-## 4. Velg hvordan du sender inn
+Regnskapet ligger i en vanlig mappe du velger selv. Appen leser mappa den startes i.
 
-Bodil fører regnskapet; **Wenche** sender det inn. Du trenger ikke bestemme deg nå, men det er greit å vite at det finnes to veier:
+```bash
+mkdir ~/holding && cd ~/holding
+bodil start          # lager selskap.yaml (en mal) og .gitignore
+```
 
-- **Hostet ([wenche.cloud](https://wenche.cloud), anbefalt):** ingenting å installere. Når regnskapet er klart, laster du opp `config.yaml` i nettleseren. Den enkleste veien for de fleste.
-- **Self-hosted (lokalt):** vil du kjøre alt på egen maskin, installer Wenche med `pipx install wenche` (krever Python ≥ 3.11) og sett opp Maskinporten, se [Wenche-dokumentasjonen](https://olefredrik.github.io/Wenche/).
+Fyll inn `selskap.yaml`: navn, org.nr., aksjekapital, aksjonærer, eierposter og åpningsbalansen (det som sto i balansen 31.12 året før det første året du fører i Bodil). Fila forklarer hvert felt. Den inneholder fødselsnummer, og skal aldri i git.
 
-Se [Bodil og Wenche](bodil-og-wenche.md) for forskjellen, inkludert personvern.
+Ble selskapet stiftet ved at du skjøt inn aksjer i et annet selskap i stedet for penger, sett `tinginnskudd_ved_stiftelse` til den delen av aksjekapitalen.
 
----
+## 3. Start
 
-Deretter fører du regnskapet ett år av gangen. Les [Bruk](bruk.md) og følg årshjulet.
+```bash
+bodil-app        # vindu
+bodil            # terminal: viser hvor du står og hva som er neste steg
+```
 
-!!! tip "Allerede en kopi fra før?"
-    Har du laget kopien din tidligere og vil hente inn nyere verktøy (som Folio-integrasjonen), se [Oppdatere Bodil](oppdatere.md).
+Deretter: last ned fjorårets transaksjoner som CSV fra nettbanken, og start veiviseren med `bodil foer <år> --bank <fila>` eller knappen «Før året».
 
-## Personvern
+`bodil hjelp` viser alle kommandoene.
 
-Fødselsnummer og nøkler skal aldri i git. `selskap.yaml`, `<år>/config.yaml`, `*.pem` og bilag er gitignored fra start. Bankeksporten ignoreres også som standard; fjern linjen i `.gitignore` hvis du heller vil ha full kilde-i-git.
+## Git eller bare en mappe?
 
-## Lokalt eller privat repo?
+Bodil trenger ikke git. Men legger du mappa i et **privat** git-repo, får du historikk over hva regnskapet sa når, og en kopi utenfor maskinen.
 
-**Anbefalingen er et privat remote-repo** (f.eks. en privat GitHub-repo), ikke bare en lokal mappe. Du får da to ting:
+Det er trygt fordi det sensitive holdes utenfor fra start. Kopier `.gitignore` fra Bodil-repoet til mappa di, og behold den som den er: den holder `selskap.yaml`, `<år>/config.yaml`, aksjonærregisterfilene, nøkler, bilag og bankeksporten ute. Sjekk med `git status` før første push. Repoet må være privat: også uten fødselsnummer er regnskapstall private.
 
-- **Sikkerhetskopi utenfor maskinen.** Git-historikken til `regnskap.md` og `protokoll.md` er ditt revisjonsspor; en lokal-bare-mappe taper alt ved diskkrasj.
-- **Uforanderlig historikk.** Hver commit datostempler hva regnskapet sa på et gitt tidspunkt.
+Uansett valg: **bilagene skal oppbevares i fem år**, og de ligger ikke i git. Den krypterte kopien (`bodil sikre`) tar med alt, også bilag og bankeksport.
 
-Det er trygt fordi alt sensitivt holdes utenfor git fra start. To absolutte krav hvis du pusher:
+## Sende inn
 
-1. **Repoet må være privat.** Selv uten fødselsnummer er regnskapstall private. Aldri offentlig.
-2. **Behold `.gitignore` som den er.** Den holder fødselsnummer og nøkler ute. «Privat» er ikke det samme som «sikkert», og historikken er permanent. Sjekk med `git status` før første push at `selskap.yaml` og `config.yaml` ikke er med.
+Bodil lager filene, men sender dem ikke selv ennå. Innsendingen gjør du med **Wenche**:
 
-Vil du holde alt på maskinen, fungerer et rent lokalt repo også, men du mister sikkerhetskopien. Uansett valg: **bilagene må oppbevares lokalt i fem år** (de er gitignored). Git er arbeidsboka, ikke arkivet.
+- **Hostet ([wenche.cloud](https://wenche.cloud)):** ingenting å installere. Du laster opp `config.yaml` i nettleseren.
+- **Lokalt:** `pipx install wenche` og oppsett av Maskinporten, se [Wenche-dokumentasjonen](https://olefredrik.github.io/Wenche/).
+
+Se [Bodil og Wenche](bodil-og-wenche.md), også om personvern.
+
+!!! tip "Fører du allerede med Claude Code?"
+    Den opprinnelige måten, der Claude Code fører regnskapet med skillene `/bokforing`, `/protokoll` og `/wenche-config`, virker fortsatt. Veiviseren er laget for at du ikke skal trenge den. Se [Oppdatere Bodil](oppdatere.md) hvis du har en eldre kopi.

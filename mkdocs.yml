@@ -1,8 +1,8 @@
 site_name: Bodil
-site_description: Bokføring «i git» for passive holdingselskaper, drevet av Claude Code. Følgeverktøy til Wenche.
-site_url: https://olefredrik.github.io/Bodil/
-repo_url: https://github.com/olefredrik/Bodil
-repo_name: olefredrik/Bodil
+site_description: Regnskap for et passivt holdingselskap, på din egen maskin. Fra bankfil til ferdige filer, ett spørsmål om gangen.
+site_url: https://mmichelli.github.io/Bodil/
+repo_url: https://github.com/mmichelli/Bodil
+repo_name: mmichelli/Bodil
 
 theme:
   name: material
@@ -29,13 +29,13 @@ theme:
 
 nav:
   - Hjem: index.md
-  - Bodil og Wenche: bodil-og-wenche.md
   - Kom i gang: kom-i-gang.md
-  - Bruk: bruk.md
+  - Slik går et år: bruk.md
   - Den låste modellen: modellen.md
   - Formell kontroll og SAF-T: tla.md
   - Arbeidsflyt og låsing: arbeidsflyt.md
-  - Appen: app.md
+  - Appen og terminalen: app.md
+  - Bodil og Wenche: bodil-og-wenche.md
   - Folio-integrasjon: folio.md
   - Oppdatere Bodil: oppdatere.md
   - Ansvar: ansvar.md

@@ -1,6 +1,14 @@
 # Bodil: driftsregler for Claude
 
-Dette repoet fører regnskap «i git» for et **passivt holdingselskap** og produserer det Wenche trenger for å sende inn til myndighetene. Du (Claude) gjør bokføringen via de tre skillene i `.claude/skills/`. Du sender **ingenting** selv, det gjør Wenche.
+Dette repoet er Bodil: en lokal app (`bodil` i terminalen, `bodil-app` som vindu) som fører regnskap for et **passivt holdingselskap** og lager det som skal sendes inn til myndighetene. Appen trenger ikke en språkmodell: veiviseren (`bodil foer <år>`) stiller spørsmålene og regner selv.
+
+Din rolle (Claude) er en av tre, og eieren velger:
+
+- **Lede eieren gjennom året** med `veiviser`-skillen. Du stiller veiviserens spørsmål og sender svarene videre. Du svarer aldri på eierens vegne.
+- **Se over et ferdig år** med `gjennomgang`-skillen. Du endrer ingenting.
+- **Føre selv** med `bokforing`, `protokoll` og `wenche-config`, slik Bodil opprinnelig virket. Bruk dette bare når eieren ber om det: veiviseren er hovedveien.
+
+Du sender **ingenting** selv. Innsendingen gjøres av eieren, med Wenche.
 
 ## Scope
 
@@ -19,7 +27,8 @@ Kun passive holdingselskaper: selskaper som eier aksjer i andre selskaper og ell
 | Renteinntekt fra banken | Andre finansinntekter (fullt skattepliktig, ingen fritaksmetode) |
 | Renter belastet av banken på kontoen (debetrenter) | Rentekostnader |
 | Renter på lån i banken, til eier eller til Skatteetaten | Flagg og spør. Et lån i banken er utenfor modellen |
-| Alle andre utbetalinger | Driftskostnad |
+| Alle andre utbetalinger | Driftskostnad. Går betalingen til det offentlige (skatt, gebyr, mulkt), merkes den: den gir ikke alltid fradrag |
+| Kontoen står i minus 31.12 | Flagg og stopp. Gjeld til banken (kassekreditt, overtrekk) er utenfor modellen |
 | Kjøp av eierpost | Finansielle anleggsmidler til kostpris (fra `selskap.yaml`): aksjer i datterselskap ved kontroll (> 50 % av stemmene, rskl. § 1-3), ellers andre aksjer |
 | Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst/tap ved realisasjon av aksjer (finanspost, skattefri/ikke fradrag etter fritaksmetoden) |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), ikke en kostnad |
@@ -37,9 +46,23 @@ Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra b
 - **Slå opp loven, ikke siter fra hukommelsen.** Når du viser til en paragraf overfor brukeren, eller flagger noe med lovhjemmel, hent gjeldende tekst med `python3 scripts/lov.py <lov> <paragraf>` (f.eks. `asl 8-1`) og bygg på den. Teksten er lov og forskrift, ikke en tolkning: er svaret uklart, si det og be brukeren avklare med regnskapsfører.
 - **Et låst år endres aldri.** Finnes `<år>/laast.json`, er året sendt inn. Ikke rediger, slett eller legg til filer i mappa, og skriv aldri en lås på nytt. En feil rettes med et bilag i det åpne året (`docs/arbeidsflyt.md`). Ber brukeren deg endre et låst år, forklar dette og foreslå rettebilaget.
 - **Ett år, én gren.** Før et regnskapsår på grenen `aar/<år>`, med en commit per steg, og flett til `main` med pull request.
+- **Bilag.** Det som er bokført skal være dokumentert (bokføringsloven § 10). `bodil bilag <år>` viser hva året trenger. Bilagene ligger i `<år>/bilag/` (ikke i git), med sjekksum i `<år>/bilag.yaml`. Rediger aldri et bilag eller lista for hånd.
+- **Rett grunnlaget, ikke resultatet.** Et år ført med veiviseren følger av `bankeksport.csv`, `svar.yaml` og fjoråret. Stemmer noe ikke, rettes det der og veiviseren kjøres på nytt. `regnskap.md`, `config.yaml` og `bilag.yaml` redigeres ikke for hånd: kontrollen oppdager det.
 - **Balansen skal gå opp.** Sum eiendeler = sum egenkapital og gjeld. Hvis ikke, finn årsaken før du går videre.
 
-## Rekkefølge per regnskapsår (én avhengighet: utbytte må avgjøres før protokoll)
+## Rekkefølge per regnskapsår med appen
+
+`bodil` (uten noe mer) viser hvor hvert år står og hva som er neste steg. `bodil hjelp` viser kommandoene.
+
+1. `bodil start` i en ny mappe, og fyll inn `selskap.yaml`
+2. `bodil foer <år> --bank <fil>` → `<år>/regnskap.md`, kontrollert, med spesifikasjoner og SAF-T
+3. `bodil bilag <år>` → legg ved dokumentasjonen
+4. `bodil gjennomgang <år>` → til regnskapsfører
+5. `bodil protokoll <år>` → `<år>/protokoll.md`
+6. `bodil config <år>` og `bodil innsending <år>` → filene til myndighetene. Eieren sender inn
+7. `bodil laas <år>` når innsendingen er bekreftet, og `bodil sikre <år> --til <mappe>`
+
+## Rekkefølge per regnskapsår når Claude fører selv (én avhengighet: utbytte må avgjøres før protokoll)
 
 1. **bokforing** → `<år>/regnskap.md` (resultat + balanse + skattemessige tall + transaksjonslogg)
 2. Avgjør utbytte for året (styrets forslag, kun ved dekning i fri egenkapital) → avsettes som gjeld i balansen

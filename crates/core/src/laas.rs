@@ -186,7 +186,9 @@ pub fn kontroller(rot: &Path, streng: bool) -> (Vec<String>, Vec<String>) {
         // Taggen: låsen skal være den som ble tagget ved innsending.
         let tagg = format!("innsendt/{aar}");
         match git(rot, &["show", &format!("{tagg}:{aar}/{LAASFIL}")]) {
-            None => merknader.push(format!("{aar} er låst, men taggen {tagg} finnes ikke her. Uten en pushet tagg er låsen bare lokal.")),
+            // Bare for den som har mappa i git. Uten git er den sikrede kopien vernet mot endringer.
+            None if git(rot, &["rev-parse", "--git-dir"]).is_some() => merknader.push(format!("{aar} er låst, men git-taggen {tagg} finnes ikke. Lag den med: git tag {tagg} && git push --tags. Uten en pushet tagg er låsen bare lokal.")),
+            None => {}
             Some(t) if Some(t.as_str()) != fs::read_to_string(mappe.join(LAASFIL)).ok().as_deref() => {
                 funn.push(format!("{aar}/{LAASFIL} er ikke lik den som ble tagget {tagg}."));
             }
