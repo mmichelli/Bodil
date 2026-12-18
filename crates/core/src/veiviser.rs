@@ -238,6 +238,12 @@ pub struct Ferdig {
     /// Regelen som avgjorde det, eller at det er brukerens svar.
     pub grunn: String,
     pub automatisk: bool,
+    /// Banklinja steget gjelder, for steg som er en transaksjon.
+    pub linje: Option<Banklinje>,
+    /// Spørsmålet som ble stilt, med alle valgene, når steget bygger på et svar.
+    pub spoersmaal: Option<Spoersmaal>,
+    /// Valget som ble tatt.
+    pub valgt: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -655,7 +661,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         } else {
             0
         };
-        vv.ferdige.push(Ferdig { id: s.id.clone(), tittel: s.tittel.clone(), utfall: format!("Fremførbart underskudd 01.01: {}", kr(aapning.fremfoert)), grunn: "Ditt svar.".into(), automatisk: false });
+        vv.ferdige.push(Ferdig { id: s.id.clone(), tittel: s.tittel.clone(), utfall: format!("Fremførbart underskudd 01.01: {}", kr(aapning.fremfoert)), grunn: "Ditt svar.".into(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
 
         let mut tall = valg("tall", "Selskapet hadde inntekter eller kostnader i fjor", "Tallene står i fjorårets innsendte årsregnskap, som også finnes i Regnskapsregisteret.");
         tall.felt = FJORLINJER.iter().map(|(id, navn)| Felt { id: id.to_string(), ledetekst: navn.to_string(), slag: Feltslag::Belop, valgfritt: true }).collect();
@@ -676,7 +682,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                 };
             }
         }
-        vv.ferdige.push(Ferdig { id: s.id.clone(), tittel: s.tittel.clone(), utfall: svartekst(&s, &svar), grunn: "Ditt svar.".into(), automatisk: false });
+        vv.ferdige.push(Ferdig { id: s.id.clone(), tittel: s.tittel.clone(), utfall: if svar.valg == "tall" { FJORLINJER.iter().filter(|(id, _)| fjor_resultat.get(id).copied().unwrap_or(0) != 0).map(|(id, navn)| format!("{navn} {}", kr(fjor_resultat[id]))).collect::<Vec<_>>().join(", ") } else { svartekst(&s, &svar) }, grunn: "Ditt svar.".into(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
     }
 
     // Banklinjene, i datorekkefølge.
@@ -731,7 +737,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             logg.push((l.dato.clone(), l.beskrivelse.clone(), fortegn * h.belop().unwrap_or(0), betegnelse(h)));
             solgt_eller_kjopt |= matches!(h, Hendelse::Salg { .. } | Hendelse::Kjop { .. });
         }
-        vv.ferdige.push(Ferdig { id: s.id.clone(), tittel: format!("{} {} {}", l.dato, l.beskrivelse, t(l.belop)), utfall: hendelser.iter().map(betegnelse).collect::<Vec<_>>().join(" + "), grunn, automatisk });
+        vv.ferdige.push(Ferdig { id: s.id.clone(), tittel: format!("{} {} {}", l.dato, l.beskrivelse, t(l.belop)), utfall: hendelser.iter().map(betegnelse).collect::<Vec<_>>().join(" + "), grunn, automatisk, linje: Some(l.clone()), valgt: Some(valgt.clone()), spoersmaal: (!automatisk).then(|| s.clone()) });
     }
 
     // Årsslutt: saldoen mot banken, ubetalte regninger og utbytte for året.
@@ -759,7 +765,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         }),
         None => spoer!(Spoersmaal { feil: Some("Oppgi saldoen som et beløp.".into()), ..s }),
     }
-    vv.ferdige.push(Ferdig { id: s.id.clone(), tittel: s.tittel.clone(), utfall: format!("Saldoen 31.12 er {}, og stemmer med banken.", kr(tilstand.bal.bank)), grunn: "Ditt svar, kontrollert mot bankeksporten.".into(), automatisk: false });
+    vv.ferdige.push(Ferdig { id: s.id.clone(), tittel: s.tittel.clone(), utfall: format!("Saldoen 31.12 er {}, og stemmer med banken.", kr(tilstand.bal.bank)), grunn: "Ditt svar, kontrollert mot bankeksporten.".into(), automatisk: false, linje: None, valgt: None, spoersmaal: None });
 
     let mut ubetalte: Vec<Ubetalt> = Vec::new();
     let mut ferdig = false;
@@ -805,7 +811,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         spoer!(s);
     }
     let sum_ubetalt: i64 = ubetalte.iter().map(|u| u.belop).sum();
-    vv.ferdige.push(Ferdig { id: "ubetalte".into(), tittel: s.tittel.clone(), utfall: if ubetalte.is_empty() { "Ingen ubetalte regninger.".into() } else { format!("{} regning(er), i alt {}.", ubetalte.len(), kr(sum_ubetalt)) }, grunn: "Ditt svar.".into(), automatisk: false });
+    vv.ferdige.push(Ferdig { id: "ubetalte".into(), tittel: s.tittel.clone(), utfall: if ubetalte.is_empty() { "Ingen ubetalte regninger.".into() } else { format!("{} regning(er), i alt {}.", ubetalte.len(), kr(sum_ubetalt)) }, grunn: "Ditt svar.".into(), automatisk: false, linje: None, valgt: None, spoersmaal: None });
 
     let fri_ek = tilstand.bal.overkurs + tilstand.bal.annen_ek + tilstand.aarsresultat(sum_ubetalt) - tilstand.res.vedtatt;
     let mut belop = valg("belop", "Ja, styret foreslår utbytte", "Avsettes som gjeld per 31.12 og reduserer egenkapitalen i år. Generalforsamlingen vedtar det når den godkjenner årsregnskapet.");
@@ -830,7 +836,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     } else {
         0
     };
-    vv.ferdige.push(Ferdig { id: s.id.clone(), tittel: s.tittel.clone(), utfall: if avsetning > 0 { format!("Avsatt utbytte for året: {}.", kr(avsetning)) } else { "Ikke noe utbytte for året.".into() }, grunn: "Ditt svar, kontrollert mot fri egenkapital.".into(), automatisk: false });
+    vv.ferdige.push(Ferdig { id: s.id.clone(), tittel: s.tittel.clone(), utfall: if avsetning > 0 { format!("Avsatt utbytte for året: {}.", kr(avsetning)) } else { "Ikke noe utbytte for året.".into() }, grunn: "Ditt svar, kontrollert mot fri egenkapital.".into(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
 
     let foer = tilstand.clone();
     let Some((slutt, _)) = tilstand.utfoer(&Hendelse::Aarsslutt { ubetalt: sum_ubetalt, avsetning }) else {

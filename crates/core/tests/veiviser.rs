@@ -335,3 +335,113 @@ fn bankeksporten_leses_strengt() {
     assert_eq!(les("dato,beskrivelse,belop\n2025-02-03,a|b\nc,-5\n").err().is_some(), true);
     assert_eq!(les("dato,beskrivelse,belop\n2025-02-03,a|b,-5\n").unwrap()[0].beskrivelse, "a/b");
 }
+
+// --- Tilfeldige år -------------------------------------------------------------------
+
+/// Liten, fast tilfeldighetsgenerator: samme tilfeller hver gang.
+struct Terning(u64);
+
+impl Terning {
+    fn kast(&mut self, n: usize) -> usize {
+        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        ((self.0 >> 33) as usize) % n
+    }
+}
+
+const TEKSTER_INN: [&str; 9] = ["Innskudd fra eier", "Utbytte fra Fjordheim Teknologi AS", "Utbytte", "Renter", "Kreditrenter", "Overføring", "Kapitalforhøyelse", "Oppgjør salg aksjer", "Tilgode skatt Skatteetaten"];
+const TEKSTER_UT: [&str; 12] = ["Gebyr kontohold", "Gebyr", "Utbytte til aksjonaer", "Til eier", "Renter", "Debetrenter", "Skatteetaten", "Regnskapsfører AS faktura", "Kjøp aksjer Nytt AS", "Overføring", "Nedbetaling lån eier", "Kari Nordmann"];
+const BELOP: [&str; 12] = ["1", "0.01", "25", "50", "99.99", "1000", "2500.50", "10000", "15000", "25000", "25000.01", "400000"];
+
+fn tilfeldig_bank(t: &mut Terning, aar: i32) -> String {
+    let mut csv = String::from("dato,beskrivelse,belop\n");
+    for _ in 0..t.kast(10) {
+        let inn = t.kast(3) == 0;
+        let tekst = if inn { TEKSTER_INN[t.kast(TEKSTER_INN.len())] } else { TEKSTER_UT[t.kast(TEKSTER_UT.len())] };
+        csv += &format!("{aar}-{:02}-{:02},{tekst},{}{}\n", 1 + t.kast(12), 1 + t.kast(28), if inn { "" } else { "-" }, BELOP[t.kast(BELOP.len())]);
+    }
+    csv
+}
+
+/// Svarer tilfeldig på hvert spørsmål til veiviseren er ferdig, stoppet eller gir opp.
+/// Egenskapene: den krasjer aldri, et sperret valg tilbys aldri som gyldig svar, den blir
+/// alltid ferdig på et endelig antall steg, og et regnskap den skriver går gjennom
+/// kontrollen uten avvik og kan brukes som åpning for neste år.
+#[test]
+fn tilfeldige_aar_gir_alltid_et_kontrollert_regnskap_eller_et_tydelig_stopp() {
+    let mut t = Terning(42);
+    let (mut ferdige, mut stoppet, mut spoersmaal, mut toaar) = (0, 0, 0, 0);
+    for runde in 0..1500 {
+        let mut fjor: Option<String> = None;
+        'aar: for aar in [2025, 2026] {
+            let mut g = grunnlag(aar, SELSKAP, &tilfeldig_bank(&mut t, aar), fjor.as_deref());
+            for steg in 0.. {
+                assert!(steg < 200, "runde {runde}: veiviseren blir aldri ferdig");
+                let vv = v::kjor(&g).unwrap_or_else(|e| panic!("runde {runde}, {aar}: {e}\n{:?}", g.bank));
+                if vv.utenfor.is_some() {
+                    assert!(vv.regnskap_md.is_none() && vv.neste.is_none());
+                    stoppet += 1;
+                    break 'aar;
+                }
+                if let Some(md) = vv.regnskap_md {
+                    let sjekk = spor::sjekk(&md, Some(&g.selskap)).unwrap();
+                    assert!(sjekk.avvik.is_empty(), "runde {runde}, {aar}: {:?}\n{md}", sjekk.avvik);
+                    // Alle banklinjene er med i transaksjonsloggen, med samme sum.
+                    let sum_bank: i64 = g.bank.iter().map(|l| l.belop).sum();
+                    let sum_logg: i64 = sjekk.spor.iter().filter(|p| p.beskrivelse != "Årsavslutning").map(|p| p.hendelse.belop().unwrap() * if matches!(p.hendelse.navn(), "innskudd_eier" | "utbytte_mottatt" | "renteinntekt" | "salg") { 1 } else { -1 }).sum();
+                    assert_eq!(sum_bank, sum_logg, "runde {runde}, {aar}: bankeksporten og transaksjonsloggen har ulik sum");
+                    ferdige += 1;
+                    if aar == 2026 {
+                        toaar += 1;
+                    }
+                    fjor = Some(md);
+                    continue 'aar;
+                }
+                let s = vv.neste.expect("verken ferdig, stoppet eller spørsmål");
+                spoersmaal += 1;
+                assert!(!s.valg.is_empty() && !s.tekst.is_empty() && !s.tittel.is_empty(), "{s:?}");
+                let aapne: Vec<&v::Valg> = s.valg.iter().filter(|x| x.sperret.is_none()).collect();
+                assert!(!aapne.is_empty(), "runde {runde}: {} har bare sperrede valg, brukeren står fast", s.id);
+                // Unngå oftest valgene utenfor modellen, så flest mulig år blir ferdige.
+                let innenfor: Vec<&&v::Valg> = aapne.iter().filter(|x| !x.utenfor).collect();
+                let valgt = if !innenfor.is_empty() && t.kast(12) != 0 { innenfor[t.kast(innenfor.len())] } else { aapne[t.kast(aapne.len())] };
+                let felt: Vec<(String, String)> = valgt
+                    .felt
+                    .iter()
+                    .map(|f| {
+                        let verdi = match (&f.slag, f.id.as_str()) {
+                            (v::Feltslag::Valg(a), _) => a[t.kast(a.len())].0.clone(),
+                            (v::Feltslag::Dato, _) => ["2025-12-15", "15.12.2025", "i går"][t.kast(3)].to_string(),
+                            (v::Feltslag::Tekst, _) => ["Regnskapsfører AS", "A | B", ""][t.kast(3)].to_string(),
+                            // Riktig saldo annenhver gang, ellers en kantverdi.
+                            (v::Feltslag::Belop, _) if s.id == "saldo" && t.kast(2) == 0 => {
+                                let riktig = s.feil.as_ref().and_then(|f| f.split(" gir ").nth(1)).and_then(|r| r.split(" kr").next()).map(|r| r.replace(' ', ""));
+                                riktig.unwrap_or_else(|| "0".into())
+                            }
+                            (v::Feltslag::Belop, _) => ["0", "-5", "1", "0,5", "100", "5000", "50000", "abc", ""][t.kast(9)].to_string(),
+                        };
+                        (f.id.clone(), verdi)
+                    })
+                    .collect();
+                let felt_ref: Vec<(&str, &str)> = felt.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+                let foer = g.svar.clone();
+                g.svar.legg_til(Svar::ny(&s, &valgt.id, &felt_ref));
+                // Som skallene: et svar som gir feil på samme spørsmål, lagres ikke.
+                let etter = v::kjor(&g).unwrap_or_else(|e| panic!("runde {runde}, {aar}: {e}"));
+                if etter.neste.as_ref().is_some_and(|n| n.id == s.id && n.feil.is_some()) {
+                    if s.id == "saldo" && t.kast(3) == 0 {
+                        // Gi opp som en bruker som ikke finner feilen.
+                        break 'aar;
+                    }
+                    let behold_feil = s.id == "saldo";
+                    if !behold_feil {
+                        g.svar = foer;
+                    }
+                }
+                // Svarlista tåler alltid en runde gjennom fila.
+                assert_eq!(Svarliste::fra_yaml(&g.svar.til_yaml(aar)).unwrap(), g.svar);
+            }
+        }
+    }
+    eprintln!("tilfeldige år: {ferdige} ferdige ({toaar} i år to), {stoppet} stoppet utenfor modellen, {spoersmaal} spørsmål");
+    assert!(ferdige >= 300 && toaar >= 50 && stoppet >= 100, "{ferdige} {toaar} {stoppet}");
+}

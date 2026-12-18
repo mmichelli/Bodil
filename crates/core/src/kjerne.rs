@@ -23,7 +23,7 @@ pub struct Aar {
 /// (navn, fila som viser at steget er gjort, hva du gjør for å komme dit)
 const STEG: [(&str, &str, &str); 5] = [
     ("Bankeksport", "bankeksport.csv", "Last ned årets transaksjoner fra banken til {aar}/bankeksport.csv."),
-    ("Ført", "regnskap.md", "Før regnskapet for {aar}."),
+    ("Ført", "regnskap.md", "Før regnskapet for {aar} (bodil foer {aar}, eller knappen i appen)."),
     ("Kontrollert", "spesifikasjoner.md", "Kontroller regnskapet mot bokføringsmodellen (bodil sjekk {aar}, eller knappen i appen)."),
     ("Protokoll", "protokoll.md", "Lag protokoll for generalforsamlingen."),
     ("Klar for Wenche", "config.yaml", "Lag config.yaml for Wenche, og send inn."),
@@ -231,10 +231,15 @@ const VEIVISERMERKE: &str = "Ført med Bodils veiviser";
 /// Leser det veiviseren trenger for året: `selskap.yaml`, `<år>/bankeksport.csv`,
 /// fjorårets `regnskap.md` når det finnes, og svarene som er gitt så langt.
 pub fn veiviser_grunnlag(rot: &Path, aar: i32) -> Result<crate::veiviser::Grunnlag, String> {
-    use crate::veiviser::{les_bankeksport, Grunnlag, Svarliste};
     if laas::er_laast(rot, aar) {
         return Err(format!("{aar} er låst og kan ikke føres på nytt. En feil i et låst år rettes med et bilag i det åpne året."));
     }
+    veiviser_les(rot, aar)
+}
+
+/// Som [`veiviser_grunnlag`], men også for et låst år: bare lesing.
+pub fn veiviser_les(rot: &Path, aar: i32) -> Result<crate::veiviser::Grunnlag, String> {
+    use crate::veiviser::{les_bankeksport, Grunnlag, Svarliste};
     let selskap = std::fs::read_to_string(rot.join("selskap.yaml")).map_err(|_| {
         if rot.join("selskap.example.yaml").exists() {
             "Fant ikke selskap.yaml. Kopier selskap.example.yaml til selskap.yaml og fyll inn selskapets opplysninger først.".to_string()
