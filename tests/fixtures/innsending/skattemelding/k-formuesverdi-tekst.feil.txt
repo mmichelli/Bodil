@@ -1,0 +1,1 @@
+skattemelding.formuesverdi_aksjer må være et tall (fikk «mye»).

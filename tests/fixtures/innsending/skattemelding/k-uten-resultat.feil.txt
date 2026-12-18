@@ -1,0 +1,1 @@
+Resultatregnskapet mangler i configen.

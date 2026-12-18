@@ -375,7 +375,7 @@ pub fn valider(r: &Aarsregnskap) -> Vec<String> {
 
 /// Perioden er normalt kalenderåret (rskl. § 1-7). Et kort første regnskapsår er lov,
 /// et forlenget støttes ikke: skattemeldingen leveres per kalenderår (sktl. § 14-1).
-fn valider_periode(r: &Aarsregnskap) -> Vec<String> {
+pub fn valider_periode(r: &Aarsregnskap) -> Vec<String> {
     let (start, slutt) = (r.periode_start(), r.periode_slutt());
     if slutt < start {
         return vec![format!("Regnskapsperioden slutter før den starter ({start} til {slutt}). Kontroller regnskapsstart og regnskapsslutt.")];

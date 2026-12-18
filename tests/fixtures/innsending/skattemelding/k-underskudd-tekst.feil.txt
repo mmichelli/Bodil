@@ -1,0 +1,1 @@
+skattemelding.underskudd_til_fremfoering må være et tall (fikk «mye»).

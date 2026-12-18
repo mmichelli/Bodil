@@ -2,7 +2,7 @@
 //!
 //!     bodil status | sjekk <år> | kontroller | laas <år> | ny-nokkel
 //!     bodil sikre <år> --til <mappe> | les-kopi <fil>
-//!     bodil innsending <år> [--til <mappe>]
+//!     bodil innsending <år> [--til <mappe>] [--partsnummer <n>]
 
 use bodil_core::{i_dag, kjerne, laas, sikre};
 use std::path::PathBuf;
@@ -75,7 +75,8 @@ fn main() {
         }),
         "innsending" => {
             let til = args.iter().position(|a| a == "--til").map(|i| PathBuf::from(args.get(i + 1).unwrap_or_else(|| avslutt("--til trenger en mappe."))));
-            kjerne::skriv_innsending(&rot, aar(1), til.as_deref(), &dato).map(|k| {
+            let partsnummer = args.iter().position(|a| a == "--partsnummer").map(|i| args.get(i + 1).and_then(|p| p.parse::<u64>().ok()).filter(|p| *p > 0).unwrap_or_else(|| avslutt("--partsnummer trenger et tall.")));
+            kjerne::skriv_innsending(&rot, aar(1), til.as_deref(), partsnummer, &dato).map(|k| {
                 k.linjer.iter().for_each(|l| println!("{l}"));
                 i32::from(!k.avvik.is_empty())
             })
@@ -93,7 +94,7 @@ fn main() {
             })
         }
         _ => {
-            println!("bodil [--mappe M] status | sjekk <år> | kontroller | laas <år> | ny-nokkel\nbodil sikre <år> --til <mappe> | les-kopi <fil>\nbodil innsending <år> [--til <mappe>]");
+            println!("bodil [--mappe M] status | sjekk <år> | kontroller | laas <år> | ny-nokkel\nbodil sikre <år> --til <mappe> | les-kopi <fil>\nbodil innsending <år> [--til <mappe>] [--partsnummer <n>]");
             Ok(2)
         }
     };

@@ -141,8 +141,12 @@ pub fn kontroller_aar(rot: &Path, aar: i32, i_dag: &str) -> Result<Kontroll, Str
 /// `til`). Ingenting sendes. Hvert dokument kontrolleres for seg: feil i ett stopper bare
 /// det, og gamle filer for et dokument fjernes alltid, så en utdatert fil ikke blir liggende.
 /// Aksjonærregisterfilene inneholder fødselsnummer og er unntatt fra git i `.gitignore`.
-pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, i_dag: &str) -> Result<Kontroll, String> {
-    use crate::innsending::{aarsregnskap, aksjonaerregister, config};
+///
+/// Skattemeldingen kontrolleres alltid, men filene skrives bare når `partsnummer` er
+/// oppgitt: det er Skatteetatens nummer for selskapet, og står i den forhåndsutfylte
+/// skattemeldingen.
+pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: Option<u64>, i_dag: &str) -> Result<Kontroll, String> {
+    use crate::innsending::{aarsregnskap, aksjonaerregister, config, skattemelding};
     let yaml = std::fs::read_to_string(rot.join(aar.to_string()).join("config.yaml")).map_err(|_| format!("Fant ikke {aar}/config.yaml."))?;
     let i_config = config::les_regnskapsaar(&yaml).map_err(|e| format!("{aar}/config.yaml kan ikke leses: {e}"))?;
     if i_config != aar {
@@ -158,6 +162,18 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, i_dag: &str) -
     std::fs::create_dir_all(&mappe).map_err(|e| format!("{vist}: {e}"))?;
     let (mut linjer, mut avvik) = (Vec::new(), Vec::new());
 
+    let mut merknader = Vec::new();
+    let skatt = skattemelding::bygg(&yaml, partsnummer.unwrap_or(0), None, false).map(|b| {
+        let kr = |v: f64| crate::regnskap::kr((v.round_ties_even() as i64) * 100);
+        let (foert, beregnet) = (config::les_aarsregnskap(&yaml).map(|r| r.resultat.skattekostnad).unwrap_or(0.0), b.beregning.beregnet_skatt);
+        merknader.push(format!("Skattemelding: kontrollert. Beregnet skatt {}, ført skattekostnad {}.", kr(beregnet), kr(foert)));
+        if foert.round_ties_even() != beregnet.round_ties_even() {
+            merknader.push(format!("Merk: ført skattekostnad er {}, mens beregningen gir {}. Kontroller tallet med regnskapsfører. Beregningen dekker ikke utsatt skatt.", kr(foert), kr(beregnet)));
+        }
+        let base = format!("skattemelding_{aar}_{}", config::les_aarsregnskap(&yaml).map(|r| r.selskap.org_nummer).unwrap_or_default());
+        vec![(format!("{base}_skattemelding.xml"), b.skattemelding), (format!("{base}_naeringsspesifikasjon.xml"), b.naeringsspesifikasjon), (format!("{base}_konvolutt.xml"), b.konvolutt)]
+    });
+
     let mut dokument = |navn: &str, prefiks: &str, resultat: Result<Vec<(String, String)>, Vec<String>>| -> Result<(), String> {
         for fil in std::fs::read_dir(&mappe).map_err(|e| format!("{vist}: {e}"))?.flatten() {
             let n = fil.file_name().to_string_lossy().into_owned();
@@ -166,6 +182,7 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, i_dag: &str) -
             }
         }
         match resultat {
+            Ok(filer) if filer.is_empty() => {}
             Ok(filer) => {
                 for (filnavn, innhold) in &filer {
                     std::fs::write(mappe.join(filnavn), innhold).map_err(|e| format!("{vist}/{filnavn}: {e}"))?;
@@ -191,6 +208,11 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, i_dag: &str) -
         }),
     )?;
     dokument("Aksjonærregisteroppgave", "aksjonaerregister_", config::les_aksjonaerregisteroppgave(&yaml).map_err(uleselig).and_then(|o| aksjonaerregister::bygg_filer(&o)))?;
+    dokument("Skattemelding", "skattemelding_", skatt.map(|filer| if partsnummer.is_some() { filer } else { Vec::new() }))?;
+    linjer.extend(merknader);
+    if partsnummer.is_none() && avvik.is_empty() {
+        linjer.push("Skattemeldingens filer skrives når partsnummeret fra Skatteetaten er oppgitt (--partsnummer).".into());
+    }
     linjer.push("Ingenting er sendt.".into());
     Ok(Kontroll { linjer, avvik })
 }

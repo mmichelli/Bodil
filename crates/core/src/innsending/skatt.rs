@@ -1,0 +1,85 @@
+//! Skatteberegningen for et AS (RF-1028). Portet fra `wenche.skatteberegning` (MIT).
+//!
+//! Egen modul fordi tallene trengs flere steder som ikke skal kunne sprike:
+//! skattemeldingen, næringsspesifikasjonens permanente forskjeller og kontrollen av ført
+//! skattekostnad. Beregningen modellerer ikke utsatt skatt.
+
+use super::config::{Resultatregnskap, SkattemeldingKonfig};
+
+/// 22 % selskapsskatt.
+pub const SKATTESATS: f64 = 0.22;
+
+/// Utbytte er helt fritatt bare når mottakeren eier mer enn ni tideler av aksjene
+/// (sktl. § 2-38 sjette ledd, jf. § 10-4). Nøyaktig 90 % gir 3 %-sjablonen.
+pub const GRENSE_FULLT_UTBYTTEFRITAK: f64 = 90.0;
+
+/// Om utbyttet er helt fritatt, uten 3 %-sjablon. Eneste sted grensen avgjøres.
+pub fn har_fullt_utbyttefritak(konfig: &SkattemeldingKonfig) -> bool {
+    konfig.eierandel_for_fritaksmetoden > GRENSE_FULLT_UTBYTTEFRITAK
+}
+
+/// Resultatet av skatteberegningen. Alle beløp i kroner.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Skatteberegning {
+    /// Mottatt utbytte i alt, før fritaksmetoden.
+    pub utbytte: f64,
+    pub fritatt_utbytte: f64,
+    /// Den skattepliktige delen av utbyttet (3 %-sjablonen).
+    pub skattepliktig_utbytte: f64,
+    /// Før fradrag for fremført underskudd.
+    pub skattepliktig_inntekt_brutto: f64,
+    pub fradrag_underskudd: f64,
+    /// Grunnlaget for skatten.
+    pub skattepliktig_inntekt_netto: f64,
+    /// Underskudd til fremføring neste år.
+    pub nytt_underskudd: f64,
+    /// 22 % av netto skattepliktig inntekt, rundet opp.
+    pub beregnet_skatt: f64,
+    /// Gevinst på aksjer som fritaksmetoden holder utenfor skattegrunnlaget.
+    pub fritatt_gevinst_aksjer: f64,
+    /// Tap på aksjer som ikke gir fradrag.
+    pub ikke_fradragsberettiget_tap_aksjer: f64,
+}
+
+pub fn beregn_skatt(r: &Resultatregnskap, konfig: &SkattemeldingKonfig) -> Skatteberegning {
+    // Fritaksmetoden (sktl. § 2-38): ved eierandel på 90 % eller lavere er 3 % av utbyttet
+    // skattepliktig. Fullt fritak forutsetter konsern, så det kan bare gjelde utbytte fra
+    // datterselskap. Utbytte fra andre aksjer får alltid sjablonen.
+    let utbytte = r.sum_utbytte();
+    let (skattepliktig_utbytte, fritatt_utbytte) = if konfig.anvend_fritaksmetoden && utbytte > 0.0 {
+        let grunnlag = if har_fullt_utbyttefritak(konfig) { r.utbytte_fra_andre_aksjer } else { utbytte };
+        let skattepliktig = if grunnlag != 0.0 { (grunnlag * 0.03).ceil() } else { 0.0 };
+        (skattepliktig, utbytte - skattepliktig)
+    } else {
+        (utbytte, 0.0)
+    };
+
+    // Gevinst på aksjer innenfor fritaksmetoden er skattefri, og tap gir ikke fradrag.
+    // Sjablonen gjelder bare utbytte, så hele gevinsten er fritatt uansett eierandel.
+    let gevinst = r.gevinst_ved_realisasjon_av_aksjer;
+    let tap = r.tap_ved_realisasjon_av_aksjer;
+    let fritatt_gevinst = if konfig.anvend_fritaksmetoden && gevinst > 0.0 { gevinst } else { 0.0 };
+    let ikke_fradrag_tap = if konfig.anvend_fritaksmetoden && tap > 0.0 { tap } else { 0.0 };
+
+    // Grunnlaget er postene før skatt: skattekostnaden er ikke fradragsberettiget (§ 6-1).
+    let brutto = r.driftsresultat() + skattepliktig_utbytte + r.andre_finansinntekter + gevinst - fritatt_gevinst - (r.sum_finanskostnader() - ikke_fradrag_tap);
+
+    let fremfoert = konfig.underskudd_til_fremfoering;
+    let fradrag = if brutto > 0.0 && fremfoert > 0.0 { fremfoert.min(brutto) } else { 0.0 };
+    let netto = brutto - fradrag;
+    let nytt_underskudd = if brutto < 0.0 { fremfoert + brutto.abs() } else { fremfoert - fradrag };
+    let beregnet_skatt = if netto > 0.0 { (netto * SKATTESATS).ceil() } else { 0.0 };
+
+    Skatteberegning {
+        utbytte,
+        fritatt_utbytte,
+        skattepliktig_utbytte,
+        skattepliktig_inntekt_brutto: brutto,
+        fradrag_underskudd: fradrag,
+        skattepliktig_inntekt_netto: netto,
+        nytt_underskudd,
+        beregnet_skatt,
+        fritatt_gevinst_aksjer: fritatt_gevinst,
+        ikke_fradragsberettiget_tap_aksjer: ikke_fradrag_tap,
+    }
+}

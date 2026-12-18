@@ -1,0 +1,393 @@
+//! Næringsspesifikasjonen (RF-1167, v6) som sendes sammen med skattemeldingen. Portet fra
+//! `wenche.naeringsspesifikasjon_xml` (MIT). Skjemaet ligger i `skjema/skattemelding/`.
+//!
+//! Summene som Skatteetaten også avleder selv, skrives uttrykkelig: uten dem melder
+//! Skatteetaten avvik selv om valideringen ellers er i orden. Seksjonene bygges i
+//! skjemaets rekkefølge, én funksjon per seksjon.
+
+use super::aarsregnskap::heltall;
+use super::config::{Aarsregnskap, Balanse, NaeringsPost, Resultatregnskap, SkattemeldingKonfig, NAERINGSKATEGORIER};
+use super::skatt::{beregn_skatt, Skatteberegning};
+use super::xml::El;
+
+const NS: &str = "urn:no:skatteetaten:fastsetting:formueinntekt:naeringsspesifikasjon:ekstern:v6";
+
+type Poster = Vec<(String, Vec<(f64, String)>)>;
+
+/// Kodefordelingen Bodil bruker når configen ikke har sin egen.
+fn standardposter(r: &Aarsregnskap) -> Vec<NaeringsPost> {
+    let (res, b) = (&r.resultat, &r.balanse);
+    let post = |kategori: &str, kode: &str, beloep: f64| NaeringsPost { kategori: kategori.to_string(), kode: kode.to_string(), beloep };
+    let poster = vec![
+        post("salgsinntekt", "3200", res.salgsinntekter),
+        post("annenDriftsinntekt", "3900", res.andre_driftsinntekter),
+        post("loennskostnad", "5000", res.loennskostnader),
+        post("annenDriftskostnad", "6000", res.avskrivninger),
+        post("annenDriftskostnad", "7700", res.andre_driftskostnader),
+        post("finansinntekt", "8090", res.sum_utbytte()),
+        post("finansinntekt", "8079", res.andre_finansinntekter),
+        post("finansinntekt", "8074", res.gevinst_ved_realisasjon_av_aksjer),
+        post("finanskostnad", "8150", res.rentekostnader),
+        post("finanskostnad", "8179", res.andre_finanskostnader),
+        post("finanskostnad", "8174", res.tap_ved_realisasjon_av_aksjer),
+        post("skattekostnad", "8300", res.skattekostnad),
+        post("balanseverdiForAnleggsmiddel", "1313", b.aksjer_i_datterselskap),
+        post("balanseverdiForAnleggsmiddel", "1350", b.andre_aksjer),
+        post("balanseverdiForAnleggsmiddel", "1390", b.langsiktige_fordringer),
+        post("balanseverdiForOmloepsmiddel", "1570", b.kortsiktige_fordringer),
+        post("balanseverdiForOmloepsmiddel", "1920", b.bankinnskudd),
+        post("egenkapital", "2000", b.aksjekapital),
+        post("egenkapital", "2020", b.overkursfond),
+        post("egenkapital", if b.annen_egenkapital >= 0.0 { "2050" } else { "2080" }, b.annen_egenkapital.abs()),
+        post("langsiktigGjeld", "2250", b.laan_fra_aksjonaer),
+        post("langsiktigGjeld", "2290", b.andre_langsiktige_laan),
+        post("kortsiktigGjeld", "2400", b.leverandoergjeld),
+        post("kortsiktigGjeld", "2500", b.betalbar_skatt),
+        post("kortsiktigGjeld", "2600", b.skyldige_offentlige_avgifter),
+        post("kortsiktigGjeld", "2800", b.avsatt_utbytte),
+        post("kortsiktigGjeld", "2990", b.annen_kortsiktig_gjeld),
+    ];
+    poster.into_iter().filter(|p| p.beloep != 0.0).collect()
+}
+
+/// Postene per kategori. En egen kodefordeling i configen må summere til regnskapet.
+fn poster_per_kategori(r: &Aarsregnskap, konfig: &SkattemeldingKonfig) -> Result<Poster, String> {
+    let egne = !konfig.naeringsspesifikasjonsposter.is_empty();
+    let poster = if egne { konfig.naeringsspesifikasjonsposter.clone() } else { standardposter(r) };
+    let mut per: Poster = NAERINGSKATEGORIER.iter().map(|k| (k.to_string(), Vec::new())).collect();
+    for p in poster {
+        let plass = per.iter_mut().find(|(k, _)| *k == p.kategori).ok_or_else(|| format!("Ukjent næringsspesifikasjonskategori: {}", p.kategori))?;
+        plass.1.push((p.beloep, p.kode));
+    }
+    if egne {
+        let (res, b) = (&r.resultat, &r.balanse);
+        let forventet = [
+            ("salgsinntekt", res.salgsinntekter),
+            ("annenDriftsinntekt", res.andre_driftsinntekter),
+            ("loennskostnad", res.loennskostnader),
+            ("annenDriftskostnad", res.avskrivninger + res.andre_driftskostnader),
+            ("finansinntekt", res.sum_finansinntekter()),
+            ("finanskostnad", res.sum_finanskostnader()),
+            ("skattekostnad", res.skattekostnad),
+            ("balanseverdiForAnleggsmiddel", b.sum_anleggsmidler()),
+            ("balanseverdiForOmloepsmiddel", b.sum_omloepsmidler()),
+            ("egenkapital", b.sum_egenkapital()),
+            ("langsiktigGjeld", b.sum_langsiktig_gjeld()),
+            ("kortsiktigGjeld", b.sum_kortsiktig_gjeld()),
+        ];
+        for (kategori, forventet_sum) in forventet {
+            let i_kategori = &per.iter().find(|(k, _)| k == kategori).expect("alle kategoriene finnes").1;
+            // Udekket tap (2080) står som positivt beløp, men trekker egenkapitalen ned.
+            let faktisk = i_kategori.iter().fold(0.0, |sum, (beloep, kode)| sum + if kategori == "egenkapital" && kode == "2080" { -beloep.abs() } else { *beloep });
+            if (faktisk - forventet_sum).abs() > 0.01 {
+                return Err(format!("Næringsspesifikasjonens {kategori} summerer til {faktisk:.2}, men regnskapet viser {forventet_sum:.2}."));
+            }
+        }
+    }
+    // Avstemmingen over ser hele lista, også nullposter. De tas bort etterpå.
+    for (_, liste) in &mut per {
+        liste.retain(|(beloep, _)| *beloep != 0.0);
+    }
+    Ok(per)
+}
+
+fn i<'a>(poster: &'a Poster, kategori: &str) -> &'a [(f64, String)] {
+    &poster.iter().find(|(k, _)| k == kategori).expect("alle kategoriene finnes").1
+}
+
+/// Hele kroner med to desimaler («123.00»), som skjemaets beløpstype krever.
+fn beloep_tekst(verdi: f64) -> String {
+    format!("{}.00", heltall(verdi))
+}
+
+/// `<tag><beloep><beloep>123.00</beloep></beloep></tag>`
+fn beloep(parent: &mut El, tag: &str, verdi: f64) {
+    parent.barn(tag).barn("beloep").tekst("beloep", beloep_tekst(verdi));
+}
+
+/// Én gruppe i resultatregnskapet. Skatteetaten krever at id er lik koden.
+fn resultatgruppe(parent: &mut El, tag: &str, barn_tag: &str, poster: &[(f64, String)]) {
+    if poster.is_empty() {
+        return;
+    }
+    let gruppe = parent.barn(tag);
+    for (verdi, kode) in poster {
+        let el = gruppe.barn(barn_tag);
+        beloep(el, "beloep", *verdi);
+        el.tekst("id", kode.as_str());
+        el.barn("type").tekst("resultatOgBalanseregnskapstype", kode.as_str());
+    }
+}
+
+/// Én gruppe i balansen. Her står id foran beløpet.
+fn balansegruppe(parent: &mut El, tag: &str, barn_tag: &str, poster: &[(f64, String)]) {
+    if poster.is_empty() {
+        return;
+    }
+    let gruppe = parent.barn(tag);
+    for (verdi, kode) in poster {
+        let el = gruppe.barn(barn_tag);
+        el.tekst("id", kode.as_str());
+        beloep(el, "beloep", *verdi);
+        el.barn("type").tekst("resultatOgBalanseregnskapstype", kode.as_str());
+    }
+}
+
+/// Egenkapitalavstemmingen: (inngående EK, utgående EK, tillegg, fradrag). Inngående pluss
+/// tillegg minus fradrag er alltid lik utgående. Det som ikke kan forklares, havner i
+/// `annenPositivEndringIEgenkapital` eller `annenNegativEndringIEgenkapital`.
+pub fn egenkapitalavstemming(r: &Aarsregnskap) -> (i64, i64, Vec<(&'static str, i64)>, Vec<(&'static str, i64)>) {
+    let (b, fjor) = (&r.balanse, &r.fjor_balanse);
+    let inngaaende = heltall(fjor.sum_egenkapital());
+    let utgaaende = heltall(b.sum_egenkapital());
+    let endring = utgaaende - inngaaende;
+    let mut tillegg: Vec<(&'static str, i64)> = Vec::new();
+    let mut fradrag: Vec<(&'static str, i64)> = Vec::new();
+
+    // I første regnskapsår er økningen i innskutt egenkapital stiftelsesinnskuddet.
+    // Selskapet oppgir tingdelen selv, resten er kontantinnskudd.
+    if r.er_foerste_regnskapsaar() {
+        let innskudd = heltall(b.aksjekapital + b.overkursfond) - heltall(fjor.aksjekapital + fjor.overkursfond);
+        if innskudd > 0 {
+            // Klemmes mot innskuddet, så det aldri rapporteres mer tinginnskudd enn innskudd.
+            let ting = heltall(r.selskap.tinginnskudd_ved_stiftelse).max(0).min(innskudd);
+            let kontant = innskudd - ting;
+            if kontant > 0 {
+                tillegg.push(("kontantinnskudd", kontant));
+            }
+            if ting > 0 {
+                tillegg.push(("tinginnskudd", ting));
+            }
+        }
+    }
+
+    let aarsresultat = heltall(r.resultat.aarsresultat());
+    if aarsresultat > 0 {
+        tillegg.push(("aaretsOverskudd", aarsresultat));
+    } else if aarsresultat < 0 {
+        fradrag.push(("aaretsUnderskudd", aarsresultat.abs()));
+    }
+
+    let forklart: i64 = tillegg.iter().map(|t| t.1).sum::<i64>() - fradrag.iter().map(|f| f.1).sum::<i64>();
+    let annen = endring - forklart;
+    if annen > 0 {
+        tillegg.push(("annenPositivEndringIEgenkapital", annen));
+    } else if annen < 0 {
+        let mut rest = annen.abs();
+        // Årets avsetning reduserer egenkapitalen nå, og forklarer nedgangen først.
+        let avsatt = rest.min(heltall(b.avsatt_utbytte).max(0));
+        if avsatt > 0 {
+            fradrag.push(("avsattEllerForventetUtbytte", avsatt));
+        }
+        rest -= avsatt;
+        // En utbetaling som gjør opp fjorårets avsetning rører ikke egenkapitalen (SSV-5813).
+        // Bare utbytte vedtatt i året utover den er tilleggsutbytte.
+        let fjoraarets_avsetning = heltall(fjor.avsatt_utbytte).max(0);
+        let vedtatt_i_aar = (heltall(r.utbytte_utbetalt).max(0) - fjoraarets_avsetning).max(0);
+        let utbytte = rest.min(vedtatt_i_aar);
+        if utbytte > 0 {
+            fradrag.push(("tilleggsutbytte", utbytte));
+        }
+        if rest - utbytte > 0 {
+            fradrag.push(("annenNegativEndringIEgenkapital", rest - utbytte));
+        }
+    }
+    (inngaaende, utgaaende, tillegg, fradrag)
+}
+
+fn resultatregnskap(rot: &mut El, res: &Resultatregnskap, poster: &Poster) {
+    let rr = rot.barn("resultatregnskap");
+    let di = rr.barn("driftsinntekt");
+    if res.sum_driftsinntekter() != 0.0 {
+        beloep(di, "sumDriftsinntekt", res.sum_driftsinntekter());
+    }
+    resultatgruppe(di, "salgsinntekt", "inntekt", i(poster, "salgsinntekt"));
+    resultatgruppe(di, "annenDriftsinntekt", "inntekt", i(poster, "annenDriftsinntekt"));
+
+    let dk = rr.barn("driftskostnad");
+    if res.sum_driftskostnader() != 0.0 {
+        beloep(dk, "sumDriftskostnad", res.sum_driftskostnader());
+    }
+    resultatgruppe(dk, "loennskostnad", "kostnad", i(poster, "loennskostnad"));
+    resultatgruppe(dk, "annenDriftskostnad", "kostnad", i(poster, "annenDriftskostnad"));
+
+    if res.sum_finansinntekter() != 0.0 {
+        beloep(rr, "sumFinansinntekt", res.sum_finansinntekter());
+    }
+    if res.sum_finanskostnader() != 0.0 {
+        beloep(rr, "sumFinanskostnad", res.sum_finanskostnader());
+    }
+    if res.skattekostnad != 0.0 {
+        beloep(rr, "sumSkattekostnad", res.skattekostnad);
+    }
+    resultatgruppe(rr, "finansinntekt", "inntekt", i(poster, "finansinntekt"));
+    resultatgruppe(rr, "finanskostnad", "kostnad", i(poster, "finanskostnad"));
+    resultatgruppe(rr, "skattekostnad", "kostnad", i(poster, "skattekostnad"));
+    if res.aarsresultat() != 0.0 {
+        beloep(rr, "aarsresultat", res.aarsresultat());
+    }
+}
+
+/// Rekkefølgen i gjeldOgEgenkapital er bundet av skjemaet: summene først (langsiktig,
+/// kortsiktig, egenkapital), så postene i samme rekkefølge.
+fn balanseregnskap(rot: &mut El, b: &Balanse, poster: &Poster) {
+    let br = rot.barn("balanseregnskap");
+    let am = i(poster, "balanseverdiForAnleggsmiddel");
+    if !am.is_empty() || b.sum_anleggsmidler() != 0.0 {
+        let el = br.barn("anleggsmiddel");
+        if b.sum_anleggsmidler() != 0.0 {
+            beloep(el, "sumBalanseverdiForAnleggsmiddel", b.sum_anleggsmidler());
+        }
+        balansegruppe(el, "balanseverdiForAnleggsmiddel", "balanseverdi", am);
+    }
+    let om = i(poster, "balanseverdiForOmloepsmiddel");
+    if !om.is_empty() || b.sum_omloepsmidler() != 0.0 {
+        let el = br.barn("omloepsmiddel");
+        if b.sum_omloepsmidler() != 0.0 {
+            beloep(el, "sumBalanseverdiForOmloepsmiddel", b.sum_omloepsmidler());
+        }
+        balansegruppe(el, "balanseverdiForOmloepsmiddel", "balanseverdi", om);
+    }
+    let (lg, kg, ek) = (b.sum_langsiktig_gjeld(), b.sum_kortsiktig_gjeld(), b.sum_egenkapital());
+    let gek = br.barn("gjeldOgEgenkapital");
+    if lg != 0.0 {
+        beloep(gek, "sumLangsiktigGjeld", lg);
+    }
+    if kg != 0.0 {
+        beloep(gek, "sumKortsiktigGjeld", kg);
+    }
+    if ek != 0.0 {
+        beloep(gek, "sumEgenkapital", ek);
+    }
+    balansegruppe(gek, "langsiktigGjeld", "gjeld", i(poster, "langsiktigGjeld"));
+    balansegruppe(gek, "kortsiktigGjeld", "gjeld", i(poster, "kortsiktigGjeld"));
+    balansegruppe(gek, "egenkapital", "kapital", i(poster, "egenkapital"));
+
+    if b.sum_eiendeler() != 0.0 {
+        beloep(br, "sumBalanseverdiForEiendel", b.sum_eiendeler());
+    }
+    let gek_total = lg + kg + ek;
+    if gek_total != 0.0 {
+        beloep(br, "sumGjeldOgEgenkapital", gek_total);
+    }
+}
+
+/// Skattemessig resultat er den skattepliktige inntekten fra skatteberegningen. Skrives også
+/// når den er 0, så lenge det er poster i resultatregnskapet. Et helt hvilende selskap
+/// utelater seksjonen.
+fn beregnet_naeringsinntekt(rot: &mut El, res: &Resultatregnskap, beregning: &Skatteberegning) {
+    let resultat = beregning.skattepliktig_inntekt_brutto;
+    let har_poster = res.sum_driftsinntekter() != 0.0 || res.sum_driftskostnader() != 0.0 || res.sum_finansinntekter() != 0.0 || res.sum_finanskostnader() != 0.0 || res.skattekostnad != 0.0;
+    if resultat == 0.0 && !har_poster {
+        return;
+    }
+    let bni = rot.barn("beregnetNaeringsinntekt");
+    let fordelt = bni.barn("fordeltBeregnetNaeringsinntektForUpersonligSkattepliktig");
+    fordelt.tekst("id", "1");
+    beloep(fordelt, "fordeltSkattemessigResultat", resultat);
+    beloep(fordelt, "fordeltSkattemessigResultatEtterKorreksjon", resultat);
+    beloep(bni, "skattemessigResultat", resultat);
+}
+
+/// Broen mellom regnskapet og skattegrunnlaget. Skatteetaten regner årsresultat pluss
+/// tillegg minus fradrag og sammenligner med skattemessig resultat, så seksjonen må forklare
+/// hele differansen: skattekostnaden (§ 6-1), fritatt utbytte med den skattepliktige delen
+/// lagt til igjen, og gevinst og tap på aksjer (§ 2-38).
+fn permanente_forskjeller(rot: &mut El, res: &Resultatregnskap, konfig: &SkattemeldingKonfig, beregning: &Skatteberegning) {
+    let mut tillegg: Vec<(&str, f64)> = Vec::new();
+    let mut fradrag: Vec<(&str, f64)> = Vec::new();
+    if res.skattekostnad > 0.0 {
+        tillegg.push(("positivSkattekostnad", res.skattekostnad));
+    } else if res.skattekostnad < 0.0 {
+        fradrag.push(("negativSkattekostnad", res.skattekostnad.abs()));
+    }
+    let utbytte = res.sum_utbytte();
+    if konfig.anvend_fritaksmetoden && utbytte > 0.0 {
+        fradrag.push(("tilbakefoeringAvInntektsfoertUtbytte", utbytte));
+        if beregning.skattepliktig_utbytte > 0.0 {
+            tillegg.push(("skattepliktigDelAvUtbytterOgUtdelinger", beregning.skattepliktig_utbytte));
+        }
+    }
+    if beregning.fritatt_gevinst_aksjer > 0.0 {
+        fradrag.push(("regnskapsmessigGevinstVedRealisasjonAvFinansielleInstrumenter", beregning.fritatt_gevinst_aksjer));
+    }
+    if beregning.ikke_fradragsberettiget_tap_aksjer > 0.0 {
+        tillegg.push(("regnskapsmessigTapVedRealisasjonAvFinansielleInstrumenter", beregning.ikke_fradragsberettiget_tap_aksjer));
+    }
+    if tillegg.is_empty() && fradrag.is_empty() {
+        return;
+    }
+    let el = rot.barn("forskjellMellomRegnskapsmessigOgSkattemessigVerdi");
+    for (kode, verdi) in tillegg.iter().chain(&fradrag) {
+        let p = el.barn("permanentForskjell");
+        p.tekst("id", *kode);
+        p.barn("permanentForskjellstype").tekst("permanentForskjellstype", *kode);
+        beloep(p, "beloep", *verdi);
+    }
+    if !tillegg.is_empty() {
+        beloep(el, "sumTilleggINaeringsinntekt", tillegg.iter().fold(0.0, |s, t| s + t.1));
+    }
+    if !fradrag.is_empty() {
+        beloep(el, "sumFradragINaeringsinntekt", fradrag.iter().fold(0.0, |s, f| s + f.1));
+    }
+}
+
+fn virksomhet(rot: &mut El, r: &Aarsregnskap) {
+    let v = rot.barn("virksomhet");
+    v.barn("regnskapspliktstype").tekst("regnskapspliktstype", "fullRegnskapsplikt");
+    let periode = v.barn("regnskapsperiode");
+    periode.barn("start").tekst("dato", r.periode_start().format("%Y-%m-%d").to_string());
+    periode.barn("slutt").tekst("dato", r.periode_slutt().format("%Y-%m-%d").to_string());
+    v.barn("virksomhetstype").tekst("virksomhetstype", "oevrigSelskap");
+    v.barn("regeltypeForAarsregnskap").tekst("regeltypeForAarsregnskap", "regnskapslovensReglerForSmaaForetak");
+}
+
+fn egenkapitalavstemming_element(rot: &mut El, r: &Aarsregnskap) {
+    let (inn, ut, tillegg, fradrag) = egenkapitalavstemming(r);
+    if inn == 0 && ut == 0 && tillegg.is_empty() && fradrag.is_empty() {
+        return;
+    }
+    let el = rot.barn("egenkapitalavstemming");
+    beloep(el, "inngaaendeEgenkapital", inn as f64);
+    if !tillegg.is_empty() {
+        beloep(el, "sumTilleggIEgenkapital", tillegg.iter().map(|t| t.1).sum::<i64>() as f64);
+    }
+    if !fradrag.is_empty() {
+        beloep(el, "sumFradragIEgenkapital", fradrag.iter().map(|f| f.1).sum::<i64>() as f64);
+    }
+    for (kode, verdi) in tillegg.iter().chain(&fradrag) {
+        let e = el.barn("egenkapitalendring");
+        e.tekst("id", *kode);
+        e.barn("egenkapitalendringstype").tekst("egenkapitalendringstype", *kode);
+        beloep(e, "beloep", *verdi as f64);
+    }
+    beloep(el, "utgaaendeEgenkapital", ut as f64);
+}
+
+/// Lån fra aksjonær er en ytelse mellom aksjonær og selskap, og må spesifiseres.
+fn andre_forhold(rot: &mut El, b: &Balanse) {
+    if b.laan_fra_aksjonaer > 0.0 {
+        rot.barn("andreForhold").barn("ytelseFraAksjonaerDeltakerEllerNaerstaaende").barn("laan").tekst("laanesaldoVedUtgangAvInntektsaar", heltall(b.laan_fra_aksjonaer).to_string());
+    }
+}
+
+/// Næringsspesifikasjonen som XML. `partsnummer` er Skatteetatens interne nummer for
+/// selskapet, fra den forhåndsutfylte skattemeldingen. Feiler når en egen kodefordeling i
+/// configen ikke summerer til regnskapet.
+pub fn generer(r: &Aarsregnskap, partsnummer: u64, konfig: &SkattemeldingKonfig) -> Result<String, String> {
+    let beregning = beregn_skatt(&r.resultat, konfig);
+    let poster = poster_per_kategori(r, konfig)?;
+    let mut rot = El::rot("naeringsspesifikasjon", NS);
+    rot.tekst("partsreferanse", partsnummer.to_string());
+    rot.tekst("inntektsaar", r.regnskapsaar.to_string());
+    resultatregnskap(&mut rot, &r.resultat, &poster);
+    balanseregnskap(&mut rot, &r.balanse, &poster);
+    beregnet_naeringsinntekt(&mut rot, &r.resultat, &beregning);
+    permanente_forskjeller(&mut rot, &r.resultat, konfig, &beregning);
+    virksomhet(&mut rot, r);
+    egenkapitalavstemming_element(&mut rot, r);
+    andre_forhold(&mut rot, &r.balanse);
+    // Bodil fører selskaper uten revisor.
+    rot.tekst("skalBekreftesAvRevisor", "false");
+    Ok(rot.skriv())
+}

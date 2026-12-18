@@ -1,0 +1,6 @@
+Selskapsnavn mangler. Fyll inn under selskapsopplysninger.
+Organisasjonsnummer mangler. Fyll inn under selskapsopplysninger.
+Forretningsadresse mangler. Fyll inn under selskapsopplysninger.
+Stiftelsesår mangler. Fyll inn under selskapsopplysninger.
+Aksjekapital må være et tall.
+Daglig leder eller styreleder mangler. Fyll inn minst én bekreftende selskapsrepresentant.

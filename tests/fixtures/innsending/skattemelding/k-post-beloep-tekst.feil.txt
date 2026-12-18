@@ -1,0 +1,1 @@
+Næringsspesifikasjonspost 1 må ha et numerisk beløp.

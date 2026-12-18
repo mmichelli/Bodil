@@ -39,19 +39,21 @@ bodil ny-nokkel                lag krypteringsnøkkel
 bodil sikre <år> --til <mappe> kryptert kopi av et låst år
 bodil les-kopi <fil>           prøv at en kopi kan leses
 bodil innsending <år>          skriv filene til myndighetene fra <år>/config.yaml
+      [--til <mappe>] [--partsnummer <n>]
 ```
 
-`bodil innsending <år>` skriver årsregnskapet til Brønnøysund (RR-0002) og aksjonærregisteroppgaven til Skatteetaten (RF-1086, ett underskjema per aksjonær) til `<år>/innsending/`, eller til `--til <mappe>`. Ingenting sendes. Hvert dokument kontrolleres for seg, og et dokument med feil skrives ikke. Aksjonærregisterfilene inneholder fødselsnummer og er unntatt fra git. Et låst år får ikke nye filer, bruk `--til`.
+`bodil innsending <år>` skriver årsregnskapet til Brønnøysund (RR-0002) og aksjonærregisteroppgaven til Skatteetaten (RF-1086, ett underskjema per aksjonær) til `<år>/innsending/`, eller til `--til <mappe>`. Skattemeldingen kontrolleres alltid, og beregnet skatt vises ved siden av ført skattekostnad. Filene til skattemeldingen (RF-1028, næringsspesifikasjonen RF-1167 og konvolutten) skrives når `--partsnummer` er oppgitt: det er Skatteetatens nummer for selskapet, og står i den forhåndsutfylte skattemeldingen. Ingenting sendes. Hvert dokument kontrolleres for seg, og et dokument med feil skrives ikke. Aksjonærregisterfilene inneholder fødselsnummer og er unntatt fra git. Et låst år får ikke nye filer, bruk `--til`.
 
 ## Hva appen ikke gjør ennå
 
 - Den kontrollerer et ført regnskap, men fører det ikke: bokføringen gjøres fortsatt av `bokforing`-skillen.
 - Den validerer ikke SAF-T-fila mot Skatteetatens XSD og kjører ikke innholdskontrollen. Det gjør `scripts/tla_sjekk.py`, og CI validerer filene Rust skriver med `xmllint`.
-- Den sender ikke inn. Årsregnskap og aksjonærregisteroppgave skrives som filer, skattemeldingen og selve sendingen (Maskinporten, Altinn, Skatteetaten) er ikke bygget inn ennå. Til da sendes det med Wenche.
+- Den sender ikke inn. Årsregnskap, aksjonærregisteroppgave og skattemelding skrives som filer, men selve sendingen (Maskinporten, Altinn, Skatteetaten) og henting av den forhåndsutfylte skattemeldingen er ikke bygget inn ennå. Til da sendes det med Wenche.
+- Notene til årsregnskapet og tekstsammendraget av skattemeldingen lages fortsatt av Wenche.
 - Protokoll, `config.yaml`, lovoppslag og import fra Folio er fortsatt skill og skript.
 
 ## Tester
 
-`cargo test --workspace` trenger verken Java eller Python. Testene dekker modellen regel for regel (vakter, avrunding, fremført underskudd, årsavslutning), lesingen av `regnskap.md`, hele kontrollen med feil lagt inn, SAF-T og spesifikasjoner mot fasit skrevet av Python-utgaven, årsregnskap og aksjonærregisteroppgave mot fasit skrevet av Wenche (46 tilfeller for aksjonærregisteret, med feilmeldingene), aksjonærregisterfilene mot Skatteetatens skjema i `skjema/rf-1086/` (med `xmllint` når det finnes, alltid i CI), og et år fra tom mappe til sikret kopi.
+`cargo test --workspace` trenger verken Java eller Python. Testene dekker modellen regel for regel (vakter, avrunding, fremført underskudd, årsavslutning), lesingen av `regnskap.md`, hele kontrollen med feil lagt inn, SAF-T og spesifikasjoner mot fasit skrevet av Python-utgaven, årsregnskap, aksjonærregisteroppgave og skattemelding mot fasit skrevet av Wenche (46 tilfeller for aksjonærregisteret og 60 for skattemeldingen, med feilmeldingene), skatteberegningen regel for regel, filene til Skatteetaten mot skjemaene i `skjema/rf-1086/` og `skjema/skattemelding/` (med `xmllint` når det finnes, alltid i CI), og et år fra tom mappe til sikret kopi.
 
 At Rust-modellen er den samme som `tla/Bodil.tla`, kontrolleres for seg med `scripts/rust_mot_tla.sh` (`tla.md`). Det er en kontroll av koden, og ingenting en bruker trenger.

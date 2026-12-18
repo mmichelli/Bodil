@@ -8,3 +8,7 @@
 pub mod aarsregnskap;
 pub mod aksjonaerregister;
 pub mod config;
+pub mod naering;
+pub mod skatt;
+pub mod skattemelding;
+mod xml;

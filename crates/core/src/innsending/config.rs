@@ -206,6 +206,45 @@ impl Aksjonaerregisteroppgave {
     }
 }
 
+/// Kategoriene en post i næringsspesifikasjonen kan høre til, i skjemaets rekkefølge.
+pub const NAERINGSKATEGORIER: [&str; 12] = ["salgsinntekt", "annenDriftsinntekt", "loennskostnad", "annenDriftskostnad", "finansinntekt", "finanskostnad", "skattekostnad", "balanseverdiForAnleggsmiddel", "balanseverdiForOmloepsmiddel", "egenkapital", "langsiktigGjeld", "kortsiktigGjeld"];
+
+/// Kategoriene som er balanseposter. Der kan beløpet ikke være negativt.
+const BALANSEKATEGORIER: [&str; 5] = ["balanseverdiForAnleggsmiddel", "balanseverdiForOmloepsmiddel", "egenkapital", "langsiktigGjeld", "kortsiktigGjeld"];
+
+/// Én post i næringsspesifikasjonen: beløpet som rapporteres på en kode i Skatteetatens
+/// grupperingskodeliste.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NaeringsPost {
+    pub kategori: String,
+    pub kode: String,
+    pub beloep: f64,
+}
+
+/// Valgene i `skattemelding`-seksjonen.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SkattemeldingKonfig {
+    /// Fremførbart underskudd fra tidligere år.
+    pub underskudd_til_fremfoering: f64,
+    /// Fritaksmetoden (sktl. § 2-38) for utbytte og gevinst eller tap på aksjer.
+    pub anvend_fritaksmetoden: bool,
+    /// Eierandel i selskapet som deler ut utbytte, i prosent.
+    pub eierandel_for_fritaksmetoden: f64,
+    pub boersnotert: bool,
+    /// Formuesverdi av aksjene selskapet eier (RF-1088S post 209).
+    pub formuesverdi_aksjer: f64,
+    /// Overstyrer den beregnede netto formuesverdien bak aksjene.
+    pub samlet_verdi_bak_aksjene: Option<f64>,
+    /// Valgfri, komplett kodefordeling for næringsspesifikasjonen.
+    pub naeringsspesifikasjonsposter: Vec<NaeringsPost>,
+}
+
+impl Default for SkattemeldingKonfig {
+    fn default() -> Self {
+        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, boersnotert: false, formuesverdi_aksjer: 0.0, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
+    }
+}
+
 // --- YAML ----------------------------------------------------------------------
 
 static MANGLER: Yaml = Yaml::BadValue;
@@ -386,22 +425,25 @@ fn les_balanse(b: &Yaml, felt: &str) -> Result<Balanse, KonfigFeil> {
 
 /// Årsregnskapet (også grunnlaget for skattemeldingen) fra `config.yaml`.
 pub fn les_aarsregnskap(yaml: &str) -> Result<Aarsregnskap, KonfigFeil> {
-    let rot = les_raa(yaml)?;
-    let selskap = les_selskap(&rot)?;
-    let resultat = les_resultat(seksjon(&rot, "resultatregnskap")?, "resultatregnskap")?;
-    let balanse = les_balanse(seksjon(&rot, "balanse")?, "balanse")?;
-    let fa = hent(&rot, "foregaaende_aar");
+    aarsregnskap_fra(&les_raa(yaml)?)
+}
+
+fn aarsregnskap_fra(rot: &Yaml) -> Result<Aarsregnskap, KonfigFeil> {
+    let selskap = les_selskap(rot)?;
+    let resultat = les_resultat(seksjon(rot, "resultatregnskap")?, "resultatregnskap")?;
+    let balanse = les_balanse(seksjon(rot, "balanse")?, "balanse")?;
+    let fa = hent(rot, "foregaaende_aar");
     // Seksjoner som mangler gir tomme modeller (første regnskapsår).
     let fjor_resultat = les_resultat(hent(fa, "resultatregnskap"), "foregaaende_aar.resultatregnskap")?;
     let fjor_balanse = les_balanse(hent(fa, "balanse"), "foregaaende_aar.balanse")?;
-    let regnskapsaar = paakrevd_tall(hent(&rot, "regnskapsaar"), "regnskapsaar", "Regnskapsår", "i configen", true)? as i32;
+    let regnskapsaar = paakrevd_tall(hent(rot, "regnskapsaar"), "regnskapsaar", "Regnskapsår", "i configen", true)? as i32;
     let mut utbytte_utbetalt = 0.0;
-    for (i, a) in hent(&rot, "aksjonaerer").as_vec().into_iter().flatten().enumerate() {
+    for (i, a) in hent(rot, "aksjonaerer").as_vec().into_iter().flatten().enumerate() {
         if a.as_hash().is_some() {
             utbytte_utbetalt += tall(hent(a, "utbytte_utbetalt"), &format!("aksjonaerer[{}].utbytte_utbetalt", i + 1))?;
         }
     }
-    let noter = hent(&rot, "noter");
+    let noter = hent(rot, "noter");
     if !matches!(noter, Yaml::Null | Yaml::BadValue | Yaml::Hash(_)) {
         return feil("noter i configen må være en seksjon med undernøkler.".into(), "noter");
     }
@@ -413,8 +455,8 @@ pub fn les_aarsregnskap(yaml: &str) -> Result<Aarsregnskap, KonfigFeil> {
         fjor_resultat,
         fjor_balanse,
         utbytte_utbetalt,
-        regnskapsstart: dato(hent(&rot, "regnskapsstart"), "regnskapsstart")?,
-        regnskapsslutt: dato(hent(&rot, "regnskapsslutt"), "regnskapsslutt")?,
+        regnskapsstart: dato(hent(rot, "regnskapsstart"), "regnskapsstart")?,
+        regnskapsslutt: dato(hent(rot, "regnskapsslutt"), "regnskapsslutt")?,
         antall_ansatte: heltall(hent(noter, "antall_ansatte"), "noter.antall_ansatte")?,
     };
     if NaiveDate::from_ymd_opt(r.regnskapsaar, 1, 1).is_none() || !(1000..=9999).contains(&r.periode_slutt().year()) {
@@ -471,4 +513,148 @@ pub fn les_aksjonaerregisteroppgave(yaml: &str) -> Result<Aksjonaerregisteroppga
         aksjonaerer: les_aksjonaerer(&rot)?,
         utbytte_vedtaksdato: dato(hent(&rot, "utbytte_vedtaksdato"), "utbytte_vedtaksdato")?,
     })
+}
+
+// --- Skattemeldingen -----------------------------------------------------------
+
+fn enkel<T>(melding: String) -> Result<T, KonfigFeil> {
+    feil(melding, "")
+}
+
+const EIERANDEL_FELT: &str = "skattemelding.eierandel_for_fritaksmetoden";
+
+/// Eierandelen for fritaksmetoden i prosent. Tom er 100 %. Desimaler tillates, med komma
+/// eller punktum, fordi grensen for fullt fritak er mer enn 90 %.
+fn eierandel(y: &Yaml) -> Result<f64, KonfigFeil> {
+    let etikett = "Eierandel for fritaksmetoden";
+    if er_tom(y) {
+        return Ok(100.0);
+    }
+    let tall = match y {
+        Yaml::Integer(i) => Some(*i as f64),
+        Yaml::Real(s) => s.trim().parse::<f64>().ok(),
+        Yaml::String(s) => s.replace(['\u{a0}', ' '], "").replace(',', ".").trim().parse::<f64>().ok(),
+        _ => None,
+    };
+    let Some(tall) = tall else {
+        return feil(format!("{etikett} må være et tall (fikk «{}»).", vist(y)), EIERANDEL_FELT);
+    };
+    if !(0.0..=100.0).contains(&tall) {
+        return feil(format!("{etikett} må være mellom 0 og 100 % (fikk «{}»).", vist(y)), EIERANDEL_FELT);
+    }
+    Ok(tall)
+}
+
+/// Et ja/nei-felt. Mangler det, gjelder standardvalget. Alt annet enn true og false (og
+/// YAML 1.1 sine yes/no/on/off, som Wenche leser) stopper, så et valg aldri blir gjettet.
+fn boolsk(seksjon: &Yaml, nokkel: &str, standard: bool, felt: &str) -> Result<bool, KonfigFeil> {
+    let Some(y) = seksjon.as_hash().and_then(|h| h.get(&Yaml::String(nokkel.to_string()))) else { return Ok(standard) };
+    let lest = match y {
+        Yaml::Boolean(b) => Some(*b),
+        Yaml::String(s) => match s.as_str() {
+            "yes" | "Yes" | "YES" | "true" | "True" | "TRUE" | "on" | "On" | "ON" => Some(true),
+            "no" | "No" | "NO" | "false" | "False" | "FALSE" | "off" | "Off" | "OFF" => Some(false),
+            _ => None,
+        },
+        _ => None,
+    };
+    lest.ok_or(()).or_else(|()| {
+        let fikk = if er_tom(y) { "ingenting".to_string() } else { format!("«{}»", vist(y)) };
+        feil(format!("{felt} må være true eller false (fikk {fikk})."), felt)
+    })
+}
+
+fn les_naeringsposter(rot: &Yaml) -> Result<Vec<NaeringsPost>, KonfigFeil> {
+    let poster = match hent(hent(rot, "naeringsspesifikasjon"), "poster") {
+        Yaml::Array(l) => l.as_slice(),
+        y if er_tom(y) => &[],
+        _ => return enkel("naeringsspesifikasjon.poster må være en liste.".into()),
+    };
+    let mut ut: Vec<NaeringsPost> = Vec::new();
+    for (i, post) in poster.iter().enumerate() {
+        let nummer = i + 1;
+        if post.as_hash().is_none() {
+            return enkel(format!("Næringsspesifikasjonspost {nummer} må være et objekt."));
+        }
+        let kategori = tekst(hent(post, "kategori")).trim().to_string();
+        let kode = tekst(hent(post, "kode")).trim().to_string();
+        if !NAERINGSKATEGORIER.contains(&kategori.as_str()) {
+            return enkel(format!("Næringsspesifikasjonspost {nummer} har ukjent kategori «{kategori}»."));
+        }
+        if kode.len() != 4 || !kode.bytes().all(|b| b.is_ascii_digit()) {
+            return enkel(format!("Næringsspesifikasjonspost {nummer} må ha en firesifret kode."));
+        }
+        let beloep = match hent(post, "beloep") {
+            Yaml::Integer(i) => Some(*i as f64),
+            Yaml::Real(s) | Yaml::String(s) => s.trim().parse::<f64>().ok(),
+            _ => None,
+        };
+        let Some(beloep) = beloep else {
+            return enkel(format!("Næringsspesifikasjonspost {nummer} må ha et numerisk beløp."));
+        };
+        if !beloep.is_finite() {
+            return enkel(format!("Næringsspesifikasjonspost {nummer} har ugyldig beløp."));
+        }
+        if BALANSEKATEGORIER.contains(&kategori.as_str()) && beloep < 0.0 {
+            return enkel(format!("Næringsspesifikasjonspost {nummer} må ha positivt balansebeløp."));
+        }
+        if ut.iter().any(|p| p.kategori == kategori && p.kode == kode) {
+            return enkel(format!("Næringsspesifikasjonen har duplikat for {kategori} kode {kode}."));
+        }
+        ut.push(NaeringsPost { kategori, kode, beloep });
+    }
+    ut.sort_by(|a, b| (&a.kategori, &a.kode).cmp(&(&b.kategori, &b.kode)));
+    Ok(ut)
+}
+
+fn skatteseksjon(rot: &Yaml) -> Result<&Yaml, KonfigFeil> {
+    let sm = hent(rot, "skattemelding");
+    if matches!(sm, Yaml::Null | Yaml::BadValue | Yaml::Hash(_)) { Ok(sm) } else { feil("skattemelding i configen må være en seksjon med undernøkler.".into(), "skattemelding") }
+}
+
+fn les_skattekonfig(rot: &Yaml) -> Result<SkattemeldingKonfig, KonfigFeil> {
+    let sm = skatteseksjon(rot)?;
+    Ok(SkattemeldingKonfig {
+        underskudd_til_fremfoering: tall(hent(sm, "underskudd_til_fremfoering"), "skattemelding.underskudd_til_fremfoering")?,
+        anvend_fritaksmetoden: boolsk(sm, "anvend_fritaksmetoden", true, "skattemelding.anvend_fritaksmetoden")?,
+        eierandel_for_fritaksmetoden: eierandel(hent(sm, "eierandel_for_fritaksmetoden"))?,
+        boersnotert: boolsk(sm, "boersnotert", false, "skattemelding.boersnotert")?,
+        formuesverdi_aksjer: tall(hent(sm, "formuesverdi_aksjer"), "skattemelding.formuesverdi_aksjer")?,
+        samlet_verdi_bak_aksjene: valgfritt_tall(hent(sm, "samlet_verdi_bak_aksjene"), "skattemelding.samlet_verdi_bak_aksjene")?,
+        naeringsspesifikasjonsposter: les_naeringsposter(rot)?,
+    })
+}
+
+/// Selskapsfelt skattemeldingen krever, men som mangler, er tomme eller ikke er tall, og
+/// en ugyldig eierandel. Tom liste betyr at configen kan leses videre.
+pub fn valider_selskap_for_skattemelding(rot: &Yaml) -> Vec<String> {
+    let s = hent(rot, "selskap");
+    let mut ut = Vec::new();
+    for (nokkel, etikett) in [("navn", "Selskapsnavn"), ("org_nummer", "Organisasjonsnummer"), ("forretningsadresse", "Forretningsadresse"), ("stiftelsesaar", "Stiftelsesår"), ("aksjekapital", "Aksjekapital")] {
+        let v = hent(s, nokkel);
+        if er_tom(v) {
+            ut.push(format!("{etikett} mangler. Fyll inn under selskapsopplysninger."));
+        } else if matches!(nokkel, "stiftelsesaar" | "aksjekapital") && som_tall(v).is_none() {
+            ut.push(format!("{etikett} må være et tall."));
+        } else if nokkel == "org_nummer" {
+            let org = tekst(v);
+            let org = org.trim();
+            if org.len() != 9 || !org.bytes().all(|b| b.is_ascii_digit()) {
+                ut.push("Organisasjonsnummer må være 9 siffer.".to_string());
+            }
+        }
+    }
+    if er_tom(hent(s, "daglig_leder")) && er_tom(hent(s, "styreleder")) {
+        ut.push("Daglig leder eller styreleder mangler. Fyll inn minst én bekreftende selskapsrepresentant.".to_string());
+    }
+    match skatteseksjon(rot) {
+        Ok(sm) => ut.extend(eierandel(hent(sm, "eierandel_for_fritaksmetoden")).err().map(|e| e.melding)),
+        Err(e) => ut.push(e.melding),
+    }
+    ut
+}
+
+/// Årsregnskapet og skattevalgene fra en lest config.
+pub fn les_skattemelding(rot: &Yaml) -> Result<(Aarsregnskap, SkattemeldingKonfig), KonfigFeil> {
+    Ok((aarsregnskap_fra(rot)?, les_skattekonfig(rot)?))
 }

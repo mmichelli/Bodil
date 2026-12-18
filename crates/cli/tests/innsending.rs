@@ -118,3 +118,60 @@ fn et_laast_aar_faar_ingen_nye_filer() {
     assert_eq!(filer(ute.path()).len(), 4);
     assert_eq!(filer(&t.path().join("2025")), ["config.yaml", "laast.json"]);
 }
+
+// --- Skattemeldingen ---------------------------------------------------------------
+
+#[test]
+fn skattemeldingen_kontrolleres_og_skatten_vises() {
+    let t = mappe(Some(GOLDEN));
+    let (kode, ut) = kjor(t.path(), &[]);
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("Skattemelding: kontrollert. Beregnet skatt 64 kr, ført skattekostnad 64 kr."), "{ut}");
+    assert!(ut.contains("--partsnummer"), "{ut}");
+    assert!(!filer(&t.path().join("2025/innsending")).iter().any(|f| f.starts_with("skattemelding_")));
+}
+
+#[test]
+fn med_partsnummer_skrives_skattemeldingen() {
+    let t = mappe(Some(GOLDEN));
+    let (kode, ut) = kjor(t.path(), &["--partsnummer", "123456"]);
+    assert_eq!(kode, 0, "{ut}");
+    let m = t.path().join("2025/innsending");
+    let skatt: Vec<String> = filer(&m).into_iter().filter(|f| f.starts_with("skattemelding_")).collect();
+    assert_eq!(skatt, ["skattemelding_2025_123456789_konvolutt.xml", "skattemelding_2025_123456789_naeringsspesifikasjon.xml", "skattemelding_2025_123456789_skattemelding.xml"]);
+    assert_eq!(fs::read_to_string(m.join("skattemelding_2025_123456789_skattemelding.xml")).unwrap(), include_str!("../../../tests/fixtures/innsending/skattemelding/golden.skattemelding.xml"));
+    assert_eq!(fs::read_to_string(m.join("skattemelding_2025_123456789_naeringsspesifikasjon.xml")).unwrap(), include_str!("../../../tests/fixtures/innsending/skattemelding/golden.naeringsspesifikasjon.xml"));
+    assert!(ut.contains("Skattemelding: 3 filer skrevet til 2025/innsending."), "{ut}");
+    // Uten partsnummer neste gang blir ikke de gamle filene liggende.
+    assert_eq!(kjor(t.path(), &[]).0, 0);
+    assert!(!filer(&m).iter().any(|f| f.starts_with("skattemelding_")));
+}
+
+#[test]
+fn partsnummeret_maa_vaere_et_tall() {
+    let t = mappe(Some(GOLDEN));
+    let (kode, ut) = kjor(t.path(), &["--partsnummer", "abc"]);
+    assert_eq!(kode, 2, "{ut}");
+    assert!(ut.contains("--partsnummer"), "{ut}");
+}
+
+#[test]
+fn avvik_mellom_foert_og_beregnet_skatt_meldes_uten_aa_stoppe() {
+    // 100 kr mer i skattekostnad enn beregningen gir. (Årsregnskapet går da ikke opp, men
+    // det er merknaden om skatten som prøves her.)
+    let yaml = GOLDEN.replace("skattekostnad: 64", "skattekostnad: 164").replace("betalbar_skatt: 64", "betalbar_skatt: 164");
+    assert_ne!(yaml, GOLDEN);
+    let t = mappe(Some(&yaml));
+    let (_, ut) = kjor(t.path(), &[]);
+    assert!(ut.contains("Merk: ført skattekostnad er 164 kr, mens beregningen gir 64 kr."), "{ut}");
+}
+
+#[test]
+fn feil_i_skattevalgene_stopper_skattemeldingen() {
+    let t = mappe(Some(&GOLDEN.replace("anvend_fritaksmetoden: true", "anvend_fritaksmetoden: kanskje")));
+    let (kode, ut) = kjor(t.path(), &["--partsnummer", "123456"]);
+    assert_eq!(kode, 1, "{ut}");
+    assert!(ut.contains("Skattemelding: 1 feil, ingen filer skrevet:"), "{ut}");
+    assert!(ut.contains("skattemelding.anvend_fritaksmetoden må være true eller false (fikk «kanskje»)."), "{ut}");
+    assert!(ut.contains("Årsregnskap: 2 filer skrevet"), "{ut}");
+}

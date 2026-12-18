@@ -1,0 +1,13 @@
+utbytte=12500.00
+fritatt_utbytte=12125.00
+skattepliktig_utbytte=375.00
+skattepliktig_inntekt_brutto=288.00
+fradrag_underskudd=288.00
+skattepliktig_inntekt_netto=0.00
+nytt_underskudd=4712.00
+beregnet_skatt=0.00
+fritatt_gevinst_aksjer=0.00
+ikke_fradragsberettiget_tap_aksjer=0.00
+verdi_foer_rabatt=None
+samlet_gjeld=None
+verdi_bak_aksjene=None
