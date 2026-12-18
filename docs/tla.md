@@ -9,6 +9,7 @@ Det gir tre kontroller:
 | Modellsjekk | Er reglene selv konsistente, for alle tenkelige forløp? | `tla/MC.tla` |
 | Sporsjekk | Følger *ditt* `regnskap.md` reglene, og stemmer tallene? | `scripts/tla_sjekk.py` |
 | SAF-T | Er hovedboken gyldig i Skatteetatens standardformat? | `<år>/saf-t.xml` |
+| Spesifikasjoner | Kan hver postering følges fra bilag til konto og tilbake? | `<år>/spesifikasjoner.md` |
 
 ## Kjør sjekken for et år
 
@@ -44,7 +45,27 @@ Skriptet regner ikke selv. Det leser `2025/regnskap.md`, gjør transaksjonslogge
 Med `--wenche` importeres fila i tillegg med `wenche importer-saft`, og tallene Wenche leser ut sammenlignes med modellens. Det er en uavhengig kontroll av at hovedboken gir de samme tallene som `config.yaml`. Wenche kan også ta imot SAF-T-fila direkte i stedet for `config.yaml` (**Tall** → importer fra SAF-T).
 
 !!! warning "Hva dette ikke beviser"
-    XSD-valideringen sjekker formatet, ikke innholdet: at en konto har fått *riktig* grupperingskode, og at en transaksjon er klassifisert riktig i utgangspunktet, kan ingen av kontrollene avgjøre. Sporsjekken beviser at regnskapet følger modellen, ikke at modellen passer selskapet ditt eller at loven er tolket riktig. La regnskapsfører se over, særlig første år. Om selskapet er pliktig til å kunne levere SAF-T, er også et spørsmål for regnskapsfører: Bodil lager fila uansett.
+    XSD-valideringen sjekker formatet, ikke innholdet: at en konto har fått *riktig* grupperingskode, og at en transaksjon er klassifisert riktig i utgangspunktet, kan ingen av kontrollene avgjøre. Sporsjekken beviser at regnskapet følger modellen, ikke at modellen passer selskapet ditt eller at loven er tolket riktig. La regnskapsfører se over, særlig første år.
+
+## Spesifikasjoner og bilag
+
+Samme kjøring skriver `<år>/spesifikasjoner.md` med de pliktige spesifikasjonene etter bokføringsloven § 5 og bokføringsforskriften § 3-1, laget fra hovedboken modellen førte:
+
+- **Bokføringsspesifikasjon:** hvert bilag med nummer, dato, dokumentasjonshenvisning, konto og beløp.
+- **Kontospesifikasjon:** hver konto med inngående saldo, alle posteringer og utgående saldo.
+- **Transaksjoner med eier:** innskudd, nedbetaling av lån og utbytte. Spesifikasjonen av uttak til eiere i § 3-1 nr. 5 gjelder uttak av eiendeler og tjenester, som den låste modellen ikke har. Oversikten er likevel det regnskapsfører og aksjonærregisteroppgaven trenger.
+
+Hver postering får en dokumentasjonshenvisning, også i SAF-T-fila (`SourceDocumentID`, høyst 35 tegn). Uten annet er det linjen i bankeksporten («Bankeksport 2025 nr. 3»). Har du et bilag, for eksempel en faktura, legg stien i en femte kolonne «Bilag» i transaksjonsloggen, så brukes den. Bankeksporten, bilagene og `spesifikasjoner.md` er oppbevaringspliktig regnskapsmateriale (bokføringsloven § 13): ta vare på dem i fem år, også de som ikke ligger i git.
+
+## Lovendringer fra 2027
+
+Slått opp i Norsk Lovtidend 18.12.2026. `lov.py` viser gjeldende tekst, så endringene under vises først der når de har trådt i kraft. Tolkningen er Bodils, ikke en regnskapsførers: få den bekreftet.
+
+| Fra | Endring | Kilde | Følge for Bodil |
+|---|---|---|---|
+| 01.01.2027 | Unntaket fra SAF-T for bokføringspliktige under 5 mill. kr i omsetning faller bort. Alle som skal ha bokførte opplysninger elektronisk tilgjengelig etter bokføringsloven § 13b, skal kunne gjengi dem i standardisert form. Det nye unntaket for lav omsetning (høyst 50 000 kr) gjelder ikke regnskapspliktige etter regnskapsloven § 1-2, altså ikke et AS | Forskrift 29.09.2026 nr. 1933, bokføringsforskriften §§ 1-2, 7-7 og 7-8 | Selskapet må kunne levere SAF-T på forespørsel. `saf-t.xml` lages hvert år, i versjon 1.40 fra regnskapsåret 2027 |
+| 01.01.2027 | Salgs- og kjøpsdokumentasjon mellom bokføringspliktige skal utstedes og tas imot som elektronisk faktura (EHF/Peppol BIS 3.0), med overgangstid ut 2029. E-fakturaer oppbevares i originalformatet | Lov 19.06.2026 nr. 39, bokføringsloven §§ 10 og 13 | Et passivt holdingselskap utsteder ikke fakturaer, men mottar noen (regnskapsfører, Brønnøysund). Avklar med regnskapsfører om selskapet må ha et mottak for e-faktura. Bodil har ikke det |
+| 01.01.2030 | Bokføring skal skje i et elektronisk regnskapssystem, med mindre departementet har bestemt noe annet | Lov 19.06.2026 nr. 39, bokføringsloven §§ 3 og 7 fjerde ledd | Åpent om Bodil, altså git, markdown og en modell, oppfyller lovens definisjon av «elektronisk regnskapssystem». Det må avklares før regnskapsåret 2030
 
 ## Hva modellen sier
 
@@ -82,6 +103,8 @@ Hver egenskap i modellen bygger på en bestemmelse du kan slå opp i gjeldende l
 | Tre prosent av fritatt utbytte er skattepliktig, unntatt i konsern | Skatteloven § 2-38 | `lov.py sktl 2-38` |
 | Konsern krever mer enn 90 % | Skatteloven § 10-4 | `lov.py sktl 10-4` |
 | Hovedbok med bokførings- og kontospesifikasjon | Bokføringsloven § 5 | `lov.py bokfl 5` |
+| Dokumentasjonsdato og dokumentasjonshenvisning på hver postering | Bokføringsforskriften § 3-1 | `lov.py bokff 3-1` |
+| Oppbevaring av regnskapsmateriale | Bokføringsloven § 13 | `lov.py bokfl 13` |
 | Gjengivelse i standardisert form (SAF-T) | Bokføringsforskriften § 7-8 | `lov.py bokff 7-8` |
 
 ```bash

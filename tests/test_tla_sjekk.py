@@ -178,13 +178,36 @@ def test_saft_er_gyldig_og_feil_fanges() -> None:
     assert "<ClosingDebitBalance>67413.00</ClosingDebitBalance>" in xml
 
 
+def test_spesifikasjoner() -> None:
+    ut = _kjor()
+    md = t.bygg_spesifikasjoner(ut["regnskap"], ut["spor"], ut["res"])
+    assert "## Bokføringsspesifikasjon" in md and "### 1920 Bankinnskudd" in md
+    assert "Utgående saldo | | | 67 413 kr" in md
+    assert "Bankeksport 2025 nr. 2" in md     # dokumentasjonshenvisning
+    assert "Utbytte, vedtatt og utbetalt i året | 10 000 kr" in md
+    assert "Lån fra aksjonær, innskudd | 20 000 kr" in md
+    xml = t.bygg_saft(ut["regnskap"], ut["selskap"], ut["spor"], ut["res"], "1.30")
+    assert "<SourceDocumentID>Bankeksport 2025 nr. 2</SourceDocumentID>" in xml
+
+
+def test_bilag_fra_loggen_brukes() -> None:
+    r = t.les_regnskap(FIXTURE)
+    r["logg"] = [rad + ["2025/bilag/faktura-17.pdf"] if rad[1] == "Gebyr betaling" else rad
+                 for rad in r["logg"]]
+    spor = t.bygg_spor(r, None)
+    assert [h["bilag"] for h in spor if h["beskrivelse"] == "Gebyr betaling"] == [
+        "2025/bilag/faktura-17.pdf"]
+
+
 def main() -> int:
     uten_tlc = [test_belop_tolkes, test_klassifisering, test_feil_fortegn_og_ukjent_avvises,
-                test_eierandel_fra_selskap_yaml, test_spor_fra_fixture]
+                test_eierandel_fra_selskap_yaml, test_spor_fra_fixture,
+                test_bilag_fra_loggen_brukes]
     med_tlc = [test_gyldig_aar_gaar_gjennom, test_feil_sluttall_fanges, test_feil_skatt_fanges,
                test_feilklassifisert_transaksjon_fanges, test_nedbetaling_over_laanet_nektes,
                test_utbytte_uten_dekning_nektes, test_avsetning_uten_dekning_nektes,
-               test_ubalansert_aapningsbalanse_fanges, test_saft_er_gyldig_og_feil_fanges]
+               test_ubalansert_aapningsbalanse_fanges, test_saft_er_gyldig_og_feil_fanges,
+               test_spesifikasjoner]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

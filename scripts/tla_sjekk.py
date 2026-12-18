@@ -368,13 +368,19 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
             raise Feil(f"Transaksjonen «{beskrivelse}» ({dato}) har ikke et gyldig beløp.")
         h = klassifiser(belop, klass, beskrivelse, selskap)
         h["dato"], h["beskrivelse"] = dato, beskrivelse
+        h["bilag"] = rd[4].strip() if len(rd) > 4 else ""
         hendelser.append(h)
     hendelser.sort(key=lambda h: h["dato"])  # stabil: beholder rekkefølgen innen dagen
+    for n, h in enumerate(hendelser, start=1):
+        # Dokumentasjonshenvisning (bokføringsforskriften § 3-1): bilaget brukeren har
+        # oppgitt, ellers linjen i bankeksporten transaksjonen kommer fra.
+        h["bilag"] = h["bilag"] or f"Bankeksport {aar} nr. {n}"
 
     ubetalt = tall(r["ubetalte"], 1, "ubetalte regninger per 31.12") or 0
     avsetning = tall(r["utbytte"], 1, "avsatt for året") or 0
     hendelser.append({"type": "aarsslutt", "ubetalt": ubetalt, "avsetning": avsetning,
-                      "dato": f"{aar}-12-31", "beskrivelse": "Årsavslutning"})
+                      "dato": f"{aar}-12-31", "beskrivelse": "Årsavslutning",
+                      "bilag": f"Årsoppgjør {aar}"})
     return hendelser
 
 
@@ -568,6 +574,24 @@ def del_adresse(adresse: str) -> tuple[str, str, str]:
     return (m.group(1).strip(), m.group(2), m.group(3).strip()) if m else (adresse.strip(), "", "")
 
 
+def bilagsliste(spor: list[dict], res: dict) -> list[dict]:
+    """Bilagene modellen førte, fortløpende nummerert, uten nullinjer."""
+    bilag: list[dict] = []
+    nr_i_hendelse: dict[int, int] = {}
+    for nr, linjer in res["journal"]:
+        j = nr_i_hendelse.get(nr, 0)  # årsavslutningen gir flere bilag, i fast rekkefølge
+        nr_i_hendelse[nr] = j + 1
+        linjer = {k: v for k, v in linjer.items() if v}
+        if not linjer:
+            continue
+        h = spor[nr - 1]
+        bilag.append({
+            "nr": len(bilag) + 1, "dato": h["dato"], "ref": h["bilag"], "type": h["type"],
+            "tekst": AARSSLUTT_TEKST[j] if h["type"] == "aarsslutt" else h["beskrivelse"],
+            "linjer": sorted(linjer.items(), key=lambda x: (x[1] < 0, x[0]))})
+    return bilag
+
+
 def bygg_saft(r: dict, selskap: dict, spor: list[dict], res: dict, versjon: str) -> str:
     aar = r["aar"]
     s = selskap.get("selskap") or {}
@@ -578,21 +602,10 @@ def bygg_saft(r: dict, selskap: dict, spor: list[dict], res: dict, versjon: str)
     kontakt = str(s.get("daglig_leder") or s.get("styreleder") or "Ukjent").split()
     i_dag = dt.date.today().isoformat()
     ib, ub = res["ib"], res["ub"]
-
-    bilag = []  # (dato, tekst, {konto: beløp})
-    nr_i_hendelse: dict[int, int] = {}
-    for nr, linjer in res["journal"]:
-        j = nr_i_hendelse.get(nr, 0)  # årsavslutningen gir flere bilag, i fast rekkefølge
-        nr_i_hendelse[nr] = j + 1
-        linjer = {k: v for k, v in linjer.items() if v}
-        if not linjer:
-            continue
-        h = spor[nr - 1]
-        tekst = AARSSLUTT_TEKST[j] if h["type"] == "aarsslutt" else h["beskrivelse"]
-        bilag.append((h["dato"], tekst, linjer))
+    bilag = bilagsliste(spor, res)
 
     brukt = sorted(k for k in KONTOER
-                   if ib.get(k) or ub.get(k) or any(k in l for _, _, l in bilag))
+                   if ib.get(k) or ub.get(k) or any(k == konto for b in bilag for konto, _ in b["linjer"]))
     ut = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<AuditFile xmlns="urn:StandardAuditFile-Taxation-Financial:NO">',
           "<Header>",
@@ -625,25 +638,85 @@ def bygg_saft(r: dict, selskap: dict, spor: list[dict], res: dict, versjon: str)
                "</Account>"]
     ut.append("</GeneralLedgerAccounts></MasterFiles>")
 
-    debet = sum(v for _, _, l in bilag for v in l.values() if v > 0)
-    kredit = -sum(v for _, _, l in bilag for v in l.values() if v < 0)
+    debet = sum(v for b in bilag for _, v in b["linjer"] if v > 0)
+    kredit = -sum(v for b in bilag for _, v in b["linjer"] if v < 0)
     ut += ["<GeneralLedgerEntries>", el("NumberOfEntries", len(bilag)),
            el("TotalDebit", belop(debet)), el("TotalCredit", belop(kredit)),
            "<Journal>", el("JournalID", "GL"), el("Description", "Hovedbok"), el("Type", "GL")]
-    for nr, (dato, tekst, linjer) in enumerate(bilag, start=1):
+    for b in bilag:
+        nr, dato, tekst = b["nr"], b["dato"], b["tekst"]
         ut += ["<Transaction>", el("TransactionID", nr), el("Period", int(dato[5:7])),
                el("PeriodYear", aar), el("TransactionDate", dato),
-               el("Description", tekst), el("SystemEntryDate", i_dag),
-               el("GLPostingDate", dato)]
-        for lnr, (konto, v) in enumerate(sorted(linjer.items(), key=lambda x: (x[1] < 0, x[0])),
-                                         start=1):
+               el("SourceID", "Bodil"), el("Description", tekst),
+               el("SystemEntryDate", i_dag), el("GLPostingDate", dato)]
+        for lnr, (konto, v) in enumerate(b["linjer"], start=1):
             ut += ["<Line>", el("RecordID", f"{nr}-{lnr}"), el("AccountID", konto),
+                   el("ValueDate", dato), el("SourceDocumentID", b["ref"][-35:]),
                    el("Description", tekst),
                    f"<{'Debit' if v > 0 else 'Credit'}Amount>{el('Amount', belop(v))}"
                    f"</{'Debit' if v > 0 else 'Credit'}Amount>",
                    "</Line>"]
         ut.append("</Transaction>")
     ut += ["</Journal>", "</GeneralLedgerEntries>", "</AuditFile>"]
+    return "\n".join(ut) + "\n"
+
+
+EIERTYPER = {
+    "innskudd_eier": "Lån fra aksjonær, innskudd",
+    "nedbetaling_laan": "Lån fra aksjonær, nedbetaling",
+    "utbetaling_avsetning": "Utbytte, utbetaling av avsetning",
+    "utbytte_vedtatt": "Utbytte, vedtatt og utbetalt i året",
+}
+
+
+def tall_md(ore: int) -> str:
+    return kr(ore).removesuffix(" kr") if ore else ""
+
+
+def bygg_spesifikasjoner(r: dict, spor: list[dict], res: dict) -> str:
+    """Bokføringsspesifikasjon, kontospesifikasjon og transaksjoner med eier, i
+    lesbar form (bokføringsloven § 5 og § 13, bokføringsforskriften § 3-1)."""
+    aar, ib, ub = r["aar"], res["ib"], res["ub"]
+    bilag = bilagsliste(spor, res)
+    ut = [f"# Spesifikasjoner {aar}, {r['navn']}", "",
+          "Laget av `scripts/tla_sjekk.py` fra hovedboken den formelle modellen førte. "
+          "Ikke rediger for hånd: rett `regnskap.md` og kjør sjekken på nytt.", "",
+          "## Bokføringsspesifikasjon", "",
+          "| Bilag | Dato | Dokumentasjon | Tekst | Konto | Debet | Kredit |",
+          "|--:|---|---|---|---|--:|--:|"]
+    for b in bilag:
+        for konto, v in b["linjer"]:
+            ut.append(f"| {b['nr']} | {b['dato']} | {b['ref']} | {b['tekst']} | "
+                      f"{konto} {KONTOER[konto][0]} | {tall_md(max(v, 0))} | "
+                      f"{tall_md(max(-v, 0))} |")
+    ut += ["", "## Kontospesifikasjon", ""]
+    for k in sorted(KONTOER):
+        poster = [(b, v) for b in bilag for konto, v in b["linjer"] if konto == k]
+        if not poster and not ib.get(k) and not ub.get(k):
+            continue
+        ut += [f"### {k} {KONTOER[k][0]}", "",
+               "| Bilag | Dato | Dokumentasjon | Tekst | Debet | Kredit | Saldo |",
+               "|--:|---|---|---|--:|--:|--:|",
+               f"| | {aar}-01-01 | | Inngående saldo | | | {kr(ib.get(k, 0))} |"]
+        saldo = ib.get(k, 0)
+        for b, v in poster:
+            saldo += v
+            ut.append(f"| {b['nr']} | {b['dato']} | {b['ref']} | {b['tekst']} | "
+                      f"{tall_md(max(v, 0))} | {tall_md(max(-v, 0))} | {kr(saldo)} |")
+        ut += [f"| | {aar}-12-31 | | Utgående saldo | | | {kr(ub.get(k, 0))} |", ""]
+        if saldo != ub.get(k, 0):
+            raise Feil(f"Konto {k}: postene summerer seg til {kr(saldo)}, men modellen har "
+                       f"utgående saldo {kr(ub.get(k, 0))}.")
+    ut += ["## Transaksjoner med eier", "",
+           "Innskudd, nedbetaling av lån og utbytte. Selskapet har ikke uttak av eiendeler "
+           "eller tjenester til eier i den låste modellen.", "",
+           "| Bilag | Dato | Dokumentasjon | Art | Beløp |", "|--:|---|---|---|--:|"]
+    eier = [b for b in bilag if b["type"] in EIERTYPER]
+    for b in eier:
+        ut.append(f"| {b['nr']} | {b['dato']} | {b['ref']} | {EIERTYPER[b['type']]} | "
+                  f"{kr(max(v for _, v in b['linjer']))} |")
+    if not eier:
+        ut.append("| | | | Ingen | |")
     return "\n".join(ut) + "\n"
 
 
@@ -787,6 +860,9 @@ def main() -> int:
                 print(f"SAF-T: ikke skrevet, fant ikke {args.selskap}.")
             else:
                 versjon = args.saft_versjon or ("1.40" if args.aar >= 2027 else "1.30")
+                spes_sti = regnskap_sti.with_name("spesifikasjoner.md")
+                spes_sti.write_text(bygg_spesifikasjoner(r, ut["spor"], res), encoding="utf-8")
+                print(f"Spesifikasjoner: skrevet til {spes_sti}.")
                 saft_sti = Path(args.saft or f"{args.aar}/saf-t.xml")
                 saft_sti.parent.mkdir(parents=True, exist_ok=True)
                 saft_sti.write_text(bygg_saft(r, ut["selskap"], ut["spor"], res, versjon),

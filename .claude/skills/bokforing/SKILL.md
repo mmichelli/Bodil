@@ -263,6 +263,8 @@ Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start c
 
 En utbetaling som deles mellom to rader i modellen, føres som to linjer i loggen med hvert sitt beløp. Beløp skrives med fortegn som i bankeksporten.
 
+Har brukeren et bilag for en transaksjon (faktura, kvittering, vedtak), legg til en femte kolonne «Bilag» i transaksjonsloggen med stien eller referansen, høyst 35 tegn. Uten den brukes linjen i bankeksporten som dokumentasjonshenvisning (bokføringsforskriften § 3-1). Spør etter bilag for alt som ikke er gebyr eller rente fra banken.
+
 ## Kontroll mot den formelle modellen
 
 Når `regnskap.md` er skrevet, kjør:
@@ -271,7 +273,7 @@ Når `regnskap.md` er skrevet, kjør:
 python3 scripts/tla_sjekk.py <år>
 ```
 
-Skriptet kjører transaksjonsloggen gjennom `tla/Bodil.tla`, sammenligner hvert tall i `regnskap.md` med det modellen gir, og skriver hovedboken som `<år>/saf-t.xml`, validert mot Skatteetatens XSD.
+Skriptet kjører transaksjonsloggen gjennom `tla/Bodil.tla`, sammenligner hvert tall i `regnskap.md` med det modellen gir, og skriver hovedboken som `<år>/saf-t.xml`, validert mot Skatteetatens XSD, og som `<år>/spesifikasjoner.md` (bokførings- og kontospesifikasjon, transaksjoner med eier).
 
 - **Exit 0:** si at kontrollen gikk gjennom.
 - **Exit 1:** les avvikene. Et avvik i et tall betyr at du har regnet feil eller klassifisert feil: finn årsaken og rett `regnskap.md`. Nekter modellen en transaksjon, er det en situasjon som skal flagges: spør brukeren. **Rett aldri et tall bare for å få sjekken til å gå gjennom.**
