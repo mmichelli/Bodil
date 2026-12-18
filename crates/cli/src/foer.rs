@@ -92,11 +92,23 @@ fn vis_nye_ferdige(vv: &Veiviser, vist: &mut usize) {
 }
 
 /// Det som gjenstår etter at regnskapet er skrevet, med fristene.
-fn gjenstaar(aar: i32, vv: &Veiviser) -> String {
+fn gjenstaar(rot: &Path, aar: i32, vv: &Veiviser) -> String {
     let frist = |navn: &str| kjerne::frister_for(aar).into_iter().find(|(_, n)| n.contains(navn)).map(|(d, _)| d.format("%d.%m.%Y").to_string()).unwrap_or_default();
     let mut ut = format!("\nDette gjenstår for {aar}:\n");
     let paakrevd = vv.bilag.iter().filter(|b| b.paakrevd).count();
-    ut += &format!("  1. Legg ved bilagene ({paakrevd} påkrevde, {} anbefalte): bodil bilag {aar}\n", vv.bilag.len() - paakrevd);
+    // Kjøres --skriv på nytt, kan bilagene allerede være lagt ved.
+    let mangler = kjerne::bilag(rot, aar).map(|r| r.iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count()).unwrap_or(paakrevd);
+    if vv.bilag.is_empty() {
+        ut += "  1. Bilag: året trenger ingen utover bankens egne utskrifter.\n";
+    } else if mangler == 0 {
+        ut += &format!("  1. Bilagene: alle påkrevde er lagt ved (bodil bilag {aar} viser lista).\n");
+    } else {
+        ut += &format!("  1. Legg ved bilagene ({mangler} påkrevde mangler, {} anbefalte): bodil bilag {aar}\n", vv.bilag.len() - paakrevd);
+    }
+    let flagg: Vec<&str> = vv.ferdige.iter().filter_map(|f| f.flagg.as_deref()).collect();
+    if !flagg.is_empty() {
+        ut = format!("\nMerk, og ta det med regnskapsføreren:\n{}\n{ut}", flagg.iter().map(|f| brekk(&format!("- {f}"), "  ")).collect::<Vec<_>>().join("\n"));
+    }
     ut += &format!("  2. La gjerne regnskapsføreren se over: bodil gjennomgang {aar} --til gjennomgang-{aar}.md\n");
     ut += &format!("  3. Protokoll for generalforsamlingen (frist {}): bodil protokoll {aar}\n", frist("generalforsamling"));
     ut += &format!("  4. Tallgrunnlag og filer til myndighetene: bodil config {aar}, så bodil innsending {aar}\n");
@@ -114,7 +126,7 @@ fn skriv(rot: &Path, aar: i32, overskriv: bool, dato: &str) -> Result<Utfall, St
     let Kontroll { linjer, avvik, filer } = kjerne::veiviser_skriv(rot, aar, overskriv, dato)?;
     linjer.iter().for_each(|l| println!("{l}"));
     if avvik.is_empty() {
-        println!("{}", gjenstaar(aar, &vv));
+        println!("{}", gjenstaar(rot, aar, &vv));
     } else {
         avvik.iter().for_each(|a| println!("  - {a}"));
     }
@@ -247,7 +259,7 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
             }
             if std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).ok() == vv.regnskap_md {
                 println!("\n{aar}/regnskap.md er allerede skrevet fra disse svarene, og er uendret.\nVil du endre et svar: bodil foer {aar} --angre <id> (id-ene står i {aar}/{}).", kjerne::SVARFIL);
-                println!("{}", gjenstaar(aar, &vv));
+                println!("{}", gjenstaar(rot, aar, &vv));
                 svart.push(format!("{aar}/regnskap.md er allerede skrevet fra disse svarene."));
                 return Ok(Utfall { kode: 0, linjer: svart, avvik: Vec::new(), filer: Vec::new() });
             }

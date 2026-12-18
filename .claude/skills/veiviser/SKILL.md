@@ -15,17 +15,17 @@ Bygg appen om nødvendig med `cargo build --release` (`target/release/bodil`). K
 
 ## Rekkefølgen
 
-Start alltid med `bodil` (uten noe mer). Den viser hvor hvert år står og hva som er neste steg. Følg den, ikke denne lista, hvis de er uenige.
+Start alltid med `bodil` (uten noe mer). Den viser hvor hvert år står og hva som er neste steg. Følg den, ikke denne lista, hvis de er uenige. Ett unntak: statusen går rett fra ført regnskap til protokollen, og nevner manglende bilag bare som en merknad. Ta bilagene og tilbudet om gjennomgang først (punkt 4 og 5).
 
 1. **Stamdata.** Finnes ikke `selskap.yaml`, kjør `bodil start`: den lager malen med forklaring til hvert felt. Eieren fyller den ut selv i et tekstprogram. Du ber ikke om fødselsnummer i samtalen, og gjengir det aldri. Felt som er stavet feil blir ikke lest, så la eieren beholde feltnavnene fra malen. Åpningsbalansen er det som sto i balansen 31.12 året før det første året som føres. Mangler noe, sier `bodil foer` og `bodil config` hva.
 2. **Bankeksporten.** Eieren laster ned årets transaksjoner som CSV fra nettbanken. `bodil foer <år> --bank <fil> --neste` henter den inn og gir første spørsmål som JSON. Uten `--neste` starter dialogen i terminalen, som er laget for eieren selv.
 3. **Spørsmålene** (se under).
-4. **Bilagene.** `bodil bilag <år>` viser hva året trenger. Gå gjennom lista med eieren: hva dokumentet er, hvorfor det trengs, og hvor de pleier å finne det. Eieren legger ved med `bodil bilag <år> <nr> <fil>`. Du åpner ikke bilagene med mindre eieren ber om det.
-5. **Gjennomgang.** Tilby å se over året (`gjennomgang`-skillen), og minn om at regnskapsfører bør se år 1: `bodil gjennomgang <år> --til gjennomgang-<år>.md` lager det de trenger.
-6. **Protokollen.** Spør eieren når generalforsamlingen ble holdt, og kjør `bodil protokoll <år> --dato <dato>`. Er møtet ikke holdt ennå, vent: Bodil avviser en dato fram i tid, og en protokoll dateres aldri tilbake. Har eieren rettet protokollen for hånd, skriver Bodil ikke over den.
+4. **Bilagene.** `bodil bilag <år>` viser hva året trenger. Gå gjennom lista med eieren: hva dokumentet er, hvorfor det trengs, og hvor de pleier å finne det. Eieren legger ved med `bodil bilag <år> <nr> <fil>`, og tar ut en feil fil med `bodil bilag <år> --fjern <filnavn>`. Den samme lista ligger i `bilag` i JSON-tilstanden fra `--neste`. Du åpner ikke bilagene med mindre eieren ber om det.
+5. **Gjennomgang.** Tilby å se over året (`gjennomgang`-skillen, hvis den finnes der du er), og minn om at regnskapsfører bør se år 1: `bodil gjennomgang <år> --til gjennomgang-<år>.md` lager det de trenger.
+6. **Protokollen.** Spør eieren når generalforsamlingen ble holdt, og kjør `bodil protokoll <år> --dato <dato>`. Er møtet ikke holdt ennå, vent: Bodil avviser en dato fram i tid, og en protokoll dateres aldri tilbake. Har eieren rettet protokollen for hånd, skriver Bodil ikke over den. Endres regnskapet eller `selskap.yaml` etterpå, sier kontrollen fra om at protokollen må lages på nytt.
 7. **Tallgrunnlaget.** `bodil config <år> --formuesverdi <kr>`. Formuesverdien står i aksjeoppgaven (RF-1088) fra selskapene det eies aksjer i. Eieren oppgir den, du gjetter den ikke.
-8. **Filene til myndighetene.** `bodil innsending <år>`. Skattemeldingens filer skrives først når eieren oppgir partsnummeret (`--partsnummer <nummer>`, står i den forhåndsutfylte skattemeldingen): «Klar til innsending» betyr ikke at de finnes. Eieren sender inn selv, med Wenche eller i Altinn, og du sender ingenting.
-9. **Låsing.** Bare når eieren bekrefter at alt er sendt inn og godtatt. Spør uttrykkelig, og kjør så `bodil laas <år>`: eieren skriver årstallet selv. En lås kan ikke angres.
+8. **Filene til myndighetene.** `bodil innsending <år>`. Skattemeldingens filer skrives først når eieren oppgir partsnummeret (`--partsnummer <nummer>`, står i den forhåndsutfylte skattemeldingen): «Klar til innsending» betyr ikke at de finnes. Har ikke eieren partsnummeret for hånden, kan resten gjøres først: det står i den forhåndsutfylte skattemeldingen for selskapet. Leverer eieren skattemeldingen på annen måte, trengs ikke filene. Eieren sender inn selv, med Wenche eller i Altinn, og du sender ingenting.
+9. **Låsing.** Bare når eieren bekrefter at alt er sendt inn og godtatt. Spør uttrykkelig, og kjør så `bodil laas <år>`. Den ber om at årstallet skrives inn som bekreftelse: la eieren kjøre kommandoen selv i sin egen terminal, eller send årstallet videre først når eieren har skrevet det til deg. Les opp alt `laas` sier mangler før eieren bekrefter. En lås kan ikke angres.
 10. **Sikring.** Første gang: `bodil ny-nokkel` (eieren må ta vare på nøkkelen: uten den kan ingen lese kopien). Så `bodil sikre <år> --til <mappe>`.
 
 ## Spørsmålene
@@ -35,16 +35,32 @@ Start alltid med `bodil` (uten noe mer). Den viser hvor hvert år står og hva s
 - **`venter_paa_svar`**: `neste` er spørsmålet. Still det til eieren med dine egne ord, men behold innholdet:
   - Si hva det gjelder (`tittel`, `tekst`), og bruk `hjelp` til å forklare hvorfor Bodil spør.
   - Les opp alle valgene med `forklaring`: hva hvert valg gjør med regnskapet. Et valg med `sperret` kan ikke velges, og teksten sier hvorfor. Et valg med `utenfor_modellen` stopper året: si det før eieren velger.
-  - Trenger valget `felt`, be om dem. Beløp er i kroner. Datoer som DD.MM.ÅÅÅÅ eller ÅÅÅÅ-MM-DD.
+  - Trenger valget `felt`, be om dem. Beløp er i kroner. Datoer som DD.MM.ÅÅÅÅ eller ÅÅÅÅ-MM-DD: begge godtas, selv om feltet heter `dato_aaaa-mm-dd`. Send aldri et omtrentlig svar («ca. 65 000», «en gang i mai») for å se hva som skjer: be eieren finne det nøyaktige først.
   - Send svaret: `bodil foer <år> --svar <id> <valg-id> [felt=verdi ...]`.
-  - Kommer `avvist` tilbake, er ingenting lagret. Les begrunnelsen opp for eieren og spør på nytt. Prøv ikke et annet svar selv.
+  - Saldoen 31.12: be eieren lese tallet fra årsoppgaven eller kontoutskriften *før* du sender noe. Avvisningen av en feil saldo viser hva bankeksporten gir, og det tallet skal ikke bli svaret.
+  - Kommer `avvist` tilbake (kommandoen avslutter da med kode 1, og JSON-en står fortsatt på standard ut), er ingenting lagret. Les begrunnelsen opp for eieren og spør på nytt. Prøv ikke et annet svar selv.
   - Er svaret eieren mener er riktig `sperret`, stopp. Velg aldri nabovalget for å komme videre. Les grunnen opp: enten er åpningsbalansen i `selskap.yaml` feil (da rettes den), eller så er dette noe en regnskapsfører må se på.
-- **`klar_til_aa_skrives`**: vis `noekkeltall` og `ferdige`. Steg med `automatisk: false` bygger på eierens svar, resten avgjorde reglene (`grunn` sier hvilken). Nevn hvert `flagg` som ikke er tomt, og hver linje i `merknader`. Spør om det stemmer. Først når eieren sier ja: `bodil foer <år> --skriv`.
+- **`klar_til_aa_skrives`**: vis `noekkeltall` og `ferdige`. Steg med `automatisk: false` bygger på eierens svar, resten avgjorde reglene (`grunn` sier hvilken). Les opp hver automatiske linje med `grunn`, ikke bare summen: det er eierens eneste sjanse til å se hva Bodil avgjorde alene. Nevn hvert `flagg` som ikke er tomt, og hver linje i `merknader`. Spør om det stemmer. Mener eieren at en automatisk linje er ført feil, kan den ikke angres med `--angre` (det gjelder bare eierens egne svar): stopp, skriv ikke regnskapet, og la en regnskapsfører se på det (`bodil gjennomgang <år>`). Først når eieren sier ja: `bodil foer <år> --skriv`.
 - **`utenfor_modellen`**: året kan ikke føres med Bodil slik det står. Les `utenfor` for eieren. Var svaret feil, kan det tas tilbake (`slik_svarer_du` sier hvordan). Var det riktig, må en regnskapsfører føre året, og `bodil gjennomgang <år>` lager det de trenger. Prøv ikke å komme rundt stoppet.
 
 Angret eieren et svar: `bodil foer <år> --angre <id>`. Den svarer med tekst, ikke JSON: kjør `--neste` etterpå. Det er eierens valg, ikke ditt.
 
-`lov` i et spørsmål viser til paragrafer (`asl 8-1` er aksjeloven § 8-1).
+`lov` i et spørsmål viser til paragrafer (`asl 8-1` er aksjeloven § 8-1). Lista gjelder spørsmålet som helhet, ikke hvert valg.
+
+## Ord eieren vil spørre om
+
+Forklar dem slik, og si at regnskapsføreren kan utdype:
+
+- **Fri egenkapital:** det selskapet har lov til å dele ut. Bodil regner overkursfond pluss annen egenkapital, og stopper et utbytte som ville gjort summen negativ (aksjeloven § 8-1).
+- **Avsetning (avsatt utbytte):** utbytte for året som styret foreslår, men som ikke er betalt ennå. Det står som gjeld til eieren i balansen til det betales.
+- **Fritaksmetoden og 3 %-regelen:** utbytte selskapet mottar fra aksjer er i hovedsak skattefritt. Eier selskapet 90 % eller mindre, regnes 3 % av utbyttet likevel som skattepliktig inntekt.
+- **Underskudd til fremføring:** et skattemessig underskudd som kan trekkes fra i overskudd senere år. Tallet står i fjorårets skattemelding.
+- **Utbytte fra datterselskap** i resultatet brukes for eierposter på 20 % eller mer. Det er navnet på linja i oppstillingen, og sier ikke at selskapet har kontroll.
+- **Formuesverdi:** skattemessig verdi av aksjene selskapet eier, fra aksjeoppgaven (RF-1088) fra selskapene det eier i.
+- **Partsnummer:** Skatteetatens nummer for selskapet. Står i den forhåndsutfylte skattemeldingen.
+- **Tinginnskudd:** aksjekapital som ble betalt med noe annet enn penger da selskapet ble stiftet. De fleste har 0.
+
+Har du ikke en forklaring fra Bodil eller lista over, si det, og gjett ikke.
 
 ## Når noe ikke stemmer
 
