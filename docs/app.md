@@ -32,7 +32,7 @@ Appen leser mappa den startes i. Sett `BODIL_MAPPE` for å peke et annet sted.
 
 ```
 bodil                          status for alle år, og frister
-bodil sjekk <år>               kjør regnskapet gjennom bokføringsmodellen
+bodil sjekk <år>               kontroller regnskapet, skriv spesifikasjoner og SAF-T
 bodil kontroller [--streng]    regn ut alle låser på nytt
 bodil laas <år>                lås et innsendt år
 bodil ny-nokkel                lag krypteringsnøkkel
@@ -42,10 +42,12 @@ bodil les-kopi <fil>           prøv at en kopi kan leses
 
 ## Hva appen ikke gjør ennå
 
-Appen kontrollerer et ført regnskap, men fører det ikke: bokføringen gjøres fortsatt av `bokforing`-skillen. SAF-T-fila og `spesifikasjoner.md` skrives fortsatt av `scripts/tla_sjekk.py`, så steget «Kontrollert» blir først grønt når det skriptet er kjørt.
+- Den kontrollerer et ført regnskap, men fører det ikke: bokføringen gjøres fortsatt av `bokforing`-skillen.
+- Den validerer ikke SAF-T-fila mot Skatteetatens XSD og kjører ikke innholdskontrollen. Det gjør `scripts/tla_sjekk.py`, og CI validerer filene Rust skriver med `xmllint`.
+- Protokoll, `config.yaml` for Wenche, lovoppslag og import fra Folio er fortsatt skill og skript.
 
 ## Tester
 
-`cargo test --workspace` trenger verken Java eller Python. Testene dekker modellen regel for regel (vakter, avrunding, fremført underskudd, årsavslutning), lesingen av `regnskap.md`, hele kontrollen med feil lagt inn, og et år fra tom mappe til sikret kopi.
+`cargo test --workspace` trenger verken Java eller Python. Testene dekker modellen regel for regel (vakter, avrunding, fremført underskudd, årsavslutning), lesingen av `regnskap.md`, hele kontrollen med feil lagt inn, SAF-T og spesifikasjoner mot fasit skrevet av Python-utgaven, og et år fra tom mappe til sikret kopi.
 
 At Rust-modellen er den samme som `tla/Bodil.tla`, kontrolleres for seg med `scripts/rust_mot_tla.sh` (`tla.md`). Det er en kontroll av koden, og ingenting en bruker trenger.

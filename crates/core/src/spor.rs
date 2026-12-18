@@ -82,6 +82,11 @@ pub struct Selskap {
     pub navn: String,
     pub org_nummer: String,
     pub aksjekapital: i64,
+    pub forretningsadresse: String,
+    /// Daglig leder, ellers styreleder.
+    pub kontaktperson: String,
+    /// Aksjonærene: (navn, org.nr. hvis eieren er et selskap).
+    pub eiere: Vec<(String, String)>,
     pub aapning: Aapning,
     pub eierposter: Vec<Eierpost>,
 }
@@ -138,6 +143,9 @@ impl Selskap {
             navn: tekst(&s["navn"]),
             org_nummer: tekst(&s["org_nummer"]),
             aksjekapital,
+            forretningsadresse: tekst(&s["forretningsadresse"]),
+            kontaktperson: [tekst(&s["daglig_leder"]), tekst(&s["styreleder"])].into_iter().find(|t| !t.trim().is_empty()).unwrap_or_default(),
+            eiere: rot["aksjonaerer"].as_vec().map(|v| v.iter().map(|e| (tekst(&e["navn"]), tekst(&e["org_nummer"]))).filter(|(n, _)| !n.is_empty()).collect()).unwrap_or_default(),
             aapning: Aapning { bank: kr(&a["bankinnskudd"]), datter, andre, aksjekapital, overkurs: kr(&a["overkursfond"]), annen_ek: kr(&a["annen_egenkapital"]), laan: kr(&a["laan_fra_aksjonaer"]), lev: kr(&a["leverandoergjeld"]), skatt: kr(&a["betalbar_skatt"]), avsatt: kr(&a["avsatt_utbytte"]), fremfoert: 0 },
             eierposter,
         })

@@ -8,6 +8,8 @@ pub mod spor;
 pub mod tla;
 pub mod laas;
 pub mod regnskap;
+pub mod saft;
+pub mod spes;
 pub mod sikre;
 
 /// Dagens dato på denne maskinen.

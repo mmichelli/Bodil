@@ -5,9 +5,9 @@ name: App
 on:
   push:
     branches: [main]
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "tests/fixtures/regnskap/**", ".github/workflows/app.yml"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "tests/fixtures/**", "skjema/saf-t/**", "selskap.example.yaml", ".github/workflows/app.yml"]
   pull_request:
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "tests/fixtures/regnskap/**", ".github/workflows/app.yml"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "tests/fixtures/**", "skjema/saf-t/**", "selskap.example.yaml", ".github/workflows/app.yml"]
 
 permissions:
   contents: read
@@ -20,8 +20,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: GTK og libadwaita
-        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libadwaita-1-dev
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libadwaita-1-dev libxml2-utils
       - name: Test
         run: cargo test --workspace --locked
       - name: Bygg
         run: cargo build --release --locked
+      - name: SAF-T fra Rust er gyldig mot Skatteetatens XSD (1.30 og 1.40)
+        run: |
+          m="$RUNNER_TEMP/saft"; mkdir -p "$m/2025" "$m/2027"
+          cp selskap.example.yaml "$m/selskap.yaml"
+          cp tests/fixtures/regnskap/regnskap.2025.md "$m/2025/regnskap.md"
+          sed 's/2025/2027/g; s/2024/2026/g' tests/fixtures/regnskap/regnskap.2025.md > "$m/2027/regnskap.md"
+          ./target/release/bodil --mappe "$m" sjekk 2025
+          ./target/release/bodil --mappe "$m" sjekk 2027
+          xmllint --noout --schema skjema/saf-t/Norwegian_SAF-T_Financial_Schema_v_1.30.xsd "$m/2025/saf-t.xml"
+          xmllint --noout --schema skjema/saf-t/Norwegian_SAF-T_Financial_Schema_v_1.40.xsd "$m/2027/saf-t.xml"

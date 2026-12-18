@@ -4,7 +4,7 @@ use std::path::Path;
 
 use chrono::{Datelike, NaiveDate};
 
-use crate::{laas, sikre};
+use crate::{laas, saft, sikre, spes, spor};
 
 pub struct Steg {
     pub navn: &'static str,
@@ -24,7 +24,7 @@ pub struct Aar {
 const STEG: [(&str, &str, &str); 5] = [
     ("Bankeksport", "bankeksport.csv", "Last ned årets transaksjoner fra banken til {aar}/bankeksport.csv."),
     ("Ført", "regnskap.md", "Før regnskapet for {aar}."),
-    ("Kontrollert", "spesifikasjoner.md", "Kontroller regnskapet mot modellen: python3 scripts/tla_sjekk.py {aar}"),
+    ("Kontrollert", "spesifikasjoner.md", "Kontroller regnskapet mot bokføringsmodellen (bodil sjekk {aar}, eller knappen i appen)."),
     ("Protokoll", "protokoll.md", "Lag protokoll for generalforsamlingen."),
     ("Klar for Wenche", "config.yaml", "Lag config.yaml for Wenche, og send inn."),
 ];
@@ -89,6 +89,52 @@ pub fn selskapsnavn(rot: &Path) -> Option<String> {
         let v = l.strip_prefix("navn:")?.split('#').next()?.trim().trim_matches(['"', '\'']).to_string();
         (!v.is_empty()).then_some(v)
     })
+}
+
+/// Resultatet av å kontrollere et regnskapsår.
+pub struct Kontroll {
+    /// Det som ble gjort, og merknader.
+    pub linjer: Vec<String>,
+    /// Tomt hvis året stemmer.
+    pub avvik: Vec<String>,
+}
+
+/// Kjører `<år>/regnskap.md` gjennom bokføringsmodellen. Stemmer alt, skrives
+/// `<år>/spesifikasjoner.md` og `<år>/saf-t.xml`. Et låst år får aldri nye filer.
+/// `Err` betyr at kontrollen ikke kunne kjøres.
+pub fn kontroller_aar(rot: &Path, aar: i32, i_dag: &str) -> Result<Kontroll, String> {
+    let mappe = rot.join(aar.to_string());
+    let regnskap = std::fs::read_to_string(mappe.join("regnskap.md")).map_err(|_| format!("Fant ikke {aar}/regnskap.md. Før regnskapet først."))?;
+    let selskap = match std::fs::read_to_string(rot.join("selskap.yaml")) {
+        Ok(t) => Some(spor::Selskap::les(&t)?),
+        Err(_) => None,
+    };
+    let s = spor::sjekk(&regnskap, selskap.as_ref())?;
+    if s.aar != aar {
+        return Err(format!("{aar}/regnskap.md gjelder {}, ikke {aar}.", s.aar));
+    }
+    let mut linjer: Vec<String> = s.merknader.iter().map(|m| format!("Merk: {m}")).collect();
+    let mut avvik = s.avvik.clone();
+    avvik.extend(laas::kontroller(rot, false).0.into_iter().map(|f| format!("Låst år er endret: {f}")));
+    if laas::er_laast(rot, aar) {
+        linjer.push(format!("{aar} er låst: spesifikasjoner og SAF-T skrives ikke på nytt."));
+    } else if avvik.is_empty() {
+        let skriv = |navn: &str, innhold: String| std::fs::write(mappe.join(navn), innhold).map_err(|e| format!("{aar}/{navn}: {e}"));
+        skriv("spesifikasjoner.md", spes::bygg(&s)?)?;
+        linjer.push(format!("Spesifikasjoner: skrevet til {aar}/spesifikasjoner.md."));
+        match &selskap {
+            None => linjer.push("SAF-T: ikke skrevet, fant ikke selskap.yaml.".into()),
+            Some(sel) => {
+                let versjon = saft::versjon_for(aar);
+                skriv("saf-t.xml", saft::bygg(&s, sel, versjon, i_dag)?)?;
+                linjer.push(format!("SAF-T {versjon}: skrevet til {aar}/saf-t.xml."));
+            }
+        }
+    }
+    if avvik.is_empty() {
+        linjer.push(format!("OK: {} hendelser i {aar} er ført etter modellen, og tallene i regnskap.md stemmer.", s.spor.len()));
+    }
+    Ok(Kontroll { linjer, avvik })
 }
 
 #[cfg(test)]

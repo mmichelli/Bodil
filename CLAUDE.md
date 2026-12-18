@@ -43,7 +43,7 @@ Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra b
 
 1. **bokforing** → `<år>/regnskap.md` (resultat + balanse + skattemessige tall + transaksjonslogg)
 2. Avgjør utbytte for året (styrets forslag, kun ved dekning i fri egenkapital) → avsettes som gjeld i balansen
-3. **Kontroller** med `python3 scripts/tla_sjekk.py <år>`: transaksjonsloggen kjøres gjennom den formelle modellen i `tla/Bodil.tla`, hvert tall sammenlignes, og hovedboken skrives som `<år>/saf-t.xml`. Ikke gå videre med avvik. Kan sjekken ikke kjøres (mangler Java eller `tla2tools.jar`), si det til brukeren i stedet for å hoppe over den i stillhet
+3. **Kontroller** med `bodil sjekk <år>` (bygges med `cargo build --release`, se `docs/app.md`): transaksjonsloggen kjøres gjennom bokføringsmodellen, hvert tall sammenlignes, og `<år>/spesifikasjoner.md` og `<år>/saf-t.xml` skrives. Ikke gå videre med avvik. `python3 scripts/tla_sjekk.py <år>` gjør det samme gjennom TLC, og validerer i tillegg SAF-T-fila mot Skatteetatens XSD. Kan ingen av dem kjøres, si det til brukeren i stedet for å hoppe over kontrollen i stillhet
 4. **protokoll** → `<år>/protokoll.md` (godkjenner regnskapet, vedtar utbytte)
 5. **wenche-config** → `<år>/config.yaml` + sjekkliste. Valgfri lokal validering med `wenche valider-aarsregnskap` hvis Wenche er installert (ikke påkrevd for web-brukere)
 6. Brukeren sender inn, på én av to måter: **hostet** (wenche.cloud → Tall → «Hent tall fra Bodil», last opp `config.yaml`, anbefalt) eller **self-hosted** (`cd <år> && wenche`). Fyller noter i Dokumenter-fanen og sender

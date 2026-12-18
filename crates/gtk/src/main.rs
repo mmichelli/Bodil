@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use bodil_core::{i_dag, kjerne, laas, sikre, spor};
+use bodil_core::{i_dag, kjerne, laas, sikre};
 use gtk::{gio, glib};
 
 struct Ui {
@@ -237,23 +237,17 @@ impl Ui {
     }
 }
 
-/// Kjører årets regnskap gjennom bokføringsmodellen. `Err` er avvikene, eller grunnen til at det ikke kan leses.
+/// Kjører årets regnskap gjennom bokføringsmodellen og skriver spesifikasjoner og SAF-T.
+/// `Err` er avvikene, eller grunnen til at kontrollen ikke kunne kjøres.
 fn kontroller_regnskap(rot: &std::path::Path, aar: i32) -> Result<String, String> {
-    let regnskap = std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).map_err(|e| format!("{aar}/regnskap.md: {e}"))?;
-    let selskap = match std::fs::read_to_string(rot.join("selskap.yaml")) {
-        Ok(t) => Some(spor::Selskap::les(&t)?),
-        Err(_) => None,
-    };
-    let s = spor::sjekk(&regnskap, selskap.as_ref())?;
-    let mut linjer: Vec<String> = s.merknader.iter().map(|m| format!("Merk: {m}")).collect();
-    if s.avvik.is_empty() {
-        linjer.push(format!("OK: {} hendelser er ført etter modellen, og tallene i regnskap.md stemmer.", s.spor.len()));
-        Ok(linjer.join("\n"))
-    } else {
-        linjer.push(format!("{} avvik:", s.avvik.len()));
-        linjer.extend(s.avvik.iter().map(|a| format!("- {a}")));
-        Err(linjer.join("\n"))
+    let k = kjerne::kontroller_aar(rot, aar, &i_dag().to_string())?;
+    let mut linjer = k.linjer;
+    if k.avvik.is_empty() {
+        return Ok(linjer.join("\n"));
     }
+    linjer.push(format!("{} avvik:", k.avvik.len()));
+    linjer.extend(k.avvik.iter().map(|a| format!("- {a}")));
+    Err(linjer.join("\n"))
 }
 
 const CSS: &str = "
