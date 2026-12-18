@@ -1,0 +1,37 @@
+kontantinnskudd	Kontantinnskudd
+tinginnskudd	Tinginnskudd
+aaretsOverskudd	Årets overskudd
+aaretsUnderskudd	Årets underskudd
+avsattEllerForventetUtbytte	Avsatt utbytte for inntektsåret for foretak som bruker norsk regnskapslovgivning, eller forventet utbytte oppgitt i noter i årsregnskapet for året før inntektsåret som ble utdelt i inntektsåret for IFRS-foretak
+tilleggsutbytte	Tilleggsutbytte i løpet av året, basert på sist fastsatte regnskap
+ekstraordinaertUtbytte	Ekstraordinært utbytte i løpet av året, basert på årets regnskap
+mottattKonsernbidrag	Mottatt konsernbidrag
+avgittKonsernbidrag	Avgitt konsernbidrag
+nedsettelseAvAksjekapitalOgUtdelingAvOverkursKontanter	Nedsettelse av aksjekapital og utdeling av overkurs - kontanter
+nedsettelseAvAksjekapitalOgUtdelingAvOverkursAndreEiendeler	Nedsettelse av aksjekapital og utdeling av overkurs - andre eiendeler
+gjeldsettergivelse	Gjeldsettergivelse
+kjopAvEgneAksjer	Kjøp av egne aksjer
+salgAvEgneAksjer	Salg av egne aksjer
+gjeldKonvertertTilEgenkapital	Gjeld konvertert til egenkapital
+positivDifferanseMellomAvsattOgUtdeltUtbytte	For foretak som benytter IFRS er dette forskjellen mellom utbytte oppgitt i notene til årsregnskapet og utdelt i kalenderåret etter
+negativDifferanseMellomAvsattOgUtdeltUtbytte	For foretak som benytter IFRS er dette forskjellen mellom utbytte oppgitt i notene til årsregnskapet og utdelt i kalenderåret etter
+annenPositivEndringIEgenkapital	Andre positive endringer i egenkapital
+annenNegativEndringIEgenkapital	Andre negative endringer i egenkapital
+annenRenteinntekt	Annen renteinntekt
+annenRentekostnad	Annen rentekostnad
+inntektAvAnnenInvesteringOgUtbytte	Inntekt av annen investering og utbytte
+gevinstVedRealisasjonAvFinansielleInstrumenter	Gevinst ved realisasjon av aksje, egenkapitalbevis, fondsandel og selskapsandel
+tapVedRealisasjonAvFinansielleInstrumenter	Tap ved realisasjon av aksje, egenkapitalbevis, fondsandel og selskapsandel
+privatkonto	Privatkonto
+fradragsfoertKostnadVedBrukAvPrivatbilINaering	Fradragsført kostnad etter sats ved bruk av privatbil i næring
+annenSkattefriInntekt	Annen skattefri inntekt
+annenIkkeFradragsberettigetKostnad	Annen ikke fradragsberettiget kostnad
+skattefriGevinstVedRealisasjonAvFinansielleInstrumenter	Skattefri gevinst ved realisasjon av aksje, egenkapitalbevis, fondsandel og selskapsandel
+ikkeFradragsberettigetTapVedRealisasjonAvFinansielleInstrumenter	Ikke fradragsberettiget tap ved realisasjon av aksje, egenkapitalbevis, fondsandel og selskapsandel
+skattefriDelAvUtbytterOgUtdelinger	97% av netto skattefrie inntekter etter fritaksmetoden og 97% av utdeling fra selskap med deltakerfastsetting
+tilbakefoeringAvOverskuddPaaAndelISDF	Tilbakeføring av overskudd på andel i selskap med deltakerfastsetting ført i resultatregnskapet
+tilbakefoeringAvUnderskuddPaaAndelISDF	Tilbakeføring av underskudd på andel i selskap med deltakerfastsetting ført i resultatregnskapet
+kontantUtbetaling	Kontant utbetaling fra selskap til deltaker
+uttakAvEiendelerOgTjenester	Verdien av eiendeler og tjenester som er tatt ut, herunder helt eller delvis fri bruk av selskapets eiendeler
+andreUttakOgUtdelinger	Andre uttak og utdeling fra selskap til deltaker
+etterbetaling	Etterbetaling

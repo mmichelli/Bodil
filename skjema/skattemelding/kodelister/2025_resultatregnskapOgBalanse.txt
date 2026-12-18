@@ -1,0 +1,560 @@
+1000	Utvikling
+1020	Varige konsesjoner, patenter, lisenser, rettigheter med mer
+1070	Utsatt skattefordel
+1080	Goodwill
+1101	Aktiverte letekostnader
+1102	Felt under utbygging
+1103	Produksjonsinnretning og rørledning
+1104	Fjernings- og nedstengningseiendeler
+1105	Forretningsbygg
+1115	Bygg, anlegg, hotell o.l.
+1117	Elektroteknisk utrustning i kraftforetak mv.
+1120	Fast teknisk installasjon i byggninger
+1130	Anlegg, maskiner under utførelse
+1140	Jord- og skogbrukseiendommer
+1150	Tomter og andre grunnarealer
+1160	Bolig inkl. boligtomter, hytter mv.
+1180	Investeringseiendommer
+1205	Personbiler, maskiner, inventar
+1221	Skip, rigger mv.
+1225	Fly, helikopter mv.
+1238	Vare- og lastebiler, busser, inkludert varebiler med nullutslipp mv.
+1280	Kontormaskiner o.l.
+1290	Andre driftsmidler
+1295	Driftsmidler som avskrives lineært
+1296	Negativ gevinst- og tapskonto
+1298	Negativ tømmerkonto
+1299	Negativ jordbrukskonto
+1312	Investeringer i datter- og konsernselskap med deltakerfastsetting
+1313	Investeringer i andre datter- og konsernselskap
+1320	Lån til foretak i samme konsern
+1331	Investeringer i tilknyttede selskap med deltakerfastsetting
+1332	Investeringer i andre tilknyttede selskap
+1340	Lån til tilknyttet selskap og felles kontrollert virksomhet
+1350	Investeringer i aksjer, andeler og verdipapirfondsandeler
+1360	Obligasjoner
+1370	Fordringer på personlige eiere, styremedl. o.l.
+1380	Fordringer på ansatte
+1390	Andre langsiktige fordringer
+1395	Netto pensjonsmidler
+1400	Varelager
+1401	Selvprodusert vare benyttet i egen produksjon i jordbruk
+1470	Mindreuttak av petroleumsprodukter
+1490	Biologiske eiendeler
+1500	Kundefordringer
+1501	Kunderfordringer på selskap i samme konsern
+1530	Opptjente ikke fakturerte driftsinntekter
+1560	Andre fordringer på selskap i samme konsern
+1565	Kortsiktige fordringer mot personlig eier, styremedlem o.l.
+1570	Andre kortsiktige fordringer
+1780	Krav på innbetalt selskapskapital
+1800	Ikke-markedsbaserte aksjer og verdipapirfondsandeler
+1810	Markedsbaserte aksjer og verdipapirfondsandeler
+1830	Markedsbaserte obligasjoner, sertifikater mv.
+1840	Andre obligasjoner og sertifikater
+1880	Andre finansielle instrumenter
+1895	Andel i selskap med deltakerfastsetting
+1900	Kontantbeholdning
+1920	Bankinnskudd
+1950	Bankinnskudd for skattetrekk
+2100	Pensjonsforpliktelser
+2120	Utsatt skatt
+2130	Derivater - langsiktige
+2160	Uopptjent inntekt - langsiktig
+2180	Avsetninger for forpliktelser - langsiktige
+2185	Avsetninger for fjerning- og nedstengningsforpliktelser
+2200	Konvertible lån - langsiktige
+2210	Obligasjonslån - langsiktige
+2220	Gjeld til kredittinstitusjoner - langsiktige
+2250	Gjeld til ansatte og personlige eiere - langsiktig
+2260	Gjeld til selskap i samme konsern - langsiktig
+2280	Stille interessentinnskudd og ansvarlig lånekapital
+2290	Annen langsiktig gjeld
+2310	Konvertible lån - kortsiktige
+2320	Obligasjonslån - kortsiktige
+2330	Derivater - kortsiktige
+2380	Gjeld til kredittinstitusjoner - kortsiktige
+2400	Leverandørgjeld
+2460	Leverandørgjeld til selskap i samme konsern
+2470	Meruttak av petroleumsprodukter
+2500	Betalbar skatt, ikke fastsatt
+2510	Betalbar skatt, fastsatt
+2600	Skattetrekk og andre trekk
+2740	Skyldig merverdiavgift
+2770	Skyldig arbeidsgiveravgift
+2790	Andre offentlige avgifter
+2800	Avsatt utbytte
+2900	Forskudd fra kunder
+2910	Gjeld til ansatte og personlige eiere - kortsiktig
+2920	Gjeld til selskap i samme konsern - kortsiktig
+2949	Lønn, feriepenger o.l.
+2950	Påløpt rente
+2970	Uopptjent inntekt - kortsiktig
+2980	Avsetninger for forpliktelser - kortsiktig
+2981	Avsatt etterbetaling til medlem
+2990	Annen kortsiktig gjeld
+2000	Aksjekapital/Egenkapital andre foretak
+2010	Egne aksjer
+2015	Felleseid andelskapital
+2020	Overkurs
+2030	Annen innskutt egenkapital
+2041	Etterbetalingsfond
+2042	Medlemskapitalkonto
+2043	Fond for vurderingsforskjeller
+2045	Fond for urealiserte gevinster
+2050	Annen egenkapital
+2055	Avsatt utbytte - IFRS
+2080	Udekket tap
+2095	Negativ saldo
+2096	Positiv gevinst og tapskonto
+2097	Betinget avsatt gevinst
+2098	Positiv tømmerkonto
+2099	Positiv jordbrukskonto
+9.21.11	Selskapskapital - Aksjekapital/eierandelskapital
+9.21.12	Selskapskapital - Egne aksjer og egenkapitalbevis
+9.21.30	Selskapskapital - overkurs
+9.21.40	Selskapskapital - utjevningsfond
+9.23.00	Grunnfondskapital
+9.23.20	Sparebankens/foreningens fond
+9.23.30	Kompensasjonsfond
+9.23.40	Gavefond
+9.25.00	Fondsobligasjonskapital, netto
+9.26.00	Annen innskutt egenkapital
+9.28.31	Annen egenkapital - Fond for urealiserte gevinster
+9.28.33	Annen egenkapital - Fond for vurderingsforskjeller
+9.28.60	Annen egenkapital - Risikoutjevningsfond
+9.28.76	Annen egenkapital - Avsetning til naturskadekapital
+9.28.77	Annen egenkapital - Avsetning til garantiordningen
+9.28.90	Annen egenkapital - Øvrig
+9.28.99	Annen egenkapital - Ikke disponert resultat (netto) - kun kvartal
+3000	Salgsinntekt og uttak, avgiftspliktig
+3001	Salgsinntekter og uttak av olje
+3002	Salgsinntekter og uttak av tørrgass
+3003	Salgsinntekter og uttak av våtgass
+3004	Tariffinntekt rørledning
+3005	Tariffinntekt prosessering
+3006	Timer viderefakturert
+3007	Annen kostnad viderefakturert
+3008	Endring i mer-/mindreuttak av petroleumsprodukter
+3100	Salgsinntekt og uttak, avgiftsfritt
+3200	Salgsinntekt og uttak, utenfor merverdiavgiftsloven
+3300	Spesielle offentlige avgifter vedrørende salg
+3400	Offentlig tilskudd/refusjon
+3500	Endring uopptjent inntekt
+3600	Leieinntekt fast eiendom
+3650	Leieinntekt av rettigheter fast eiendom
+3695	Annen leieinntekt
+3700	Provisjonsinntekt
+3710	Lisens-, patent- og royaltyinntekt
+3850	Verdiendringer av investeringseiendommer etter IFRS
+3870	Verdiendringer biologiske eiendeler etter IFRS
+3880	Gevinst ved avgang av immaterielle eiendeler og varige driftsmidler
+3885	Gevinst ved avgang av finansielle anleggsmidler
+3886	Gevinst ved overdragelse av tillatelse til petroleumsvirksomhet
+3890	Inntektsføring fra positiv gevinst-/tapskonto
+3895	Inntektsføring fra negativ saldo
+3900	Annen driftsrelatert inntekt
+3910	Inntektsføring fra tømmerkonto
+3911	Inntektsføring fra jordbrukskonto
+4001	Letekostnader
+4002	Utbyggingskostnader
+4003	Produksjonskostnader
+4004	Handling fee / Service fee / Trading fee
+4005	Varekostnad
+4007	Endring i mer-/mindreuttak av petroleumsprodukter
+4008	Fjernings- og nedstengningskostnader
+4295	Beholdningsendring av varer under tilvirkning og ferdig tilv. Varer
+4500	Fremmedytelse og underentreprise
+4995	Beholdningsendring av egentilvirkede anleggsmidler
+5000	Kostnadsført lønn, feriepenger mv.
+5300	Kostnadsført annen opplysningspliktig godtgjørelse
+5400	Kostnadsført arbeidsgiveravgift
+5420	Opplysningspliktig pensjonskostnad
+5600	Arbeidsgodtgjørelse til eiere i ANS mv.
+5900	Annen personalkostnad
+5950	Kostnad til egen pensjonsordning
+6000	Avskrivning på varige driftsmidler og immaterielle eiendeler
+6001	Avskrivning på produksjonsinnretning og rørledning
+6002	Avskrivning på fjernings- og nedstengningseiendeler
+6004	Annen avskrivning
+6050	Nedskrivning på varige driftsmidler og immaterielle eiendeler
+6051	Nedskrivning på produksjonsinnretning og rørledning
+6052	Nedskrivning på aktiverte letekostnader
+6053	Nedskrivning på anlegg under utførelse
+6054	Annen nedskrivning
+6100	Frakt og transportkostnad vedrørende salg
+6110	Frakt og transportkostnad vedrørende salg av olje
+6120	Frakt og transportkostnad vedrørende salg av tørrgass
+6130	Frakt og transportkostnad vedrørende salg av LNG
+6140	Frakt og transportkostnad vedrørende salg av våtgass
+6200	Kostnadsført energi, brensel mv. vedrørende produksjon
+6300	Kostnadsført leie lokale
+6340	Kostnadsført lys, varme
+6350	IT kostnader
+6395	Kostnadsført renovasjon, vann, avløp, renhold mv.
+6400	Kostnadsført leie maskiner, inventar, transportmidler o.l.
+6440	Kostnadsført leasingleie av bil
+6500	Kostnadsført verktøy, inventar mv. som ikke skal aktiveres
+6600	Kostnadsført reparasjon og vedlikehold av bygning
+6695	Kostnadsført reparasjon og annet vedlikehold
+6700	Kostnadsført fremmed tjeneste
+6750	Konserntjenester
+6751	Kostnadsreduksjon timer viderefakturert
+6752	Kostnadsreduksjon annen kostnad viderefakturert
+6995	Kostnadsført elektronisk kommunikasjon, porto mv.
+6998	Privat bruk av elektronisk kommunikasjon
+7000	Kostnadsført drivstoff transportmidler
+7020	Kostnadsført vedlikehold mv. transportmidler
+7040	Kostnadsført forsikring og avgifter på transportmidler
+7080	Bilkostnader, bruk av privat bil i næring
+7099	Privat bruk av yrkesbil
+7155	Kostnadsført reise-, diett- og bilgodtgjørelse (opplysningspliktig)
+7165	Reise- og diettkostnader (ikke opplysningspliktig)
+7295	Provisjonskostnad
+7330	Salgs- og reklamekostnader
+7350	Representasjonskostnader, fradragsberettiget
+7370	Representasjonskostnader
+7400	Kostnadsført kontingenter, fradragsberettiget
+7420	Kostnadsført gaver, fradragsberettiget
+7440	Kostnadsført gaver
+7490	Kostnadsført kontingenter
+7500	Kostnadsført forsikringspremie
+7501	Driftsforsikring
+7502	Utbyggingsforsikring
+7503	Annen forsikring
+7565	Garanti- og servicekostnad
+7600	Lisens, patent og royaltykostnad
+7650	Forskning og utviklingskostnad
+7651	Tilskudd til vitenskapelig forskning mv jf sktl § 6-42
+7700	Annen kostnad
+7701	Co2-avgift
+7830	Tap på fordringer
+7860	Tap på kontrakter
+7880	Tap ved avgang av immaterielle eiendeler og varige driftsmidler
+7885	Tap ved avgang av finansielle anleggsmidler
+7886	Tap ved overdragelse av tillatelse til petroleumsvirksomhet
+7890	Fradragsføring av negativ gevinst- og tapskonto
+7897	Endring i skattemessig tap på fordringer
+7910	Overført til tømmerkonto av årets overskudd/underskudd
+7911	Kostnadsføring tømmerkonto
+7912	Overført til jordbrukskonto av årets overskudd/underskudd
+7913	Kostnadsføring fra jordbrukskonto
+8005	Netto positiv resultatandel vedrørende investering i DS, TS og FKV
+8030	Renteinntekt fra foretak i samme konsern
+8050	Annen renteinntekt
+8054	Garantiinntekter fra foretak i samme konsern
+8059	Garantiinntekt
+8060	Valutagevinst (agio)
+8074	Gevinst ved realisasjon av aksjer, egenkapitalbevis og fondsandeler
+8075	Finansinntekt fra foretak i samme konsern
+8079	Annen finansinntekt
+8080	Verdiøkning av finansielle instrumenter vurdert til virkelig verdi
+8090	Inntekt av andre investeringer/utbytte
+8091	3 % av netto skattefrie inntekter etter fritaksmetoden og 3 % av utdeling fra selskap med deltakerfastsetting til selskapsdeltaker
+8100	Verdireduksjon av finansielle instrumenter vurdert til virkelig verdi
+8105	Netto negativ resultatandel vedrørende investering i DS, TS og FKV
+8115	Nedskriving av finansielle eiendeler
+8120	Kalkulatorisk rente fjernings- og nedstengningsforpliktelse
+8130	Rentekostnad til foretak i samme konsern
+8150	Annen rentekostnad
+8154	Garantikostnad til foretak i samme konsern
+8159	Annen garantikostnad
+8160	Valutatap (disagio)
+8174	Tap ved realisasjon av aksjer, egenkapitalbevis og fondsandeler
+8175	Finanskostnader til foretak i samme konsern
+8179	Annen finanskostnad
+8300	Betalbar skatt på ordinært resultat
+8321	Økning i utsatt skatt/nedgang i utsatt skattefordel på ordinært resultat
+8322	Nedgang i utsatt skatt/økning i utsatt skattefordel på ordinært resultat
+8323	For lite avsatt skatt fra forrige år
+8324	For mye avsatt skatt fra forrige år
+7.80.0.10	Periodeskatt
+7.80.0.10.00	Periodeskatt
+7.80.7.89	For lite/mye avsatt skatt tidligere år / Endring i forpliktelse ved utsatt skatt
+7.80.7.89.00	Endring i forpliktelse ved utsatt skatt
+8.91.7.89.00	Skatt på inntekt/kostnad som ikke blir omklassifisert
+8.91.7.89	Skatt på andre inntekter og kostnader som ikke blir omklassifisert
+8.92.7.89.00	Skatt på inntekt/kostnad som kan bli omklassifisert
+8.92.7.89	Skatt på andre inntekter og kostnader som kan bli omklassifisert
+8901.1	Endring i verdireguleringsreserve
+8901.2	Aktuariell gevinst og tap på ytelsesplaner
+8901.3	Andre inntekter og kostnader tilknyttede foretak
+8901.4	Netto gevinst og tap på egenkapitalinstrumenter
+8901.5	Endring i virkelig verdi som skyldes egen kredittrisiko
+8909.1	Skatt relatert til poster som ikke skal reklassifiseres
+8902.1	Omregningsdifferanser valuta
+8902.2	Endring i virkelig verdi av sikringsinstrumentet ved kontantstrømsikring
+8902.3	Netto gevinst og tap på finansielle eiendeler målt til virkelig verdi
+8902.4	Netto endring i kostnader ved sikring
+8909.2	Skatt relatert til poster som kan bli reklassifisert
+1.05.0.10	Forfalte premier
+1.05.0.20	Avgitte gjenforsikringspremier (negativ hvis kostnad)
+1.05.0.50	Opptjente bruttopremier
+1.05.0.60	Gjenforikringsandel opptjent bruttopremie
+1.07.0.00	Overføring av premiereserve, pensjonskapital, pensjonsbeholdning mv. fra andre
+1.11.0.00	Renteinntekter mv.
+1.11.0.40.00	Renteinntekter mv. - Finansielle derivater
+1.11.0.90.00	Renteinntekter mv. - Øvrige eiendeler
+1.11.0.91.00	Renteinntekter mv. - Forsikringsrelaterte inntekter
+1.11.0.99.00	Renteinntekter mv. - Andre renteinntekter
+1.11.1.16.00	Renteinntekter mv. - Bankinnskudd
+1.11.2.30.00	Renteinntekter mv. - Rentebærende omsettelige verdipapirer
+1.11.3.50.00	Renteinntekter mv. - Utlån
+1.12.0.00.00	Kredittprovisjonsinntekter
+1.20.0.10.00	Provisjons- og gebyrinntekter - Betalingsformidling
+1.20.0.20.00	Provisjons- og gebyrinntekter - Netto garantiprovisjonsinntekter
+1.20.0.90.00	Provisjons- og gebyrinntekter - Andre provisjoner og gebyrer
+1.30.2.20	Utbytte, konsernbidrag og annen resultatavhengig avkastning
+1.30.2.20.51	Rentefond / Utbytte, konsernbidrag og resultatavhengig avkastning - Rentefond
+1.30.2.20.91	Aksjer og andeler etter EK metoden mv. / Utbytte, konsernbidrag og resultatavhengig avkastning - Aksjer og andeler etter EK metoden mv.
+1.30.2.20.99	Øvrige aksjer og andeler m.v / Utbytte, konsernbidrag og resultatavhengig avkastning - Øvrige aksjer og andeler m.v
+1.60.0.40.00	Netto verdiendringer, gevinst/tap på valuta og finansielle instrumenter - Valuta og finansielle derivater (eiend. og gjeld)
+1.60.0.96.00	Netto verdiendringer, gevinst/tap på valuta og finansielle instrumenter - Øvrige finansielle eiendeler
+1.60.0.97.00	Netto verdiendringer, gevinst/tap på valuta og finansielle instrumenter - Finansielle forpliktelser, ekskl. derivater
+1.60.2.20.00	Netto verdiendringer, gevinst/tap på valuta og finansielle instrumenter - Aksjer, andeler og egenkapitalbevis
+1.60.2.30.00	Netto verdiendringer, gevinst/tap på valuta og finansielle instrumenter - Rentebærende, omsettelige verdipapirer
+1.60.3.50.00	Netto verdiendringer, gevinst/tap på valuta og finansielle instrumenter - Utlån
+1.62.0.00	Netto verdiendringer (negativ hvis netto negative verdiendringer)
+1.62.0.40.00	Netto verdiendringer og nedskrivninger - Valuta og finansielle derivater (eiendeler og gjeld)
+1.62.0.99.00	Netto verdiendringer og nedskrivninger - Øvrige finansielle eiendeler/forpliktelser, eksl. Derivater
+1.62.2.20.00	Netto verdiendringer og nedskrivninger - Aksjer, andeler, egenkapitalbevis
+1.62.2.30.00	Netto verdiendringer og nedskrivninger - Rentebærende, omsettelige verdipapirer
+1.62.3.50.00	Netto verdiendringer og nedskrivninger - Utlån
+1.62.5.91.00	Netto verdiendringer og nedskrivninger - Bygninger og annen fast eiendom
+1.63.0.00	Netto realisert gevinst eller tap (negativ hvis netto realisert tap)
+1.63.0.40.00	Netto realisert gevinst/tap - Valuta og finansielle derivater (eiendeler og gjeld)
+1.63.0.99.00	Netto realisert gevinst/tap - Øvrige finansielle eiendeler/forpliktelser eksl. Derivater
+1.63.2.20.00	Netto realisert gevinst/tap - Aksjer, andeler, egenkapitalbevis
+1.63.2.30.00	Netto realisert gevinst/tap - Rentebærende, omsettelige verdipapirer
+1.63.3.50.00	Netto realisert gevinst/tap - Utlån
+1.63.5.91.00	Netto realisert gevinst/tap - Bygninger og annen fast eiendom
+2.73.0.00	Driftsinntekter eide eiendommer
+2.73.0.00.00	Andre inntekter - Driftsinntekter eide eiendommer
+2.78.0.40	Provisjon, administrasjonsgebyrer og andre inntekter
+2.78.0.40.00	Provisjon, administrasjonsgebyrer og andre inntekter (ikke teknisk)
+2.78.0.60	Provisjoner fra finansielle tjenester
+2.78.0.60.00	Provisjoner fra finansielle tjenester (ikke teknisk)
+2.78.0.80	Forvaltningshonorarer fra konsernselskaper
+2.78.0.80.00	Forvaltningshonorarer fra konsernselskaper (ikke teknisk)
+2.79.0.00	Andre inntekter
+2.79.0.00.00	Andre inntekter - Andre inntekter (ikke tekniske)
+2.79.0.10.00	Andre inntekter - Negativ goodwill innregnet i resultat
+2.79.0.90.00	Andre inntekter - Øvrige
+4.05.0.10	Utbetalte erstatninger brutto
+4.05.0.20	Gjenforsikringsandel
+4.07.0.00	Overføring av premiereserve, pensjonskapital, pensjonsbeholdning og tilleggsavsetninger og bufferfond til andre forsikringsforetak/pensjonskasser
+4.08.0.00	Resultatførte endringer i forsikringsforpliktelser (negativt fortegn hvis inntekt)
+4.08.8.73	Endring i avsetning for ikke avløpt risiko
+4.09.0.00	Midler tilordnet forsikringskontraktene
+4.11.0.00	Rentekostnader
+4.11.0.30.10	Rentekostnader - Obligasjoner med fortrinnsrett
+4.11.0.30.90	Rentekostnader - Annen verdipapirgjeld
+4.11.0.40	Rentekostnader Finansielle derivater
+4.11.0.40.00	Rentekostnader - Finansielle derivater
+4.11.0.50.00	Rentekostnader - Andre lån
+4.11.0.90.00	Rentekostnader - Andre forpliktelser
+4.11.0.91	Forpliktelser knyttet til investeringer/finansielle
+4.11.0.99	Rentekostnader andre rentekostnader
+4.11.6.10.00	Rentekostnader - Innskudd
+4.11.8.00	Rentekostnader ansvarlig lånekapital
+4.13.0.00.00	Avgift til sikringsfondet
+4.20.0.10.00	Provisjons- og gebyrkostnad, kurtasje - Betalingsformidling
+4.20.0.20.00	Provisjons- og gebyrkostnad, kurtasje - Netto garantiprovisjonskostnader
+4.20.0.90.00	Provisjons- og gebyrkostnad, kurtasje - Andre provisjoner og gebyrer
+5.00.0.00	Forsikringsrelaterte driftskostnader
+9.00.0.00	Andre kostnader
+5.51.0.10	Lønn og naturalytelser ansatte, styrehonorarer
+5.51.0.11.00	Lønns- og personalkostnader - Lønn og naturalytelse til ansatte, unntatt personalforsikringer
+5.51.0.19.00	Lønns- og personalkostnader - Styrehonorar, godtgjørelse for verv og andre avgiftspliktige honorarer
+5.51.0.20	Andre honorarer klassifisert som lønn
+5.51.0.20.00	Lønns- og personalkostnader - Andre honorarer som klassifiseres som lønn
+5.51.0.30.00	Lønns- og personalkostnader - Pensjonskostnader
+5.51.0.40.00	Lønns- og personalkostnader - Personalforsikringer
+5.51.0.50	Arbeidsgiveravgift og finansskatt
+5.51.0.50.00	Lønns- og personalkostnader - Arbeidsgiveravgift og finansskatt
+5.51.0.90.00	Lønns- og personalkostnader - Andre personalkostnader
+5.51.0.99	Andre personalkostnader
+5.71.0.00	Kostnader til strøm og forsikring
+5.71.0.10.00	Kostnader til strøm, inkl. nettleie
+5.71.0.20.00	Kostnader til forsikring
+5.73.0.00	Driftskostnader eide eiendommer
+5.73.0.10.00	Driftskostnader eide eiendommer - Reparasjon og vedlikehold
+5.73.0.90.00	Driftskostnader eide eiendommer - Andre, ekskl. strøm og forsikring
+5.78.0.00	Provisjoner, honorarer og andre til eksterne tjenester
+5.78.0.10.00	Andre kostnader til eksterne tjenester - Revisjon og regnskap
+5.78.0.20.00	Andre kostnader til eksterne tjenester - Juridisk bistand
+5.78.0.30.00	Andre kostnader til eksterne tjenester - IKT
+5.78.0.40	Provisjoner til agenter mv.
+5.78.0.40.00	Andre kostnader til eksterne tjenester - Salg, reklame og representasjon
+5.78.0.51	Avgitt provisjon for avgitt gjenforsikring
+5.78.0.52	Mottatt provisjon for avgift gjenforsikring
+5.78.0.71.00	Andre kostnader til eksterne tjenester - Leie av lokaler
+5.78.0.73.00	Andre kostnader til eksterne tjenester - Leie av maskiner, inventar og transportmidler
+5.78.0.80.00	Andre kostnader til eksterne tjenester - Forvaltningshonorarer til konsernselskaper
+5.78.0.90.10	Honorarer til bemaningsselskaper, ikke betraktet som lønn
+5.78.0.90.90	Andre kostnader til eksterne tjenester - Andre
+5.79.0.00	Andre kostnader til drift og øvrig
+5.79.0.10.00	Andre driftskostnader - Lisenser, programmer og annet IKT-utstyr
+5.79.0.90.00	Andre driftskostnader - Øvrige
+6.61.0.10.00	Avskrivning på ikke-finansielle eiendeler
+6.61.0.20.00	Nedskrivning på ikke-finansielle eiendeler
+6.61.0.40.00	Netto verdiendringer på ikke-finansielle eiendeler
+6.61.0.60.00	Gevinst/tap på ikke-finansielle eiendeler
+6.62.5.00	Av- og nedskrivning og verdiendring på ikke finansielle eiendeler
+6.63.5.00	Realisert gevinst/tap ikke finansielle eiendeler
+6.66.2.30.00	Kredittap på rentebærende omsettelige verdipapirer
+6.66.3.50.11	Konstaterte tap på utlån balanseført til virkelig verdi
+6.66.3.50.19	Øvrige kredittap på utlån balanseført til virkelig verdi
+6.66.3.50.21	Konstaterte tap på utlån balanseført til amortisert kost
+6.66.3.50.29	Øvrige kredittap på utlån balanseført til amortiert kost
+6.68.7.86.00	Kredittap på utbenyttet låneramme
+6.68.7.87.00	Kredittap på garantier
+8.91.0.10.00	Andre inntekter og kostnader som ikke blir omklassifisert - Fra egenkapitalinstrumenter
+8.91.0.30	Estimatendring knyttet til ytelsesbaserte pensjonsordninger
+8.91.0.30.00	Andre inntekter og kostnader som ikke blir omklassifisert - Estimatendring knyttet til ytelsesbaserte pensjonsordninger
+8.91.0.60	Fra andre finansielle eiendeler og forpliktelser
+8.91.0.60.00	Andre inntekter og kostnader som ikke blir omklassifisert - Fra andre finansielle eiendeler og forpliktelser
+8.91.0.70.00	Andre inntekter og kostnader som ikke blir omklassifisert - Fra ikke-finansielle eiendeler
+8.91.0.71	Verdireguleringer på eiendom, anlegg og utstyr
+8.91.0.72	Fra andre ikke-finansielle eiendeler
+8.91.0.80	Justering av forsikringsforpliktelser - kun livsforsikring
+8.92.0.20	Fra investeringer i rentebærende verdipapirer klassifisert til virkelig verdi over OCI - kun skadeforsikring som følger IFRS 9
+8.92.0.20.00	Andre inntekter og kostnader som kan bli omklassifisert - Fra rentebærende verdipapirer
+8.92.0.21	Gevinster og tap på finansielle eiendeler tilgjengelig for salg
+8.92.0.40	Effektiv andel av nettogevinster på sikringsinstrumenter i kontantstrømsikring
+8.92.0.40.00	Andre inntekter og kostnader som kan bli omklassifisert - Effektiv andel av nettogevinster på sikringsinstrumenter i kontantstrømsikring
+8.92.0.50.00	Andre inntekter og kostnader som kan bli omklassifisert - Netto valutakursgevinster ved omregning av utenlandsk virksomhet
+8.92.0.60	Fra andre finansielle eiendeler og forpliktelser
+8.92.0.60.00	Andre inntekter og kostnader som kan bli omklassifisert - Fra andre finansielle eiendeler og forpliktelser
+8.92.0.70	Fra ikke-finansielle eiendeler
+8.92.0.70.00	Andre inntekter og kostnader som kan bli omklassifisert - Fra ikke-finansielle eiendeler
+8.92.0.80	Justering av forsikringsforpliktelser - kun livsforsikring
+9.01.0.00.00	Virkning av endring i regnskapsprinsipper og korrigering av feil i inngående balanse (kan være negativ)
+9.03.0.10.00	Resultat hittil i år (negativt hvis underskudd)
+9.03.0.90.00	Netto inntekt over utvidet resultat (OCI) (negativ hvis netto kostnad)
+9.05.9.21.00	Emisjoner, tilbakekjøp, kapitalnedsettelser og andre endringer - Aksje-/eierandelskapital
+9.05.9.25.00	Emisjoner, tilbakekjøp, kapitalnedsettelser og andre endringer - Fondsobligasjonskapital
+9.08.0.10.00	Andre egenkapitaltransaksjoner - Gaveutdeling
+9.08.0.40.00	Andre egenkapitaltransaksjoner - Renter på fondsobligasjonskapital
+9.08.0.50.00	Andre egenkapitaltransaksjoner - Utbytte/renter på eierandelskapital
+9.08.0.60.10	Andre egenkapitaltransaksjoner - Avgitt konsernbidrag
+9.08.0.60.20	Andre egenkapitaltransaksjoner - Mottatt konsernbidrag
+9.08.0.70.00	Andre egenkapitaltransaksjoner - Kundeutbytte
+9.08.0.90.00	Andre egenkapitaltransaksjoner - Andre
+1.11.00	Kontanter
+1.16.00	Bankinnskudd
+2.20.40	Fondsobligasjoner klassifisert som egenkapital
+2.20.51	Andeler i rentefond
+2.20.56	Andeler i aksje og kombinasjonsfond
+2.20.80	Aksjer og andeler i eiendomsselskaper
+2.20.90	Egenkapitalbevis og øvrige aksjer og andeler
+2.30.00	Rentebærende, omsettelige verdipapirer mv. ekskl. andeler i rentefond
+2.30.10	Obligasjoner med fortrinnsrett
+2.30.40	Fondsobligasjoner klassifisert som ansvarlig lånekapital
+2.30.91	Andre verdipapirer med løpetid tom 12 mnd
+2.30.92	Andre verdipapirer med løpetid over 12 mnd
+2.40.00	Finansielle derivater (kan være negativ)
+3.51.11	Utlån, brutto balanseført verdi - Factoring
+3.51.15	Utlån, brutto balanseført verdi - Kreditkort
+3.51.19	Utlån, brutto balanseført verdi - Andre rammelån/rammekreditter
+3.51.30	Utlån, brutto balanseført verdi - Leasing
+3.51.50	Utlån, brutto balanseført verdi - Nedbetalingslån
+3.51.80	Utlån - Verdipapir-/repolån / Utlån, brutto balanseført verdi - Repoavtale (gjensalgsavtale)
+3.51.90	Utlån - Andre utlån
+3.56.00	Utlån - Tapsnedskrivninger (kan være negativ)
+3.56.10	Tapsnedskrivning på utlån, 12 mnd. forventet kredittap på "friske" utlån (steg 1)
+3.56.30	Nedskrivning som følge av vesentlig økning i kreditrisiko, der det ikke foreligger en tapshendelse (steg 2)
+3.56.50	Nedskrivning som følge av vesentlig økning i kreditrisiko, der det foreligger en tapshendelse (steg 3)
+3.60.00	Gjenforsikringsandel av brutto forsikringsforpliktelser i livsforsikring
+3.70.00	Gjenforsikringsandel av brutto forsikringsforpliktelser i skadeforsikring
+4.82.50	Andre fordringer - Uoppgjorte verdipapirhandler
+4.82.90	Andre fordringer - Andre kortsiktige fordringer
+4.89.10	Andre eiendeler - Gjenforsikringsdepoter
+4.89.20	Andre eiendeler - Eiendeler ved skatt
+4.89.70	Netto pensjonsmidler
+4.89.90	Andre eiendeler - Øvrige eiendeler
+5.91.10	Bygninger og annen fast eiendom eksl. Aksjer i eiendomsselskaper - Investeringseiendom
+5.91.30	Bygninger og annen fast eiendom eksl. Aksjer i eiendomsselskaper - eierbenyttet eiendom
+5.91.50	Overtatte eiendommer
+5.94.00	Maskiner, inventar og transportmidler
+5.96.00	Leierettigheter
+5.97.10	Immaterielle eiendeler - Goodwill
+5.97.90	Immaterielle eiendeler - Andre immaterielle eiendeler
+6.16.10	Innskudd - Brukskonti
+6.16.20	Innskudd - Sparekonti mv. uten binding
+6.17.10	Innskudd med oppsigelsesfrist tom. 3 måneder etter bindingstid tom. 2 år
+6.17.90	Innskudd med oppsigelsesfrist over 3 måneder etter bindingstid over 2 år
+6.18.10	Skattetrekkskonti
+6.18.30	Boligspareordning for ungdom (BSU-konti med skattefradrag)
+6.18.40	Konti knyttet til pensjonsavtale/-sparing
+6.18.90	Andre innskudd bundet til formål uten oppsigelsesfrist eller bindingstid
+7.30.11	Obligasjoner med fortrinnsrett (kun for kredittforetak), brutto
+7.30.12	Egenbeholdning av obligasjoner med fortrinnsrett
+7.30.91	Annen verdipapirgjeld, brutto
+7.30.92	Egenbeholdning av andre obligasjoner
+7.40.00	Finansielle derivater
+7.50.80	lån - verdipapirer/repolån
+7.50.90	Lån - likviditetslån / Øvrige lån (bank)
+7.82.20	Skattetrekk knyttet til egne ansatte
+7.82.50	Annen gjeld - Uoppgjorte verdipapirhandler
+7.82.81	Annen gjeld - Utbytte/egenkapitalbevisrenter siste år
+7.82.82	Konsernbidrag siste år
+7.82.90	Annen gjeld - Øvrig kortsiktig gjeld
+7.86.10	12-mnd. forventet kredittap på "friske" utlån og garantier (steg 1)
+7.86.30	Tapsavsetninger som følge av vesentlig økning i kredittrisiko, der det ikke foreligger en tapshendelse (steg 2)
+7.86.50	Tapsavsetninger som følge av vesentlig økning i kredittrisiko, der det foreligger en tapshendelse (steg 3)
+7.87.00	Tapsavsetning på garantier til virkelig verdi
+7.89.10	Andre forpliktelser - Premiedepot fra gjenforsikringsforetak
+7.89.21	Andre forpliktelser - Forpliktelser ved periodeskatt
+7.89.22	Andre forpliktelser - Forpliktelser ved utsatt skatt
+7.89.70	Andre forpliktelser - Pensjonsforpliktelser
+7.89.80	Andre forpliktelser - Forpliktelser knyttet til leieavtaler
+7.89.90	Andre forpliktelser - Øvrige forpliktelser
+8.31.00	Ansvarlig lånekapital i form av fondsobligasjoner, netto
+8.39.00	Ansvarlig lånekapital i form av andre rentebærende, omsettelige verdipapirer, netto
+8.39.10	Ansvarlig lånekapital, Senior etterstilte obligasjonslån, netto
+8.39.90	Ansvarlig lånekapital, Øvrige lån i form av omsettelige verdipapirer, netto
+8.50.00	Annen ansvarlig lånekapital
+8.61.00	Premiereserve og pensjonskostnad mv.
+8.62.00	Tilleggsavsetninger
+8.63.00	Kursreguleringsfond
+8.64.00	Bufferfond
+8.65.00	Bufferavsetning og reguleringsfond
+8.66.00	Premiefond eller innskuddsfond
+8.67.00	Pensjonistenes overskuddsfond og pensjonsreguleringsfond
+8.68.00	Tekniske avsetninger for skadeforsikringsvirksomheten
+8.69.00	Ufordelte overskuddsmidler til forsikringskontrakter
+8.71.00	Avsetning for ikke opptjent bruttopremie
+8.73.00	Avsetning for ikke avløpt risiko
+8.75.00	Avsetning for gjenstående risiko (kun IFRS)
+8.76.00	Avsetning for inntrufne skader (kun IFRS)
+8.78.00	Brutto erstatningsavsetning
+999999	Skjønnsfastsatte inntekter fra underlag hensyntatt privatforbruksberegning
+vareOgTjenesteIFilialregnskapLevertPaaNorskKontinentalsokkelFakturertTilOppdragsgiver	Varer og tjenester levert på norsk kontinentalsokkel fakturert til oppdragsgiver
+ikkeSkattepliktigInntektTilNorgeIFilialregnskap	Inntekter som ikke er skattepliktig til Norge
+fakturertArbeidUnderUtfoerelseIFilialregnskapVedInntektsaaretsStart	Fakturerte arbeider under utførelse ved inntektsårets begynnelse
+fakturertArbeidUnderUtfoerelseIFilialregnskapVedInntektsaaretsSlutt	Fakturerte arbeider under utførelse ved inntektsårets slutt
+annenInntektIFilialregnskapOpptjentIInntektsaaret	Andre inntekter opptjent innenfor inntektsåret
+inntektIFilialregnskapOpptjentUtenforInntektsaaretSomInngaarIAnnetInntektsfelt	Inntekter opptjent utenfor inntektsåret som inngår i annen inntektspost
+finansinntektIFilialregnskap	Finansinntekter
+annenInntektIFilialregnskap	Andre inntekter
+loennOgGodtgjoerelseIFilialregnskapForArbeidUtfoertPaaNorskKontinentalsokkel	Direkte lønn og andre godtgjørelser for arbeid utført på norsk kontinentalsokkel
+annenDirekteLoennOgGodtgjoerelseIFilialregnskap	Annen direkte relatert lønn og godtgjørelse
+norskArbeidsgiveravgiftIFilialregnskap	Arbeidsgiveravgift til norske myndigheter
+utenlandskArbeidsgiveravgiftIFilialregnskap	Arbeidsgiveravgift i utlandet
+godtgjoerelseTilDiettOgOvernattingIFilialregnskap	Diett- og overnattingsgodtgjørelse
+reisekostnadIFilialregnskap	Reisekostnader
+kostnadIFilialregnskapTilMateriellOgUtstyr	Forbruk av materiell og utstyr
+varekostnadIFilialregnskap	Vareforbruk
+kostnadIFilialregnskapTilReparasjonOgVedlikehold	Reparasjoner og vedlikehold
+leiekostnadIFilialregnskap	Leie
+kostnadIFilialregnskapTilForsikring	Forsikringer
+kostnadIFilialregnskapTilLisensOgRoyalty	Lisenser, royalties
+kostnadIFilialregnskapTilKonsulentOgUnderleverandoerSomHarUtfoertArbeidPaaNorskKontinentalsokkel	Konsulenter og underleverandører som har utført arbeid på norsk kontinentalsokkel
+kostnadIFilialregnskapTilAnnenKonsulentOgUnderleverandoer	Andre konsulenter og underleverandører
+annenDirekteKostnadIFilialregnskap	Andre direkte kostnader
+aktivertKostnadIFilialregnskapKnyttetTilArbeidUnderUtførelseVedInntektsaaretsStart	Aktiverte kostnader knyttet til arbeid under utførelse ved inntektsårets begynnelse
+aktivertKostnadIFilialregnskapKnyttetTilArbeidUnderUtførelseVedInntektsaaretsSlutt	Aktiverte kostnader knyttet til arbeid under utførelse ved inntektsårets slutt
+avskrivningIFilialregnskap	Avskrivninger
+indirekteKostnadIFilialregnskap	Indirekte kostnader
+finansOgRentekostnadIFilialregnskap	Finans- og rentekostnader
