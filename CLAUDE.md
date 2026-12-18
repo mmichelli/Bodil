@@ -34,6 +34,7 @@ Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra b
 - **Flagg, ikke gjett.** Stopp på: transaksjoner som ikke passer modellen, uvanlig store poster, utbetaling til eier uten dekkende avsetning, utbetaling som kan være både utbytte og nedbetaling av lån, og utbytte uten dekning i fri egenkapital (`overkursfond + annen_egenkapital < 0` etter utdeling, jf. aksjeloven § 8-1). En avsetning er en utdeling etter § 8-1 på lik linje med en utbetaling. Et utbytte vedtatt i løpet av året skal ha dekning i balansen i sist godkjente årsregnskap, ikke i årets.
 - **Tilbakedater aldri et vedtak.** Er utbytte utbetalt før protokollen skrives, skal protokollen omtale utdelingen som et faktum og ikke gi inntrykk av å være bilaget for det.
 - **Modellen finnes to steder.** Tabellen over og `bokforing`-skillen er forklaringen, `tla/Bodil.tla` er den formelle utgaven som regnskapet kontrolleres mot. Endrer du en regel, endre begge i samme PR og kjør modellsjekken (`docs/tla.md`).
+- **Slå opp loven, ikke siter fra hukommelsen.** Når du viser til en paragraf overfor brukeren, eller flagger noe med lovhjemmel, hent gjeldende tekst med `python3 scripts/lov.py <lov> <paragraf>` (f.eks. `asl 8-1`) og bygg på den. Teksten er lov og forskrift, ikke en tolkning: er svaret uklart, si det og be brukeren avklare med regnskapsfører.
 - **Balansen skal gå opp.** Sum eiendeler = sum egenkapital og gjeld. Hvis ikke, finn årsaken før du går videre.
 
 ## Rekkefølge per regnskapsår (én avhengighet: utbytte må avgjøres før protokoll)

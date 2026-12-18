@@ -29,6 +29,9 @@ aksjonaerregister_*.xml
 tla/tla2tools.jar
 tla/states/
 
+# Lovtekst fra Lovdatas åpne data, hentes av scripts/lov.py
+.lovdata/
+
 # Kalenderfila fra scripts/frister.py lages på nytt ved behov
 frister.ics
 

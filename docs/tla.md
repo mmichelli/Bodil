@@ -67,6 +67,34 @@ cd tla && java -cp tla2tools.jar tlc2.TLC -config MC.cfg MC.tla
 
 Den går gjennom rundt 3,6 millioner tilstander og tar et kvarters tid, og kjøres i CI når modellen endres. **Endres den låste modellen i `CLAUDE.md` eller i `bokforing`-skillen, skal `tla/Bodil.tla` endres i samme PR.**
 
+## Hjemmel for hver regel
+
+Hver egenskap i modellen bygger på en bestemmelse du kan slå opp i gjeldende lovtekst:
+
+| Regel i modellen | Hjemmel | Slå opp |
+|---|---|---|
+| Utbytte bare innenfor fri egenkapital, regnet fra sist godkjente balanse | Aksjeloven § 8-1 | `lov.py asl 8-1` |
+| Utbytte vedtas av generalforsamlingen etter styrets forslag | Aksjeloven § 8-2 | `lov.py asl 8-2` |
+| Ordinær generalforsamling innen seks måneder | Aksjeloven § 5-5 | `lov.py asl 5-5` |
+| Datterselskap ved bestemmende innflytelse | Regnskapsloven § 1-3 | `lov.py rskl 1-3` |
+| Skattekostnad som egen linje før årsresultatet | Regnskapsloven § 6-1 | `lov.py rskl 6-1` |
+| Årsregnskapet sendes inn senest én måned etter fastsetting | Regnskapsloven § 8-2 | `lov.py rskl 8-2` |
+| Tre prosent av fritatt utbytte er skattepliktig, unntatt i konsern | Skatteloven § 2-38 | `lov.py sktl 2-38` |
+| Konsern krever mer enn 90 % | Skatteloven § 10-4 | `lov.py sktl 10-4` |
+| Hovedbok med bokførings- og kontospesifikasjon | Bokføringsloven § 5 | `lov.py bokfl 5` |
+| Gjengivelse i standardisert form (SAF-T) | Bokføringsforskriften § 7-8 | `lov.py bokff 7-8` |
+
+```bash
+python3 scripts/lov.py asl 8-1            # én paragraf
+python3 scripts/lov.py --sok "utbytte" asl # søk
+python3 scripts/lov.py --oppdater          # hent ny tekst før årsoppgjøret
+```
+
+Skriptet henter [Lovdatas åpne datasett](https://api.lovdata.no) (gjeldende lover og sentrale forskrifter, ajourført) til `.lovdata/`, som er gitignored, og viser når teksten sist ble endret. Det dekker lov og forskrift, ikke forarbeider, rettspraksis, Skatteetatens uttalelser eller regnskapsstandardene.
+
+!!! note "Modellen er en tolkning"
+    TLA+-modellen er Bodils lesning av disse bestemmelsene for ett snevert tilfelle, et passivt holdingselskap. Den er ikke en formalisering av loven, og noe slikt finnes ikke. Bokføringsloven § 5 krever for eksempel også spesifikasjon av uttak til eiere, som Bodil ikke lager som egen rapport.
+
 ## Betegnelser i transaksjonsloggen
 
 Sporsjekken leser kolonnen «Klassifisert som» i transaksjonsloggen. `bokforing` skriver derfor en av disse betegnelsene først i cella (fri tekst kan følge etter):

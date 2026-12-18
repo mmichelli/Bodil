@@ -18,6 +18,7 @@ Bodil er testet mot. Den versjonen er også pinnet i CI
 - **Hvert regnskapsår kontrolleres mot modellen.** `scripts/tla_sjekk.py <år>` kjører transaksjonsloggen i `regnskap.md` gjennom modellen og sammenligner hvert tall. Bodil hadde til nå ingen deterministisk kontroll av tallene Claude regnet ut. `bokforing` skriver faste betegnelser i «Klassifisert som», og kjører sjekken når `regnskap.md` er skrevet.
 - **Hovedbok som SAF-T Financial.** Sjekken skriver hovedboken som `<år>/saf-t.xml` (1.30 til og med 2026, 1.40 fra 2027), validert mot Skatteetatens XSD i `skjema/saf-t/`. Med `--wenche` importeres fila med `wenche importer-saft`, og tallene sammenlignes med modellens.
 - **Frister og påminnelser.** `scripts/frister.py` viser hva som står for tur, og `--ics` lager en kalenderfil med årlige frister og varsler.
+- **Oppslag i gjeldende lovtekst.** `scripts/lov.py <lov> <paragraf>` henter Lovdatas åpne datasett (gjeldende lover og sentrale forskrifter) til `.lovdata/` og viser paragrafen, med dato for siste endring. Claude skal slå opp teksten i stedet for å sitere fra hukommelsen.
 - Nytt CI-løp (`tla.yml`) kjører modellsjekken, testene og rundturen gjennom Wenche når modellen endres.
 
 **Overgang:** `regnskap.md` ført med eldre Bodil har fri tekst i «Klassifisert som». Sjekken kjenner igjen modellens egne begreper, men mottatt utbytte må ha eierandelen i cella (eller en eierpost i `selskap.yaml` med selskapsnavnet i beskrivelsen), og et salg må ha kostprisen.
