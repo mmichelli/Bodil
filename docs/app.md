@@ -39,8 +39,11 @@ bodil ny-nokkel                lag krypteringsnøkkel
 bodil sikre <år> --til <mappe> kryptert kopi av et låst år
 bodil les-kopi <fil>           prøv at en kopi kan leses
 bodil innsending <år>          skriv filene til myndighetene fra <år>/config.yaml
+bodil logg [<år>]              vis hva som er gjort, kontrollert og skrevet
       [--til <mappe>] [--partsnummer <n>]
 ```
+
+**Loggen.** Hver kommando som kontrollerer eller skriver noe (`sjekk`, `innsending`, `kontroller`, `laas`, `sikre`, `les-kopi`, `ny-nokkel`), og hver knapp i appen, fører én linje i `logg/bodil.jsonl`: tidspunkt, Bodil-versjon, kommando, år, utfall (ok, avvik eller kunne ikke kjøres), meldingene som ble vist, og filene som ble skrevet med størrelse og SHA-256. Linjer legges bare til. `bodil logg` og Logg-knappen i appen viser den, nyeste først. Loggen inneholder aldri fødselsnummer (bare det som vises på skjermen, og filnavn og sjekksummer), og kan ligge i git sammen med regnskapet.
 
 `bodil innsending <år>` skriver årsregnskapet til Brønnøysund (RR-0002) og aksjonærregisteroppgaven til Skatteetaten (RF-1086, ett underskjema per aksjonær) til `<år>/innsending/`, eller til `--til <mappe>`. Skattemeldingen kontrolleres alltid, og beregnet skatt vises ved siden av ført skattekostnad. Filene til skattemeldingen (RF-1028, næringsspesifikasjonen RF-1167 og konvolutten) skrives når `--partsnummer` er oppgitt: det er Skatteetatens nummer for selskapet, og står i den forhåndsutfylte skattemeldingen. Ingenting sendes. Hvert dokument kontrolleres for seg, og et dokument med feil skrives ikke. Aksjonærregisterfilene inneholder fødselsnummer og er unntatt fra git. Et låst år får ikke nye filer, bruk `--til`.
 

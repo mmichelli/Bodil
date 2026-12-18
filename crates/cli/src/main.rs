@@ -3,7 +3,11 @@
 //!     bodil status | sjekk <år> | kontroller | laas <år> | ny-nokkel
 //!     bodil sikre <år> --til <mappe> | les-kopi <fil>
 //!     bodil innsending <år> [--til <mappe>] [--partsnummer <n>]
+//!     bodil logg [<år>]
+//!
+//! Alt som kontrollerer eller skriver noe, føres i loggen (`logg/bodil.jsonl`).
 
+use bodil_core::logg::{self, Utfall};
 use bodil_core::{i_dag, kjerne, laas, sikre};
 use std::path::PathBuf;
 
@@ -22,6 +26,14 @@ fn main() {
     let aar = |i: usize| -> i32 {
         args.get(i).and_then(|a| a.parse().ok()).filter(|a| (1900..3000).contains(a)).unwrap_or_else(|| avslutt("Oppgi et årstall."))
     };
+    let kommando = args.first().cloned().unwrap_or_else(|| "status".into());
+    let aaret: Option<i32> = args.get(1).and_then(|a| a.parse().ok());
+    // Det som skal i loggen: linjene som vises, avvikene og filene som ble skrevet.
+    let (mut vist, mut avvik, mut filer): (Vec<String>, Vec<String>, Vec<PathBuf>) = (Vec::new(), Vec::new(), Vec::new());
+    let mut si = |linje: String| {
+        println!("{linje}");
+        vist.push(linje);
+    };
     let resultat: Result<i32, String> = match args.first().map(String::as_str).unwrap_or("status") {
         "status" => {
             for a in laas::aarsmapper(&rot) {
@@ -37,39 +49,45 @@ fn main() {
         }
         "kontroller" => {
             let (funn, merknader) = laas::kontroller(&rot, args.iter().any(|a| a == "--streng"));
-            merknader.iter().for_each(|m| println!("Merk: {m}"));
+            merknader.iter().for_each(|m| si(format!("Merk: {m}")));
             if funn.is_empty() {
-                println!("OK: låste år er uendret.");
+                si("OK: låste år er uendret.".into());
                 Ok(0)
             } else {
-                println!("{} endring(er) i låste år:", funn.len());
-                funn.iter().for_each(|f| println!("  - {f}"));
+                si(format!("{} endring(er) i låste år:", funn.len()));
+                funn.iter().for_each(|f| si(format!("  - {f}")));
+                avvik = funn;
                 Ok(1)
             }
         }
         "laas" => laas::laas(&rot, aar(1), &dato).map(|m| {
-            m.iter().for_each(|m| println!("Merk: {m}"));
-            println!("Låst: {}/{}", aar(1), laas::LAASFIL);
+            m.iter().for_each(|m| si(format!("Merk: {m}")));
+            si(format!("Låst: {}/{}", aar(1), laas::LAASFIL));
+            filer.push(rot.join(aar(1).to_string()).join(laas::LAASFIL));
             0
         }),
         "ny-nokkel" => sikre::ny_nokkel(&rot, &dato).map(|(sti, offentlig)| {
-            println!("Nøkkel laget: {}\nOffentlig del: {offentlig}\nSkriv ut nøkkelfila og lagre den i en passordbehandler. Mister du den, kan ingen sikrede år leses.", sti.display());
+            si(format!("Nøkkel laget: {}", sti.display()));
+            si(format!("Offentlig del: {offentlig}"));
+            si("Skriv ut nøkkelfila og lagre den i en passordbehandler. Mister du den, kan ingen sikrede år leses.".into());
             0
         }),
         "sikre" => {
             let til = args.iter().position(|a| a == "--til").and_then(|i| args.get(i + 1)).unwrap_or_else(|| avslutt("Oppgi --til <mappe>."));
             sikre::sikre(&rot, aar(1), &PathBuf::from(til), &dato).map(|m| {
-                println!("{m}");
+                si(m);
                 0
             })
         }
         "sjekk" => kjerne::kontroller_aar(&rot, aar(1), &dato).map(|k| {
-            k.linjer.iter().for_each(|l| println!("{l}"));
+            k.linjer.into_iter().for_each(&mut si);
+            filer = k.filer;
             if k.avvik.is_empty() {
                 0
             } else {
-                println!("{} avvik i {}:", k.avvik.len(), aar(1));
-                k.avvik.iter().for_each(|f| println!("  - {f}"));
+                si(format!("{} avvik i {}:", k.avvik.len(), aar(1)));
+                k.avvik.iter().for_each(|f| si(format!("  - {f}")));
+                avvik = k.avvik;
                 1
             }
         }),
@@ -77,27 +95,45 @@ fn main() {
             let til = args.iter().position(|a| a == "--til").map(|i| PathBuf::from(args.get(i + 1).unwrap_or_else(|| avslutt("--til trenger en mappe."))));
             let partsnummer = args.iter().position(|a| a == "--partsnummer").map(|i| args.get(i + 1).and_then(|p| p.parse::<u64>().ok()).filter(|p| *p > 0).unwrap_or_else(|| avslutt("--partsnummer trenger et tall.")));
             kjerne::skriv_innsending(&rot, aar(1), til.as_deref(), partsnummer, &dato).map(|k| {
-                k.linjer.iter().for_each(|l| println!("{l}"));
-                i32::from(!k.avvik.is_empty())
+                k.linjer.into_iter().for_each(&mut si);
+                filer = k.filer;
+                avvik = k.avvik;
+                i32::from(!avvik.is_empty())
             })
         }
         "les-kopi" => {
             let fil = args.get(1).unwrap_or_else(|| avslutt("Oppgi fila."));
             sikre::kontroller(&rot, &PathBuf::from(fil)).map(|funn| {
                 if funn.is_empty() {
-                    println!("OK: kopien kan leses, og hver fil stemmer med låsen.");
+                    si("OK: kopien kan leses, og hver fil stemmer med låsen.".into());
                     0
                 } else {
-                    funn.iter().for_each(|f| println!("  - {f}"));
+                    funn.iter().for_each(|f| si(format!("  - {f}")));
+                    avvik = funn;
                     1
                 }
             })
         }
+        "logg" => {
+            print!("{}", logg::vis(&rot, aaret, 50));
+            Ok(0)
+        }
         _ => {
-            println!("bodil [--mappe M] status | sjekk <år> | kontroller | laas <år> | ny-nokkel\nbodil sikre <år> --til <mappe> | les-kopi <fil>\nbodil innsending <år> [--til <mappe>] [--partsnummer <n>]");
+            println!("bodil [--mappe M] status | sjekk <år> | kontroller | laas <år> | ny-nokkel\nbodil sikre <år> --til <mappe> | les-kopi <fil>\nbodil innsending <år> [--til <mappe>] [--partsnummer <n>]\nbodil logg [<år>]");
             Ok(2)
         }
     };
+    // Å se på status, loggen eller hjelpen er ikke en hendelse.
+    if ["sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel"].contains(&kommando.as_str()) {
+        let utfall = match &resultat {
+            Err(e) => Utfall::Feil(e),
+            Ok(_) if !avvik.is_empty() => Utfall::Avvik(&avvik),
+            Ok(_) => Utfall::Ok,
+        };
+        if let Err(e) = logg::foer(&rot, &kommando, aaret, &utfall, &vist, &filer) {
+            eprintln!("Merk: {e}");
+        }
+    }
     match resultat {
         Ok(kode) => std::process::exit(kode),
         Err(e) => avslutt(&e),

@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use bodil_core::{i_dag, kjerne, laas, sikre};
+use bodil_core::{i_dag, kjerne, laas, logg, sikre};
 use gtk::{gio, glib};
 
 struct Ui {
@@ -52,7 +52,12 @@ impl Ui {
         glib::idle_add_local_once(move || ui.tegn());
     }
 
-    fn meld(self: &Rc<Self>, aar: i32, resultat: Result<String, String>) {
+    /// Viser svaret på årskortet og fører det i loggen.
+    fn meld(self: &Rc<Self>, hva: &str, aar: i32, resultat: Result<String, String>) {
+        let mut resultat = resultat;
+        if let Err(e) = logg::foer_svar(&self.rot, hva, Some(aar), &resultat) {
+            resultat = resultat.map(|t| format!("{t}\nMerk: {e}")).map_err(|t| format!("{t}\nMerk: {e}"));
+        }
         let (tekst, feil) = match resultat {
             Ok(t) => (t, false),
             Err(t) => (t, true),
@@ -156,7 +161,7 @@ impl Ui {
         if a.foert && !a.laast {
             let k = gtk::Button::with_label("Kontroller regnskapet");
             let ui = self.clone();
-            k.connect_clicked(move |_| ui.meld(aar, kontroller_regnskap(&ui.rot, aar)));
+            k.connect_clicked(move |_| ui.meld("sjekk", aar, kontroller_regnskap(&ui.rot, aar)));
             knapper.append(&k);
             let k = gtk::Button::with_label("Lås året");
             let ui = self.clone();
@@ -171,7 +176,7 @@ impl Ui {
                     let r = sikre::ny_nokkel(&ui.rot, &i_dag().to_string()).map(|(sti, offentlig)| {
                         format!("Nøkkel laget: {}\nOffentlig del: {offentlig}\n\nVIKTIG: Mister du nøkkelfila, kan ingen sikrede år leses igjen.\nSkriv den ut, og lagre den i en passordbehandler.\nLegg den aldri i git eller sammen med kopiene.", sti.display())
                     });
-                    ui.meld(aar, r);
+                    ui.meld("ny-nokkel", aar, r);
                 });
                 knapper.append(&k);
             } else {
@@ -193,7 +198,7 @@ impl Ui {
                 if let Some(m) = mappe {
                     sikre_knapp.set_tooltip_text(Some(&format!("Legges i {}", m.display())));
                     let ui = self.clone();
-                    sikre_knapp.connect_clicked(move |_| ui.meld(aar, sikre::sikre(&ui.rot, aar, &m, &i_dag().to_string())));
+                    sikre_knapp.connect_clicked(move |_| ui.meld("sikre", aar, sikre::sikre(&ui.rot, aar, &m, &i_dag().to_string())));
                 }
                 knapper.append(&sikre_knapp);
             }
@@ -230,7 +235,7 @@ impl Ui {
                     linjer.push(format!("Gjør låsen varig: commit, tagg innsendt/{aar} og push."));
                     linjer.join("\n")
                 });
-                ui.meld(aar, r);
+                ui.meld("laas", aar, r);
             }
         });
         dialog.present(Some(&self.win));
@@ -250,6 +255,16 @@ fn kontroller_regnskap(rot: &std::path::Path, aar: i32) -> Result<String, String
     Err(linjer.join("\n"))
 }
 
+/// Loggen i et eget vindu, nyeste først. Teksten kan merkes og kopieres.
+fn vis_logg(ui: &Rc<Ui>) {
+    let tekst = gtk::Label::builder().label(logg::vis(&ui.rot, None, 200)).selectable(true).xalign(0.0).yalign(0.0).wrap(true).css_classes(["monospace", "caption"]).margin_top(12).margin_bottom(12).margin_start(12).margin_end(12).build();
+    let rull = gtk::ScrolledWindow::builder().child(&tekst).vexpand(true).build();
+    let visning = adw::ToolbarView::new();
+    visning.add_top_bar(&adw::HeaderBar::builder().title_widget(&adw::WindowTitle::new("Logg", logg::LOGGFIL)).build());
+    visning.set_content(Some(&rull));
+    adw::Window::builder().transient_for(&ui.win).title("Logg").default_width(760).default_height(620).content(&visning).build().present();
+}
+
 const CSS: &str = "
 .kort { padding: 18px; }
 .ferdig { color: @success_color; }
@@ -266,6 +281,8 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
     let oppdater = gtk::Button::builder().icon_name("view-refresh-symbolic").tooltip_text("Les mappa på nytt").build();
     oppdater.update_property(&[gtk::accessible::Property::Label("Oppdater")]);
     hode.pack_end(&oppdater);
+    let loggknapp = gtk::Button::builder().label("Logg").tooltip_text("Vis hva som er gjort, kontrollert og skrevet").build();
+    hode.pack_start(&loggknapp);
 
     let aarboks = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).margin_top(18).margin_bottom(18).margin_start(18).margin_end(18).build();
     let fristboks = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).margin_top(18).margin_bottom(18).margin_start(16).margin_end(16).width_request(280).build();
@@ -286,6 +303,8 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
     let ui = Rc::new(Ui { rot, win, tittel, aarboks, fristboks, meldinger: RefCell::default(), laasmelding: RefCell::default(), sikremappe: RefCell::default() });
     let u = ui.clone();
     oppdater.connect_clicked(move |_| u.oppdater());
+    let u = ui.clone();
+    loggknapp.connect_clicked(move |_| vis_logg(&u));
     ui.tegn();
     ui.win.present();
 }

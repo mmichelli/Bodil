@@ -31,6 +31,7 @@ Bodil er testet mot. Den versjonen er også pinnet i CI
 - **Skattemeldingen for inntektsår 2026.** Skatteetaten har nye skjemaer for 2026 (skattemelding v6, næringsspesifikasjon v7). Appen velger skjema etter inntektsåret, og stopper med en melding for et år den ikke har skjemaene for. Skjemaene og kodelistene for 2025 og 2026 ligger i `skjema/skattemelding/`.
 - **Koder kontrolleres mot Skatteetatens kodeliste.** En kode i `naeringsspesifikasjon.poster` som ikke finnes i lista for inntektsåret, avvises før noe bygges.
 - **Skattemeldingen føres i hele kroner, og balansen må gå opp.** Hver post rundes til hele kroner før summene regnes, så en sum aldri avviker fra postene den består av. En balanse som ikke går opp avvises. Begge deler ble funnet av en test som bygger 400 kanttilfeller og kontrollerer dem mot skjemaene og mot regnestykkene Skatteetaten kontrollerer.
+- **Logg over alt som er gjort.** Hver kommando og hver knapp i appen fører en linje i `logg/bodil.jsonl` med tidspunkt, utfall, meldinger og filene som ble skrevet (med SHA-256). `bodil logg [<år>]` og Logg-knappen i appen viser den. Loggen inneholder aldri fødselsnummer.
 - Nytt CI-løp (`tla.yml`) kjører modellsjekken, testene og rundturen gjennom Wenche når modellen endres.
 
 **Overgang:** `regnskap.md` ført med eldre Bodil har fri tekst i «Klassifisert som». Sjekken kjenner igjen modellens egne begreper, men mottatt utbytte må ha eierandelen i cella (eller en eierpost i `selskap.yaml` med selskapsnavnet i beskrivelsen), og et salg må ha kostprisen.

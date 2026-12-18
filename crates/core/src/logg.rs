@@ -1,0 +1,144 @@
+//! Loggen over det Bodil har gjort: én linje per kommando i `logg/bodil.jsonl`, med
+//! tidspunkt, kommando, år, utfall, meldingene og filene som ble skrevet (sti, størrelse og
+//! SHA-256). Linjer legges bare til, aldri endret. Loggen inneholder meldingene brukeren
+//! fikk se, og dermed aldri fødselsnummer.
+
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+
+pub const LOGGFIL: &str = "logg/bodil.jsonl";
+
+/// Hvordan en kommando endte.
+pub enum Utfall<'a> {
+    /// Kjørt uten avvik.
+    Ok,
+    /// Kjørt, men fant avvik.
+    Avvik(&'a [String]),
+    /// Kunne ikke kjøres.
+    Feil(&'a str),
+}
+
+fn fil(rot: &Path, sti: &Path) -> Value {
+    let vist = sti.strip_prefix(rot).unwrap_or(sti).to_string_lossy().replace('\\', "/");
+    match std::fs::read(sti) {
+        Ok(innhold) => json!({"sti": vist, "bytes": innhold.len(), "sha256": format!("{:x}", Sha256::digest(&innhold))}),
+        Err(_) => json!({"sti": vist}),
+    }
+}
+
+/// Legger en linje til loggen. At loggen ikke kan skrives, stopper aldri kommandoen:
+/// feilen returneres så den kan vises som en merknad.
+pub fn foer(rot: &Path, kommando: &str, aar: Option<i32>, utfall: &Utfall, linjer: &[String], filer: &[PathBuf]) -> Result<(), String> {
+    let mut linje = json!({
+        "tid": chrono::Local::now().format("%Y-%m-%dT%H:%M:%S%:z").to_string(),
+        "versjon": env!("CARGO_PKG_VERSION"),
+        "kommando": kommando,
+    });
+    if let Some(a) = aar {
+        linje["aar"] = json!(a);
+    }
+    match utfall {
+        Utfall::Ok => linje["utfall"] = json!("ok"),
+        Utfall::Avvik(avvik) => {
+            linje["utfall"] = json!("avvik");
+            linje["avvik"] = json!(avvik);
+        }
+        Utfall::Feil(melding) => {
+            linje["utfall"] = json!("feil");
+            linje["feil"] = json!(melding);
+        }
+    }
+    linje["linjer"] = json!(linjer);
+    linje["filer"] = Value::Array(filer.iter().map(|f| fil(rot, f)).collect());
+    let sti = rot.join(LOGGFIL);
+    let skriv = || -> std::io::Result<()> {
+        std::fs::create_dir_all(sti.parent().expect("loggfila ligger i en mappe"))?;
+        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&sti)?;
+        writeln!(f, "{linje}")
+    };
+    skriv().map_err(|e| format!("Loggen kunne ikke skrives ({LOGGFIL}): {e}"))
+}
+
+/// For appen, som viser ett tekstsvar per handling: `Ok` er det som ble vist, `Err` er
+/// avvikene eller grunnen til at handlingen ikke kunne kjøres.
+pub fn foer_svar(rot: &Path, kommando: &str, aar: Option<i32>, svar: &Result<String, String>) -> Result<(), String> {
+    let linjer = |t: &str| t.lines().map(str::to_string).collect::<Vec<_>>();
+    match svar {
+        Ok(t) => foer(rot, kommando, aar, &Utfall::Ok, &linjer(t), &[]),
+        Err(t) => foer(rot, kommando, aar, &Utfall::Avvik(&linjer(t)), &[], &[]),
+    }
+}
+
+fn tekster(v: &Value) -> Vec<&str> {
+    v.as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default()
+}
+
+/// Loggen som tekst, nyeste først. `aar` avgrenser til ett regnskapsår, `antall` til de
+/// siste oppføringene.
+pub fn vis(rot: &Path, aar: Option<i32>, antall: usize) -> String {
+    let innhold = std::fs::read_to_string(rot.join(LOGGFIL)).unwrap_or_default();
+    let (mut oppfoeringer, mut uleselige) = (Vec::new(), 0);
+    for linje in innhold.lines().filter(|l| !l.trim().is_empty()) {
+        match serde_json::from_str::<Value>(linje) {
+            Ok(v) if v.is_object() => oppfoeringer.push(v),
+            _ => uleselige += 1,
+        }
+    }
+    let valgte: Vec<&Value> = oppfoeringer.iter().rev().filter(|v| aar.is_none_or(|a| v["aar"].as_i64() == Some(i64::from(a)))).take(antall).collect();
+    let mut ut = String::new();
+    for v in &valgte {
+        let utfall = match v["utfall"].as_str() {
+            Some("ok") => "OK",
+            Some("avvik") => "AVVIK",
+            _ => "KUNNE IKKE KJØRES",
+        };
+        let aar = v["aar"].as_i64().map(|a| format!(" {a}")).unwrap_or_default();
+        ut += &format!("{}  {}{aar}  {utfall}\n", v["tid"].as_str().unwrap_or("?").replace('T', " "), v["kommando"].as_str().unwrap_or("?"));
+        if let Some(feil) = v["feil"].as_str() {
+            ut += &format!("    {feil}\n");
+        }
+        for l in tekster(&v["linjer"]).into_iter().chain(tekster(&v["avvik"]).into_iter().filter(|a| !tekster(&v["linjer"]).iter().any(|l| l.trim_start_matches([' ', '-']) == *a))) {
+            ut += &format!("    {l}\n");
+        }
+        for f in v["filer"].as_array().map(Vec::as_slice).unwrap_or_default() {
+            let sha = f["sha256"].as_str().map(|s| format!("  sha256 {}", &s[..s.len().min(12)])).unwrap_or_default();
+            ut += &format!("    fil: {}{sha}\n", f["sti"].as_str().unwrap_or("?"));
+        }
+        ut.push('\n');
+    }
+    if valgte.is_empty() {
+        ut += "Loggen er tom.\n";
+    }
+    if uleselige > 0 {
+        ut += &format!("{uleselige} linje{} i loggen kunne ikke leses.\n", if uleselige == 1 { "" } else { "r" });
+    }
+    ut
+}
+
+#[cfg(test)]
+mod tester {
+    use super::*;
+
+    #[test]
+    fn appens_svar_foeres_med_utfall() {
+        let t = tempfile::tempdir().unwrap();
+        foer_svar(t.path(), "sikre", Some(2025), &Ok("Sikret.\nKopi skrevet.".into())).unwrap();
+        foer_svar(t.path(), "sjekk", Some(2025), &Err("2 avvik:\n- Banken stemmer ikke".into())).unwrap();
+        let vist = vis(t.path(), None, 10);
+        assert!(vist.contains("sikre 2025  OK") && vist.contains("    Kopi skrevet."), "{vist}");
+        assert!(vist.contains("sjekk 2025  AVVIK") && vist.contains("    - Banken stemmer ikke"), "{vist}");
+    }
+
+    #[test]
+    fn antall_begrenser_til_de_nyeste() {
+        let t = tempfile::tempdir().unwrap();
+        for a in 2020..2025 {
+            foer(t.path(), "sjekk", Some(a), &Utfall::Ok, &[], &[]).unwrap();
+        }
+        let vist = vis(t.path(), None, 2);
+        assert!(vist.contains("sjekk 2024") && vist.contains("sjekk 2023") && !vist.contains("sjekk 2022"), "{vist}");
+    }
+}

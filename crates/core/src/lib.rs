@@ -8,6 +8,7 @@ pub mod modell;
 pub mod spor;
 pub mod tla;
 pub mod laas;
+pub mod logg;
 pub mod regnskap;
 pub mod saft;
 pub mod spes;

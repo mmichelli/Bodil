@@ -97,6 +97,8 @@ pub struct Kontroll {
     pub linjer: Vec<String>,
     /// Tomt hvis året stemmer.
     pub avvik: Vec<String>,
+    /// Filene som ble skrevet.
+    pub filer: Vec<std::path::PathBuf>,
 }
 
 /// Kjører `<år>/regnskap.md` gjennom bokføringsmodellen. Stemmer alt, skrives
@@ -115,11 +117,15 @@ pub fn kontroller_aar(rot: &Path, aar: i32, i_dag: &str) -> Result<Kontroll, Str
     }
     let mut linjer: Vec<String> = s.merknader.iter().map(|m| format!("Merk: {m}")).collect();
     let mut avvik = s.avvik.clone();
+    let mut filer = Vec::new();
     avvik.extend(laas::kontroller(rot, false).0.into_iter().map(|f| format!("Låst år er endret: {f}")));
     if laas::er_laast(rot, aar) {
         linjer.push(format!("{aar} er låst: spesifikasjoner og SAF-T skrives ikke på nytt."));
     } else if avvik.is_empty() {
-        let skriv = |navn: &str, innhold: String| std::fs::write(mappe.join(navn), innhold).map_err(|e| format!("{aar}/{navn}: {e}"));
+        let mut skriv = |navn: &str, innhold: String| {
+            filer.push(mappe.join(navn));
+            std::fs::write(mappe.join(navn), innhold).map_err(|e| format!("{aar}/{navn}: {e}"))
+        };
         skriv("spesifikasjoner.md", spes::bygg(&s)?)?;
         linjer.push(format!("Spesifikasjoner: skrevet til {aar}/spesifikasjoner.md."));
         match &selskap {
@@ -134,7 +140,7 @@ pub fn kontroller_aar(rot: &Path, aar: i32, i_dag: &str) -> Result<Kontroll, Str
     if avvik.is_empty() {
         linjer.push(format!("OK: {} hendelser i {aar} er ført etter modellen, og tallene i regnskap.md stemmer.", s.spor.len()));
     }
-    Ok(Kontroll { linjer, avvik })
+    Ok(Kontroll { linjer, avvik, filer })
 }
 
 /// Skriver filene til myndighetene fra `<år>/config.yaml` til `<år>/innsending/` (eller
@@ -160,7 +166,7 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
         None => (rot.join(aar.to_string()).join("innsending"), format!("{aar}/innsending")),
     };
     std::fs::create_dir_all(&mappe).map_err(|e| format!("{vist}: {e}"))?;
-    let (mut linjer, mut avvik) = (Vec::new(), Vec::new());
+    let (mut linjer, mut avvik, mut skrevet) = (Vec::new(), Vec::new(), Vec::new());
 
     let mut merknader = Vec::new();
     let skatt = skattemelding::bygg(&yaml, partsnummer.unwrap_or(0), None, false).map(|b| {
@@ -186,6 +192,7 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
             Ok(filer) => {
                 for (filnavn, innhold) in &filer {
                     std::fs::write(mappe.join(filnavn), innhold).map_err(|e| format!("{vist}/{filnavn}: {e}"))?;
+                    skrevet.push(mappe.join(filnavn));
                 }
                 linjer.push(format!("{navn}: {} filer skrevet til {vist}.", filer.len()));
             }
@@ -214,7 +221,7 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
         linjer.push("Skattemeldingens filer skrives når partsnummeret fra Skatteetaten er oppgitt (--partsnummer).".into());
     }
     linjer.push("Ingenting er sendt.".into());
-    Ok(Kontroll { linjer, avvik })
+    Ok(Kontroll { linjer, avvik, filer: skrevet })
 }
 
 #[cfg(test)]

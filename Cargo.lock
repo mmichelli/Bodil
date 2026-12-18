@@ -141,6 +141,7 @@ name = "bodil"
 version = "0.2.0"
 dependencies = [
  "bodil-core",
+ "serde_json",
  "tempfile",
 ]
 
