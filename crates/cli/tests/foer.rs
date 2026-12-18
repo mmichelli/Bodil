@@ -173,3 +173,99 @@ fn foeringen_staar_i_loggen_uten_fodselsnummer() {
     let alt = ut + &fs::read_to_string(t.path().join("2025/regnskap.md")).unwrap() + &fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap();
     assert!(!alt.contains("01010112345"), "fødselsnummer skal ikke i logg, regnskap eller svar");
 }
+
+// --- Uten tastatur: slik en språkmodell (eller et skript) leder brukeren gjennom ---
+
+fn json(ut: &str) -> serde_json::Value {
+    serde_json::from_str(ut).unwrap_or_else(|e| panic!("ikke JSON ({e}): {ut}"))
+}
+
+#[test]
+fn neste_viser_spoersmaalet_som_data_uten_aa_lese_tastaturet() {
+    let t = mappe();
+    let (kode, ut) = kjor(t.path(), &["foer", "2025", "--neste"], "");
+    assert_eq!(kode, 0, "{ut}");
+    let j = json(&ut);
+    assert_eq!(j["aar"], 2025);
+    assert_eq!(j["tilstand"], "venter_paa_svar");
+    assert_eq!(j["neste"]["id"], "fremfoert");
+    assert_eq!(j["neste"]["valg"][0]["id"], "ingen");
+    assert!(j["neste"]["valg"][1]["felt"][0]["id"].is_string(), "{ut}");
+    assert!(j["slik_svarer_du"].as_str().unwrap().contains("bodil foer 2025 --svar fremfoert"), "{ut}");
+    // Ingenting er lagret av å se.
+    assert!(!t.path().join("2025/svar.yaml").exists());
+}
+
+#[test]
+fn svar_tar_ett_svar_og_viser_det_neste() {
+    let t = mappe();
+    let (kode, ut) = kjor(t.path(), &["foer", "2025", "--svar", "fremfoert", "ingen"], "");
+    assert_eq!(kode, 0, "{ut}");
+    assert_eq!(json(&ut)["neste"]["id"], "fjor");
+    let (kode, ut) = kjor(t.path(), &["foer", "2025", "--svar", "fjor", "tall", "andre_driftskostnader=100"], "");
+    assert_eq!(kode, 0, "{ut}");
+    let j = json(&ut);
+    assert_eq!(j["neste"]["id"], "linje-4");
+    // Det reglene avgjorde følger med, med regelen.
+    assert!(j["ferdige"].as_array().unwrap().iter().any(|f| f["automatisk"] == true && f["grunn"].as_str().unwrap().contains("Gebyr fra banken")), "{ut}");
+}
+
+#[test]
+fn svar_paa_feil_spoersmaal_eller_med_feil_verdi_avvises_med_grunn() {
+    let t = mappe();
+    let (kode, ut) = kjor(t.path(), &["foer", "2025", "--svar", "saldo", "oppgi", "belop=1"], "");
+    assert_eq!(kode, 1, "{ut}");
+    let j = json(&ut);
+    assert_eq!(j["tilstand"], "venter_paa_svar");
+    assert!(j["avvist"].as_str().unwrap().contains("fremfoert"), "{ut}");
+    assert!(!t.path().join("2025/svar.yaml").exists());
+    for s in [vec!["fremfoert", "ingen"], vec!["fjor", "tall", "andre_driftskostnader=100"], vec!["linje-4", "vedtatt", "vedtaksdato=2025-06-01"]] {
+        let mut a = vec!["foer", "2025", "--svar"];
+        a.extend(s);
+        assert_eq!(kjor(t.path(), &a, "").0, 0);
+    }
+    let (kode, ut) = kjor(t.path(), &["foer", "2025", "--svar", "saldo", "oppgi", "belop=1"], "");
+    assert_eq!(kode, 1, "{ut}");
+    assert!(json(&ut)["avvist"].as_str().unwrap().contains("67 413"), "{ut}");
+    let (kode, ut) = kjor(t.path(), &["foer", "2025", "--svar", "saldo", "oppgi", "belop"], "");
+    assert_eq!(kode, 1, "{ut}");
+    assert!(json(&ut)["avvist"].as_str().unwrap().contains("felt=verdi"), "{ut}");
+}
+
+#[test]
+fn hele_aaret_kan_foeres_uten_tastatur_og_skrives_til_slutt() {
+    let t = mappe();
+    for s in [vec!["fremfoert", "ingen"], vec!["fjor", "tall", "andre_driftskostnader=100"], vec!["linje-4", "vedtatt", "vedtaksdato=2025-06-01"], vec!["saldo", "oppgi", "belop=67413"], vec!["ubetalte", "ingen"], vec!["utbytte", "ingen"]] {
+        let mut a = vec!["foer", "2025", "--svar"];
+        a.extend(s);
+        let (kode, ut) = kjor(t.path(), &a, "");
+        assert_eq!(kode, 0, "{ut}");
+    }
+    let (_, ut) = kjor(t.path(), &["foer", "2025", "--neste"], "");
+    let j = json(&ut);
+    assert_eq!(j["tilstand"], "klar_til_aa_skrives");
+    assert!(j["neste"].is_null());
+    assert!(j["noekkeltall"].as_array().unwrap().iter().any(|n| n["navn"] == "Årsresultat" && n["kroner"] == 12349), "{ut}");
+    assert!(j["slik_svarer_du"].as_str().unwrap().contains("--skriv"), "{ut}");
+    // Regnskapet skrives ikke før noen ber om det.
+    assert!(!t.path().join("2025/regnskap.md").exists());
+    assert_eq!(kjor(t.path(), &["foer", "2025", "--skriv"], "").0, 0);
+    assert!(t.path().join("2025/regnskap.md").exists());
+    // Loggen viser hvert svar.
+    let logg = fs::read_to_string(t.path().join("logg/bodil.jsonl")).unwrap();
+    assert!(logg.contains("linje-4") && logg.contains("vedtatt"), "{logg}");
+}
+
+#[test]
+fn et_svar_utenfor_modellen_sier_fra_i_tilstanden() {
+    let t = mappe();
+    for s in [vec!["fremfoert", "ingen"], vec!["fjor", "ingen"], vec!["linje-4", "laan_til_eier"]] {
+        let mut a = vec!["foer", "2025", "--svar"];
+        a.extend(s);
+        kjor(t.path(), &a, "");
+    }
+    let j = json(&kjor(t.path(), &["foer", "2025", "--neste"], "").1);
+    assert_eq!(j["tilstand"], "utenfor_modellen");
+    assert!(j["utenfor"].is_string());
+    assert!(j["slik_svarer_du"].as_str().unwrap().contains("--angre linje-4"));
+}

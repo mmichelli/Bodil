@@ -267,6 +267,60 @@ pub fn veiviser_lagre(rot: &Path, aar: i32, svar: &crate::veiviser::Svarliste) -
     std::fs::write(rot.join(aar.to_string()).join(SVARFIL), svar.til_yaml(aar)).map_err(|e| format!("{aar}/{SVARFIL}: {e}"))
 }
 
+/// Utfallet av et svar i veiviseren.
+#[derive(Debug)]
+pub enum Svarutfall {
+    /// Svaret er lagret. Veiviseren slik den står etterpå.
+    Lagret(crate::veiviser::Veiviser),
+    /// Svaret kunne ikke brukes, og ingenting er lagret. Grunnen, til brukeren.
+    Avvist(String),
+}
+
+/// Veiviseren slik den står nå, lest fra disk.
+pub fn veiviser_naa(rot: &Path, aar: i32) -> Result<crate::veiviser::Veiviser, String> {
+    crate::veiviser::kjor(&veiviser_grunnlag(rot, aar)?)
+}
+
+/// Svarer på spørsmålet `s`. Svaret lagres bare når veiviseren kan bruke det: et beløp
+/// som ikke er et tall, en saldo som ikke stemmer eller et sperret valg avvises, og
+/// `svar.yaml` står da urørt.
+pub fn veiviser_svar(rot: &Path, aar: i32, s: &crate::veiviser::Spoersmaal, valg: &str, felt: &[(&str, &str)]) -> Result<Svarutfall, String> {
+    let mut g = veiviser_grunnlag(rot, aar)?;
+    match s.valg.iter().find(|v| v.id == valg) {
+        None => return Ok(Svarutfall::Avvist("Det er ikke et av valgene.".into())),
+        Some(v) => {
+            if let Some(grunn) = &v.sperret {
+                return Ok(Svarutfall::Avvist(grunn.clone()));
+            }
+        }
+    }
+    g.svar.legg_til(crate::veiviser::Svar::ny(s, valg, felt));
+    let etter = crate::veiviser::kjor(&g)?;
+    if let Some(feil) = etter.neste.as_ref().filter(|n| n.id == s.id).and_then(|n| n.feil.clone()) {
+        return Ok(Svarutfall::Avvist(feil));
+    }
+    veiviser_lagre(rot, aar, &g.svar)?;
+    Ok(Svarutfall::Lagret(etter))
+}
+
+/// Tar tilbake et svar: med `id` alle svar på det spørsmålet, uten `id` bare det siste
+/// svaret som ble gitt. Gir id-en som ble angret, eller `None` når det ikke var noe å angre.
+pub fn veiviser_angre(rot: &Path, aar: i32, id: Option<&str>) -> Result<Option<String>, String> {
+    let mut g = veiviser_grunnlag(rot, aar)?;
+    let angret = match id {
+        Some(id) if g.svar.0.iter().any(|s| s.id == id) => {
+            g.svar.angre(id);
+            Some(id.to_string())
+        }
+        Some(_) => None,
+        None => g.svar.0.pop().map(|s| s.id),
+    };
+    if angret.is_some() {
+        veiviser_lagre(rot, aar, &g.svar)?;
+    }
+    Ok(angret)
+}
+
 /// Skriver `<år>/regnskap.md` når veiviseren er ferdig, og kjører deretter kontrollen som
 /// skriver spesifikasjoner og SAF-T. Et regnskap som ikke er ført med veiviseren
 /// overskrives bare når `overskriv` er satt.

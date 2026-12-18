@@ -63,6 +63,9 @@ pub struct Eierpost {
     pub eierandel: Option<i64>,
     pub kostpris: i64,
     pub datterselskap: Option<bool>,
+    /// Året eierposten ble kjøpt, når det er etter åpningsbalansen i `selskap.yaml`.
+    /// En slik post er ikke med i åpningsbalansen: kjøpet står i bankeksporten.
+    pub kjopt_aar: Option<i32>,
 }
 
 impl Eierpost {
@@ -128,10 +131,10 @@ impl Selskap {
         let kr = |y: &Yaml| hundredeler(y).unwrap_or(0);
         let eierposter: Vec<Eierpost> = rot["eierposter"]
             .as_vec()
-            .map(|v| v.iter().map(|p| Eierpost { selskap: tekst(&p["selskap"]), eierandel: hundredeler(&p["eierandel_prosent"]), kostpris: kr(&p["kostpris"]), datterselskap: p["datterselskap"].as_bool() }).collect())
+            .map(|v| v.iter().map(|p| Eierpost { selskap: tekst(&p["selskap"]), eierandel: hundredeler(&p["eierandel_prosent"]), kostpris: kr(&p["kostpris"]), datterselskap: p["datterselskap"].as_bool(), kjopt_aar: p["kjopt_aar"].as_i64().and_then(|a| i32::try_from(a).ok()) }).collect())
             .unwrap_or_default();
         let (mut datter, mut andre) = (0, 0);
-        for p in &eierposter {
+        for p in eierposter.iter().filter(|p| p.kjopt_aar.is_none()) {
             // Uavklart kontroll stopper først når åpningsbalansen faktisk må bygges herfra.
             match p.er_datter() {
                 Ok(true) => datter += p.kostpris,

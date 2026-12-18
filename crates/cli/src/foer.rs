@@ -100,6 +100,40 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
         println!("Svaret på {id} er tatt tilbake. Kjør bodil foer {aar} for å svare på nytt.");
         return Ok(Utfall { kode: 0, linjer: vec![format!("Svaret på {id} er tatt tilbake.")], avvik: Vec::new(), filer: Vec::new() });
     }
+    if har("--neste") {
+        let vv = veiviser::kjor(&g)?;
+        println!("{:#}", veiviser::til_json(&vv, None));
+        return Ok(Utfall { kode: 0, linjer: Vec::new(), avvik: Vec::new(), filer: Vec::new() });
+    }
+    if let Some(i) = args.iter().position(|a| a == "--svar") {
+        let vv = veiviser::kjor(&g)?;
+        let avvis = |vv: &Veiviser, grunn: String| {
+            println!("{:#}", veiviser::til_json(vv, Some(&grunn)));
+            Ok(Utfall { kode: 1, linjer: vec![format!("Svaret ble avvist: {grunn}")], avvik: vec![grunn], filer: Vec::new() })
+        };
+        let (Some(id), Some(valg)) = (args.get(i + 1), args.get(i + 2)) else {
+            return avvis(&vv, format!("--svar trenger spørsmålets id og valgets id: bodil foer {aar} --svar <id> <valg-id> [felt=verdi ...]"));
+        };
+        let Some(s) = vv.neste.as_ref().filter(|s| &s.id == id) else {
+            let venter = vv.neste.as_ref().map(|s| format!("Spørsmålet som venter er «{}».", s.id)).unwrap_or_else(|| "Ingen spørsmål venter.".into());
+            return avvis(&vv, format!("Svaret gjelder «{id}». {venter}"));
+        };
+        let mut felt: Vec<(&str, &str)> = Vec::new();
+        for a in args[i + 3..].iter().take_while(|a| !a.starts_with("--")) {
+            match a.split_once('=') {
+                Some((k, v)) => felt.push((k, v)),
+                None => return avvis(&vv, format!("«{a}» er ikke på formen felt=verdi.")),
+            }
+        }
+        return match kjerne::veiviser_svar(rot, aar, s, valg, &felt)? {
+            kjerne::Svarutfall::Avvist(grunn) => avvis(&vv, grunn),
+            kjerne::Svarutfall::Lagret(etter) => {
+                println!("{:#}", veiviser::til_json(&etter, None));
+                let felt = felt.iter().map(|(k, v)| format!(" {k}={v}")).collect::<String>();
+                Ok(Utfall { kode: 0, linjer: vec![format!("Svar på {id}: {valg}{felt}")], avvik: Vec::new(), filer: Vec::new() })
+            }
+        };
+    }
     if har("--skriv") {
         return skriv(rot, aar, har("--overskriv"), dato);
     }

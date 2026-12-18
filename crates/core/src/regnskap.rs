@@ -31,6 +31,10 @@ pub fn til_ore(celle: &str) -> Option<i64> {
         .chars()
         .filter(|c| !c.is_whitespace() && *c != '\u{a0}' && *c != '\u{202f}')
         .collect();
+    // «6.250,-» er en vanlig skrivemåte for hele kroner.
+    if let Some(uten) = s.strip_suffix(",-") {
+        s = uten.to_string();
+    }
     if matches!(s.as_str(), "" | "-" | "..." | "…" | "—") {
         return None;
     }
