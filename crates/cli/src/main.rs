@@ -13,7 +13,7 @@ mod foer;
 
 use bodil_core::logg::{self, Utfall};
 use bodil_core::{gjennomgang, i_dag, kjerne, laas, sikre};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const HJELP: &str = "Bodil: regnskap for et passivt holdingselskap. Alt ligger i mappa du står i, og ingenting sendes ut.
 
@@ -338,17 +338,17 @@ fn main() {
             filer = u.filer;
             u.kode
         }),
-        "gjennomgang" => gjennomgang::bygg(&rot, aar(1), &dato).and_then(|g| {
-            match args.iter().position(|a| a == "--til").map(|i| args.get(i + 1).unwrap_or_else(|| avslutt("--til trenger et filnavn."))) {
-                Some(fil) => {
-                    std::fs::write(fil, &g.tekst).map_err(|e| format!("{fil}: {e}"))?;
-                    println!("Gjennomgangen er skrevet til {fil}.");
-                    g.funn.iter().for_each(|f| println!("  - {f}"));
-                }
-                None => print!("{}", g.tekst),
-            }
-            Ok(i32::from(!g.funn.is_empty()))
-        }),
+        "gjennomgang" => match args.iter().position(|a| a == "--til").map(|i| args.get(i + 1).unwrap_or_else(|| avslutt("--til trenger et filnavn."))) {
+            Some(fil) => kjerne::skriv_gjennomgang(&rot, aar(1), Path::new(fil), &dato).map(|g| {
+                println!("Gjennomgangen er skrevet til {fil}.");
+                g.funn.iter().for_each(|f| println!("  - {f}"));
+                i32::from(!g.funn.is_empty())
+            }),
+            None => gjennomgang::bygg(&rot, aar(1), &dato).map(|g| {
+                print!("{}", g.tekst);
+                i32::from(!g.funn.is_empty())
+            }),
+        },
         "logg" => {
             print!("{}", logg::vis(&rot, aaret, 50));
             Ok(0)

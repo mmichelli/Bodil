@@ -24,6 +24,9 @@ pub fn norm(s: &str) -> String {
 
 /// Et beløp i en tabellcelle, i øre. `None` hvis cella ikke er et tall.
 pub fn til_ore(celle: &str) -> Option<i64> {
+    if !mellomrom_er_tusenskiller(celle) {
+        return None;
+    }
     let mut s: String = celle
         .replace('*', "")
         .replace("kr", "")
@@ -59,6 +62,18 @@ pub fn til_ore(celle: &str) -> Option<i64> {
 }
 
 /// «1.234.567»: punktum som tusenskille, uten desimaler.
+/// Mellomrom inne i et tall skal dele det i grupper på tre sifre («50 000»). «50 0000» er
+/// en skrivefeil, ikke et beløp.
+fn mellomrom_er_tusenskiller(celle: &str) -> bool {
+    let rent = celle.replace('*', "").replace("kr", "").replace(['\u{a0}', '\u{202f}'], " ");
+    let heltall = rent.trim().split(',').next().unwrap_or("").trim().trim_start_matches(['-', '−', '–']).trim().to_string();
+    let grupper: Vec<&str> = heltall.split(' ').filter(|g| !g.is_empty()).collect();
+    if grupper.len() < 2 || !grupper.iter().all(|g| g.bytes().all(|b| b.is_ascii_digit())) {
+        return true;
+    }
+    (1..=3).contains(&grupper[0].len()) && grupper[1..].iter().all(|g| g.len() == 3)
+}
+
 fn er_tusenskilt(s: &str) -> bool {
     let t = s.strip_prefix('-').unwrap_or(s);
     let deler: Vec<&str> = t.split('.').collect();

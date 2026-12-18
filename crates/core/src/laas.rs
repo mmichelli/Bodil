@@ -153,6 +153,9 @@ pub fn kontroller(rot: &Path, streng: bool) -> (Vec<String>, Vec<String>) {
         let laast = data["laast"].as_str().unwrap_or("?");
         let tom = Map::new();
         let filer = data["filer"].as_object().unwrap_or(&tom);
+        // Utenfor git er mappa den eneste kopien: da er en fil som mangler slettet, ikke
+        // «ikke med i denne klonen».
+        let streng = streng || git(rot, &["rev-parse", "--is-inside-work-tree"]).is_none();
         let naa: BTreeSet<String> = filer_i_aar(&mappe).into_iter().collect();
         let mut navn: Vec<&String> = filer.keys().collect();
         navn.sort();

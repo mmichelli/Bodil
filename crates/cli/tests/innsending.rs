@@ -38,7 +38,7 @@ fn skriver_alle_filene_og_sender_ingenting() {
     let (kode, ut) = kjor(t.path(), &[]);
     assert_eq!(kode, 0, "{ut}");
     let ut_mappe = t.path().join("2025/innsending");
-    assert_eq!(filer(&ut_mappe), ["aarsregnskap_2025_123456789_hovedskjema.xml", "aarsregnskap_2025_123456789_underskjema.xml", "aksjonaerregister_2025_123456789_hovedskjema.xml", "aksjonaerregister_2025_123456789_underskjema_1.xml"]);
+    assert_eq!(filer(&ut_mappe), ["aarsregnskap_2025_123456789_hovedskjema.xml", "aarsregnskap_2025_123456789_underskjema.xml", "aksjonaerregister_2025_123456789_hovedskjema.xml", "aksjonaerregister_2025_123456789_underskjema_1.xml", "grunnlag.txt"]);
     assert_eq!(fs::read_to_string(ut_mappe.join("aksjonaerregister_2025_123456789_hovedskjema.xml")).unwrap(), HOVED);
     assert_eq!(fs::read_to_string(ut_mappe.join("aksjonaerregister_2025_123456789_underskjema_1.xml")).unwrap(), UNDER);
     assert!(ut.contains("Årsregnskap: 2 filer skrevet til 2025/innsending."), "{ut}");
@@ -52,7 +52,7 @@ fn feil_i_ett_dokument_stopper_bare_det() {
     let t = mappe(Some(&GOLDEN.replace("24847799354", "24847799355")));
     let (kode, ut) = kjor(t.path(), &[]);
     assert_eq!(kode, 1, "{ut}");
-    assert_eq!(filer(&t.path().join("2025/innsending")), ["aarsregnskap_2025_123456789_hovedskjema.xml", "aarsregnskap_2025_123456789_underskjema.xml"]);
+    assert_eq!(filer(&t.path().join("2025/innsending")), ["aarsregnskap_2025_123456789_hovedskjema.xml", "aarsregnskap_2025_123456789_underskjema.xml", "grunnlag.txt"]);
     assert!(ut.contains("Aksjonærregisteroppgave: 1 feil, ingen filer skrevet:"), "{ut}");
     assert!(ut.contains("  - Fødselsnummeret for Kari Nordmann har ugyldige kontrollsifre."), "{ut}");
     assert!(!ut.contains("24847799355"), "{ut}");

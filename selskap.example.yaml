@@ -27,7 +27,7 @@ selskap:
 # forhåndsutfylle aksjonærenes skattemelding.
 aksjonaerer:
   - navn: "Kari Nordmann"
-    fodselsnummer: "01010112345"     # 11 siffer
+    fodselsnummer: "24847799354"     # 11 siffer. Dette er et syntetisk testnummer
     antall_aksjer: 1000
     aksjeklasse: "ordinære"
     innbetalt_kapital_per_aksje: 30  # aksjekapital / antall aksjer = 30000 / 1000

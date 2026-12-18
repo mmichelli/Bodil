@@ -47,20 +47,20 @@ fn spesifikasjoner_er_like_fasiten() {
 
 #[test]
 fn foedselsnummer_kommer_aldri_ut() {
-    assert!(SELSKAP.contains("01010112345"), "eksempelfila skal ha et fødselsnummer å lete etter");
+    assert!(SELSKAP.contains("24847799354"), "eksempelfila skal ha et fødselsnummer å lete etter");
     let (s, selskap) = kjor(LEVERANDOR);
-    assert!(!format!("{selskap:?}").contains("01010112345"), "fødselsnummer skal ikke engang leses inn");
+    assert!(!format!("{selskap:?}").contains("24847799354"), "fødselsnummer skal ikke engang leses inn");
     for versjon in ["1.30", "1.40"] {
         let xml = saft::bygg(&s, &selskap, versjon, "2026-01-02").unwrap();
-        assert!(!xml.contains("01010112345"));
+        assert!(!xml.contains("24847799354"));
         assert!(xml.contains("<Name>Kari Nordmann</Name>"));
     }
-    assert!(!spes::bygg(&s).unwrap().contains("01010112345"));
+    assert!(!spes::bygg(&s).unwrap().contains("24847799354"));
 }
 
 #[test]
 fn eier_som_er_selskap_faar_org_nummer() {
-    let yaml = SELSKAP.replace("    fodselsnummer: \"01010112345\"", "    org_nummer: \"999 888 777\"");
+    let yaml = SELSKAP.replace("    fodselsnummer: \"24847799354\"", "    org_nummer: \"999 888 777\"");
     let selskap = Selskap::les(&yaml).unwrap();
     let s = sjekk(GRUNN, Some(&selskap)).unwrap();
     let xml = saft::bygg(&s, &selskap, "1.30", "2026-01-02").unwrap();

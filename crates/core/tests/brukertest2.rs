@@ -72,9 +72,10 @@ fn aarsregnskapet_fastsettes_paa_moetedatoen_ikke_dagen_filene_lages() {
 #[test]
 fn ugyldig_foedselsnummer_stopper_ved_config_ikke_foerst_ved_innsending() {
     let t = foert(SELSKAP);
+    fs::write(t.path().join("selskap.yaml"), SELSKAP.replace(FNR, "24847799355")).unwrap();
     let e = kjerne::skriv_config(t.path(), 2025, Some(0), None).unwrap_err();
-    assert!(e.contains("kontrollsifre") && e.contains("selskap.yaml") && e.contains("ikke skrevet"), "{e}");
-    assert!(!e.contains("01010112345"), "fødselsnummeret skal ikke stå i feilmeldingen");
+    assert!(e.contains("kontrollsifre") && e.contains("selskap.yaml"), "{e}");
+    assert!(!e.contains("24847799355"), "fødselsnummeret skal ikke stå i feilmeldingen");
     assert!(!t.path().join("2025/config.yaml").exists());
 }
 

@@ -112,7 +112,8 @@ pub fn les_bankeksport(csv: &str, aar: i32) -> Result<Vec<Banklinje>, String> {
             (Some(k), _, _) => les(k)?.ok_or_else(|| format!("{hvor}: mangler beløp."))?,
             (None, Some(inn), Some(ut)) => match (les(inn)?.filter(|b| *b != 0), les(ut)?.filter(|b| *b != 0)) {
                 (Some(_), Some(_)) => return Err(format!("{hvor}: har beløp både inn og ut. Del den i to linjer.")),
-                (Some(b), None) => b.abs(),
+                (Some(b), None) if b < 0 => return Err(format!("{hvor}: negativt beløp i kolonnen for penger inn. Bodil gjetter ikke på om det er en korreksjon eller en utbetaling. Rett linja i fila: flytt beløpet til kolonnen for penger ut, uten minustegn, hvis pengene gikk ut av kontoen.")),
+                (Some(b), None) => b,
                 (None, Some(b)) => -b.abs(),
                 (None, None) => 0,
             },
@@ -645,7 +646,7 @@ impl Regler<'_> {
                     }
                 } else if har(&tekst, &ORD_KJOP) || !poster.is_empty() {
                     hjelp.push("Teksten tyder på kjøp av aksjer. Husk å legge eierposten inn i selskap.yaml.".into());
-                } else if gebyr && !stor && !(b.lev > 0 && belop == b.lev) {
+                } else if gebyr && !stor && !har(&tekst, &ORD_OFFENTLIG) && !(b.lev > 0 && belop == b.lev) {
                     auto = Some(("kostnad", "Gebyr fra banken er en driftskostnad.".into()));
                 } else if b.lev > 0 && belop <= b.lev {
                     hjelp.push(format!("Selskapet hadde {} i ubetalte regninger 31.12 i fjor. Er dette betalingen av en av dem, er den ikke en ny kostnad.", kr(b.lev)));
@@ -808,6 +809,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             (_, Some((id, _))) if *id != svar.valg => Some(format!("Bodils regel ville ført linja som «{}», men eieren svarte «{}».", s.valg.iter().find(|v| v.id == *id).map(|v| v.tekst.as_str()).unwrap_or(id), svartekst(&s, svar))),
             _ => None,
         });
+        let flagg = flagg.or_else(|| (svar.as_ref().is_some_and(|s| s.valg == "nedbetaling") && l.beskrivelse.to_lowercase().contains("utbytte")).then(|| "Teksten i banken sier utbytte, men eieren svarte nedbetaling av lån. Det er eierens svar som er ført. Var det utbytte, skal det ha et vedtak i generalforsamlingen, og svaret rettes med angre.".to_string()));
         let flagg = flagg.or_else(|| (svar.as_ref().is_some_and(|s| s.valg == "kostnad") && har(&l.beskrivelse.to_lowercase(), &ORD_OFFENTLIG)).then(|| OFFENTLIG_FLAGG.to_string()));
         let (valgt, grunn, automatisk) = match (&svar, auto) {
             (Some(svar), _) => (svar.valg.clone(), "Ditt svar.".to_string(), false),

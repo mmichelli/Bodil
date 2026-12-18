@@ -163,11 +163,11 @@ fn protokoll_og_config_skrives_fra_veiviserens_aar() {
     assert!(k.avvik.is_empty(), "{:?}", k.avvik);
     let c = fs::read_to_string(rot.join("2025/config.yaml")).unwrap();
     assert!(c.contains("utbytte_vedtaksdato: 2025-06-01") && c.contains("avsatt_utbytte: 5000") && c.contains("leverandoergjeld: 1000") && c.contains("formuesverdi_aksjer: 50000"), "{c}");
-    let k = kjerne::skriv_innsending(rot, 2025, None, None, "2026-02-01").unwrap();
+    let k = kjerne::skriv_innsending(rot, 2025, None, None, "2026-12-18").unwrap();
     assert!(k.avvik.is_empty(), "{:?}\n{c}", k.avvik);
     // Status: alle steg fram til låsing er gjort.
     let s = kjerne::status(rot, 2025);
-    assert!(s.neste.unwrap().contains("Lås året"), "status");
+    assert!(s.neste.unwrap().contains("lås året når innsendingen er bekreftet"), "status");
 }
 
 #[test]

@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use adw::prelude::*;
-use bodil_core::{gjennomgang, i_dag, kjerne};
+use bodil_core::{i_dag, kjerne};
 use gtk::{gio, glib};
 
 use crate::{etikett, melding, toem, Ui};
@@ -76,8 +76,7 @@ pub fn gjennomgang_til_fil(ui: &Rc<Ui>, aar: i32) {
     let u = ui.clone();
     dialog.save(Some(&ui.win), gio::Cancellable::NONE, move |valgt| {
         let Some(sti) = valgt.ok().and_then(|f| f.path()) else { return };
-        let r = gjennomgang::bygg(&u.rot, aar, &i_dag().to_string()).and_then(|g| {
-            std::fs::write(&sti, &g.tekst).map_err(|e| format!("{}: {e}", sti.display()))?;
+        let r = kjerne::skriv_gjennomgang(&u.rot, aar, &sti, &i_dag().to_string()).and_then(|g| {
             let hode = format!("Gjennomgangen er skrevet til {}. Den inneholder ikke fødselsnummer.", sti.display());
             if g.funn.is_empty() {
                 Ok(hode)

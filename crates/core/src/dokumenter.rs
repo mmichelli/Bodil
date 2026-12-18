@@ -139,7 +139,7 @@ pub fn protokoll(md: &str, selskap_yaml: &str, moetedato: &str, vedtak_i_aaret: 
         });
     }
     let aksjonaerer: Vec<String> = g.aksjonaerer()?.iter().map(|(navn, antall)| format!("- {navn}, {antall} aksjer")).collect();
-    Ok(format!(
+    let tekst = format!(
         "# Protokoll fra ordinær generalforsamling, {navn}\n\n\
 **Org.nr.:** {org}\n\
 **Regnskapsår:** {aar}\n\
@@ -168,7 +168,29 @@ ___________________________\n\
         resultat = kr(resultat),
         punkt3 = punkt3.iter().map(|p| format!("- {p}")).collect::<Vec<_>>().join("\n"),
         versjon = env!("CARGO_PKG_VERSION"),
-    ))
+    );
+    Ok(med_kontrollkode(&tekst))
+}
+
+/// Kontrollkoden står i siste linje av en protokoll Bodil har laget, og er et avtrykk av
+/// teksten over. Stemmer den, er protokollen urørt og kan trygt lages på nytt.
+fn kontrollkode(over: &str) -> String {
+    use sha2::Digest;
+    sha2::Sha256::digest(over.as_bytes()).iter().take(6).map(|b| format!("{b:02x}")).collect()
+}
+
+const KODELINJE: &str = "\n*Kontrollkode ";
+
+fn med_kontrollkode(tekst: &str) -> String {
+    let over = tekst.trim_end();
+    format!("{over}\n{KODELINJE}{}*\n", kontrollkode(over))
+}
+
+/// `Some(true)` når protokollen er nøyaktig slik Bodil skrev den, `Some(false)` når den er
+/// rettet etterpå, og `None` når den ikke har kontrollkode (laget av en eldre Bodil).
+pub fn protokoll_uroert(tekst: &str) -> Option<bool> {
+    let (over, kode) = tekst.rsplit_once(KODELINJE)?;
+    Some(over.contains(PROTOKOLLMERKE) && kode == format!("{}*\n", kontrollkode(over.trim_end())))
 }
 
 /// Datoen i «Dato for generalforsamling» i en protokoll.

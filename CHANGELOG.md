@@ -14,6 +14,21 @@ Bodil er testet mot. Den versjonen er også pinnet i CI
 
 ## [1.5.0]
 
+### Tredje runde brukertester
+
+- **Gebyr til det offentlige er ikke et bankgebyr.** «Forsinkelsesgebyr Regnskapsregisteret» og «Gebyr Statens innkrevingssentral» ble ført uten spørsmål fordi teksten inneholder «gebyr». Nå spør veiviseren, og en kostnad merkes.
+- **Utdaterte dokumenter oppdages.** En protokoll eller filer til myndighetene som er laget før regnskapet, `selskap.yaml`, `config.yaml` eller møtedatoen ble endret, er et avvik i kontrollen, vises i statusen og stopper låsen. Protokollen har fått en kontrollkode i siste linje, så Bodil vet om den er urørt og kan lage den på nytt uten at fila må slettes. En protokoll eieren har rettet er fortsatt eierens. `innsending/grunnlag.txt` viser hva filene er laget fra.
+- **Statusen sier «lås året» først når filene til myndighetene finnes.**
+- **`selskap.yaml` kontrolleres før året føres:** fødselsnummerets kontrollsifre, og at aksjene summerer til aksjekapitalen. Rester av malen (navn, adresse) nevnes felt for felt. Eksempelfila har nå et gyldig syntetisk fødselsnummer, så eksempelet kan kjøres.
+- **`gjennomgang --til` skriver ikke over andre filer** enn en tidligere gjennomgang.
+- **En fil som slettes i et låst år er et avvik** når mappa ikke ligger i git. Før var det bare en merknad.
+- **`innsending` lager ikke filer** når regnskapet ikke følger av grunnlaget, eller møtedatoen i protokollen er før årsslutt eller fram i tid.
+- **`config --vedtaksdato` kan ikke motsi svaret i veiviseren.**
+- **Negativt beløp i kolonnen for penger inn** i bankeksporten stopper med en forklaring, i stedet for å bli en inntekt.
+- **Bilag:** en fil som inneholder et fødselsnummer fra `selskap.yaml` legges ikke ved, loggen heller ikke. `--fjern` tar navnet du la fila ved med. Slettet og lagt ved på nytt gir én oppføring.
+- **Beløp med feil tusengruppering** («50 0000») avvises.
+- **Svar som strider mot bankteksten merkes:** «utbytte» i teksten besvart som nedbetaling av lån.
+
 - **Formell modell i TLA+.** Den låste bokføringsmodellen finnes nå som tilstandsmaskin i `tla/Bodil.tla`, med en dobbelt hovedbok. `tla/MC.tla` modellsjekker reglene for alle hendelsesforløp innenfor små grenser: balansen og prøvebalansen går opp, hovedboken stemmer med balansen, ingen gjeldspost blir negativ, utbytte har dekning (aksjeloven § 8-1), oppgjør av avsatt utbytte rører ikke egenkapitalen, og et avsluttet år er disponert fullt ut.
 - **Hvert regnskapsår kontrolleres mot modellen.** `scripts/tla_sjekk.py <år>` kjører transaksjonsloggen i `regnskap.md` gjennom modellen og sammenligner hvert tall. Bodil hadde til nå ingen deterministisk kontroll av tallene Claude regnet ut. `bokforing` skriver faste betegnelser i «Klassifisert som», og kjører sjekken når `regnskap.md` er skrevet.
 - **Hovedbok som SAF-T Financial.** Sjekken skriver hovedboken som `<år>/saf-t.xml` (1.30 til og med 2026, 1.40 fra 2027), validert mot Skatteetatens XSD i `skjema/saf-t/`. Med `--wenche` importeres fila med `wenche importer-saft`, og tallene sammenlignes med modellens.

@@ -92,10 +92,14 @@ fn et_laast_aar_faar_ikke_nye_filer() {
     assert_eq!(bodil(&t, &["laas", "2025", "--ja"]).0, 0);
     let saft = t.path().join("2025/saf-t.xml");
     let foer = fs::read(&saft).unwrap();
-    fs::remove_file(t.path().join("2025/spesifikasjoner.md")).unwrap();
     let (kode, ut) = bodil(&t, &["sjekk", "2025"]);
     assert_eq!(kode, 0, "{ut}");
     assert!(ut.contains("2025 er låst"), "{ut}");
+    // En fil som slettes i et låst år er et avvik, og skrives ikke på nytt.
+    fs::remove_file(t.path().join("2025/spesifikasjoner.md")).unwrap();
+    let (kode, ut) = bodil(&t, &["sjekk", "2025"]);
+    assert_eq!(kode, 1, "{ut}");
+    assert!(ut.contains("slettet etter låsing"), "{ut}");
     assert!(!t.path().join("2025/spesifikasjoner.md").exists(), "fila skal ikke skrives på nytt i et låst år");
     assert_eq!(foer, fs::read(&saft).unwrap());
 }

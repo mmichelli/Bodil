@@ -11,7 +11,8 @@ const BANK: &str = include_str!("../../../bankeksport.example.csv");
 
 fn kjor(rot: &Path, args: &[&str], inn: &str) -> (i32, String) {
     let mut barn = Command::new(env!("CARGO_BIN_EXE_bodil")).arg("--mappe").arg(rot).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
-    barn.stdin.take().unwrap().write_all(inn.as_bytes()).unwrap();
+    // Avslutter programmet før det leser, er det ikke en feil i testen.
+    let _ = barn.stdin.take().unwrap().write_all(inn.as_bytes());
     let ut = barn.wait_with_output().unwrap();
     (ut.status.code().unwrap(), String::from_utf8_lossy(&ut.stdout).into_owned() + &String::from_utf8_lossy(&ut.stderr))
 }
@@ -114,7 +115,7 @@ fn hele_veien_fra_bankfil_til_laast_aar_i_terminalen() {
     let (kode, ut) = kjor(rot, &["innsending", "2025"], "");
     assert_eq!(kode, 0, "{ut}");
     let (_, ut) = kjor(rot, &[], "");
-    assert!(ut.contains("✓ Protokoll") && ut.contains("✓ Klar til innsending") && ut.contains("Lås året"), "{ut}");
+    assert!(ut.contains("✓ Protokoll") && ut.contains("✓ Klar til innsending") && ut.contains("lås året når innsendingen er bekreftet"), "{ut}");
     assert_eq!(kjor(rot, &["laas", "2025"], "2025\n").0, 0);
     // Alt står i loggen, og fødselsnummeret står bare i config.yaml og aksjonærregisterfilene.
     let (_, logg) = kjor(rot, &["logg"], "");

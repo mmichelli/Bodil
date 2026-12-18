@@ -35,7 +35,7 @@ fn neste_steg_foelger_filene() {
     for f in ["regnskap.md", "spesifikasjoner.md", "protokoll.md", "config.yaml"] {
         skriv(rot, &format!("2025/{f}"), REGNSKAP);
     }
-    assert!(neste(rot).starts_with("Lås året"));
+    assert!(neste(rot).starts_with("Lag filene til myndighetene"));
     laas::laas(rot, 2025, "2026-06-01").unwrap();
     let s = kjerne::status(rot, 2025);
     assert!(s.laast && !s.sikret);
@@ -82,10 +82,15 @@ fn endring_sletting_og_tillegg_oppdages() {
 
     fs::remove_file(rot.join("2025/bilag/faktura.pdf")).unwrap();
     assert!(laas::kontroller(rot, true).0.iter().any(|f| f.contains("2025/bilag/faktura.pdf er slettet")));
-    // Uten streng kontroll er en fil utenfor git som mangler bare en merknad: den kan ligge på en annen maskin.
-    let (funn, merknader) = laas::kontroller(rot, false);
-    assert!(funn.is_empty(), "{funn:?}");
-    assert!(merknader.iter().any(|m| m.contains("faktura.pdf")));
+    // Mappa ligger ikke i git, så den er den eneste kopien: da er fila slettet, også uten streng kontroll.
+    let (funn, _) = laas::kontroller(rot, false);
+    assert!(funn.iter().any(|f| f.contains("faktura.pdf")), "{funn:?}");
+    // I git er en fil utenfor git som mangler bare en merknad: den kan ligge på en annen maskin.
+    if std::process::Command::new("git").arg("-C").arg(rot).args(["init", "-q"]).status().is_ok_and(|s| s.success()) {
+        let (funn, merknader) = laas::kontroller(rot, false);
+        assert!(funn.is_empty(), "{funn:?}");
+        assert!(merknader.iter().any(|m| m.contains("faktura.pdf")));
+    }
 }
 
 #[test]
