@@ -20,14 +20,15 @@ For hvert regnskapsår kjører du skillene slik. Bytt ut `<år>` med året, f.ek
 
 1. **`/bokforing`** → lager `<år>/regnskap.md` (resultatregnskap + balanse + skattemessige tall + transaksjonslogg). Finnes det ikke et Bodil-ført fjorår å hente det fra, spør Claude om fremførbart underskudd fra fjorårets skattemelding.
 2. **Avgjør utbytte for året** sammen med Claude (kun hvis det er fri egenkapital å dele ut). Utbyttet avsettes som gjeld per 31.12 og utbetales året etter.
-3. **`/protokoll`** → lager `<år>/protokoll.md` (godkjenner regnskapet og vedtar avsetningen, og er bilaget for den).
-4. **`/wenche-config`** → lager `<år>/config.yaml` + en sjekkliste, og kjører `wenche valider-aarsregnskap` for deg.
-5. **Overfør til Wenche og send inn** (se under).
+3. **Kontroller regnskapet** med `python3 scripts/tla_sjekk.py <år>`. Skriptet kjører transaksjonsloggen gjennom den [formelle modellen](tla.md), sammenligner hvert tall, og skriver hovedboken som SAF-T.
+4. **`/protokoll`** → lager `<år>/protokoll.md` (godkjenner regnskapet og vedtar avsetningen, og er bilaget for den).
+5. **`/wenche-config`** → lager `<år>/config.yaml` + en sjekkliste, og kjører `wenche valider-aarsregnskap` for deg.
+6. **Overfør til Wenche og send inn** (se under).
 
 Bruker selskapet Folio som bank, kan du la [Folio-integrasjonen](folio.md) hente bankeksporten automatisk før steg 1. Ellers laster du ned CSV-en fra banken selv.
 
 !!! info "Frister"
-    Aksjonærregisteroppgave 31. januar · skattemelding 31. mai · årsregnskap 31. juli. Merk: det manuelle skjemaet for aksjonærregisteroppgaven fases ut, så fra januar 2027 må også den gå via Wenche.
+    Aksjonærregisteroppgave 31. januar · skattemelding 31. mai · årsregnskap 31. juli. Merk: det manuelle skjemaet for aksjonærregisteroppgaven fases ut, så fra januar 2027 må også den gå via Wenche. `python3 scripts/frister.py` viser hva som står for tur, og `--ics` lager en kalenderfil med varsler (se [Frister og påminnelser](tla.md#frister-og-paminnelser)).
 
 ## Overfør til Wenche og send inn
 

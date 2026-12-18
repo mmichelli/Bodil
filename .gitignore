@@ -22,6 +22,16 @@ aksjonaerregister_*.xml
 # Vil du ha full kilde-i-git (reproduserbarhet), fjern linjen under.
 */bankeksport.csv
 
+# SAF-T-eksporten fra scripts/tla_sjekk.py inneholder alle transaksjonene
+*/saf-t.xml
+
+# TLA+-verktøyene lastes ned lokalt (se docs/tla.md), og TLC skriver arbeidsfiler
+tla/tla2tools.jar
+tla/states/
+
+# Kalenderfila fra scripts/frister.py lages på nytt ved behov
+frister.ics
+
 # Internt overleveringsnotat, ikke del av repoet
 STATUS.md
 

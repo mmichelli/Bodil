@@ -1,0 +1,74 @@
+name: TLA+-modell
+
+# Modellsjekker den formelle utgaven av den låste bokføringsmodellen (tla/Bodil.tla),
+# og kjører testene som sender et fixture-år gjennom modellen, ut som SAF-T Financial,
+# og inn igjen gjennom Wenches SAF-T-import.
+#
+# Kjøres bare når modellen, sjekken eller testene endres, så template-kopier som fører
+# regnskap ikke bruker CI-minutter på det.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tla/**"
+      - "skjema/**"
+      - "scripts/tla_sjekk.py"
+      - "scripts/frister.py"
+      - "tests/test_tla_sjekk.py"
+      - "tests/fixtures/regnskap/**"
+      - ".github/workflows/tla.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tla/**"
+      - "skjema/**"
+      - "scripts/tla_sjekk.py"
+      - "scripts/frister.py"
+      - "tests/test_tla_sjekk.py"
+      - "tests/fixtures/regnskap/**"
+      - ".github/workflows/tla.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TLA_VERSJON: "v1.7.4"
+  TLA_SHA256: "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
+  WENCHE_PINNET: "1.16.0"   # samme som i wenche-kompatibilitet.yml
+
+jobs:
+  tla:
+    name: Modellsjekk og sporsjekk
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Hent TLA+-verktøyene
+        run: |
+          curl -sSL -o tla/tla2tools.jar \
+            "https://github.com/tlaplus/tlaplus/releases/download/${TLA_VERSJON}/tla2tools.jar"
+          echo "${TLA_SHA256}  tla/tla2tools.jar" | sha256sum -c -
+      - name: Modellsjekk (alle forløp innenfor grensene i MC.cfg)
+        working-directory: tla
+        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MC.cfg MC.tla
+      - name: Installer avhengigheter
+        run: pip install pyyaml lxml "wenche==${WENCHE_PINNET}"
+      - name: Sporsjekk- og SAF-T-tester
+        env:
+          BODIL_KREV_TLC: "1"
+        run: python tests/test_tla_sjekk.py
+      - name: Rundtur gjennom Wenches SAF-T-import
+        run: |
+          python scripts/tla_sjekk.py 2025 \
+            --regnskap tests/fixtures/regnskap/regnskap.2025.md \
+            --selskap selskap.example.yaml \
+            --saft "$RUNNER_TEMP/saf-t.xml" --wenche

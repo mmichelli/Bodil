@@ -1,0 +1,822 @@
+#!/usr/bin/env python3
+"""TLA-sjekk: kontrollerer et ført regnskapsår mot den formelle modellen i
+`tla/Bodil.tla`, og skriver hovedboken som SAF-T Financial.
+
+    python3 scripts/tla_sjekk.py 2025
+
+Skriptet regner ikke selv. Det gjør tre ting:
+
+  1. Leser `<år>/regnskap.md` (åpningsbalanse, transaksjonslogg, ubetalte
+     regninger, avsetning av utbytte og de rapporterte tallene) og gjør
+     transaksjonsloggen om til et spor av hendelser.
+  2. Lar TLC kjøre sporet gjennom `tla/Spor.tla`. Modellen avgjør om hver
+     hendelse er tillatt, fører hovedboken og regner ut skatt, årsresultat og
+     balanse. Tallene modellen kommer fram til sammenlignes med regnskap.md.
+  3. Skriver hovedboken modellen førte som `<år>/saf-t.xml` (SAF-T Financial,
+     Skatteetatens standardformat) og validerer fila mot Skatteetatens XSD.
+     Med `--wenche` importeres fila i tillegg med `wenche importer-saft`, og
+     tallene Wenche leser ut sammenlignes med modellens.
+
+Exit 0 = alt stemmer. Exit 1 = avvik eller en hendelse modellen ikke tillater.
+Exit 2 = sjekken kunne ikke kjøres (mangler Java, tla2tools.jar eller input).
+
+Krever Java og tla2tools.jar (se docs/tla.md). Kun stdlib, bortsett fra:
+PyYAML for å lese selskap.yaml, og lxml eller xmllint for XSD-valideringen.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+ROT = Path(__file__).resolve().parent.parent
+TLA_MAPPE = ROT / "tla"
+XSD_MAPPE = ROT / "skjema" / "saf-t"
+ORE = 100  # modellen regner i øre
+
+# Kontoplanen. Numrene er de samme som i tla/Bodil.tla. Gruppering er
+# (GroupingCategory, GroupingCode) fra Skatteetatens kodeliste for
+# næringsspesifikasjonen, som SAF-T 1.30 og nyere krever på hver konto.
+KONTOER: dict[int, tuple[str, str, str]] = {
+    1300: ("Aksjer i datterselskap", "balanseverdiForAnleggsmiddel", "1313"),
+    1350: ("Andre aksjer", "balanseverdiForAnleggsmiddel", "1350"),
+    1920: ("Bankinnskudd", "balanseverdiForOmloepsmiddel", "1920"),
+    2000: ("Aksjekapital", "egenkapital", "2000"),
+    2020: ("Overkurs", "egenkapital", "2020"),
+    2050: ("Annen egenkapital", "egenkapital", "2050"),
+    2250: ("Lån fra aksjonær", "langsiktigGjeld", "2250"),
+    2400: ("Leverandørgjeld", "kortsiktigGjeld", "2400"),
+    2500: ("Betalbar skatt", "kortsiktigGjeld", "2500"),
+    2800: ("Avsatt utbytte", "kortsiktigGjeld", "2800"),
+    7790: ("Andre driftskostnader", "annenDriftskostnad", "7700"),
+    8000: ("Utbytte fra datterselskap og tilknyttet selskap", "finansinntekt", "8090"),
+    8050: ("Renteinntekter", "finansinntekt", "8050"),
+    8071: ("Utbytte fra andre aksjer", "finansinntekt", "8090"),
+    8078: ("Gevinst ved realisasjon av aksjer", "finansinntekt", "8074"),
+    8150: ("Rentekostnader", "finanskostnad", "8150"),
+    8178: ("Tap ved realisasjon av aksjer", "finanskostnad", "8174"),
+    8300: ("Skattekostnad", "skattekostnad", "8300"),
+    8920: ("Avsatt utbytte (disponering)", "resultatDisponeringForSAF-T", "8800"),
+    8960: ("Overført annen egenkapital", "resultatDisponeringForSAF-T", "8800"),
+}
+
+AARSSLUTT_TEKST = [
+    "Ubetalte regninger per 31.12",
+    "Skattekostnad for året",
+    "Avsetning av utbytte for året",
+    "Overføring av årsresultat til annen egenkapital",
+]
+
+# Hvorfor modellen kan nekte en hendelse (vaktene i tla/Bodil.tla).
+HVORFOR = {
+    "nedbetaling_laan": "Nedbetalingen er større enn utestående lån fra aksjonær.",
+    "utbetaling_avsetning": "Utbetalingen er større enn utestående avsatt utbytte.",
+    "utbytte_vedtatt": "Utbyttet har ikke dekning i fri egenkapital i sist godkjente "
+                       "balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år.",
+    "utbytte_mottatt": "Eierandelen er ugyldig, eller året har utbytte fra eierposter på "
+                       "20 % eller mer både over og på/under 90 %. Det skal flagges.",
+    "salg": "Kostprisen som går ut er større enn det som står på balanselinjen.",
+    "skatt_betalt": "Betalingen er større enn betalbar skatt i balansen.",
+    "leverandor_betalt": "Betalingen er større enn leverandørgjelden i balansen.",
+    "aarsslutt": "Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt "
+                 "i året) gir negativ fri egenkapital (aksjeloven § 8-1).",
+}
+
+
+class Feil(Exception):
+    """Sjekken kunne ikke kjøres, eller input kan ikke tolkes."""
+
+
+# --- Lesing av regnskap.md ---------------------------------------------------
+
+def norm(s: str) -> str:
+    return re.sub(r"\s+", " ", s.replace("*", "").strip().lower())
+
+
+def til_ore(celle: str) -> int | None:
+    """Tolker et beløp i en tabellcelle til øre. None hvis cella ikke er et tall."""
+    s = celle.replace("*", "").replace("kr", "").replace("−", "-").replace("–", "-")
+    s = re.sub(r"[\s\u00a0\u202f]", "", s)
+    if s in ("", "-", "...", "…", "—"):
+        return None
+    if "," in s:
+        s = s.replace(".", "").replace(",", ".")
+    elif re.fullmatch(r"-?\d{1,3}(\.\d{3})+", s):
+        s = s.replace(".", "")
+    try:
+        d = Decimal(s) * ORE
+    except InvalidOperation:
+        return None
+    if d != d.to_integral_value():
+        raise Feil(f"Beløpet {celle!r} har mer enn to desimaler.")
+    return int(d)
+
+
+def les_tabeller(tekst: str) -> dict[str, list[list[str]]]:
+    """Returnerer {seksjon: [rad, ...]} der seksjon er nærmeste overskrift."""
+    tabeller: dict[str, list[list[str]]] = {}
+    seksjon = ""
+    for linje in tekst.splitlines():
+        m = re.match(r"^#{1,4}\s+(.*)", linje)
+        if m:
+            seksjon = norm(m.group(1))
+            continue
+        linje = linje.strip()
+        if not linje.startswith("|"):
+            continue
+        celler = [c.strip() for c in linje.strip("|").split("|")]
+        if all(re.fullmatch(r":?-+:?", c) for c in celler if c) and any(celler):
+            continue
+        tabeller.setdefault(seksjon, []).append(celler)
+    return tabeller
+
+
+def finn_seksjon(tabeller: dict, start: str) -> list[list[str]]:
+    for navn, rader in tabeller.items():
+        if navn.startswith(start):
+            return rader
+    return []
+
+
+def rad(rader: list[list[str]], *prefiks: str) -> list[str] | None:
+    """Første rad der etiketten starter med et av prefiksene."""
+    for p in prefiks:
+        for r in rader:
+            if r and norm(r[0]).startswith(p):
+                return r
+    return None
+
+
+def tall(rader: list[list[str]], kol: int, *prefiks: str) -> int | None:
+    r = rad(rader, *prefiks)
+    if r is None or len(r) <= kol:
+        return None
+    return til_ore(r[kol])
+
+
+RESULTATLINJER = {
+    "andre_driftskostnader": "andre driftskostnader",
+    "utbytte_fra_datterselskap": "utbytte fra datterselskap",
+    "utbytte_fra_andre_aksjer": "utbytte fra andre aksjer",
+    "gevinst_ved_realisasjon_av_aksjer": "gevinst ved realisasjon",
+    "andre_finansinntekter": "andre finansinntekter",
+    "rentekostnader": "rentekostnader",
+    "tap_ved_realisasjon_av_aksjer": "tap ved realisasjon",
+    "skattekostnad": "skattekostnad",
+    "aarsresultat": "årsresultat",
+}
+BALANSELINJER = {
+    "aksjer_i_datterselskap": "aksjer i datterselskap",
+    "andre_aksjer": "andre aksjer",
+    "bankinnskudd": "bankinnskudd",
+    "sum_eiendeler": "sum eiendeler",
+    "aksjekapital": "aksjekapital",
+    "overkursfond": "overkursfond",
+    "annen_egenkapital": "annen egenkapital",
+    "laan_fra_aksjonaer": "lån fra aksjonær",
+    "leverandoergjeld": "leverandørgjeld",
+    "betalbar_skatt": "betalbar skatt",
+    "avsatt_utbytte": "avsatt utbytte",
+    "sum_egenkapital_og_gjeld": "sum egenkapital og gjeld",
+}
+# Linjer som finnes i oppstillingen, men ligger utenfor den låste modellen.
+UTENFOR_MODELLEN = [
+    ("resultat", "salgsinntekter"), ("resultat", "andre driftsinntekter"),
+    ("resultat", "lønnskostnader"), ("resultat", "avskrivninger"),
+    ("resultat", "andre finanskostnader"),
+    ("balanse", "langsiktige fordringer"), ("balanse", "kortsiktige fordringer"),
+    ("balanse", "andre langsiktige lån"), ("balanse", "skyldige offentlige avgifter"),
+    ("balanse", "annen kortsiktig gjeld"),
+]
+
+
+def les_regnskap(sti: Path) -> dict:
+    tekst = sti.read_text(encoding="utf-8")
+    m = re.search(r"^#\s+Regnskap\s+(\d{4})\s*,?\s*(.*)$", tekst, re.MULTILINE)
+    if not m:
+        raise Feil(f"{sti}: fant ikke overskriften «# Regnskap <år>, <selskapsnavn>».")
+    tab = les_tabeller(tekst)
+    resultat = finn_seksjon(tab, "resultatregnskap")
+    balanse = finn_seksjon(tab, "eiendeler") + finn_seksjon(tab, "egenkapital og gjeld")
+    if not resultat or not balanse:
+        raise Feil(f"{sti}: mangler tabellene for resultatregnskap eller balanse.")
+    return {
+        "aar": int(m.group(1)),
+        "navn": m.group(2).strip(),
+        "resultat": resultat,
+        "balanse": balanse,
+        "skatt": finn_seksjon(tab, "skattemessig"),
+        "utbytte": finn_seksjon(tab, "utbytte"),
+        "ubetalte": finn_seksjon(tab, "ubetalte regninger"),
+        "logg": finn_seksjon(tab, "transaksjonslogg"),
+    }
+
+
+def les_selskap(sti: Path) -> dict | None:
+    if not sti.exists():
+        return None
+    try:
+        import yaml
+    except ImportError:
+        raise Feil(f"PyYAML trengs for å lese {sti} (pip install pyyaml).") from None
+    return yaml.safe_load(sti.read_text(encoding="utf-8")) or {}
+
+
+def er_datter(post: dict) -> bool:
+    if isinstance(post.get("datterselskap"), bool):
+        return post["datterselskap"]
+    andel = post.get("eierandel_prosent")
+    if andel is None or float(andel) == 50:
+        raise Feil(f"Eierposten {post.get('selskap')!r}: kontroll kan ikke avgjøres. "
+                   "Sett datterselskap: true/false i selskap.yaml.")
+    return float(andel) > 50
+
+
+def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
+    """Åpningsbalansen 01.01, i øre. Fjorårskolonnen i regnskap.md hvis den har
+    tall, ellers aapningsbalanse og eierposter i selskap.yaml."""
+    merknader: list[str] = []
+    b = r["balanse"]
+    fjor = {k: tall(b, 2, p) for k, p in BALANSELINJER.items()}
+    if fjor["bankinnskudd"] is not None and fjor["aksjekapital"] is not None:
+        for navn in ("langsiktige fordringer", "kortsiktige fordringer",
+                     "andre langsiktige lån", "skyldige offentlige avgifter",
+                     "annen kortsiktig gjeld"):
+            if tall(b, 2, navn):
+                raise Feil(f"Åpningsbalansen har «{navn}» ulik 0. Det er utenfor modellen.")
+        aap = {
+            "bank": fjor["bankinnskudd"], "datter": fjor["aksjer_i_datterselskap"] or 0,
+            "andre": fjor["andre_aksjer"] or 0, "aksjekapital": fjor["aksjekapital"],
+            "overkurs": fjor["overkursfond"] or 0, "annenEK": fjor["annen_egenkapital"] or 0,
+            "laan": fjor["laan_fra_aksjonaer"] or 0, "lev": fjor["leverandoergjeld"] or 0,
+            "skatt": fjor["betalbar_skatt"] or 0, "avsatt": fjor["avsatt_utbytte"] or 0,
+        }
+    else:
+        if not selskap:
+            raise Feil("regnskap.md har ingen fjorårstall i balansen, og selskap.yaml "
+                       "finnes ikke. Åpningsbalansen kan ikke fastslås.")
+        merknader.append("Åpningsbalansen er hentet fra selskap.yaml (ingen fjorårstall "
+                         "i regnskap.md).")
+        a = selskap.get("aapningsbalanse") or {}
+        kr = lambda v: int(Decimal(str(v or 0)) * ORE)  # noqa: E731
+        poster = selskap.get("eierposter") or []
+        aap = {
+            "bank": kr(a.get("bankinnskudd")),
+            "datter": sum(kr(p.get("kostpris")) for p in poster if er_datter(p)),
+            "andre": sum(kr(p.get("kostpris")) for p in poster if not er_datter(p)),
+            "aksjekapital": kr((selskap.get("selskap") or {}).get("aksjekapital")),
+            "overkurs": kr(a.get("overkursfond")), "annenEK": kr(a.get("annen_egenkapital")),
+            "laan": kr(a.get("laan_fra_aksjonaer")), "lev": kr(a.get("leverandoergjeld")),
+            "skatt": kr(a.get("betalbar_skatt")), "avsatt": kr(a.get("avsatt_utbytte")),
+        }
+    fremfoert = tall(r["skatt"], 1, "fremførbart underskudd 01.01")
+    if fremfoert is None:
+        merknader.append("Fant ikke «Fremførbart underskudd 01.01» under Skattemessig. "
+                         "Regner med 0.")
+        fremfoert = 0
+    aap["fremfoert"] = fremfoert
+    return aap, merknader
+
+
+# --- Fra transaksjonslogg til hendelser --------------------------------------
+
+def finn_andel(klass: str, beskrivelse: str, selskap: dict | None) -> int:
+    """Eierandelen for et mottatt utbytte, i hundredels prosent."""
+    m = re.search(r"(\d+(?:[.,]\d+)?)\s*%", klass)
+    if m:
+        return int(Decimal(m.group(1).replace(",", ".")) * 100)
+    treff = [p for p in (selskap or {}).get("eierposter") or []
+             if p.get("selskap") and norm(str(p["selskap"])) in norm(beskrivelse)]
+    if len(treff) == 1 and treff[0].get("eierandel_prosent") is not None:
+        return int(Decimal(str(treff[0]["eierandel_prosent"])) * 100)
+    raise Feil(f"Utbyttet «{beskrivelse}» kan ikke knyttes til en eierandel. Skriv "
+               "eierandelen i «Klassifisert som», f.eks. «Utbytte fra datterselskap (25 %)».")
+
+
+def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) -> dict:
+    """Gjør én rad i transaksjonsloggen om til en hendelse i modellen."""
+    k = norm(klass)
+    inn = belop > 0
+    b = abs(belop)
+
+    def krev(retning_inn: bool, typ: str) -> dict:
+        if inn != retning_inn:
+            raise Feil(f"«{beskrivelse}» er klassifisert som «{klass}», men beløpet går "
+                       f"{'inn' if inn else 'ut'}.")
+        return {"type": typ, "belop": b}
+
+    if "utbytte" in k and "vedtatt i" in k:
+        return krev(False, "utbytte_vedtatt")
+    if "avsatt utbytte" in k:
+        return krev(False, "utbetaling_avsetning")
+    if "lån fra aksjonær" in k:
+        return {"type": "innskudd_eier" if inn else "nedbetaling_laan", "belop": b}
+    if "utbytte fra" in k:
+        h = krev(True, "utbytte_mottatt")
+        h["andel"] = finn_andel(klass, beskrivelse, selskap)
+        linje_datter = "datterselskap" in k
+        if linje_datter != (h["andel"] >= 2000):
+            raise Feil(f"«{beskrivelse}»: eierandel {h['andel'] / 100:g} % hører hjemme på "
+                       f"linjen «Utbytte fra {'datterselskap' if h['andel'] >= 2000 else 'andre aksjer'}», "
+                       f"men er klassifisert som «{klass}».")
+        return h
+    if "leverandørgjeld" in k:
+        return krev(False, "leverandor_betalt")
+    if "betalbar skatt" in k:
+        return krev(False, "skatt_betalt")
+    if "eierpost" in k or "aksjer" in k:
+        datter = "datter" in k
+        if not inn:
+            return {"type": "kjop", "belop": b, "datter": datter}
+        m = re.search(r"kostpris\s*:?\s*(-?[\d\s\u00a0.,]*\d)", klass, re.IGNORECASE)
+        kost = til_ore(m.group(1)) if m else None
+        if not kost:
+            raise Feil(f"Salget «{beskrivelse}» mangler kostpris. Skriv den i «Klassifisert "
+                       "som», f.eks. «Salg av eierpost (andre aksjer, kostpris 50000)».")
+        return {"type": "salg", "belop": b, "kost": kost, "datter": datter}
+    if "finansinntekt" in k or "renteinntekt" in k:
+        return krev(True, "renteinntekt")
+    if "rentekostnad" in k:
+        return krev(False, "debetrente")
+    if "driftskostnad" in k:
+        return krev(False, "driftskostnad")
+    raise Feil(f"«{beskrivelse}»: kjenner ikke klassifiseringen «{klass}». Bruk "
+               "betegnelsene i bokforing-skillen under «Transaksjonslogg».")
+
+
+def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
+    aar = r["aar"]
+    hendelser: list[dict] = []
+    for rd in r["logg"]:
+        if len(rd) < 4 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", rd[0].strip()):
+            continue  # tabellhodet, eller en rad som ikke er en transaksjon
+        dato, beskrivelse, belop_s, klass = rd[0].strip(), rd[1], rd[2], rd[3]
+        if not dato.startswith(str(aar)):
+            raise Feil(f"Transaksjonen «{beskrivelse}» ({dato}) ligger utenfor {aar}.")
+        dt.date.fromisoformat(dato)
+        belop = til_ore(belop_s)
+        if not belop:
+            raise Feil(f"Transaksjonen «{beskrivelse}» ({dato}) har ikke et gyldig beløp.")
+        h = klassifiser(belop, klass, beskrivelse, selskap)
+        h["dato"], h["beskrivelse"] = dato, beskrivelse
+        hendelser.append(h)
+    hendelser.sort(key=lambda h: h["dato"])  # stabil: beholder rekkefølgen innen dagen
+
+    ubetalt = tall(r["ubetalte"], 1, "ubetalte regninger per 31.12") or 0
+    avsetning = tall(r["utbytte"], 1, "avsatt for året") or 0
+    hendelser.append({"type": "aarsslutt", "ubetalt": ubetalt, "avsetning": avsetning,
+                      "dato": f"{aar}-12-31", "beskrivelse": "Årsavslutning"})
+    return hendelser
+
+
+def rapportert(r: dict) -> dict[str, int]:
+    """Tallene regnskap.md oppgir for året, i øre. Bare de som finnes."""
+    ut: dict[str, int | None] = {}
+    for felt, p in RESULTATLINJER.items():
+        ut[felt] = tall(r["resultat"], 1, p)
+    for felt, p in BALANSELINJER.items():
+        ut[felt] = tall(r["balanse"], 1, p)
+    s, u = r["skatt"], r["utbytte"]
+    ut["skattepliktig_utbytte"] = tall(s, 1, "skattepliktig del av utbyttet")
+    ut["skattepliktig_inntekt_foer_fradrag"] = tall(s, 1, "skattepliktig inntekt før fradrag")
+    ut["anvendt_fremfoert_underskudd"] = tall(s, 1, "anvendt fremført underskudd")
+    ut["underskudd_til_fremfoering_neste_aar"] = tall(s, 1, "underskudd til fremføring neste år")
+    mot = tall(u, 1, "utbetalt i året mot den avsetningen")
+    vedtatt = tall(u, 1, "utbytte vedtatt og utbetalt i året")
+    ut["utbytte_vedtatt_i_aaret"] = vedtatt
+    if mot is not None and vedtatt is not None:
+        ut["utbytte_utbetalt"] = mot + vedtatt
+    return {k: v for k, v in ut.items() if v is not None}
+
+
+def egenkontroll(r: dict, aap: dict) -> list[str]:
+    """Kontroller som ikke trenger modellen: linjer utenfor modellen skal være 0,
+    og seksjonene i regnskap.md skal ikke si mot hverandre."""
+    avvik = []
+    for hvor, navn in UTENFOR_MODELLEN:
+        v = tall(r[hvor], 1, navn)
+        if v:
+            avvik.append(f"«{navn.capitalize()}» er {kr(v)}, men linjen er utenfor den "
+                         "låste modellen og skal være 0.")
+    par = [
+        ("Utestående avsatt utbytte 01.01", tall(r["utbytte"], 1, "utestående avsatt utbytte 01.01"),
+         aap["avsatt"]),
+        ("Leverandørgjeld 01.01", tall(r["ubetalte"], 1, "leverandørgjeld 01.01"), aap["lev"]),
+    ]
+    for navn, oppgitt, aapning in par:
+        if oppgitt is not None and oppgitt != aapning:
+            avvik.append(f"«{navn}» er {kr(oppgitt)}, men åpningsbalansen har {kr(aapning)}.")
+    beregnet_skatt = tall(r["skatt"], 1, "beregnet skatt")
+    skattekostnad = tall(r["resultat"], 1, "skattekostnad")
+    if beregnet_skatt is not None and skattekostnad is not None and beregnet_skatt != skattekostnad:
+        avvik.append(f"«Beregnet skatt» ({kr(beregnet_skatt)}) og «Skattekostnad» "
+                     f"({kr(skattekostnad)}) er ulike.")
+    return avvik
+
+
+# --- TLC ----------------------------------------------------------------------
+
+def tla_verdi(v) -> str:
+    if isinstance(v, bool):
+        return "TRUE" if v else "FALSE"
+    if isinstance(v, int):
+        return str(v)
+    return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+MODELLFELT = ("type", "belop", "andel", "kost", "datter", "ubetalt", "avsetning")
+
+
+def tla_record(d: dict, felt=None) -> str:
+    nokler = [k for k in (felt or d) if k in d]
+    return "[" + ", ".join(f"{k} |-> {tla_verdi(d[k])}" for k in nokler) + "]"
+
+
+def skriv_modul(mappe: Path, aap: dict, spor: list[dict]) -> None:
+    for f in ("Bodil.tla", "Spor.tla"):
+        shutil.copy(TLA_MAPPE / f, mappe / f)
+    hendelser = ",\n    ".join(tla_record(h, MODELLFELT) for h in spor)
+    (mappe / "SporData.tla").write_text(
+        "------------------------------ MODULE SporData ------------------------------\n"
+        "EXTENDS Spor\n\n"
+        f"d_Aapning == {tla_record(aap)}\n\n"
+        f"d_Spor == <<\n    {hendelser}\n>>\n\n"
+        "d_Hendelser == {}\n"
+        "=============================================================================\n",
+        encoding="utf-8")
+    (mappe / "SporData.cfg").write_text(
+        "SPECIFICATION SporSpec\n"
+        "CONSTANTS\n"
+        f"    Krone = {ORE}\n"
+        "    Aapning <- d_Aapning\n"
+        "    Hendelser <- d_Hendelser\n"
+        "    Spor <- d_Spor\n"
+        "INVARIANTS\n"
+        "    Proevebalanse\n    BalansenGaarOpp\n    HovedbokStemmer\n"
+        "    IngenNegativePoster\n    VedtattHarDekning\n    UtdelingHarDekning\n"
+        "    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n"
+        "    AvsluttetAarErDisponert\n    SporResultat\n",
+        encoding="utf-8")
+
+
+def finn_jar(valgt: str | None) -> Path:
+    for kandidat in (valgt, os.environ.get("TLA2TOOLS_JAR"), TLA_MAPPE / "tla2tools.jar"):
+        if kandidat and Path(kandidat).is_file():
+            return Path(kandidat)
+    raise Feil("Fant ikke tla2tools.jar. Last den ned til tla/tla2tools.jar (se docs/tla.md), "
+               "eller pek på den med --jar eller miljøvariabelen TLA2TOOLS_JAR.")
+
+
+def kjor_tlc(jar: Path, mappe: Path) -> str:
+    if not shutil.which("java"):
+        raise Feil("Fant ikke java. TLC trenger en Java-kjøretid (11 eller nyere).")
+    res = subprocess.run(
+        ["java", "-XX:+UseParallelGC", "-cp", str(jar), "tlc2.TLC", "-workers", "1",
+         "-metadir", str(mappe / "states"), "-config", "SporData.cfg", "SporData.tla"],
+        cwd=mappe, capture_output=True, text=True)
+    return res.stdout + res.stderr
+
+
+def les_verdi(tekst: str):
+    """Leser en TLA+-verdi slik TLC skriver den: <<...>>, {...}, heltall, strenger."""
+    tokens = re.findall(r'<<|>>|[{},]|"(?:[^"\\]|\\.)*"|-?\d+', tekst)
+    pos = 0
+
+    def les():
+        nonlocal pos
+        t = tokens[pos]
+        pos += 1
+        if t in ("<<", "{"):
+            slutt = ">>" if t == "<<" else "}"
+            ut = []
+            while tokens[pos] != slutt:
+                if tokens[pos] == ",":
+                    pos += 1
+                    continue
+                ut.append(les())
+            pos += 1
+            return ut
+        if t.startswith('"'):
+            return t[1:-1]
+        return int(t)
+
+    return les()
+
+
+def tolk_tlc(utdata: str, spor: list[dict]) -> dict:
+    """Returnerer {'ok': bool, 'feil': [...], og ved ok: beregnet, journal, ib, ub}."""
+    steg = [int(x) for x in re.findall(r"^/\\ i = (\d+)", utdata, re.MULTILINE)]
+    siste = steg[-1] if steg else 1
+    m = re.search(r"Invariant (\w+) is violated", utdata)
+    if m:
+        hvor = ("i åpningsbalansen" if siste <= 1 else
+                f"etter hendelse {siste - 1}: {beskriv(spor[siste - 2])}")
+        forklaring = {
+            "Proevebalanse": "Hovedboken går ikke i null (debet er ulik kredit).",
+            "BalansenGaarOpp": "Balansen går ikke opp: sum eiendeler er ulik sum "
+                               "egenkapital og gjeld.",
+        }.get(m.group(1), f"Egenskapen {m.group(1)} i tla/Bodil.tla er brutt.")
+        return {"ok": False, "feil": [f"{forklaring} Oppstod {hvor}."]}
+    if "Deadlock reached" in utdata:
+        h = spor[siste - 1]
+        return {"ok": False, "feil": [
+            f"Modellen tillater ikke hendelse {siste}: {beskriv(h)}. "
+            + HVORFOR.get(h["type"], "Hendelsen er ikke tillatt i denne tilstanden.")]}
+    m = re.search(r'<<\s*"BODIL-RESULTAT"', utdata)
+    if not m or "No error has been found" not in utdata:
+        raise Feil("TLC ga et uventet svar:\n" + utdata[-3000:])
+    _, beregnet, journal, ib, ub = les_verdi(utdata[m.start():])
+    return {"ok": True, "feil": [], "beregnet": dict(map(tuple, beregnet)),
+            "journal": [(nr, dict(map(tuple, linjer))) for nr, linjer in journal],
+            "ib": dict(map(tuple, ib)), "ub": dict(map(tuple, ub))}
+
+
+def beskriv(h: dict) -> str:
+    if h["type"] == "aarsslutt":
+        return "årsavslutningen"
+    return f"{h['dato']} «{h['beskrivelse']}» ({h['type']}, {kr(h['belop'])})"
+
+
+def kr(ore: int) -> str:
+    fortegn = "-" if ore < 0 else ""
+    hele, rest = divmod(abs(ore), ORE)
+    tekst = f"{hele:,}".replace(",", " ")
+    return f"{fortegn}{tekst}" + (f",{rest:02d}" if rest else "") + " kr"
+
+
+# --- SAF-T Financial ----------------------------------------------------------
+
+def belop(ore: int) -> str:
+    return f"{Decimal(abs(ore)) / ORE:.2f}"
+
+
+def el(navn: str, verdi) -> str:
+    return f"<{navn}>{escape(str(verdi))}</{navn}>"
+
+
+def del_adresse(adresse: str) -> tuple[str, str, str]:
+    m = re.match(r"^(.*?),?\s*(\d{4})\s+(.+)$", adresse.strip())
+    return (m.group(1).strip(), m.group(2), m.group(3).strip()) if m else (adresse.strip(), "", "")
+
+
+def bygg_saft(r: dict, selskap: dict, spor: list[dict], res: dict, versjon: str) -> str:
+    aar = r["aar"]
+    s = selskap.get("selskap") or {}
+    orgnr = re.sub(r"\D", "", str(s.get("org_nummer", "")))
+    if len(orgnr) != 9:
+        raise Feil("selskap.yaml mangler et gyldig org_nummer (9 siffer).")
+    gate, postnr, sted = del_adresse(str(s.get("forretningsadresse", "")))
+    kontakt = str(s.get("daglig_leder") or s.get("styreleder") or "Ukjent").split()
+    i_dag = dt.date.today().isoformat()
+    ib, ub = res["ib"], res["ub"]
+
+    bilag = []  # (dato, tekst, {konto: beløp})
+    nr_i_hendelse: dict[int, int] = {}
+    for nr, linjer in res["journal"]:
+        j = nr_i_hendelse.get(nr, 0)  # årsavslutningen gir flere bilag, i fast rekkefølge
+        nr_i_hendelse[nr] = j + 1
+        linjer = {k: v for k, v in linjer.items() if v}
+        if not linjer:
+            continue
+        h = spor[nr - 1]
+        tekst = AARSSLUTT_TEKST[j] if h["type"] == "aarsslutt" else h["beskrivelse"]
+        bilag.append((h["dato"], tekst, linjer))
+
+    brukt = sorted(k for k in KONTOER
+                   if ib.get(k) or ub.get(k) or any(k in l for _, _, l in bilag))
+    ut = ['<?xml version="1.0" encoding="UTF-8"?>',
+          '<AuditFile xmlns="urn:StandardAuditFile-Taxation-Financial:NO">',
+          "<Header>",
+          el("AuditFileVersion", versjon), el("AuditFileCountry", "NO"),
+          el("AuditFileDateCreated", i_dag), el("SoftwareCompanyName", "Bodil"),
+          el("SoftwareID", "Bodil"), el("SoftwareVersion", "tla_sjekk"),
+          "<Company>", el("RegistrationNumber", orgnr), el("Name", s.get("navn") or r["navn"]),
+          "<Address>", el("StreetName", gate or "Ukjent"), el("City", sted or "Ukjent"),
+          el("PostalCode", postnr or "0000"), el("Country", "NO"), "</Address>",
+          "<Contact><ContactPerson>", el("FirstName", " ".join(kontakt[:-1]) or kontakt[0]),
+          el("LastName", kontakt[-1]), "</ContactPerson></Contact>",
+          "</Company>",
+          el("DefaultCurrencyCode", "NOK"),
+          "<SelectionCriteria>", el("PeriodStart", 1), el("PeriodStartYear", aar),
+          el("PeriodEnd", 12), el("PeriodEndYear", aar), "</SelectionCriteria>",
+          el("TaxAccountingBasis", "A"),
+          "</Header>",
+          "<MasterFiles><GeneralLedgerAccounts>"]
+    for k in brukt:
+        navn, kategori, kode = KONTOER[k]
+        if k == 2050 and ub.get(k, 0) > 0:
+            kode = "2080"  # negativ egenkapital (udekket tap)
+        ut += ["<Account>", el("AccountID", k), el("AccountDescription", navn),
+               el("GroupingCategory", kategori), el("GroupingCode", kode),
+               el("AccountType", "GL"),
+               el("OpeningDebitBalance" if ib.get(k, 0) >= 0 else "OpeningCreditBalance",
+                  belop(ib.get(k, 0))),
+               el("ClosingDebitBalance" if ub.get(k, 0) >= 0 else "ClosingCreditBalance",
+                  belop(ub.get(k, 0))),
+               "</Account>"]
+    ut.append("</GeneralLedgerAccounts></MasterFiles>")
+
+    debet = sum(v for _, _, l in bilag for v in l.values() if v > 0)
+    kredit = -sum(v for _, _, l in bilag for v in l.values() if v < 0)
+    ut += ["<GeneralLedgerEntries>", el("NumberOfEntries", len(bilag)),
+           el("TotalDebit", belop(debet)), el("TotalCredit", belop(kredit)),
+           "<Journal>", el("JournalID", "GL"), el("Description", "Hovedbok"), el("Type", "GL")]
+    for nr, (dato, tekst, linjer) in enumerate(bilag, start=1):
+        ut += ["<Transaction>", el("TransactionID", nr), el("Period", int(dato[5:7])),
+               el("PeriodYear", aar), el("TransactionDate", dato),
+               el("Description", tekst), el("SystemEntryDate", i_dag),
+               el("GLPostingDate", dato)]
+        for lnr, (konto, v) in enumerate(sorted(linjer.items(), key=lambda x: (x[1] < 0, x[0])),
+                                         start=1):
+            ut += ["<Line>", el("RecordID", f"{nr}-{lnr}"), el("AccountID", konto),
+                   el("Description", tekst),
+                   f"<{'Debit' if v > 0 else 'Credit'}Amount>{el('Amount', belop(v))}"
+                   f"</{'Debit' if v > 0 else 'Credit'}Amount>",
+                   "</Line>"]
+        ut.append("</Transaction>")
+    ut += ["</Journal>", "</GeneralLedgerEntries>", "</AuditFile>"]
+    return "\n".join(ut) + "\n"
+
+
+def valider_xsd(xml_sti: Path, versjon: str) -> tuple[bool | None, str]:
+    """(True/False, melding), eller (None, grunn) hvis ingen validator finnes."""
+    xsd = XSD_MAPPE / f"Norwegian_SAF-T_Financial_Schema_v_{versjon}.xsd"
+    if not xsd.exists():
+        return None, f"fant ikke {xsd.relative_to(ROT)}"
+    try:
+        from lxml import etree
+    except ImportError:
+        etree = None
+    if etree is not None:
+        skjema = etree.XMLSchema(etree.parse(str(xsd)))
+        if skjema.validate(etree.parse(str(xml_sti))):
+            return True, ""
+        return False, "; ".join(f"linje {e.line}: {e.message}" for e in skjema.error_log[:5])
+    if shutil.which("xmllint"):
+        p = subprocess.run(["xmllint", "--noout", "--schema", str(xsd), str(xml_sti)],
+                           capture_output=True, text=True)
+        return p.returncode == 0, p.stderr.strip()[:800]
+    return None, "verken lxml eller xmllint er installert"
+
+
+# Feltene `wenche importer-saft` leser ut, mot modellens navn.
+WENCHE_FELT = [
+    ("resultatregnskap.driftskostnader.andre_driftskostnader", ["andre_driftskostnader"]),
+    ("resultatregnskap.finansposter.utbytte_fra_datterselskap",
+     ["utbytte_fra_datterselskap", "utbytte_fra_andre_aksjer"]),
+    ("resultatregnskap.finansposter.andre_finansinntekter", ["andre_finansinntekter"]),
+    ("resultatregnskap.finansposter.rentekostnader", ["rentekostnader"]),
+    ("resultatregnskap.finansposter.gevinst_ved_realisasjon_av_aksjer",
+     ["gevinst_ved_realisasjon_av_aksjer"]),
+    ("resultatregnskap.finansposter.tap_ved_realisasjon_av_aksjer",
+     ["tap_ved_realisasjon_av_aksjer"]),
+    ("resultatregnskap.skattekostnad", ["skattekostnad"]),
+    ("balanse.eiendeler.anleggsmidler.aksjer_i_datterselskap", ["aksjer_i_datterselskap"]),
+    ("balanse.eiendeler.anleggsmidler.andre_aksjer", ["andre_aksjer"]),
+    ("balanse.eiendeler.omloepmidler.bankinnskudd", ["bankinnskudd"]),
+    ("balanse.egenkapital_og_gjeld.egenkapital.aksjekapital", ["aksjekapital"]),
+    ("balanse.egenkapital_og_gjeld.egenkapital.overkursfond", ["overkursfond"]),
+    ("balanse.egenkapital_og_gjeld.egenkapital.annen_egenkapital", ["annen_egenkapital"]),
+    ("balanse.egenkapital_og_gjeld.langsiktig_gjeld.laan_fra_aksjonaer", ["laan_fra_aksjonaer"]),
+    ("balanse.egenkapital_og_gjeld.kortsiktig_gjeld.leverandoergjeld", ["leverandoergjeld"]),
+    ("balanse.egenkapital_og_gjeld.kortsiktig_gjeld.betalbar_skatt", ["betalbar_skatt"]),
+    ("balanse.egenkapital_og_gjeld.kortsiktig_gjeld.avsatt_utbytte", ["avsatt_utbytte"]),
+]
+
+
+def wenche_rundtur(xml_sti: Path, beregnet: dict[str, int]) -> list[str]:
+    """Importerer SAF-T-fila med Wenche og sammenligner med modellens tall."""
+    if not shutil.which("wenche"):
+        raise Feil("--wenche krever at wenche er installert (pipx install wenche).")
+    import yaml
+    with tempfile.TemporaryDirectory() as tmp:
+        ut = Path(tmp) / "config.yaml"
+        p = subprocess.run(["wenche", "importer-saft", str(xml_sti), "--ut", str(ut)],
+                           capture_output=True, text=True)
+        if p.returncode != 0 or not ut.exists():
+            return ["wenche importer-saft feilet: " + (p.stderr or p.stdout).strip()[-600:]]
+        cfg = yaml.safe_load(ut.read_text(encoding="utf-8"))
+    avvik = []
+    for sti, felt in WENCHE_FELT:
+        v = cfg
+        for del_ in sti.split("."):
+            v = (v or {}).get(del_) if isinstance(v, dict) else None
+        if v is None:
+            continue  # feltet finnes ikke i denne Wenche-versjonen
+        fra_wenche = int(round(Decimal(str(v)) * ORE))
+        fra_modell = sum(beregnet[f] for f in felt)
+        if abs(fra_wenche - fra_modell) >= ORE:  # Wenche runder til hele kroner
+            avvik.append(f"{sti}: Wenche leser {kr(fra_wenche)} fra SAF-T-fila, "
+                         f"modellen har {kr(fra_modell)}.")
+    return avvik
+
+
+# --- Hovedflyt ----------------------------------------------------------------
+
+ETIKETT = {**{k: v.capitalize() for k, v in RESULTATLINJER.items()},
+           **{k: v.capitalize() for k, v in BALANSELINJER.items()},
+           "skattepliktig_utbytte": "Skattepliktig del av utbyttet",
+           "skattepliktig_inntekt_foer_fradrag": "Skattepliktig inntekt før fradrag",
+           "anvendt_fremfoert_underskudd": "Anvendt fremført underskudd",
+           "underskudd_til_fremfoering_neste_aar": "Underskudd til fremføring neste år",
+           "utbytte_vedtatt_i_aaret": "Utbytte vedtatt og utbetalt i året",
+           "utbytte_utbetalt": "Utbytte utbetalt i året (sum)"}
+
+
+def sjekk(regnskap_sti: Path, selskap_sti: Path, jar: Path, toleranse_kr: int = 0) -> dict:
+    """Kjører sporsjekken. Returnerer alt hovedflyten trenger."""
+    r = les_regnskap(regnskap_sti)
+    selskap = les_selskap(selskap_sti)
+    aap, merknader = aapningsbalanse(r, selskap)
+    spor = bygg_spor(r, selskap)
+    avvik = egenkontroll(r, aap)
+    with tempfile.TemporaryDirectory(prefix="bodil-tla-") as tmp:
+        skriv_modul(Path(tmp), aap, spor)
+        res = tolk_tlc(kjor_tlc(jar, Path(tmp)), spor)
+    avvik += res["feil"]
+    if res["ok"]:
+        for felt, oppgitt in rapportert(r).items():
+            modell = res["beregnet"][felt]
+            if abs(modell - oppgitt) > toleranse_kr * ORE:
+                avvik.append(f"{ETIKETT[felt]}: regnskap.md har {kr(oppgitt)}, "
+                             f"modellen gir {kr(modell)}.")
+    return {"regnskap": r, "selskap": selskap, "spor": spor, "res": res,
+            "avvik": avvik, "merknader": merknader}
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description="Kontroller <år>/regnskap.md mot TLA+-modellen "
+                                            "og skriv hovedboken som SAF-T Financial.")
+    p.add_argument("aar", type=int, help="Regnskapsåret, f.eks. 2025")
+    p.add_argument("--regnskap", help="Sti til regnskap.md (standard: <år>/regnskap.md)")
+    p.add_argument("--selskap", default="selskap.yaml", help="Sti til selskap.yaml")
+    p.add_argument("--jar", help="Sti til tla2tools.jar")
+    p.add_argument("--saft", help="Hvor SAF-T-fila skrives (standard: <år>/saf-t.xml)")
+    p.add_argument("--saft-versjon", choices=["1.30", "1.40"],
+                   help="Standard: 1.30 til og med 2026, 1.40 fra regnskapsåret 2027")
+    p.add_argument("--uten-saft", action="store_true", help="Ikke skriv SAF-T-fil")
+    p.add_argument("--wenche", action="store_true",
+                   help="Importer SAF-T-fila med wenche og sammenlign tallene")
+    p.add_argument("--toleranse", type=int, default=0, metavar="KR",
+                   help="Godta avvik opp til så mange kroner per linje (standard 0)")
+    args = p.parse_args()
+
+    regnskap_sti = Path(args.regnskap or f"{args.aar}/regnskap.md")
+    try:
+        if not regnskap_sti.exists():
+            raise Feil(f"Fant ikke {regnskap_sti}. Kjør bokforing først.")
+        ut = sjekk(regnskap_sti, Path(args.selskap), finn_jar(args.jar), args.toleranse)
+        r, res, avvik = ut["regnskap"], ut["res"], ut["avvik"]
+        if r["aar"] != args.aar:
+            raise Feil(f"{regnskap_sti} gjelder {r['aar']}, ikke {args.aar}.")
+        for m in ut["merknader"]:
+            print(f"Merk: {m}")
+        print(f"Sporsjekk {args.aar}: {len(ut['spor']) - 1} transaksjoner + årsavslutning.")
+
+        if res["ok"] and not args.uten_saft:
+            if not ut["selskap"]:
+                print(f"SAF-T: ikke skrevet, fant ikke {args.selskap}.")
+            else:
+                versjon = args.saft_versjon or ("1.40" if args.aar >= 2027 else "1.30")
+                saft_sti = Path(args.saft or f"{args.aar}/saf-t.xml")
+                saft_sti.parent.mkdir(parents=True, exist_ok=True)
+                saft_sti.write_text(bygg_saft(r, ut["selskap"], ut["spor"], res, versjon),
+                                    encoding="utf-8")
+                gyldig, melding = valider_xsd(saft_sti, versjon)
+                if gyldig is None:
+                    print(f"SAF-T {versjon}: skrevet til {saft_sti}, IKKE validert ({melding}).")
+                elif gyldig:
+                    print(f"SAF-T {versjon}: skrevet til {saft_sti}, gyldig mot "
+                          "Skatteetatens XSD.")
+                else:
+                    avvik.append(f"SAF-T-fila er ugyldig mot Skatteetatens XSD: {melding}")
+                if args.wenche and gyldig is not False:
+                    rundtur = wenche_rundtur(saft_sti, res["beregnet"])
+                    avvik += rundtur
+                    if not rundtur:
+                        print("Wenche: importer-saft leser de samme tallene som modellen.")
+    except Feil as e:
+        print(f"Kunne ikke kjøre sjekken: {e}", file=sys.stderr)
+        return 2
+
+    if avvik:
+        print(f"\n{len(avvik)} avvik:")
+        for a in avvik:
+            print(f"  - {a}")
+        return 1
+    print("OK: transaksjonsloggen er et lovlig forløp i modellen, og alle tall i "
+          "regnskap.md stemmer med det modellen gir.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

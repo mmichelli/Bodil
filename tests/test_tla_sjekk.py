@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Tester for TLA-sjekken (scripts/tla_sjekk.py).
+
+To lag:
+  * Rene tester av lesingen av regnskap.md og klassifiseringen (ingen Java).
+  * Sporsjekker som kjører TLC mot tla/Bodil.tla: det gyldige fixturet skal gå
+    gjennom, og hver bevisst feil skal bli fanget. Krever Java og tla2tools.jar
+    (TLA2TOOLS_JAR eller tla/tla2tools.jar). Mangler de, hoppes disse over, med
+    mindre BODIL_KREV_TLC=1 er satt (som i CI): da feiler testen.
+
+Exit 0 = alle tester passerer. Exit 1 = minst én feilet.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+ROT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROT))
+
+import scripts.tla_sjekk as t  # noqa: E402
+
+FIXTURE = ROT / "tests" / "fixtures" / "regnskap" / "regnskap.2025.md"
+SELSKAP = ROT / "selskap.example.yaml"
+
+
+def _jar() -> Path | None:
+    try:
+        return t.finn_jar(None) if shutil.which("java") else None
+    except t.Feil:
+        return None
+
+
+def _kjor(endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på fixturet, med tekstbytter som innfører en feil."""
+    tekst = FIXTURE.read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        sti = Path(tmp) / "regnskap.md"
+        sti.write_text(tekst, encoding="utf-8")
+        return t.sjekk(sti, SELSKAP, _jar())
+
+
+# --- Uten TLC -----------------------------------------------------------------
+
+def test_belop_tolkes() -> None:
+    assert t.til_ore("12 500") == 1250000
+    assert t.til_ore("−125") == -12500          # unicode-minus
+    assert t.til_ore("**1 234,50**") == 123450
+    assert t.til_ore("1.234") == 123400          # punktum som tusenskille
+    assert t.til_ore("38.17") == 3817
+    assert t.til_ore("...") is None and t.til_ore("") is None
+
+
+def test_klassifisering() -> None:
+    k = t.klassifiser
+    assert k(2000000, "Lån fra aksjonær (innskudd)", "x", None)["type"] == "innskudd_eier"
+    assert k(-500000, "Reduserer lån fra aksjonær", "x", None)["type"] == "nedbetaling_laan"
+    assert k(-100, "Reduserer avsatt utbytte", "x", None)["type"] == "utbetaling_avsetning"
+    assert k(-100, "Utbytte vedtatt i året", "x", None)["type"] == "utbytte_vedtatt"
+    assert k(-100, "Betalbar skatt", "x", None)["type"] == "skatt_betalt"
+    h = k(100, "Utbytte fra andre aksjer (12,5 %)", "x", None)
+    assert h["type"] == "utbytte_mottatt" and h["andel"] == 1250
+    h = k(6000000, "Salg av eierpost (andre aksjer, kostpris 50 000)", "x", None)
+    assert (h["type"], h["kost"], h["datter"]) == ("salg", 5000000, False)
+    assert k(-100, "Kjøp av eierpost (datterselskap)", "x", None) == {
+        "type": "kjop", "belop": 100, "datter": True}
+
+
+def test_feil_fortegn_og_ukjent_avvises() -> None:
+    for belop, klass in [(100, "Andre driftskostnader"), (-100, "Andre finansinntekter"),
+                         (-100, "Noe helt annet"), (100, "Salg av eierpost (andre aksjer)"),
+                         (100, "Utbytte fra andre aksjer (25 %)")]:
+        try:
+            t.klassifiser(belop, klass, "x", None)
+        except t.Feil:
+            continue
+        raise AssertionError(f"skulle vært avvist: {belop} {klass!r}")
+
+
+def test_eierandel_fra_selskap_yaml() -> None:
+    selskap = t.les_selskap(SELSKAP)
+    h = t.klassifiser(100, "Utbytte fra datterselskap", "Utbytte fra Fjordheim Teknologi AS",
+                      selskap)
+    assert h["andel"] == 2500
+
+
+def test_spor_fra_fixture() -> None:
+    r = t.les_regnskap(FIXTURE)
+    spor = t.bygg_spor(r, None)
+    assert [h["type"] for h in spor] == [
+        "driftskostnad", "utbytte_mottatt", "innskudd_eier", "utbytte_vedtatt",
+        "driftskostnad", "driftskostnad", "renteinntekt", "aarsslutt"]
+    aap, _ = t.aapningsbalanse(r, None)
+    assert aap["bank"] == 4500000 and aap["annenEK"] == 1500000 and aap["laan"] == 5000000
+
+
+# --- Med TLC ------------------------------------------------------------------
+
+def test_gyldig_aar_gaar_gjennom() -> None:
+    ut = _kjor()
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    assert b["skattekostnad"] == 6400 and b["bankinnskudd"] == 6741300
+    assert b["annen_egenkapital"] == 1734900
+
+
+def test_feil_sluttall_fanges() -> None:
+    ut = _kjor([("| Bankinnskudd | 67 413 |", "| Bankinnskudd | 67 400 |")])
+    assert any("Bankinnskudd" in a for a in ut["avvik"]), ut["avvik"]
+
+
+def test_feil_skatt_fanges() -> None:
+    ut = _kjor([("| Skattekostnad | 64 |", "| Skattekostnad | 63 |")])
+    assert any("Skattekostnad" in a for a in ut["avvik"]), ut["avvik"]
+
+
+def test_feilklassifisert_transaksjon_fanges() -> None:
+    """Utbyttet til eier ført som nedbetaling av lån: lovlig forløp, men tallene
+    i regnskap.md (annen egenkapital, lån) stemmer ikke lenger."""
+    ut = _kjor([("| Utbytte vedtatt i året |", "| Lån fra aksjonær (nedbetaling) |")])
+    assert any("Annen egenkapital" in a for a in ut["avvik"]), ut["avvik"]
+    assert any("Lån fra aksjonær" in a for a in ut["avvik"]), ut["avvik"]
+
+
+def test_nedbetaling_over_laanet_nektes() -> None:
+    ut = _kjor([("| Utbytte til aksjonaer | -10 000 | Utbytte vedtatt i året |",
+                 "| Utbytte til aksjonaer | -80 000 | Lån fra aksjonær (nedbetaling) |")])
+    assert any("tillater ikke" in a and "utestående lån" in a for a in ut["avvik"]), ut["avvik"]
+
+
+def test_utbytte_uten_dekning_nektes() -> None:
+    """Fri egenkapital i fjorårets balanse er 15 000."""
+    ut = _kjor([("| Utbytte til aksjonaer | -10 000 |", "| Utbytte til aksjonaer | -20 000 |")])
+    assert any("§ 8-1" in a for a in ut["avvik"]), ut["avvik"]
+
+
+def test_avsetning_uten_dekning_nektes() -> None:
+    ut = _kjor([("| Avsatt for året (styrets forslag, vedtas i protokollen) | 0 |",
+                 "| Avsatt for året (styrets forslag, vedtas i protokollen) | 30 000 |")])
+    assert any("kan ikke avsluttes" in a for a in ut["avvik"]), ut["avvik"]
+
+
+def test_ubalansert_aapningsbalanse_fanges() -> None:
+    ut = _kjor([("| Bankinnskudd | 67 413 | 45 000 |", "| Bankinnskudd | 67 413 | 44 000 |")])
+    assert any("åpningsbalansen" in a for a in ut["avvik"]), ut["avvik"]
+
+
+def test_saft_er_gyldig_og_feil_fanges() -> None:
+    ut = _kjor()
+    xml = t.bygg_saft(ut["regnskap"], ut["selskap"], ut["spor"], ut["res"], "1.30")
+    with tempfile.TemporaryDirectory() as tmp:
+        sti = Path(tmp) / "saf-t.xml"
+        sti.write_text(xml, encoding="utf-8")
+        gyldig, melding = t.valider_xsd(sti, "1.30")
+        if gyldig is None:
+            print(f"    (XSD-validering hoppet over: {melding})")
+            return
+        assert gyldig, melding
+        # Samme hovedbok skal også være gyldig som 1.40 (påkrevd fra 2027).
+        sti.write_text(t.bygg_saft(ut["regnskap"], ut["selskap"], ut["spor"], ut["res"], "1.40"),
+                       encoding="utf-8")
+        assert t.valider_xsd(sti, "1.40")[0], t.valider_xsd(sti, "1.40")[1]
+        # En konto uten grupperingskode skal avvises av skjemaet.
+        sti.write_text(xml.replace("<GroupingCode>1920</GroupingCode>", ""), encoding="utf-8")
+        assert t.valider_xsd(sti, "1.30")[0] is False
+    # Hovedboken går i null, og banksaldoen i SAF-T er den i regnskapet.
+    assert "<TotalDebit>" in xml and xml.count("<Transaction>") == 9
+    debet = xml.split("<TotalDebit>")[1].split("<")[0]
+    kredit = xml.split("<TotalCredit>")[1].split("<")[0]
+    assert debet == kredit, (debet, kredit)
+    assert "<ClosingDebitBalance>67413.00</ClosingDebitBalance>" in xml
+
+
+def main() -> int:
+    uten_tlc = [test_belop_tolkes, test_klassifisering, test_feil_fortegn_og_ukjent_avvises,
+                test_eierandel_fra_selskap_yaml, test_spor_fra_fixture]
+    med_tlc = [test_gyldig_aar_gaar_gjennom, test_feil_sluttall_fanges, test_feil_skatt_fanges,
+               test_feilklassifisert_transaksjon_fanges, test_nedbetaling_over_laanet_nektes,
+               test_utbytte_uten_dekning_nektes, test_avsetning_uten_dekning_nektes,
+               test_ubalansert_aapningsbalanse_fanges, test_saft_er_gyldig_og_feil_fanges]
+    tester = list(uten_tlc)
+    if _jar():
+        tester += med_tlc
+    elif os.environ.get("BODIL_KREV_TLC") == "1":
+        print("FEIL: BODIL_KREV_TLC=1, men fant ikke java og tla2tools.jar.")
+        return 1
+    else:
+        print(f"Hopper over {len(med_tlc)} TLC-tester (fant ikke java og tla2tools.jar).")
+    feilet = 0
+    for test in tester:
+        try:
+            test()
+            print(f"  ok    {test.__name__}")
+        except Exception as e:  # noqa: BLE001
+            feilet += 1
+            print(f"  FEIL  {test.__name__}: {e!r}")
+    print(f"\n{len(tester) - feilet}/{len(tester)} tester passerte.")
+    return 1 if feilet else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

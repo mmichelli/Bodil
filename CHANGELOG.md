@@ -12,6 +12,18 @@ Hver oppføring som rører grensesnittet mot Wenche oppgir hvilken Wenche-versjo
 Bodil er testet mot. Den versjonen er også pinnet i CI
 ([wenche-kompatibilitet.yml](.github/workflows/wenche-kompatibilitet.yml)).
 
+## [1.5.0]
+
+- **Formell modell i TLA+.** Den låste bokføringsmodellen finnes nå som tilstandsmaskin i `tla/Bodil.tla`, med en dobbelt hovedbok. `tla/MC.tla` modellsjekker reglene for alle hendelsesforløp innenfor små grenser: balansen og prøvebalansen går opp, hovedboken stemmer med balansen, ingen gjeldspost blir negativ, utbytte har dekning (aksjeloven § 8-1), oppgjør av avsatt utbytte rører ikke egenkapitalen, og et avsluttet år er disponert fullt ut.
+- **Hvert regnskapsår kontrolleres mot modellen.** `scripts/tla_sjekk.py <år>` kjører transaksjonsloggen i `regnskap.md` gjennom modellen og sammenligner hvert tall. Bodil hadde til nå ingen deterministisk kontroll av tallene Claude regnet ut. `bokforing` skriver faste betegnelser i «Klassifisert som», og kjører sjekken når `regnskap.md` er skrevet.
+- **Hovedbok som SAF-T Financial.** Sjekken skriver hovedboken som `<år>/saf-t.xml` (1.30 til og med 2026, 1.40 fra 2027), validert mot Skatteetatens XSD i `skjema/saf-t/`. Med `--wenche` importeres fila med `wenche importer-saft`, og tallene sammenlignes med modellens.
+- **Frister og påminnelser.** `scripts/frister.py` viser hva som står for tur, og `--ics` lager en kalenderfil med årlige frister og varsler.
+- Nytt CI-løp (`tla.yml`) kjører modellsjekken, testene og rundturen gjennom Wenche når modellen endres.
+
+**Overgang:** `regnskap.md` ført med eldre Bodil har fri tekst i «Klassifisert som». Sjekken kjenner igjen modellens egne begreper, men mottatt utbytte må ha eierandelen i cella (eller en eierpost i `selskap.yaml` med selskapsnavnet i beskrivelsen), og et salg må ha kostprisen.
+
+**Testet mot Wenche ≥ 1.16.0.**
+
 ## [1.4.1]
 
 - **Feltnavn-linten er fjernet.** `tests/check_field_names.py` sjekket at hvert feltnavn i fixturene fantes i Wenches dataklasser. Skjemavalideringen fra 1.4.0 dekker det samme med sti til feltet, og i tillegg typer, valg og påkrevde felt, så linten var dobbelt arbeid.
@@ -273,6 +285,7 @@ Første versjonerte utgave.
 
 **Testet mot Wenche ≥ 0.24.0.**
 
+[1.5.0]: https://github.com/olefredrik/Bodil/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/olefredrik/Bodil/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/olefredrik/Bodil/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/olefredrik/Bodil/compare/v1.2.0...v1.3.0

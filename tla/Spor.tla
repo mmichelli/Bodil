@@ -1,0 +1,83 @@
+-------------------------------- MODULE Spor --------------------------------
+(***************************************************************************)
+(* Sporsjekk: kjører ett faktisk regnskapsår gjennom Bodil.tla.            *)
+(*                                                                         *)
+(* scripts/tla_sjekk.py leser <år>/regnskap.md og skriver en modul som     *)
+(* utvider denne og definerer Spor (hendelsene i transaksjonsloggen, i     *)
+(* rekkefølge, avsluttet med årsavslutningen) og åpningsbalansen.          *)
+(*                                                                         *)
+(*   - Stopper TLC med vranglås før sporet er slutt, er hendelsen i steg i *)
+(*     ikke tillatt av modellen i den tilstanden.                          *)
+(*   - Brytes en invariant, stemmer ikke hovedboken eller balansen.        *)
+(*   - Går sporet gjennom, skrives tallene modellen kom fram til og hele   *)
+(*     hovedboken ut, og skriptet sammenligner dem med regnskap.md og      *)
+(*     skriver hovedboken som SAF-T Financial.                             *)
+(***************************************************************************)
+EXTENDS Bodil
+
+CONSTANTS Spor
+
+VARIABLES
+    i,          \* neste hendelse i sporet
+    journal,    \* bilagene hittil: <<hendelsesnummer, {<<konto, beløp>>}>>
+    ib          \* hovedbokens inngående saldoer
+
+SporVars == <<vars, i, journal, ib>>
+
+SomSett(f) == {<<k, f[k]>> : k \in DOMAIN f}
+
+SporInit ==
+    /\ Init
+    /\ i = 1
+    /\ journal = <<>>
+    /\ ib = saldo
+
+SporNext ==
+    \/ /\ i <= Len(Spor)
+       /\ Utfoer(Spor[i])
+       /\ journal' = journal \o [n \in 1..Len(Bilag(Spor[i])) |->
+                                    <<i, SomSett(Bilag(Spor[i])[n])>>]
+       /\ i' = i + 1
+       /\ UNCHANGED ib
+    \/ /\ i > Len(Spor)
+       /\ UNCHANGED SporVars
+
+SporSpec == SporInit /\ [][SporNext]_SporVars
+
+\* Tallene modellen kom fram til for det avsluttede året.
+Beregnet ==
+    {<<"bankinnskudd", bal.bank>>,
+     <<"aksjer_i_datterselskap", bal.datter>>,
+     <<"andre_aksjer", bal.andre>>,
+     <<"sum_eiendeler", Eiendeler>>,
+     <<"aksjekapital", bal.aksjekapital>>,
+     <<"overkursfond", bal.overkurs>>,
+     <<"annen_egenkapital", bal.annenEK>>,
+     <<"laan_fra_aksjonaer", bal.laan>>,
+     <<"leverandoergjeld", bal.lev>>,
+     <<"betalbar_skatt", bal.skatt>>,
+     <<"avsatt_utbytte", bal.avsatt>>,
+     <<"sum_egenkapital_og_gjeld", Egenkapital + Gjeld>>,
+     <<"andre_driftskostnader", fjor.drift>>,
+     <<"utbytte_fra_datterselskap", fjor.utbDatter>>,
+     <<"utbytte_fra_andre_aksjer", fjor.utbAndre>>,
+     <<"gevinst_ved_realisasjon_av_aksjer", fjor.gevinst>>,
+     <<"andre_finansinntekter", fjor.fin>>,
+     <<"rentekostnader", fjor.rente>>,
+     <<"tap_ved_realisasjon_av_aksjer", fjor.tap>>,
+     <<"skattekostnad", fjor.skattekostnad>>,
+     <<"aarsresultat", fjor.aarsresultat>>,
+     <<"skattepliktig_utbytte", fjor.sklUtbytte>>,
+     <<"skattepliktig_inntekt_foer_fradrag", fjor.sklInntekt>>,
+     <<"anvendt_fremfoert_underskudd", fjor.anvendt>>,
+     <<"underskudd_til_fremfoering_neste_aar", fremfoert>>,
+     <<"utbytte_utbetalt", fjor.utbetalt>>,
+     <<"utbytte_vedtatt_i_aaret", fjor.vedtatt>>,
+     <<"avsatt_for_aaret", fjor.avsetning>>}
+
+\* Alltid sann. Skriver resultatet når sporet er kjørt til ende.
+SporResultat ==
+    i > Len(Spor) =>
+        PrintT(<<"BODIL-RESULTAT", Beregnet, journal, SomSett(ib), SomSett(ub)>>)
+
+=============================================================================

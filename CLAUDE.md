@@ -33,15 +33,17 @@ Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra b
 - **Fødselsnummer og nøkler skal aldri i git.** `selskap.yaml` og `<år>/config.yaml` er gitignored. Ikke skriv fødselsnummer inn i `regnskap.md` eller `protokoll.md` (de versjoneres).
 - **Flagg, ikke gjett.** Stopp på: transaksjoner som ikke passer modellen, uvanlig store poster, utbetaling til eier uten dekkende avsetning, utbetaling som kan være både utbytte og nedbetaling av lån, og utbytte uten dekning i fri egenkapital (`overkursfond + annen_egenkapital < 0` etter utdeling, jf. aksjeloven § 8-1). En avsetning er en utdeling etter § 8-1 på lik linje med en utbetaling. Et utbytte vedtatt i løpet av året skal ha dekning i balansen i sist godkjente årsregnskap, ikke i årets.
 - **Tilbakedater aldri et vedtak.** Er utbytte utbetalt før protokollen skrives, skal protokollen omtale utdelingen som et faktum og ikke gi inntrykk av å være bilaget for det.
+- **Modellen finnes to steder.** Tabellen over og `bokforing`-skillen er forklaringen, `tla/Bodil.tla` er den formelle utgaven som regnskapet kontrolleres mot. Endrer du en regel, endre begge i samme PR og kjør modellsjekken (`docs/tla.md`).
 - **Balansen skal gå opp.** Sum eiendeler = sum egenkapital og gjeld. Hvis ikke, finn årsaken før du går videre.
 
 ## Rekkefølge per regnskapsår (én avhengighet: utbytte må avgjøres før protokoll)
 
 1. **bokforing** → `<år>/regnskap.md` (resultat + balanse + skattemessige tall + transaksjonslogg)
 2. Avgjør utbytte for året (styrets forslag, kun ved dekning i fri egenkapital) → avsettes som gjeld i balansen
-3. **protokoll** → `<år>/protokoll.md` (godkjenner regnskapet, vedtar utbytte)
-4. **wenche-config** → `<år>/config.yaml` + sjekkliste. Valgfri lokal validering med `wenche valider-aarsregnskap` hvis Wenche er installert (ikke påkrevd for web-brukere)
-5. Brukeren sender inn, på én av to måter: **hostet** (wenche.cloud → Tall → «Hent tall fra Bodil», last opp `config.yaml`, anbefalt) eller **self-hosted** (`cd <år> && wenche`). Fyller noter i Dokumenter-fanen og sender
+3. **Kontroller** med `python3 scripts/tla_sjekk.py <år>`: transaksjonsloggen kjøres gjennom den formelle modellen i `tla/Bodil.tla`, hvert tall sammenlignes, og hovedboken skrives som `<år>/saf-t.xml`. Ikke gå videre med avvik. Kan sjekken ikke kjøres (mangler Java eller `tla2tools.jar`), si det til brukeren i stedet for å hoppe over den i stillhet
+4. **protokoll** → `<år>/protokoll.md` (godkjenner regnskapet, vedtar utbytte)
+5. **wenche-config** → `<år>/config.yaml` + sjekkliste. Valgfri lokal validering med `wenche valider-aarsregnskap` hvis Wenche er installert (ikke påkrevd for web-brukere)
+6. Brukeren sender inn, på én av to måter: **hostet** (wenche.cloud → Tall → «Hent tall fra Bodil», last opp `config.yaml`, anbefalt) eller **self-hosted** (`cd <år> && wenche`). Fyller noter i Dokumenter-fanen og sender
 
 ## Arbeidsdeling mot Wenche
 

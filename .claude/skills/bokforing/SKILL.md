@@ -241,8 +241,46 @@ Denne seksjonen er input til neste års bokføring og til `leverandoergjeld` i `
 - Eventuelle flagg (salg av eierpost, utbytte uten dekning, utbetaling til eier uten avsetning, utbytte eller nedbetaling av lån, mulig kapitalforhøyelse, renter til eier, Skatteetaten eller på lån i banken, betaling som ikke kan knyttes til leverandørgjeld, uklare transaksjoner, store poster)
 ```
 
+### Betegnelser i transaksjonsloggen
+
+Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start cella med nøyaktig én av betegnelsene under. Fri tekst kan følge etter.
+
+| Betegnelse | Brukes for |
+|---|---|
+| `Lån fra aksjonær (innskudd)` | Penger inn fra eier |
+| `Lån fra aksjonær (nedbetaling)` | Penger ut til eier, bekreftet som nedbetaling |
+| `Avsatt utbytte (utbetaling)` | Penger ut til eier mot utestående avsatt utbytte |
+| `Utbytte vedtatt i året` | Utbytte vedtatt og utbetalt i året, uten forutgående avsetning |
+| `Utbytte fra datterselskap (NN %)` | Mottatt utbytte, eierandel 20 % eller mer. NN er eierandelen |
+| `Utbytte fra andre aksjer (NN %)` | Mottatt utbytte, eierandel under 20 % |
+| `Andre finansinntekter` | Renteinntekt fra banken |
+| `Rentekostnader` | Renter belastet av banken på kontoen |
+| `Andre driftskostnader` | Alle andre utbetalinger |
+| `Kjøp av eierpost (datterselskap)` eller `(andre aksjer)` | Kjøp av eierpost |
+| `Salg av eierpost (datterselskap, kostpris N)` eller `(andre aksjer, kostpris N)` | Salg. N er kostprisen som går ut av balansen |
+| `Betalbar skatt` | Betaling av skatt til Skatteetaten |
+| `Leverandørgjeld` | Betaling av en regning som sto som leverandørgjeld 01.01 |
+
+En utbetaling som deles mellom to rader i modellen, føres som to linjer i loggen med hvert sitt beløp. Beløp skrives med fortegn som i bankeksporten.
+
+## Kontroll mot den formelle modellen
+
+Når `regnskap.md` er skrevet, kjør:
+
+```
+python3 scripts/tla_sjekk.py <år>
+```
+
+Skriptet kjører transaksjonsloggen gjennom `tla/Bodil.tla`, sammenligner hvert tall i `regnskap.md` med det modellen gir, og skriver hovedboken som `<år>/saf-t.xml`, validert mot Skatteetatens XSD.
+
+- **Exit 0:** si at kontrollen gikk gjennom.
+- **Exit 1:** les avvikene. Et avvik i et tall betyr at du har regnet feil eller klassifisert feil: finn årsaken og rett `regnskap.md`. Nekter modellen en transaksjon, er det en situasjon som skal flagges: spør brukeren. **Rett aldri et tall bare for å få sjekken til å gå gjennom.**
+- **Exit 2:** sjekken kunne ikke kjøres. Si det til brukeren, med meldingen, og pek på `docs/tla.md`. Ikke si at regnskapet er kontrollert.
+
+Kjør sjekken på nytt hvis `regnskap.md` endres etterpå.
+
 Feltnavnene i tabellene er bevisst de samme som Wenche bruker, slik at `wenche-config`-skillen kan mappe dem nær mekanisk.
 
 ## Neste steg
 
-Når `regnskap.md` er ferdig og balansen går opp: kjør **protokoll**-skillen, og deretter **wenche-config**.
+Når `regnskap.md` er ferdig, balansen går opp og kontrollen over gikk gjennom: kjør **protokoll**-skillen, og deretter **wenche-config**.

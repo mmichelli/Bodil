@@ -1,0 +1,454 @@
+------------------------------- MODULE Bodil -------------------------------
+(***************************************************************************)
+(* Den låste bokføringsmodellen til Bodil som tilstandsmaskin.             *)
+(*                                                                         *)
+(* Tilstanden er balansen pluss årets løpende resultatposter. Hver         *)
+(* hendelse (en rad i bankeksporten, eller årsavslutningen) er én aksjon.  *)
+(* En hendelse som modellen ikke tillater i gjeldende tilstand er ikke     *)
+(* aktivert: det er det CLAUDE.md kaller «flagg og spør».                  *)
+(*                                                                         *)
+(* Samme modul brukes på to måter:                                         *)
+(*   MC.tla    sjekker reglene selv, for alle hendelsesforløp innenfor     *)
+(*             små grenser.                                                *)
+(*   Spor.tla  sjekker ett faktisk regnskapsår: transaksjonsloggen i       *)
+(*             <år>/regnskap.md må være et lovlig forløp, og sluttallene   *)
+(*             må være de modellen gir (scripts/tla_sjekk.py).             *)
+(*                                                                         *)
+(* Hver hendelse gir også ett eller flere bilag i en dobbelt hovedbok       *)
+(* (Bilag og saldo under). Hovedboken er det som eksporteres som SAF-T     *)
+(* Financial, og den skal til enhver tid stemme med modellens balanse.     *)
+(*                                                                         *)
+(* Reglene er hentet fra CLAUDE.md og .claude/skills/bokforing/SKILL.md.   *)
+(* Endres modellen der, skal den endres her i samme PR.                    *)
+(***************************************************************************)
+EXTENDS Integers, Sequences, TLC
+
+CONSTANTS
+    Krone,      \* regneenheter per krone: 1 i modellsjekk, 100 (øre) i sporsjekk
+    Aapning,    \* åpningsbalansen 01.01, se Init
+    Hendelser   \* hendelsene Next velger blant (brukes ikke av Spor.tla)
+
+VARIABLES
+    bal,        \* balansen. annenEK er inngående verdi til årsavslutningen
+    res,        \* årets løpende poster, nullstilles ved årsavslutning
+    fremfoert,  \* fremførbart underskudd 01.01
+    friEKSist,  \* fri egenkapital i sist avsluttede balanse (asl. § 8-1)
+    fjor,       \* tallene fra sist avsluttede år, til kontroll mot regnskap.md
+    aarNr,      \* antall avsluttede år
+    saldo,      \* hovedboken: konto -> saldo, debet positiv, kredit negativ
+    ub          \* hovedbokens utgående saldoer for sist avsluttede år
+
+vars == <<bal, res, fremfoert, friEKSist, fjor, aarNr, saldo, ub>>
+
+\* Kontoplanen (NS 4102-nummer). Grupperingskodene for SAF-T ligger i
+\* scripts/tla_sjekk.py.
+\*   1300 Aksjer i datterselskap        2400 Leverandørgjeld
+\*   1350 Andre aksjer                  2500 Betalbar skatt
+\*   1920 Bankinnskudd                  2800 Avsatt utbytte
+\*   2000 Aksjekapital                  7790 Andre driftskostnader
+\*   2020 Overkurs                      8000 Utbytte, eierpost 20 % eller mer
+\*   2050 Annen egenkapital             8050 Renteinntekt
+\*   2250 Lån fra aksjonær              8071 Utbytte, eierpost under 20 %
+\*   8078 Gevinst ved salg av aksjer    8150 Rentekostnad
+\*   8178 Tap ved salg av aksjer        8300 Skattekostnad
+\*   8920 Avsatt utbytte (disponering)  8960 Overført annen egenkapital
+Kontoer == {1300, 1350, 1920, 2000, 2020, 2050, 2250, 2400, 2500, 2800,
+            7790, 8000, 8050, 8071, 8078, 8150, 8178, 8300, 8920, 8960}
+
+Resultatkontoer == {k \in Kontoer : k >= 3000}
+
+NullRes == [drift |-> 0, utbFritatt |-> 0, utbDatterSjablon |-> 0, utbAndre |-> 0,
+            fin |-> 0, rente |-> 0, gevinst |-> 0, tap |-> 0,
+            vedtatt |-> 0, utbetalt |-> 0]
+
+NullFjor == [drift |-> 0, utbDatter |-> 0, utbAndre |-> 0, fin |-> 0, rente |-> 0,
+             gevinst |-> 0, tap |-> 0, sklUtbytte |-> 0, sklInntekt |-> 0,
+             anvendt |-> 0, skattekostnad |-> 0, aarsresultat |-> 0,
+             vedtatt |-> 0, utbetalt |-> 0, avsetning |-> 0]
+
+Min(a, b) == IF a < b THEN a ELSE b
+
+\* n/d rundet opp til nærmeste hele krone, for n >= 0.
+RundOpp(n, d) == Krone * ((n + d * Krone - 1) \div (d * Krone))
+
+-----------------------------------------------------------------------------
+(* Avledede størrelser *)
+
+Eiendeler == bal.bank + bal.datter + bal.andre
+
+\* Løpende resultat før skatt og før ubetalte regninger per 31.12.
+ResultatHittil ==
+    res.utbFritatt + res.utbDatterSjablon + res.utbAndre + res.fin + res.gevinst
+    - res.tap - res.drift - res.rente
+
+\* Utbytte vedtatt i året reduserer egenkapitalen i utbetalingsåret.
+Egenkapital ==
+    bal.aksjekapital + bal.overkurs + bal.annenEK + ResultatHittil - res.vedtatt
+
+Gjeld == bal.laan + bal.lev + bal.skatt + bal.avsatt
+
+\* Skatteberegningen ved årsavslutning. u = ubetalte regninger per 31.12.
+Driftskost(u) == res.drift + u
+
+\* Fritaksmetoden: 3 % av utbytte fra eierposter på 90 % eller lavere.
+SklUtbytte == RundOpp(3 * (res.utbDatterSjablon + res.utbAndre), 100)
+
+\* Renteinntekter fullt ut. Gevinst og tap på aksjer holdes utenfor.
+SklInntekt(u) == SklUtbytte + res.fin - Driftskost(u) - res.rente
+
+Anvendt(u) == IF SklInntekt(u) > 0 THEN Min(SklInntekt(u), fremfoert) ELSE 0
+
+Skattekostnad(u) ==
+    RundOpp(22 * (IF SklInntekt(u) > 0 THEN SklInntekt(u) - Anvendt(u) ELSE 0), 100)
+
+Aarsresultat(u) == ResultatHittil - u - Skattekostnad(u)
+
+UnderskuddNeste(u) ==
+    IF SklInntekt(u) < 0 THEN fremfoert - SklInntekt(u) ELSE fremfoert - Anvendt(u)
+
+-----------------------------------------------------------------------------
+(* Hovedboken *)
+
+RECURSIVE SumOver(_, _)
+SumOver(f, S) ==
+    IF S = {} THEN 0
+    ELSE LET k == CHOOSE x \in S : TRUE IN f[k] + SumOver(f, S \ {k})
+
+\* Et bilag er en funksjon konto -> beløp, debet positiv og kredit negativ.
+Poster(s, b) == [k \in Kontoer |-> s[k] + (IF k \in DOMAIN b THEN b[k] ELSE 0)]
+
+RECURSIVE PosterAlle(_, _)
+PosterAlle(s, bilag) ==
+    IF bilag = <<>> THEN s ELSE PosterAlle(Poster(s, Head(bilag)), Tail(bilag))
+
+Aksjekonto(h) == IF h.datter THEN 1300 ELSE 1350
+
+\* Bilagene en hendelse gir. Årsavslutningen gir fire: ubetalte regninger,
+\* skattekostnad, avsetning av utbytte, og overføring av resten av
+\* årsresultatet til annen egenkapital. Etter dem summerer resultatkontoene
+\* (klasse 3-8) seg til null.
+Bilag(h) ==
+    CASE h.type = "innskudd_eier" ->
+            <<(1920 :> h.belop) @@ (2250 :> -h.belop)>>
+      [] h.type = "nedbetaling_laan" ->
+            <<(2250 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "utbetaling_avsetning" ->
+            <<(2800 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "utbytte_vedtatt" ->
+            <<(2050 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "utbytte_mottatt" ->
+            <<(1920 :> h.belop)
+              @@ ((IF h.andel >= 2000 THEN 8000 ELSE 8071) :> -h.belop)>>
+      [] h.type = "renteinntekt" ->
+            <<(1920 :> h.belop) @@ (8050 :> -h.belop)>>
+      [] h.type = "debetrente" ->
+            <<(8150 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "driftskostnad" ->
+            <<(7790 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "kjop" ->
+            <<(Aksjekonto(h) :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "salg" ->
+            <<(1920 :> h.belop) @@ (Aksjekonto(h) :> -h.kost)
+              @@ (IF h.belop >= h.kost THEN 8078 :> -(h.belop - h.kost)
+                                       ELSE 8178 :> (h.kost - h.belop))>>
+      [] h.type = "skatt_betalt" ->
+            <<(2500 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "leverandor_betalt" ->
+            <<(2400 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "aarsslutt" ->
+            LET u    == h.ubetalt
+                rest == Aarsresultat(u) - h.avsetning
+            IN  <<(7790 :> u) @@ (2400 :> -u),
+                  (8300 :> Skattekostnad(u)) @@ (2500 :> -Skattekostnad(u)),
+                  (8920 :> h.avsetning) @@ (2800 :> -h.avsetning),
+                  (8960 :> rest) @@ (2050 :> -rest)>>
+
+-----------------------------------------------------------------------------
+(* Init *)
+
+Init ==
+    /\ bal = [bank |-> Aapning.bank, datter |-> Aapning.datter, andre |-> Aapning.andre,
+              aksjekapital |-> Aapning.aksjekapital, overkurs |-> Aapning.overkurs,
+              annenEK |-> Aapning.annenEK, laan |-> Aapning.laan, lev |-> Aapning.lev,
+              skatt |-> Aapning.skatt, avsatt |-> Aapning.avsatt]
+    /\ res = NullRes
+    /\ fremfoert = Aapning.fremfoert
+    /\ friEKSist = Aapning.overkurs + Aapning.annenEK
+    /\ fjor = NullFjor
+    /\ aarNr = 0
+    /\ saldo = [k \in Kontoer |->
+                 CASE k = 1920 -> Aapning.bank
+                   [] k = 1300 -> Aapning.datter
+                   [] k = 1350 -> Aapning.andre
+                   [] k = 2000 -> -Aapning.aksjekapital
+                   [] k = 2020 -> -Aapning.overkurs
+                   [] k = 2050 -> -Aapning.annenEK
+                   [] k = 2250 -> -Aapning.laan
+                   [] k = 2400 -> -Aapning.lev
+                   [] k = 2500 -> -Aapning.skatt
+                   [] k = 2800 -> -Aapning.avsatt
+                   [] OTHER    -> 0]
+    /\ ub = [k \in Kontoer |-> 0]
+
+-----------------------------------------------------------------------------
+(* Hendelser i bankeksporten. h.belop er alltid positivt; retningen følger *)
+(* av typen.                                                               *)
+
+Uendret == UNCHANGED <<fremfoert, friEKSist, fjor, aarNr>>
+
+\* Penger inn fra eier: lån fra aksjonær.
+InnskuddEier(h) ==
+    /\ h.type = "innskudd_eier"
+    /\ h.belop > 0
+    /\ bal' = [bal EXCEPT !.bank = @ + h.belop, !.laan = @ + h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+\* Nedbetaling av lån fra aksjonær, høyst utestående lån.
+NedbetalingLaan(h) ==
+    /\ h.type = "nedbetaling_laan"
+    /\ h.belop > 0
+    /\ h.belop <= bal.laan
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop, !.laan = @ - h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+\* Utbetaling av tidligere avsatt utbytte: gjør opp gjelden, rører ikke EK.
+UtbetalingAvsetning(h) ==
+    /\ h.type = "utbetaling_avsetning"
+    /\ h.belop > 0
+    /\ h.belop <= bal.avsatt
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop, !.avsatt = @ - h.belop]
+    /\ res' = [res EXCEPT !.utbetalt = @ + h.belop]
+    /\ Uendret
+
+\* Utbytte vedtatt og utbetalt i året (asl. § 8-2 andre ledd). Må ha dekning
+\* i sist godkjente balanse, minus det som alt er vedtatt på samme grunnlag.
+UtbytteVedtatt(h) ==
+    /\ h.type = "utbytte_vedtatt"
+    /\ h.belop > 0
+    /\ res.vedtatt + h.belop <= friEKSist
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop]
+    /\ res' = [res EXCEPT !.vedtatt = @ + h.belop, !.utbetalt = @ + h.belop]
+    /\ Uendret
+
+\* Mottatt utbytte. h.andel er eierandelen i hundredels prosent (2500 = 25 %).
+\*   over 90 %     datterselskapslinjen, fullt fritatt
+\*   20 % - 90 %   datterselskapslinjen, 3 %-sjablon
+\*   under 20 %    andre aksjer, 3 %-sjablon
+\* Utbytte fra poster på 20 % eller mer både over og på/under 90 % i samme år
+\* flagges (Wenche har ett felt for eierandelen).
+UtbytteMottatt(h) ==
+    /\ h.type = "utbytte_mottatt"
+    /\ h.belop > 0
+    /\ h.andel > 0 /\ h.andel <= 10000
+    /\ bal' = [bal EXCEPT !.bank = @ + h.belop]
+    /\ \/ /\ h.andel > 9000
+          /\ res.utbDatterSjablon = 0
+          /\ res' = [res EXCEPT !.utbFritatt = @ + h.belop]
+       \/ /\ h.andel >= 2000 /\ h.andel <= 9000
+          /\ res.utbFritatt = 0
+          /\ res' = [res EXCEPT !.utbDatterSjablon = @ + h.belop]
+       \/ /\ h.andel < 2000
+          /\ res' = [res EXCEPT !.utbAndre = @ + h.belop]
+    /\ Uendret
+
+Renteinntekt(h) ==
+    /\ h.type = "renteinntekt"
+    /\ h.belop > 0
+    /\ bal' = [bal EXCEPT !.bank = @ + h.belop]
+    /\ res' = [res EXCEPT !.fin = @ + h.belop]
+    /\ Uendret
+
+Debetrente(h) ==
+    /\ h.type = "debetrente"
+    /\ h.belop > 0
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop]
+    /\ res' = [res EXCEPT !.rente = @ + h.belop]
+    /\ Uendret
+
+Driftskostnad(h) ==
+    /\ h.type = "driftskostnad"
+    /\ h.belop > 0
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop]
+    /\ res' = [res EXCEPT !.drift = @ + h.belop]
+    /\ Uendret
+
+\* Kjøp av eierpost til kostpris. h.datter: kontroll (rskl. § 1-3).
+Kjop(h) ==
+    /\ h.type = "kjop"
+    /\ h.belop > 0
+    /\ bal' = IF h.datter
+              THEN [bal EXCEPT !.bank = @ - h.belop, !.datter = @ + h.belop]
+              ELSE [bal EXCEPT !.bank = @ - h.belop, !.andre = @ + h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+\* Salg av eierpost. h.belop er salgssummen, h.kost kostprisen som går ut.
+Salg(h) ==
+    /\ h.type = "salg"
+    /\ h.belop > 0
+    /\ h.kost > 0
+    /\ h.kost <= (IF h.datter THEN bal.datter ELSE bal.andre)
+    /\ bal' = IF h.datter
+              THEN [bal EXCEPT !.bank = @ + h.belop, !.datter = @ - h.kost]
+              ELSE [bal EXCEPT !.bank = @ + h.belop, !.andre = @ - h.kost]
+    /\ res' = IF h.belop >= h.kost
+              THEN [res EXCEPT !.gevinst = @ + (h.belop - h.kost)]
+              ELSE [res EXCEPT !.tap = @ + (h.kost - h.belop)]
+    /\ Uendret
+
+\* Betaling av skatt: reduserer betalbar skatt, er ikke en kostnad.
+SkattBetalt(h) ==
+    /\ h.type = "skatt_betalt"
+    /\ h.belop > 0
+    /\ h.belop <= bal.skatt
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop, !.skatt = @ - h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+\* Betaling av en regning som sto som leverandørgjeld 01.01.
+LeverandorBetalt(h) ==
+    /\ h.type = "leverandor_betalt"
+    /\ h.belop > 0
+    /\ h.belop <= bal.lev
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop, !.lev = @ - h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+-----------------------------------------------------------------------------
+(* Årsavslutning: ubetalte regninger per 31.12, skatt, avsetning av utbytte. *)
+
+Aarsslutt(h) ==
+    /\ h.type = "aarsslutt"
+    /\ h.ubetalt >= 0
+    /\ h.avsetning >= 0
+    /\ LET u       == h.ubetalt
+           skatt   == Skattekostnad(u)
+           nyEK    == bal.annenEK + Aarsresultat(u) - h.avsetning - res.vedtatt
+       IN  \* Utdeling krever fri egenkapital >= 0 etterpå (asl. § 8-1).
+           /\ (h.avsetning > 0 \/ res.vedtatt > 0) => bal.overkurs + nyEK >= 0
+           /\ bal' = [bal EXCEPT !.annenEK = nyEK,
+                                 !.lev = @ + u,
+                                 !.skatt = @ + skatt,
+                                 !.avsatt = @ + h.avsetning]
+           /\ fremfoert' = UnderskuddNeste(u)
+           /\ friEKSist' = bal.overkurs + nyEK
+           /\ fjor' = [drift |-> Driftskost(u),
+                       utbDatter |-> res.utbFritatt + res.utbDatterSjablon,
+                       utbAndre |-> res.utbAndre,
+                       fin |-> res.fin, rente |-> res.rente,
+                       gevinst |-> res.gevinst, tap |-> res.tap,
+                       sklUtbytte |-> SklUtbytte, sklInntekt |-> SklInntekt(u),
+                       anvendt |-> Anvendt(u), skattekostnad |-> skatt,
+                       aarsresultat |-> Aarsresultat(u),
+                       vedtatt |-> res.vedtatt, utbetalt |-> res.utbetalt,
+                       avsetning |-> h.avsetning]
+    /\ res' = NullRes
+    /\ aarNr' = aarNr + 1
+
+-----------------------------------------------------------------------------
+
+Modell(h) ==
+    \/ InnskuddEier(h)
+    \/ NedbetalingLaan(h)
+    \/ UtbetalingAvsetning(h)
+    \/ UtbytteVedtatt(h)
+    \/ UtbytteMottatt(h)
+    \/ Renteinntekt(h)
+    \/ Debetrente(h)
+    \/ Driftskostnad(h)
+    \/ Kjop(h)
+    \/ Salg(h)
+    \/ SkattBetalt(h)
+    \/ LeverandorBetalt(h)
+    \/ Aarsslutt(h)
+
+\* Modellen og hovedboken føres i samme steg. Ved årsavslutning tas
+\* utgående saldoer vare på, og resultatkontoene starter neste år på null.
+Utfoer(h) ==
+    /\ Modell(h)
+    /\ LET s == PosterAlle(saldo, Bilag(h))
+       IN  IF h.type = "aarsslutt"
+           THEN /\ ub' = s
+                /\ saldo' = [k \in Kontoer |->
+                                IF k \in Resultatkontoer THEN 0 ELSE s[k]]
+           ELSE /\ saldo' = s
+                /\ UNCHANGED ub
+
+Next == \E h \in Hendelser : Utfoer(h)
+
+Spec == Init /\ [][Next]_vars
+
+-----------------------------------------------------------------------------
+(* Egenskaper *)
+
+\* Balansen går alltid opp, også midt i året.
+BalansenGaarOpp == Eiendeler = Egenkapital + Gjeld
+
+\* Prøvebalansen: debet = kredit i hovedboken. Holder bare hvis hvert
+\* eneste bilag går i null, og åpningsbalansen gjorde det.
+Proevebalanse == SumOver(saldo, Kontoer) = 0
+
+\* Hovedboken stemmer med modellens balanse og resultat, konto for konto.
+HovedbokStemmer ==
+    /\ saldo[1920] = bal.bank
+    /\ saldo[1300] = bal.datter
+    /\ saldo[1350] = bal.andre
+    /\ -saldo[2000] = bal.aksjekapital
+    /\ -saldo[2020] = bal.overkurs
+    /\ -saldo[2050] = bal.annenEK - res.vedtatt
+    /\ -saldo[2250] = bal.laan
+    /\ -saldo[2400] = bal.lev
+    /\ -saldo[2500] = bal.skatt
+    /\ -saldo[2800] = bal.avsatt
+    /\ saldo[7790] = res.drift
+    /\ -saldo[8000] = res.utbFritatt + res.utbDatterSjablon
+    /\ -saldo[8071] = res.utbAndre
+    /\ -saldo[8050] = res.fin
+    /\ saldo[8150] = res.rente
+    /\ -saldo[8078] = res.gevinst
+    /\ saldo[8178] = res.tap
+    /\ saldo[8300] = 0 /\ saldo[8920] = 0 /\ saldo[8960] = 0
+
+\* Et avsluttet år er disponert fullt ut: resultatkontoene går i null, og
+\* skattekostnad og avsetning står på kontoene sine.
+AvsluttetAarErDisponert ==
+    aarNr > 0 =>
+        /\ SumOver(ub, Resultatkontoer) = 0
+        /\ SumOver(ub, Kontoer) = 0
+        /\ ub[8300] = fjor.skattekostnad
+        /\ ub[8920] = fjor.avsetning
+        /\ ub[7790] = fjor.drift
+
+\* Ingen gjeldspost, eierpost eller fremført underskudd blir negativ.
+IngenNegativePoster ==
+    /\ bal.laan >= 0 /\ bal.lev >= 0 /\ bal.skatt >= 0 /\ bal.avsatt >= 0
+    /\ bal.datter >= 0 /\ bal.andre >= 0
+    /\ fremfoert >= 0
+
+\* Utbytte vedtatt i året overstiger aldri fri EK i sist godkjente balanse.
+VedtattHarDekning == res.vedtatt > 0 => res.vedtatt <= friEKSist
+
+\* Etter et år med utdeling (avsetning eller vedtatt i året) er fri EK >= 0.
+UtdelingHarDekning ==
+    (fjor.avsetning > 0 \/ fjor.vedtatt > 0) => friEKSist >= 0
+
+\* Skatt betales ikke så lenge det står fremførbart underskudd igjen.
+IngenSkattMedUnderskudd == fjor.skattekostnad > 0 => fremfoert = 0
+
+\* Skattekostnad forutsetter positiv skattepliktig inntekt.
+SkattKreverInntekt == fjor.skattekostnad > 0 => fjor.sklInntekt > fjor.anvendt
+
+\* Oppgjør av avsatt utbytte rører ikke egenkapitalen (ingen dobbeltføring).
+OppgjoerRoererIkkeEK ==
+    [][bal'.avsatt < bal.avsatt => Egenkapital' = Egenkapital]_vars
+
+\* Bevegelser i lån fra aksjonær rører verken resultat eller egenkapital.
+LaanRoererIkkeEK ==
+    [][bal'.laan # bal.laan => (Egenkapital' = Egenkapital /\ res' = res)]_vars
+
+\* Betaling av skatt og leverandørgjeld er ikke en ny kostnad.
+BetalingErIkkeKostnad ==
+    [][(bal'.skatt < bal.skatt \/ bal'.lev < bal.lev) => res' = res]_vars
+
+\* Aksjekapital og overkurs endres aldri (kapitalendringer er utenfor modellen).
+InnskuttKapitalFast ==
+    [][bal'.aksjekapital = bal.aksjekapital /\ bal'.overkurs = bal.overkurs]_vars
+
+=============================================================================
