@@ -7,6 +7,7 @@ pub mod kjerne;
 pub mod modell;
 pub mod spor;
 pub mod tla;
+pub mod veiviser;
 pub mod laas;
 pub mod logg;
 pub mod regnskap;

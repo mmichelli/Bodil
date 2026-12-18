@@ -200,26 +200,26 @@ impl Tilstand {
     }
 
     /// Fritaksmetoden: 3 % av utbytte fra eierposter på 90 % eller lavere.
-    fn skl_utbytte(&self) -> i64 {
+    pub(crate) fn skl_utbytte(&self) -> i64 {
         rund_opp(3 * (self.res.utb_datter_sjablon + self.res.utb_andre), 100)
     }
 
     /// Renteinntekter fullt ut. Gevinst og tap på aksjer holdes utenfor. `u` = ubetalte regninger per 31.12.
-    fn skl_inntekt(&self, u: i64) -> i64 {
+    pub(crate) fn skl_inntekt(&self, u: i64) -> i64 {
         self.skl_utbytte() + self.res.fin - (self.res.drift + u) - self.res.rente
     }
 
-    fn anvendt(&self, u: i64) -> i64 {
+    pub(crate) fn anvendt(&self, u: i64) -> i64 {
         let s = self.skl_inntekt(u);
         if s > 0 { s.min(self.fremfoert) } else { 0 }
     }
 
-    fn skattekostnad(&self, u: i64) -> i64 {
+    pub(crate) fn skattekostnad(&self, u: i64) -> i64 {
         let s = self.skl_inntekt(u);
         rund_opp(22 * if s > 0 { s - self.anvendt(u) } else { 0 }, 100)
     }
 
-    fn aarsresultat(&self, u: i64) -> i64 {
+    pub(crate) fn aarsresultat(&self, u: i64) -> i64 {
         self.resultat_hittil() - u - self.skattekostnad(u)
     }
 

@@ -4,8 +4,11 @@
 //!     bodil sikre <år> --til <mappe> | les-kopi <fil>
 //!     bodil innsending <år> [--til <mappe>] [--partsnummer <n>]
 //!     bodil logg [<år>]
+//!     bodil foer <år> [--skriv] [--overskriv] [--angre <id>]
 //!
 //! Alt som kontrollerer eller skriver noe, føres i loggen (`logg/bodil.jsonl`).
+
+mod foer;
 
 use bodil_core::logg::{self, Utfall};
 use bodil_core::{i_dag, kjerne, laas, sikre};
@@ -114,17 +117,23 @@ fn main() {
                 }
             })
         }
+        "foer" => foer::kjor(&rot, aar(1), &args[2..], &dato).map(|u| {
+            vist.extend(u.linjer);
+            avvik = u.avvik;
+            filer = u.filer;
+            u.kode
+        }),
         "logg" => {
             print!("{}", logg::vis(&rot, aaret, 50));
             Ok(0)
         }
         _ => {
-            println!("bodil [--mappe M] status | sjekk <år> | kontroller | laas <år> | ny-nokkel\nbodil sikre <år> --til <mappe> | les-kopi <fil>\nbodil innsending <år> [--til <mappe>] [--partsnummer <n>]\nbodil logg [<år>]");
+            println!("bodil [--mappe M] status | sjekk <år> | kontroller | laas <år> | ny-nokkel\nbodil sikre <år> --til <mappe> | les-kopi <fil>\nbodil innsending <år> [--til <mappe>] [--partsnummer <n>]\nbodil logg [<år>]\nbodil foer <år>   før året fra bankeksporten, ett spørsmål om gangen");
             Ok(2)
         }
     };
     // Å se på status, loggen eller hjelpen er ikke en hendelse.
-    if ["sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel"].contains(&kommando.as_str()) {
+    if ["foer", "sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel"].contains(&kommando.as_str()) {
         let utfall = match &resultat {
             Err(e) => Utfall::Feil(e),
             Ok(_) if !avvik.is_empty() => Utfall::Avvik(&avvik),

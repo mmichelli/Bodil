@@ -224,6 +224,70 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
     Ok(Kontroll { linjer, avvik, filer: skrevet })
 }
 
+/// Fila med svarene i veiviseren.
+pub const SVARFIL: &str = "svar.yaml";
+const VEIVISERMERKE: &str = "Ført med Bodils veiviser";
+
+/// Leser det veiviseren trenger for året: `selskap.yaml`, `<år>/bankeksport.csv`,
+/// fjorårets `regnskap.md` når det finnes, og svarene som er gitt så langt.
+pub fn veiviser_grunnlag(rot: &Path, aar: i32) -> Result<crate::veiviser::Grunnlag, String> {
+    use crate::veiviser::{les_bankeksport, Grunnlag, Svarliste};
+    if laas::er_laast(rot, aar) {
+        return Err(format!("{aar} er låst og kan ikke føres på nytt. En feil i et låst år rettes med et bilag i det åpne året."));
+    }
+    let selskap = std::fs::read_to_string(rot.join("selskap.yaml")).map_err(|_| {
+        if rot.join("selskap.example.yaml").exists() {
+            "Fant ikke selskap.yaml. Kopier selskap.example.yaml til selskap.yaml og fyll inn selskapets opplysninger først.".to_string()
+        } else {
+            "Fant ikke selskap.yaml i denne mappa.".to_string()
+        }
+    })?;
+    let selskap = spor::Selskap::les(&selskap)?;
+    let mappe = rot.join(aar.to_string());
+    let bank = std::fs::read_to_string(mappe.join("bankeksport.csv")).map_err(|_| format!("Fant ikke {aar}/bankeksport.csv. Last ned årets transaksjoner fra banken som CSV med kolonnene dato, beskrivelse og belop, og legg fila der."))?;
+    let bank = les_bankeksport(&bank, aar)?;
+    let fjor_md = std::fs::read_to_string(rot.join((aar - 1).to_string()).join("regnskap.md")).ok();
+    let svar = match std::fs::read_to_string(mappe.join(SVARFIL)) {
+        Ok(t) => Svarliste::fra_yaml(&t).map_err(|e| format!("{aar}/{SVARFIL}: {e}"))?,
+        Err(_) => Svarliste::default(),
+    };
+    Ok(Grunnlag { aar, selskap, bank, fjor_md, svar })
+}
+
+/// Lagrer svarene i `<år>/svar.yaml`.
+pub fn veiviser_lagre(rot: &Path, aar: i32, svar: &crate::veiviser::Svarliste) -> Result<(), String> {
+    if laas::er_laast(rot, aar) {
+        return Err(format!("{aar} er låst."));
+    }
+    std::fs::write(rot.join(aar.to_string()).join(SVARFIL), svar.til_yaml(aar)).map_err(|e| format!("{aar}/{SVARFIL}: {e}"))
+}
+
+/// Skriver `<år>/regnskap.md` når veiviseren er ferdig, og kjører deretter kontrollen som
+/// skriver spesifikasjoner og SAF-T. Et regnskap som ikke er ført med veiviseren
+/// overskrives bare når `overskriv` er satt.
+pub fn veiviser_skriv(rot: &Path, aar: i32, overskriv: bool, i_dag: &str) -> Result<Kontroll, String> {
+    let g = veiviser_grunnlag(rot, aar)?;
+    let vv = crate::veiviser::kjor(&g)?;
+    if let Some(grunn) = vv.utenfor {
+        return Err(grunn);
+    }
+    let Some(md) = vv.regnskap_md else {
+        return Err(format!("Veiviseren for {aar} er ikke ferdig: {} venter på svar.", vv.neste.map(|s| format!("«{}»", s.tittel)).unwrap_or_default()));
+    };
+    let sti = rot.join(aar.to_string()).join("regnskap.md");
+    if let Ok(gammel) = std::fs::read_to_string(&sti) {
+        if !gammel.contains(VEIVISERMERKE) && !overskriv {
+            return Err(format!("{aar}/regnskap.md finnes fra før og er ikke ført med veiviseren. Bruk --overskriv for å erstatte den."));
+        }
+    }
+    std::fs::write(&sti, md).map_err(|e| format!("{aar}/regnskap.md: {e}"))?;
+    let mut k = kontroller_aar(rot, aar, i_dag)?;
+    k.linjer.insert(0, format!("Regnskapet er skrevet til {aar}/regnskap.md."));
+    k.linjer.extend(vv.merknader.iter().map(|m| format!("Merk: {m}")));
+    k.filer.insert(0, sti);
+    Ok(k)
+}
+
 #[cfg(test)]
 mod tester {
     use super::*;

@@ -67,7 +67,7 @@ pub struct Eierpost {
 
 impl Eierpost {
     /// Kontroll etter rskl. § 1-3: over 50 %, eller som oppgitt.
-    fn er_datter(&self) -> Result<bool, String> {
+    pub fn er_datter(&self) -> Result<bool, String> {
         match (self.datterselskap, self.eierandel) {
             (Some(d), _) => Ok(d),
             (None, Some(a)) if a != 5000 => Ok(a > 5000),
@@ -82,6 +82,7 @@ pub struct Selskap {
     pub navn: String,
     pub org_nummer: String,
     pub aksjekapital: i64,
+    pub stiftelsesaar: Option<i32>,
     pub forretningsadresse: String,
     /// Daglig leder, ellers styreleder.
     pub kontaktperson: String,
@@ -143,6 +144,7 @@ impl Selskap {
             navn: tekst(&s["navn"]),
             org_nummer: tekst(&s["org_nummer"]),
             aksjekapital,
+            stiftelsesaar: s["stiftelsesaar"].as_i64().and_then(|a| i32::try_from(a).ok()),
             forretningsadresse: tekst(&s["forretningsadresse"]),
             kontaktperson: [tekst(&s["daglig_leder"]), tekst(&s["styreleder"])].into_iter().find(|t| !t.trim().is_empty()).unwrap_or_default(),
             eiere: rot["aksjonaerer"].as_vec().map(|v| v.iter().map(|e| (tekst(&e["navn"]), tekst(&e["org_nummer"]))).filter(|(n, _)| !n.is_empty()).collect()).unwrap_or_default(),
