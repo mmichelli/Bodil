@@ -1188,7 +1188,7 @@ pub fn til_json(vv: &Veiviser, avvist: Option<&str>) -> serde_json::Value {
         "steg_i_alt": vv.steg_i_alt.max(vv.ferdige.len() + usize::from(vv.neste.is_some())),
         "neste": neste,
         "utenfor": vv.utenfor,
-        "ferdige": vv.ferdige.iter().map(|f| json!({"id": f.id, "tittel": f.tittel, "utfall": f.utfall, "grunn": f.grunn, "automatisk": f.automatisk})).collect::<Vec<_>>(),
+        "ferdige": vv.ferdige.iter().map(|f| json!({"id": f.id, "tittel": f.tittel, "utfall": f.utfall, "grunn": f.grunn, "automatisk": f.automatisk, "flagg": f.flagg})).collect::<Vec<_>>(),
         "noekkeltall": if vv.neste.is_none() && vv.utenfor.is_none() { vv.noekkeltall.iter().map(|(n, v)| json!({"navn": n, "kroner": kroner(*v)})).collect::<Vec<_>>() } else { Vec::new() },
         "merknader": vv.merknader,
         "bilag": vv.bilag.iter().enumerate().map(|(i, b)| json!({"nr": i + 1, "gjelder": b.gjelder, "dokument": b.dokument, "hvorfor": b.hvorfor, "paakrevd": b.paakrevd})).collect::<Vec<_>>(),

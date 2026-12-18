@@ -129,7 +129,13 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
     if let Some(i) = args.iter().position(|a| a == "--bank") {
         let fil = args.get(i + 1).ok_or("--bank trenger fila fra banken.")?;
         let antall = kjerne::veiviser_hent_bank(rot, aar, Path::new(fil))?;
-        println!("{antall} linjer er lagt i {aar}/bankeksport.csv. Fila fra banken står urørt.\n");
+        // Med --neste og --svar er standard ut bare JSON.
+        let melding = format!("{antall} linjer er lagt i {aar}/bankeksport.csv. Fila fra banken står urørt.\n");
+        if args.iter().any(|a| a == "--neste" || a == "--svar") {
+            eprintln!("{melding}");
+        } else {
+            println!("{melding}");
+        }
     }
     let g = kjerne::veiviser_grunnlag(rot, aar)?;
     if let Some(i) = args.iter().position(|a| a == "--angre") {

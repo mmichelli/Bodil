@@ -406,3 +406,15 @@ fn naar_regnskapet_er_skrevet_staar_det_hva_som_gjenstaar() {
     assert!(ut.contains("31.01.2026") && ut.contains("31.05.2026") && ut.contains("31.07.2026"), "{ut}");
     assert!(ut.contains("Betalbar skatt for 2025 er 64 kr"), "{ut}");
 }
+
+#[test]
+fn neste_med_bankfil_gir_ren_json_paa_standard_ut() {
+    let t = tempfile::tempdir().unwrap();
+    fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
+    fs::write(t.path().join("b.csv"), BANK).unwrap();
+    let ut = Command::new(env!("CARGO_BIN_EXE_bodil")).arg("--mappe").arg(t.path()).args(["foer", "2025", "--bank", "b.csv", "--neste"]).output().unwrap();
+    let json: serde_json::Value = serde_json::from_slice(&ut.stdout).expect("standard ut er JSON og ikke noe annet");
+    assert_eq!(json["tilstand"], "venter_paa_svar");
+    assert!(json["bilag"].is_array());
+    assert!(String::from_utf8_lossy(&ut.stderr).contains("linjer er lagt i"));
+}
