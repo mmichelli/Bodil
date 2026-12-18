@@ -25,8 +25,8 @@ const STEG: [(&str, &str, &str); 5] = [
     ("Bankeksport", "bankeksport.csv", "Last ned årets transaksjoner fra banken til {aar}/bankeksport.csv."),
     ("Ført", "regnskap.md", "Før regnskapet for {aar} (bodil foer {aar}, eller knappen i appen)."),
     ("Kontrollert", "spesifikasjoner.md", "Kontroller regnskapet mot bokføringsmodellen (bodil sjekk {aar}, eller knappen i appen)."),
-    ("Protokoll", "protokoll.md", "Lag protokoll for generalforsamlingen."),
-    ("Klar for Wenche", "config.yaml", "Lag config.yaml for Wenche, og send inn."),
+    ("Protokoll", "protokoll.md", "Lag protokollen for generalforsamlingen (bodil protokoll {aar})."),
+    ("Klar til innsending", "config.yaml", "Lag tallgrunnlaget for innsendingen (bodil config {aar}), og deretter filene til myndighetene (bodil innsending {aar})."),
 ];
 
 pub fn status(rot: &Path, aar: i32) -> Aar {
@@ -37,10 +37,26 @@ pub fn status(rot: &Path, aar: i32) -> Aar {
         .iter()
         .map(|(navn, fil, _)| Steg { navn, ferdig: mappe.join(fil).exists() || (laast && *fil == "bankeksport.csv") })
         .collect();
+    // Et regnskap som ikke lenger følger av grunnlaget er verken ført eller kontrollert.
+    let ute_av_takt = if laast { None } else { std::fs::read_to_string(mappe.join("regnskap.md")).ok().and_then(|md| veiviser_avvik(rot, aar, &md)) };
+    if ute_av_takt.is_some() {
+        steg[2].ferdig = false;
+    }
     let neste = if laast {
         (!sikret).then(|| "Sikre en kryptert kopi i en mappe utenfor denne maskinen.".to_string())
+    } else if let Some(grunn) = ute_av_takt {
+        Some(format!("Regnskapet stemmer ikke lenger med grunnlaget. {grunn}"))
     } else {
         Some(match steg.iter().position(|s| !s.ferdig) {
+            // Midt i veiviseren: si hvor langt den er kommet, eller at den er stoppet.
+            Some(1) => match veiviser_naa(rot, aar) {
+                Ok(vv) if vv.utenfor.is_some() => format!("Veiviseren er stoppet: {aar} kan ikke føres i Bodil slik det står. Kjør bodil foer {aar} for å se hvorfor. Må en regnskapsfører føre året, lager bodil gjennomgang {aar} det de trenger."),
+                Ok(vv) if vv.ferdige.iter().any(|f| !f.automatisk) => match &vv.neste {
+                    Some(s) => format!("Fortsett veiviseren (bodil foer {aar}): {} av {} steg er ferdige, og neste er «{}».", vv.ferdige.len(), vv.steg_i_alt.max(vv.ferdige.len() + 1), s.tittel),
+                    None => format!("Alle spørsmål er besvart. Skriv regnskapet: bodil foer {aar} --skriv."),
+                },
+                _ => STEG[1].2.replace("{aar}", &aar.to_string()),
+            },
             Some(i) => STEG[i].2.replace("{aar}", &aar.to_string()),
             None => "Lås året når innsendingen er bekreftet.".to_string(),
         })
@@ -119,6 +135,9 @@ pub fn kontroller_aar(rot: &Path, aar: i32, i_dag: &str) -> Result<Kontroll, Str
     let mut avvik = s.avvik.clone();
     let mut filer = Vec::new();
     avvik.extend(laas::kontroller(rot, false).0.into_iter().map(|f| format!("Låst år er endret: {f}")));
+    if !laas::er_laast(rot, aar) {
+        avvik.extend(veiviser_avvik(rot, aar, &regnskap));
+    }
     if laas::er_laast(rot, aar) {
         linjer.push(format!("{aar} er låst: spesifikasjoner og SAF-T skrives ikke på nytt."));
     } else if avvik.is_empty() {
@@ -153,7 +172,7 @@ pub fn kontroller_aar(rot: &Path, aar: i32, i_dag: &str) -> Result<Kontroll, Str
 /// skattemeldingen.
 pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: Option<u64>, i_dag: &str) -> Result<Kontroll, String> {
     use crate::innsending::{aarsregnskap, aksjonaerregister, config, skattemelding};
-    let yaml = std::fs::read_to_string(rot.join(aar.to_string()).join("config.yaml")).map_err(|_| format!("Fant ikke {aar}/config.yaml."))?;
+    let yaml = std::fs::read_to_string(rot.join(aar.to_string()).join("config.yaml")).map_err(|_| format!("Fant ikke {aar}/config.yaml. Det er tallgrunnlaget for innsendingen, og lages fra det ferdige regnskapet med: bodil config {aar}"))?;
     let i_config = config::les_regnskapsaar(&yaml).map_err(|e| format!("{aar}/config.yaml kan ikke leses: {e}"))?;
     if i_config != aar {
         return Err(format!("{aar}/config.yaml gjelder {i_config}, ikke {aar}."));
@@ -249,7 +268,23 @@ pub fn veiviser_les(rot: &Path, aar: i32) -> Result<crate::veiviser::Grunnlag, S
     })?;
     let selskap = spor::Selskap::les(&selskap)?;
     let mappe = rot.join(aar.to_string());
-    let bank = std::fs::read_to_string(mappe.join("bankeksport.csv")).map_err(|_| format!("Fant ikke {aar}/bankeksport.csv. Last ned årets transaksjoner fra banken som CSV med kolonnene dato, beskrivelse og belop, og legg fila der."))?;
+    let bank = std::fs::read_to_string(mappe.join("bankeksport.csv")).map_err(|_| {
+        // Ligger det en CSV-fil i mappa, er det trolig den brukeren har lastet ned.
+        let mut funnet: Vec<String> = [rot.to_path_buf(), mappe.clone()]
+            .iter()
+            .filter_map(|m| std::fs::read_dir(m).ok())
+            .flatten()
+            .flatten()
+            .filter_map(|f| f.file_name().into_string().ok())
+            .filter(|n| n.to_lowercase().ends_with(".csv") && n != "bankeksport.csv" && n != "bankeksport.example.csv")
+            .collect();
+        funnet.sort();
+        let hint = match funnet.first() {
+            Some(n) => format!(" Det ligger en fil «{n}» her. Er det årets transaksjoner fra banken, legger denne den på plass:\n  bodil foer {aar} --bank \"{n}\""),
+            None => format!(" Har du fila et annet sted: bodil foer {aar} --bank <fila fra banken>"),
+        };
+        format!("Fant ikke {aar}/bankeksport.csv. Last ned årets transaksjoner fra banken som CSV med kolonnene dato, beskrivelse og belop, og legg fila der.{hint}")
+    })?;
     let bank = les_bankeksport(&bank, aar)?;
     let fjor_md = std::fs::read_to_string(rot.join((aar - 1).to_string()).join("regnskap.md")).ok();
     let svar = match std::fs::read_to_string(mappe.join(SVARFIL)) {
@@ -265,6 +300,82 @@ pub fn veiviser_lagre(rot: &Path, aar: i32, svar: &crate::veiviser::Svarliste) -
         return Err(format!("{aar} er låst."));
     }
     std::fs::write(rot.join(aar.to_string()).join(SVARFIL), svar.til_yaml(aar)).map_err(|e| format!("{aar}/{SVARFIL}: {e}"))
+}
+
+/// For et regnskap ført med veiviseren: hvorfor `regnskap.md` ikke lenger er det
+/// bankeksporten, svarene og fjorårets regnskap gir. `None` når det stemmer, eller når
+/// regnskapet er ført for hånd.
+pub fn veiviser_avvik(rot: &Path, aar: i32, md: &str) -> Option<String> {
+    if !md.contains(VEIVISERMERKE) {
+        return None;
+    }
+    let hva = format!("{aar}/regnskap.md er ikke lenger det veiviseren gir: bankeksporten, svarene eller {}/regnskap.md er endret etter at regnskapet ble skrevet, eller fila er endret for hånd.", aar - 1);
+    let gjoer = format!("Kjør bodil foer {aar} for å se hva som er endret, og skriv regnskapet på nytt.");
+    match veiviser_les(rot, aar).and_then(|g| crate::veiviser::kjor(&g)) {
+        Ok(vv) if vv.regnskap_md.as_deref() == Some(md) => None,
+        Ok(vv) => Some(match (&vv.neste, &vv.utenfor) {
+            (Some(s), _) => format!("{hva} Veiviseren venter nå på svar på «{}». {gjoer}", s.tittel),
+            (None, Some(_)) => format!("{hva} Veiviseren stopper nå fordi året er utenfor det Bodil fører. {gjoer}"),
+            _ => format!("{hva} {gjoer}"),
+        }),
+        Err(e) => Some(format!("{aar}/regnskap.md kan ikke kontrolleres mot grunnlaget: {e}")),
+    }
+}
+
+/// Advarsel når `selskap.yaml` fortsatt er eksempelet som følger med.
+pub fn eksempeldata(selskap: &spor::Selskap) -> Option<String> {
+    (selskap.org_nummer == "123456789" || selskap.navn == "Eksempel Holding AS").then(|| "Merk: selskap.yaml har fortsatt eksempeldataene (Eksempel Holding AS, org.nr. 123456789). Fyll inn ditt eget selskap og åpningsbalansen før du fører året på ordentlig.".to_string())
+}
+
+/// Legger en fil fra banken på plass som `<år>/bankeksport.csv`. Fila leses først: kan den
+/// ikke leses som årets bankeksport, legges ingenting inn. En bankeksport som finnes fra
+/// før overskrives aldri. Gir antall linjer.
+pub fn veiviser_hent_bank(rot: &Path, aar: i32, fil: &Path) -> Result<usize, String> {
+    if laas::er_laast(rot, aar) {
+        return Err(format!("{aar} er låst."));
+    }
+    let maal = rot.join(aar.to_string()).join("bankeksport.csv");
+    if maal.exists() {
+        return Err(format!("{aar}/bankeksport.csv finnes fra før, og overskrives ikke. Slett eller flytt den først hvis den skal byttes."));
+    }
+    let fil = if fil.is_absolute() { fil.to_path_buf() } else { rot.join(fil) };
+    let raa = std::fs::read(&fil).map_err(|e| format!("{}: {e}", fil.display()))?;
+    // Norske banker eksporterer ofte i Windows-1252. Det leses som Latin-1 når det ikke er UTF-8.
+    let tekst = String::from_utf8(raa.clone()).unwrap_or_else(|_| raa.iter().map(|b| *b as char).collect());
+    let linjer = crate::veiviser::les_bankeksport(&tekst, aar).map_err(|e| format!("{} kan ikke brukes som bankeksport for {aar}. {e}", fil.display()))?;
+    std::fs::create_dir_all(rot.join(aar.to_string())).map_err(|e| format!("{aar}/: {e}"))?;
+    std::fs::write(&maal, tekst).map_err(|e| format!("{aar}/bankeksport.csv: {e}"))?;
+    Ok(linjer.len())
+}
+
+/// Fristene for regnskapsåret `aar`: (dato, hva).
+pub fn frister_for(aar: i32) -> Vec<(NaiveDate, &'static str)> {
+    AARSHJUL.iter().skip(1).map(|(mnd, dag, navn)| (NaiveDate::from_ymd_opt(aar + 1, *mnd, *dag).unwrap(), *navn)).collect()
+}
+
+/// Sier fra når alle fristene for et år som ikke er låst har gått ut.
+pub fn forfalt(rot: &Path, aar: i32, i_dag: NaiveDate) -> Option<String> {
+    let frister = frister_for(aar);
+    let siste = frister.last()?;
+    (!laas::er_laast(rot, aar) && siste.0 < i_dag).then(|| {
+        format!(
+            "Fristene for {aar} har gått ut ({}). Er alt sendt inn, lås året. Er det ikke sendt inn, gjør det så snart som mulig: for sent levert årsregnskap gir forsinkelsesgebyr.",
+            frister.iter().map(|(d, n)| format!("{} {}", d.format("%d.%m.%Y"), n)).collect::<Vec<_>>().join(", ")
+        )
+    })
+}
+
+/// Det som bør være på plass før et år låses. Vises før brukeren bekrefter.
+pub fn foer_laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, String> {
+    if laas::er_laast(rot, aar) {
+        return Err(format!("{aar} er allerede låst. En lås skrives ikke på nytt: rett feil med et bilag i det åpne året."));
+    }
+    let k = kontroller_aar(rot, aar, i_dag)?;
+    if !k.avvik.is_empty() {
+        return Err(format!("{aar} har avvik og kan ikke låses:\n  - {}", k.avvik.join("\n  - ")));
+    }
+    let mappe = rot.join(aar.to_string());
+    Ok(["protokoll.md", "config.yaml"].iter().filter(|n| !mappe.join(n).exists()).map(|n| format!("{aar}/{n} finnes ikke og blir ikke med i låsen.")).collect())
 }
 
 /// Utfallet av et svar i veiviseren.

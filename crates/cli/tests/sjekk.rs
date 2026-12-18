@@ -89,7 +89,7 @@ fn avvik_gir_ingen_filer() {
 fn et_laast_aar_faar_ikke_nye_filer() {
     let t = mappe(FIXTURE, true);
     assert_eq!(bodil(&t, &["sjekk", "2025"]).0, 0);
-    assert_eq!(bodil(&t, &["laas", "2025"]).0, 0);
+    assert_eq!(bodil(&t, &["laas", "2025", "--ja"]).0, 0);
     let saft = t.path().join("2025/saf-t.xml");
     let foer = fs::read(&saft).unwrap();
     fs::remove_file(t.path().join("2025/spesifikasjoner.md")).unwrap();

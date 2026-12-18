@@ -27,7 +27,7 @@ fn kjor(rot: &Path, args: &[&str], inn: &str) -> (i32, String) {
 
 /// Hele eksempelåret: ikke underskudd, fjoråret hadde 100 i kostnader, utbetalingen er
 /// utbytte vedtatt i året, saldoen stemmer, ingen ubetalte regninger, ikke utbytte, skriv.
-const SVAR: &str = "1\n2\n100\n\n\n\n\n\n\n\n2\n67413\n1\n1\nj\n";
+const SVAR: &str = "1\n2\n100\n\n\n\n\n\n\n\n2\n01.06.2025\n67413\n1\n1\nj\n";
 
 #[test]
 fn et_helt_aar_fra_bankeksport_til_kontrollert_regnskap() {
@@ -101,7 +101,7 @@ fn et_svar_utenfor_modellen_stopper_og_forklarer() {
     let t = mappe();
     let (kode, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n3\n");
     assert_eq!(kode, 1, "{ut}");
-    assert!(ut.contains("utenfor det Bodil kan føre") && ut.contains("regnskapsfører"), "{ut}");
+    assert!(ut.contains("utenfor det Bodil fører") && ut.contains("regnskapsfører") && ut.contains("ingenting er gått tapt"), "{ut}");
     assert!(ut.contains("bodil foer 2025 --angre linje-4"), "{ut}");
     assert!(!t.path().join("2025/regnskap.md").exists());
     // Angre fra kommandolinja åpner spørsmålet igjen.
@@ -113,8 +113,9 @@ fn et_svar_utenfor_modellen_stopper_og_forklarer() {
 #[test]
 fn feil_saldo_stopper_foer_noe_skrives() {
     let t = mappe();
-    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n2\n67000\nq\n");
-    assert!(ut.contains("Banken sier 67 000 kr") && ut.contains("Forskjellen er 413 kr"), "{ut}");
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n2\n01.06.2025\n67000\nq\n");
+    let flat = ut.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(flat.contains("Banken sier 67 000 kr") && flat.contains("Forskjellen er 413 kr"), "{ut}");
     assert!(!t.path().join("2025/regnskap.md").exists());
 }
 
@@ -158,7 +159,7 @@ fn mangler_noe_sier_den_hva_og_hvordan() {
 fn et_laast_aar_kan_ikke_foeres_paa_nytt() {
     let t = mappe();
     assert_eq!(kjor(t.path(), &["foer", "2025"], SVAR).0, 0);
-    assert_eq!(kjor(t.path(), &["laas", "2025"], "").0, 0);
+    assert_eq!(kjor(t.path(), &["laas", "2025", "--ja"], "").0, 0);
     let (kode, ut) = kjor(t.path(), &["foer", "2025"], "");
     assert_eq!(kode, 2);
     assert!(ut.contains("2025 er låst"), "{ut}");
@@ -268,4 +269,140 @@ fn et_svar_utenfor_modellen_sier_fra_i_tilstanden() {
     assert_eq!(j["tilstand"], "utenfor_modellen");
     assert!(j["utenfor"].is_string());
     assert!(j["slik_svarer_du"].as_str().unwrap().contains("--angre linje-4"));
+}
+
+// --- Funn fra brukertesting ----------------------------------------------------------
+
+#[test]
+fn en_skrivefeil_i_et_felt_spoerres_om_igjen_med_en_gang() {
+    let t = mappe();
+    let (kode, ut) = kjor(t.path(), &["foer", "2025"], "1\n2\nhundre\n100,-\n\n\n\n\n\n\n\nq\n");
+    assert_eq!(kode, 0, "{ut}");
+    let flat = ut.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(flat.contains("«hundre» er ikke et beløp. Skriv det i kroner, for eksempel 1250 eller 1 250,50."), "{ut}");
+    let svar = fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap();
+    assert!(svar.contains("100,-") && !svar.contains("hundre"), "{svar}");
+}
+
+#[test]
+fn ja_og_nei_godtas_der_valgene_er_ja_og_nei() {
+    let t = mappe();
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "nei\nq\n");
+    assert!(ut.contains("(eller ja/nei)"), "{ut}");
+    assert!(fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap().contains("valg: \"ingen\""), "{ut}");
+}
+
+#[test]
+fn angre_bruker_spoersmaalets_navn_og_virker_ogsaa_helt_til_slutt() {
+    let t = mappe();
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\na\nq\n");
+    assert!(ut.contains("Svaret på «Underskudd fra tidligere år» er tatt tilbake."), "{ut}");
+    assert!(!ut.contains("Svaret på fremfoert"), "{ut}");
+    // Ved «skrive?»: tull spør igjen, a angrer utbyttesvaret.
+    let t = mappe();
+    let (kode, ut) = kjor(t.path(), &["foer", "2025"], &SVAR.replace("j\n", "x\na\nq\n"));
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("Svar j, n eller a."), "{ut}");
+    assert!(ut.contains("Svaret på «Utbytte for året» er tatt tilbake."), "{ut}");
+    assert!(!t.path().join("2025/regnskap.md").exists());
+    assert!(!fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap().contains("id: \"utbytte\""));
+}
+
+#[test]
+fn angre_tar_bare_den_siste_ubetalte_regningen() {
+    let t = mappe();
+    let inn = "1\n1\n2\n01.06.2025\n67413\n2\nA AS\n01.12.2025\n100\n2\nB AS\n02.12.2025\n200\na\nq\n";
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], inn);
+    assert!(ut.contains("Lagt til: A AS") && ut.contains("Lagt til: B AS"), "{ut}");
+    let svar = fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap();
+    assert!(svar.contains("A AS") && !svar.contains("B AS"), "{svar}");
+}
+
+#[test]
+fn uten_svar_paastaar_den_ikke_at_noe_er_lagret() {
+    let t = mappe();
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "");
+    assert!(!ut.contains("Svarene er lagret"), "{ut}");
+    assert!(ut.contains("Ingen svar er gitt ennå"), "{ut}");
+}
+
+#[test]
+fn et_ferdig_aar_spoer_ikke_om_aa_skrive_paa_nytt() {
+    let t = mappe();
+    assert_eq!(kjor(t.path(), &["foer", "2025"], SVAR).0, 0);
+    let (kode, ut) = kjor(t.path(), &["foer", "2025"], "");
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("2025/regnskap.md er allerede skrevet fra disse svarene"), "{ut}");
+    assert!(!ut.contains("Ingenting er skrevet"), "{ut}");
+}
+
+#[test]
+fn loggen_viser_hva_som_ble_svart() {
+    let t = mappe();
+    kjor(t.path(), &["foer", "2025"], SVAR);
+    let (_, ut) = kjor(t.path(), &["logg"], "");
+    assert!(ut.contains("Svar på «Underskudd fra tidligere år»: Nei, ikke noe underskudd til fremføring"), "{ut}");
+    assert!(ut.contains("vedtaksdato=01.06.2025"), "{ut}");
+}
+
+#[test]
+fn lovhenvisningen_peker_ikke_paa_et_skript_som_ikke_finnes() {
+    let t = mappe();
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\nq\n");
+    assert!(ut.contains("aksjeloven § 8-1") && ut.contains("lovdata.no"), "{ut}");
+    assert!(!ut.contains("scripts/lov.py"), "{ut}");
+    fs::create_dir(t.path().join("scripts")).unwrap();
+    fs::write(t.path().join("scripts/lov.py"), "").unwrap();
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "q\n");
+    assert!(ut.contains("python3 scripts/lov.py asl 8-1"), "{ut}");
+}
+
+#[test]
+fn bankfila_kan_hentes_inn_derfra_den_ligger() {
+    let t = tempfile::tempdir().unwrap();
+    fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
+    fs::write(t.path().join("Kontoutskrift 2025.csv"), BANK).unwrap();
+    let (kode, ut) = kjor(t.path(), &["foer", "2025"], "");
+    assert_eq!(kode, 2, "{ut}");
+    assert!(ut.contains("bodil foer 2025 --bank \"Kontoutskrift 2025.csv\""), "{ut}");
+    let fil = t.path().join("Kontoutskrift 2025.csv");
+    let (kode, ut) = kjor(t.path(), &["foer", "2025", "--bank", fil.to_str().unwrap()], "q\n");
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("7 linjer er lagt i 2025/bankeksport.csv"), "{ut}");
+    assert!(t.path().join("2025/bankeksport.csv").exists() && fil.exists());
+    // En fil som ikke kan leses legges ikke inn, og en bankeksport som finnes overskrives ikke.
+    fs::write(t.path().join("rar.csv"), "a;b\n1;2\n").unwrap();
+    let (kode, _) = kjor(t.path(), &["foer", "2026", "--bank", t.path().join("rar.csv").to_str().unwrap()], "");
+    assert_eq!(kode, 2);
+    assert!(!t.path().join("2026").exists());
+    let (kode, ut) = kjor(t.path(), &["foer", "2025", "--bank", fil.to_str().unwrap()], "");
+    assert_eq!(kode, 2);
+    assert!(ut.contains("finnes fra før"), "{ut}");
+}
+
+#[test]
+fn et_aar_som_ikke_er_over_kan_ikke_foeres() {
+    let t = mappe();
+    let (kode, ut) = kjor(t.path(), &["foer", "2999"], "");
+    assert_eq!(kode, 2);
+    assert!(ut.contains("2999 er ikke over"), "{ut}");
+}
+
+#[test]
+fn eksempeldata_i_selskapsfila_gir_en_advarsel() {
+    let t = mappe();
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "q\n");
+    assert!(ut.contains("selskap.yaml har fortsatt eksempeldataene"), "{ut}");
+    fs::write(t.path().join("selskap.yaml"), SELSKAP.replace("123456789", "999999999").replace("Eksempel Holding AS", "Mitt Holding AS")).unwrap();
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "q\n");
+    assert!(!ut.contains("eksempeldataene"), "{ut}");
+}
+
+#[test]
+fn naar_regnskapet_er_skrevet_staar_det_hva_som_gjenstaar() {
+    let t = mappe();
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], SVAR);
+    assert!(ut.contains("Dette gjenstår for 2025:"), "{ut}");
+    assert!(ut.contains("31.01.2026") && ut.contains("31.05.2026") && ut.contains("31.07.2026"), "{ut}");
+    assert!(ut.contains("Betalbar skatt for 2025 er 64 kr"), "{ut}");
 }

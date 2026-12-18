@@ -6,7 +6,7 @@ use std::path::Path;
 
 use bodil_core::kjerne::{self, Kontroll};
 use bodil_core::regnskap::kr;
-use bodil_core::veiviser::{self, Feltslag, Spoersmaal, Svar, Veiviser};
+use bodil_core::veiviser::{self, Feltslag, Spoersmaal, Veiviser};
 
 /// Det som skal vises og føres i loggen når kommandoen er ferdig.
 pub struct Utfall {
@@ -31,7 +31,27 @@ fn brekk(tekst: &str, innrykk: &str) -> String {
     ut
 }
 
-fn vis_spoersmaal(s: &Spoersmaal, nr: usize, i_alt: usize) {
+const LOVER: [(&str, &str); 6] = [("asl", "aksjeloven"), ("rskl", "regnskapsloven"), ("sktl", "skatteloven"), ("bokfl", "bokføringsloven"), ("bokff", "bokføringsforskriften"), ("sktfvl", "skatteforvaltningsloven")];
+
+/// «asl 8-1» som «aksjeloven § 8-1».
+fn lovnavn(henvisning: &str) -> String {
+    match henvisning.split_once(' ') {
+        Some((lov, paragraf)) => format!("{} § {paragraf}", LOVER.iter().find(|(k, _)| *k == lov).map(|(_, n)| *n).unwrap_or(lov)),
+        None => henvisning.to_string(),
+    }
+}
+
+/// Ja og nei som svar, når spørsmålet har nettopp de to valgene.
+fn ja_nei(s: &Spoersmaal) -> Option<(usize, usize)> {
+    if s.valg.len() != 2 {
+        return None;
+    }
+    let ja = s.valg.iter().position(|v| v.tekst.starts_with("Ja"))?;
+    let nei = s.valg.iter().position(|v| v.tekst.starts_with("Nei"))?;
+    Some((ja, nei))
+}
+
+fn vis_spoersmaal(rot: &Path, s: &Spoersmaal, nr: usize, i_alt: usize) {
     println!("\nSteg {nr} av {i_alt}: {}", s.tittel);
     println!("{}", brekk(&s.tekst, ""));
     for h in &s.hjelp {
@@ -49,10 +69,12 @@ fn vis_spoersmaal(s: &Spoersmaal, nr: usize, i_alt: usize) {
         }
     }
     if !s.lov.is_empty() {
-        println!("\n  Loven: {}. Slå opp med f.eks. python3 scripts/lov.py {}", s.lov.join(", "), s.lov[0]);
-    }
-    if let Some(feil) = &s.feil {
-        println!("\n{}", brekk(&format!("Svaret kunne ikke brukes: {feil}"), "  "));
+        let navn: Vec<String> = s.lov.iter().map(|l| lovnavn(l)).collect();
+        if rot.join("scripts/lov.py").exists() {
+            println!("\n  Loven: {}. Slå opp med f.eks. python3 scripts/lov.py {}", navn.join(", "), s.lov[0]);
+        } else {
+            println!("\n  Loven: {}. Teksten står på lovdata.no.", navn.join(", "));
+        }
     }
 }
 
@@ -60,45 +82,63 @@ fn vis_nye_ferdige(vv: &Veiviser, vist: &mut usize) {
     for f in &vv.ferdige[(*vist).min(vv.ferdige.len())..] {
         println!("  ✓ {} → {}", f.tittel, f.utfall);
         if f.automatisk {
-            println!("{}", brekk(&f.grunn, "      "));
+            println!("{}", brekk(&format!("Ført etter regel: {}", f.grunn), "      "));
+        }
+        if let Some(flagg) = &f.flagg {
+            println!("{}", brekk(&format!("Merk: {flagg}"), "      "));
         }
     }
     *vist = vv.ferdige.len();
 }
 
+/// Det som gjenstår etter at regnskapet er skrevet, med fristene.
+fn gjenstaar(aar: i32, vv: &Veiviser) -> String {
+    let frist = |navn: &str| kjerne::frister_for(aar).into_iter().find(|(_, n)| n.contains(navn)).map(|(d, _)| d.format("%d.%m.%Y").to_string()).unwrap_or_default();
+    let mut ut = format!("\nDette gjenstår for {aar}:\n");
+    ut += &format!("  1. La gjerne regnskapsføreren se over: bodil gjennomgang {aar} --til gjennomgang-{aar}.md\n");
+    ut += &format!("  2. Protokoll for generalforsamlingen (frist {}): bodil protokoll {aar}\n", frist("generalforsamling"));
+    ut += &format!("  3. Tallgrunnlag og filer til myndighetene: bodil config {aar}, så bodil innsending {aar}\n");
+    ut += &format!("       Aksjonærregisteroppgaven: frist {}\n       Skattemeldingen: frist {}\n       Årsregnskapet til Regnskapsregisteret: frist {}\n", frist("Aksjonærregister"), frist("Skattemeldingen"), frist("Årsregnskapet"));
+    ut += &format!("  4. Lås året når alt er sendt inn og bekreftet: bodil laas {aar}\n");
+    if let Some((_, skatt)) = vv.noekkeltall.iter().find(|(n, v)| n == "Skattekostnad" && *v > 0) {
+        ut += &format!("\nBetalbar skatt for {aar} er {}. Den står som gjeld i balansen til den er betalt til Skatteetaten.\n", kr(*skatt));
+    }
+    ut += "\nbodil (uten noe mer) viser når som helst hvor du står.";
+    ut
+}
+
 fn skriv(rot: &Path, aar: i32, overskriv: bool, dato: &str) -> Result<Utfall, String> {
+    let vv = kjerne::veiviser_naa(rot, aar)?;
     let Kontroll { linjer, avvik, filer } = kjerne::veiviser_skriv(rot, aar, overskriv, dato)?;
     linjer.iter().for_each(|l| println!("{l}"));
     if avvik.is_empty() {
-        println!("\nNeste steg: protokollen for generalforsamlingen, og deretter filene til myndighetene (bodil innsending {aar}).\nBe gjerne regnskapsføreren se over: bodil gjennomgang {aar} lager en samlet oversikt.");
+        println!("{}", gjenstaar(aar, &vv));
     } else {
         avvik.iter().for_each(|a| println!("  - {a}"));
     }
     Ok(Utfall { kode: i32::from(!avvik.is_empty()), linjer, avvik, filer })
 }
 
-fn angre_siste(rot: &Path, aar: i32, g: &mut veiviser::Grunnlag, vist: &mut usize) -> Result<(), String> {
-    match g.svar.0.last().map(|s| s.id.clone()) {
-        Some(id) => {
-            g.svar.angre(&id);
-            kjerne::veiviser_lagre(rot, aar, &g.svar)?;
-            println!("Svaret på {id} er tatt tilbake.\n");
-            *vist = 0;
-        }
-        None => println!("Det er ingen svar å angre."),
-    }
-    Ok(())
-}
-
 pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall, String> {
     let har = |flagg: &str| args.iter().any(|a| a == flagg);
-    let mut g = kjerne::veiviser_grunnlag(rot, aar)?;
+    if dato.get(..4).and_then(|a| a.parse::<i32>().ok()).is_some_and(|i_aar| aar >= i_aar) {
+        return Err(format!("{aar} er ikke over. Et regnskapsår føres når det er slutt, etter 31.12.{aar}."));
+    }
+    if let Some(i) = args.iter().position(|a| a == "--bank") {
+        let fil = args.get(i + 1).ok_or("--bank trenger fila fra banken.")?;
+        let antall = kjerne::veiviser_hent_bank(rot, aar, Path::new(fil))?;
+        println!("{antall} linjer er lagt i {aar}/bankeksport.csv. Fila fra banken står urørt.\n");
+    }
+    let g = kjerne::veiviser_grunnlag(rot, aar)?;
     if let Some(i) = args.iter().position(|a| a == "--angre") {
         let id = args.get(i + 1).ok_or("--angre trenger id-en til svaret, f.eks. linje-4.")?;
-        g.svar.angre(id);
-        kjerne::veiviser_lagre(rot, aar, &g.svar)?;
-        println!("Svaret på {id} er tatt tilbake. Kjør bodil foer {aar} for å svare på nytt.");
-        return Ok(Utfall { kode: 0, linjer: vec![format!("Svaret på {id} er tatt tilbake.")], avvik: Vec::new(), filer: Vec::new() });
+        return match kjerne::veiviser_angre(rot, aar, Some(id))? {
+            Some(_) => {
+                println!("Svaret på {id} er tatt tilbake. Kjør bodil foer {aar} for å svare på nytt.");
+                Ok(Utfall { kode: 0, linjer: vec![format!("Svaret på {id} er tatt tilbake.")], avvik: Vec::new(), filer: Vec::new() })
+            }
+            None => Err(format!("Det finnes ikke noe svar med id «{id}». Id-ene står i {aar}/{}.", kjerne::SVARFIL)),
+        };
     }
     if har("--neste") {
         let vv = veiviser::kjor(&g)?;
@@ -137,7 +177,11 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
     if har("--skriv") {
         return skriv(rot, aar, har("--overskriv"), dato);
     }
-    println!("Regnskap {aar} for {}\n{} linjer i bankeksporten. Bodil fører det reglene avgjør, og spør om resten.\n", g.selskap.navn, g.bank.len());
+    println!("Regnskap {aar} for {}\n{} linjer i bankeksporten. Bodil fører det reglene avgjør (merket ✓), og spør deg om resten. Alle linjene teller som steg.", g.selskap.navn, g.bank.len());
+    if let Some(merk) = kjerne::eksempeldata(&g.selskap) {
+        println!("\n{}", brekk(&merk, ""));
+    }
+    println!();
     let inn = std::io::stdin();
     let mut inn = inn.lock();
     let mut les = |ledetekst: &str| -> Option<String> {
@@ -150,116 +194,166 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
         }
     };
     let mut vist = 0;
-    let lagret = || format!("Svarene er lagret i {aar}/{}. Kjør bodil foer {aar} for å fortsette.", kjerne::SVARFIL);
+    // Det som ble svart i denne økta, til loggen.
+    let mut svart: Vec<String> = Vec::new();
+    let pause = |svart: Vec<String>, vv: &Veiviser| {
+        if vv.ferdige.iter().any(|f| !f.automatisk) {
+            println!("\nSvarene er lagret i {aar}/{}. Kjør bodil foer {aar} for å fortsette.", kjerne::SVARFIL);
+        } else {
+            println!("\nIngen svar er gitt ennå. Kjør bodil foer {aar} når du vil begynne.");
+        }
+        let mut linjer = svart;
+        linjer.push(format!("{} av {} steg er ferdige.", vv.ferdige.len(), vv.steg_i_alt.max(vv.ferdige.len())));
+        Ok(Utfall { kode: 0, linjer, avvik: Vec::new(), filer: Vec::new() })
+    };
+    // Tar tilbake det siste svaret, og viser lista på nytt bare fra det steget.
+    let angre = |vv: &Veiviser, vist: &mut usize, svart: &mut Vec<String>| -> Result<(), String> {
+        match kjerne::veiviser_angre(rot, aar, None)? {
+            Some(id) => {
+                let tittel = vv.ferdige.iter().find(|f| f.id == id).map(|f| f.tittel.clone()).or_else(|| vv.neste.as_ref().filter(|s| s.id == id).map(|s| s.tittel.clone())).unwrap_or(id.clone());
+                println!("Svaret på «{tittel}» er tatt tilbake.");
+                svart.push(format!("Angret svaret på «{tittel}»."));
+                *vist = vv.ferdige.iter().position(|f| f.id == id).unwrap_or(vv.ferdige.len()).min(*vist);
+            }
+            None => println!("Det er ingen svar å angre."),
+        }
+        Ok(())
+    };
     loop {
-        let vv = veiviser::kjor(&g)?;
+        let vv = kjerne::veiviser_naa(rot, aar)?;
         vis_nye_ferdige(&vv, &mut vist);
         vv.merknader.iter().for_each(|m| println!("{}", brekk(&format!("Merk: {m}"), "  ")));
         if let Some(grunn) = &vv.utenfor {
-            println!("\n{}", brekk(grunn, ""));
-            let siste = g.svar.0.last().map(|s| s.id.clone()).unwrap_or_default();
-            println!("\nTa tilbake svaret med: bodil foer {aar} --angre {siste}");
-            return Ok(Utfall { kode: 1, linjer: vec![grunn.clone()], avvik: vec![grunn.clone()], filer: Vec::new() });
+            println!();
+            grunn.lines().for_each(|l| println!("{}", brekk(l, "")));
+            if let Some(id) = &vv.utenfor_svar {
+                println!("\nTa tilbake svaret med: bodil foer {aar} --angre {id}");
+            }
+            svart.push(grunn.lines().next().unwrap_or_default().to_string());
+            return Ok(Utfall { kode: 1, linjer: svart, avvik: vec![grunn.lines().next().unwrap_or_default().to_string()], filer: Vec::new() });
         }
         let Some(s) = &vv.neste else {
             println!("\nAlt er besvart. Slik blir {aar}:");
             for (navn, verdi) in &vv.noekkeltall {
                 println!("  {navn:<38}{:>16}", kr(*verdi));
             }
-            return match les(&format!("\nSkrive {aar}/regnskap.md og kontrollere det? (j/n) ")).as_deref() {
-                Some("j" | "J" | "ja" | "Ja") => skriv(rot, aar, har("--overskriv"), dato),
-                _ => {
-                    println!("Ingenting er skrevet. Svarene står i {aar}/{}. Skriv regnskapet senere med: bodil foer {aar} --skriv", kjerne::SVARFIL);
-                    Ok(Utfall { kode: 0, linjer: vec!["Alt er besvart, regnskapet er ikke skrevet.".into()], avvik: Vec::new(), filer: Vec::new() })
+            if std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).ok() == vv.regnskap_md {
+                println!("\n{aar}/regnskap.md er allerede skrevet fra disse svarene, og er uendret.\nVil du endre et svar: bodil foer {aar} --angre <id> (id-ene står i {aar}/{}).", kjerne::SVARFIL);
+                println!("{}", gjenstaar(aar, &vv));
+                svart.push(format!("{aar}/regnskap.md er allerede skrevet fra disse svarene."));
+                return Ok(Utfall { kode: 0, linjer: svart, avvik: Vec::new(), filer: Vec::new() });
+            }
+            loop {
+                match les(&format!("\nSkrive {aar}/regnskap.md og kontrollere det? (j = ja, n = ikke nå, a = angre forrige svar) ")).as_deref() {
+                    Some("j" | "J" | "ja" | "Ja") => {
+                        let mut u = skriv(rot, aar, har("--overskriv"), dato)?;
+                        svart.append(&mut u.linjer);
+                        u.linjer = svart;
+                        return Ok(u);
+                    }
+                    Some("a" | "A") => {
+                        angre(&vv, &mut vist, &mut svart)?;
+                        break;
+                    }
+                    Some("n" | "N" | "nei" | "Nei" | "q" | "Q") | None => {
+                        println!("Ingenting er skrevet. Svarene står i {aar}/{}. Skriv regnskapet senere med: bodil foer {aar} --skriv", kjerne::SVARFIL);
+                        svart.push("Alt er besvart, regnskapet er ikke skrevet.".into());
+                        return Ok(Utfall { kode: 0, linjer: svart, avvik: Vec::new(), filer: Vec::new() });
+                    }
+                    Some(_) => println!("  Svar j, n eller a."),
                 }
-            };
+            }
+            continue;
         };
-        vis_spoersmaal(s, vv.ferdige.len() + 1, vv.steg_i_alt.max(vv.ferdige.len() + 1));
-        // Les et valg, og så feltene valget trenger. Er det bare ett valg, spørres det rett
-        // om feltet: tom linje gir da menyen for å angre eller avslutte.
+        vis_spoersmaal(rot, s, vv.ferdige.len() + 1, vv.steg_i_alt.max(vv.ferdige.len() + 1));
+        // Er det bare ett valg, spørres det rett om feltet.
         let bare_ett = s.valg.len() == 1 && s.valg[0].sperret.is_none() && !s.valg[0].felt.is_empty();
+        let ja_nei = ja_nei(s);
         let valgt = loop {
             if bare_ett {
                 break Some(&s.valg[0]);
             }
-            let Some(svar) = les(&format!("\nSvar med et tall fra 1 til {} (a = angre forrige svar, q = avslutt): ", s.valg.len())) else {
-                println!("\n{}", lagret());
-                return Ok(Utfall { kode: 0, linjer: vec![format!("{} av {} steg er ferdige.", vv.ferdige.len(), vv.steg_i_alt)], avvik: Vec::new(), filer: Vec::new() });
+            let Some(svar) = les(&format!("\nSvar med et tall fra 1 til {}{} (a = angre forrige svar, q = avslutt): ", s.valg.len(), if ja_nei.is_some() { " (eller ja/nei)" } else { "" })) else {
+                return pause(svart, &vv);
             };
-            match svar.as_str() {
-                "q" | "Q" => {
-                    println!("{}", lagret());
-                    return Ok(Utfall { kode: 0, linjer: vec![format!("{} av {} steg er ferdige.", vv.ferdige.len(), vv.steg_i_alt)], avvik: Vec::new(), filer: Vec::new() });
-                }
-                "a" | "A" => break None,
-                tall => match tall.parse::<usize>().ok().and_then(|n| n.checked_sub(1)).and_then(|n| s.valg.get(n).map(|v| (n, v))) {
-                    Some((n, v)) if v.sperret.is_some() => println!("{}", brekk(&format!("Valg {} kan ikke brukes: {}", n + 1, v.sperret.as_deref().unwrap_or_default()), "  ")),
-                    Some((_, v)) => break Some(v),
-                    None => println!("  «{tall}» er ikke et av valgene."),
-                },
+            let nr = match (svar.to_lowercase().as_str(), ja_nei) {
+                ("q", _) => return pause(svart, &vv),
+                ("a", _) => break None,
+                ("ja" | "j", Some((ja, _))) => Some(ja),
+                ("nei" | "n", Some((_, nei))) => Some(nei),
+                (tall, _) => tall.parse::<usize>().ok().and_then(|n| n.checked_sub(1)),
+            };
+            match nr.and_then(|n| s.valg.get(n).map(|v| (n, v))) {
+                Some((n, v)) if v.sperret.is_some() => println!("{}", brekk(&format!("Valg {} kan ikke brukes: {}", n + 1, v.sperret.as_deref().unwrap_or_default()), "  ")),
+                Some((_, v)) => break Some(v),
+                None => println!("  «{svar}» er ikke et av valgene."),
             }
         };
         let Some(valgt) = valgt else {
-            angre_siste(rot, aar, &mut g, &mut vist)?;
+            angre(&vv, &mut vist, &mut svart)?;
             continue;
         };
+        // Feltene, ett om gangen. En skrivefeil spørres om igjen med en gang.
         let mut felt: Vec<(String, String)> = Vec::new();
-        let mut angre = false;
-        for f in &valgt.felt {
-            let verdi = match &f.slag {
-                Feltslag::Valg(alternativer) => {
-                    println!("  {}", f.ledetekst);
-                    alternativer.iter().enumerate().for_each(|(i, (_, tekst))| println!("    {}) {tekst}", i + 1));
-                    loop {
-                        let Some(svar) = les(&format!("  Svar med et tall fra 1 til {}: ", alternativer.len())) else { return Ok(Utfall { kode: 0, linjer: Vec::new(), avvik: Vec::new(), filer: Vec::new() }) };
-                        if let Some((id, _)) = svar.parse::<usize>().ok().and_then(|n| n.checked_sub(1)).and_then(|n| alternativer.get(n)) {
-                            break id.clone();
-                        }
+        let mut avbrutt = false;
+        'felt: for f in &valgt.felt {
+            let hint = match &f.slag {
+                Feltslag::Belop => " (kroner)",
+                Feltslag::Dato => " (DD.MM.ÅÅÅÅ)",
+                _ => "",
+            };
+            if let Feltslag::Valg(alternativer) = &f.slag {
+                println!("  {}", f.ledetekst);
+                alternativer.iter().enumerate().for_each(|(i, (_, tekst))| println!("    {}) {tekst}", i + 1));
+            }
+            let verdi = loop {
+                let ledetekst = match &f.slag {
+                    Feltslag::Valg(a) => format!("  Svar med et tall fra 1 til {} (a = tilbake): ", a.len()),
+                    _ => format!("  {}{hint}{} (a = tilbake{}): ", f.ledetekst, if f.valgfritt { ", tomt = 0" } else { "" }, if bare_ett { ", q = avslutt" } else { "" }),
+                };
+                let Some(svar) = les(&ledetekst) else { return pause(svart, &vv) };
+                match svar.to_lowercase().as_str() {
+                    "a" => {
+                        avbrutt = true;
+                        break 'felt;
                     }
+                    "q" if bare_ett => return pause(svart, &vv),
+                    _ => {}
                 }
-                slag => {
-                    let hint = match slag {
-                        Feltslag::Belop => " (kroner)",
-                        Feltslag::Dato => " (ÅÅÅÅ-MM-DD)",
-                        _ => "",
-                    };
-                    let Some(svar) = les(&format!("  {}{hint}{}{}: ", f.ledetekst, if f.valgfritt { ", tomt = 0" } else { "" }, if bare_ett { " (a = angre forrige svar, q = avslutt)" } else { "" })) else {
-                        println!("\n{}", lagret());
-                        return Ok(Utfall { kode: 0, linjer: Vec::new(), avvik: Vec::new(), filer: Vec::new() });
-                    };
-                    if bare_ett && matches!(svar.as_str(), "q" | "Q") {
-                        println!("{}", lagret());
-                        return Ok(Utfall { kode: 0, linjer: Vec::new(), avvik: Vec::new(), filer: Vec::new() });
-                    }
-                    if bare_ett && matches!(svar.as_str(), "a" | "A") {
-                        angre = true;
-                        break;
-                    }
-                    svar
+                let svar = match &f.slag {
+                    Feltslag::Valg(a) => match svar.parse::<usize>().ok().and_then(|n| n.checked_sub(1)).and_then(|n| a.get(n)) {
+                        Some((id, _)) => id.clone(),
+                        None => {
+                            println!("    «{svar}» er ikke et av alternativene.");
+                            continue;
+                        }
+                    },
+                    _ => svar,
+                };
+                match veiviser::kontroller_felt(f, &svar) {
+                    Ok(()) => break svar,
+                    Err(feil) => println!("{}", brekk(&feil, "    ")),
                 }
             };
             felt.push((f.id.clone(), verdi));
         }
-        if angre {
-            angre_siste(rot, aar, &mut g, &mut vist)?;
+        if avbrutt {
+            // Med bare ett valg er «tilbake» det samme som å angre forrige svar.
+            if bare_ett {
+                angre(&vv, &mut vist, &mut svart)?;
+            }
             continue;
         }
         let felt_ref: Vec<(&str, &str)> = felt.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
-        g.svar.legg_til(Svar::ny(s, &valgt.id, &felt_ref));
-        // Et svar som ikke kan brukes (feil beløp, feil saldo) lagres ikke.
-        let etter = veiviser::kjor(&g)?;
-        if let Some(feil) = etter.neste.as_ref().filter(|n| n.id == s.id).and_then(|n| n.feil.clone()) {
-            println!("\n{}", brekk(&format!("Svaret kunne ikke brukes: {feil}"), "  "));
-            g.svar.0.pop();
-            if s.id == "ubetalte" {
-                continue;
+        match kjerne::veiviser_svar(rot, aar, s, &valgt.id, &felt_ref)? {
+            kjerne::Svarutfall::Avvist(grunn) => println!("\n{}", brekk(&format!("Svaret kunne ikke brukes: {grunn}"), "  ")),
+            kjerne::Svarutfall::Lagret(_) => {
+                let verdier = felt.iter().filter(|(_, v)| !v.is_empty()).map(|(k, v)| format!(" {k}={v}")).collect::<String>();
+                svart.push(format!("Svar på «{}»: {}{verdier}", s.tittel, valgt.tekst));
+                if s.id == "ubetalte" && valgt.id == "legg_til" {
+                    println!("  ✓ Lagt til: {}", felt.iter().map(|(_, v)| v.as_str()).collect::<Vec<_>>().join(", "));
+                }
             }
-            g.svar.angre(&s.id);
-            if let Some(gammelt) = kjerne::veiviser_grunnlag(rot, aar)?.svar.0.into_iter().find(|x| x.id == s.id) {
-                g.svar.legg_til(gammelt);
-            }
-            continue;
         }
-        kjerne::veiviser_lagre(rot, aar, &g.svar)?;
     }
 }

@@ -475,5 +475,8 @@ pub fn sjekk(regnskap_md: &str, selskap: Option<&Selskap>) -> Result<Sjekk, Stri
             }
         }
     }
+    if let Some(siste) = tilstander.last().filter(|t| t.bal.bank < 0) {
+        avvik.push(format!("Bankinnskuddet er i minus 31.12 ({}). En konto i minus er gjeld til banken (kassekreditt eller overtrekk), og et lån i banken er utenfor modellen.", kr(siste.bal.bank)));
+    }
     Ok(Sjekk { aar: r.aar, navn: r.navn, aapning, spor, tilstander, journal, beregnet, avvik, merknader })
 }

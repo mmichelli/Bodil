@@ -15,7 +15,61 @@ use bodil_core::logg::{self, Utfall};
 use bodil_core::{gjennomgang, i_dag, kjerne, laas, sikre};
 use std::path::PathBuf;
 
+const HJELP: &str = "Bodil: regnskap for et passivt holdingselskap. Alt ligger i mappa du står i, og ingenting sendes ut.
+
+Slik går et år, i denne rekkefølgen:
+
+  bodil                         Vis hvor hvert år står, neste steg og fristene.
+  bodil foer <år>               Før året fra bankens transaksjoner, ett spørsmål om gangen.
+                                Svarene lagres underveis, så du kan avslutte og fortsette.
+      --bank <fil>              Hent inn fila fra banken (legges i <år>/bankeksport.csv).
+      --angre <id>              Ta tilbake et svar (id-ene står i <år>/svar.yaml).
+      --skriv                   Skriv regnskapet når alt er besvart.
+      --overskriv               Erstatt et regnskap som ikke er ført med veiviseren.
+      --neste, --svar <id> <valg> [felt=verdi ...]
+                                Samme veiviser uten tastaturdialog, for en språkmodell eller et skript.
+  bodil sjekk <år>              Kontroller regnskapet på nytt, og skriv spesifikasjoner og SAF-T.
+  bodil gjennomgang <år>        Samlet oversikt til regnskapsfører (eller en språkmodell).
+      --til <fil>               Skriv den til en fil i stedet for skjermen.
+  bodil innsending <år>         Lag filene til myndighetene i <år>/innsending/. Sender ingenting.
+      --partsnummer <n>         Skatteetatens nummer for selskapet, fra den forhåndsutfylte skattemeldingen.
+  bodil laas <år>               Lås året når alt er sendt inn. Spør først: en lås kan ikke angres.
+  bodil sikre <år> --til <mappe>   Kryptert kopi av det låste året. Krever en nøkkel:
+  bodil ny-nokkel               Lag nøkkelen (én gang). Mister du den, kan ingen kopier leses.
+  bodil les-kopi <fil>          Kontroller at en kryptert kopi kan leses.
+  bodil kontroller              Kontroller at ingen låste år er endret.
+  bodil logg [<år>]             Vis hva som er gjort, kontrollert og skrevet.
+
+  --mappe <mappe>               Bruk en annen mappe enn den du står i.
+
+Bodil er et hjelpeverktøy, ikke en regnskapsfører.";
+
+const KOMMANDOER: [&str; 12] = ["status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp"];
+
+/// Antall endringer mellom to ord, for å foreslå kommandoen brukeren mente.
+fn avstand(a: &str, b: &str) -> usize {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    let mut rad: Vec<usize> = (0..=b.len()).collect();
+    for i in 1..=a.len() {
+        let mut forrige = rad[0];
+        rad[0] = i;
+        for j in 1..=b.len() {
+            let naa = rad[j];
+            rad[j] = (rad[j] + 1).min(rad[j - 1] + 1).min(forrige + usize::from(a[i - 1] != b[j - 1]));
+            forrige = naa;
+        }
+    }
+    rad[b.len()]
+}
+
 fn main() {
+    // `bodil ... | head` skal ikke ende i en feilmelding når mottakeren lukker røret.
+    std::panic::set_hook(Box::new(|info| {
+        if info.to_string().contains("failed printing to stdout") {
+            std::process::exit(0);
+        }
+        eprintln!("{info}");
+    }));
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let mut rot = std::env::current_dir().expect("fant ikke gjeldende mappe");
     if let Some(i) = args.iter().position(|a| a == "--mappe") {
@@ -40,10 +94,20 @@ fn main() {
     };
     let resultat: Result<i32, String> = match args.first().map(String::as_str).unwrap_or("status") {
         "status" => {
-            for a in laas::aarsmapper(&rot) {
+            let aarene = laas::aarsmapper(&rot);
+            if !rot.join("selskap.yaml").exists() {
+                println!("Start her:\n  1. Lag selskap.yaml med selskapets opplysninger og åpningsbalansen{}.\n  2. Last ned fjorårets transaksjoner fra nettbanken som CSV.\n  3. Kjør: bodil foer <år> --bank <fila fra banken>\n     Bodil fører det reglene avgjør og spør deg om resten, ett spørsmål om gangen.\n\nbodil hjelp viser alle kommandoene.\n", if rot.join("selskap.example.yaml").exists() { " (kopier selskap.example.yaml og fyll inn)" } else { "" });
+            } else if aarene.is_empty() {
+                println!("Selskapet er på plass. Neste steg: last ned årets transaksjoner fra nettbanken som CSV, og kjør\n  bodil foer <år> --bank <fila fra banken>\n");
+            }
+            for a in aarene {
                 let s = kjerne::status(&rot, a);
                 let steg: Vec<String> = s.steg.iter().map(|x| format!("{} {}", if x.ferdig { "✓" } else { "·" }, x.navn)).collect();
-                println!("{a}  {}\n      {}\n", steg.join("  "), s.neste.map(|n| format!("Neste: {n}")).unwrap_or_else(|| "Ferdig.".into()));
+                println!("{a}  {}\n      {}", steg.join("  "), s.neste.map(|n| format!("Neste: {n}")).unwrap_or_else(|| "Ferdig.".into()));
+                if let Some(f) = kjerne::forfalt(&rot, a, i_dag()) {
+                    println!("      {f}");
+                }
+                println!();
             }
             println!("Frister:");
             for f in kjerne::frister(i_dag()).iter().take(3) {
@@ -64,7 +128,22 @@ fn main() {
                 Ok(1)
             }
         }
-        "laas" => laas::laas(&rot, aar(1), &dato).map(|m| {
+        "laas" => kjerne::foer_laas(&rot, aar(1), &dato).and_then(|mangler| {
+            let a = aar(1);
+            mangler.iter().for_each(|m| println!("Merk: {m}"));
+            if !args.iter().any(|x| x == "--ja") {
+                println!("Å låse {a} kan ikke angres. Gjør det først når året er sendt inn og bekreftet:\netterpå kan ingen filer i {a}/ endres, og feil rettes med bilag i det åpne året.");
+                print!("Skriv {a} for å låse, eller noe annet for å la være: ");
+                std::io::Write::flush(&mut std::io::stdout()).ok();
+                let mut svar = String::new();
+                std::io::stdin().read_line(&mut svar).ok();
+                if svar.trim() != a.to_string() {
+                    return Err(format!("\n{a} er ikke låst."));
+                }
+            }
+            laas::laas(&rot, a, &dato)
+        })
+        .map(|m| {
             m.iter().for_each(|m| si(format!("Merk: {m}")));
             si(format!("Låst: {}/{}", aar(1), laas::LAASFIL));
             filer.push(rot.join(aar(1).to_string()).join(laas::LAASFIL));
@@ -139,8 +218,13 @@ fn main() {
             print!("{}", logg::vis(&rot, aaret, 50));
             Ok(0)
         }
-        _ => {
-            println!("bodil [--mappe M] status | sjekk <år> | kontroller | laas <år> | ny-nokkel\nbodil sikre <år> --til <mappe> | les-kopi <fil>\nbodil innsending <år> [--til <mappe>] [--partsnummer <n>]\nbodil logg [<år>]\nbodil foer <år>   før året fra bankeksporten, ett spørsmål om gangen\nbodil gjennomgang <år> [--til <fil>]   samlet oversikt for regnskapsfører eller en språkmodell");
+        "hjelp" | "help" | "--help" | "-h" | "--hjelp" => {
+            println!("{HJELP}");
+            Ok(0)
+        }
+        ukjent => {
+            let naermest = KOMMANDOER.iter().min_by_key(|k| avstand(k, ukjent)).filter(|k| avstand(k, ukjent) <= 2);
+            eprintln!("Ukjent kommando «{ukjent}».{} bodil hjelp viser alle kommandoene.", naermest.map(|k| format!(" Mente du: bodil {k}?")).unwrap_or_default());
             Ok(2)
         }
     };

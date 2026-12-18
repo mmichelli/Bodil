@@ -95,3 +95,79 @@ fn et_laast_aar_tar_verken_svar_eller_angring() {
     assert!(kjerne::veiviser_svar(t.path(), 2025, &s, "ingen", &[]).is_err());
     assert!(kjerne::veiviser_angre(t.path(), 2025, None).is_err());
 }
+
+// --- Etter at regnskapet er skrevet ---------------------------------------------------
+
+const ALLE: &[(&str, &[(&str, &str)])] = &[
+    ("ingen", &[]),
+    ("tall", &[("andre_driftskostnader", "100")]),
+    ("vedtatt", &[("vedtaksdato", "2025-06-01")]),
+    ("oppgi", &[("belop", "67413")]),
+    ("ingen", &[]),
+    ("ingen", &[]),
+];
+
+fn skrevet() -> tempfile::TempDir {
+    let t = mappe();
+    for (valg, felt) in ALLE {
+        lagret(svar(t.path(), valg, felt));
+    }
+    let k = kjerne::veiviser_skriv(t.path(), 2025, false, "2026-01-10").unwrap();
+    assert!(k.avvik.is_empty(), "{:?}", k.avvik);
+    t
+}
+
+#[test]
+fn kontrollen_oppdager_at_bankeksporten_er_endret_etter_at_regnskapet_ble_skrevet() {
+    let t = skrevet();
+    assert!(kjerne::kontroller_aar(t.path(), 2025, "2026-01-10").unwrap().avvik.is_empty());
+    fs::write(t.path().join("2025/bankeksport.csv"), BANK.replace("Gebyr kontohold,-50", "Gebyr kontohold,-150")).unwrap();
+    let k = kjerne::kontroller_aar(t.path(), 2025, "2026-01-10").unwrap();
+    assert!(k.avvik.iter().any(|a| a.contains("bankeksporten") && a.contains("bodil foer 2025")), "{:?}", k.avvik);
+    // Status viser ikke lenger året som kontrollert.
+    let s = kjerne::status(t.path(), 2025);
+    assert!(s.neste.unwrap().contains("stemmer ikke lenger"), "status");
+}
+
+#[test]
+fn kontrollen_oppdager_at_fjoraaret_er_endret() {
+    let t = skrevet();
+    fs::create_dir(t.path().join("2026")).unwrap();
+    fs::write(t.path().join("2026/bankeksport.csv"), "dato,beskrivelse,belop\n2026-01-15,Gebyr kontohold,-50\n").unwrap();
+    for (valg, felt) in [("oppgi", &[("belop", "67363")][..]), ("ingen", &[]), ("ingen", &[])] {
+        let s = kjerne::veiviser_naa(t.path(), 2026).unwrap().neste.unwrap();
+        assert!(matches!(kjerne::veiviser_svar(t.path(), 2026, &s, valg, felt).unwrap(), Svarutfall::Lagret(_)));
+    }
+    assert!(kjerne::veiviser_skriv(t.path(), 2026, false, "2027-01-10").unwrap().avvik.is_empty());
+    // 2025 føres om med et utbytte for året: 2026 bygger da på noe som ikke finnes lenger.
+    kjerne::veiviser_angre(t.path(), 2025, Some("utbytte")).unwrap();
+    lagret(svar(t.path(), "belop", &[("belop", "3000")]));
+    kjerne::veiviser_skriv(t.path(), 2025, false, "2027-01-11").unwrap();
+    let k = kjerne::kontroller_aar(t.path(), 2026, "2027-01-11").unwrap();
+    assert!(k.avvik.iter().any(|a| a.contains("2025/regnskap.md")), "{:?}", k.avvik);
+}
+
+#[test]
+fn status_viser_hvor_langt_veiviseren_er_kommet() {
+    let t = mappe();
+    assert!(kjerne::status(t.path(), 2025).neste.unwrap().contains("bodil foer 2025"));
+    lagret(svar(t.path(), "ingen", &[]));
+    let n = kjerne::status(t.path(), 2025).neste.unwrap();
+    assert!(n.contains("1 av 12") && n.contains("Fjorårets resultat"), "{n}");
+    lagret(svar(t.path(), "ingen", &[]));
+    lagret(svar(t.path(), "laan_til_eier", &[]));
+    let n = kjerne::status(t.path(), 2025).neste.unwrap();
+    assert!(n.contains("stoppet") && n.contains("regnskapsfører"), "{n}");
+}
+
+#[test]
+fn et_haandfoert_regnskap_med_kontoen_i_minus_er_et_avvik() {
+    let md = include_str!("../../../tests/fixtures/regnskap/regnskap.2025.md");
+    let sel = bodil_core::spor::Selskap::les(SELSKAP).unwrap();
+    assert!(bodil_core::spor::sjekk(md, Some(&sel)).unwrap().avvik.is_empty());
+    // Samme år med en stor kostnad som tømmer kontoen: tallene i fila stemmer ikke
+    // lenger, men avviket om kontoen i minus skal komme i tillegg.
+    let md = md.replace("| 2025-01-15 | Gebyr kontohold | -50 |", "| 2025-01-15 | Gebyr kontohold | -90 050 |");
+    let avvik = bodil_core::spor::sjekk(&md, Some(&sel)).unwrap().avvik;
+    assert!(avvik.iter().any(|a| a.contains("i minus")), "{avvik:?}");
+}

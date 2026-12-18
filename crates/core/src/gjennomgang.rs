@@ -18,10 +18,53 @@ fn tabell(hode: &str, rader: impl IntoIterator<Item = String>) -> String {
     format!("{hode}\n|{}\n{}\n", "---|".repeat(kolonner), rader.into_iter().collect::<Vec<_>>().join("\n"))
 }
 
+/// Det veiviseren har gjort: eierens svar med spørsmål og valg, og det reglene avgjorde.
+fn veiviserdel(vv: &veiviser::Veiviser) -> String {
+    let mut ut = String::new();
+    let flagg: Vec<String> = vv.ferdige.iter().filter_map(|f| f.flagg.as_ref().map(|m| format!("- {}: {m}", f.tittel))).collect();
+    if !flagg.is_empty() {
+        ut += &format!("## Merk særlig\n\n{}\n\n", flagg.join("\n"));
+    }
+    ut += "## Det som bygger på eierens svar\n\n";
+    let svar: Vec<&veiviser::Ferdig> = vv.ferdige.iter().filter(|f| !f.automatisk).collect();
+    if svar.is_empty() {
+        ut += "Ingen. Alt er ført etter regel.\n\n";
+    }
+    for f in svar {
+        ut += &format!("### {}\n\n", f.tittel);
+        match &f.spoersmaal {
+            Some(s) => {
+                ut += &format!("Spørsmål: {}\n\n", s.tekst);
+                for h in &s.hjelp {
+                    ut += &format!("> {h}\n\n");
+                }
+                let valgt = f.valgt.as_deref().unwrap_or("");
+                for v in &s.valg {
+                    if v.id == valgt {
+                        ut += &format!("- **Svar: {}.** {}\n", v.tekst, v.forklaring);
+                    } else if let Some(grunn) = &v.sperret {
+                        ut += &format!("- Ikke mulig: {}. {grunn}\n", v.tekst);
+                    } else {
+                        ut += &format!("- Ikke valgt: {}{}\n", v.tekst, if v.utenfor { " (utenfor modellen)" } else { "" });
+                    }
+                }
+                ut += &format!("\nFørt som: {}.{}\n\n", f.utfall.trim_end_matches('.'), if s.lov.is_empty() { String::new() } else { format!(" Lov: {}.", s.lov.join(", ")) });
+            }
+            None => ut += &format!("{} ({})\n\n", f.utfall, f.grunn),
+        }
+    }
+    ut += "## Det reglene avgjorde\n\n";
+    let auto: Vec<String> = vv.ferdige.iter().filter(|f| f.automatisk).filter_map(|f| f.linje.as_ref().map(|l| format!("| {} | {} | {} | {} | {} |", l.dato, l.beskrivelse, kr(l.belop).trim_end_matches(" kr"), f.utfall, f.grunn))).collect();
+    ut += &if auto.is_empty() { "Ingen transaksjoner er ført uten spørsmål.\n\n".to_string() } else { tabell("| Dato | Tekst i banken | Beløp | Ført som | Regel |", auto) + "\n" };
+    ut
+}
+
 /// Bygger oversikten for året. `Err` når det ikke finnes noe regnskap å se over.
 pub fn bygg(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
     let mappe = rot.join(aar.to_string());
-    let md = std::fs::read_to_string(mappe.join("regnskap.md")).map_err(|_| format!("Fant ikke {aar}/regnskap.md. Før året først (bodil foer {aar})."))?;
+    let Ok(md) = std::fs::read_to_string(mappe.join("regnskap.md")) else {
+        return uferdig(rot, aar, i_dag);
+    };
     let selskap = std::fs::read_to_string(rot.join("selskap.yaml")).ok().map(|t| spor::Selskap::les(&t)).transpose()?;
     let sjekk = spor::sjekk(&md, selskap.as_ref())?;
     let mut funn: Vec<String> = sjekk.avvik.clone();
@@ -33,52 +76,24 @@ Dette er regnskapet for et passivt holdingselskap, ført etter en låst modell: 
 - **Maskinelt kontrollert:** at hver transaksjon er ført etter modellen, at tallene i regnskapet er de modellen gir, at balansen går opp, og at utbytte har dekning i fri egenkapital (aksjeloven § 8-1). Se «Kontroller Bodil har kjørt».\n\
 - **Bygger på eierens svar:** alt under «Det som bygger på eierens svar». Det er her feil kan ligge: Bodil vet ikke om en utbetaling til eier var utbytte eller nedbetaling av lån, bare hva eieren svarte.\n\
 - **Ikke kontrollert:** se «Det Bodil ikke kan kontrollere».\n\n\
-Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedtak for utbytte, skatteberegningen, og at åpningsbalansen er lik fjorårets godkjente årsregnskap. Lovtekst slås opp med `python3 scripts/lov.py <lov> <paragraf>`. Endre ingenting i et låst år.\n\n";
+Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedtak for utbytte, skatteberegningen, og at åpningsbalansen er lik fjorårets godkjente årsregnskap. Lovtekst står på lovdata.no (i Bodil-repoet: `python3 scripts/lov.py <lov> <paragraf>`). Endre ingenting i et låst år.\n\n";
 
     // Veiviserens spor, når året er ført med den.
     let vv = kjerne::veiviser_les(rot, aar).and_then(|g| veiviser::kjor(&g));
     match &vv {
         Ok(vv) => {
-            ut += "## Det som bygger på eierens svar\n\n";
-            let svar: Vec<&veiviser::Ferdig> = vv.ferdige.iter().filter(|f| !f.automatisk).collect();
-            if svar.is_empty() {
-                ut += "Ingen. Alt er ført etter regel.\n\n";
-            }
-            for f in svar {
-                ut += &format!("### {}\n\n", f.tittel);
-                match &f.spoersmaal {
-                    Some(s) => {
-                        ut += &format!("Spørsmål: {}\n\n", s.tekst);
-                        for h in &s.hjelp {
-                            ut += &format!("> {h}\n\n");
-                        }
-                        let valgt = f.valgt.as_deref().unwrap_or("");
-                        for v in &s.valg {
-                            if v.id == valgt {
-                                ut += &format!("- **Svar: {}.** {}\n", v.tekst, v.forklaring);
-                            } else if let Some(grunn) = &v.sperret {
-                                ut += &format!("- Ikke mulig: {}. {grunn}\n", v.tekst);
-                            } else {
-                                ut += &format!("- Ikke valgt: {}{}\n", v.tekst, if v.utenfor { " (utenfor modellen)" } else { "" });
-                            }
-                        }
-                        ut += &format!("\nFørt som: {}.{}\n\n", f.utfall.trim_end_matches('.'), if s.lov.is_empty() { String::new() } else { format!(" Lov: {}.", s.lov.join(", ")) });
-                    }
-                    None => ut += &format!("{} ({})\n\n", f.utfall, f.grunn),
-                }
-            }
-            ut += "## Det reglene avgjorde\n\n";
-            let auto: Vec<String> = vv.ferdige.iter().filter(|f| f.automatisk).filter_map(|f| f.linje.as_ref().map(|l| format!("| {} | {} | {} | {} | {} |", l.dato, l.beskrivelse, kr(l.belop).trim_end_matches(" kr"), f.utfall, f.grunn))).collect();
-            ut += &if auto.is_empty() { "Ingen transaksjoner er ført uten spørsmål.\n\n".to_string() } else { tabell("| Dato | Tekst i banken | Beløp | Ført som | Regel |", auto) + "\n" };
+            ut += &veiviserdel(vv);
             match (&vv.regnskap_md, &vv.neste, &vv.utenfor) {
                 (Some(ny), _, _) if *ny == md => ut += "regnskap.md er identisk med det bankeksporten og svarene gir.\n\n",
                 (Some(_), _, _) => {
                     ut += "**regnskap.md er endret etter at veiviseren skrev den**, eller bankeksporten eller svarene er endret etterpå. Tallene under er fra fila slik den står.\n\n";
                     funn.push("regnskap.md er endret etter at veiviseren skrev den.".into());
                 }
-                (None, Some(s), _) => ut += &format!("Veiviseren er ikke ferdig: «{}» venter på svar. regnskap.md er altså ikke skrevet fra disse svarene.\n\n", s.tittel),
-                (None, None, Some(grunn)) => ut += &format!("Veiviseren er stoppet: {grunn}\n\n"),
-                _ => {}
+                _ => {
+                    let grunn = kjerne::veiviser_avvik(rot, aar, &md).unwrap_or_else(|| "regnskap.md følger ikke av bankeksporten og svarene.".into());
+                    ut += &format!("**{grunn}** Tallene under er fra fila slik den står.\n\n");
+                    funn.push(grunn);
+                }
             }
         }
         Err(grunn) => {
@@ -154,7 +169,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
     }
 
     ut += "\n## Kontroller Bodil har kjørt\n\n";
-    ut += &format!("- {} hendelser er kjørt gjennom bokføringsmodellen, den samme som er modellsjekket i `tla/Bodil.tla`.\n", sjekk.spor.len());
+    ut += &format!("- {} hendelser er kjørt gjennom bokføringsmodellen, den samme som er modellsjekket formelt (TLA+) i Bodils kildekode.\n", sjekk.spor.len());
     ut += "- Etter hver hendelse: balansen går opp, hovedboken stemmer med balansen, ingen gjeldspost er negativ, utbytte har dekning.\n";
     ut += "- Hvert tall i regnskap.md er sammenlignet med det modellen gir.\n";
     for m in &sjekk.merknader {
@@ -171,16 +186,51 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
         }
     }
 
-    ut += "\n## Det Bodil ikke kan kontrollere\n\n\
-- At bankeksporten er fullstendig. Saldoen 31.12 er oppgitt av eieren og sammenlignet med bankeksporten, men selve kontoutskriften er ikke lest.\n\
-- At åpningsbalansen er lik fjorårets godkjente årsregnskap, når den kommer fra selskap.yaml.\n\
-- At det finnes bilag: vedtak for utbytte datert før utbetalingen, låneavtale for lån fra aksjonær, fakturaer for ubetalte regninger, avtale for kjøp og salg av aksjer.\n\
-- At eierandelene og kostprisene i selskap.yaml er riktige. De styrer balanselinjen og skatten på utbytte.\n\
-- Formuesverdien av aksjene i skattemeldingen, som eieren oppgir selv.\n\
-- Om noe selskapet har gjort i året aldri gikk over bankkontoen.\n";
+    ut += IKKE_KONTROLLERT;
 
     ut += "\n## Logg\n\n```\n";
     ut += &logg::vis(rot, Some(aar), 30);
     ut += "```\n";
     Ok(Gjennomgang { tekst: ut, funn })
+}
+
+const IKKE_KONTROLLERT: &str = "\n## Det Bodil ikke kan kontrollere\n\n\
+- At bankeksporten er fullstendig. Saldoen 31.12 er oppgitt av eieren og sammenlignet med bankeksporten, men selve kontoutskriften er ikke lest.\n\
+- At åpningsbalansen er lik fjorårets godkjente årsregnskap, når den kommer fra selskap.yaml.\n\
+- At det finnes bilag: protokoll for utbytte datert før utbetalingen, låneavtale for lån fra aksjonær, fakturaer for ubetalte regninger, avtale for kjøp og salg av aksjer.\n\
+- At selskapet har forsvarlig egenkapital og likviditet etter en utdeling. Det er styrets vurdering (aksjeloven § 8-1 fjerde ledd, jf. § 3-4).\n\
+- At eierandelene og kostprisene i selskap.yaml er riktige. De styrer balanselinjen og skatten på utbytte.\n\
+- Formuesverdien av aksjene i skattemeldingen, som eieren oppgir selv.\n\
+- Om noe selskapet har gjort i året aldri gikk over bankkontoen.\n";
+
+/// Oversikten for et år som ikke er ferdig ført: det veiviseren har kommet fram til så
+/// langt, og hvorfor den ikke er i mål. Det er dette en regnskapsfører får når året er
+/// utenfor det Bodil fører.
+fn uferdig(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
+    let mangler = || format!("Fant ikke {aar}/regnskap.md. Før året først (bodil foer {aar}).");
+    let g = kjerne::veiviser_les(rot, aar).map_err(|e| format!("{} {e}", mangler()))?;
+    let vv = veiviser::kjor(&g)?;
+    let grunn = match (&vv.utenfor, &vv.neste) {
+        (Some(grunn), _) => grunn.clone(),
+        (None, Some(s)) if vv.ferdige.iter().any(|f| !f.automatisk) => format!("Veiviseren er ikke ferdig: «{}» venter på svar ({} av {} steg er ferdige). Fortsett med bodil foer {aar}.", s.tittel, vv.ferdige.len(), vv.steg_i_alt.max(vv.ferdige.len() + 1)),
+        (None, Some(_)) => return Err(mangler()),
+        (None, None) => format!("Alle spørsmål er besvart, men regnskapet er ikke skrevet. Skriv det med bodil foer {aar} --skriv."),
+    };
+    let mut ut = format!("# Gjennomgang {aar}, {}: året er ikke ferdig ført\n\nLaget {i_dag} av Bodil {}. Org.nr. {}.\n\n", g.selskap.navn, env!("CARGO_PKG_VERSION"), g.selskap.org_nummer);
+    ut += &format!("## Hvorfor året ikke er ferdig\n\n{grunn}\n\n");
+    ut += "## Til deg som ser over\n\nBodil fører bare passive holdingselskaper etter en låst modell, og stopper på alt annet. Det som står under er det Bodil har kommet fram til så langt: eierens svar, det reglene avgjorde, og hele bankeksporten. Det finnes ikke noe regnskap, ingen balanse og ingen skatteberegning for året fra Bodil.\n\n";
+    ut += &veiviserdel(&vv);
+    ut += "\n## Bankeksporten\n\n";
+    ut += &tabell("| Dato | Tekst i banken | Beløp | Ført som |", g.bank.iter().map(|l| format!("| {} | {} | {} | {} |", l.dato, l.beskrivelse, kr(l.belop).trim_end_matches(" kr"), vv.ferdige.iter().find(|f| f.linje.as_ref().is_some_and(|x| x.nr == l.nr)).map(|f| f.utfall.as_str()).unwrap_or("ikke ført"))));
+    let a = &g.selskap.aapning;
+    if g.fjor_md.is_none() {
+        ut += &format!("\nÅpningsbalansen i selskap.yaml: bankinnskudd {}, aksjer {}, aksjekapital {}, annen egenkapital {}, lån fra aksjonær {}, avsatt utbytte {}.\n", kr(a.bank), kr(a.datter + a.andre), kr(a.aksjekapital), kr(a.annen_ek), kr(a.laan), kr(a.avsatt));
+    } else {
+        ut += &format!("\nÅpningsbalansen er utgående balanse i {}/regnskap.md.\n", aar - 1);
+    }
+    ut += IKKE_KONTROLLERT;
+    ut += "\n## Logg\n\n```\n";
+    ut += &logg::vis(rot, Some(aar), 30);
+    ut += "```\n";
+    Ok(Gjennomgang { tekst: ut, funn: vec![grunn.lines().next().unwrap_or_default().to_string()] })
 }
