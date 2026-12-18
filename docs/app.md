@@ -8,7 +8,7 @@ Bodil har en app som viser hvor hvert regnskapsår står, hva som er neste steg,
 
 | Del | Innhold |
 |---|---|
-| `crates/core` | All logikk: status, frister, låsing, kontroll og kryptert sikring. Ingen `unsafe`, ingen avhengighet til et grensesnitt |
+| `crates/core` | All logikk: bokføringsmodellen, kontroll av regnskapet, status, frister, låsing og kryptert sikring. Ingen `unsafe`, ingen avhengighet til et grensesnitt |
 | `crates/cli` | Programmet `bodil` for terminalen |
 | `crates/gtk` | Programmet `bodil-app` for Linux, med GTK 4 og libadwaita |
 
@@ -32,6 +32,7 @@ Appen leser mappa den startes i. Sett `BODIL_MAPPE` for å peke et annet sted.
 
 ```
 bodil                          status for alle år, og frister
+bodil sjekk <år>               kjør regnskapet gjennom bokføringsmodellen
 bodil kontroller [--streng]    regn ut alle låser på nytt
 bodil laas <år>                lås et innsendt år
 bodil ny-nokkel                lag krypteringsnøkkel
@@ -41,8 +42,10 @@ bodil les-kopi <fil>           prøv at en kopi kan leses
 
 ## Hva appen ikke gjør ennå
 
-Bokføringen, kontrollen mot modellen og SAF-T-fila lages fortsatt av skillene og `scripts/tla_sjekk.py`. Appen viser om stegene er gjort, men utfører dem ikke.
+Appen kontrollerer et ført regnskap, men fører det ikke: bokføringen gjøres fortsatt av `bokforing`-skillen. SAF-T-fila og `spesifikasjoner.md` skrives fortsatt av `scripts/tla_sjekk.py`, så steget «Kontrollert» blir først grønt når det skriptet er kjørt.
 
 ## Tester
 
-`cargo test --workspace` kjører kjernens tester: et år fra tom mappe til sikret kopi, at endring, sletting og tillegg i et låst år oppdages, at år låses i rekkefølge, og at en skadet kopi eller feil nøkkel ikke kan leses.
+`cargo test --workspace` trenger verken Java eller Python. Testene dekker modellen regel for regel (vakter, avrunding, fremført underskudd, årsavslutning), lesingen av `regnskap.md`, hele kontrollen med feil lagt inn, og et år fra tom mappe til sikret kopi.
+
+At Rust-modellen er den samme som `tla/Bodil.tla`, kontrolleres for seg med `scripts/rust_mot_tla.sh` (`tla.md`). Det er en kontroll av koden, og ingenting en bruker trenger.

@@ -1,9 +1,9 @@
 //! Bodil på kommandolinja. Samme kjerne som appen.
 //!
-//!     bodil status | kontroller | laas <år> | ny-nokkel
+//!     bodil status | sjekk <år> | kontroller | laas <år> | ny-nokkel
 //!     bodil sikre <år> --til <mappe> | les-kopi <fil>
 
-use bodil_core::{i_dag, kjerne, laas, sikre};
+use bodil_core::{i_dag, kjerne, laas, sikre, spor};
 use std::path::PathBuf;
 
 fn main() {
@@ -62,6 +62,25 @@ fn main() {
                 0
             })
         }
+        "sjekk" => {
+            let a = aar(1);
+            let regnskap = std::fs::read_to_string(rot.join(a.to_string()).join("regnskap.md")).map_err(|e| format!("{a}/regnskap.md: {e}"));
+            let selskap = match std::fs::read_to_string(rot.join("selskap.yaml")) {
+                Ok(t) => spor::Selskap::les(&t).map(Some),
+                Err(_) => Ok(None),
+            };
+            regnskap.and_then(|r| selskap.and_then(|s| spor::sjekk(&r, s.as_ref()))).map(|s| {
+                s.merknader.iter().for_each(|m| println!("Merk: {m}"));
+                if s.avvik.is_empty() {
+                    println!("OK: {} hendelser i {a} er ført etter modellen, og tallene i regnskap.md stemmer.", s.spor.len());
+                    0
+                } else {
+                    println!("{} avvik i {a}:", s.avvik.len());
+                    s.avvik.iter().for_each(|f| println!("  - {f}"));
+                    1
+                }
+            })
+        }
         "les-kopi" => {
             let fil = args.get(1).unwrap_or_else(|| avslutt("Oppgi fila."));
             sikre::kontroller(&rot, &PathBuf::from(fil)).map(|funn| {
@@ -75,7 +94,7 @@ fn main() {
             })
         }
         _ => {
-            println!("bodil [--mappe M] status | kontroller | laas <år> | ny-nokkel\nbodil sikre <år> --til <mappe> | les-kopi <fil>");
+            println!("bodil [--mappe M] status | sjekk <år> | kontroller | laas <år> | ny-nokkel\nbodil sikre <år> --til <mappe> | les-kopi <fil>");
             Ok(2)
         }
     };

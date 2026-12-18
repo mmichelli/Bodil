@@ -1,0 +1,485 @@
+//! Den låste bokføringsmodellen som tilstandsmaskin. Dette er Rust-utgaven av
+//! `tla/Bodil.tla`: samme tilstand, samme vakter, samme bilag. Endres en regel
+//! her, skal den endres der, og sporsjekken (`docs/tla.md`) holder de to like.
+//!
+//! Alle beløp er i øre. En hendelse modellen ikke tillater gir `None`: det er
+//! det CLAUDE.md kaller «flagg og spør».
+
+use std::collections::BTreeMap;
+
+/// Øre per krone. Avrunding til hel krone i skatteberegningen bruker denne.
+pub const KRONE: i64 = 100;
+
+pub const KONTOER: [u16; 20] = [1300, 1350, 1920, 2000, 2020, 2050, 2250, 2400, 2500, 2800, 7790, 8000, 8050, 8071, 8078, 8150, 8178, 8300, 8920, 8960];
+
+/// Konto -> saldo, debet positiv og kredit negativ.
+pub type Saldo = BTreeMap<u16, i64>;
+/// Ett bilag: linjer (konto, beløp) som summerer seg til null.
+pub type Bilag = Vec<(u16, i64)>;
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Aapning {
+    pub bank: i64,
+    pub datter: i64,
+    pub andre: i64,
+    pub aksjekapital: i64,
+    pub overkurs: i64,
+    pub annen_ek: i64,
+    pub laan: i64,
+    pub lev: i64,
+    pub skatt: i64,
+    pub avsatt: i64,
+    pub fremfoert: i64,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Balanse {
+    pub bank: i64,
+    pub datter: i64,
+    pub andre: i64,
+    pub aksjekapital: i64,
+    pub overkurs: i64,
+    /// Inngående verdi fram til årsavslutningen.
+    pub annen_ek: i64,
+    pub laan: i64,
+    pub lev: i64,
+    pub skatt: i64,
+    pub avsatt: i64,
+}
+
+/// Årets løpende poster. Nullstilles ved årsavslutning.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Lopende {
+    pub drift: i64,
+    pub utb_fritatt: i64,
+    pub utb_datter_sjablon: i64,
+    pub utb_andre: i64,
+    pub fin: i64,
+    pub rente: i64,
+    pub gevinst: i64,
+    pub tap: i64,
+    pub vedtatt: i64,
+    pub utbetalt: i64,
+}
+
+/// Tallene fra sist avsluttede år.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Fjor {
+    pub drift: i64,
+    pub utb_datter: i64,
+    pub utb_andre: i64,
+    pub fin: i64,
+    pub rente: i64,
+    pub gevinst: i64,
+    pub tap: i64,
+    pub skl_utbytte: i64,
+    pub skl_inntekt: i64,
+    pub anvendt: i64,
+    pub skattekostnad: i64,
+    pub aarsresultat: i64,
+    pub vedtatt: i64,
+    pub utbetalt: i64,
+    pub avsetning: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Hendelse {
+    InnskuddEier { belop: i64 },
+    NedbetalingLaan { belop: i64 },
+    UtbetalingAvsetning { belop: i64 },
+    UtbytteVedtatt { belop: i64 },
+    /// `andel` er eierandelen i hundredels prosent (2500 = 25 %).
+    UtbytteMottatt { belop: i64, andel: i64 },
+    Renteinntekt { belop: i64 },
+    Debetrente { belop: i64 },
+    Driftskostnad { belop: i64 },
+    Kjop { belop: i64, datter: bool },
+    Salg { belop: i64, kost: i64, datter: bool },
+    SkattBetalt { belop: i64 },
+    LeverandorBetalt { belop: i64 },
+    Aarsslutt { ubetalt: i64, avsetning: i64 },
+}
+
+impl Hendelse {
+    /// Navnet hendelsen har i `tla/Bodil.tla`.
+    pub fn navn(&self) -> &'static str {
+        match self {
+            Self::InnskuddEier { .. } => "innskudd_eier",
+            Self::NedbetalingLaan { .. } => "nedbetaling_laan",
+            Self::UtbetalingAvsetning { .. } => "utbetaling_avsetning",
+            Self::UtbytteVedtatt { .. } => "utbytte_vedtatt",
+            Self::UtbytteMottatt { .. } => "utbytte_mottatt",
+            Self::Renteinntekt { .. } => "renteinntekt",
+            Self::Debetrente { .. } => "debetrente",
+            Self::Driftskostnad { .. } => "driftskostnad",
+            Self::Kjop { .. } => "kjop",
+            Self::Salg { .. } => "salg",
+            Self::SkattBetalt { .. } => "skatt_betalt",
+            Self::LeverandorBetalt { .. } => "leverandor_betalt",
+            Self::Aarsslutt { .. } => "aarsslutt",
+        }
+    }
+
+    /// Beløpet i banken. Årsavslutningen har ingen banktransaksjon.
+    pub fn belop(&self) -> Option<i64> {
+        match self {
+            Self::InnskuddEier { belop }
+            | Self::NedbetalingLaan { belop }
+            | Self::UtbetalingAvsetning { belop }
+            | Self::UtbytteVedtatt { belop }
+            | Self::UtbytteMottatt { belop, .. }
+            | Self::Renteinntekt { belop }
+            | Self::Debetrente { belop }
+            | Self::Driftskostnad { belop }
+            | Self::Kjop { belop, .. }
+            | Self::Salg { belop, .. }
+            | Self::SkattBetalt { belop }
+            | Self::LeverandorBetalt { belop } => Some(*belop),
+            Self::Aarsslutt { .. } => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Tilstand {
+    pub bal: Balanse,
+    pub res: Lopende,
+    /// Fremførbart underskudd 01.01.
+    pub fremfoert: i64,
+    /// Fri egenkapital i sist avsluttede balanse (asl. § 8-1).
+    pub fri_ek_sist: i64,
+    pub fjor: Fjor,
+    /// Antall avsluttede år.
+    pub aar_nr: i64,
+    /// Hovedboken.
+    pub saldo: Saldo,
+    /// Hovedbokens utgående saldoer for sist avsluttede år.
+    pub ub: Saldo,
+}
+
+/// n/d rundet opp til nærmeste hele krone, for n >= 0.
+fn rund_opp(n: i64, d: i64) -> i64 {
+    KRONE * ((n + d * KRONE - 1).div_euclid(d * KRONE))
+}
+
+impl Tilstand {
+    pub fn ny(a: &Aapning) -> Self {
+        let mut saldo: Saldo = KONTOER.iter().map(|k| (*k, 0)).collect();
+        for (konto, v) in [(1920, a.bank), (1300, a.datter), (1350, a.andre), (2000, -a.aksjekapital), (2020, -a.overkurs), (2050, -a.annen_ek), (2250, -a.laan), (2400, -a.lev), (2500, -a.skatt), (2800, -a.avsatt)] {
+            saldo.insert(konto, v);
+        }
+        Self {
+            bal: Balanse { bank: a.bank, datter: a.datter, andre: a.andre, aksjekapital: a.aksjekapital, overkurs: a.overkurs, annen_ek: a.annen_ek, laan: a.laan, lev: a.lev, skatt: a.skatt, avsatt: a.avsatt },
+            res: Lopende::default(),
+            fremfoert: a.fremfoert,
+            fri_ek_sist: a.overkurs + a.annen_ek,
+            fjor: Fjor::default(),
+            aar_nr: 0,
+            saldo,
+            ub: KONTOER.iter().map(|k| (*k, 0)).collect(),
+        }
+    }
+
+    pub fn eiendeler(&self) -> i64 {
+        self.bal.bank + self.bal.datter + self.bal.andre
+    }
+
+    /// Løpende resultat før skatt og før ubetalte regninger per 31.12.
+    fn resultat_hittil(&self) -> i64 {
+        let r = &self.res;
+        r.utb_fritatt + r.utb_datter_sjablon + r.utb_andre + r.fin + r.gevinst - r.tap - r.drift - r.rente
+    }
+
+    /// Utbytte vedtatt i året reduserer egenkapitalen i utbetalingsåret.
+    pub fn egenkapital(&self) -> i64 {
+        self.bal.aksjekapital + self.bal.overkurs + self.bal.annen_ek + self.resultat_hittil() - self.res.vedtatt
+    }
+
+    pub fn gjeld(&self) -> i64 {
+        self.bal.laan + self.bal.lev + self.bal.skatt + self.bal.avsatt
+    }
+
+    /// Fritaksmetoden: 3 % av utbytte fra eierposter på 90 % eller lavere.
+    fn skl_utbytte(&self) -> i64 {
+        rund_opp(3 * (self.res.utb_datter_sjablon + self.res.utb_andre), 100)
+    }
+
+    /// Renteinntekter fullt ut. Gevinst og tap på aksjer holdes utenfor. `u` = ubetalte regninger per 31.12.
+    fn skl_inntekt(&self, u: i64) -> i64 {
+        self.skl_utbytte() + self.res.fin - (self.res.drift + u) - self.res.rente
+    }
+
+    fn anvendt(&self, u: i64) -> i64 {
+        let s = self.skl_inntekt(u);
+        if s > 0 { s.min(self.fremfoert) } else { 0 }
+    }
+
+    fn skattekostnad(&self, u: i64) -> i64 {
+        let s = self.skl_inntekt(u);
+        rund_opp(22 * if s > 0 { s - self.anvendt(u) } else { 0 }, 100)
+    }
+
+    fn aarsresultat(&self, u: i64) -> i64 {
+        self.resultat_hittil() - u - self.skattekostnad(u)
+    }
+
+    /// Bilagene hendelsen gir i hovedboken.
+    fn bilag(&self, h: &Hendelse) -> Vec<Bilag> {
+        use Hendelse::*;
+        let aksjekonto = |datter: bool| if datter { 1300 } else { 1350 };
+        match *h {
+            InnskuddEier { belop } => vec![vec![(1920, belop), (2250, -belop)]],
+            NedbetalingLaan { belop } => vec![vec![(2250, belop), (1920, -belop)]],
+            UtbetalingAvsetning { belop } => vec![vec![(2800, belop), (1920, -belop)]],
+            UtbytteVedtatt { belop } => vec![vec![(2050, belop), (1920, -belop)]],
+            UtbytteMottatt { belop, andel } => vec![vec![(1920, belop), (if andel >= 2000 { 8000 } else { 8071 }, -belop)]],
+            Renteinntekt { belop } => vec![vec![(1920, belop), (8050, -belop)]],
+            Debetrente { belop } => vec![vec![(8150, belop), (1920, -belop)]],
+            Driftskostnad { belop } => vec![vec![(7790, belop), (1920, -belop)]],
+            Kjop { belop, datter } => vec![vec![(aksjekonto(datter), belop), (1920, -belop)]],
+            Salg { belop, kost, datter } => {
+                vec![vec![(1920, belop), (aksjekonto(datter), -kost), if belop >= kost { (8078, -(belop - kost)) } else { (8178, kost - belop) }]]
+            }
+            SkattBetalt { belop } => vec![vec![(2500, belop), (1920, -belop)]],
+            LeverandorBetalt { belop } => vec![vec![(2400, belop), (1920, -belop)]],
+            Aarsslutt { ubetalt: u, avsetning } => {
+                let skatt = self.skattekostnad(u);
+                let rest = self.aarsresultat(u) - avsetning;
+                vec![vec![(7790, u), (2400, -u)], vec![(8300, skatt), (2500, -skatt)], vec![(8920, avsetning), (2800, -avsetning)], vec![(8960, rest), (2050, -rest)]]
+            }
+        }
+    }
+
+    /// Modellens del av steget: balanse og løpende poster. `None` hvis en vakt nekter.
+    fn modell(&self, h: &Hendelse) -> Option<Self> {
+        use Hendelse::*;
+        let mut t = self.clone();
+        let (bal, res) = (&mut t.bal, &mut t.res);
+        if h.belop().is_some_and(|b| b <= 0) {
+            return None;
+        }
+        match *h {
+            InnskuddEier { belop } => {
+                bal.bank += belop;
+                bal.laan += belop;
+            }
+            NedbetalingLaan { belop } => {
+                if belop > bal.laan {
+                    return None;
+                }
+                bal.bank -= belop;
+                bal.laan -= belop;
+            }
+            UtbetalingAvsetning { belop } => {
+                if belop > bal.avsatt {
+                    return None;
+                }
+                bal.bank -= belop;
+                bal.avsatt -= belop;
+                res.utbetalt += belop;
+            }
+            UtbytteVedtatt { belop } => {
+                if res.vedtatt + belop > self.fri_ek_sist {
+                    return None;
+                }
+                bal.bank -= belop;
+                res.vedtatt += belop;
+                res.utbetalt += belop;
+            }
+            UtbytteMottatt { belop, andel } => {
+                if andel <= 0 || andel > 10_000 {
+                    return None;
+                }
+                bal.bank += belop;
+                if andel > 9000 {
+                    if res.utb_datter_sjablon != 0 {
+                        return None;
+                    }
+                    res.utb_fritatt += belop;
+                } else if andel >= 2000 {
+                    if res.utb_fritatt != 0 {
+                        return None;
+                    }
+                    res.utb_datter_sjablon += belop;
+                } else {
+                    res.utb_andre += belop;
+                }
+            }
+            Renteinntekt { belop } => {
+                bal.bank += belop;
+                res.fin += belop;
+            }
+            Debetrente { belop } => {
+                bal.bank -= belop;
+                res.rente += belop;
+            }
+            Driftskostnad { belop } => {
+                bal.bank -= belop;
+                res.drift += belop;
+            }
+            Kjop { belop, datter } => {
+                bal.bank -= belop;
+                *(if datter { &mut bal.datter } else { &mut bal.andre }) += belop;
+            }
+            Salg { belop, kost, datter } => {
+                let post = if datter { &mut bal.datter } else { &mut bal.andre };
+                if kost <= 0 || kost > *post {
+                    return None;
+                }
+                *post -= kost;
+                bal.bank += belop;
+                if belop >= kost {
+                    res.gevinst += belop - kost;
+                } else {
+                    res.tap += kost - belop;
+                }
+            }
+            SkattBetalt { belop } => {
+                if belop > bal.skatt {
+                    return None;
+                }
+                bal.bank -= belop;
+                bal.skatt -= belop;
+            }
+            LeverandorBetalt { belop } => {
+                if belop > bal.lev {
+                    return None;
+                }
+                bal.bank -= belop;
+                bal.lev -= belop;
+            }
+            Aarsslutt { ubetalt: u, avsetning } => {
+                if u < 0 || avsetning < 0 {
+                    return None;
+                }
+                let skatt = self.skattekostnad(u);
+                let ny_ek = self.bal.annen_ek + self.aarsresultat(u) - avsetning - self.res.vedtatt;
+                // Utdeling krever fri egenkapital >= 0 etterpå (asl. § 8-1).
+                if (avsetning > 0 || self.res.vedtatt > 0) && self.bal.overkurs + ny_ek < 0 {
+                    return None;
+                }
+                let s = self.skl_inntekt(u);
+                t.fjor = Fjor {
+                    drift: self.res.drift + u,
+                    utb_datter: self.res.utb_fritatt + self.res.utb_datter_sjablon,
+                    utb_andre: self.res.utb_andre,
+                    fin: self.res.fin,
+                    rente: self.res.rente,
+                    gevinst: self.res.gevinst,
+                    tap: self.res.tap,
+                    skl_utbytte: self.skl_utbytte(),
+                    skl_inntekt: s,
+                    anvendt: self.anvendt(u),
+                    skattekostnad: skatt,
+                    aarsresultat: self.aarsresultat(u),
+                    vedtatt: self.res.vedtatt,
+                    utbetalt: self.res.utbetalt,
+                    avsetning,
+                };
+                t.fremfoert = if s < 0 { self.fremfoert - s } else { self.fremfoert - self.anvendt(u) };
+                t.fri_ek_sist = self.bal.overkurs + ny_ek;
+                t.bal.annen_ek = ny_ek;
+                t.bal.lev += u;
+                t.bal.skatt += skatt;
+                t.bal.avsatt += avsetning;
+                t.res = Lopende::default();
+                t.aar_nr += 1;
+            }
+        }
+        Some(t)
+    }
+
+    /// Utfører hendelsen: modellen og hovedboken føres i samme steg.
+    /// `None` hvis modellen ikke tillater hendelsen i denne tilstanden.
+    pub fn utfoer(&self, h: &Hendelse) -> Option<(Self, Vec<Bilag>)> {
+        let mut t = self.modell(h)?;
+        let bilag = self.bilag(h);
+        let mut s = self.saldo.clone();
+        for (konto, belop) in bilag.iter().flatten() {
+            *s.entry(*konto).or_insert(0) += belop;
+        }
+        if matches!(h, Hendelse::Aarsslutt { .. }) {
+            t.saldo = s.iter().map(|(k, v)| (*k, if *k >= 3000 { 0 } else { *v })).collect();
+            t.ub = s;
+        } else {
+            t.saldo = s;
+        }
+        Some((t, bilag))
+    }
+
+    /// Navnet på den første egenskapen i `tla/Bodil.tla` som ikke holder, om noen.
+    pub fn brutt_invariant(&self) -> Option<&'static str> {
+        let (b, r, f, s) = (&self.bal, &self.res, &self.fjor, &self.saldo);
+        let sum = |m: &Saldo, fra: u16| m.iter().filter(|(k, _)| **k >= fra).map(|(_, v)| v).sum::<i64>();
+        let hovedbok = s[&1920] == b.bank
+            && s[&1300] == b.datter
+            && s[&1350] == b.andre
+            && -s[&2000] == b.aksjekapital
+            && -s[&2020] == b.overkurs
+            && -s[&2050] == b.annen_ek - r.vedtatt
+            && -s[&2250] == b.laan
+            && -s[&2400] == b.lev
+            && -s[&2500] == b.skatt
+            && -s[&2800] == b.avsatt
+            && s[&7790] == r.drift
+            && -s[&8000] == r.utb_fritatt + r.utb_datter_sjablon
+            && -s[&8071] == r.utb_andre
+            && -s[&8050] == r.fin
+            && s[&8150] == r.rente
+            && -s[&8078] == r.gevinst
+            && s[&8178] == r.tap
+            && s[&8300] == 0
+            && s[&8920] == 0
+            && s[&8960] == 0;
+        let disponert = self.aar_nr == 0 || (sum(&self.ub, 3000) == 0 && sum(&self.ub, 0) == 0 && self.ub[&8300] == f.skattekostnad && self.ub[&8920] == f.avsetning && self.ub[&7790] == f.drift);
+        [
+            ("Proevebalanse", sum(s, 0) == 0),
+            ("BalansenGaarOpp", self.eiendeler() == self.egenkapital() + self.gjeld()),
+            ("HovedbokStemmer", hovedbok),
+            ("IngenNegativePoster", b.laan >= 0 && b.lev >= 0 && b.skatt >= 0 && b.avsatt >= 0 && b.datter >= 0 && b.andre >= 0 && self.fremfoert >= 0),
+            ("VedtattHarDekning", r.vedtatt <= 0 || r.vedtatt <= self.fri_ek_sist),
+            ("UtdelingHarDekning", !(f.avsetning > 0 || f.vedtatt > 0) || self.fri_ek_sist >= 0),
+            ("IngenSkattMedUnderskudd", f.skattekostnad <= 0 || self.fremfoert == 0),
+            ("SkattKreverInntekt", f.skattekostnad <= 0 || f.skl_inntekt > f.anvendt),
+            ("AvsluttetAarErDisponert", disponert),
+        ]
+        .into_iter()
+        .find(|(_, holder)| !holder)
+        .map(|(navn, _)| navn)
+    }
+
+    /// Tallene for det sist avsluttede året, med de samme navnene som i `tla/Spor.tla`.
+    pub fn beregnet(&self) -> Vec<(&'static str, i64)> {
+        let (b, f) = (&self.bal, &self.fjor);
+        vec![
+            ("bankinnskudd", b.bank),
+            ("aksjer_i_datterselskap", b.datter),
+            ("andre_aksjer", b.andre),
+            ("sum_eiendeler", self.eiendeler()),
+            ("aksjekapital", b.aksjekapital),
+            ("overkursfond", b.overkurs),
+            ("annen_egenkapital", b.annen_ek),
+            ("laan_fra_aksjonaer", b.laan),
+            ("leverandoergjeld", b.lev),
+            ("betalbar_skatt", b.skatt),
+            ("avsatt_utbytte", b.avsatt),
+            ("sum_egenkapital_og_gjeld", self.egenkapital() + self.gjeld()),
+            ("andre_driftskostnader", f.drift),
+            ("utbytte_fra_datterselskap", f.utb_datter),
+            ("utbytte_fra_andre_aksjer", f.utb_andre),
+            ("gevinst_ved_realisasjon_av_aksjer", f.gevinst),
+            ("andre_finansinntekter", f.fin),
+            ("rentekostnader", f.rente),
+            ("tap_ved_realisasjon_av_aksjer", f.tap),
+            ("skattekostnad", f.skattekostnad),
+            ("aarsresultat", f.aarsresultat),
+            ("skattepliktig_utbytte", f.skl_utbytte),
+            ("skattepliktig_inntekt_foer_fradrag", f.skl_inntekt),
+            ("anvendt_fremfoert_underskudd", f.anvendt),
+            ("underskudd_til_fremfoering_neste_aar", self.fremfoert),
+            ("utbytte_utbetalt", f.utbetalt),
+            ("utbytte_vedtatt_i_aaret", f.vedtatt),
+            ("avsatt_for_aaret", f.avsetning),
+        ]
+    }
+}

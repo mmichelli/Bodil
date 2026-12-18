@@ -3,6 +3,9 @@
 //! er tynne skall rundt den.
 
 pub mod kjerne;
+pub mod modell;
+pub mod spor;
+pub mod tla;
 pub mod laas;
 pub mod regnskap;
 pub mod sikre;

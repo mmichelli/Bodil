@@ -176,3 +176,16 @@ python3 scripts/frister.py --ics    # lag frister.ics til kalenderen din
 ```
 
 Kalenderfila har de faste fristene som årlige hendelser med varsel 21, 7 og 1 dag før. Importer den én gang i kalenderen du bruker.
+
+## Rust-modellen mot TLA+
+
+Appen kjører ikke TLC. Den har modellen som Rust-kode i `crates/core/src/modell.rs`, og brukere trenger verken Java eller TLA+. For at de to utgavene ikke skal gli fra hverandre, sammenlignes de under utvikling og i CI:
+
+```bash
+scripts/rust_mot_tla.sh          # 10 forløp à 40 hendelser
+```
+
+Rust lager tilfeldige hendelsesforløp over flere år og skriver ned tilstanden etter hvert steg. I hver tilstand prøver den også seks tilfeldige hendelser og noterer om den ville tillatt dem. TLC kjører det samme forløpet gjennom `tla/Bodil.tla` (`tla/Rust.tla`) og krever to ting: tilstanden er den samme felt for felt, medregnet hovedboken, og Rust tillater en hendelse hvis og bare hvis modellen gjør det.
+
+Til slutt legger skriptet inn to feil med vilje, én i en tilstand og én i en vakt, og krever at TLC fanger begge. En kontroll som ikke kan feile, sier ingenting.
+

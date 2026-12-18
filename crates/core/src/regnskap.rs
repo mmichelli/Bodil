@@ -96,11 +96,11 @@ pub fn les_tabeller(tekst: &str) -> Vec<(String, Rader)> {
     ut
 }
 
-fn finn_seksjon(tabeller: &[(String, Rader)], start: &str) -> Rader {
+pub(crate) fn finn_seksjon(tabeller: &[(String, Rader)], start: &str) -> Rader {
     tabeller.iter().find(|(n, _)| n.starts_with(start)).map(|(_, r)| r.clone()).unwrap_or_default()
 }
 
-fn tall(rader: &Rader, kol: usize, prefiks: &str) -> Option<i64> {
+pub(crate) fn tall(rader: &Rader, kol: usize, prefiks: &str) -> Option<i64> {
     let rad = rader.iter().find(|r| r.first().is_some_and(|c| norm(c).starts_with(prefiks)))?;
     til_ore(rad.get(kol)?)
 }

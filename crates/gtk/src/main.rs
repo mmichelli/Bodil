@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use bodil_core::{i_dag, kjerne, laas, sikre};
+use bodil_core::{i_dag, kjerne, laas, sikre, spor};
 use gtk::{gio, glib};
 
 struct Ui {
@@ -154,6 +154,10 @@ impl Ui {
 
         let knapper = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         if a.foert && !a.laast {
+            let k = gtk::Button::with_label("Kontroller regnskapet");
+            let ui = self.clone();
+            k.connect_clicked(move |_| ui.meld(aar, kontroller_regnskap(&ui.rot, aar)));
+            knapper.append(&k);
             let k = gtk::Button::with_label("Lås året");
             let ui = self.clone();
             k.connect_clicked(move |_| ui.spor_om_laas(aar));
@@ -230,6 +234,25 @@ impl Ui {
             }
         });
         dialog.present(Some(&self.win));
+    }
+}
+
+/// Kjører årets regnskap gjennom bokføringsmodellen. `Err` er avvikene, eller grunnen til at det ikke kan leses.
+fn kontroller_regnskap(rot: &std::path::Path, aar: i32) -> Result<String, String> {
+    let regnskap = std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).map_err(|e| format!("{aar}/regnskap.md: {e}"))?;
+    let selskap = match std::fs::read_to_string(rot.join("selskap.yaml")) {
+        Ok(t) => Some(spor::Selskap::les(&t)?),
+        Err(_) => None,
+    };
+    let s = spor::sjekk(&regnskap, selskap.as_ref())?;
+    let mut linjer: Vec<String> = s.merknader.iter().map(|m| format!("Merk: {m}")).collect();
+    if s.avvik.is_empty() {
+        linjer.push(format!("OK: {} hendelser er ført etter modellen, og tallene i regnskap.md stemmer.", s.spor.len()));
+        Ok(linjer.join("\n"))
+    } else {
+        linjer.push(format!("{} avvik:", s.avvik.len()));
+        linjer.extend(s.avvik.iter().map(|a| format!("- {a}")));
+        Err(linjer.join("\n"))
     }
 }
 

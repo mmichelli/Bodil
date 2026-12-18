@@ -10,3 +10,6 @@ workspace = true
 
 [dependencies]
 bodil-core = { path = "../core" }
+
+[dev-dependencies]
+tempfile = "3"

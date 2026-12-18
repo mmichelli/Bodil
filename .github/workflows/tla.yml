@@ -14,6 +14,8 @@ on:
       - "tla/**"
       - "skjema/**"
       - "scripts/tla_sjekk.py"
+      - "scripts/rust_mot_tla.sh"
+      - "crates/core/**"
       - "scripts/frister.py"
       - "tests/test_tla_sjekk.py"
       - "tests/fixtures/regnskap/**"
@@ -25,6 +27,8 @@ on:
       - "tla/**"
       - "skjema/**"
       - "scripts/tla_sjekk.py"
+      - "scripts/rust_mot_tla.sh"
+      - "crates/core/**"
       - "scripts/frister.py"
       - "tests/test_tla_sjekk.py"
       - "tests/fixtures/regnskap/**"
@@ -62,6 +66,10 @@ jobs:
       - name: Modellsjekk (alle forløp innenfor grensene i MC.cfg)
         working-directory: tla
         run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MC.cfg MC.tla
+      - name: Rust-modellen mot TLA+ (tilfeldige forløp, og to feil lagt inn med vilje)
+        env:
+          TLA2TOOLS_JAR: tla/tla2tools.jar
+        run: scripts/rust_mot_tla.sh
       - name: Installer avhengigheter
         run: pip install pyyaml lxml "wenche==${WENCHE_PINNET}"
       - name: Sporsjekk- og SAF-T-tester
