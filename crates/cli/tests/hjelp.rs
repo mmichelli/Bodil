@@ -141,3 +141,30 @@ fn flagg_i_stedet_for_spoersmaal() {
     assert_eq!(kode, 2);
     assert!(!rot.join("2025/config.yaml").exists());
 }
+
+#[test]
+fn bilag_listes_og_legges_ved_fra_terminalen() {
+    let t = tempfile::tempdir().unwrap();
+    let rot = t.path();
+    fs::write(rot.join("selskap.yaml"), SELSKAP).unwrap();
+    fs::write(rot.join("bank.csv"), BANK).unwrap();
+    let (kode, ut) = kjor(rot, &["foer", "2025", "--bank", "bank.csv"], "1\n2\n100\n\n\n\n\n\n\n\n2\n01.06.2025\n67413\n1\n1\nj\n");
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("bodil bilag 2025"), "veiviseren sier fra om bilagene: {ut}");
+    let (kode, ut) = kjor(rot, &["bilag", "2025"], "");
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("Protokoll fra generalforsamlingen") && ut.contains("påkrevd") && ut.contains("mangler") && ut.contains("bodil bilag 2025 <nr> <fil>") && ut.contains("5 år"), "{ut}");
+    fs::write(rot.join("arsoppgave.pdf"), b"pdf").unwrap();
+    let nr = ut.lines().find(|l| l.contains("Bankinnskudd 31.12")).map(|l| l.chars().filter(char::is_ascii_digit).take_while(|_| true).collect::<String>()).map(|d| d.chars().take(1).collect::<String>()).unwrap();
+    let (kode, ut) = kjor(rot, &["bilag", "2025", &nr, "arsoppgave.pdf"], "");
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("Lagt ved"), "{ut}");
+    let (_, ut) = kjor(rot, &["bilag", "2025"], "");
+    assert!(ut.contains("✓") && ut.contains("arsoppgave.pdf"), "{ut}");
+    let (kode, ut) = kjor(rot, &["bilag", "2025", "77", "arsoppgave.pdf"], "");
+    assert_eq!(kode, 2, "{ut}");
+    let (_, ut) = kjor(rot, &[], "");
+    assert!(ut.contains("bilag mangler"), "{ut}");
+    let (_, logg) = kjor(rot, &["logg"], "");
+    assert!(logg.contains("bilag 2025"), "{logg}");
+}

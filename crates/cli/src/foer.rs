@@ -95,11 +95,13 @@ fn vis_nye_ferdige(vv: &Veiviser, vist: &mut usize) {
 fn gjenstaar(aar: i32, vv: &Veiviser) -> String {
     let frist = |navn: &str| kjerne::frister_for(aar).into_iter().find(|(_, n)| n.contains(navn)).map(|(d, _)| d.format("%d.%m.%Y").to_string()).unwrap_or_default();
     let mut ut = format!("\nDette gjenstår for {aar}:\n");
-    ut += &format!("  1. La gjerne regnskapsføreren se over: bodil gjennomgang {aar} --til gjennomgang-{aar}.md\n");
-    ut += &format!("  2. Protokoll for generalforsamlingen (frist {}): bodil protokoll {aar}\n", frist("generalforsamling"));
-    ut += &format!("  3. Tallgrunnlag og filer til myndighetene: bodil config {aar}, så bodil innsending {aar}\n");
+    let paakrevd = vv.bilag.iter().filter(|b| b.paakrevd).count();
+    ut += &format!("  1. Legg ved bilagene ({paakrevd} påkrevde, {} anbefalte): bodil bilag {aar}\n", vv.bilag.len() - paakrevd);
+    ut += &format!("  2. La gjerne regnskapsføreren se over: bodil gjennomgang {aar} --til gjennomgang-{aar}.md\n");
+    ut += &format!("  3. Protokoll for generalforsamlingen (frist {}): bodil protokoll {aar}\n", frist("generalforsamling"));
+    ut += &format!("  4. Tallgrunnlag og filer til myndighetene: bodil config {aar}, så bodil innsending {aar}\n");
     ut += &format!("       Aksjonærregisteroppgaven: frist {}\n       Skattemeldingen: frist {}\n       Årsregnskapet til Regnskapsregisteret: frist {}\n", frist("Aksjonærregister"), frist("Skattemeldingen"), frist("Årsregnskapet"));
-    ut += &format!("  4. Lås året når alt er sendt inn og bekreftet: bodil laas {aar}\n");
+    ut += &format!("  5. Lås året når alt er sendt inn og bekreftet: bodil laas {aar}\n");
     if let Some((_, skatt)) = vv.noekkeltall.iter().find(|(n, v)| n == "Skattekostnad" && *v > 0) {
         ut += &format!("\nBetalbar skatt for {aar} er {}. Den står som gjeld i balansen til den er betalt til Skatteetaten.\n", kr(*skatt));
     }

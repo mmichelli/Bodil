@@ -104,6 +104,12 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
     ut += "## Transaksjonene\n\n";
     ut += &tabell("| Dato | Tekst | Beløp | Hendelse i modellen | Bilag |", sjekk.spor.iter().filter(|p| p.hendelse.belop().is_some()).map(|p| format!("| {} | {} | {} | {} | {} |", p.dato, p.beskrivelse, kr(p.hendelse.belop().unwrap_or(0)), p.hendelse.navn(), p.bilag)));
 
+    let bilag = crate::kjerne::bilag(rot, aar).unwrap_or_default();
+    if !bilag.is_empty() {
+        ut += "\n## Bilag\n\nDet Bodil mener året trenger av dokumentasjon, og det eieren har lagt ved. Bodil har ikke lest bilagene: at en fil er lagt ved, sier ikke at den er riktig eller fullstendig. Bankgebyrer og bankrenter er dokumentert av bankens utskrifter og står ikke her.\n\n";
+        ut += &tabell("| Gjelder | Dokument | Krav | Lagt ved |", bilag.iter().map(|b| format!("| {} | {} | {} | {} |", b.krav.gjelder, b.krav.dokument, if b.krav.paakrevd { "påkrevd" } else { "anbefalt" }, if b.filer.is_empty() { "**mangler**".to_string() } else { b.filer.join(", ") })));
+    }
+
     let a = &sjekk.aapning;
     ut += &format!(
         "\n## Åpningsbalansen\n\nHentet fra {}. Den skal være lik utgående balanse i fjorårets godkjente årsregnskap.\n\n",

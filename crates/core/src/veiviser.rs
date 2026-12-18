@@ -288,6 +288,49 @@ pub struct Veiviser {
     pub regnskap_md: Option<String>,
     pub noekkeltall: Vec<(String, i64)>,
     pub merknader: Vec<String>,
+    /// Det som må eller bør dokumenteres med et bilag, utledet av det som er ført.
+    pub bilag: Vec<Bilagskrav>,
+}
+
+/// Et bilag året trenger. Bankgebyrer og renter er dokumentert av bankens egne
+/// utskrifter, og står ikke her.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Bilagskrav {
+    /// Steget kravet følger av: `linje-N`, `ubetalt-N` eller `saldo`.
+    pub id: String,
+    /// Det som er ført, slik eieren kjenner det igjen.
+    pub gjelder: String,
+    /// Dokumentet som trengs.
+    pub dokument: String,
+    pub hvorfor: String,
+    /// Påkrevd etter loven. Ellers anbefalt.
+    pub paakrevd: bool,
+}
+
+const B10: &str = "Bokførte opplysninger skal være dokumentert (bokføringsloven § 10).";
+
+fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, automatisk: bool, vedtak: Option<&str>) -> Option<Bilagskrav> {
+    use Hendelse::*;
+    let (dokument, hvorfor, paakrevd): (String, String, bool) = match h {
+        // Banken er selv motparten, og kontoutskriften er dokumentasjonen.
+        Renteinntekt { .. } | Debetrente { .. } => return None,
+        Driftskostnad { .. } if automatisk => return None,
+        Driftskostnad { .. } => ("Faktura eller kvittering".into(), B10.into(), true),
+        LeverandorBetalt { .. } => ("Fakturaen som ble betalt".into(), B10.into(), true),
+        UtbytteVedtatt { .. } => (
+            format!("Protokoll fra generalforsamlingen som vedtok utbyttet{}", vedtak.map(|d| format!(" ({})", dato_no(d))).unwrap_or_default()),
+            "Utbytte vedtas av generalforsamlingen, og vedtaket skal stå i en signert protokoll (aksjeloven § 5-16 og § 8-2). Den er bilaget for utbetalingen.".into(),
+            true,
+        ),
+        Kjop { .. } => ("Kjøpsavtale eller sluttseddel for aksjene".into(), format!("{B10} Kostprisen er også inngangsverdien den dagen aksjene selges."), true),
+        Salg { .. } => ("Salgsavtale eller sluttseddel for aksjene".into(), B10.into(), true),
+        SkattBetalt { .. } => ("Skatteoppgjøret eller kravet fra Skatteetaten".into(), B10.into(), true),
+        InnskuddEier { .. } => ("Låneavtale mellom deg og selskapet".into(), "Anbefalt: en skriftlig avtale viser at pengene er et lån og ikke et innskudd av kapital, og hvilke vilkår som gjelder.".into(), false),
+        UtbytteMottatt { .. } => ("Utbyttemelding eller protokoll fra selskapet som delte ut".into(), "Anbefalt: viser at innbetalingen er utbytte, og hvilket år det gjelder.".into(), false),
+        // Avsetningen ble vedtatt i fjorårets protokoll, og lånet står i balansen fra før.
+        UtbetalingAvsetning { .. } | NedbetalingLaan { .. } | Aarsslutt { .. } => return None,
+    };
+    Some(Bilagskrav { id: id.into(), gjelder: format!("{} {} ({})", dato_no(&l.dato), l.beskrivelse, kr(l.belop)), dokument, hvorfor, paakrevd })
 }
 
 #[derive(Debug, Clone)]
@@ -798,7 +841,11 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                 _ => {}
             }
         }
-        let vedtak = svar.as_ref().filter(|s| s.valg == "vedtatt").and_then(|s| s.felt.get("vedtaksdato")).and_then(|d| iso_dato(d)).map(|d| format!(" (vedtak datert {})", dato_no(&d))).unwrap_or_default();
+        let vedtaksdato = svar.as_ref().filter(|s| s.valg == "vedtatt").and_then(|s| s.felt.get("vedtaksdato")).and_then(|d| iso_dato(d));
+        if let Some(k) = hendelser.iter().find_map(|h| bilagskrav(&s.id, l, h, automatisk, vedtaksdato.as_deref())) {
+            vv.bilag.push(k);
+        }
+        let vedtak = vedtaksdato.as_ref().map(|d| format!(" (vedtak datert {})", dato_no(d))).unwrap_or_default();
         vv.ferdige.push(Ferdig { flagg, id: s.id.clone(), tittel: format!("{} {} {}", l.dato, l.beskrivelse, t(l.belop)), utfall: hendelser.iter().map(betegnelse).collect::<Vec<_>>().join(" + ") + &vedtak, grunn, automatisk, linje: Some(l.clone()), valgt: Some(valgt.clone()), spoersmaal: (!automatisk).then(|| s.clone()) });
     }
 
@@ -838,6 +885,13 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         }),
         None => spoer!(Spoersmaal { feil: Some("Oppgi saldoen som et beløp.".into()), ..s }),
     }
+    vv.bilag.push(Bilagskrav {
+        id: "saldo".into(),
+        gjelder: format!("Bankinnskudd 31.12.{aar} ({})", kr(tilstand.bal.bank)),
+        dokument: "Årsoppgave fra banken, eller kontoutskrift som viser saldoen 31.12".into(),
+        hvorfor: "Alle balanseposter skal være dokumentert når årsregnskapet lages (bokføringsloven § 11).".into(),
+        paakrevd: true,
+    });
     vv.ferdige.push(Ferdig { flagg: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: format!("Saldoen 31.12 er {}, og stemmer med banken.", kr(tilstand.bal.bank)), grunn: "Ditt svar, kontrollert mot bankeksporten.".into(), automatisk: false, linje: None, valgt: None, spoersmaal: None });
 
     let mut ubetalte: Vec<Ubetalt> = Vec::new();
@@ -894,6 +948,15 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         spoer!(s);
     }
     let sum_ubetalt: i64 = ubetalte.iter().map(|u| u.belop).sum();
+    for (i, u) in ubetalte.iter().enumerate() {
+        vv.bilag.push(Bilagskrav {
+            id: format!("ubetalt-{}", i + 1),
+            gjelder: format!("Ubetalt regning fra {}, datert {} ({})", u.leverandoer, dato_no(&u.fakturadato), kr(u.belop)),
+            dokument: "Fakturaen".into(),
+            hvorfor: format!("{B10} Fakturaen viser også at kostnaden hører til {aar}."),
+            paakrevd: true,
+        });
+    }
     vv.ferdige.push(Ferdig { flagg: None, id: "ubetalte".into(), tittel: s.tittel.clone(), utfall: if ubetalte.is_empty() { "Ingen ubetalte regninger.".into() } else { format!("{} regning(er), i alt {}.", ubetalte.len(), kr(sum_ubetalt)) }, grunn: "Ditt svar.".into(), automatisk: false, linje: None, valgt: None, spoersmaal: None });
 
     let fri_ek = tilstand.bal.overkurs + tilstand.bal.annen_ek + tilstand.aarsresultat(sum_ubetalt) - tilstand.res.vedtatt;
@@ -1128,6 +1191,7 @@ pub fn til_json(vv: &Veiviser, avvist: Option<&str>) -> serde_json::Value {
         "ferdige": vv.ferdige.iter().map(|f| json!({"id": f.id, "tittel": f.tittel, "utfall": f.utfall, "grunn": f.grunn, "automatisk": f.automatisk})).collect::<Vec<_>>(),
         "noekkeltall": if vv.neste.is_none() && vv.utenfor.is_none() { vv.noekkeltall.iter().map(|(n, v)| json!({"navn": n, "kroner": kroner(*v)})).collect::<Vec<_>>() } else { Vec::new() },
         "merknader": vv.merknader,
+        "bilag": vv.bilag.iter().enumerate().map(|(i, b)| json!({"nr": i + 1, "gjelder": b.gjelder, "dokument": b.dokument, "hvorfor": b.hvorfor, "paakrevd": b.paakrevd})).collect::<Vec<_>>(),
         "slik_svarer_du": slik,
     })
 }

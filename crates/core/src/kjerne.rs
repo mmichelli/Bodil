@@ -138,6 +138,7 @@ pub fn kontroller_aar(rot: &Path, aar: i32, i_dag: &str) -> Result<Kontroll, Str
     avvik.extend(laas::kontroller(rot, false).0.into_iter().map(|f| format!("Låst år er endret: {f}")));
     if !laas::er_laast(rot, aar) {
         avvik.extend(veiviser_avvik(rot, aar, &regnskap));
+        avvik.extend(bilag(rot, aar).unwrap_or_default().into_iter().filter_map(|r| r.feil));
     }
     if laas::er_laast(rot, aar) {
         linjer.push(format!("{aar} er låst: spesifikasjoner og SAF-T skrives ikke på nytt."));
@@ -376,7 +377,113 @@ pub fn foer_laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, Strin
         return Err(format!("{aar} har avvik og kan ikke låses:\n  - {}", k.avvik.join("\n  - ")));
     }
     let mappe = rot.join(aar.to_string());
-    Ok(["protokoll.md", "config.yaml"].iter().filter(|n| !mappe.join(n).exists()).map(|n| format!("{aar}/{n} finnes ikke og blir ikke med i låsen.")).collect())
+    let mut ut: Vec<String> = ["protokoll.md", "config.yaml"].iter().filter(|n| !mappe.join(n).exists()).map(|n| format!("{aar}/{n} finnes ikke og blir ikke med i låsen.")).collect();
+    let uten: Vec<String> = bilag(rot, aar).unwrap_or_default().into_iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).map(|r| format!("{} ({})", r.krav.dokument, r.krav.gjelder)).collect();
+    if !uten.is_empty() {
+        ut.push(format!("{} påkrevde bilag mangler, og kan ikke legges ved etter at året er låst (bodil bilag {aar}):\n      - {}", uten.len(), uten.join("\n      - ")));
+    }
+    Ok(ut)
+}
+
+// --- Bilag ---------------------------------------------------------------------------
+
+pub const BILAGSLISTE: &str = "bilag.yaml";
+
+/// Et bilagskrav med filene som er lagt ved.
+#[derive(Debug, Clone)]
+pub struct Bilagsrad {
+    /// Nummeret eieren bruker (`bodil bilag <år> <nr> <fil>`).
+    pub nr: usize,
+    pub krav: crate::veiviser::Bilagskrav,
+    /// Filnavn i `<år>/bilag/`.
+    pub filer: Vec<String>,
+    /// Satt når en fil i lista er borte eller endret.
+    pub feil: Option<String>,
+}
+
+fn les_bilagsliste(rot: &Path, aar: i32) -> Result<Vec<(String, String, String, String)>, String> {
+    let Ok(tekst) = std::fs::read_to_string(rot.join(aar.to_string()).join(BILAGSLISTE)) else { return Ok(Vec::new()) };
+    let dok = yaml_rust2::YamlLoader::load_from_str(&tekst).map_err(|e| format!("{aar}/{BILAGSLISTE} kan ikke leses: {e}"))?;
+    let Some(rot_y) = dok.first() else { return Ok(Vec::new()) };
+    let t = |y: &yaml_rust2::Yaml| y.as_str().unwrap_or_default().to_string();
+    Ok(rot_y["bilag"].as_vec().map(Vec::as_slice).unwrap_or_default().iter().map(|b| (t(&b["id"]), t(&b["gjelder"]), t(&b["fil"]), t(&b["sha256"]))).collect())
+}
+
+/// Hva året trenger av bilag, og hva som er lagt ved. Følger veiviseren, så lista er
+/// tom for et år som ikke er ført med den.
+pub fn bilag(rot: &Path, aar: i32) -> Result<Vec<Bilagsrad>, String> {
+    let liste = les_bilagsliste(rot, aar)?;
+    let mappe = rot.join(aar.to_string()).join("bilag");
+    let krav = match veiviser_naa(rot, aar) {
+        Ok(vv) => vv.bilag,
+        Err(_) => Vec::new(),
+    };
+    Ok(krav
+        .into_iter()
+        .enumerate()
+        .map(|(i, krav)| {
+            let mine: Vec<_> = liste.iter().filter(|(id, gjelder, _, _)| *id == krav.id && *gjelder == krav.gjelder).collect();
+            let feil: Vec<String> = mine
+                .iter()
+                .filter_map(|(_, _, fil, sum)| match laas::sha256(&mappe.join(fil)) {
+                    Err(_) => Some(format!("{aar}/bilag/{fil} finnes ikke lenger")),
+                    Ok(naa) if naa != *sum => Some(format!("{aar}/bilag/{fil} er endret etter at det ble lagt ved")),
+                    Ok(_) => None,
+                })
+                .collect();
+            Bilagsrad {
+                nr: i + 1,
+                filer: mine.iter().map(|(_, _, fil, _)| fil.clone()).collect(),
+                feil: (!feil.is_empty()).then(|| format!("Et bilag stemmer ikke med lista i {aar}/{BILAGSLISTE}: {}. Dokumentasjonen skal ikke endres (bokføringsloven § 10). Legg tilbake originalen, eller fjern linja fra lista og legg ved bilaget på nytt.", feil.join(", "))),
+                krav,
+            }
+        })
+        .collect())
+}
+
+/// Kopierer `fil` inn i `<år>/bilag/` og fører den i `<år>/bilag.yaml`. Originalen røres
+/// ikke, og et bilag som ligger der fra før overskrives aldri.
+pub fn legg_ved_bilag(rot: &Path, aar: i32, nr: &str, fil: &Path) -> Result<Kontroll, String> {
+    if laas::er_laast(rot, aar) {
+        return Err(format!("{aar} er låst, og får ikke nye bilag."));
+    }
+    let rader = bilag(rot, aar)?;
+    let Some(rad) = rader.iter().find(|r| r.nr.to_string() == nr.trim() || r.krav.id == nr.trim()) else {
+        return Err(format!("«{nr}» er ikke et av bilagene for {aar}. Se lista med numrene: bodil bilag {aar}"));
+    };
+    if fil.is_dir() {
+        return Err(format!("{} er en mappe. Oppgi fila som er bilaget.", fil.display()));
+    }
+    let innhold = std::fs::read(fil).map_err(|_| format!("Fant ikke fila {}.", fil.display()))?;
+    if innhold.is_empty() {
+        return Err(format!("{} er tom, og kan ikke være et bilag.", fil.display()));
+    }
+    let sum = laas::sha256(fil)?;
+    let mappe = rot.join(aar.to_string()).join("bilag");
+    std::fs::create_dir_all(&mappe).map_err(|e| format!("{aar}/bilag: {e}"))?;
+    let mut liste = les_bilagsliste(rot, aar)?;
+    if let Some((_, _, navn, _)) = liste.iter().find(|(id, gjelder, _, s)| *id == rad.krav.id && *gjelder == rad.krav.gjelder && *s == sum) {
+        return Ok(Kontroll { linjer: vec![format!("Dette bilaget ligger der allerede: {aar}/bilag/{navn}.")], avvik: Vec::new(), filer: Vec::new() });
+    }
+    // Navnet: nummeret først, så originalnavnet uten tegn som ikke hører hjemme i et filnavn.
+    let original: String = fil.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "bilag".into()).chars().map(|c| if c.is_control() || "/\\:\"'|<>?*".contains(c) { '_' } else { c }).collect();
+    let mut navn = format!("{:02} {original}", rad.nr);
+    let mut n = 2;
+    while mappe.join(&navn).exists() {
+        let (stamme, ende) = original.rsplit_once('.').map(|(a, b)| (a.to_string(), format!(".{b}"))).unwrap_or((original.clone(), String::new()));
+        navn = format!("{:02} {stamme} ({n}){ende}", rad.nr);
+        n += 1;
+    }
+    std::fs::write(mappe.join(&navn), &innhold).map_err(|e| format!("{aar}/bilag/{navn}: {e}"))?;
+    liste.push((rad.krav.id.clone(), rad.krav.gjelder.clone(), navn.clone(), sum));
+    let sitat = |s: &str| serde_json::to_string(s).unwrap_or_default();
+    let mut ut = format!("# Bilagene for {aar}. Bodil skriver denne fila. Selve bilagene ligger i {aar}/bilag/, som ikke\n# versjoneres i git. Sjekksummen viser at et bilag ikke er endret etter at det ble lagt ved.\nbilag:\n");
+    for (id, gjelder, fil, sha) in &liste {
+        ut += &format!("  - id: {}\n    gjelder: {}\n    fil: {}\n    sha256: {}\n", sitat(id), sitat(gjelder), sitat(fil), sitat(sha));
+    }
+    let listesti = rot.join(aar.to_string()).join(BILAGSLISTE);
+    std::fs::write(&listesti, ut).map_err(|e| format!("{aar}/{BILAGSLISTE}: {e}"))?;
+    Ok(Kontroll { linjer: vec![format!("Lagt ved: {} → {aar}/bilag/{navn} ({}). Originalen ligger der den lå.", fil.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), rad.krav.dokument)], avvik: Vec::new(), filer: vec![mappe.join(&navn), listesti] })
 }
 
 /// Datoene eieren har oppgitt for utbytte vedtatt i løpet av året, fra svarene i veiviseren.

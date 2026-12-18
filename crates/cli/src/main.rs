@@ -31,6 +31,8 @@ Slik går et år, i denne rekkefølgen:
   bodil sjekk <år>              Kontroller regnskapet på nytt, og skriv spesifikasjoner og SAF-T.
   bodil gjennomgang <år>        Samlet oversikt til regnskapsfører (eller en språkmodell).
       --til <fil>               Skriv den til en fil i stedet for skjermen.
+  bodil bilag <år>              Vis hvilke bilag året trenger, og hva som er lagt ved.
+  bodil bilag <år> <nr> <fil>   Legg ved et bilag. Fila kopieres til <år>/bilag/.
   bodil protokoll <år>          Lag protokollen for generalforsamlingen. Spør om møtedatoen.
       --dato <dato>             Møtedatoen, i stedet for å bli spurt.
   bodil config <år>             Lag tallgrunnlaget for innsendingen (<år>/config.yaml).
@@ -49,7 +51,7 @@ Slik går et år, i denne rekkefølgen:
 
 Bodil er et hjelpeverktøy, ikke en regnskapsfører.";
 
-const KOMMANDOER: [&str; 14] = ["protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp"];
+const KOMMANDOER: [&str; 15] = ["bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp"];
 
 /// Antall endringer mellom to ord, for å foreslå kommandoen brukeren mente.
 fn avstand(a: &str, b: &str) -> usize {
@@ -111,6 +113,12 @@ fn main() {
                 println!("{a}  {}\n      {}", steg.join("  "), s.neste.map(|n| format!("Neste: {n}")).unwrap_or_else(|| "Ferdig.".into()));
                 if let Some(f) = kjerne::forfalt(&rot, a, i_dag()) {
                     println!("      {f}");
+                }
+                if s.foert && !s.laast {
+                    let mangler = kjerne::bilag(&rot, a).unwrap_or_default().iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count();
+                    if mangler > 0 {
+                        println!("      {mangler} påkrevde bilag mangler (bodil bilag {a}).");
+                    }
                 }
                 println!();
             }
@@ -202,6 +210,43 @@ fn main() {
                 }
             })
         }
+        "bilag" => {
+            let a = aar(1);
+            match (args.get(2), args.get(3)) {
+                (Some(nr), Some(fil)) => {
+                    let sti = PathBuf::from(fil);
+                    let sti = if sti.is_absolute() || sti.exists() { sti } else { rot.join(sti) };
+                    kjerne::legg_ved_bilag(&rot, a, nr, &sti).map(|k| {
+                        k.linjer.into_iter().for_each(&mut si);
+                        filer = k.filer;
+                        0
+                    })
+                }
+                (Some(_), None) => Err(format!("Oppgi både nummeret og fila: bodil bilag {a} <nr> <fil>")),
+                _ => kjerne::bilag(&rot, a).map(|rader| {
+                    if rader.is_empty() {
+                        println!("Ingen bilag å vise for {a}: året er ikke ført med veiviseren ennå (bodil foer {a}).");
+                        return 0;
+                    }
+                    println!("Bilag for {a}\n\nDet som er bokført skal kunne dokumenteres (bokføringsloven § 10), og bilagene skal\noppbevares i 5 år etter regnskapsårets slutt (§ 13). Bankgebyrer og bankrenter er\ndokumentert av bankens utskrifter og trenger ikke eget bilag.\n");
+                    for r in &rader {
+                        let merke = if !r.filer.is_empty() { "✓" } else if r.krav.paakrevd { "✗" } else { "·" };
+                        println!("{merke} {:>2}. {}", r.nr, r.krav.gjelder);
+                        println!("       {} ({})", r.krav.dokument, if r.krav.paakrevd { "påkrevd" } else { "anbefalt" });
+                        match r.filer.as_slice() {
+                            [] => println!("       mangler. {}", r.krav.hvorfor),
+                            filer => println!("       lagt ved: {}", filer.join(", ")),
+                        }
+                        if let Some(f) = &r.feil {
+                            println!("       ! {f}");
+                        }
+                    }
+                    let mangler = rader.iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count();
+                    println!("\n{}\nLegg ved et bilag: bodil bilag {a} <nr> <fil>\nFila kopieres til {a}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien.", if mangler == 0 { "Alle påkrevde bilag er lagt ved.".to_string() } else { format!("{mangler} påkrevde bilag mangler.") });
+                    0
+                }),
+            }
+        }
         "protokoll" => {
             let a = aar(1);
             let flagg = args.iter().position(|x| x == "--dato").map(|i| args.get(i + 1).cloned().unwrap_or_else(|| avslutt("--dato trenger en dato.")));
@@ -289,7 +334,7 @@ fn main() {
         }
     };
     // Å se på status, loggen eller hjelpen er ikke en hendelse.
-    if ["foer", "protokoll", "config", "sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel"].contains(&kommando.as_str()) {
+    if ["foer", "bilag", "protokoll", "config", "sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel"].contains(&kommando.as_str()) {
         let utfall = match &resultat {
             Err(e) => Utfall::Feil(e),
             Ok(_) if !avvik.is_empty() => Utfall::Avvik(&avvik),
