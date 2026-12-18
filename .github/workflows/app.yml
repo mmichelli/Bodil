@@ -23,6 +23,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libadwaita-1-dev libxml2-utils
       - name: Test
         run: cargo test --workspace --locked
+        env:
+          # Filene til Skatteetaten skal valideres mot skjemaene i skjema/, ikke hoppes over.
+          BODIL_XSD: "1"
       - name: Bygg
         run: cargo build --release --locked
       - name: SAF-T fra Rust er gyldig mot Skatteetatens XSD (1.30 og 1.40)

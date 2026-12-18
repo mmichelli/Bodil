@@ -1,0 +1,352 @@
+//! Aksjonærregisteroppgaven til Skatteetaten: hovedskjema (RF-1086) og ett underskjema
+//! (RF-1086-U) per aksjonær. Portet fra `wenche.aksjonaerregister` (MIT). Filene følger
+//! Skatteetatens skjema i `skjema/rf-1086/`.
+//!
+//! Støtter én aksjeklasse, ingen emisjoner etter stiftelsen og ingen kjøp og salg av
+//! aksjer i selskapet. Fristen er 31. januar året etter inntektsåret.
+
+use chrono::Datelike;
+
+use super::aarsregnskap::heltall;
+use super::config::{Aksjonaer, Aksjonaerregisteroppgave, Selskap};
+
+const HOVEDSKJEMA: &str = include_str!("rf1086_hovedskjema.xml.mal");
+const UNDERSKJEMA: &str = include_str!("rf1086_underskjema.xml.mal");
+
+/// Tekst klar for XML: &, < og > escapes.
+fn t(verdi: &str) -> String {
+    verdi.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+/// Setter verdiene inn i malen i ett gjennomløp, så en verdi som selv inneholder
+/// «{navn}» aldri blir tolket som en plassholder.
+fn fyll(mal: &str, verdier: &[(&str, String)]) -> String {
+    let mut ut = String::with_capacity(mal.len() + 512);
+    let mut rest = mal;
+    while let Some(start) = rest.find('{') {
+        ut.push_str(&rest[..start]);
+        let slutt = rest[start..].find('}').map(|i| start + i).expect("malen har en åpen plassholder");
+        let navn = &rest[start + 1..slutt];
+        let verdi = verdier.iter().find(|(n, _)| *n == navn).unwrap_or_else(|| panic!("malen bruker {navn}, som mangler"));
+        ut.push_str(&verdi.1);
+        rest = &rest[slutt + 1..];
+    }
+    ut.push_str(rest);
+    ut
+}
+
+/// Tall med inntil `desimaler` desimaler og punktum som skilletegn: hele tall uten desimaler
+/// («300»), ellers fast antall desimaler («10000.50»), eller uten etterstilte nuller når
+/// `kompakt` («0.1»). Halve rundes til partall, som i Python.
+pub fn desimaltall(verdi: f64, desimaler: usize, kompakt: bool) -> String {
+    let tekst = format!("{verdi:.desimaler$}");
+    let Some((hele, des)) = tekst.split_once('.') else { return tekst };
+    if des.bytes().all(|b| b == b'0') {
+        return if hele == "-0" { "0".into() } else { hele.to_string() };
+    }
+    if kompakt { tekst.trim_end_matches('0').to_string() } else { tekst }
+}
+
+/// «1,234,567.50», som Pythons `{:,.2f}`.
+fn med_tusenskille(verdi: f64, desimaler: usize) -> String {
+    let tekst = format!("{:.desimaler$}", verdi.abs());
+    let (hele, des) = tekst.split_once('.').map_or((tekst.as_str(), None), |(h, d)| (h, Some(d)));
+    let mut ut = String::from(if verdi < 0.0 && tekst.bytes().any(|b| (b'1'..=b'9').contains(&b)) { "-" } else { "" });
+    for (i, c) in hele.chars().enumerate() {
+        if i > 0 && (hele.len() - i) % 3 == 0 {
+            ut.push(',');
+        }
+        ut.push(c);
+    }
+    if let Some(d) = des {
+        ut.push('.');
+        ut.push_str(d);
+    }
+    ut
+}
+
+/// Utbyttebeløp: inntil to desimaler (SSV-6233).
+fn beloep(verdi: f64) -> String {
+    desimaltall(verdi, 2, false)
+}
+
+/// Pålydende og beløp per aksje: inntil seks desimaler (SSV-5278).
+fn per_aksje(verdi: f64) -> String {
+    desimaltall(verdi, 6, true)
+}
+
+/// Stiftelsestidspunktet: den eksakte datoen når den er kjent, ellers 1. januar i stiftelsesåret.
+fn stiftelsestidspunkt(s: &Selskap) -> String {
+    match s.stiftelsesdato {
+        Some(d) => format!("{}T00:00:00", d.format("%Y-%m-%d")),
+        None => format!("{}-01-01T00:00:00", s.stiftelsesaar),
+    }
+}
+
+/// Skatteetaten krever nøyaktig samme tidspunkt i post 8 (selskapet) og post 21 (hver
+/// aksjonær), ellers avvises oppgaven (SSV-6233). Derfor ett sted.
+fn utbyttetidspunkt(o: &Aksjonaerregisteroppgave) -> String {
+    let dato = o.utbytte_vedtaksdato.expect("valider() stopper utbytte uten vedtaksdato");
+    format!("{}T00:00:00", dato.format("%Y-%m-%d"))
+}
+
+/// Innbetalt aksjekapital (post 5): det oppgitte beløpet, ellers aksjekapitalen.
+pub fn innbetalt_aksjekapital(s: &Selskap) -> f64 {
+    s.innbetalt_aksjekapital.unwrap_or(s.aksjekapital)
+}
+
+fn fnr_uten_mellomrom(a: &Aksjonaer) -> String {
+    a.fodselsnummer.replace(' ', "")
+}
+
+fn hovedskjema(o: &Aksjonaerregisteroppgave) -> String {
+    let s = &o.selskap;
+    let aksjer = o.totalt_antall_aksjer();
+    let paalydende = if aksjer > 0 { per_aksje(s.aksjekapital / aksjer as f64) } else { "0".to_string() };
+    // Fjorårstall og stiftelsestransaksjon hører bare hjemme i stiftelsesåret. Senere år er
+    // beholdningen uendret, og Skatteetaten krever transaksjonsdatoer i inntektsåret (MTRA_004).
+    let stiftet_i_aar = s.stiftelsesaar == o.regnskapsaar;
+    let fjor = |verdi: String| if stiftet_i_aar { "0".to_string() } else { verdi };
+    let ak = heltall(s.aksjekapital).to_string();
+    let innbetalt = heltall(innbetalt_aksjekapital(s)).to_string();
+    let overkurs = beloep(s.innbetalt_overkurs);
+
+    let stiftelse = if stiftet_i_aar {
+        // Post 9 må ha overkurs per aksje når selskapet har overkurs (MAKH_053, MAKJ_040).
+        let overkurs_per_aksje = if s.innbetalt_overkurs > 0.0 && aksjer > 0 {
+            format!("\n            <AksjerNyutstedteStiftelseMvOverkurs-datadef-23948 orid=\"23948\">{}</AksjerNyutstedteStiftelseMvOverkurs-datadef-23948>", per_aksje(s.innbetalt_overkurs / aksjer as f64))
+        } else {
+            String::new()
+        };
+        format!(
+            r#"
+            <AksjerNyutstedteStiftelseMvAntall-datadef-17668 orid="17668">{aksjer}</AksjerNyutstedteStiftelseMvAntall-datadef-17668>
+            <AksjerStiftelseMvAntall-datadef-17669 orid="17669">{aksjer}</AksjerStiftelseMvAntall-datadef-17669>
+            <AksjerNyutstedteStiftelseMvType-datadef-17670 orid="17670">N</AksjerNyutstedteStiftelseMvType-datadef-17670>
+            <AksjerNyutstedteStiftelseMvTidspunkt-datadef-17671 orid="17671">{tid}</AksjerNyutstedteStiftelseMvTidspunkt-datadef-17671>
+            <AksjerNyutstedteStiftelseMvPalydende-datadef-23947 orid="23947">{paalydende}</AksjerNyutstedteStiftelseMvPalydende-datadef-23947>{overkurs_per_aksje}"#,
+            tid = stiftelsestidspunkt(s)
+        )
+    } else {
+        String::new()
+    };
+
+    // Post 8: utdelt utbytte for aksjeklassen. Summen av aksjonærenes post 21.
+    let totalt_utbytte = o.totalt_utbytte_utbetalt();
+    let utbytte = if totalt_utbytte > 0.0 {
+        format!(
+            r#"
+            <AksjeUtbytteISINAksjetype-datadef-17665 orid="17665">{sum}</AksjeUtbytteISINAksjetype-datadef-17665>
+            <AksjeUtbyttePerAksje-datadef-23946 orid="23946">{per}</AksjeUtbyttePerAksje-datadef-23946>
+            <AksjeUtbytteHendelsestype-datadef-36564 orid="36564">Y</AksjeUtbytteHendelsestype-datadef-36564>
+            <AksjeUtbytteTidspunkt-datadef-17667 orid="17667">{tid}</AksjeUtbytteTidspunkt-datadef-17667>
+        "#,
+            sum = beloep(totalt_utbytte),
+            per = per_aksje(totalt_utbytte / aksjer as f64),
+            tid = utbyttetidspunkt(o)
+        )
+    } else {
+        String::new()
+    };
+
+    fyll(
+        HOVEDSKJEMA,
+        &[
+            ("org", t(&s.org_nummer)),
+            ("navn", t(&s.navn)),
+            ("adresse", t(&s.forretningsadresse)),
+            ("aar", o.regnskapsaar.to_string()),
+            ("epost", t(&s.kontakt_epost)),
+            ("fjor_ak", fjor(ak.clone())),
+            ("ak", ak),
+            ("fjor_paalydende", fjor(paalydende.clone())),
+            ("paalydende", paalydende),
+            ("fjor_aksjer", fjor(aksjer.to_string())),
+            ("aksjer", aksjer.to_string()),
+            ("fjor_innbetalt", fjor(innbetalt.clone())),
+            ("innbetalt", innbetalt),
+            ("fjor_overkurs", fjor(overkurs.clone())),
+            ("overkurs", overkurs),
+            ("utbytte", utbytte),
+            ("stiftelse", stiftelse),
+        ],
+    )
+}
+
+fn underskjema(a: &Aksjonaer, o: &Aksjonaerregisteroppgave) -> String {
+    let s = &o.selskap;
+    let stiftet_i_aar = s.stiftelsesaar == o.regnskapsaar;
+    let antall = a.antall_aksjer;
+    let tilgang = if stiftet_i_aar {
+        format!(
+            r#"
+                <AksjerKjopAntall-datadef-12153 orid="12153">{antall}</AksjerKjopAntall-datadef-12153>
+                <AksjeErvervType-datadef-17745 orid="17745">N</AksjeErvervType-datadef-17745>
+                <AksjerErvervsdato-datadef-17746 orid="17746">{tid}</AksjerErvervsdato-datadef-17746>
+                <AksjeAnskaffelsesverdi-datadef-17636 orid="17636">{verdi}</AksjeAnskaffelsesverdi-datadef-17636>"#,
+            tid = stiftelsestidspunkt(s),
+            verdi = heltall(a.innbetalt_kapital_per_aksje * antall as f64)
+        )
+    } else {
+        String::new()
+    };
+    // Post 21: aksjonærens del av utdelingen i post 8, med samme tidspunkt.
+    let utbytte = if a.utbytte_utbetalt > 0.0 {
+        format!(
+            r#"
+            <Aksjeutbytte-datadef-29169 orid="29169">{sum}</Aksjeutbytte-datadef-29169>
+            <AksjerUtbytteAntall-datadef-17742 orid="17742">{antall}</AksjerUtbytteAntall-datadef-17742>
+            <AksjerUtbytteTidspunkt-datadef-17769 orid="17769">{tid}</AksjerUtbytteTidspunkt-datadef-17769>"#,
+            sum = beloep(a.utbytte_utbetalt),
+            tid = utbyttetidspunkt(o)
+        )
+    } else {
+        String::new()
+    };
+    fyll(
+        UNDERSKJEMA,
+        &[
+            ("org", t(&s.org_nummer)),
+            ("aar", o.regnskapsaar.to_string()),
+            ("fnr", t(&fnr_uten_mellomrom(a))),
+            ("fjor_aksjer", if stiftet_i_aar { "0".to_string() } else { antall.to_string() }),
+            ("aksjer", antall.to_string()),
+            ("utbytte", utbytte),
+            ("tilgang", tilgang),
+        ],
+    )
+}
+
+/// Modulus 11-kontrollen av de to siste sifrene i et fødselsnummer på 11 siffer.
+pub fn fnr_modulus11_ok(fnr: &str) -> bool {
+    if fnr.len() != 11 || !fnr.bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    let siffer: Vec<u32> = fnr.bytes().map(|b| u32::from(b - b'0')).collect();
+    let kontroll = |vekter: &[u32]| (11 - vekter.iter().zip(&siffer).map(|(v, d)| v * d).sum::<u32>() % 11) % 11;
+    let (k1, k2) = (kontroll(&[3, 7, 6, 1, 8, 9, 4, 5, 2]), kontroll(&[5, 4, 3, 2, 7, 6, 5, 4, 3, 2]));
+    k1 < 10 && k2 < 10 && k1 == siffer[9] && k2 == siffer[10]
+}
+
+/// Feil som må rettes før oppgaven kan bygges. Meldingene nevner aldri fødselsnummeret.
+pub fn valider(o: &Aksjonaerregisteroppgave) -> Vec<String> {
+    let mut feil = Vec::new();
+    let s = &o.selskap;
+    let aar = o.regnskapsaar;
+
+    if o.aksjonaerer.is_empty() {
+        feil.push("Minst én aksjonær må være registrert.".to_string());
+    }
+    if s.kontakt_epost.is_empty() {
+        feil.push("kontakt_epost mangler i config.yaml under selskap. Påkrevd av SKDs API.".to_string());
+    }
+    // Org.nummeret går inn i filnavnene, så det må være ni siffer og ikke noe annet.
+    if s.org_nummer.len() != 9 || !s.org_nummer.bytes().all(|b| b.is_ascii_digit()) {
+        feil.push("Organisasjonsnummer må være 9 siffer.".to_string());
+    }
+    for a in &o.aksjonaerer {
+        let fnr = fnr_uten_mellomrom(a);
+        if fnr.len() != 11 || !fnr.bytes().all(|b| b.is_ascii_digit()) {
+            feil.push(format!("Ugyldig fødselsnummer for {}: må være 11 siffer.", a.navn));
+        } else if !fnr_modulus11_ok(&fnr) {
+            feil.push(format!("Fødselsnummeret for {} har ugyldige kontrollsifre. Dobbeltsjekk at sifrene er korrekt skrevet inn.", a.navn));
+        }
+    }
+    for a in &o.aksjonaerer {
+        if a.antall_aksjer < 0 {
+            feil.push(format!("Antall aksjer for {} kan ikke være negativt.", a.navn));
+        }
+    }
+    if o.totalt_antall_aksjer() <= 0 {
+        feil.push("Totalt antall aksjer må være større enn 0.".to_string());
+    }
+    if s.innbetalt_overkurs < 0.0 {
+        feil.push("Innbetalt overkurs kan ikke være negativ.".to_string());
+    }
+    if s.innbetalt_aksjekapital.is_some_and(|v| v < 0.0) {
+        feil.push("Innbetalt aksjekapital kan ikke være negativ.".to_string());
+    }
+    if s.stiftelsesaar > aar {
+        feil.push(format!("stiftelsesaar ({}) kan ikke være etter regnskapsåret ({aar}).", s.stiftelsesaar));
+    }
+
+    // Ved stiftelse i inntektsåret må innbetalt kapital per aksje være over 0, ellers blir
+    // anskaffelsesverdien i stiftelsestransaksjonen 0 og Skatteetaten avviser oppgaven.
+    if s.stiftelsesaar == aar {
+        for a in &o.aksjonaerer {
+            if a.innbetalt_kapital_per_aksje <= 0.0 {
+                feil.push(format!("innbetalt_kapital_per_aksje må være > 0 for {} når selskapet er stiftet i inntektsåret ({aar}).", a.navn));
+            }
+        }
+        // Post 9 (selskapet) skal være lik post 23 (aksjonærene), MAKH_053.
+        let sum_innbetalt = o.aksjonaerer.iter().fold(0.0, |sum, a| sum + a.innbetalt_kapital_per_aksje * a.antall_aksjer as f64);
+        let innskutt = s.aksjekapital + s.innbetalt_overkurs;
+        if heltall(sum_innbetalt) != heltall(innskutt) {
+            feil.push(format!(
+                "Sum innbetalt kapital fra aksjonærer ({} kr) må matche selskapets aksjekapital pluss innbetalt overkurs ({} kr) ved nyemisjon. Juster antall_aksjer eller innbetalt_kapital_per_aksje per aksjonær slik at summen blir lik.",
+                med_tusenskille(heltall(sum_innbetalt) as f64, 0),
+                med_tusenskille(heltall(innskutt) as f64, 0)
+            ));
+        }
+    }
+
+    feil.extend(valider_utbytte(o));
+    feil
+}
+
+/// Post 8 oppgir utbytte per aksje for aksjeklassen og post 21 hver aksjonærs del. Med én
+/// aksjeklasse må alle ha fått likt per aksje, ellers går ikke postene opp.
+fn valider_utbytte(o: &Aksjonaerregisteroppgave) -> Vec<String> {
+    let mut feil = Vec::new();
+    let aar = o.regnskapsaar;
+    for a in &o.aksjonaerer {
+        if a.utbytte_utbetalt < 0.0 {
+            feil.push(format!("Utbytte utbetalt for {} kan ikke være negativt.", a.navn));
+        }
+    }
+    let totalt = o.totalt_utbytte_utbetalt();
+    if totalt <= 0.0 || !feil.is_empty() {
+        return feil;
+    }
+    match o.utbytte_vedtaksdato {
+        None => feil.push("Vedtaksdato for utbytte mangler. Skatteetaten krever datoen generalforsamlingen vedtok utbyttet når det er utbetalt utbytte (utbytte_vedtaksdato i config.yaml).".to_string()),
+        Some(d) if d.year() != aar => feil.push(format!("Vedtaksdatoen for utbytte ({}) må ligge i inntektsåret ({aar}). Aksjonærregisteroppgaven rapporterer utbytte vedtatt i løpet av året.", d.format("%Y-%m-%d"))),
+        Some(_) => {}
+    }
+    let aksjer = o.totalt_antall_aksjer();
+    if aksjer <= 0 {
+        return feil;
+    }
+    let per = totalt / aksjer as f64;
+    for a in &o.aksjonaerer {
+        let forventet = per * a.antall_aksjer as f64;
+        // Én krone slingringsmonn for avrunding til hele kroner per aksjonær.
+        if (a.utbytte_utbetalt - forventet).abs() > 1.0 {
+            feil.push(format!(
+                "Utbyttet til {} ({} kr) stemmer ikke med aksjene. Med {} kr per aksje og {} aksjer skulle det vært {} kr. Bodil støtter én aksjeklasse, så alle aksjonærer må ha fått like mye per aksje.",
+                a.navn,
+                med_tusenskille(a.utbytte_utbetalt, 2),
+                med_tusenskille(per, 6),
+                a.antall_aksjer,
+                med_tusenskille(forventet, 2)
+            ));
+        }
+    }
+    feil
+}
+
+/// Filene oppgaven består av, med filnavn: hovedskjemaet og ett underskjema per aksjonær.
+/// En oppgave med feil bygges ikke. Da returneres feilene fra `valider`.
+/// Filene inneholder fødselsnummer og skal aldri i git.
+pub fn bygg_filer(o: &Aksjonaerregisteroppgave) -> Result<Vec<(String, String)>, Vec<String>> {
+    let feil = valider(o);
+    if !feil.is_empty() {
+        return Err(feil);
+    }
+    let base = format!("aksjonaerregister_{}_{}", o.regnskapsaar, o.selskap.org_nummer);
+    let mut filer = vec![(format!("{base}_hovedskjema.xml"), hovedskjema(o))];
+    for (i, a) in o.aksjonaerer.iter().enumerate() {
+        filer.push((format!("{base}_underskjema_{}.xml", i + 1), underskjema(a, o)));
+    }
+    Ok(filer)
+}

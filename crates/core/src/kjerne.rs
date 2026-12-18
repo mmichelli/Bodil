@@ -137,6 +137,64 @@ pub fn kontroller_aar(rot: &Path, aar: i32, i_dag: &str) -> Result<Kontroll, Str
     Ok(Kontroll { linjer, avvik })
 }
 
+/// Skriver filene til myndighetene fra `<år>/config.yaml` til `<år>/innsending/` (eller
+/// `til`). Ingenting sendes. Hvert dokument kontrolleres for seg: feil i ett stopper bare
+/// det, og gamle filer for et dokument fjernes alltid, så en utdatert fil ikke blir liggende.
+/// Aksjonærregisterfilene inneholder fødselsnummer og er unntatt fra git i `.gitignore`.
+pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, i_dag: &str) -> Result<Kontroll, String> {
+    use crate::innsending::{aarsregnskap, aksjonaerregister, config};
+    let yaml = std::fs::read_to_string(rot.join(aar.to_string()).join("config.yaml")).map_err(|_| format!("Fant ikke {aar}/config.yaml."))?;
+    let i_config = config::les_regnskapsaar(&yaml).map_err(|e| format!("{aar}/config.yaml kan ikke leses: {e}"))?;
+    if i_config != aar {
+        return Err(format!("{aar}/config.yaml gjelder {i_config}, ikke {aar}."));
+    }
+    if til.is_none() && laas::er_laast(rot, aar) {
+        return Err(format!("{aar} er låst, så det skrives ikke nye filer i årsmappa. Oppgi --til <mappe> for å skrive dem et annet sted."));
+    }
+    let (mappe, vist) = match til {
+        Some(m) => (m.to_path_buf(), m.display().to_string()),
+        None => (rot.join(aar.to_string()).join("innsending"), format!("{aar}/innsending")),
+    };
+    std::fs::create_dir_all(&mappe).map_err(|e| format!("{vist}: {e}"))?;
+    let (mut linjer, mut avvik) = (Vec::new(), Vec::new());
+
+    let mut dokument = |navn: &str, prefiks: &str, resultat: Result<Vec<(String, String)>, Vec<String>>| -> Result<(), String> {
+        for fil in std::fs::read_dir(&mappe).map_err(|e| format!("{vist}: {e}"))?.flatten() {
+            let n = fil.file_name().to_string_lossy().into_owned();
+            if n.starts_with(prefiks) && n.ends_with(".xml") {
+                std::fs::remove_file(fil.path()).map_err(|e| format!("{vist}/{n}: {e}"))?;
+            }
+        }
+        match resultat {
+            Ok(filer) => {
+                for (filnavn, innhold) in &filer {
+                    std::fs::write(mappe.join(filnavn), innhold).map_err(|e| format!("{vist}/{filnavn}: {e}"))?;
+                }
+                linjer.push(format!("{navn}: {} filer skrevet til {vist}.", filer.len()));
+            }
+            Err(feil) => {
+                linjer.push(format!("{navn}: {} feil, ingen filer skrevet:", feil.len()));
+                linjer.extend(feil.iter().map(|f| format!("  - {f}")));
+                avvik.extend(feil);
+            }
+        }
+        Ok(())
+    };
+
+    let uleselig = |e: config::KonfigFeil| vec![format!("config.yaml kan ikke leses: {e}")];
+    dokument(
+        "Årsregnskap",
+        "aarsregnskap_",
+        config::les_aarsregnskap(&yaml).map_err(uleselig).and_then(|r| {
+            let feil = aarsregnskap::valider(&r);
+            if feil.is_empty() { Ok(aarsregnskap::bygg_filer(&r, i_dag, &mut aarsregnskap::ny_rad_id)) } else { Err(feil) }
+        }),
+    )?;
+    dokument("Aksjonærregisteroppgave", "aksjonaerregister_", config::les_aksjonaerregisteroppgave(&yaml).map_err(uleselig).and_then(|o| aksjonaerregister::bygg_filer(&o)))?;
+    linjer.push("Ingenting er sendt.".into());
+    Ok(Kontroll { linjer, avvik })
+}
+
 #[cfg(test)]
 mod tester {
     use super::*;

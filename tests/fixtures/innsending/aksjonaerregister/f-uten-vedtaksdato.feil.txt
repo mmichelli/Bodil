@@ -1,0 +1,1 @@
+Vedtaksdato for utbytte mangler. Skatteetaten krever datoen generalforsamlingen vedtok utbyttet når det er utbetalt utbytte (utbytte_vedtaksdato i config.yaml).

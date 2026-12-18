@@ -1,0 +1,1 @@
+KONFIG: «20. mai» er ikke en gyldig dato. Bruk formatet ÅÅÅÅ-MM-DD. | utbytte_vedtaksdato

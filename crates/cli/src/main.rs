@@ -2,6 +2,7 @@
 //!
 //!     bodil status | sjekk <år> | kontroller | laas <år> | ny-nokkel
 //!     bodil sikre <år> --til <mappe> | les-kopi <fil>
+//!     bodil innsending <år> [--til <mappe>]
 
 use bodil_core::{i_dag, kjerne, laas, sikre};
 use std::path::PathBuf;
@@ -72,6 +73,13 @@ fn main() {
                 1
             }
         }),
+        "innsending" => {
+            let til = args.iter().position(|a| a == "--til").map(|i| PathBuf::from(args.get(i + 1).unwrap_or_else(|| avslutt("--til trenger en mappe."))));
+            kjerne::skriv_innsending(&rot, aar(1), til.as_deref(), &dato).map(|k| {
+                k.linjer.iter().for_each(|l| println!("{l}"));
+                i32::from(!k.avvik.is_empty())
+            })
+        }
         "les-kopi" => {
             let fil = args.get(1).unwrap_or_else(|| avslutt("Oppgi fila."));
             sikre::kontroller(&rot, &PathBuf::from(fil)).map(|funn| {
@@ -85,7 +93,7 @@ fn main() {
             })
         }
         _ => {
-            println!("bodil [--mappe M] status | sjekk <år> | kontroller | laas <år> | ny-nokkel\nbodil sikre <år> --til <mappe> | les-kopi <fil>");
+            println!("bodil [--mappe M] status | sjekk <år> | kontroller | laas <år> | ny-nokkel\nbodil sikre <år> --til <mappe> | les-kopi <fil>\nbodil innsending <år> [--til <mappe>]");
             Ok(2)
         }
     };

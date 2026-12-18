@@ -1,0 +1,3 @@
+kontakt_epost mangler i config.yaml under selskap. Påkrevd av SKDs API.
+Ugyldig fødselsnummer for Kari Nordmann: må være 11 siffer.
+Innbetalt overkurs kan ikke være negativ.

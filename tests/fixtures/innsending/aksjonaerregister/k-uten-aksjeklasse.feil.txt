@@ -1,0 +1,1 @@
+KONFIG: Feltet «aksjonaerer[1].aksjeklasse» mangler i configen. | aksjonaerer[1].aksjeklasse

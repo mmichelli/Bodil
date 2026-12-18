@@ -1,0 +1,1 @@
+Sum innbetalt kapital fra aksjonærer (1,234,500 kr) må matche selskapets aksjekapital pluss innbetalt overkurs (30,000 kr) ved nyemisjon. Juster antall_aksjer eller innbetalt_kapital_per_aksje per aksjonær slik at summen blir lik.

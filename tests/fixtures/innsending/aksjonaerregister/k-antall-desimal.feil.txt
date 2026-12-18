@@ -1,0 +1,1 @@
+KONFIG: aksjonaerer[1].antall_aksjer må være et heltall (fikk «10.5»). | aksjonaerer[1].antall_aksjer

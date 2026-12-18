@@ -1,0 +1,2 @@
+innbetalt_kapital_per_aksje må være > 0 for Kari Nordmann når selskapet er stiftet i inntektsåret (2025).
+Sum innbetalt kapital fra aksjonærer (0 kr) må matche selskapets aksjekapital pluss innbetalt overkurs (30,000 kr) ved nyemisjon. Juster antall_aksjer eller innbetalt_kapital_per_aksje per aksjonær slik at summen blir lik.

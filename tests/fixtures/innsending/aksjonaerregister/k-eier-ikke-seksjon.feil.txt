@@ -1,0 +1,1 @@
+KONFIG: Aksjonær 1 i configen må ha undernøkler (navn, fodselsnummer, antall_aksjer). | aksjonaerer[1]

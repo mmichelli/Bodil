@@ -1,6 +1,6 @@
 //! Leser `<år>/config.yaml` (Wenches format) til en modell. Samme regler og samme
-//! feilmeldinger som `wenche.konfig`. Fødselsnummer leses ikke her: det trengs bare
-//! av aksjonærregisteroppgaven, som har sin egen leser.
+//! feilmeldinger som `wenche.konfig`. Fødselsnummer leses bare av
+//! `les_aksjonaerregisteroppgave`, og vises aldri i feilsøkingsutskrift.
 
 use chrono::{Datelike, NaiveDate};
 use yaml_rust2::{Yaml, YamlLoader};
@@ -159,6 +159,50 @@ impl Aarsregnskap {
     pub fn er_foerste_regnskapsaar(&self) -> bool {
         let i_perioden = self.selskap.stiftelsesdato.is_some_and(|s| self.periode_start() <= s && s <= self.periode_slutt());
         self.selskap.stiftelsesaar >= self.regnskapsaar || i_perioden
+    }
+}
+
+/// En aksjonær i aksjonærregisteroppgaven. Den eneste modellen som bærer fødselsnummer.
+#[derive(Clone, Default)]
+pub struct Aksjonaer {
+    pub navn: String,
+    pub fodselsnummer: String,
+    /// Aksjer eid per 31.12.
+    pub antall_aksjer: i64,
+    pub aksjeklasse: String,
+    pub utbytte_utbetalt: f64,
+    pub innbetalt_kapital_per_aksje: f64,
+}
+
+impl std::fmt::Debug for Aksjonaer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Aksjonaer")
+            .field("navn", &self.navn)
+            .field("fodselsnummer", &"(skjult)")
+            .field("antall_aksjer", &self.antall_aksjer)
+            .field("aksjeklasse", &self.aksjeklasse)
+            .field("utbytte_utbetalt", &self.utbytte_utbetalt)
+            .field("innbetalt_kapital_per_aksje", &self.innbetalt_kapital_per_aksje)
+            .finish()
+    }
+}
+
+/// Aksjonærregisteroppgaven (RF-1086). Tallene i regnskapet leses ikke.
+#[derive(Debug, Clone, Default)]
+pub struct Aksjonaerregisteroppgave {
+    pub selskap: Selskap,
+    pub regnskapsaar: i32,
+    pub aksjonaerer: Vec<Aksjonaer>,
+    /// Generalforsamlingens vedtak om utbytte. Påkrevd bare når det er utbetalt utbytte.
+    pub utbytte_vedtaksdato: Option<NaiveDate>,
+}
+
+impl Aksjonaerregisteroppgave {
+    pub fn totalt_antall_aksjer(&self) -> i64 {
+        self.aksjonaerer.iter().map(|a| a.antall_aksjer).sum()
+    }
+    pub fn totalt_utbytte_utbetalt(&self) -> f64 {
+        self.aksjonaerer.iter().fold(0.0, |sum, a| sum + a.utbytte_utbetalt)
     }
 }
 
@@ -377,4 +421,54 @@ pub fn les_aarsregnskap(yaml: &str) -> Result<Aarsregnskap, KonfigFeil> {
         return feil(format!("Regnskapsår må være et tall (fikk «{}»).", r.regnskapsaar), "regnskapsaar");
     }
     Ok(r)
+}
+
+/// Fødselsnummeret som tekst. YAML leser et tall uten anførselstegn som heltall og mister
+/// en ledende null, så et tisifret heltall får nullen tilbake.
+fn fodselsnummer(y: &Yaml) -> String {
+    match y {
+        Yaml::Integer(i) if (1_000_000_000..10_000_000_000).contains(i) => format!("0{i}"),
+        _ => tekst(y),
+    }
+}
+
+fn les_aksjonaerer(rot: &Yaml) -> Result<Vec<Aksjonaer>, KonfigFeil> {
+    let liste = match hent(rot, "aksjonaerer") {
+        Yaml::Array(l) => l.as_slice(),
+        y if er_tom(y) => &[],
+        Yaml::Hash(h) if h.is_empty() => &[],
+        _ => return feil("aksjonaerer i configen må være en liste.".into(), "aksjonaerer"),
+    };
+    let mut ut = Vec::new();
+    for (i, a) in liste.iter().enumerate() {
+        let felt = format!("aksjonaerer[{}]", i + 1);
+        if a.as_hash().is_none() {
+            return feil(format!("Aksjonær {} i configen må ha undernøkler (navn, fodselsnummer, antall_aksjer).", i + 1), &felt);
+        }
+        ut.push(Aksjonaer {
+            navn: tekst(hent(a, "navn")),
+            fodselsnummer: fodselsnummer(hent(a, "fodselsnummer")),
+            antall_aksjer: heltall(hent(a, "antall_aksjer"), &format!("{felt}.antall_aksjer"))?,
+            aksjeklasse: tekst(maa_finnes(a, "aksjeklasse", &format!("{felt}.aksjeklasse"))?),
+            utbytte_utbetalt: tall(hent(a, "utbytte_utbetalt"), &format!("{felt}.utbytte_utbetalt"))?,
+            innbetalt_kapital_per_aksje: tall(hent(a, "innbetalt_kapital_per_aksje"), &format!("{felt}.innbetalt_kapital_per_aksje"))?,
+        });
+    }
+    Ok(ut)
+}
+
+/// Året configen gjelder.
+pub fn les_regnskapsaar(yaml: &str) -> Result<i32, KonfigFeil> {
+    Ok(paakrevd_tall(hent(&les_raa(yaml)?, "regnskapsaar"), "regnskapsaar", "Regnskapsår", "i configen", true)? as i32)
+}
+
+/// Aksjonærregisteroppgaven fra `config.yaml`.
+pub fn les_aksjonaerregisteroppgave(yaml: &str) -> Result<Aksjonaerregisteroppgave, KonfigFeil> {
+    let rot = les_raa(yaml)?;
+    Ok(Aksjonaerregisteroppgave {
+        selskap: les_selskap(&rot)?,
+        regnskapsaar: paakrevd_tall(hent(&rot, "regnskapsaar"), "regnskapsaar", "Regnskapsår", "i configen", true)? as i32,
+        aksjonaerer: les_aksjonaerer(&rot)?,
+        utbytte_vedtaksdato: dato(hent(&rot, "utbytte_vedtaksdato"), "utbytte_vedtaksdato")?,
+    })
 }

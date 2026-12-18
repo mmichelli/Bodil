@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Skjema skjemanummer="890" spesifikasjonsnummer="12144"
+        blankettnummer="RF-1086" gruppeid="2586" etatid="974761076">
+    <GenerellInformasjon-grp-2587 gruppeid="2587">
+        <Selskap-grp-2588 gruppeid="2588">
+            <EnhetOrganisasjonsnummer-datadef-18 orid="18">123456789</EnhetOrganisasjonsnummer-datadef-18>
+            <EnhetNavn-datadef-1 orid="1">Smith &amp; Sønn &lt;Holding&gt; AS</EnhetNavn-datadef-1>
+            <EnhetAdresse-datadef-15 orid="15">Gata 1 &amp; 2, 0001 Oslo</EnhetAdresse-datadef-15>
+            <AksjeType-datadef-17659 orid="17659">01</AksjeType-datadef-17659>
+            <Inntektsar-datadef-692 orid="692">2025</Inntektsar-datadef-692>
+        </Selskap-grp-2588>
+        <Kontaktperson-grp-3442 gruppeid="3442">
+            <KontaktpersonSkjemaEPost-datadef-30533 orid="30533">kari@example.no</KontaktpersonSkjemaEPost-datadef-30533>
+        </Kontaktperson-grp-3442>
+        <AnnenKontaktperson-grp-5384 gruppeid="5384"></AnnenKontaktperson-grp-5384>
+    </GenerellInformasjon-grp-2587>
+    <Selskapsopplysninger-grp-2589 gruppeid="2589">
+        <AksjekapitalForHeleSelskapet-grp-3443 gruppeid="3443">
+            <AksjekapitalFjoraret-datadef-7129 orid="7129">30000</AksjekapitalFjoraret-datadef-7129>
+            <Aksjekapital-datadef-87 orid="87">30000</Aksjekapital-datadef-87>
+        </AksjekapitalForHeleSelskapet-grp-3443>
+        <AksjekapitalIDenneAksjeklassen-grp-3444 gruppeid="3444">
+            <AksjekapitalISINAksjetypeFjoraret-datadef-17663 orid="17663">30000</AksjekapitalISINAksjetypeFjoraret-datadef-17663>
+            <AksjekapitalISINAksjetype-datadef-17664 orid="17664">30000</AksjekapitalISINAksjetype-datadef-17664>
+        </AksjekapitalIDenneAksjeklassen-grp-3444>
+        <PalydendePerAksje-grp-3447 gruppeid="3447">
+            <AksjeMvPalydendeFjoraret-datadef-23944 orid="23944">30</AksjeMvPalydendeFjoraret-datadef-23944>
+            <AksjeMvPalydende-datadef-23945 orid="23945">30</AksjeMvPalydende-datadef-23945>
+        </PalydendePerAksje-grp-3447>
+        <AntallAksjerIDenneAksjeklassen-grp-3445 gruppeid="3445">
+            <AksjerMvAntallFjoraret-datadef-29166 orid="29166">1000</AksjerMvAntallFjoraret-datadef-29166>
+            <AksjerMvAntall-datadef-29167 orid="29167">1000</AksjerMvAntall-datadef-29167>
+        </AntallAksjerIDenneAksjeklassen-grp-3445>
+        <InnbetaltAksjekapitalIDenneAksjeklassen-grp-3446 gruppeid="3446">
+            <AksjekapitalInnbetaltFjoraret-datadef-8020 orid="8020">30000</AksjekapitalInnbetaltFjoraret-datadef-8020>
+            <AksjekapitalInnbetalt-datadef-5867 orid="5867">30000</AksjekapitalInnbetalt-datadef-5867>
+        </InnbetaltAksjekapitalIDenneAksjeklassen-grp-3446>
+        <InnbetaltOverkursIDenneAksjeklassen-grp-3448 gruppeid="3448">
+            <AksjeOverkursISINAksjetypeFjoraret-datadef-17662 orid="17662">0</AksjeOverkursISINAksjetypeFjoraret-datadef-17662>
+            <AksjeOverkursISINAksjetype-datadef-17661 orid="17661">0</AksjeOverkursISINAksjetype-datadef-17661>
+        </InnbetaltOverkursIDenneAksjeklassen-grp-3448>
+    </Selskapsopplysninger-grp-2589>
+    <Utbytte-grp-3449 gruppeid="3449">
+        <UtdeltSkatterettsligUtbytteILopetAvInntektsaret-grp-3451 gruppeid="3451">
+            <AksjeUtbytteISINAksjetype-datadef-17665 orid="17665">10000</AksjeUtbytteISINAksjetype-datadef-17665>
+            <AksjeUtbyttePerAksje-datadef-23946 orid="23946">10</AksjeUtbyttePerAksje-datadef-23946>
+            <AksjeUtbytteHendelsestype-datadef-36564 orid="36564">Y</AksjeUtbytteHendelsestype-datadef-36564>
+            <AksjeUtbytteTidspunkt-datadef-17667 orid="17667">2025-05-20T00:00:00</AksjeUtbytteTidspunkt-datadef-17667>
+        </UtdeltSkatterettsligUtbytteILopetAvInntektsaret-grp-3451>
+    </Utbytte-grp-3449>
+    <UtstedelseAvAksjerIfmStiftelseNyemisjonMv-grp-3452 gruppeid="3452">
+        <AntallNyutstedteAksjer-grp-3453 gruppeid="3453">
+        </AntallNyutstedteAksjer-grp-3453>
+    </UtstedelseAvAksjerIfmStiftelseNyemisjonMv-grp-3452>
+    <UtstedelseAvAksjerIfmFondsemisjonSplittMv-grp-3454 gruppeid="3454">
+        <NyutstedteAksjerOmfordeling-grp-3455 gruppeid="3455"></NyutstedteAksjerOmfordeling-grp-3455>
+    </UtstedelseAvAksjerIfmFondsemisjonSplittMv-grp-3454>
+    <SlettingAvAksjerIfmLikvidasjonPartiellLikvidasjonMv-grp-3456 gruppeid="3456">
+        <SlettedeAksjerAvgang-grp-3457 gruppeid="3457"></SlettedeAksjerAvgang-grp-3457>
+    </SlettingAvAksjerIfmLikvidasjonPartiellLikvidasjonMv-grp-3456>
+    <SlettingAvAksjerIfmSpleisSkattefriFusjonFisjon-grp-3458 gruppeid="3458">
+        <SlettedeAksjerOmfordeling-grp-3459 gruppeid="3459"></SlettedeAksjerOmfordeling-grp-3459>
+    </SlettingAvAksjerIfmSpleisSkattefriFusjonFisjon-grp-3458>
+    <EndringerIAksjekapitalOgOverkurs-grp-3460 gruppeid="3460">
+        <NedsettelseAvInnbetaltOverkursMedTilbakebetalingTilAksjonarene-grp-3461 gruppeid="3461"></NedsettelseAvInnbetaltOverkursMedTilbakebetalingTilAksjonarene-grp-3461>
+        <ForhoyelseAvAKVedOkningAvPalydende-grp-3462 gruppeid="3462"></ForhoyelseAvAKVedOkningAvPalydende-grp-3462>
+        <ForhoyelseAvAKVedOkningAvPalydende-grp-3463 gruppeid="3463"></ForhoyelseAvAKVedOkningAvPalydende-grp-3463>
+        <NedsettelseAvInnbetaltOgFondsemittertAK-grp-3464 gruppeid="3464"></NedsettelseAvInnbetaltOgFondsemittertAK-grp-3464>
+        <NedsettelseAKVedReduksjonAvPalydende-grp-3465 gruppeid="3465"></NedsettelseAKVedReduksjonAvPalydende-grp-3465>
+        <NedsettelseAvAKVedReduksjonUtfisjonering-grp-3466 gruppeid="3466"></NedsettelseAvAKVedReduksjonUtfisjonering-grp-3466>
+    </EndringerIAksjekapitalOgOverkurs-grp-3460>
+</Skjema>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Skjema skjemanummer="923" spesifikasjonsnummer="12232"
+        blankettnummer="RF-1086-U" tittel="Aksjonærregisteroppgaven - underskjema"
+        gruppeid="3983" etatid="974761076">
+    <SelskapsOgAksjonaropplysninger-grp-3987 gruppeid="3987">
+        <Selskapsidentifikasjon-grp-3986 gruppeid="3986">
+            <EnhetOrganisasjonsnummer-datadef-18 orid="18">123456789</EnhetOrganisasjonsnummer-datadef-18>
+            <AksjeType-datadef-17659 orid="17659">01</AksjeType-datadef-17659>
+            <Inntektsar-datadef-692 orid="692">2025</Inntektsar-datadef-692>
+        </Selskapsidentifikasjon-grp-3986>
+        <NorskUtenlandskAksjonar-grp-3988 gruppeid="3988">
+            <AksjonarFodselsnummer-datadef-1156 orid="1156">24847799354</AksjonarFodselsnummer-datadef-1156>
+            <Adresse-grp-7722 gruppeid="7722"></Adresse-grp-7722>
+        </NorskUtenlandskAksjonar-grp-3988>
+    </SelskapsOgAksjonaropplysninger-grp-3987>
+    <AntallAksjerUtbytteOgTilbakebetalingAvTidligereInnbetaltKapit-grp-3990 gruppeid="3990">
+        <AntallAksjerPerAksjonar-grp-3989 gruppeid="3989">
+            <AksjerAntallFjoraret-datadef-29168 orid="29168">0</AksjerAntallFjoraret-datadef-29168>
+            <AksjonarAksjerAntall-datadef-17741 orid="17741">1000</AksjonarAksjerAntall-datadef-17741>
+        </AntallAksjerPerAksjonar-grp-3989>
+        <UtdeltUtbyttePerAksjonar-grp-3991 gruppeid="3991">
+            <AutomatiskMotregningOnskerIkke-datadef-37159 orid="37159">0</AutomatiskMotregningOnskerIkke-datadef-37159>
+        </UtdeltUtbyttePerAksjonar-grp-3991>
+        <UtdeltUtbytteKildeskatt-grp-9347 gruppeid="9347"></UtdeltUtbytteKildeskatt-grp-9347>
+        <TilbakebetalingAvTidligereInnbetaltKapital-grp-7633 gruppeid="7633">
+            <TilbakebetalingAvTidligereInnbetaltKapital-grp-7865 gruppeid="7865"></TilbakebetalingAvTidligereInnbetaltKapital-grp-7865>
+        </TilbakebetalingAvTidligereInnbetaltKapital-grp-7633>
+    </AntallAksjerUtbytteOgTilbakebetalingAvTidligereInnbetaltKapit-grp-3990>
+    <Transaksjoner-grp-3992 gruppeid="3992">
+        <KjopArvGaveStiftelseNyemisjonMv-grp-3993 gruppeid="3993">
+            <AntallAksjerITilgang-grp-3998 gruppeid="3998">
+                <AksjerKjopAntall-datadef-12153 orid="12153">1000</AksjerKjopAntall-datadef-12153>
+                <AksjeErvervType-datadef-17745 orid="17745">N</AksjeErvervType-datadef-17745>
+                <AksjerErvervsdato-datadef-17746 orid="17746">2025-01-01T00:00:00</AksjerErvervsdato-datadef-17746>
+                <AksjeAnskaffelsesverdi-datadef-17636 orid="17636">30000</AksjeAnskaffelsesverdi-datadef-17636>
+            </AntallAksjerITilgang-grp-3998>
+        </KjopArvGaveStiftelseNyemisjonMv-grp-3993>
+    </Transaksjoner-grp-3992>
+    <FondsemisjonSplittSkattefriFusjonFisjonSammenslaingDelingAv-grp-3994 gruppeid="3994">
+        <AntallAksjerITilgangIfmOmfordeling-grp-3999 gruppeid="3999"></AntallAksjerITilgangIfmOmfordeling-grp-3999>
+    </FondsemisjonSplittSkattefriFusjonFisjonSammenslaingDelingAv-grp-3994>
+    <SalgArvGaveLikvidasjonPartiellLikvidasjonMv-grp-3995 gruppeid="3995">
+        <AksjerIAvgang-grp-4002 gruppeid="4002"></AksjerIAvgang-grp-4002>
+    </SalgArvGaveLikvidasjonPartiellLikvidasjonMv-grp-3995>
+    <SpleisSkattefriFusjonOgSkattefriFisjon-grp-3996 gruppeid="3996">
+        <AntallAksjerIAvgangVedOmfordeling-grp-4003 gruppeid="4003"></AntallAksjerIAvgangVedOmfordeling-grp-4003>
+    </SpleisSkattefriFusjonOgSkattefriFisjon-grp-3996>
+    <EndringerIAksjekapitalOgOverkurs-grp-3997 gruppeid="3997">
+        <TilbakebetaltInnbetaltOgFondsemittertAKVedReduksjonAvPalydende-grp-4000 gruppeid="4000"></TilbakebetaltInnbetaltOgFondsemittertAKVedReduksjonAvPalydende-grp-4000>
+        <TilbakebetaltTidligereInnbetaltOverkursForAksjen-grp-4001 gruppeid="4001"></TilbakebetaltTidligereInnbetaltOverkursForAksjen-grp-4001>
+        <ForhoyelseAvInnbetaltAksjekapitalVedOkning-grp-4987 gruppeid="4987"></ForhoyelseAvInnbetaltAksjekapitalVedOkning-grp-4987>
+        <ReduksjonInnbetaltAksjekapital-grp-9857 gruppeid="9857"></ReduksjonInnbetaltAksjekapital-grp-9857>
+    </EndringerIAksjekapitalOgOverkurs-grp-3997>
+</Skjema>

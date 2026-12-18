@@ -1,0 +1,1 @@
+kontakt_epost mangler i config.yaml under selskap. Påkrevd av SKDs API.

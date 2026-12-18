@@ -1,0 +1,2 @@
+Minst én aksjonær må være registrert.
+Totalt antall aksjer må være større enn 0.

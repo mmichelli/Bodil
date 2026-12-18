@@ -6,4 +6,5 @@
 //! Modulene her bygger bare dokumentene. Ingenting sendes herfra.
 
 pub mod aarsregnskap;
+pub mod aksjonaerregister;
 pub mod config;

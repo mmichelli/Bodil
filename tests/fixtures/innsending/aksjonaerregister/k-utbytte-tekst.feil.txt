@@ -1,0 +1,1 @@
+KONFIG: aksjonaerer[1].utbytte_utbetalt må være et tall (fikk «litt»). | aksjonaerer[1].utbytte_utbetalt
