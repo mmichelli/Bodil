@@ -1,0 +1,27 @@
+name: App
+
+# Bygger og tester Rust-appen i app/. Kjøres bare når appen endres.
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/app.yml"]
+  pull_request:
+    paths: ["app/**", ".github/workflows/app.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Bygg og test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        working-directory: app
+        run: cargo test --locked
+      - name: Bygg
+        working-directory: app
+        run: cargo build --release --locked

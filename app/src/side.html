@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bodil</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --flate: #ffffff; --tekst: #1d2a26; --dempet: #5d6b66; --linje: #dcd8cd;
+    --aksent: #1f5f4a; --aksent-tekst: #ffffff; --ferdig: #1f5f4a; --venter: #b9b4a6;
+    --fare: #a4372b; --fare-bg: #fbeae7; --varsel: #8a5a00; --varsel-bg: #fbf1d9;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141a18; --flate: #1c2421; --tekst: #e8ede9; --dempet: #9aa8a2; --linje: #2e3a35;
+      --aksent: #6fcfae; --aksent-tekst: #0e1613; --ferdig: #6fcfae; --venter: #4a5651;
+      --fare: #ff9b8c; --fare-bg: #3a1f1b; --varsel: #f0c36a; --varsel-bg: #33290f;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); color: var(--tekst); }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
+  h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+  h1 small { display: block; font-size: 0.9rem; font-weight: 400; color: var(--dempet); letter-spacing: 0; }
+  h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dempet); margin: 0 0 12px; font-weight: 600; }
+  .lokal { font-size: 0.85rem; color: var(--dempet); }
+  .rutenett { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
+  @media (max-width: 860px) { .rutenett { grid-template-columns: minmax(0, 1fr); } }
+  .kort { background: var(--flate); border: 1px solid var(--linje); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+  .aarhode { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .aar { font-size: 1.5rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .merke { font-size: 0.78rem; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--linje); color: var(--dempet); }
+  .merke.laast { border-color: var(--ferdig); color: var(--ferdig); }
+  ol.steg { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 0; margin: 14px 0 16px; }
+  ol.steg li { display: flex; align-items: center; gap: 7px; font-size: 0.9rem; color: var(--dempet); }
+  ol.steg li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--venter); flex: none; }
+  ol.steg li.ferdig { color: var(--tekst); }
+  ol.steg li.ferdig::before { background: var(--ferdig); border-color: var(--ferdig); }
+  .neste { border-left: 3px solid var(--aksent); padding: 4px 0 4px 14px; margin-bottom: 16px; overflow-wrap: anywhere; }
+  .neste b { display: block; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dempet); font-weight: 600; }
+  .knapper { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  button { font: inherit; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--linje); background: var(--flate); color: var(--tekst); cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--aksent); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--aksent); outline-offset: 2px; }
+  button.hoved { background: var(--aksent); border-color: var(--aksent); color: var(--aksent-tekst); font-weight: 600; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  input[type=text] { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--linje); background: var(--bg); color: var(--tekst); min-width: 0; flex: 1 1 220px; }
+  .sikre { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  pre { font: 0.82rem/1.5 var(--mono); background: var(--bg); border: 1px solid var(--linje); border-radius: 8px; padding: 12px; margin: 14px 0 0; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre.feil { border-color: var(--fare); background: var(--fare-bg); }
+  pre.ok { border-color: var(--ferdig); }
+  .banner { border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; border: 1px solid; }
+  .banner.fare { background: var(--fare-bg); border-color: var(--fare); color: var(--fare); }
+  .banner.varsel { background: var(--varsel-bg); border-color: var(--varsel); color: var(--varsel); }
+  .banner ul { margin: 6px 0 0; padding-left: 20px; }
+  .frist { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; padding: 12px 0; border-top: 1px solid var(--linje); }
+  .frist:first-of-type { border-top: 0; padding-top: 0; }
+  .frist .dager { font-size: 1.3rem; font-weight: 650; font-variant-numeric: tabular-nums; grid-row: span 2; min-width: 3ch; text-align: right; }
+  .frist .dager small { display: block; font-size: 0.7rem; font-weight: 400; color: var(--dempet); }
+  .frist.snart .dager { color: var(--varsel); }
+  .frist > div { min-width: 0; }
+  .frist .navn { font-weight: 600; overflow-wrap: anywhere; hyphens: auto; }
+  .frist .dato { font-size: 0.85rem; color: var(--dempet); }
+  .tom { color: var(--dempet); }
+  footer { margin-top: 28px; font-size: 0.85rem; color: var(--dempet); }
+  .skjult { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><span id="selskap">Bodil</span><small>Regnskap for passivt holdingselskap</small></h1>
+    <span class="lokal">Kjører bare på denne maskinen. Ingenting sendes ut.</span>
+  </header>
+  <div id="bannere"></div>
+  <div class="rutenett">
+    <section aria-label="Regnskapsår">
+      <h2>Regnskapsår</h2>
+      <div id="aar"><p class="tom">Henter …</p></div>
+    </section>
+    <aside aria-label="Frister">
+      <h2>Frister</h2>
+      <div class="kort" id="frister"><p class="tom">Henter …</p></div>
+      <div class="kort">
+        <h2>Låste år</h2>
+        <div class="knapper"><button id="sjekk-laas">Kontroller låste år</button></div>
+        <pre id="laas-ut" class="skjult"></pre>
+      </div>
+    </aside>
+  </div>
+  <footer>Bodil er et hjelpeverktøy, ikke en regnskapsfører. Kontroller alt før innsending.</footer>
+</main>
+<script>
+"use strict";
+// Nøkkelen kommer i adressen når appen åpner siden. Den fjernes fra adressefeltet
+// og sendes med hver forespørsel, så ingen annen side kan kjøre noe.
+const NOKKEL = new URLSearchParams(location.search).get("n") || "";
+history.replaceState(null, "", "/");
+
+function el(navn, egenskaper, ...barn) {
+  const e = document.createElement(navn);
+  for (const [k, v] of Object.entries(egenskaper || {})) {
+    if (k === "klasse") e.className = v; else if (k === "tekst") e.textContent = v; else e[k] = v;
+  }
+  for (const b of barn) if (b) e.append(b);
+  return e;
+}
+
+async function hent(sti, kropp) {
+  const svar = await fetch(sti, {
+    method: kropp ? "POST" : "GET",
+    headers: { "X-Bodil-Nokkel": NOKKEL, ...(kropp ? { "Content-Type": "application/json" } : {}) },
+    body: kropp ? JSON.stringify(kropp) : undefined,
+  });
+  const data = await svar.json();
+  if (!svar.ok) throw new Error(data.feil || "Noe gikk galt.");
+  return data;
+}
+
+function datoTekst(iso) {
+  return new Date(iso + "T12:00:00").toLocaleDateString("nb-NO", { day: "numeric", month: "long", year: "numeric" });
+}
+
+async function kjor(knapp, ut, kropp) {
+  const tekst = knapp.textContent;
+  knapp.disabled = true;
+  knapp.textContent = "Kjører …";
+  ut.className = "";
+  ut.textContent = "Kjører. Modellsjekken kan ta et halvt minutt.";
+  try {
+    const r = await hent("/api/kjor", kropp);
+    ut.textContent = r.utdata.trim() || (r.ok ? "Ferdig." : "Feilet uten melding.");
+    ut.className = r.ok ? "ok" : "feil";
+  } catch (e) {
+    ut.textContent = e.message;
+    ut.className = "feil";
+  }
+  knapp.disabled = false;
+  knapp.textContent = tekst;
+  await oppdater(true);
+}
+
+// Skriptene foreslår kommandoer. I appen er de knapper.
+function nesteTekst(a) {
+  if (!a.neste) return "Ferdig. Året er låst og sikret.";
+  if (a.neste.includes("scripts/tla_sjekk.py")) return "Kontroller regnskapet mot modellen.";
+  if (a.neste.includes("scripts/laas.py")) return "Lås året når innsendingen er bekreftet.";
+  if (a.neste.includes("scripts/sikre.py")) return "Sikre en kryptert kopi i en mappe utenfor denne maskinen.";
+  return a.neste;
+}
+
+function aarKort(a, harNokkel) {
+  const ut = el("pre", { klasse: "skjult", id: "ut-" + a.aar });
+  const steg = el("ol", { klasse: "steg" });
+  for (const s of a.steg) steg.append(el("li", { klasse: s.ferdig ? "ferdig" : "", tekst: s.navn }));
+  const knapper = el("div", { klasse: "knapper" });
+
+  if (a["ført"]) {
+    const k = el("button", { tekst: "Kontroller mot modellen", klasse: a.laast ? "" : "hoved" });
+    k.onclick = () => kjor(k, ut, { handling: "kontroller", aar: a.aar });
+    knapper.append(k);
+  }
+  if (a["ført"] && !a.laast) {
+    const k = el("button", { tekst: "Lås året" });
+    k.onclick = () => {
+      if (confirm(`Låse ${a.aar}?\n\nGjør dette først når året er sendt inn og bekreftet. En lås kan ikke skrives på nytt: feil rettes etterpå med bilag i det åpne året.`))
+        kjor(k, ut, { handling: "laas", aar: a.aar });
+    };
+    knapper.append(k);
+  }
+  const kort = el("div", { klasse: "kort" },
+    el("div", { klasse: "aarhode" },
+      el("span", { klasse: "aar", tekst: String(a.aar) }),
+      el("span", { klasse: "merke" + (a.laast ? " laast" : ""), tekst: a.laast ? (a.sikret ? "Låst og sikret" : "Låst") : "Åpent" })),
+    steg,
+    el("div", { klasse: "neste" }, el("b", { tekst: a.neste ? "Neste steg" : "Status" }),
+      document.createTextNode(nesteTekst(a))),
+    knapper);
+
+  if (a.laast && !a.sikret) {
+    const felt = el("input", { type: "text", placeholder: "Mappe for sikkerhetskopier, f.eks. ~/Jottacloud/regnskap",
+      value: localStorage.getItem("bodil-sikremappe") || "", ariaLabel: "Mappe for sikkerhetskopier" });
+    const k = el("button", { tekst: "Sikre kryptert kopi", klasse: "hoved" });
+    k.onclick = () => {
+      localStorage.setItem("bodil-sikremappe", felt.value);
+      kjor(k, ut, { handling: "sikre", aar: a.aar, til: felt.value });
+    };
+    const rad = el("div", { klasse: "sikre" }, felt, k);
+    if (!harNokkel) {
+      const n = el("button", { tekst: "Lag nøkkel først" });
+      n.onclick = () => kjor(n, ut, { handling: "ny_nokkel" });
+      rad.prepend(n);
+      k.disabled = true;
+    }
+    kort.append(rad);
+  }
+  kort.append(ut);
+  return kort;
+}
+
+const aapneUtdata = new Map();
+
+async function oppdater(behold) {
+  if (behold) for (const p of document.querySelectorAll("pre[id]")) aapneUtdata.set(p.id, [p.textContent, p.className]);
+  let s;
+  try { s = await hent("/api/status"); }
+  catch (e) {
+    document.getElementById("aar").replaceChildren(el("div", { klasse: "banner fare", tekst: "Fikk ikke lest regnskapet: " + e.message }));
+    return;
+  }
+  document.getElementById("selskap").textContent = s.selskap || "Bodil";
+  document.title = s.selskap ? s.selskap + " – Bodil" : "Bodil";
+
+  const bannere = document.getElementById("bannere");
+  bannere.replaceChildren();
+  if (s.laas_funn.length) {
+    const liste = el("ul");
+    for (const f of s.laas_funn) liste.append(el("li", { tekst: f }));
+    bannere.append(el("div", { klasse: "banner fare", role: "alert" },
+      el("strong", { tekst: "Et låst år er endret." }), liste));
+  }
+  if (!s.har_selskap) bannere.append(el("div", { klasse: "banner varsel",
+    tekst: "Start her: kopier selskap.example.yaml til selskap.yaml og fyll inn selskapet." }));
+
+  const aar = document.getElementById("aar");
+  if (!s.aar.length) {
+    aar.replaceChildren(el("div", { klasse: "kort tom",
+      tekst: `Ingen regnskapsår ennå. Lag mappa ${Number(s.i_dag.slice(0, 4)) - 1}/ og legg bankeksporten der.` }));
+  } else {
+    aar.replaceChildren(...s.aar.slice().reverse().map(a => aarKort(a, s.har_nokkel)));
+  }
+  for (const [id, [tekst, klasse]] of aapneUtdata) {
+    const p = document.getElementById(id);
+    if (p && klasse !== "skjult") { p.textContent = tekst; p.className = klasse; }
+  }
+
+  const frister = document.getElementById("frister");
+  frister.replaceChildren(...s.frister.map(f => el("div", { klasse: "frist" + (f.dager <= 21 ? " snart" : "") },
+    el("div", { klasse: "dager" }, document.createTextNode(String(f.dager)), el("small", { tekst: f.dager === 1 ? "dag" : "dager" })),
+    el("div", { klasse: "navn", tekst: f.navn }),
+    el("div", { klasse: "dato", tekst: `${datoTekst(f.dato)} · for ${f.for_aar}` }))));
+}
+
+document.getElementById("sjekk-laas").onclick = function () {
+  kjor(this, document.getElementById("laas-ut"), { handling: "kontroller_laas" });
+};
+oppdater(false);
+</script>
+</body>
+</html>

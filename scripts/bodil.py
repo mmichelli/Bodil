@@ -47,9 +47,39 @@ def status(rot: Path, aar: int) -> tuple[list[tuple[str, bool]], str | None]:
     return gjort, None
 
 
+def oversikt(rot: Path, i_dag: dt.date) -> dict:
+    """Alt statusvisningen trenger, som data (brukes av appen i app/)."""
+    aar_mapper = sorted(int(m.name) for m in rot.glob("[12][0-9][0-9][0-9]") if m.is_dir())
+    aar_liste = []
+    for aar in aar_mapper:
+        gjort, neste = status(rot, aar)
+        aar_liste.append({"aar": aar, "steg": [{"navn": n, "ferdig": bool(ok)} for n, ok in gjort],
+                          "neste": neste, "laast": laas.er_laast(rot, aar),
+                          "sikret": sikre.er_sikret(rot, aar),
+                          "ført": (rot / str(aar) / "regnskap.md").exists()})
+    funn, merknader = laas.kontroller(rot)
+    navn = None
+    for linje in ((rot / "selskap.yaml").read_text(encoding="utf-8").splitlines()
+                  if (rot / "selskap.yaml").exists() else []):
+        if linje.strip().startswith("navn:") and navn is None:
+            navn = linje.split(":", 1)[1].split("#")[0].strip().strip("\"'")
+    return {
+        "selskap": navn, "har_selskap": (rot / "selskap.yaml").exists(),
+        "har_nokkel": sikre.nokkelsti().exists(), "i_dag": i_dag.isoformat(),
+        "aar": aar_liste, "laas_funn": funn, "laas_merknader": merknader,
+        "frister": [{"dato": d.isoformat(), "dager": (d - i_dag).days, "navn": n, "hva": hva,
+                     "hjemmel": hj, "for_aar": a}
+                    for d, a, n, hva, hj in frister.kommende(i_dag)],
+    }
+
+
 def main() -> int:
     rot = ROT
     i_dag = dt.date.today()
+    if "--json" in sys.argv[1:]:
+        import json
+        print(json.dumps(oversikt(rot, i_dag), ensure_ascii=False))
+        return 0
     aar_mapper = sorted(int(m.name) for m in rot.glob("[12][0-9][0-9][0-9]") if m.is_dir())
     if not (rot / "selskap.yaml").exists():
         print("Start her: kopier selskap.example.yaml til selskap.yaml og fyll inn selskapet.\n")

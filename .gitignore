@@ -49,3 +49,6 @@ site/
 !*.example.yaml
 !*.example.csv
 !bankeksport.example.csv
+
+# Rust-appen bygges lokalt
+app/target/
