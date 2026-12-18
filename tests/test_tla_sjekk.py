@@ -178,6 +178,62 @@ def test_saft_er_gyldig_og_feil_fanges() -> None:
     assert "<ClosingDebitBalance>67413.00</ClosingDebitBalance>" in xml
 
 
+def _saft(ut: dict, versjon: str, mappe: str) -> Path:
+    sti = Path(mappe) / f"saf-t.{versjon}.xml"
+    sti.write_text(t.bygg_saft(ut["regnskap"], ut["selskap"], ut["spor"], ut["res"], versjon),
+                   encoding="utf-8")
+    return sti
+
+
+def test_saft_innhold_henger_sammen() -> None:
+    ut = _kjor()
+    with tempfile.TemporaryDirectory() as tmp:
+        for versjon in ("1.30", "1.40"):
+            sti = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(sti, 2025) == [], t.kontroller_saft(sti, 2025)
+            xml = sti.read_text(encoding="utf-8")
+            assert "<Owners>" in xml and "<OwnerID>E1</OwnerID>" in xml
+            assert "01010112345" not in xml          # fødselsnummer skal aldri ut
+            assert xml.count("<VoucherType>AARS</VoucherType>") >= 1
+        # Feil som XSD-en ikke ser, skal innholdskontrollen fange.
+        for gammel, ny, ventet in (
+                ("<GroupingCode>1920</GroupingCode>", "<GroupingCode>1921</GroupingCode>", "kodeliste"),
+                ("<ClosingDebitBalance>67413.00<", "<ClosingDebitBalance>67414.00<", "utgående"),
+                ("<AccountID>7790</AccountID>\n<ValueDate>", "<AccountID>7791</AccountID>\n<ValueDate>",
+                 "finnes ikke i kontoplanen"),
+                ("<NumberOfEntries>9<", "<NumberOfEntries>8<", "NumberOfEntries")):
+            assert gammel in xml, gammel
+            feil_sti = Path(tmp) / "feil.xml"
+            feil_sti.write_text(xml.replace(gammel, ny, 1), encoding="utf-8")
+            funn = t.kontroller_saft(feil_sti, 2025)
+            assert any(ventet in f for f in funn), (ventet, funn)
+
+
+def test_saft_med_leverandorgjeld() -> None:
+    ut = _kjor([("| Ubetalte regninger per 31.12 | 0 |", "| Ubetalte regninger per 31.12 | 1 500 |")])
+    with tempfile.TemporaryDirectory() as tmp:
+        for versjon in ("1.30", "1.40"):
+            sti = _saft(ut, versjon, tmp)
+            xml = sti.read_text(encoding="utf-8")
+            assert "<Suppliers>" in xml and "<SupplierID>L1</SupplierID>" in xml
+            assert t.kontroller_saft(sti, 2025) == [], t.kontroller_saft(sti, 2025)
+            gyldig, melding = t.valider_xsd(sti, versjon)
+            assert gyldig is not False, melding
+
+
+def test_skatteetatens_eksempelfiler() -> None:
+    """Kontrollene skal godta Skatteetatens egne eksempelfiler: ellers er det
+    kontrollen som er feil, ikke fila."""
+    for versjon in ("1.30", "1.40"):
+        sti = ROT / "tests" / "fixtures" / "saf-t" / f"skatteetaten-eksempel.{versjon}.xml"
+        gyldig, melding = t.valider_xsd(sti, versjon)
+        assert gyldig is not False, melding
+        # Eksempelfila viser til eierkonto 1370, som ikke står i dens egen kontoplan.
+        # Det er eneste funn, og det er riktig funnet.
+        assert t.kontroller_saft(sti) == [
+            "Eier 1234: konto 1370 finnes ikke i kontoplanen."], t.kontroller_saft(sti)
+
+
 def test_spesifikasjoner() -> None:
     ut = _kjor()
     md = t.bygg_spesifikasjoner(ut["regnskap"], ut["spor"], ut["res"])
@@ -207,7 +263,8 @@ def main() -> int:
                test_feilklassifisert_transaksjon_fanges, test_nedbetaling_over_laanet_nektes,
                test_utbytte_uten_dekning_nektes, test_avsetning_uten_dekning_nektes,
                test_ubalansert_aapningsbalanse_fanges, test_saft_er_gyldig_og_feil_fanges,
-               test_spesifikasjoner]
+               test_spesifikasjoner, test_saft_innhold_henger_sammen,
+               test_saft_med_leverandorgjeld, test_skatteetatens_eksempelfiler]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

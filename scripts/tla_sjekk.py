@@ -574,6 +574,130 @@ def del_adresse(adresse: str) -> tuple[str, str, str]:
     return (m.group(1).strip(), m.group(2), m.group(3).strip()) if m else (adresse.strip(), "", "")
 
 
+LEVERANDOR_ID = "L1"
+SAFT_NS = "{urn:StandardAuditFile-Taxation-Financial:NO}"
+
+
+def grupperingskoder(aar: int) -> tuple[set[tuple[str, str]], str]:
+    """Skatteetatens kodeliste (næringsspesifikasjon) som gjelder for året. Finnes
+    ingen liste for året, brukes den nyeste."""
+    lister = {}
+    for f in sorted((ROT / "skjema" / "saf-t").glob("naeringsspesifikasjon.*.csv")):
+        m = re.search(r"\.(\d{4})(?:-(\d{4}))?\.csv$", f.name)
+        if m:
+            lister[(int(m.group(1)), int(m.group(2) or m.group(1)))] = f
+    if not lister:
+        raise Feil("Fant ingen kodeliste i skjema/saf-t/.")
+    treff = [f for (fra, til), f in lister.items() if fra <= aar <= til]
+    fil = treff[0] if treff else lister[max(lister)]
+    koder = set()
+    for linje in fil.read_text(encoding="utf-8-sig").splitlines()[1:]:
+        d = linje.split(";")
+        if len(d) > 3 and d[0] and d[3]:
+            koder.add((d[0], d[3]))
+    return koder, fil.name
+
+
+def kontroller_saft(xml_sti: Path, aar: int | None = None) -> list[str]:
+    """Innholdskontroll av en SAF-T-fil, uavhengig av koden som skrev den. XSD-en
+    sjekker formen; dette sjekker at fila henger sammen."""
+    import xml.etree.ElementTree as ET
+    rot = ET.parse(xml_sti).getroot()
+    N = SAFT_NS
+
+    def tekst(e, sti):
+        t = e.find("/".join(N + d for d in sti.split("/")))
+        return t.text.strip() if t is not None and t.text else None
+
+    def ore(e, sti):
+        t = tekst(e, sti)
+        return round(float(t) * 100) if t else 0
+
+    feil: list[str] = []
+    hode = rot.find(N + "Header")
+    aar = aar or int(tekst(hode, "SelectionCriteria/PeriodStartYear") or 0)
+    koder, liste = grupperingskoder(aar)
+    kontoer = {}
+    for a in rot.iter(N + "Account"):
+        kid = tekst(a, "AccountID")
+        par = (tekst(a, "GroupingCategory"), tekst(a, "GroupingCode"))
+        if par not in koder:
+            feil.append(f"Konto {kid}: {par[0]}/{par[1]} finnes ikke i Skatteetatens "
+                        f"kodeliste ({liste}).")
+        kontoer[kid] = [ore(a, "OpeningDebitBalance") - ore(a, "OpeningCreditBalance"),
+                        ore(a, "ClosingDebitBalance") - ore(a, "ClosingCreditBalance"), 0]
+    for i, navn in ((0, "inngående"), (1, "utgående")):
+        if sum(k[i] for k in kontoer.values()):
+            feil.append(f"Sum {navn} saldo er ikke null: {kr(sum(k[i] for k in kontoer.values()))}.")
+    leverandorer = {tekst(x, "SupplierID"): x for x in rot.iter(N + "Supplier")}
+    kunder = {tekst(x, "CustomerID") for x in rot.iter(N + "Customer")}
+    for x in rot.iter(N + "Owner"):
+        for k in x.findall(N + "AccountID"):
+            if k.text not in kontoer:
+                feil.append(f"Eier {tekst(x, 'OwnerID')}: konto {k.text} finnes ikke i kontoplanen.")
+
+    gle = rot.find(N + "GeneralLedgerEntries")
+    antall = debet = kredit = 0
+    lev_bevegelse: dict[str, int] = {}
+    sett_id: set[str] = set()
+    fra = tekst(hode, "SelectionCriteria/PeriodStartYear")
+    til = tekst(hode, "SelectionCriteria/PeriodEndYear")
+    for t in (gle.iter(N + "Transaction") if gle is not None else []):
+        antall += 1
+        tid = tekst(t, "TransactionID")
+        if tid in sett_id:
+            feil.append(f"Bilag {tid}: nummeret er brukt flere ganger.")
+        sett_id.add(tid)
+        if fra and til and not fra <= (tekst(t, "TransactionDate") or "")[:4] <= til:
+            feil.append(f"Bilag {tid}: datoen {tekst(t, 'TransactionDate')} er utenfor perioden.")
+        sum_bilag = 0
+        for l in t.findall(N + "Line"):
+            d, k = ore(l, "DebitAmount/Amount"), ore(l, "CreditAmount/Amount")
+            debet += d
+            kredit += k
+            sum_bilag += d - k
+            konto = tekst(l, "AccountID")
+            if konto not in kontoer:
+                feil.append(f"Bilag {tid}: konto {konto} finnes ikke i kontoplanen.")
+            else:
+                kontoer[konto][2] += d - k
+            lid, cid = tekst(l, "SupplierID"), tekst(l, "CustomerID")
+            if lid:
+                if lid not in leverandorer:
+                    feil.append(f"Bilag {tid}: leverandør {lid} finnes ikke i leverandørregisteret.")
+                lev_bevegelse[lid] = lev_bevegelse.get(lid, 0) + d - k
+            if cid and cid not in kunder:
+                feil.append(f"Bilag {tid}: kunde {cid} finnes ikke i kunderegisteret.")
+            if not tekst(l, "SourceDocumentID") and not tekst(l, "ReferenceNumber"):
+                feil.append(f"Bilag {tid}: en linje mangler dokumentasjonshenvisning.")
+        if sum_bilag:
+            feil.append(f"Bilag {tid} går ikke i null: {kr(sum_bilag)}.")
+    if gle is not None:
+        if int(tekst(gle, "NumberOfEntries") or 0) != antall:
+            feil.append(f"NumberOfEntries er {tekst(gle, 'NumberOfEntries')}, fila har {antall} bilag.")
+        if ore(gle, "TotalDebit") != debet or ore(gle, "TotalCredit") != kredit:
+            feil.append("TotalDebit/TotalCredit stemmer ikke med summen av linjene.")
+    for kid, (inn, ut_, bev) in sorted(kontoer.items()):
+        if inn + bev != ut_:
+            feil.append(f"Konto {kid}: inngående {kr(inn)} + bevegelse {kr(bev)} er ikke "
+                        f"utgående {kr(ut_)}.")
+    for lid, x in leverandorer.items():
+        b = x.find(N + "BalanceAccount")
+        if b is None:
+            continue
+        inn = ore(b, "OpeningDebitBalance") - ore(b, "OpeningCreditBalance")
+        ut_ = ore(b, "ClosingDebitBalance") - ore(b, "ClosingCreditBalance")
+        if inn + lev_bevegelse.get(lid, 0) != ut_:
+            feil.append(f"Leverandør {lid}: inngående + bevegelse er ikke utgående saldo.")
+    reskontro = [x.find(N + "BalanceAccount") for x in leverandorer.values()]
+    if "2400" in kontoer and reskontro and all(b is not None for b in reskontro):
+        sum_ut = sum(ore(b, "ClosingDebitBalance") - ore(b, "ClosingCreditBalance")
+                     for b in reskontro if tekst(b, "AccountID") == "2400")
+        if sum_ut != kontoer["2400"][1]:
+            feil.append("Leverandørreskontroen stemmer ikke med konto 2400.")
+    return feil
+
+
 def bilagsliste(spor: list[dict], res: dict) -> list[dict]:
     """Bilagene modellen førte, fortløpende nummerert, uten nullinjer."""
     bilag: list[dict] = []
@@ -621,6 +745,8 @@ def bygg_saft(r: dict, selskap: dict, spor: list[dict], res: dict, versjon: str)
           el("DefaultCurrencyCode", "NOK"),
           "<SelectionCriteria>", el("PeriodStart", 1), el("PeriodStartYear", aar),
           el("PeriodEnd", 12), el("PeriodEndYear", aar), "</SelectionCriteria>",
+          el("HeaderComment", "Passivt holdingselskap, ikke registrert i Merverdiavgiftsregisteret. "
+                              "Hovedbok og reskontro fra samme system."),
           el("TaxAccountingBasis", "A"),
           "</Header>",
           "<MasterFiles><GeneralLedgerAccounts>"]
@@ -636,7 +762,32 @@ def bygg_saft(r: dict, selskap: dict, spor: list[dict], res: dict, versjon: str)
                el("ClosingDebitBalance" if ub.get(k, 0) >= 0 else "ClosingCreditBalance",
                   belop(ub.get(k, 0))),
                "</Account>"]
-    ut.append("</GeneralLedgerAccounts></MasterFiles>")
+    ut.append("</GeneralLedgerAccounts>")
+
+    def saldo(prefiks: str, v: int) -> str:
+        return el(f"{prefiks}{'Debit' if v > 0 else 'Credit'}Balance", belop(v))
+
+    if 2400 in brukt:
+        # Modellen fører leverandørgjeld som én post, uten navn på leverandøren.
+        ut += ["<Suppliers><Supplier>", el("Name", "Diverse leverandører"),
+               el("SupplierID", LEVERANDOR_ID),
+               "<BalanceAccount>", el("AccountID", 2400), saldo("Opening", ib.get(2400, 0)),
+               saldo("Closing", ub.get(2400, 0)), "</BalanceAccount>",
+               "</Supplier></Suppliers>"]
+    eiere = [a for a in (selskap.get("aksjonaerer") or []) if a.get("navn")]
+    if eiere:
+        eierkontoer = [k for k in (2250, 2800) if k in brukt]
+        if versjon == "1.30":
+            eierkontoer = eierkontoer[:1]  # 1.30 tillater én konto per eier
+        ut.append("<Owners>")
+        for n, a in enumerate(eiere, start=1):
+            # Fødselsnummer skrives aldri ut. Org.nr. tas med for eiere som er selskap.
+            orgnr_eier = re.sub(r"\D", "", str(a.get("org_nummer") or ""))
+            ut += ["<Owner>"] + ([el("RegistrationNumber", orgnr_eier)] if len(orgnr_eier) == 9 else []) \
+                + [el("Name", a["navn"]), el("OwnerID", f"E{n}")] \
+                + [el("AccountID", k) for k in eierkontoer] + ["</Owner>"]
+        ut.append("</Owners>")
+    ut.append("</MasterFiles>")
 
     debet = sum(v for b in bilag for _, v in b["linjer"] if v > 0)
     kredit = -sum(v for b in bilag for _, v in b["linjer"] if v < 0)
@@ -647,12 +798,17 @@ def bygg_saft(r: dict, selskap: dict, spor: list[dict], res: dict, versjon: str)
         nr, dato, tekst = b["nr"], b["dato"], b["tekst"]
         ut += ["<Transaction>", el("TransactionID", nr), el("Period", int(dato[5:7])),
                el("PeriodYear", aar), el("TransactionDate", dato),
-               el("SourceID", "Bodil"), el("Description", tekst),
+               el("SourceID", "Bodil"),
+               el("VoucherType", "AARS" if b["type"] == "aarsslutt" else "BANK"),
+               el("VoucherDescription",
+                  "Årsoppgjør" if b["type"] == "aarsslutt" else "Banktransaksjon"),
+               el("TransactionType", "Normal"), el("Description", tekst),
                el("SystemEntryDate", i_dag), el("GLPostingDate", dato)]
         for lnr, (konto, v) in enumerate(b["linjer"], start=1):
             ut += ["<Line>", el("RecordID", f"{nr}-{lnr}"), el("AccountID", konto),
-                   el("ValueDate", dato), el("SourceDocumentID", b["ref"][-35:]),
-                   el("Description", tekst),
+                   el("ValueDate", dato), el("SourceDocumentID", b["ref"][-35:])] \
+                + ([el("SupplierID", LEVERANDOR_ID)] if konto == 2400 else []) \
+                + [el("Description", tekst),
                    f"<{'Debit' if v > 0 else 'Credit'}Amount>{el('Amount', belop(v))}"
                    f"</{'Debit' if v > 0 else 'Credit'}Amount>",
                    "</Line>"]
@@ -875,6 +1031,12 @@ def main() -> int:
                           "Skatteetatens XSD.")
                 else:
                     avvik.append(f"SAF-T-fila er ugyldig mot Skatteetatens XSD: {melding}")
+                if gyldig is not False:
+                    innhold = kontroller_saft(saft_sti, args.aar)
+                    avvik += [f"SAF-T-fila henger ikke sammen: {f}" for f in innhold]
+                    if not innhold:
+                        print("SAF-T: kontoer, bilag, reskontro og grupperingskoder henger "
+                              "sammen (kodeliste fra Skatteetaten).")
                 if args.wenche and gyldig is not False:
                     rundtur = wenche_rundtur(saft_sti, res["beregnet"])
                     avvik += rundtur

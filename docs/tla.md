@@ -44,6 +44,37 @@ Skriptet regner ikke selv. Det leser `2025/regnskap.md`, gjør transaksjonslogge
 
 Med `--wenche` importeres fila i tillegg med `wenche importer-saft`, og tallene Wenche leser ut sammenlignes med modellens. Det er en uavhengig kontroll av at hovedboken gir de samme tallene som `config.yaml`. Wenche kan også ta imot SAF-T-fila direkte i stedet for `config.yaml` (**Tall** → importer fra SAF-T).
 
+### Hva fila dekker
+
+SAF-T Financial har flere deler enn et passivt holdingselskap bruker. Dette er hele standarden, del for del:
+
+| Del av SAF-T | I fila | Merknad |
+|---|---|---|
+| `Header` | Ja | Selskap, periode, valuta, programvare |
+| `GeneralLedgerAccounts` | Ja | Hver konto med grupperingskode og inngående og utgående saldo |
+| `Suppliers` | Når konto 2400 er brukt | Én samlepost «Diverse leverandører»: modellen fører leverandørgjeld uten navn. Har selskapet flere ubetalte regninger fra ulike leverandører, er leverandørspesifikasjonen ikke fullstendig |
+| `Owners` | Ja | Aksjonærene fra `selskap.yaml` med kontoene for lån og avsatt utbytte. Fødselsnummer skrives aldri ut, org.nr. bare for eiere som er selskap |
+| `GeneralLedgerEntries` | Ja | Hvert bilag med bilagstype, dato, dokumentasjonshenvisning og leverandør på reskontrolinjer |
+| `Customers` | Nei | Selskapet har ikke salg |
+| `TaxTable` og `TaxInformation` | Nei | Selskapet er ikke registrert i Merverdiavgiftsregisteret. Blir det registrert, er det utenfor Bodils modell |
+| `AnalysisTypeTable` | Nei | Ingen avdelinger eller prosjekter |
+| `Assets`, `Products`, `PhysicalStock`, `UOMTable`, `MovementTypeTable` | Nei | Ingen driftsmidler eller varelager |
+| `SourceDocuments` | Nei | Ingen fakturering |
+
+### Innholdskontroll
+
+Skjemaet sjekker formen. I tillegg leses den ferdige fila inn igjen av en egen kontroll, uavhengig av koden som skrev den:
+
+- hver grupperingskode finnes i Skatteetatens kodeliste for året (`skjema/saf-t/naeringsspesifikasjon.<år>.csv`). Finnes ingen liste for året ennå, brukes den nyeste
+- hvert bilag går i null, bilagsnumrene er unike, og datoene ligger i perioden
+- hver linje viser til en konto, leverandør og eier som finnes, og har dokumentasjonshenvisning
+- inngående saldo pluss bevegelse er utgående saldo for hver konto, og summene i fila stemmer
+- leverandørreskontroen stemmer med konto 2400
+
+Den samme kontrollen kjøres mot Skatteetatens egne eksempelfiler i testene.
+
+Sendes fila til Skatteetaten ved en kontroll, skal den hete `SAF-T Financial_<orgnr>_<ååååmmddttmmss>_1_1.xml`.
+
 !!! warning "Hva dette ikke beviser"
     XSD-valideringen sjekker formatet, ikke innholdet: at en konto har fått *riktig* grupperingskode, og at en transaksjon er klassifisert riktig i utgangspunktet, kan ingen av kontrollene avgjøre. Sporsjekken beviser at regnskapet følger modellen, ikke at modellen passer selskapet ditt eller at loven er tolket riktig. La regnskapsfører se over, særlig første år.
 
