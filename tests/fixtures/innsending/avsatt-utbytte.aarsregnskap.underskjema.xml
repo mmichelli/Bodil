@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<melding xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+         xmlns="http://schema.brreg.no/regnsys/aarsregnskap_vanlig/underskjema"
+         dataFormatId="758"
+         dataFormatVersion="51980"
+         tjenestehandling="aarsregnskap_vanlig_underskjema"
+         tjeneste="regnskap">
+  <Rapport-RR0002U>
+    <aarsregnskap>
+      <regnskapstype orid="25942">S</regnskapstype>
+      <valuta orid="34984">NOK</valuta>
+      <valoer orid="28974">H</valoer>
+    </aarsregnskap>
+  </Rapport-RR0002U>
+  <Skjemainnhold-RR0002U>
+
+    <resultatregnskapDriftsresultat>
+      <driftsresultat><aarets orid="146">-125</aarets><fjoraarets orid="7026">0</fjoraarets></driftsresultat>
+      <inntekt>
+        
+        
+        <driftsinntektSum><aarets orid="72">0</aarets><fjoraarets orid="6972">0</fjoraarets></driftsinntektSum>
+      </inntekt>
+      <kostnad>
+        
+        
+        <annenDriftskostnad altinnRowId="rad-1"><beskrivelse orid="29003">Andre driftskostnader</beskrivelse><aarets orid="82">125</aarets><fjoraarets orid="7023">0</fjoraarets></annenDriftskostnad>
+        <sumDriftskostnad><aarets orid="17126">125</aarets><fjoraarets orid="17127">0</fjoraarets></sumDriftskostnad>
+      </kostnad>
+    </resultatregnskapDriftsresultat>
+
+    <resultatregnskapFinansinntekt>
+      <nettoFinans><aarets orid="158">12500</aarets><fjoraarets orid="7999">0</fjoraarets></nettoFinans>
+      <finansinntekt>
+        <investeringDatterforetakTilknyttetSelskap altinnRowId="rad-2"><beskrivelse orid="29004">Utbytte fra datterselskap</beskrivelse><aarets orid="27934">12500</aarets><fjoraarets orid="27935">0</fjoraarets></investeringDatterforetakTilknyttetSelskap>
+        
+        
+        
+        <sumFinansinntekter><aarets orid="153">12500</aarets><fjoraarets orid="7993">0</fjoraarets></sumFinansinntekter>
+      </finansinntekt>
+      <finanskostnad>
+        
+        
+        <sumFinanskostnader><aarets orid="17130">0</aarets><fjoraarets orid="17131">0</fjoraarets></sumFinanskostnader>
+      </finanskostnad>
+    </resultatregnskapFinansinntekt>
+
+    <resultatregnskapResultat>
+      <resultat>
+        <resultatFoerSkattekostnad><aarets orid="167">12375</aarets><fjoraarets orid="7042">0</fjoraarets></resultatFoerSkattekostnad>
+        <skattekostnad altinnRowId="rad-3"><beskrivelse orid="29013">Skattekostnad på ordinært resultat</beskrivelse><aarets orid="11835">55</aarets><fjoraarets orid="11836">0</fjoraarets></skattekostnad>
+        <aarsresultat><aarets orid="172">12320</aarets><fjoraarets orid="7054">0</fjoraarets></aarsresultat>
+      </resultat>
+      <overfoeringer>
+        <sumOverfoeringerOgDisponeringer><aarets orid="7071">12320</aarets><fjoraarets orid="7072">0</fjoraarets></sumOverfoeringerOgDisponeringer>
+      </overfoeringer>
+    </resultatregnskapResultat>
+
+
+    <balanseAnleggsmidlerOmloepsmidler>
+      <sumEiendeler><aarets orid="219">114695</aarets><fjoraarets orid="7127">112320</fjoraarets></sumEiendeler>
+      <balanseAnleggsmidler>
+        <sumAnleggsmidler><aarets orid="217">50000</aarets><fjoraarets orid="7108">50000</fjoraarets></sumAnleggsmidler>
+        <balanseFinansielleAnleggsmidler>
+          <investeringDatterselskap><aarets orid="9686">0</aarets><fjoraarets orid="10289">0</fjoraarets></investeringDatterselskap>
+          <investeringAksjerAndeler altinnRowId="rad-4"><beskrivelse orid="29024">Andre aksjer</beskrivelse><aarets orid="7100">50000</aarets><fjoraarets orid="7101">50000</fjoraarets></investeringAksjerAndeler>
+          
+          <sumFinansielleAnleggsmidler><aarets orid="5267">50000</aarets><fjoraarets orid="8014">50000</fjoraarets></sumFinansielleAnleggsmidler>
+        </balanseFinansielleAnleggsmidler>
+      </balanseAnleggsmidler>
+      <balanseOmloepsmidler>
+        <sumOmloepsmidler><aarets orid="194">64695</aarets><fjoraarets orid="7126">62320</fjoraarets></sumOmloepsmidler>
+        <balanseOmloepsmidlerVarerFordringer>
+          <fordringer>
+            
+            <sumFordringer><aarets orid="80">0</aarets><fjoraarets orid="8015">0</fjoraarets></sumFordringer>
+          </fordringer>
+        </balanseOmloepsmidlerVarerFordringer>
+        <balanseOmloepsmidlerInvesteringerBankinnskuddKontanter>
+          <bankinnskuddKontanter>
+            <bankinnskuddKontanter altinnRowId="rad-5"><beskrivelse orid="29031">Bankinnskudd</beskrivelse><aarets orid="786">64695</aarets><fjoraarets orid="8019">62320</fjoraarets></bankinnskuddKontanter>
+            <sumBankinnskuddKontanter><aarets orid="29042">64695</aarets><fjoraarets orid="29043">62320</fjoraarets></sumBankinnskuddKontanter>
+          </bankinnskuddKontanter>
+        </balanseOmloepsmidlerInvesteringerBankinnskuddKontanter>
+      </balanseOmloepsmidler>
+    </balanseAnleggsmidlerOmloepsmidler>
+
+
+    <balanseEgenkapitalGjeld>
+      <sumEgenkapitalGjeld><aarets orid="251">114695</aarets><fjoraarets orid="7185">112320</fjoraarets></sumEgenkapitalGjeld>
+      <balanseEgenkapitalInnskuttOpptjentEgenkapital>
+        <innskuttEgenkapital>
+          <selskapskapital altinnRowId="rad-6"><beskrivelse orid="29032">Aksjekapital</beskrivelse><aarets orid="20488">30000</aarets><fjoraarets orid="20489">30000</fjoraarets></selskapskapital>
+          
+          <sumInnskuttEgenkapital><aarets orid="3730">30000</aarets><fjoraarets orid="9984">30000</fjoraarets></sumInnskuttEgenkapital>
+        </innskuttEgenkapital>
+        <opptjentEgenkaiptal>
+          <annenEgenkapital altinnRowId="rad-7"><beskrivelse orid="29034">Annen egenkapital</beskrivelse><aarets orid="3274">6640</aarets><fjoraarets orid="7140">2320</fjoraarets></annenEgenkapital>
+          <sumOpptjentEgenkapital><aarets orid="9702">6640</aarets><fjoraarets orid="9985">2320</fjoraarets></sumOpptjentEgenkapital>
+          <sumEgenkapital><aarets orid="250">36640</aarets><fjoraarets orid="7142">32320</fjoraarets></sumEgenkapital>
+        </opptjentEgenkaiptal>
+      </balanseEgenkapitalInnskuttOpptjentEgenkapital>
+      <balanseGjeldOversikt>
+        <sumGjeld><aarets orid="1119">78055</aarets><fjoraarets orid="7184">80000</fjoraarets></sumGjeld>
+        <balanseGjeldAvsetningerForpliktelserAnnenLangsiktigGjeld>
+          <sumLangsiktigGjeld><aarets orid="86">70000</aarets><fjoraarets orid="7156">70000</fjoraarets></sumLangsiktigGjeld>
+          <annenLangsiktigGjeld>
+            <oevrigLangsiktigGjeld altinnRowId="rad-8"><beskrivelse orid="29036">Lån fra aksjonær</beskrivelse><aarets orid="242">70000</aarets><fjoraarets orid="7155">70000</fjoraarets></oevrigLangsiktigGjeld>
+            
+            <sumAnnenLangsiktigGjeld><aarets orid="25019">70000</aarets><fjoraarets orid="25020">70000</fjoraarets></sumAnnenLangsiktigGjeld>
+          </annenLangsiktigGjeld>
+        </balanseGjeldAvsetningerForpliktelserAnnenLangsiktigGjeld>
+        <balanseKortsiktigGjeld>
+          
+          <betalbarSkatt altinnRowId="rad-9"><beskrivelse orid="29038">Betalbar skatt</beskrivelse><aarets orid="2483">55</aarets><fjoraarets orid="10293">0</fjoraarets></betalbarSkatt>
+          
+          <utbytte><aarets orid="235">8000</aarets><fjoraarets orid="7171">10000</fjoraarets></utbytte>
+          
+          <sumKortsiktigGjeld><aarets orid="85">8055</aarets><fjoraarets orid="7183">10000</fjoraarets></sumKortsiktigGjeld>
+        </balanseKortsiktigGjeld>
+      </balanseGjeldOversikt>
+    </balanseEgenkapitalGjeld>
+
+    <noter>
+      <noteAarsverkTjenestePensjon>
+        <antallAarsverk orid="37467">0</antallAarsverk>
+      </noteAarsverkTjenestePensjon>
+    </noter>
+  </Skjemainnhold-RR0002U>
+</melding>

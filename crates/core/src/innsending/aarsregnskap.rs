@@ -1,0 +1,418 @@
+//! Årsregnskapet til Regnskapsregisteret: hovedskjema (RR-0002) og underskjema
+//! (RR-0002U), med Brønnøysunds orid-verdier. Portet fra `wenche.brg_xml` og
+//! `wenche.aarsregnskap` (MIT).
+
+use chrono::Datelike;
+
+use super::config::{Aarsregnskap, Balanse, Resultatregnskap};
+
+/// Navnet systemet oppgir til Brønnøysund.
+const SYSTEMNAVN: &str = "Bodil";
+
+/// Beløp i hele kroner. Halve rundes til nærmeste partall, som i Wenche (Pythons `round`).
+pub fn heltall(verdi: f64) -> i64 {
+    verdi.round_ties_even() as i64
+}
+
+/// Tekst klar for XML: &, < og > escapes.
+fn t(verdi: &str) -> String {
+    verdi.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+/// En tilfeldig UUID (versjon 4) til `altinnRowId`.
+pub fn ny_rad_id() -> String {
+    uuid::Uuid::new_v4().to_string()
+}
+
+/// «1,234.50», som Pythons `{:,.2f}`.
+fn nok(v: f64, fortegn: bool) -> String {
+    let avrundet = format!("{:.2}", v.abs());
+    let (hele, des) = avrundet.split_once('.').unwrap_or((&avrundet, "00"));
+    let mut ut = String::new();
+    for (i, c) in hele.chars().enumerate() {
+        if i > 0 && (hele.len() - i) % 3 == 0 {
+            ut.push(',');
+        }
+        ut.push(c);
+    }
+    format!("{}{ut}.{des}", if v < 0.0 { "-" } else if fortegn { "+" } else { "" })
+}
+
+pub fn hovedskjema(r: &Aarsregnskap, i_dag: &str) -> String {
+    let s = &r.selskap;
+    // Den som fastsetter regnskapet: daglig leder om den finnes, ellers styrelederen.
+    let signatar = if s.daglig_leder.is_empty() { &s.styreleder } else { &s.daglig_leder };
+    let morselskap = if r.balanse.aksjer_i_datterselskap > 0.0 { "ja" } else { "nei" };
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<melding xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+         xmlns="http://schema.brreg.no/regnsys/aarsregnskap_vanlig"
+         dataFormatId="1266"
+         dataFormatVersion="51820"
+         tjenestehandling="aarsregnskap_vanlig"
+         tjeneste="regnskap">
+  <Innsender>
+    <enhet>
+      <organisasjonsnummer orid="18">{org}</organisasjonsnummer>
+      <organisasjonsform orid="756">AS</organisasjonsform>
+      <navn orid="1">{navn}</navn>
+    </enhet>
+    <opplysningerInnsending>
+      <noteMaskinellBehandling orid="37499">10</noteMaskinellBehandling>
+      <systemNavn orid="39007">{SYSTEMNAVN}</systemNavn>
+    </opplysningerInnsending>
+  </Innsender>
+  <Skjemainnhold>
+    <regnskapsperiode>
+      <regnskapsaar orid="17102">{aar}</regnskapsaar>
+      <regnskapsstart orid="17103">{start}</regnskapsstart>
+      <regnskapsslutt orid="17104">{slutt}</regnskapsslutt>
+    </regnskapsperiode>
+    <konsern>
+      <morselskap orid="4168">{morselskap}</morselskap>
+      <konsernregnskap orid="25943">nei</konsernregnskap>
+    </konsern>
+    <regnskapsprinsipper>
+      <smaaForetak orid="8079">ja</smaaForetak>
+      <regnskapsreglerSelskap orid="25021">nei</regnskapsreglerSelskap>
+      <forenkletIFRS orid="36639">nei</forenkletIFRS>
+    </regnskapsprinsipper>
+    <fastsettelse>
+      <fastsettelsedato orid="17105">{i_dag}</fastsettelsedato>
+      <bekreftendeSelskapsrepresentant orid="19023">{signatar}</bekreftendeSelskapsrepresentant>
+    </fastsettelse>
+    <revisjonRegnskapsfoerer>
+      <aarsregnskapIkkeRevideres orid="34669">ja</aarsregnskapIkkeRevideres>
+      <aarsregnskapUtarbeidetAutorisertRegnskapsfoerer orid="34670">nei</aarsregnskapUtarbeidetAutorisertRegnskapsfoerer>
+      <tjenestebistandEksternAutorisertRegnskapsfoerer orid="34671">nei</tjenestebistandEksternAutorisertRegnskapsfoerer>
+    </revisjonRegnskapsfoerer>
+    <aarsberetning/>
+  </Skjemainnhold>
+</melding>"#,
+        org = t(&s.org_nummer),
+        navn = t(&s.navn),
+        aar = r.regnskapsaar,
+        start = r.periode_start(),
+        slutt = r.periode_slutt(),
+        signatar = t(signatar),
+    )
+}
+
+/// Skriver linjene i underskjemaet. Holder på generatoren for radnumre.
+struct Linjer<'a> {
+    rad_id: &'a mut dyn FnMut() -> String,
+}
+
+impl Linjer<'_> {
+    /// Linje som kan gjentas: med altinnRowId og beskrivelse. Utelates når begge år er 0.
+    fn linje(&mut self, tag: &str, verdi: f64, besk: &str, orid_besk: &str, orid_aarets: &str, orid_fjor: &str, fjor: f64) -> String {
+        let (iv, ifv) = (heltall(verdi), heltall(fjor));
+        if iv == 0 && ifv == 0 {
+            return String::new();
+        }
+        format!(r#"<{tag} altinnRowId="{}"><beskrivelse orid="{orid_besk}">{besk}</beskrivelse><aarets orid="{orid_aarets}">{iv}</aarets><fjoraarets orid="{orid_fjor}">{ifv}</fjoraarets></{tag}>"#, (self.rad_id)())
+    }
+}
+
+/// Linje som bare kan forekomme én gang: uten altinnRowId og beskrivelse. Utelates når begge år er 0.
+fn enkel(tag: &str, verdi: f64, orid_aarets: &str, orid_fjor: &str, fjor: f64) -> String {
+    let (iv, ifv) = (heltall(verdi), heltall(fjor));
+    if iv == 0 && ifv == 0 {
+        return String::new();
+    }
+    format!(r#"<{tag}><aarets orid="{orid_aarets}">{iv}</aarets><fjoraarets orid="{orid_fjor}">{ifv}</fjoraarets></{tag}>"#)
+}
+
+/// Sum- og resultatlinje. Sendes alltid, også når begge verdiene er 0.
+fn sum(tag: &str, verdi: f64, orid_aarets: &str, orid_fjor: &str, fjor: f64) -> String {
+    format!(r#"<{tag}><aarets orid="{orid_aarets}">{}</aarets><fjoraarets orid="{orid_fjor}">{}</fjoraarets></{tag}>"#, heltall(verdi), heltall(fjor))
+}
+
+fn resultat_xml(l: &mut Linjer, r: &Resultatregnskap, f: &Resultatregnskap) -> String {
+    // Gevinst ved realisasjon er en annen finansinntekt på egen linje. Tap står sammen med andre finanskostnader.
+    let andre_fk = r.andre_finanskostnader + r.tap_ved_realisasjon_av_aksjer;
+    let f_andre_fk = f.andre_finanskostnader + f.tap_ved_realisasjon_av_aksjer;
+    let d = [
+        sum("driftsresultat", r.driftsresultat(), "146", "7026", f.driftsresultat()),
+        l.linje("salgsinntekt", r.salgsinntekter, "Salgsinntekter", "28998", "1340", "7965", f.salgsinntekter),
+        l.linje("driftsinntekt", r.andre_driftsinntekter, "Andre driftsinntekter", "28999", "7709", "7966", f.andre_driftsinntekter),
+        sum("driftsinntektSum", r.sum_driftsinntekter(), "72", "6972", f.sum_driftsinntekter()),
+        l.linje("loennskostnad", r.loennskostnader, "Lønnskostnader", "29001", "81", "6979", f.loennskostnader),
+        l.linje("avskrivning", r.avskrivninger, "Avskrivninger", "29002", "2139", "10181", f.avskrivninger),
+        l.linje("annenDriftskostnad", r.andre_driftskostnader, "Andre driftskostnader", "29003", "82", "7023", f.andre_driftskostnader),
+        sum("sumDriftskostnad", r.sum_driftskostnader(), "17126", "17127", f.sum_driftskostnader()),
+        sum("nettoFinans", r.sum_finansinntekter() - r.sum_finanskostnader(), "158", "7999", f.sum_finansinntekter() - f.sum_finanskostnader()),
+        l.linje("investeringDatterforetakTilknyttetSelskap", r.utbytte_fra_datterselskap, "Utbytte fra datterselskap", "29004", "27934", "27935", f.utbytte_fra_datterselskap),
+        l.linje("andreInvesteringer", r.utbytte_fra_andre_aksjer, "Utbytte fra andre aksjer", "29005", "27936", "27937", f.utbytte_fra_andre_aksjer),
+        enkel("annenRenteinntekt", r.andre_finansinntekter, "150", "7030", f.andre_finansinntekter),
+        l.linje("annenFinansinntekt", r.gevinst_ved_realisasjon_av_aksjer, "Gevinst ved realisasjon av aksjer", "29006", "152", "7032", f.gevinst_ved_realisasjon_av_aksjer),
+        sum("sumFinansinntekter", r.sum_finansinntekter(), "153", "7993", f.sum_finansinntekter()),
+        enkel("rentekostnad", r.rentekostnader, "7037", "7038", f.rentekostnader),
+        l.linje("annenFinanskostnad", andre_fk, "Andre finanskostnader", "29011", "156", "7041", f_andre_fk),
+        sum("sumFinanskostnader", r.sum_finanskostnader(), "17130", "17131", f.sum_finanskostnader()),
+        sum("resultatFoerSkattekostnad", r.resultat_foer_skatt(), "167", "7042", f.resultat_foer_skatt()),
+        l.linje("skattekostnad", r.skattekostnad, "Skattekostnad på ordinært resultat", "29013", "11835", "11836", f.skattekostnad),
+        sum("aarsresultat", r.aarsresultat(), "172", "7054", f.aarsresultat()),
+        sum("sumOverfoeringerOgDisponeringer", r.aarsresultat(), "7071", "7072", f.aarsresultat()),
+    ];
+    format!(
+        "
+    <resultatregnskapDriftsresultat>
+      {}
+      <inntekt>
+        {}
+        {}
+        {}
+      </inntekt>
+      <kostnad>
+        {}
+        {}
+        {}
+        {}
+      </kostnad>
+    </resultatregnskapDriftsresultat>
+
+    <resultatregnskapFinansinntekt>
+      {}
+      <finansinntekt>
+        {}
+        {}
+        {}
+        {}
+        {}
+      </finansinntekt>
+      <finanskostnad>
+        {}
+        {}
+        {}
+      </finanskostnad>
+    </resultatregnskapFinansinntekt>
+
+    <resultatregnskapResultat>
+      <resultat>
+        {}
+        {}
+        {}
+      </resultat>
+      <overfoeringer>
+        {}
+      </overfoeringer>
+    </resultatregnskapResultat>
+",
+        d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7], d[8], d[9], d[10], d[11], d[12], d[13], d[14], d[15], d[16], d[17], d[18], d[19], d[20]
+    )
+}
+
+fn eiendeler_xml(l: &mut Linjer, b: &Balanse, f: &Balanse) -> String {
+    let d = [
+        sum("sumEiendeler", b.sum_eiendeler(), "219", "7127", f.sum_eiendeler()),
+        sum("sumAnleggsmidler", b.sum_anleggsmidler(), "217", "7108", f.sum_anleggsmidler()),
+        sum("investeringDatterselskap", b.aksjer_i_datterselskap, "9686", "10289", f.aksjer_i_datterselskap),
+        l.linje("investeringAksjerAndeler", b.andre_aksjer, "Andre aksjer", "29024", "7100", "7101", f.andre_aksjer),
+        l.linje("annenFordring", b.langsiktige_fordringer, "Langsiktige fordringer", "29025", "203", "27585", f.langsiktige_fordringer),
+        sum("sumFinansielleAnleggsmidler", b.sum_anleggsmidler(), "5267", "8014", f.sum_anleggsmidler()),
+        sum("sumOmloepsmidler", b.sum_omloepsmidler(), "194", "7126", f.sum_omloepsmidler()),
+        l.linje("andreFordringer", b.kortsiktige_fordringer, "Kortsiktige fordringer", "29028", "282", "7112", f.kortsiktige_fordringer),
+        sum("sumFordringer", b.kortsiktige_fordringer, "80", "8015", f.kortsiktige_fordringer),
+        l.linje("bankinnskuddKontanter", b.bankinnskudd, "Bankinnskudd", "29031", "786", "8019", f.bankinnskudd),
+        sum("sumBankinnskuddKontanter", b.bankinnskudd, "29042", "29043", f.bankinnskudd),
+    ];
+    format!(
+        "
+    <balanseAnleggsmidlerOmloepsmidler>
+      {}
+      <balanseAnleggsmidler>
+        {}
+        <balanseFinansielleAnleggsmidler>
+          {}
+          {}
+          {}
+          {}
+        </balanseFinansielleAnleggsmidler>
+      </balanseAnleggsmidler>
+      <balanseOmloepsmidler>
+        {}
+        <balanseOmloepsmidlerVarerFordringer>
+          <fordringer>
+            {}
+            {}
+          </fordringer>
+        </balanseOmloepsmidlerVarerFordringer>
+        <balanseOmloepsmidlerInvesteringerBankinnskuddKontanter>
+          <bankinnskuddKontanter>
+            {}
+            {}
+          </bankinnskuddKontanter>
+        </balanseOmloepsmidlerInvesteringerBankinnskuddKontanter>
+      </balanseOmloepsmidler>
+    </balanseAnleggsmidlerOmloepsmidler>
+",
+        d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7], d[8], d[9], d[10]
+    )
+}
+
+fn egenkapital_og_gjeld_xml(l: &mut Linjer, b: &Balanse, f: &Balanse) -> String {
+    let gjeld = |x: &Balanse| x.sum_langsiktig_gjeld() + x.sum_kortsiktig_gjeld();
+    let d = [
+        sum("sumEgenkapitalGjeld", b.sum_egenkapital_og_gjeld(), "251", "7185", f.sum_egenkapital_og_gjeld()),
+        l.linje("selskapskapital", b.aksjekapital, "Aksjekapital", "29032", "20488", "20489", f.aksjekapital),
+        enkel("overkursfond", b.overkursfond, "2585", "7135", f.overkursfond),
+        sum("sumInnskuttEgenkapital", b.aksjekapital + b.overkursfond, "3730", "9984", f.aksjekapital + f.overkursfond),
+        l.linje("annenEgenkapital", b.annen_egenkapital, "Annen egenkapital", "29034", "3274", "7140", f.annen_egenkapital),
+        sum("sumOpptjentEgenkapital", b.annen_egenkapital, "9702", "9985", f.annen_egenkapital),
+        sum("sumEgenkapital", b.sum_egenkapital(), "250", "7142", f.sum_egenkapital()),
+        sum("sumGjeld", gjeld(b), "1119", "7184", gjeld(f)),
+        sum("sumLangsiktigGjeld", b.sum_langsiktig_gjeld(), "86", "7156", f.sum_langsiktig_gjeld()),
+        l.linje("oevrigLangsiktigGjeld", b.laan_fra_aksjonaer, "Lån fra aksjonær", "29036", "242", "7155", f.laan_fra_aksjonaer),
+        l.linje("oevrigLangsiktigGjeld", b.andre_langsiktige_laan, "Andre langsiktige lån", "29036", "242", "7155", f.andre_langsiktige_laan),
+        sum("sumAnnenLangsiktigGjeld", b.sum_langsiktig_gjeld(), "25019", "25020", f.sum_langsiktig_gjeld()),
+        enkel("leverandoergjeld", b.leverandoergjeld, "220", "7162", f.leverandoergjeld),
+        l.linje("betalbarSkatt", b.betalbar_skatt, "Betalbar skatt", "29038", "2483", "10293", f.betalbar_skatt),
+        l.linje("skyldigeOffentligeAvgifter", b.skyldige_offentlige_avgifter, "Skyldige offentlige avgifter", "29039", "225", "7170", f.skyldige_offentlige_avgifter),
+        enkel("utbytte", b.avsatt_utbytte, "235", "7171", f.avsatt_utbytte),
+        l.linje("annenKortsiktigGjeld", b.annen_kortsiktig_gjeld, "Annen kortsiktig gjeld", "29040", "236", "7182", f.annen_kortsiktig_gjeld),
+        sum("sumKortsiktigGjeld", b.sum_kortsiktig_gjeld(), "85", "7183", f.sum_kortsiktig_gjeld()),
+    ];
+    // «opptjentEgenkaiptal» er elementnavnet i Brønnøysunds skjema, med skrivefeilen.
+    format!(
+        "
+    <balanseEgenkapitalGjeld>
+      {}
+      <balanseEgenkapitalInnskuttOpptjentEgenkapital>
+        <innskuttEgenkapital>
+          {}
+          {}
+          {}
+        </innskuttEgenkapital>
+        <opptjentEgenkaiptal>
+          {}
+          {}
+          {}
+        </opptjentEgenkaiptal>
+      </balanseEgenkapitalInnskuttOpptjentEgenkapital>
+      <balanseGjeldOversikt>
+        {}
+        <balanseGjeldAvsetningerForpliktelserAnnenLangsiktigGjeld>
+          {}
+          <annenLangsiktigGjeld>
+            {}
+            {}
+            {}
+          </annenLangsiktigGjeld>
+        </balanseGjeldAvsetningerForpliktelserAnnenLangsiktigGjeld>
+        <balanseKortsiktigGjeld>
+          {}
+          {}
+          {}
+          {}
+          {}
+          {}
+        </balanseKortsiktigGjeld>
+      </balanseGjeldOversikt>
+    </balanseEgenkapitalGjeld>
+",
+        d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7], d[8], d[9], d[10], d[11], d[12], d[13], d[14], d[15], d[16], d[17]
+    )
+}
+
+pub fn underskjema(r: &Aarsregnskap, rad_id: &mut dyn FnMut() -> String) -> String {
+    let mut l = Linjer { rad_id };
+    let resultat = resultat_xml(&mut l, &r.resultat, &r.fjor_resultat);
+    let eiendeler = eiendeler_xml(&mut l, &r.balanse, &r.fjor_balanse);
+    let ek_gjeld = egenkapital_og_gjeld_xml(&mut l, &r.balanse, &r.fjor_balanse);
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<melding xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+         xmlns="http://schema.brreg.no/regnsys/aarsregnskap_vanlig/underskjema"
+         dataFormatId="758"
+         dataFormatVersion="51980"
+         tjenestehandling="aarsregnskap_vanlig_underskjema"
+         tjeneste="regnskap">
+  <Rapport-RR0002U>
+    <aarsregnskap>
+      <regnskapstype orid="25942">S</regnskapstype>
+      <valuta orid="34984">NOK</valuta>
+      <valoer orid="28974">H</valoer>
+    </aarsregnskap>
+  </Rapport-RR0002U>
+  <Skjemainnhold-RR0002U>
+{resultat}
+{eiendeler}
+{ek_gjeld}
+    <noter>
+      <noteAarsverkTjenestePensjon>
+        <antallAarsverk orid="37467">{aarsverk}</antallAarsverk>
+      </noteAarsverkTjenestePensjon>
+    </noter>
+  </Skjemainnhold-RR0002U>
+</melding>"#,
+        aarsverk = r.antall_ansatte
+    )
+}
+
+/// Dokumentene årsregnskapet består av, med filnavn. Ren bygging: ingen validering, nettverk eller disk.
+/// `i_dag` er fastsettelsesdatoen (ÅÅÅÅ-MM-DD).
+pub fn bygg_filer(r: &Aarsregnskap, i_dag: &str, rad_id: &mut dyn FnMut() -> String) -> Vec<(String, String)> {
+    let base = format!("aarsregnskap_{}_{}", r.regnskapsaar, r.selskap.org_nummer);
+    vec![(format!("{base}_hovedskjema.xml"), hovedskjema(r, i_dag)), (format!("{base}_underskjema.xml"), underskjema(r, rad_id))]
+}
+
+/// Feilene som stopper en innsending. Tom liste betyr OK.
+pub fn valider(r: &Aarsregnskap) -> Vec<String> {
+    let mut feil = Vec::new();
+    if !r.balanse.er_i_balanse() {
+        feil.push(format!("Balansen går ikke opp: eiendeler og egenkapital+gjeld avviker med {} NOK.", nok(r.balanse.differanse(), true)));
+    }
+    if r.selskap.org_nummer.replace(' ', "").chars().count() != 9 {
+        feil.push("Organisasjonsnummeret må være 9 siffer.".into());
+    }
+    feil.extend(valider_periode(r));
+    feil.extend(valider_tinginnskudd(r));
+    feil
+}
+
+/// Perioden er normalt kalenderåret (rskl. § 1-7). Et kort første regnskapsår er lov,
+/// et forlenget støttes ikke: skattemeldingen leveres per kalenderår (sktl. § 14-1).
+fn valider_periode(r: &Aarsregnskap) -> Vec<String> {
+    let (start, slutt) = (r.periode_start(), r.periode_slutt());
+    if slutt < start {
+        return vec![format!("Regnskapsperioden slutter før den starter ({start} til {slutt}). Kontroller regnskapsstart og regnskapsslutt.")];
+    }
+    let mut feil = Vec::new();
+    if start.year() != slutt.year() {
+        feil.push(format!("Regnskapsperioden går over to kalenderår ({start} til {slutt}). Bodil støtter ikke forlenget første regnskapsår, fordi skattemeldingen skal leveres for hvert kalenderår. Bruk et kort første regnskapsår fra stiftelsesdatoen til 31. desember samme år."));
+    }
+    if (slutt.month(), slutt.day()) != (12, 31) {
+        feil.push(format!("Regnskapsperioden slutter {slutt}, ikke 31. desember. Bodil støtter bare regnskapsår som avsluttes ved kalenderårets slutt."));
+    }
+    if slutt.year() != r.regnskapsaar {
+        feil.push(format!("Regnskapsåret er oppgitt som {}, men perioden avsluttes i {}. Regnskapsåret skal være året perioden avsluttes.", r.regnskapsaar, slutt.year()));
+    }
+    feil
+}
+
+/// Tinginnskuddet er en oppdeling av økningen i innskutt egenkapital, ikke et beløp i tillegg.
+fn valider_tinginnskudd(r: &Aarsregnskap) -> Vec<String> {
+    let ting = r.selskap.tinginnskudd_ved_stiftelse;
+    if ting == 0.0 {
+        return Vec::new();
+    }
+    if ting < 0.0 {
+        return vec![format!("Tinginnskudd ved stiftelse kan ikke være negativt ({} NOK).", nok(ting, false))];
+    }
+    if !r.er_foerste_regnskapsaar() {
+        // En config som bæres videre fra år til år tar feltet med seg. Da skal innsendingen gå.
+        return Vec::new();
+    }
+    let innskudd = (r.balanse.aksjekapital + r.balanse.overkursfond) - (r.fjor_balanse.aksjekapital + r.fjor_balanse.overkursfond);
+    if ting > innskudd + 0.01 {
+        return vec![format!(
+            "Tinginnskudd ved stiftelse ({} NOK) er større enn økningen i innskutt egenkapital ({} NOK). Tinginnskuddet er den delen av aksjekapital og overkursfond som ble skutt inn som ting, ikke et beløp i tillegg til den.",
+            nok(ting, false),
+            nok(innskudd, false)
+        )];
+    }
+    Vec::new()
+}

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<melding xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+         xmlns="http://schema.brreg.no/regnsys/aarsregnskap_vanlig"
+         dataFormatId="1266"
+         dataFormatVersion="51820"
+         tjenestehandling="aarsregnskap_vanlig"
+         tjeneste="regnskap">
+  <Innsender>
+    <enhet>
+      <organisasjonsnummer orid="18">123456789</organisasjonsnummer>
+      <organisasjonsform orid="756">AS</organisasjonsform>
+      <navn orid="1">Tinginnskudd Holding AS</navn>
+    </enhet>
+    <opplysningerInnsending>
+      <noteMaskinellBehandling orid="37499">10</noteMaskinellBehandling>
+      <systemNavn orid="39007">Bodil</systemNavn>
+    </opplysningerInnsending>
+  </Innsender>
+  <Skjemainnhold>
+    <regnskapsperiode>
+      <regnskapsaar orid="17102">2026</regnskapsaar>
+      <regnskapsstart orid="17103">2026-01-01</regnskapsstart>
+      <regnskapsslutt orid="17104">2026-12-31</regnskapsslutt>
+    </regnskapsperiode>
+    <konsern>
+      <morselskap orid="4168">nei</morselskap>
+      <konsernregnskap orid="25943">nei</konsernregnskap>
+    </konsern>
+    <regnskapsprinsipper>
+      <smaaForetak orid="8079">ja</smaaForetak>
+      <regnskapsreglerSelskap orid="25021">nei</regnskapsreglerSelskap>
+      <forenkletIFRS orid="36639">nei</forenkletIFRS>
+    </regnskapsprinsipper>
+    <fastsettelse>
+      <fastsettelsedato orid="17105">2026-01-02</fastsettelsedato>
+      <bekreftendeSelskapsrepresentant orid="19023">Kari Nordmann</bekreftendeSelskapsrepresentant>
+    </fastsettelse>
+    <revisjonRegnskapsfoerer>
+      <aarsregnskapIkkeRevideres orid="34669">ja</aarsregnskapIkkeRevideres>
+      <aarsregnskapUtarbeidetAutorisertRegnskapsfoerer orid="34670">nei</aarsregnskapUtarbeidetAutorisertRegnskapsfoerer>
+      <tjenestebistandEksternAutorisertRegnskapsfoerer orid="34671">nei</tjenestebistandEksternAutorisertRegnskapsfoerer>
+    </revisjonRegnskapsfoerer>
+    <aarsberetning/>
+  </Skjemainnhold>
+</melding>
