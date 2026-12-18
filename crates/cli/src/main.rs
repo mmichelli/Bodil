@@ -31,6 +31,11 @@ Slik går et år, i denne rekkefølgen:
   bodil sjekk <år>              Kontroller regnskapet på nytt, og skriv spesifikasjoner og SAF-T.
   bodil gjennomgang <år>        Samlet oversikt til regnskapsfører (eller en språkmodell).
       --til <fil>               Skriv den til en fil i stedet for skjermen.
+  bodil protokoll <år>          Lag protokollen for generalforsamlingen. Spør om møtedatoen.
+      --dato <dato>             Møtedatoen, i stedet for å bli spurt.
+  bodil config <år>             Lag tallgrunnlaget for innsendingen (<år>/config.yaml).
+      --formuesverdi <kr>       Formuesverdien av aksjene selskapet eier, i stedet for å bli spurt.
+      --vedtaksdato <dato>      Datoen for vedtaket om utbytte utbetalt i året, når Bodil ikke finner den.
   bodil innsending <år>         Lag filene til myndighetene i <år>/innsending/. Sender ingenting.
       --partsnummer <n>         Skatteetatens nummer for selskapet, fra den forhåndsutfylte skattemeldingen.
   bodil laas <år>               Lås året når alt er sendt inn. Spør først: en lås kan ikke angres.
@@ -44,7 +49,7 @@ Slik går et år, i denne rekkefølgen:
 
 Bodil er et hjelpeverktøy, ikke en regnskapsfører.";
 
-const KOMMANDOER: [&str; 12] = ["status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp"];
+const KOMMANDOER: [&str; 14] = ["protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp"];
 
 /// Antall endringer mellom to ord, for å foreslå kommandoen brukeren mente.
 fn avstand(a: &str, b: &str) -> usize {
@@ -197,6 +202,61 @@ fn main() {
                 }
             })
         }
+        "protokoll" => {
+            let a = aar(1);
+            let flagg = args.iter().position(|x| x == "--dato").map(|i| args.get(i + 1).cloned().unwrap_or_else(|| avslutt("--dato trenger en dato.")));
+            let mut forsoek = flagg.clone();
+            loop {
+                let dato_gf = match forsoek.take() {
+                    Some(d) => d,
+                    None => {
+                        println!("Protokollen godkjenner årsregnskapet for {a} og vedtar hva som skjer med resultatet.\nDen bygger på det kontrollerte regnskapet. Det eneste Bodil ikke vet, er når møtet ble holdt.");
+                        match spoer(&format!("Hvilken dato ble generalforsamlingen holdt (DD.MM.ÅÅÅÅ)? Frist: 30.06.{}. ", a + 1)) {
+                            Some(d) => d,
+                            None => break Err("Ingen dato oppgitt. Protokollen er ikke skrevet.".to_string()),
+                        }
+                    }
+                };
+                match kjerne::skriv_protokoll(&rot, a, &dato_gf) {
+                    // En dato som ikke kan brukes spørres om igjen, men bare i dialogen.
+                    Err(e) if flagg.is_none() && (e.contains("er ikke en dato") || e.contains("etter at året er slutt")) => println!("{e}\n"),
+                    annet => {
+                        break annet.map(|k| {
+                            k.linjer.into_iter().for_each(&mut si);
+                            filer = k.filer;
+                            0
+                        })
+                    }
+                }
+            }
+        }
+        "config" => {
+            let a = aar(1);
+            let vedtak = args.iter().position(|x| x == "--vedtaksdato").map(|i| args.get(i + 1).cloned().unwrap_or_else(|| avslutt("--vedtaksdato trenger en dato.")));
+            let formue = match args.iter().position(|x| x == "--formuesverdi") {
+                Some(i) => Some(args.get(i + 1).and_then(|v| bodil_core::regnskap::til_ore(v)).filter(|v| *v >= 0).unwrap_or_else(|| avslutt("--formuesverdi trenger et beløp i kroner, 0 eller mer."))),
+                None => {
+                    println!("Tallgrunnlaget for innsendingen lages fra det kontrollerte regnskapet. Ett tall står ikke der:\n\nFormuesverdien av aksjene selskapet eier per 31.12.{a}. Den skal i skattemeldingen, og står i\naksjeoppgaven (RF-1088) fra hvert selskap det eier aksjer i. Eier selskapet ingen aksjer, er den 0.\nEr du usikker, spør regnskapsfører: ikke gjett.\n");
+                    loop {
+                        match spoer("Formuesverdien av aksjene (kroner): ") {
+                            None => break None,
+                            Some(v) => match bodil_core::regnskap::til_ore(&v).filter(|v| *v >= 0) {
+                                Some(ore) => break Some(ore),
+                                None => println!("  «{v}» er ikke et beløp. Skriv det i kroner, for eksempel 50000."),
+                            },
+                        }
+                    }
+                }
+            };
+            match formue {
+                None => Err("Ingen formuesverdi oppgitt. config.yaml er ikke skrevet.".to_string()),
+                Some(f) => kjerne::skriv_config(&rot, a, Some(f), vedtak.as_deref()).map(|k| {
+                    k.linjer.into_iter().for_each(&mut si);
+                    filer = k.filer;
+                    0
+                }),
+            }
+        }
         "foer" => foer::kjor(&rot, aar(1), &args[2..], &dato).map(|u| {
             vist.extend(u.linjer);
             avvik = u.avvik;
@@ -229,7 +289,7 @@ fn main() {
         }
     };
     // Å se på status, loggen eller hjelpen er ikke en hendelse.
-    if ["foer", "sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel"].contains(&kommando.as_str()) {
+    if ["foer", "protokoll", "config", "sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel"].contains(&kommando.as_str()) {
         let utfall = match &resultat {
             Err(e) => Utfall::Feil(e),
             Ok(_) if !avvik.is_empty() => Utfall::Avvik(&avvik),
@@ -242,6 +302,18 @@ fn main() {
     match resultat {
         Ok(kode) => std::process::exit(kode),
         Err(e) => avslutt(&e),
+    }
+}
+
+/// Stiller et spørsmål i terminalen. `None` når det ikke kommer noe svar.
+fn spoer(ledetekst: &str) -> Option<String> {
+    use std::io::Write;
+    print!("{ledetekst}");
+    std::io::stdout().flush().ok();
+    let mut linje = String::new();
+    match std::io::stdin().read_line(&mut linje) {
+        Ok(n) if n > 0 && !linje.trim().is_empty() => Some(linje.trim().to_string()),
+        _ => None,
     }
 }
 

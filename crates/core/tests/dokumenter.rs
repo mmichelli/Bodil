@@ -1,0 +1,212 @@
+//! Protokollen og tallgrunnlaget for innsendingen (`config.yaml`), laget fra det ferdige
+//! regnskapet uten språkmodell. Det som ikke står i regnskapet, spørres brukeren om:
+//! møtedatoen, formuesverdien av aksjene og datoen for et utbyttevedtak.
+
+use std::fs;
+
+use bodil_core::dokumenter::{self as d, ConfigInn};
+use bodil_core::kjerne;
+
+const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
+const MD: &str = include_str!("../../../tests/fixtures/regnskap/regnskap.2025.md");
+const GOLDEN: &str = include_str!("../../../tests/fixtures/config.golden.yaml");
+
+fn inn(formue: i64, dato: Option<&str>) -> ConfigInn {
+    ConfigInn { formuesverdi_aksjer: Some(formue), utbytte_vedtaksdato: dato.map(str::to_string) }
+}
+
+/// Filene `bodil innsending` lager fra en config, som (navn, innhold).
+fn innsending(config: &str) -> Vec<(String, String)> {
+    let t = tempfile::tempdir().unwrap();
+    fs::create_dir(t.path().join("2025")).unwrap();
+    fs::write(t.path().join("2025/config.yaml"), config).unwrap();
+    let k = kjerne::skriv_innsending(t.path(), 2025, None, Some(123456), "2026-02-01").unwrap();
+    assert!(k.avvik.is_empty(), "{:?}", k.avvik);
+    // Rad-id-ene i årsregnskapet er tilfeldige for hver kjøring.
+    let uten_id = |xml: String| xml.split("altinnRowId=\"").enumerate().map(|(i, del)| if i == 0 { del.to_string() } else { del.split_once('"').map(|(_, rest)| rest.to_string()).unwrap_or_default() }).collect::<Vec<_>>().join("altinnRowId=");
+    let mut filer: Vec<(String, String)> = k.filer.iter().map(|f| (f.file_name().unwrap().to_string_lossy().into_owned(), uten_id(fs::read_to_string(f).unwrap()))).collect();
+    filer.sort();
+    assert!(filer.len() >= 3, "{:?}", filer.iter().map(|f| &f.0).collect::<Vec<_>>());
+    filer
+}
+
+#[test]
+fn eksempelaaret_gir_samme_filer_til_myndighetene_som_fasiten() {
+    // Fasiten har et annet syntetisk fødselsnummer enn eksempelfila.
+    let selskap = SELSKAP.replace("01010112345", "24847799354");
+    let config = d::config(MD, &selskap, &inn(0, Some("2025-05-20"))).unwrap();
+    // Fasiten har 0 i fjorårets kostnader, regnskapet har 100: ellers skal alt være likt.
+    let (foer, fjor) = GOLDEN.split_once("foregaaende_aar:").unwrap();
+    let golden = format!("{foer}foregaaende_aar:{}", fjor.replacen("andre_driftskostnader: 0", "andre_driftskostnader: 100", 1));
+    assert_eq!(innsending(&config), innsending(&golden));
+    // Fila sier selv hva som må ses over, og at den ikke skal i git.
+    assert!(config.contains("fødselsnummer") && config.contains("formuesverdi_aksjer: 0"), "{config}");
+}
+
+#[test]
+fn det_som_ikke_staar_i_regnskapet_maa_oppgis() {
+    let e = d::config(MD, SELSKAP, &ConfigInn { formuesverdi_aksjer: None, utbytte_vedtaksdato: Some("2025-05-20".into()) }).unwrap_err();
+    assert!(e.contains("formuesverdi"), "{e}");
+    let e = d::config(MD, SELSKAP, &inn(0, None)).unwrap_err();
+    assert!(e.contains("10 000 kr") && e.contains("vedtok"), "{e}");
+    let e = d::config(MD, SELSKAP, &inn(0, Some("2024-12-01"))).unwrap_err();
+    assert!(e.contains("2025"), "{e}");
+    let e = d::config(MD, &SELSKAP.replace("kontakt_epost", "kontakt_epost_x"), &inn(0, Some("2025-05-20"))).unwrap_err();
+    assert!(e.contains("kontakt_epost"), "{e}");
+    // Ingen feilmelding gjengir fødselsnummeret.
+    let e = d::config(MD, &SELSKAP.replace("antall_aksjer: 1000", "antall_aksjer: 0"), &inn(0, Some("2025-05-20"))).unwrap_err();
+    assert!(e.contains("antall_aksjer") && !e.contains("01010112345"), "{e}");
+}
+
+#[test]
+fn et_regnskap_med_avvik_gir_ingen_config() {
+    let md = MD.replace("| Andre driftskostnader | 125 |", "| Andre driftskostnader | 225 |");
+    let e = d::config(&md, SELSKAP, &inn(0, Some("2025-05-20"))).unwrap_err();
+    assert!(e.contains("avvik") && e.contains("bodil sjekk"), "{e}");
+}
+
+#[test]
+fn utbytte_fordeles_etter_aksjer_og_stopper_naar_det_ikke_gaar_opp() {
+    let to = SELSKAP.replace(
+        "    antall_aksjer: 1000\n",
+        "    antall_aksjer: 600\n",
+    ) + "";
+    let to = to.replace("aksjonaerer:\n", "aksjonaerer:\n  - navn: \"Ola Nordmann\"\n    fodselsnummer: \"02020212345\"\n    antall_aksjer: 400\n    aksjeklasse: \"ordinære\"\n    innbetalt_kapital_per_aksje: 30\n");
+    let config = d::config(MD, &to, &inn(0, Some("2025-05-20"))).unwrap();
+    assert!(config.contains("utbytte_utbetalt: 4000") && config.contains("utbytte_utbetalt: 6000"), "{config}");
+    let skjev = to.replace("antall_aksjer: 400", "antall_aksjer: 333").replace("antall_aksjer: 600", "antall_aksjer: 667").replace("| -10 000 |", "| -10 000 |");
+    // 10 000 kr på 333 av 1000 aksjer er 3 330 kr: går opp. 7 aksjer av 9 gjør det ikke.
+    assert!(d::config(MD, &skjev, &inn(0, Some("2025-05-20"))).is_ok());
+    let skjev = to.replace("antall_aksjer: 400", "antall_aksjer: 2").replace("antall_aksjer: 600", "antall_aksjer: 7");
+    let e = d::config(MD, &skjev, &inn(0, Some("2025-05-20"))).unwrap_err();
+    assert!(e.contains("fordeles"), "{e}");
+}
+
+#[test]
+fn protokollen_for_eksempelaaret() {
+    let p = d::protokoll(MD, SELSKAP, "2026-05-20", Some("2025-06-01")).unwrap();
+    for del in [
+        "# Protokoll fra ordinær generalforsamling, Eksempel Holding AS",
+        "**Org.nr.:** 123456789",
+        "**Dato for generalforsamling:** 2026-05-20",
+        "- Kari Nordmann, 1000 aksjer",
+        "**årsresultat på 12 349 kr**",
+        "Det ble i løpet av regnskapsåret utdelt et utbytte på 10 000 kr, vedtatt 2025-06-01 på grunnlag av det godkjente årsregnskapet for 2024.",
+        "Denne protokollen er ikke bilaget for det vedtaket.",
+        "årets overskudd på 12 349 kr overføres til annen egenkapital. Det avsettes ikke utbytte.",
+        "fritatt for revisjonsplikt",
+        "Kari Nordmann, møteleder",
+    ] {
+        assert!(p.contains(del), "mangler «{del}»:\n{p}");
+    }
+    assert!(!p.contains("01010112345"), "fødselsnummer skal aldri i protokollen");
+}
+
+#[test]
+fn protokollen_krever_en_moetedato_etter_aarets_slutt() {
+    for dato in ["", "snart", "2025-12-31", "2025-06-01"] {
+        let e = d::protokoll(MD, SELSKAP, dato, Some("2025-06-01")).unwrap_err();
+        assert!(e.contains("møtedato") || e.contains("etter"), "{dato}: {e}");
+    }
+    // Uten datoen for vedtaket i året skrives det ikke noe som ser ut som et vedtak.
+    let e = d::protokoll(MD, SELSKAP, "2026-05-20", None).unwrap_err();
+    assert!(e.contains("10 000 kr"), "{e}");
+}
+
+// --- Fra veiviseren til ferdige dokumenter, på disk ----------------------------------
+
+fn svar(rot: &std::path::Path, aar: i32, valg: &str, felt: &[(&str, &str)]) {
+    let s = kjerne::veiviser_naa(rot, aar).unwrap().neste.expect("et spørsmål venter");
+    match kjerne::veiviser_svar(rot, aar, &s, valg, felt).unwrap() {
+        kjerne::Svarutfall::Lagret(_) => {}
+        kjerne::Svarutfall::Avvist(f) => panic!("{}: {f}", s.id),
+    }
+}
+
+/// 2025 med en ubetalt regning og 5 000 i avsatt utbytte, så 2026 der det betales ut.
+fn to_aar() -> tempfile::TempDir {
+    let t = tempfile::tempdir().unwrap();
+    let rot = t.path();
+    fs::create_dir(rot.join("2025")).unwrap();
+    // Eksempelfila har et fødselsnummer med ugyldige kontrollsifre, med vilje. Innsendingen
+    // avviser det, så her brukes det syntetiske nummeret fra fasiten.
+    fs::write(rot.join("selskap.yaml"), SELSKAP.replace("01010112345", "24847799354")).unwrap();
+    fs::write(rot.join("2025/bankeksport.csv"), include_str!("../../../bankeksport.example.csv")).unwrap();
+    for (valg, felt) in [
+        ("ingen", &[][..]),
+        ("tall", &[("andre_driftskostnader", "100")]),
+        ("vedtatt", &[("vedtaksdato", "2025-06-01")]),
+        ("oppgi", &[("belop", "67413")]),
+        ("legg_til", &[("leverandoer", "Tall AS"), ("fakturadato", "2025-12-15"), ("belop", "1000")]),
+        ("ferdig", &[]),
+        ("belop", &[("belop", "5000")]),
+    ] {
+        svar(rot, 2025, valg, felt);
+    }
+    assert!(kjerne::veiviser_skriv(rot, 2025, false, "2026-01-10").unwrap().avvik.is_empty());
+    t
+}
+
+#[test]
+fn protokoll_og_config_skrives_fra_veiviserens_aar() {
+    let t = to_aar();
+    let rot = t.path();
+    let k = kjerne::skriv_protokoll(rot, 2025, "2026-05-20").unwrap();
+    assert!(k.avvik.is_empty());
+    let p = fs::read_to_string(rot.join("2025/protokoll.md")).unwrap();
+    assert!(p.contains("vedtok styrets forslag om et utbytte på **5 000 kr**"), "{p}");
+    assert!(p.contains("vedtatt 2025-06-01"), "datoen kommer fra svaret i veiviseren: {p}");
+    // Config: datoen for vedtaket om det som ble UTBETALT i 2025 er også svaret i veiviseren.
+    let e = kjerne::skriv_config(rot, 2025, None, None).unwrap_err();
+    assert!(e.contains("formuesverdi"), "{e}");
+    let k = kjerne::skriv_config(rot, 2025, Some(5_000_000), None).unwrap();
+    assert!(k.avvik.is_empty(), "{:?}", k.avvik);
+    let c = fs::read_to_string(rot.join("2025/config.yaml")).unwrap();
+    assert!(c.contains("utbytte_vedtaksdato: 2025-06-01") && c.contains("avsatt_utbytte: 5000") && c.contains("leverandoergjeld: 1000") && c.contains("formuesverdi_aksjer: 50000"), "{c}");
+    let k = kjerne::skriv_innsending(rot, 2025, None, None, "2026-02-01").unwrap();
+    assert!(k.avvik.is_empty(), "{:?}\n{c}", k.avvik);
+    // Status: alle steg fram til låsing er gjort.
+    let s = kjerne::status(rot, 2025);
+    assert!(s.neste.unwrap().contains("Lås året"), "status");
+}
+
+#[test]
+fn aar_to_henter_vedtaksdatoen_fra_fjoraarets_protokoll() {
+    let t = to_aar();
+    let rot = t.path();
+    kjerne::skriv_protokoll(rot, 2025, "2026-05-20").unwrap();
+    fs::create_dir(rot.join("2026")).unwrap();
+    fs::write(rot.join("2026/bankeksport.csv"), "dato,beskrivelse,belop\n2026-01-20,Tall AS faktura,-1000\n2026-07-01,Utbytte til Kari Nordmann,-5000\n").unwrap();
+    for (valg, felt) in [("leverandor", &[][..]), ("avsetning", &[]), ("oppgi", &[("belop", "61413")]), ("ingen", &[]), ("ingen", &[])] {
+        svar(rot, 2026, valg, felt);
+    }
+    assert!(kjerne::veiviser_skriv(rot, 2026, false, "2027-01-10").unwrap().avvik.is_empty());
+    kjerne::skriv_config(rot, 2026, Some(0), None).unwrap();
+    let c = fs::read_to_string(rot.join("2026/config.yaml")).unwrap();
+    assert!(c.contains("utbytte_vedtaksdato: 2026-05-20") && c.contains("utbytte_utbetalt: 5000"), "{c}");
+    assert!(c.contains("foregaaende_aar:") && c.contains("avsatt_utbytte: 5000"), "{c}");
+    let k = kjerne::skriv_innsending(rot, 2026, None, None, "2027-02-01").unwrap();
+    assert!(k.avvik.is_empty(), "{:?}\n{c}", k.avvik);
+    // Uten fjorårets protokoll må datoen oppgis.
+    fs::remove_file(rot.join("2025/protokoll.md")).unwrap();
+    fs::remove_file(rot.join("2026/config.yaml")).unwrap();
+    let e = kjerne::skriv_config(rot, 2026, Some(0), None).unwrap_err();
+    assert!(e.contains("2025/protokoll.md"), "{e}");
+    assert!(kjerne::skriv_config(rot, 2026, Some(0), Some("2026-05-20")).is_ok());
+}
+
+#[test]
+fn et_laast_aar_faar_verken_ny_protokoll_eller_config() {
+    let t = to_aar();
+    fs::write(t.path().join("2025/laast.json"), "{}").unwrap();
+    assert!(kjerne::skriv_protokoll(t.path(), 2025, "2026-05-20").unwrap_err().contains("låst"));
+    assert!(kjerne::skriv_config(t.path(), 2025, Some(0), None).unwrap_err().contains("låst"));
+}
+
+#[test]
+fn en_protokoll_skrevet_for_haand_overskrives_ikke() {
+    let t = to_aar();
+    fs::write(t.path().join("2025/protokoll.md"), "# Min egen protokoll\n").unwrap();
+    let e = kjerne::skriv_protokoll(t.path(), 2025, "2026-05-20").unwrap_err();
+    assert!(e.contains("finnes fra før"), "{e}");
+}

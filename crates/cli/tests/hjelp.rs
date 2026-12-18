@@ -91,3 +91,53 @@ fn innsending_uten_config_sier_hvordan_den_lages() {
     assert_eq!(kode, 2, "{ut}");
     assert!(ut.contains("Fant ikke 2025/config.yaml") && ut.contains("bodil config 2025"), "{ut}");
 }
+
+#[test]
+fn hele_veien_fra_bankfil_til_laast_aar_i_terminalen() {
+    let t = tempfile::tempdir().unwrap();
+    let rot = t.path();
+    fs::write(rot.join("selskap.yaml"), SELSKAP.replace("01010112345", "24847799354")).unwrap();
+    fs::write(rot.join("bank.csv"), BANK).unwrap();
+    let (kode, ut) = kjor(rot, &["foer", "2025", "--bank", "bank.csv"], "1\n2\n100\n\n\n\n\n\n\n\n2\n01.06.2025\n67413\n1\n1\nj\n");
+    assert_eq!(kode, 0, "{ut}");
+    // Protokollen spør om møtedatoen, og tar ikke en dato som ikke kan stemme.
+    let (kode, ut) = kjor(rot, &["protokoll", "2025"], "i morgen\n31.12.2025\n20.05.2026\n");
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("Hvilken dato ble generalforsamlingen holdt") && ut.contains("er ikke en dato") && ut.contains("etter at året er slutt"), "{ut}");
+    assert!(fs::read_to_string(rot.join("2025/protokoll.md")).unwrap().contains("**Dato for generalforsamling:** 2026-05-20"));
+    // Config spør om formuesverdien, med forklaring.
+    let (kode, ut) = kjor(rot, &["config", "2025"], "vet ikke\n50 000\n");
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("Formuesverdien av aksjene") && ut.contains("RF-1088") && ut.contains("er ikke et beløp"), "{ut}");
+    let c = fs::read_to_string(rot.join("2025/config.yaml")).unwrap();
+    assert!(c.contains("formuesverdi_aksjer: 50000") && c.contains("utbytte_vedtaksdato: 2025-06-01"), "{c}");
+    let (kode, ut) = kjor(rot, &["innsending", "2025"], "");
+    assert_eq!(kode, 0, "{ut}");
+    let (_, ut) = kjor(rot, &[], "");
+    assert!(ut.contains("✓ Protokoll") && ut.contains("✓ Klar til innsending") && ut.contains("Lås året"), "{ut}");
+    assert_eq!(kjor(rot, &["laas", "2025"], "2025\n").0, 0);
+    // Alt står i loggen, og fødselsnummeret står bare i config.yaml og aksjonærregisterfilene.
+    let (_, logg) = kjor(rot, &["logg"], "");
+    for k in ["foer 2025", "protokoll 2025", "config 2025", "innsending 2025", "laas 2025"] {
+        assert!(logg.contains(k), "mangler {k}: {logg}");
+    }
+    for fil in ["2025/regnskap.md", "2025/protokoll.md", "2025/svar.yaml", "logg/bodil.jsonl", "2025/saf-t.xml"] {
+        assert!(!fs::read_to_string(rot.join(fil)).unwrap().contains("24847799354"), "{fil}");
+    }
+}
+
+#[test]
+fn flagg_i_stedet_for_spoersmaal() {
+    let t = tempfile::tempdir().unwrap();
+    let rot = t.path();
+    fs::write(rot.join("selskap.yaml"), SELSKAP.replace("01010112345", "24847799354")).unwrap();
+    fs::write(rot.join("bank.csv"), BANK).unwrap();
+    kjor(rot, &["foer", "2025", "--bank", "bank.csv"], "1\n2\n100\n\n\n\n\n\n\n\n2\n01.06.2025\n67413\n1\n1\nj\n");
+    assert_eq!(kjor(rot, &["protokoll", "2025", "--dato", "2026-05-20"], "").0, 0);
+    assert_eq!(kjor(rot, &["config", "2025", "--formuesverdi", "0"], "").0, 0);
+    // Uten svar skrives ingenting.
+    fs::remove_file(rot.join("2025/config.yaml")).unwrap();
+    let (kode, _) = kjor(rot, &["config", "2025"], "");
+    assert_eq!(kode, 2);
+    assert!(!rot.join("2025/config.yaml").exists());
+}

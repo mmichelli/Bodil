@@ -108,6 +108,7 @@ pub fn selskapsnavn(rot: &Path) -> Option<String> {
 }
 
 /// Resultatet av å kontrollere et regnskapsår.
+#[derive(Debug)]
 pub struct Kontroll {
     /// Det som ble gjort, og merknader.
     pub linjer: Vec<String>,
@@ -376,6 +377,94 @@ pub fn foer_laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, Strin
     }
     let mappe = rot.join(aar.to_string());
     Ok(["protokoll.md", "config.yaml"].iter().filter(|n| !mappe.join(n).exists()).map(|n| format!("{aar}/{n} finnes ikke og blir ikke med i låsen.")).collect())
+}
+
+/// Datoene eieren har oppgitt for utbytte vedtatt i løpet av året, fra svarene i veiviseren.
+fn vedtaksdatoer(rot: &Path, aar: i32) -> Vec<String> {
+    let Ok(tekst) = std::fs::read_to_string(rot.join(aar.to_string()).join(SVARFIL)) else { return Vec::new() };
+    let mut datoer: Vec<String> = crate::veiviser::Svarliste::fra_yaml(&tekst)
+        .map(|s| s.0.iter().filter(|s| s.valg == "vedtatt").filter_map(|s| s.felt.get("vedtaksdato")).filter_map(|d| chrono::NaiveDate::parse_from_str(d.trim(), "%Y-%m-%d").or_else(|_| chrono::NaiveDate::parse_from_str(d.trim(), "%d.%m.%Y")).ok()).map(|d| d.format("%Y-%m-%d").to_string()).collect())
+        .unwrap_or_default();
+    datoer.sort();
+    datoer.dedup();
+    datoer
+}
+
+fn les_ferdig_aar(rot: &Path, aar: i32) -> Result<(String, String), String> {
+    if laas::er_laast(rot, aar) {
+        return Err(format!("{aar} er låst, og får ikke nye filer."));
+    }
+    let md = std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).map_err(|_| format!("Fant ikke {aar}/regnskap.md. Før året først (bodil foer {aar})."))?;
+    if let Some(grunn) = veiviser_avvik(rot, aar, &md) {
+        return Err(grunn);
+    }
+    let selskap = std::fs::read_to_string(rot.join("selskap.yaml")).map_err(|_| "Fant ikke selskap.yaml i denne mappa.".to_string())?;
+    Ok((md, selskap))
+}
+
+/// Skriver `<år>/protokoll.md` fra det kontrollerte regnskapet. `moetedato` er datoen
+/// generalforsamlingen faktisk ble holdt. En protokoll som ikke er laget av Bodil
+/// overskrives aldri.
+pub fn skriv_protokoll(rot: &Path, aar: i32, moetedato: &str) -> Result<Kontroll, String> {
+    let (md, selskap) = les_ferdig_aar(rot, aar)?;
+    let sti = rot.join(aar.to_string()).join("protokoll.md");
+    if std::fs::read_to_string(&sti).is_ok_and(|gammel| !gammel.contains(crate::dokumenter::PROTOKOLLMERKE)) {
+        return Err(format!("{aar}/protokoll.md finnes fra før og er ikke laget av Bodil. Den overskrives ikke: flytt eller slett den hvis Bodil skal lage en ny."));
+    }
+    let vedtak = vedtaksdatoer(rot, aar);
+    let tekst = crate::dokumenter::protokoll(&md, &selskap, moetedato, (!vedtak.is_empty()).then(|| vedtak.join(" og ")).as_deref())?;
+    std::fs::write(&sti, tekst).map_err(|e| format!("{aar}/protokoll.md: {e}"))?;
+    Ok(Kontroll { linjer: vec![format!("Protokollen er skrevet til {aar}/protokoll.md, med møtedato {moetedato}."), "Les gjennom, rett det som ikke stemmer med møtet, og signer den.".into()], avvik: Vec::new(), filer: vec![sti] })
+}
+
+/// Skriver `<år>/config.yaml`, tallgrunnlaget for innsendingen. Formuesverdien av aksjene
+/// (i øre) må oppgis. Datoen for vedtaket om utbytte som ble utbetalt i året hentes fra
+/// svaret i veiviseren eller fra fjorårets protokoll, og må ellers oppgis.
+pub fn skriv_config(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato: Option<&str>) -> Result<Kontroll, String> {
+    use crate::innsending::config;
+    let (md, selskap) = les_ferdig_aar(rot, aar)?;
+    let r = spor::les_regnskap(&md)?;
+    let u = |post: &str| crate::regnskap::tall(&r.utbytte, 1, post).unwrap_or(0);
+    let (mot_avsetning, vedtatt) = (u("utbetalt i året mot den avsetningen"), u("utbytte vedtatt og utbetalt i året"));
+    let mut kilde = String::new();
+    let dato = match vedtaksdato.map(str::to_string) {
+        Some(d) => Some(d),
+        None if mot_avsetning + vedtatt == 0 => None,
+        None => {
+            let i_aaret = vedtaksdatoer(rot, aar);
+            let fjor = std::fs::read_to_string(rot.join((aar - 1).to_string()).join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p));
+            let mut kandidater: Vec<String> = Vec::new();
+            if vedtatt > 0 {
+                if i_aaret.len() != 1 {
+                    return Err(format!("Det er utbetalt utbytte vedtatt i løpet av {aar}, og Bodil finner ikke én dato for vedtaket i svarene. Oppgi den: bodil config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>"));
+                }
+                kilde = "svaret i veiviseren".into();
+                kandidater.push(i_aaret[0].clone());
+            }
+            if mot_avsetning > 0 {
+                let d = fjor.ok_or_else(|| format!("Utbyttet som ble utbetalt i {aar} ble vedtatt på generalforsamlingen som godkjente {}-regnskapet, men {}/protokoll.md finnes ikke eller mangler møtedato. Oppgi datoen: bodil config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>", aar - 1, aar - 1))?;
+                kilde = format!("{}/protokoll.md", aar - 1);
+                kandidater.push(d);
+            }
+            kandidater.dedup();
+            if kandidater.len() > 1 {
+                return Err(format!("I {aar} er det utbetalt utbytte etter to vedtak med ulik dato ({} og {}). Aksjonærregisteroppgaven har ett datofelt. Avklar med regnskapsfører hvilken dato som skal brukes, og oppgi den med --vedtaksdato.", kandidater[0], kandidater[1]));
+            }
+            kandidater.pop()
+        }
+    };
+    let tekst = crate::dokumenter::config(&md, &selskap, &crate::dokumenter::ConfigInn { formuesverdi_aksjer: formuesverdi, utbytte_vedtaksdato: dato.clone() })?;
+    // Fila skal kunne leses av innsendingen før den skrives.
+    config::les_raa(&tekst).and_then(|rot| config::les_skattemelding(&rot)).map_err(|e| format!("Intern feil: config.yaml kan ikke leses tilbake ({e}). Ingenting er skrevet."))?;
+    config::les_aksjonaerregisteroppgave(&tekst).map_err(|e| format!("Aksjonærene i selskap.yaml kan ikke brukes i aksjonærregisteroppgaven: {e}"))?;
+    let sti = rot.join(aar.to_string()).join("config.yaml");
+    std::fs::write(&sti, tekst).map_err(|e| format!("{aar}/config.yaml: {e}"))?;
+    let mut linjer = vec![format!("Tallgrunnlaget er skrevet til {aar}/config.yaml. Fila inneholder fødselsnummer og skal ikke i git.")];
+    if let Some(d) = dato {
+        linjer.push(format!("Vedtaksdato for utbyttet som ble utbetalt i {aar}: {d}{}.", if kilde.is_empty() { String::new() } else { format!(" (fra {kilde})") }));
+    }
+    linjer.push(format!("Neste: bodil innsending {aar} lager filene til myndighetene."));
+    Ok(Kontroll { linjer, avvik: Vec::new(), filer: vec![sti] })
 }
 
 /// Utfallet av et svar i veiviseren.

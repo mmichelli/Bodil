@@ -3,6 +3,7 @@
 //! er tynne skall rundt den.
 
 pub mod innsending;
+pub mod dokumenter;
 pub mod gjennomgang;
 pub mod kjerne;
 pub mod modell;

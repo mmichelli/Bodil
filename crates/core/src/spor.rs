@@ -6,7 +6,7 @@ use yaml_rust2::{Yaml, YamlLoader};
 use crate::modell::{Aapning, Bilag, Hendelse, Tilstand};
 use crate::regnskap::{finn_seksjon, kr, les_tabeller, norm, tall, til_ore, Rader, BALANSELINJER};
 
-const RESULTATLINJER: [(&str, &str); 9] = [
+pub(crate) const RESULTATLINJER: [(&str, &str); 9] = [
     ("andre_driftskostnader", "andre driftskostnader"),
     ("utbytte_fra_datterselskap", "utbytte fra datterselskap"),
     ("utbytte_fra_andre_aksjer", "utbytte fra andre aksjer"),
