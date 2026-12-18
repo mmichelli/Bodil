@@ -178,3 +178,15 @@ fn sikring_fra_noekkel_til_kontrollert_kopi() {
     sikre::ny_nokkel(&t.path().join("annet-selskap-finnes-ikke").parent().unwrap().to_path_buf(), "2026-06-02").unwrap();
     assert!(sikre::kontroller(&rot, &kopi).is_err());
 }
+
+#[test]
+fn kalenderfila_har_fire_frister_med_varsler_og_brettede_linjer() {
+    let ics = kjerne::frister_ics(2027, "Blåbær & Sønn Holding AS, avd. 1", "20261218T120000Z");
+    assert!(ics.starts_with("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n") && ics.ends_with("END:VCALENDAR\r\n"));
+    assert_eq!(ics.matches("BEGIN:VEVENT").count(), 5);
+    assert_eq!(ics.matches("BEGIN:VALARM").count(), 15);
+    assert!(ics.contains("DTSTART;VALUE=DATE:20270731\r\nDTEND;VALUE=DATE:20270801\r\nRRULE:FREQ=YEARLY"));
+    assert!(ics.contains("Holding AS\\, avd. 1"), "komma skal være beskyttet");
+    assert!(ics.split("\r\n").all(|l| l.len() <= 75), "linjer over 75 oktetter skal brettes");
+    assert!(!ics.contains("python") && !ics.contains("/bokforing"));
+}

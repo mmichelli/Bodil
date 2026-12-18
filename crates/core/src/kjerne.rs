@@ -97,6 +97,65 @@ const AARSHJUL: [(u32, u32, &str); 5] = [
     (7, 31, "Årsregnskapet til Regnskapsregisteret"),
 ];
 
+/// Tidspunktet nå i UTC, slik iCalendar skriver det.
+pub fn tidsstempel_utc() -> String {
+    chrono::Utc::now().format("%Y%m%dT%H%M%SZ").to_string()
+}
+
+/// Hva som gjøres ved hver frist, og hvem som er mottaker eller hjemmel.
+const AARSHJUL_HVA: [(&str, &str); 5] = [
+    ("Last ned fjorårets transaksjoner fra banken og før året: bodil foer <år> --bank <fil>.", "Anbefalt start, ingen lovfrist"),
+    ("Lag tallgrunnlaget og filene (bodil config, bodil innsending) og send aksjonærregisteroppgaven.", "Skatteetaten"),
+    ("Send skattemeldingen med næringsspesifikasjon. Regnskapet må være ført og kontrollert først.", "Skatteetaten"),
+    ("Hold generalforsamling, godkjenn årsregnskapet og vedta eventuelt utbytte. Lag protokollen med den faktiske møtedatoen: bodil protokoll.", "Aksjeloven § 5-5: innen seks måneder etter regnskapsårets slutt"),
+    ("Send årsregnskapet. Forsinkelsesgebyr løper etter fristen.", "Brønnøysundregistrene, regnskapsloven § 8-2"),
+];
+
+/// En kalenderfil (iCalendar) med årshjulet. Fristene er de samme hvert år, så hver
+/// oppføring gjentas årlig og fila importeres én gang. Varsel 21, 7 og 1 dag før.
+pub fn frister_ics(start_aar: i32, selskap: &str, stempel: &str) -> String {
+    let t = |s: &str| s.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace('\n', "\\n");
+    // RFC 5545: linjer over 75 oktetter brettes med CRLF og et mellomrom.
+    let brett = |linje: String| {
+        let mut deler = Vec::new();
+        let mut rest = linje.as_str();
+        let mut grense = 75;
+        while rest.len() > grense {
+            let mut kutt = grense;
+            while !rest.is_char_boundary(kutt) {
+                kutt -= 1;
+            }
+            deler.push(rest[..kutt].to_string());
+            rest = &rest[kutt..];
+            grense = 74;
+        }
+        deler.push(rest.to_string());
+        deler.join("\r\n ")
+    };
+    let mut linjer = vec!["BEGIN:VCALENDAR".to_string(), "VERSION:2.0".into(), "PRODID:-//Bodil//Frister//NO".into(), "CALSCALE:GREGORIAN".into(), format!("X-WR-CALNAME:{}", t(&format!("Bodil: frister {selskap}")))];
+    for ((mnd, dag, navn), (hva, hvem)) in AARSHJUL.iter().zip(AARSHJUL_HVA) {
+        let start = NaiveDate::from_ymd_opt(start_aar, *mnd, *dag).unwrap();
+        let tittel = if selskap.is_empty() { navn.to_string() } else { format!("{selskap}: {navn}") };
+        linjer.extend([
+            "BEGIN:VEVENT".to_string(),
+            format!("UID:bodil-frist-{mnd:02}{dag:02}@bodil"),
+            format!("DTSTAMP:{stempel}"),
+            format!("DTSTART;VALUE=DATE:{}", start.format("%Y%m%d")),
+            format!("DTEND;VALUE=DATE:{}", (start + chrono::Days::new(1)).format("%Y%m%d")),
+            "RRULE:FREQ=YEARLY".into(),
+            format!("SUMMARY:{}", t(&tittel)),
+            format!("DESCRIPTION:{}", t(&format!("{hva} Gjelder regnskapsåret før. ({hvem})"))),
+            "TRANSP:TRANSPARENT".into(),
+        ]);
+        for dager in [21, 7, 1] {
+            linjer.extend(["BEGIN:VALARM".to_string(), "ACTION:DISPLAY".into(), format!("DESCRIPTION:{}", t(navn)), format!("TRIGGER:-P{dager}D"), "END:VALARM".into()]);
+        }
+        linjer.push("END:VEVENT".into());
+    }
+    linjer.push("END:VCALENDAR".into());
+    linjer.into_iter().map(brett).collect::<Vec<_>>().join("\r\n") + "\r\n"
+}
+
 pub fn frister(i_dag: NaiveDate) -> Vec<Frist> {
     let mut ut: Vec<Frist> = AARSHJUL
         .iter()

@@ -48,12 +48,16 @@ Slik går et år, i denne rekkefølgen:
   bodil les-kopi <fil>          Kontroller at en kryptert kopi kan leses.
   bodil kontroller              Kontroller at ingen låste år er endret.
   bodil logg [<år>]             Vis hva som er gjort, kontrollert og skrevet.
+  bodil frister [--ics <fil>]   Vis fristene. --ics lager en kalenderfil med varsler.
+  bodil lov <lov> <paragraf>    Slå opp gjeldende lovtekst, f.eks. bodil lov asl 8-1. Henter lovene
+                                fra Lovdata første gang (--oppdater henter på nytt, --sok <ord>
+                                søker, --liste viser lovene).
 
   --mappe <mappe>               Bruk en annen mappe enn den du står i.
 
 Bodil er et hjelpeverktøy, ikke en regnskapsfører.";
 
-const KOMMANDOER: [&str; 16] = ["start", "bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp"];
+const KOMMANDOER: [&str; 18] = ["frister", "lov", "start", "bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp"];
 
 /// Antall endringer mellom to ord, for å foreslå kommandoen brukeren mente.
 fn avstand(a: &str, b: &str) -> usize {
@@ -349,6 +353,61 @@ fn main() {
                 i32::from(!g.funn.is_empty())
             }),
         },
+        "frister" => {
+            let d = i_dag();
+            println!("Frister fra {}:\n", d.format("%d.%m.%Y"));
+            for (n, f) in kjerne::frister(d).iter().enumerate() {
+                let naar = if f.dager == 0 { "i dag".to_string() } else { format!("om {} dager", f.dager) };
+                println!("  {}  {} for {} ({naar}){}", f.dato.format("%d.%m.%Y"), f.navn, f.for_aar, if n == 0 { "  <- neste" } else { "" });
+            }
+            println!("\nFaller en frist på en lørdag, søndag eller helligdag, eller er det gitt utsettelse, gjelder myndighetenes egne regler.");
+            match args.iter().position(|a| a == "--ics") {
+                None => {
+                    println!("bodil frister --ics lager en kalenderfil med varsler.");
+                    Ok(0)
+                }
+                Some(i) => {
+                    let fil = args.get(i + 1).map(String::as_str).unwrap_or("frister.ics");
+                    let navn = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| bodil_core::spor::Selskap::les(&t).ok()).map(|s| s.navn).unwrap_or_default();
+                    if Path::new(fil).exists() && !std::fs::read_to_string(fil).is_ok_and(|t| t.starts_with("BEGIN:VCALENDAR")) {
+                        Err(format!("{fil} finnes fra før og er ikke en kalenderfil. Velg et annet filnavn."))
+                    } else {
+                        let aar: i32 = d.format("%Y").to_string().parse().unwrap_or(2026);
+                        std::fs::write(fil, kjerne::frister_ics(aar, &navn, &kjerne::tidsstempel_utc())).map_err(|e| format!("{fil}: {e}")).map(|()| {
+                            println!("\nSkrev {fil}. Importer den i kalenderen din én gang: hver frist gjentas årlig, med varsel 21, 7 og 1 dag før.");
+                            0
+                        })
+                    }
+                }
+            }
+        }
+        "lov" => {
+            use bodil_core::lov;
+            let rest: Vec<&String> = args.iter().skip(1).collect();
+            let flagg = |f: &str| rest.iter().any(|a| *a == f);
+            let ord: Vec<&str> = rest.iter().map(|a| a.as_str()).filter(|a| !a.starts_with("--")).collect();
+            if flagg("--liste") {
+                print!("{}", lov::liste());
+                Ok(0)
+            } else if !flagg("--oppdater") && !flagg("--sok") && ord.len() < 2 {
+                avslutt("Bruk: bodil lov <lov> <paragraf>, for eksempel bodil lov asl 8-1. bodil lov --liste viser lovene, bodil lov --sok <ord> søker.")
+            } else {
+                lov::hent(&rot, flagg("--oppdater"), &dato, |m| eprintln!("{m}")).and_then(|()| {
+                    if flagg("--sok") {
+                        let ordet = ord.first().copied().unwrap_or_else(|| avslutt("--sok trenger et ord."));
+                        lov::sok(&rot, ordet, ord.get(1).copied())
+                    } else if ord.len() >= 2 {
+                        lov::vis(&rot, ord[0], ord[1])
+                    } else {
+                        Ok(format!("Lovteksten er hentet {dato}.\n"))
+                    }
+                }).map(|ut| {
+                    print!("{ut}");
+                    println!("\nDette er lov og forskrift, ikke en tolkning. Er du i tvil, spør regnskapsfører.");
+                    0
+                })
+            }
+        }
         "logg" => {
             print!("{}", logg::vis(&rot, aaret, 50));
             Ok(0)
