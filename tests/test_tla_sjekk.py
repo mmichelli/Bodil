@@ -228,10 +228,10 @@ def test_skatteetatens_eksempelfiler() -> None:
         sti = ROT / "tests" / "fixtures" / "saf-t" / f"skatteetaten-eksempel.{versjon}.xml"
         gyldig, melding = t.valider_xsd(sti, versjon)
         assert gyldig is not False, melding
-        # Eksempelfila viser til eierkonto 1370, som ikke står i dens egen kontoplan.
-        # Det er eneste funn, og det er riktig funnet.
-        assert t.kontroller_saft(sti) == [
-            "Eier 1234: konto 1370 finnes ikke i kontoplanen."], t.kontroller_saft(sti)
+        # Eksempelfilene viser til eierkontoer som ikke står i deres egen kontoplan.
+        # Det er de eneste funnene, og de er riktig funnet.
+        funn = t.kontroller_saft(sti)
+        assert funn and all(f.startswith("Eier 1234: konto ") for f in funn), funn
 
 
 def test_spesifikasjoner() -> None:

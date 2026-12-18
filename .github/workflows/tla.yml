@@ -17,6 +17,7 @@ on:
       - "scripts/frister.py"
       - "tests/test_tla_sjekk.py"
       - "tests/fixtures/regnskap/**"
+      - "tests/fixtures/saf-t/**"
       - ".github/workflows/tla.yml"
   pull_request:
     branches: [main]
@@ -27,6 +28,7 @@ on:
       - "scripts/frister.py"
       - "tests/test_tla_sjekk.py"
       - "tests/fixtures/regnskap/**"
+      - "tests/fixtures/saf-t/**"
       - ".github/workflows/tla.yml"
   workflow_dispatch:
 
