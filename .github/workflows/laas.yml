@@ -1,0 +1,28 @@
+name: Låste år
+
+# Stopper enhver endring i et regnskapsår som er låst med scripts/laas.py.
+# Kjøres på hver push og PR. Uten låste år er den ferdig på noen sekunder.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  laas:
+    name: Låste år er uendret
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # taggene innsendt/<år> trengs for å kontrollere låsene
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kontroller låste år
+        run: python3 scripts/laas.py --kontroller
+      - name: Tester
+        run: python3 tests/test_laas.py

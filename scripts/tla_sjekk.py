@@ -1011,7 +1011,20 @@ def main() -> int:
             print(f"Merk: {m}")
         print(f"Sporsjekk {args.aar}: {len(ut['spor']) - 1} transaksjoner + årsavslutning.")
 
-        if res["ok"] and not args.uten_saft:
+        # Låste år (scripts/laas.py): ingen fil i et låst år skal være endret, og et
+        # låst år får ikke nye utdata.
+        laast = False
+        if not args.regnskap:
+            if str(ROT) not in sys.path:
+                sys.path.insert(0, str(ROT))
+            from scripts import laas
+            funn, _ = laas.kontroller(ROT)
+            avvik += [f"Låst år er endret: {f}" for f in funn]
+            laast = laas.er_laast(ROT, args.aar)
+            if laast:
+                print(f"{args.aar} er låst: spesifikasjoner og SAF-T skrives ikke på nytt.")
+
+        if res["ok"] and not args.uten_saft and not laast:
             if not ut["selskap"]:
                 print(f"SAF-T: ikke skrevet, fant ikke {args.selskap}.")
             else:

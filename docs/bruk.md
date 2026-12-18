@@ -38,3 +38,13 @@ Bruker selskapet Folio som bank, kan du la [Folio-integrasjonen](folio.md) hente
 - **Self-hosted (lokalt):** `cd <år> && wenche`, som laster `config.yaml` fra mappen.
 
 Begge veier: gå gjennom fanene, fyll inn noter i **Dokumenter**-fanen, kontroller tallene, og send inn. Detaljer og personvern (fødselsnummer i `config.yaml`) står i [Bodil og Wenche](bodil-og-wenche.md).
+
+## Lås året
+
+Når innsendingen er bekreftet, lås året så det ikke kan endres uten spor:
+
+```bash
+python3 scripts/laas.py <år>
+```
+
+Skriptet skriver `<år>/laast.json` og viser kommandoene for commit, tagg og push. Hele arbeidsflyten med grener, tagger og rettelser står i [Arbeidsflyt og låsing](arbeidsflyt.md).

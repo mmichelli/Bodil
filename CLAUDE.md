@@ -35,6 +35,8 @@ Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra b
 - **Tilbakedater aldri et vedtak.** Er utbytte utbetalt før protokollen skrives, skal protokollen omtale utdelingen som et faktum og ikke gi inntrykk av å være bilaget for det.
 - **Modellen finnes to steder.** Tabellen over og `bokforing`-skillen er forklaringen, `tla/Bodil.tla` er den formelle utgaven som regnskapet kontrolleres mot. Endrer du en regel, endre begge i samme PR og kjør modellsjekken (`docs/tla.md`).
 - **Slå opp loven, ikke siter fra hukommelsen.** Når du viser til en paragraf overfor brukeren, eller flagger noe med lovhjemmel, hent gjeldende tekst med `python3 scripts/lov.py <lov> <paragraf>` (f.eks. `asl 8-1`) og bygg på den. Teksten er lov og forskrift, ikke en tolkning: er svaret uklart, si det og be brukeren avklare med regnskapsfører.
+- **Et låst år endres aldri.** Finnes `<år>/laast.json`, er året sendt inn. Ikke rediger, slett eller legg til filer i mappa, og skriv aldri en lås på nytt. En feil rettes med et bilag i det åpne året (`docs/arbeidsflyt.md`). Ber brukeren deg endre et låst år, forklar dette og foreslå rettebilaget.
+- **Ett år, én gren.** Før et regnskapsår på grenen `aar/<år>`, med en commit per steg, og flett til `main` med pull request.
 - **Balansen skal gå opp.** Sum eiendeler = sum egenkapital og gjeld. Hvis ikke, finn årsaken før du går videre.
 
 ## Rekkefølge per regnskapsår (én avhengighet: utbytte må avgjøres før protokoll)
@@ -45,6 +47,7 @@ Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra b
 4. **protokoll** → `<år>/protokoll.md` (godkjenner regnskapet, vedtar utbytte)
 5. **wenche-config** → `<år>/config.yaml` + sjekkliste. Valgfri lokal validering med `wenche valider-aarsregnskap` hvis Wenche er installert (ikke påkrevd for web-brukere)
 6. Brukeren sender inn, på én av to måter: **hostet** (wenche.cloud → Tall → «Hent tall fra Bodil», last opp `config.yaml`, anbefalt) eller **self-hosted** (`cd <år> && wenche`). Fyller noter i Dokumenter-fanen og sender
+7. **Lås året** når innsendingen er bekreftet: `python3 scripts/laas.py <år>`, commit, tagg `innsendt/<år>` og push. Spør brukeren før du låser: en lås skrives ikke på nytt
 
 ## Arbeidsdeling mot Wenche
 
