@@ -1,6 +1,7 @@
 //! Skattemeldingen for AS: skatteberegning, næringsspesifikasjon (RF-1167), skattemelding
 //! (RF-1028) og konvolutten de sendes i. Fasiten i tests/fixtures/innsending/skattemelding/
-//! er skrevet av Wenche 1.19.0 (MIT): for hver `<navn>.yaml` står feilmeldingene i
+//! er skrevet av Wenche 1.19.0 (MIT), som har fått hver post rundet til hele kroner slik
+//! Bodil gjør før noe regnes (se scripts-notatet i skjema/skattemelding/README.md): for hver `<navn>.yaml` står feilmeldingene i
 //! `<navn>.feil.txt` og, når det ikke er feil, de tre dokumentene og tallene fra
 //! skatteberegningen i `<navn>.skatt.txt`. Rust skal gi det samme, og dokumentene skal være
 //! gyldige etter Skatteetatens skjema i skjema/skattemelding/.
@@ -9,6 +10,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use bodil_core::innsending::config::{Resultatregnskap, SkattemeldingKonfig};
+use bodil_core::innsending::kodelister::{self, Liste};
+use bodil_core::innsending::skattemelding::Skjema;
 use bodil_core::innsending::{skatt, skattemelding as sm};
 
 const PARTSNUMMER: u64 = 123456;
@@ -35,8 +38,14 @@ fn golden() -> String {
     les(&rot().join("tests/fixtures/config.golden.yaml"))
 }
 
+/// Wenche 1.19.0 skriver skjemaene for inntektsår 2025 uansett år, så sammenligningen
+/// gjøres mot dem.
 fn bygg(navn: &str) -> Result<sm::Bygg, Vec<String>> {
-    sm::bygg(&les(&mappe().join(format!("{navn}.yaml"))), PARTSNUMMER, Some("dok-1"), navn.ends_with("skjoenn"))
+    bygg_etter(Skjema::Aar2025, navn)
+}
+
+fn bygg_etter(skjema: Skjema, navn: &str) -> Result<sm::Bygg, Vec<String>> {
+    sm::bygg_etter(skjema, &les(&mappe().join(format!("{navn}.yaml"))), PARTSNUMMER, Some("dok-1"), navn.ends_with("skjoenn"))
 }
 
 fn valgfri(v: Option<i64>) -> String {
@@ -102,21 +111,261 @@ fn dokumentene_er_gyldige_etter_skatteetatens_skjema() {
     }
     let tmp = tempfile::tempdir().unwrap();
     let mut antall = 0;
-    for navn in tilfeller() {
-        let Ok(b) = bygg(&navn) else { continue };
-        for (slag, innhold, skjema) in [
-            ("ns", &b.naeringsspesifikasjon, "naeringsspesifikasjon_v6_ekstern.xsd"),
-            ("sm", &b.skattemelding, "skattemeldingUpersonlig_v5_ekstern.xsd"),
-            ("konv", &b.konvolutt, "skattemeldingognaeringsspesifikasjonrequest_v2.xsd"),
-        ] {
-            let fil = tmp.path().join(format!("{navn}.{slag}.xml"));
-            std::fs::write(&fil, innhold).unwrap();
-            let ut = Command::new("xmllint").arg("--noout").arg("--schema").arg(rot().join("skjema/skattemelding").join(skjema)).arg(&fil).output().unwrap();
-            assert!(ut.status.success(), "{navn}, {slag}: {}", String::from_utf8_lossy(&ut.stderr));
-            antall += 1;
+    for (skjema, ns_xsd, sm_xsd) in [
+        (Skjema::Aar2025, "naeringsspesifikasjon_v6_ekstern.xsd", "skattemeldingUpersonlig_v5_ekstern.xsd"),
+        (Skjema::Aar2026, "naeringsspesifikasjon_v7_ekstern.xsd", "skattemeldingUpersonlig_v6_ekstern.xsd"),
+    ] {
+        for navn in tilfeller() {
+            let Ok(b) = bygg_etter(skjema, &navn) else { continue };
+            for (slag, innhold, xsd) in [("ns", &b.naeringsspesifikasjon, ns_xsd), ("sm", &b.skattemelding, sm_xsd), ("konv", &b.konvolutt, "skattemeldingognaeringsspesifikasjonrequest_v2.xsd")] {
+                let fil = tmp.path().join(format!("{navn}.{slag}.xml"));
+                std::fs::write(&fil, innhold).unwrap();
+                let ut = Command::new("xmllint").arg("--noout").arg("--schema").arg(rot().join("skjema/skattemelding").join(xsd)).arg(&fil).output().unwrap();
+                assert!(ut.status.success(), "{navn}, {slag}, {skjema:?}: {}", String::from_utf8_lossy(&ut.stderr));
+                antall += 1;
+            }
         }
     }
-    assert_eq!(antall, 41 * 3);
+    assert_eq!(antall, 2 * 41 * 3);
+}
+
+// --- Skjemaene skifter med inntektsåret ----------------------------------------------
+
+fn for_aar(aar: i32) -> Result<sm::Bygg, Vec<String>> {
+    sm::bygg(&golden().replace("regnskapsaar: 2025", &format!("regnskapsaar: {aar}")), PARTSNUMMER, Some("dok-1"), false)
+}
+
+#[test]
+fn inntektsaaret_velger_skjema() {
+    let b = for_aar(2025).unwrap();
+    assert!(b.skattemelding.contains("skattemelding:upersonlig:ekstern:v5\""));
+    assert!(b.naeringsspesifikasjon.contains("naeringsspesifikasjon:ekstern:v6\""));
+    let b = for_aar(2026).unwrap();
+    assert!(b.skattemelding.contains("skattemelding:upersonlig:ekstern:v6\""));
+    assert!(b.naeringsspesifikasjon.contains("naeringsspesifikasjon:ekstern:v7\""));
+    assert!(b.naeringsspesifikasjon.contains("<inntektsaar>2026</inntektsaar>"));
+}
+
+#[test]
+fn et_aar_uten_skjema_stoppes_i_stedet_for_aa_gjette() {
+    for aar in [2024, 2027] {
+        let feil = for_aar(aar).err().unwrap();
+        assert_eq!(feil, vec![format!("Bodil har ikke Skatteetatens skjemaer for inntektsår {aar} (bare 2025 og 2026). Oppdater Bodil, eller lever skattemeldingen i Altinn.")]);
+    }
+}
+
+fn posisjon(xml: &str, tagg: &str) -> usize {
+    xml.find(&format!("<{tagg}>")).unwrap_or_else(|| panic!("mangler <{tagg}>"))
+}
+
+#[test]
+fn i_2026_staar_sum_egenkapital_etter_egenkapitalen() {
+    let gammel = bygg_etter(Skjema::Aar2025, "golden").unwrap().naeringsspesifikasjon;
+    assert!(posisjon(&gammel, "sumEgenkapital") < posisjon(&gammel, "egenkapital"));
+    let ny = bygg_etter(Skjema::Aar2026, "golden").unwrap().naeringsspesifikasjon;
+    assert!(posisjon(&ny, "sumKortsiktigGjeld") < posisjon(&ny, "langsiktigGjeld"));
+    assert!(posisjon(&ny, "egenkapital") < posisjon(&ny, "sumEgenkapital"));
+    assert!(posisjon(&ny, "sumEgenkapital") < posisjon(&ny, "sumBalanseverdiForEiendel"));
+}
+
+#[test]
+fn i_2026_er_permanente_forskjeller_delt_i_oekende_og_reduserende() {
+    let gammel = bygg_etter(Skjema::Aar2025, "golden").unwrap().naeringsspesifikasjon;
+    assert!(gammel.contains("<permanentForskjell>") && !gammel.contains("inntektsoekende"));
+    let ny = bygg_etter(Skjema::Aar2026, "golden").unwrap().naeringsspesifikasjon;
+    assert!(!ny.contains("<permanentForskjell>"));
+    // Skattekostnaden øker inntekten, tilbakeført utbytte reduserer den.
+    assert!(ny.contains("<inntektsoekendePermanentForskjell><id>positivSkattekostnad</id>"));
+    assert!(ny.contains("<inntektsreduserendePermanentForskjell><id>tilbakefoeringAvInntektsfoertUtbytte</id>"));
+    assert!(posisjon(&ny, "inntektsoekendePermanentForskjell") < posisjon(&ny, "sumTilleggINaeringsinntekt"));
+    assert!(posisjon(&ny, "sumFradragINaeringsinntekt") < posisjon(&ny, "inntektsreduserendePermanentForskjell"));
+    // Bare rekkefølge og navn er endret: tallene er de samme.
+    let tall = |xml: &str| -> Vec<String> { xml.split("<beloep>").skip(1).map(|d| d.split("</beloep>").next().unwrap().to_string()).collect::<std::collections::BTreeSet<_>>().into_iter().collect() };
+    assert_eq!(tall(&gammel), tall(&ny));
+}
+
+// --- Skjemaet leter etter kanttilfeller ----------------------------------------------
+
+/// Liten, fast tilfeldighetsgenerator: samme tilfeller hver gang, ingen avhengighet.
+struct Terning(u64);
+
+impl Terning {
+    fn kast(&mut self, n: usize) -> usize {
+        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        ((self.0 >> 33) as usize) % n
+    }
+}
+
+/// Bytter ut hvert tall i regnskapet og skatteseksjonen i golden-configen med en verdi fra
+/// en liste med kantverdier: null, øre som runder hver vei, negative tall, og beløp som er
+/// større enn et 32-bits heltall.
+fn kanttilfelle(t: &mut Terning) -> String {
+    const VERDIER: [&str; 14] = ["0", "0", "0", "1", "-1", "0.49", "0.5", "1.5", "-0.5", "125", "-50000", "12500", "2147483648", "999999999999"];
+    let mut ut = String::new();
+    let mut seksjon = "";
+    // Fire av fem tilfeller får annen egenkapital satt slik at balansen går opp i hele
+    // kroner. Resten blir stående i ubalanse, og skal avvises.
+    let balanser = t.kast(5) != 0;
+    let (mut eiendeler, mut ek_og_gjeld, mut side) = (0.0, 0.0, "");
+    for linje in golden().lines() {
+        if !linje.starts_with(' ') && !linje.starts_with('#') && linje.contains(':') {
+            seksjon = ["resultatregnskap", "balanse", "skattemelding"].into_iter().find(|s| linje.starts_with(&format!("{s}:"))).unwrap_or("");
+        }
+        if seksjon == "balanse" && (linje == "  eiendeler:" || linje == "  egenkapital_og_gjeld:") {
+            side = linje.trim();
+        }
+        let (noekkel, verdi) = linje.split_once(": ").unwrap_or((linje, ""));
+        let verdi = verdi.split('#').next().unwrap().trim();
+        let ny = if seksjon.is_empty() || verdi.is_empty() {
+            None
+        } else if verdi == "true" || verdi == "false" {
+            Some(["true", "false"][t.kast(2)].to_string())
+        } else if noekkel.trim() == "eierandel_for_fritaksmetoden" {
+            Some(["0", "20", "89.99", "90", "90.01", "100"][t.kast(6)].to_string())
+        } else if verdi.parse::<f64>().is_ok() {
+            let v = VERDIER[t.kast(VERDIER.len())];
+            let kroner = v.parse::<f64>().unwrap().round_ties_even();
+            if seksjon == "balanse" && noekkel.trim() == "annen_egenkapital" && balanser {
+                Some("PLUGG".to_string())
+            } else {
+                match (seksjon, side) {
+                    ("balanse", "eiendeler:") => eiendeler += kroner,
+                    ("balanse", _) => ek_og_gjeld += kroner,
+                    _ => {}
+                }
+                Some(v.to_string())
+            }
+        } else {
+            None
+        };
+        match ny {
+            Some(v) => ut += &format!("{noekkel}: {v}\n"),
+            None => ut += &format!("{linje}\n"),
+        }
+    }
+    ut.replace("PLUGG", &format!("{}", eiendeler - ek_og_gjeld))
+}
+
+/// Første beløp under `<tagg>`, 0 når taggen mangler (Bodil utelater summer som er null).
+fn sum(xml: &str, tagg: &str) -> i64 {
+    let Some(start) = xml.find(&format!("<{tagg}><beloep><beloep>")) else { return 0 };
+    let rest = &xml[start + tagg.len() + 2 + "<beloep><beloep>".len()..];
+    rest.split(".00<").next().unwrap().parse().unwrap()
+}
+
+/// Regnestykkene Skatteetaten kontrollerer, og som skjemaet ikke kan uttrykke.
+fn regnefeil(ns: &str) -> Vec<String> {
+    let mut feil = Vec::new();
+    let mut krev = |navn: &str, venstre: i64, hoeyre: i64| {
+        if venstre != hoeyre {
+            feil.push(format!("{navn}: {venstre} != {hoeyre}"));
+        }
+    };
+    krev("eiendeler = egenkapital og gjeld", sum(ns, "sumBalanseverdiForEiendel"), sum(ns, "sumGjeldOgEgenkapital"));
+    krev("anleggsmidler + omløpsmidler = eiendeler", sum(ns, "sumBalanseverdiForAnleggsmiddel") + sum(ns, "sumBalanseverdiForOmloepsmiddel"), sum(ns, "sumBalanseverdiForEiendel"));
+    krev("gjeld + egenkapital = sum", sum(ns, "sumLangsiktigGjeld") + sum(ns, "sumKortsiktigGjeld") + sum(ns, "sumEgenkapital"), sum(ns, "sumGjeldOgEgenkapital"));
+    krev("egenkapitalavstemmingen", sum(ns, "inngaaendeEgenkapital") + sum(ns, "sumTilleggIEgenkapital") - sum(ns, "sumFradragIEgenkapital"), sum(ns, "utgaaendeEgenkapital"));
+    krev("utgående egenkapital = egenkapital i balansen", sum(ns, "utgaaendeEgenkapital"), sum(ns, "sumEgenkapital"));
+    if ns.contains("<beregnetNaeringsinntekt>") {
+        krev("årsresultat + tillegg - fradrag = skattemessig resultat", sum(ns, "aarsresultat") + sum(ns, "sumTilleggINaeringsinntekt") - sum(ns, "sumFradragINaeringsinntekt"), sum(ns, "skattemessigResultat"));
+    }
+    feil
+}
+
+/// Egenskapen: alt Bodil går med på å bygge, er gyldig etter Skatteetatens skjema for begge
+/// år, bruker bare koder som finnes, og går opp i regnestykkene Skatteetaten kontrollerer. Det som ikke kan bli gyldig, skal avvises med en
+/// melding, aldri bygges.
+#[test]
+fn kanttilfeller_er_enten_avvist_eller_gyldige_etter_skjemaet() {
+    let paakrevd = std::env::var("BODIL_XSD").is_ok_and(|v| v == "1");
+    let har_xmllint = Command::new("xmllint").arg("--version").output().is_ok();
+    assert!(har_xmllint || !paakrevd, "BODIL_XSD=1, men xmllint er ikke installert");
+    let tmp = tempfile::tempdir().unwrap();
+    let mut t = Terning(20261218);
+    let (mut bygget, mut avvist) = (0, 0);
+    let tilfeller: Vec<String> = (0..400).map(|_| kanttilfelle(&mut t)).collect();
+    for (skjema, ns_xsd, sm_xsd) in [
+        (Skjema::Aar2025, "naeringsspesifikasjon_v6_ekstern.xsd", "skattemeldingUpersonlig_v5_ekstern.xsd"),
+        (Skjema::Aar2026, "naeringsspesifikasjon_v7_ekstern.xsd", "skattemeldingUpersonlig_v6_ekstern.xsd"),
+    ] {
+        let mappe = tmp.path().join(format!("{skjema:?}"));
+        for slag in ["ns", "sm", "konv"] {
+            std::fs::create_dir_all(mappe.join(slag)).unwrap();
+        }
+        for (nr, yaml) in tilfeller.iter().enumerate() {
+            match sm::bygg_etter(skjema, yaml, PARTSNUMMER, Some("dok-1"), nr % 7 == 0) {
+                Err(feil) => {
+                    assert!(!feil.is_empty() && feil.iter().all(|f| !f.trim().is_empty()), "tilfelle {nr}: avvist uten melding");
+                    avvist += 1;
+                }
+                Ok(b) => {
+                    for (slag, innhold) in [("ns", &b.naeringsspesifikasjon), ("sm", &b.skattemelding), ("konv", &b.konvolutt)] {
+                        std::fs::write(mappe.join(slag).join(format!("{nr}.xml")), innhold).unwrap();
+                    }
+                    std::fs::write(mappe.join(format!("{nr}.yaml")), yaml).unwrap();
+                    for (tagg, liste) in [("resultatOgBalanseregnskapstype", Liste::ResultatregnskapOgBalanse), ("permanentForskjellstype", Liste::PermanentForskjellstype), ("egenkapitalendringstype", Liste::Egenkapitalendringstype)] {
+                        for kode in koder(&b.naeringsspesifikasjon, tagg) {
+                            assert!(kodelister::finnes(skjema, liste, kode), "tilfelle {nr}, {skjema:?}: {kode}");
+                        }
+                    }
+                    let feil = regnefeil(&b.naeringsspesifikasjon);
+                    assert!(feil.is_empty(), "tilfelle {nr}, {skjema:?}: {feil:#?}\n{yaml}");
+                    bygget += 1;
+                }
+            }
+        }
+        if !har_xmllint {
+            continue;
+        }
+        for (slag, xsd) in [("ns", ns_xsd), ("sm", sm_xsd), ("konv", "skattemeldingognaeringsspesifikasjonrequest_v2.xsd")] {
+            let filer: Vec<PathBuf> = std::fs::read_dir(mappe.join(slag)).unwrap().map(|f| f.unwrap().path()).collect();
+            let ut = Command::new("xmllint").arg("--noout").arg("--schema").arg(rot().join("skjema/skattemelding").join(xsd)).args(&filer).output().unwrap();
+            let feil: Vec<&str> = std::str::from_utf8(&ut.stderr).unwrap().lines().filter(|l| !l.ends_with(" validates")).take(6).collect();
+            assert!(ut.status.success(), "{skjema:?}, {slag}: {feil:#?}");
+        }
+    }
+    eprintln!("kanttilfeller: {bygget} bygget, {avvist} avvist");
+    assert!(avvist >= 100, "for få tilfeller ble avvist: {avvist}");
+    assert!(bygget >= 200, "for få tilfeller ble bygget til at letingen sier noe: {bygget}");
+}
+
+// --- Kodelistene ---------------------------------------------------------------------
+
+fn koder<'a>(xml: &'a str, tagg: &str) -> Vec<&'a str> {
+    let (start, slutt) = (format!("<{tagg}>"), format!("</{tagg}>"));
+    xml.split(&start).skip(1).filter_map(|d| d.split(&slutt).next()).filter(|k| !k.is_empty() && !k.contains('<')).collect()
+}
+
+#[test]
+fn hver_kode_bodil_skriver_finnes_i_skatteetatens_kodeliste() {
+    let mut antall = 0;
+    for skjema in [Skjema::Aar2025, Skjema::Aar2026] {
+        for navn in tilfeller() {
+            let Ok(b) = bygg_etter(skjema, &navn) else { continue };
+            for (tagg, liste) in [("resultatOgBalanseregnskapstype", Liste::ResultatregnskapOgBalanse), ("permanentForskjellstype", Liste::PermanentForskjellstype), ("egenkapitalendringstype", Liste::Egenkapitalendringstype)] {
+                for kode in koder(&b.naeringsspesifikasjon, tagg) {
+                    assert!(kodelister::finnes(skjema, liste, kode), "{navn}, {skjema:?}: {kode} mangler i {liste:?}");
+                    antall += 1;
+                }
+            }
+        }
+    }
+    assert!(antall > 500, "{antall}");
+}
+
+#[test]
+fn kodelistene_har_tekst_og_riktig_omfang() {
+    assert_eq!(kodelister::tekst(Skjema::Aar2025, Liste::ResultatregnskapOgBalanse, "7700"), Some("Annen kostnad"));
+    assert_eq!(kodelister::tekst(Skjema::Aar2026, Liste::ResultatregnskapOgBalanse, "7790"), None);
+    assert!(!kodelister::finnes(Skjema::Aar2025, Liste::PermanentForskjellstype, "skattepliktigDelAvUtbytteIVerdipapirfond"));
+    assert!(kodelister::finnes(Skjema::Aar2026, Liste::PermanentForskjellstype, "skattepliktigDelAvUtbytteIVerdipapirfond"));
+}
+
+#[test]
+fn en_kode_som_ikke_finnes_avvises_foer_noe_bygges() {
+    let yaml = les(&mappe().join("v-egne-poster.yaml")).replace("7701", "7790");
+    let feil = sm::bygg(&yaml, PARTSNUMMER, None, false).err().unwrap();
+    assert_eq!(feil, vec!["naeringsspesifikasjon.poster: koden «7790» (annenDriftskostnad) finnes ikke i Skatteetatens kodeliste for inntektsår 2025.".to_string()]);
 }
 
 // --- Skatteberegningen, regel for regel ----------------------------------------------

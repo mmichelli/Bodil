@@ -20,3 +20,18 @@ Skatteetaten legger ut nye versjoner hvert år. Bodil stopper for et inntektsår
 skjemaene for, i stedet for å gjette. Testene i
 `crates/core/tests/innsending_skattemelding.rs` validerer alt Bodil skriver mot skjemaene
 (med `xmllint`, når det er installert; alltid i CI).
+
+## Det skjemaet ikke kan si
+
+Skjemaet kontrollerer form, ikke regning. Testen
+`kanttilfeller_er_enten_avvist_eller_gyldige_etter_skjemaet` bygger 400 configer med
+kantverdier (null, øre som runder hver vei, negative tall, beløp over 32 bit) og krever at
+alt Bodil går med på å bygge er gyldig etter skjemaet for begge år, bare bruker koder som
+finnes, og går opp i regnestykkene Skatteetaten kontrollerer: eiendeler = egenkapital og
+gjeld, hver sum = postene den består av, egenkapitalavstemmingen, og årsresultat + tillegg
+- fradrag = skattemessig resultat.
+
+Letingen fant to ting som er rettet: beløp med øre ga summer som avvek med en krone fra
+postene (hver post rundes nå til hele kroner før noe summeres), og en balanse som ikke går
+opp ble bygget likevel (den avvises nå). Wenche 1.19.0 har begge. Fasiten i testene er
+derfor Wenche matet med de avrundede tallene.

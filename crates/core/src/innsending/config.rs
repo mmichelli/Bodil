@@ -56,6 +56,27 @@ pub struct Resultatregnskap {
 }
 
 impl Resultatregnskap {
+    /// Hver post rundet til hele kroner, slik de sendes. Summene regnes deretter fra de
+    /// avrundede postene, så en sum alltid er lik postene den består av.
+    pub fn i_hele_kroner(&self) -> Resultatregnskap {
+        let k = |v: f64| v.round_ties_even();
+        Resultatregnskap {
+            salgsinntekter: k(self.salgsinntekter),
+            andre_driftsinntekter: k(self.andre_driftsinntekter),
+            loennskostnader: k(self.loennskostnader),
+            avskrivninger: k(self.avskrivninger),
+            andre_driftskostnader: k(self.andre_driftskostnader),
+            utbytte_fra_datterselskap: k(self.utbytte_fra_datterselskap),
+            utbytte_fra_andre_aksjer: k(self.utbytte_fra_andre_aksjer),
+            andre_finansinntekter: k(self.andre_finansinntekter),
+            gevinst_ved_realisasjon_av_aksjer: k(self.gevinst_ved_realisasjon_av_aksjer),
+            rentekostnader: k(self.rentekostnader),
+            andre_finanskostnader: k(self.andre_finanskostnader),
+            tap_ved_realisasjon_av_aksjer: k(self.tap_ved_realisasjon_av_aksjer),
+            skattekostnad: k(self.skattekostnad),
+        }
+    }
+
     pub fn sum_driftsinntekter(&self) -> f64 {
         self.salgsinntekter + self.andre_driftsinntekter
     }
@@ -102,6 +123,28 @@ pub struct Balanse {
 }
 
 impl Balanse {
+    /// Hver post rundet til hele kroner, se [`Resultatregnskap::i_hele_kroner`].
+    pub fn i_hele_kroner(&self) -> Balanse {
+        let k = |v: f64| v.round_ties_even();
+        Balanse {
+            aksjer_i_datterselskap: k(self.aksjer_i_datterselskap),
+            andre_aksjer: k(self.andre_aksjer),
+            langsiktige_fordringer: k(self.langsiktige_fordringer),
+            kortsiktige_fordringer: k(self.kortsiktige_fordringer),
+            bankinnskudd: k(self.bankinnskudd),
+            aksjekapital: k(self.aksjekapital),
+            overkursfond: k(self.overkursfond),
+            annen_egenkapital: k(self.annen_egenkapital),
+            laan_fra_aksjonaer: k(self.laan_fra_aksjonaer),
+            andre_langsiktige_laan: k(self.andre_langsiktige_laan),
+            leverandoergjeld: k(self.leverandoergjeld),
+            betalbar_skatt: k(self.betalbar_skatt),
+            skyldige_offentlige_avgifter: k(self.skyldige_offentlige_avgifter),
+            avsatt_utbytte: k(self.avsatt_utbytte),
+            annen_kortsiktig_gjeld: k(self.annen_kortsiktig_gjeld),
+        }
+    }
+
     pub fn sum_anleggsmidler(&self) -> f64 {
         self.aksjer_i_datterselskap + self.andre_aksjer + self.langsiktige_fordringer
     }

@@ -1,4 +1,4 @@
-//! Næringsspesifikasjonen (RF-1167, v6) som sendes sammen med skattemeldingen. Portet fra
+//! Næringsspesifikasjonen (RF-1167) som sendes sammen med skattemeldingen. Portet fra
 //! `wenche.naeringsspesifikasjon_xml` (MIT). Skjemaet ligger i `skjema/skattemelding/`.
 //!
 //! Summene som Skatteetaten også avleder selv, skrives uttrykkelig: uten dem melder
@@ -8,9 +8,9 @@
 use super::aarsregnskap::heltall;
 use super::config::{Aarsregnskap, Balanse, NaeringsPost, Resultatregnskap, SkattemeldingKonfig, NAERINGSKATEGORIER};
 use super::skatt::{beregn_skatt, Skatteberegning};
+use super::skattemelding::Skjema;
 use super::xml::El;
 
-const NS: &str = "urn:no:skatteetaten:fastsetting:formueinntekt:naeringsspesifikasjon:ekstern:v6";
 
 type Poster = Vec<(String, Vec<(f64, String)>)>;
 
@@ -228,9 +228,10 @@ fn resultatregnskap(rot: &mut El, res: &Resultatregnskap, poster: &Poster) {
     }
 }
 
-/// Rekkefølgen i gjeldOgEgenkapital er bundet av skjemaet: summene først (langsiktig,
-/// kortsiktig, egenkapital), så postene i samme rekkefølge.
-fn balanseregnskap(rot: &mut El, b: &Balanse, poster: &Poster) {
+/// Rekkefølgen i gjeldOgEgenkapital er bundet av skjemaet. Til og med 2025: summene først
+/// (langsiktig, kortsiktig, egenkapital), så postene. Fra 2026 står sumEgenkapital etter
+/// egenkapitalpostene.
+fn balanseregnskap(rot: &mut El, b: &Balanse, poster: &Poster, skjema: Skjema) {
     let br = rot.barn("balanseregnskap");
     let am = i(poster, "balanseverdiForAnleggsmiddel");
     if !am.is_empty() || b.sum_anleggsmidler() != 0.0 {
@@ -256,12 +257,15 @@ fn balanseregnskap(rot: &mut El, b: &Balanse, poster: &Poster) {
     if kg != 0.0 {
         beloep(gek, "sumKortsiktigGjeld", kg);
     }
-    if ek != 0.0 {
+    if ek != 0.0 && skjema == Skjema::Aar2025 {
         beloep(gek, "sumEgenkapital", ek);
     }
     balansegruppe(gek, "langsiktigGjeld", "gjeld", i(poster, "langsiktigGjeld"));
     balansegruppe(gek, "kortsiktigGjeld", "gjeld", i(poster, "kortsiktigGjeld"));
     balansegruppe(gek, "egenkapital", "kapital", i(poster, "egenkapital"));
+    if ek != 0.0 && skjema == Skjema::Aar2026 {
+        beloep(gek, "sumEgenkapital", ek);
+    }
 
     if b.sum_eiendeler() != 0.0 {
         beloep(br, "sumBalanseverdiForEiendel", b.sum_eiendeler());
@@ -293,7 +297,7 @@ fn beregnet_naeringsinntekt(rot: &mut El, res: &Resultatregnskap, beregning: &Sk
 /// tillegg minus fradrag og sammenligner med skattemessig resultat, så seksjonen må forklare
 /// hele differansen: skattekostnaden (§ 6-1), fritatt utbytte med den skattepliktige delen
 /// lagt til igjen, og gevinst og tap på aksjer (§ 2-38).
-fn permanente_forskjeller(rot: &mut El, res: &Resultatregnskap, konfig: &SkattemeldingKonfig, beregning: &Skatteberegning) {
+fn permanente_forskjeller(rot: &mut El, res: &Resultatregnskap, konfig: &SkattemeldingKonfig, beregning: &Skatteberegning, skjema: Skjema) {
     let mut tillegg: Vec<(&str, f64)> = Vec::new();
     let mut fradrag: Vec<(&str, f64)> = Vec::new();
     if res.skattekostnad > 0.0 {
@@ -318,17 +322,31 @@ fn permanente_forskjeller(rot: &mut El, res: &Resultatregnskap, konfig: &Skattem
         return;
     }
     let el = rot.barn("forskjellMellomRegnskapsmessigOgSkattemessigVerdi");
-    for (kode, verdi) in tillegg.iter().chain(&fradrag) {
-        let p = el.barn("permanentForskjell");
-        p.tekst("id", *kode);
-        p.barn("permanentForskjellstype").tekst("permanentForskjellstype", *kode);
-        beloep(p, "beloep", *verdi);
+    let skriv = |el: &mut El, tagg: &str, liste: &[(&str, f64)]| {
+        for (kode, verdi) in liste {
+            let p = el.barn(tagg);
+            p.tekst("id", *kode);
+            p.barn("permanentForskjellstype").tekst("permanentForskjellstype", *kode);
+            beloep(p, "beloep", *verdi);
+        }
+    };
+    // Til og med 2025 står alle forskjellene samlet foran summene. Fra 2026 er de delt:
+    // de som øker inntekten foran summene, de som reduserer den etter.
+    match skjema {
+        Skjema::Aar2025 => {
+            skriv(el, "permanentForskjell", &tillegg);
+            skriv(el, "permanentForskjell", &fradrag);
+        }
+        Skjema::Aar2026 => skriv(el, "inntektsoekendePermanentForskjell", &tillegg),
     }
     if !tillegg.is_empty() {
         beloep(el, "sumTilleggINaeringsinntekt", tillegg.iter().fold(0.0, |s, t| s + t.1));
     }
     if !fradrag.is_empty() {
         beloep(el, "sumFradragINaeringsinntekt", fradrag.iter().fold(0.0, |s, f| s + f.1));
+    }
+    if skjema == Skjema::Aar2026 {
+        skriv(el, "inntektsreduserendePermanentForskjell", &fradrag);
     }
 }
 
@@ -374,16 +392,16 @@ fn andre_forhold(rot: &mut El, b: &Balanse) {
 /// Næringsspesifikasjonen som XML. `partsnummer` er Skatteetatens interne nummer for
 /// selskapet, fra den forhåndsutfylte skattemeldingen. Feiler når en egen kodefordeling i
 /// configen ikke summerer til regnskapet.
-pub fn generer(r: &Aarsregnskap, partsnummer: u64, konfig: &SkattemeldingKonfig) -> Result<String, String> {
+pub fn generer(r: &Aarsregnskap, partsnummer: u64, konfig: &SkattemeldingKonfig, skjema: Skjema) -> Result<String, String> {
     let beregning = beregn_skatt(&r.resultat, konfig);
     let poster = poster_per_kategori(r, konfig)?;
-    let mut rot = El::rot("naeringsspesifikasjon", NS);
+    let mut rot = El::rot("naeringsspesifikasjon", skjema.ns_naeringsspesifikasjon());
     rot.tekst("partsreferanse", partsnummer.to_string());
     rot.tekst("inntektsaar", r.regnskapsaar.to_string());
     resultatregnskap(&mut rot, &r.resultat, &poster);
-    balanseregnskap(&mut rot, &r.balanse, &poster);
+    balanseregnskap(&mut rot, &r.balanse, &poster, skjema);
     beregnet_naeringsinntekt(&mut rot, &r.resultat, &beregning);
-    permanente_forskjeller(&mut rot, &r.resultat, konfig, &beregning);
+    permanente_forskjeller(&mut rot, &r.resultat, konfig, &beregning, skjema);
     virksomhet(&mut rot, r);
     egenkapitalavstemming_element(&mut rot, r);
     andre_forhold(&mut rot, &r.balanse);

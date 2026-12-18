@@ -157,12 +157,13 @@ fn partsnummeret_maa_vaere_et_tall() {
 
 #[test]
 fn avvik_mellom_foert_og_beregnet_skatt_meldes_uten_aa_stoppe() {
-    // 100 kr mer i skattekostnad enn beregningen gir. (Årsregnskapet går da ikke opp, men
-    // det er merknaden om skatten som prøves her.)
-    let yaml = GOLDEN.replace("skattekostnad: 64", "skattekostnad: 164").replace("betalbar_skatt: 64", "betalbar_skatt: 164");
+    // 100 kr mer i skattekostnad enn beregningen gir, tatt fra årets resultat så balansen
+    // fortsatt går opp.
+    let yaml = GOLDEN.replace("skattekostnad: 64", "skattekostnad: 164").replace("betalbar_skatt: 64", "betalbar_skatt: 164").replace("annen_egenkapital: 17349", "annen_egenkapital: 17249");
     assert_ne!(yaml, GOLDEN);
     let t = mappe(Some(&yaml));
-    let (_, ut) = kjor(t.path(), &[]);
+    let (kode, ut) = kjor(t.path(), &[]);
+    assert_eq!(kode, 0, "{ut}");
     assert!(ut.contains("Merk: ført skattekostnad er 164 kr, mens beregningen gir 64 kr."), "{ut}");
 }
 

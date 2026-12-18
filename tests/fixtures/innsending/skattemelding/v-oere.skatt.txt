@@ -1,9 +1,9 @@
 utbytte=12500.00
 fritatt_utbytte=12125.00
 skattepliktig_utbytte=375.00
-skattepliktig_inntekt_brutto=288.50
+skattepliktig_inntekt_brutto=288.00
 fradrag_underskudd=0.00
-skattepliktig_inntekt_netto=288.50
+skattepliktig_inntekt_netto=288.00
 nytt_underskudd=0.00
 beregnet_skatt=64.00
 fritatt_gevinst_aksjer=0.00

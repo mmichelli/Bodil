@@ -99,7 +99,7 @@ utbytte_vedtaksdato: 2025-05-20
 naeringsspesifikasjon:
   poster:
   - kategori: annenDriftskostnad
-    kode: '7790'
+    kode: '7701'
     beloep: 75.0
   - kategori: annenDriftskostnad
     kode: '6700'

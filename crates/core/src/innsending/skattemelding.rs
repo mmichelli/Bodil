@@ -1,4 +1,4 @@
-//! Skattemeldingen for AS (RF-1028, v5) og konvolutten den sendes i sammen med
+//! Skattemeldingen for AS (RF-1028) og konvolutten den sendes i sammen med
 //! næringsspesifikasjonen. Portet fra `wenche.skattemelding_xml`,
 //! `wenche.skattemelding_konvolutt` og `wenche.skattemelding` (MIT). Skjemaene ligger i
 //! `skjema/skattemelding/`.
@@ -10,11 +10,52 @@ use base64::Engine;
 
 use super::aarsregnskap::{heltall, valider_periode};
 use super::config::{self, Aarsregnskap, SkattemeldingKonfig};
+use super::kodelister::{self, Liste};
 use super::naering;
 use super::skatt::{beregn_skatt, Skatteberegning};
 use super::xml::El;
 
-const NS: &str = "urn:no:skatteetaten:fastsetting:formueinntekt:skattemelding:upersonlig:ekstern:v5";
+
+/// Skatteetaten gir ut nye skjemaer for hvert inntektsår. Bodil har dem for 2025
+/// (skattemelding v5, næringsspesifikasjon v6) og 2026 (v6 og v7), se `skjema/skattemelding/`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Skjema {
+    Aar2025,
+    Aar2026,
+}
+
+impl Skjema {
+    /// Skjemaene for inntektsåret. Et år Bodil ikke har skjemaene for stoppes, i stedet for
+    /// å sende på et skjema som kanskje ikke gjelder.
+    pub fn for_aar(aar: i32) -> Result<Skjema, String> {
+        match aar {
+            2025 => Ok(Skjema::Aar2025),
+            2026 => Ok(Skjema::Aar2026),
+            _ => Err(format!("Bodil har ikke Skatteetatens skjemaer for inntektsår {aar} (bare 2025 og 2026). Oppdater Bodil, eller lever skattemeldingen i Altinn.")),
+        }
+    }
+
+    pub fn inntektsaar(self) -> i32 {
+        match self {
+            Skjema::Aar2025 => 2025,
+            Skjema::Aar2026 => 2026,
+        }
+    }
+
+    pub fn ns_skattemelding(self) -> &'static str {
+        match self {
+            Skjema::Aar2025 => "urn:no:skatteetaten:fastsetting:formueinntekt:skattemelding:upersonlig:ekstern:v5",
+            Skjema::Aar2026 => "urn:no:skatteetaten:fastsetting:formueinntekt:skattemelding:upersonlig:ekstern:v6",
+        }
+    }
+
+    pub fn ns_naeringsspesifikasjon(self) -> &'static str {
+        match self {
+            Skjema::Aar2025 => "urn:no:skatteetaten:fastsetting:formueinntekt:naeringsspesifikasjon:ekstern:v6",
+            Skjema::Aar2026 => "urn:no:skatteetaten:fastsetting:formueinntekt:naeringsspesifikasjon:ekstern:v7",
+        }
+    }
+}
 const NS_KONVOLUTT: &str = "no:skatteetaten:fastsetting:formueinntekt:skattemeldingognaeringsspesifikasjon:request:v2";
 
 /// Navnet systemet oppgir til Skatteetaten.
@@ -61,13 +102,13 @@ fn overstyrt_heltall(parent: &mut El, tag: &str, verdi: i64) {
     el.barn("erOverstyrt").tekst("boolsk", "true");
 }
 
-fn skattemelding_xml(r: &Aarsregnskap, konfig: &SkattemeldingKonfig, beregning: &Skatteberegning, formue: Option<(i64, i64)>, partsnummer: u64, skjoenn: bool) -> String {
+fn skattemelding_xml(r: &Aarsregnskap, konfig: &SkattemeldingKonfig, beregning: &Skatteberegning, formue: Option<(i64, i64)>, partsnummer: u64, skjoenn: bool, skjema: Skjema) -> String {
     // Årets underskudd er skattemessig, ikke regnskapsmessig: et holdingselskap med fritatt
     // utbytte kan ha regnskapsmessig overskudd og skattemessig underskudd samtidig.
     let aarets_underskudd = heltall(-beregning.skattepliktig_inntekt_brutto).max(0);
     let fremfoert = konfig.underskudd_til_fremfoering.trunc() as i64;
 
-    let mut rot = El::rot("skattemelding", NS);
+    let mut rot = El::rot("skattemelding", skjema.ns_skattemelding());
     rot.tekst("partsnummer", partsnummer.to_string());
     rot.tekst("inntektsaar", r.regnskapsaar.to_string());
 
@@ -142,6 +183,16 @@ fn konvolutt(skattemelding: &str, naeringsspesifikasjon: &str, inntektsaar: i32,
 /// innsendingen blir da en klage. Feil returneres som lesbare meldinger, og da bygges
 /// ingenting.
 pub fn bygg(yaml: &str, partsnummer: u64, dokument_id: Option<&str>, skjoenn: bool) -> Result<Bygg, Vec<String>> {
+    bygg_med(None, yaml, partsnummer, dokument_id, skjoenn)
+}
+
+/// Som [`bygg`], men på et bestemt skjema uansett inntektsår. Brukes av testene som
+/// sammenligner med Wenche, som skriver 2025-skjemaene for alle år.
+pub fn bygg_etter(skjema: Skjema, yaml: &str, partsnummer: u64, dokument_id: Option<&str>, skjoenn: bool) -> Result<Bygg, Vec<String>> {
+    bygg_med(Some(skjema), yaml, partsnummer, dokument_id, skjoenn)
+}
+
+fn bygg_med(skjema: Option<Skjema>, yaml: &str, partsnummer: u64, dokument_id: Option<&str>, skjoenn: bool) -> Result<Bygg, Vec<String>> {
     let rot = config::les_raa(yaml).map_err(|e| vec![e.melding])?;
     let feil = config::valider_selskap_for_skattemelding(&rot);
     if !feil.is_empty() {
@@ -153,10 +204,34 @@ pub fn bygg(yaml: &str, partsnummer: u64, dokument_id: Option<&str>, skjoenn: bo
     if !feil.is_empty() {
         return Err(feil);
     }
+    // Skattemeldingen føres i hele kroner. Postene rundes først og summene regnes fra dem,
+    // ellers kan en sum avvike med en krone fra postene den består av.
+    let mut r = r;
+    r.resultat = r.resultat.i_hele_kroner();
+    r.balanse = r.balanse.i_hele_kroner();
+    r.fjor_resultat = r.fjor_resultat.i_hele_kroner();
+    r.fjor_balanse = r.fjor_balanse.i_hele_kroner();
+    let (eiendeler, ek_og_gjeld) = (heltall(r.balanse.sum_eiendeler()), heltall(r.balanse.sum_egenkapital() + r.balanse.sum_langsiktig_gjeld() + r.balanse.sum_kortsiktig_gjeld()));
+    if eiendeler != ek_og_gjeld {
+        return Err(vec![format!("Balansen går ikke opp i hele kroner: sum eiendeler er {eiendeler} kr, sum egenkapital og gjeld er {ek_og_gjeld} kr. Skatteetaten avviser en næringsspesifikasjon der de to ikke er like.")]);
+    }
+    let skjema = match skjema {
+        Some(s) => s,
+        None => Skjema::for_aar(r.regnskapsaar).map_err(|e| vec![e])?,
+    };
+    let ukjente: Vec<String> = konfig
+        .naeringsspesifikasjonsposter
+        .iter()
+        .filter(|p| !kodelister::finnes(skjema, Liste::ResultatregnskapOgBalanse, &p.kode))
+        .map(|p| format!("naeringsspesifikasjon.poster: koden «{}» ({}) finnes ikke i Skatteetatens kodeliste for inntektsår {}.", p.kode, p.kategori, skjema.inntektsaar()))
+        .collect();
+    if !ukjente.is_empty() {
+        return Err(ukjente);
+    }
     let beregning = beregn_skatt(&r.resultat, &konfig);
     let formue = formue_inputs(&r, &konfig);
-    let naeringsspesifikasjon = naering::generer(&r, partsnummer, &konfig).map_err(|e| vec![e])?;
-    let skattemelding = skattemelding_xml(&r, &konfig, &beregning, formue, partsnummer, skjoenn);
+    let naeringsspesifikasjon = naering::generer(&r, partsnummer, &konfig, skjema).map_err(|e| vec![e])?;
+    let skattemelding = skattemelding_xml(&r, &konfig, &beregning, formue, partsnummer, skjoenn, skjema);
     let konvolutt = konvolutt(&skattemelding, &naeringsspesifikasjon, r.regnskapsaar, &r.selskap.org_nummer, dokument_id, skjoenn);
     Ok(Bygg { naeringsspesifikasjon, skattemelding, konvolutt, beregning, formue, verdi_bak_aksjene: formue.map(|(foer, gjeld)| (foer - gjeld).max(0)) })
 }
