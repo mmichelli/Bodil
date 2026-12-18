@@ -22,6 +22,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Installer age (for testen av sikring)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends age
       - name: Kontroller låste år
         run: python3 scripts/laas.py --kontroller
       - name: Tester

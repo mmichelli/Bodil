@@ -181,6 +181,54 @@ def test_kjeden_mellom_aar() -> None:
                    for f in l.kontroller(rot)[0])
 
 
+def test_sikre_og_gjenopprett() -> None:
+    import os
+    import scripts.sikre as s
+    if not shutil.which("age"):
+        print("    (hoppet over: age er ikke installert)")
+        return
+    with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as ute:
+        rot = _repo(tmp)
+        os.environ["BODIL_NOKKEL"] = str(Path(ute) / "nokkel.txt")
+        try:
+            try:
+                s.sikre(rot, 2025, Path(ute) / "kopi")
+                raise AssertionError("skulle ha nektet et ulåst år")
+            except Feil as e:
+                assert "ikke låst" in str(e)
+            _laas_og_tagg(rot)
+            _, offentlig = s.ny_nokkel(rot)
+            assert offentlig.startswith("age1") and s.les_mottakere(rot) == [offentlig]
+            k = s.sikre(rot, 2025, Path(ute) / "kopi")
+            fil = Path(k["sti"])
+            assert k["lest_tilbake"] and s.er_sikret(rot, 2025)
+            # Kopien er kryptert: ingenting fra regnskapet står i klartekst.
+            assert b"Bankinnskudd" not in fil.read_bytes() and b"%PDF" not in fil.read_bytes()
+            assert s.kontroller(rot, fil) == []
+            # Gjenoppretting gir alle filene, også de som ikke lå i git.
+            maal = s.gjenopprett(fil, Path(ute) / "tilbake")
+            assert (maal / "bilag" / "faktura.pdf").read_bytes() == b"%PDF-1.4 test"
+            assert (maal / "bankeksport.csv").exists() and (maal / l.LAASFIL).exists()
+            # En kopi som er rørt, kan ikke leses.
+            data = bytearray(fil.read_bytes())
+            data[-10] ^= 1
+            fil.write_bytes(bytes(data))
+            try:
+                s.kontroller(rot, fil)
+                raise AssertionError("skulle ha feilet")
+            except Feil as e:
+                assert "age feilet" in str(e)
+            # Uten nøkkelen kan ingen lese den.
+            Path(os.environ["BODIL_NOKKEL"]).unlink()
+            try:
+                s.gjenopprett(fil, Path(ute) / "tilbake2")
+                raise AssertionError("skulle ha feilet")
+            except Feil as e:
+                assert "nøkkelen" in str(e)
+        finally:
+            os.environ.pop("BODIL_NOKKEL", None)
+
+
 def main() -> int:
     tester = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     feil = 0

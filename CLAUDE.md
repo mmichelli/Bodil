@@ -48,6 +48,7 @@ Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra b
 5. **wenche-config** → `<år>/config.yaml` + sjekkliste. Valgfri lokal validering med `wenche valider-aarsregnskap` hvis Wenche er installert (ikke påkrevd for web-brukere)
 6. Brukeren sender inn, på én av to måter: **hostet** (wenche.cloud → Tall → «Hent tall fra Bodil», last opp `config.yaml`, anbefalt) eller **self-hosted** (`cd <år> && wenche`). Fyller noter i Dokumenter-fanen og sender
 7. **Lås året** når innsendingen er bekreftet: `python3 scripts/laas.py <år>`, commit, tagg `innsendt/<år>` og push. Spør brukeren før du låser: en lås skrives ikke på nytt
+8. **Sikre året** med `python3 scripts/sikre.py <år> --til <mappe>` (kryptert kopi av alt, også det som ikke ligger i git). Er brukeren usikker på hvor de står, kjør `python3 scripts/bodil.py`
 
 ## Arbeidsdeling mot Wenche
 

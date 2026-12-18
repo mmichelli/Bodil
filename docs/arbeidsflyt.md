@@ -67,9 +67,39 @@ Låsen er bare så sterk som stedet taggen ligger. Gjør dette én gang i det pr
 1. **Rules → Rulesets → New tag ruleset:** mønster `innsendt/*`, med «Restrict updates» og «Restrict deletions». Da kan en tagg ikke flyttes eller slettes.
 2. **Rules → Rulesets → New branch ruleset** for `main`: krev pull request, krev at statussjekken «Låste år er uendret» er grønn, og blokker force push.
 
+## Hvor står jeg?
+
+```bash
+python3 scripts/bodil.py
+```
+
+viser hvert år med hva som er gjort, hva som er neste steg, og de nærmeste fristene. Kommandoen endrer ingenting.
+
+## Sikre året utenfor maskinen
+
+Bankeksport, bilag og SAF-T-fila ligger ikke i git. `sikre.py` pakker hele det låste året til én kryptert fil og legger den i en mappe du velger:
+
+```bash
+python3 scripts/sikre.py --ny-nokkel                    # én gang
+python3 scripts/sikre.py 2025 --til ~/Jottacloud/regnskap
+```
+
+- **Mappa** kan være en skymappe som synkroniseres, en ekstern disk, eller en bøtte montert som mappe. Velg et sted i Norge eller EØS (bokføringsloven § 13, bokføringsforskriften § 7-5).
+- **Fila** er kryptert med [age](https://age-encryption.org). Den som har fila uten nøkkelen, kan ikke lese noe, så tjenesten du lagrer hos trenger ikke være en du stoler på med regnskapet.
+- **Kopien leses tilbake** med en gang og sjekkes fil for fil mot låsen. Kvitteringen i `sikring/<år>.json` committes.
+- **Flere lesere:** legg regnskapsførers offentlige nøkkel på en egen linje i `mottakere.txt` før du sikrer, så kan begge åpne fila.
+
+```bash
+python3 scripts/sikre.py --kontroller ~/Jottacloud/regnskap/2025.tar.gz.age   # prøv kopien
+python3 scripts/sikre.py --gjenopprett <fil> --til <mappe>                    # hent alt tilbake
+```
+
+!!! danger "Nøkkelen"
+    Nøkkelen ligger i `~/.config/bodil/nokkel.txt`. Mister du den, kan ingen sikrede år leses igjen, og det er i seg selv et brudd på oppbevaringsplikten. Skriv den ut, og lagre den i en passordbehandler. Legg den aldri i git eller sammen med kopiene.
+
 ## Det som ikke ligger i git
 
-Bankeksport, bilag, `saf-t.xml` og `config.yaml` er holdt utenfor git av personvernhensyn. Låsen har hashen deres, men ikke innholdet. De er oppbevaringspliktige i fem år og må sikkerhetskopieres et annet sted. På maskinen som har alt, kontroller med `python3 scripts/laas.py --kontroller --streng`: da er en fil som mangler også en feil.
+Bankeksport, bilag, `saf-t.xml` og `config.yaml` er holdt utenfor git av personvernhensyn. Låsen har hashen deres, men ikke innholdet. De er oppbevaringspliktige i fem år: sikre dem med `sikre.py` som beskrevet over. På maskinen som har alt, kontroller med `python3 scripts/laas.py --kontroller --streng`: da er en fil som mangler også en feil.
 
 !!! warning "Grensene"
     Dette gjør endringer synlige og beviselige. Det hindrer deg ikke i å slette både repoet og kopien på GitHub, og det er ikke et system Skatteetaten kjenner ved navn. Om det er nok til å oppfylle kravet om «elektronisk regnskapssystem» fra 2030, er et spørsmål for regnskapsfører (se [lovendringer fra 2027](tla.md#lovendringer-fra-2027)).
