@@ -49,3 +49,6 @@ __pycache__/
 
 # Rust-appen bygges lokalt
 target/
+
+# Arbeidskopier for parallelle agenter
+.claude/worktrees/

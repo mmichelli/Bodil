@@ -59,6 +59,7 @@ De åtte første er de samme som i Elg, med de samme områdene.
 | `bar` | Knappene i linja nederst i oversikten, i rekkefølge. `innstillinger` er alltid med, og knappen for neste steg står alltid sist | en liste med `logg`, `innstillinger`, `oppdater`, `kommandoer` | `logg`, `innstillinger`, `oppdater` |
 | `hide` | Det som skjules | en liste med `gjennomgang` (knappen), `kontroller` (knappen), `mappe` (stien i sidefeltet) | ingenting |
 | `shortcuts` | Egne taster: handling og tast | se under | se under |
+| `language` | Språket appen snakker. Det som går til myndighetene og regnskapsføreren er alltid på bokmål | `system` (følger maskinen), `nb` (bokmål), `en` (engelsk) | `system` |
 | `words` | Egen ordlyd: tekst-id og tekst | se under | se under |
 
 Knappen som er neste steg for et år vises alltid, framhevet, uansett `buttons` og `hide`. `width`, `height` og `sidebar` brukes når vinduet åpnes; resten følger fila mens appen kjører.
@@ -128,33 +129,33 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `oversikt.logg` | Logg |
 | `oversikt.logg.hjelp` | Vis hva som er gjort, kontrollert og skrevet |
 | `oversikt.innstillinger` | Innstillinger |
-| `oversikt.innstillinger.hjelp` | Farger, tekststørrelse og hva som vises |
+| `oversikt.innstillinger.hjelp` | Språk, farger, tekststørrelse og hva som vises |
 | `oversikt.oppdater` | Les mappa på nytt |
 | `oversikt.oppdater.hjelp` | Tegn alt på nytt fra det som ligger i mappa |
 | `oversikt.kommandoer` | Kommandoer |
-| `oversikt.kommandoer.hjelp` | Alt som kan gjøres nå, funnet ved å skrive |
+| `oversikt.kommandoer.hjelp` | Søk i alt som kan gjøres nå |
 | `oversikt.neste` | Neste steg for {aar} |
 | `oversikt.neste.hjelp` | Åpner det som står som neste steg på årskortet |
 | `oversikt.frister.hjelp` | Vis eller skjul fristene |
 | `kort.veiviser` | Åpne veiviseren |
 | `kort.veiviser.ny` | Før året |
 | `kort.veiviser.hjelp` | Før året fra bankens transaksjoner, ett spørsmål om gangen |
-| `kort.bilag` | Bilag |
+| `kort.bilag` | Legg ved bilag |
 | `kort.bilag.hjelp` | Se hva året trenger av dokumentasjon, og legg det ved |
-| `kort.gjennomgang` | Gjennomgang |
-| `kort.gjennomgang.hjelp` | Se en samlet gjennomgang av året, til regnskapsfører |
-| `kort.protokoll` | Protokoll |
+| `kort.gjennomgang` | Vis gjennomgangen |
+| `kort.gjennomgang.hjelp` | Alt regnskapsføreren trenger for å se over året, samlet på ett sted |
+| `kort.protokoll` | Lag protokoll |
 | `kort.protokoll.hjelp` | Lag protokollen for generalforsamlingen |
-| `kort.tallgrunnlag` | Tallgrunnlag |
+| `kort.tallgrunnlag` | Lag tallgrunnlag |
 | `kort.tallgrunnlag.hjelp` | Lag config.yaml med tallene til innsendingen |
-| `kort.filer` | Filer til myndighetene |
+| `kort.filer` | Lag filene til myndighetene |
 | `kort.filer.hjelp` | Lag filene som sendes inn. Ingenting sendes. |
 | `kort.kontroller` | Kontroller regnskapet |
 | `kort.kontroller.hjelp` | Kjør kontrollen på nytt, og skriv spesifikasjoner og SAF-T |
 | `kort.laas` | Lås året |
-| `kort.laas.hjelp` | Når året er sendt inn og bekreftet |
+| `kort.laas.hjelp` | Gjør dette når året er sendt inn og bekreftet |
 | `kort.lag_nokkel` | Lag nøkkel |
-| `kort.velg_mappe` | Velg mappe … |
+| `kort.velg_mappe` | Velg mappe for kopien … |
 | `kort.sikre` | Sikre kryptert kopi |
 | `kort.sikre.velg` | Mappe for sikkerhetskopier |
 | `kort.sikre.legges` | Kopien legges i {sti} |
@@ -168,7 +169,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `felles.alle_aar.hjelp` | Tilbake til oversikten |
 | `felles.avbryt` | Avbryt |
 | `felles.kopier` | Kopier |
-| `felles.kopiert` | Kopiert |
+| `felles.kopiert` | Kopiert til utklippstavla |
 | `veiviser.tittel` | Før {aar} |
 | `veiviser.undertittel` | Veiviseren |
 | `veiviser.framdrift` | {gjort} av {alt} steg |
@@ -200,8 +201,8 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `veiviser.skriv.hjelp` | Skriv regnskap.md og kontroller det mot bokføringsmodellen |
 | `veiviser.merknader` | Merknader |
 | `veiviser.gjenstaar` | Dette gjenstår |
-| `veiviser.gjenstaar.bilag` | Legg ved bilagene: {paakrevd} påkrevde og {anbefalt} anbefalte (knappen «Bilag»). |
-| `veiviser.gjenstaar.gjennomgang` | La gjerne regnskapsføreren se over (knappen «Gjennomgang» på årskortet). |
+| `veiviser.gjenstaar.bilag` | Legg ved bilagene: {paakrevd} påkrevde og {anbefalt} anbefalte (knappen «Legg ved bilag»). |
+| `veiviser.gjenstaar.gjennomgang` | La gjerne regnskapsføreren se over året (knappen «Vis gjennomgangen» på årskortet). |
 | `veiviser.gjenstaar.protokoll` | Lag protokollen for generalforsamlingen. |
 | `veiviser.gjenstaar.filer` | Lag tallgrunnlaget og filene til myndighetene. |
 | `veiviser.gjenstaar.laas` | Lås {aar} når alt er sendt inn og bekreftet. |
@@ -219,7 +220,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `bilag.legg_ved` | Legg ved … |
 | `bilag.legg_ved_til` | Legg ved en fil til … |
 | `bilag.velg` | Velg bilaget |
-| `bilag.veiviser` | Veiviseren |
+| `bilag.veiviser` | Til veiviseren |
 | `gjennomgang.tittel` | Gjennomgang {aar} |
 | `gjennomgang.undertittel` | Alt en regnskapsfører trenger for å se over året. Den inneholder ikke fødselsnummer. Ingenting sendes: lagre den som fil, og send den selv. |
 | `gjennomgang.lagre` | Lagre som fil … |
@@ -244,7 +245,10 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `tips.skrevet` | Regnskapet er skrevet. Bilagene er neste: det som er ført skal kunne dokumenteres. |
 | `tips.skrevet.knapp` | Åpne bilagene |
 | `oppsett.tittel` | Innstillinger |
-| `oppsett.utseende` | Farger |
+| `oppsett.spraak` | Språk |
+| `oppsett.spraak.hjelp` | Det som går til myndighetene og regnskapsføreren er alltid på bokmål. |
+| `oppsett.spraak.system` | Som maskinen |
+| `oppsett.utseende` | Utseende |
 | `oppsett.farger` | Farger |
 | `oppsett.farger.hjelp` | Ekorns egne, som på nettsiden, eller maskinens. |
 | `oppsett.farger.ekorn` | Ekorn |
@@ -274,12 +278,12 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `oppsett.vises.hjelp` | Stegene året må gjennom kan ikke skjules, og advarsler og avvik vises alltid. |
 | `oppsett.vis.taster` | Tastene ved siden av knappene |
 | `oppsett.vis.tips` | Tips |
-| `oppsett.vis.tips.hjelp` | Små tilbud i hjørnet, som går bort av seg selv. |
+| `oppsett.vis.tips.hjelp` | Korte forslag i hjørnet. De forsvinner av seg selv. |
 | `oppsett.vis.frister` | Fristene i sidefeltet |
 | `oppsett.vis.frister.hjelp` | Av: sidefeltet åpnes med knappen øverst til venstre. |
-| `oppsett.vis.gjennomgang` | Knappen Gjennomgang |
+| `oppsett.vis.gjennomgang` | Knappen «Vis gjennomgangen» |
 | `oppsett.vis.gjennomgang.hjelp` | Den samlede oversikten til regnskapsfører. |
-| `oppsett.vis.kontroller` | Knappen Kontroller regnskapet |
+| `oppsett.vis.kontroller` | Knappen «Kontroller regnskapet» |
 | `oppsett.vis.kontroller.hjelp` | Regnskapet kontrolleres uansett hver gang det skrives. |
 | `oppsett.vis.mappe` | Mappa regnskapet ligger i |
 | `oppsett.vis.ferdige` | Det som er gjort så langt står utbrettet i veiviseren |
