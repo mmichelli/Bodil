@@ -76,7 +76,7 @@ fn protokoll_og_filer_laget_foer_selskapet_ble_rettet_er_utdaterte() {
     kjerne::skriv_config(rot, 2025, Some(5_000_000), None).unwrap();
     kjerne::skriv_innsending(rot, 2025, None, None, "2026-12-18").unwrap();
     assert!(kjerne::kontroller_aar(rot, 2025, "2026-12-18").unwrap().avvik.is_empty());
-    assert!(kjerne::status(rot, 2025).neste.unwrap().contains("lås året når innsendingen er bekreftet"));
+    assert!(kjerne::status(rot, 2025).neste.unwrap().contains("påkrevde bilag mangler"));
 
     fs::write(rot.join("selskap.yaml"), gyldig().replace("styreleder: \"Kari Nordmann\"", "styreleder: \"Nora Nordlys\"")).unwrap();
     let avvik = kjerne::kontroller_aar(rot, 2025, "2026-12-18").unwrap().avvik;
@@ -219,10 +219,10 @@ fn innsending_lages_ikke_naar_regnskapet_er_ute_av_takt_eller_moetedatoen_er_umu
     kjerne::skriv_config(rot, 2025, Some(0), None).unwrap();
     let sti = rot.join("2025/protokoll.md");
     let p = fs::read_to_string(&sti).unwrap();
-    fs::write(&sti, p.replace("2026-05-20", "2031-01-01")).unwrap();
+    fs::write(&sti, p.replace("20.05.2026", "01.01.2031")).unwrap();
     let e = kjerne::skriv_innsending(rot, 2025, None, None, "2026-12-18").unwrap_err();
     assert!(e.contains("fram i tid"), "{e}");
-    fs::write(&sti, p.replace("2026-05-20", "1999-01-01")).unwrap();
+    fs::write(&sti, p.replace("20.05.2026", "01.01.1999")).unwrap();
     assert!(kjerne::skriv_innsending(rot, 2025, None, None, "2026-12-18").unwrap_err().contains("etter at året er slutt"));
     fs::write(&sti, &p).unwrap();
     // Et svar tas tilbake: regnskapet følger ikke lenger av grunnlaget.

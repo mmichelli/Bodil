@@ -17,7 +17,7 @@ fn kjor(regnskap: &str) -> (i32, String) {
 fn riktig_regnskap_gir_ok() {
     let (kode, ut) = kjor(FIXTURE);
     assert_eq!(kode, 0, "{ut}");
-    assert!(ut.contains("OK: 8 hendelser"), "{ut}");
+    assert!(ut.contains("OK: Alle 8 posteringene"), "{ut}");
 }
 
 #[test]

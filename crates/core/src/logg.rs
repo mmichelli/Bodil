@@ -128,6 +128,40 @@ pub fn vis(rot: &Path, aar: Option<i32>, antall: usize) -> String {
     ut
 }
 
+/// Loggen slik den står i gjennomgangen til regnskapsføreren: tidspunkt, kommando, utfall og
+/// filene som ble skrevet, nyeste først. Meldingene er på språket eieren brukte og kan ha
+/// stier fra eierens maskin, så de tas ikke med. Forsøk som ikke kunne kjøres, telles.
+/// Alltid bokmål.
+pub fn vis_for_gjennomgang(rot: &Path, aar: i32, antall: usize) -> String {
+    let innhold = std::fs::read_to_string(rot.join(LOGGFIL)).unwrap_or_default();
+    let aarets: Vec<Value> = innhold.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).filter(|v| v["aar"].as_i64() == Some(i64::from(aar))).collect();
+    let (feilet, kjoert): (Vec<&Value>, Vec<&Value>) = aarets.iter().partition(|v| !matches!(v["utfall"].as_str(), Some("ok" | "avvik")));
+    let mut ut = String::new();
+    if kjoert.len() > antall {
+        ut += &format!("Viser de {antall} nyeste av {} kommandoer som ble kjørt. Hele loggen ligger i {LOGGFIL}.\n\n", kjoert.len());
+    }
+    for v in kjoert.iter().rev().take(antall) {
+        let utfall = if v["utfall"].as_str() == Some("ok") { "OK" } else { "AVVIK" };
+        ut += &format!("{}  {} {aar}  {utfall}\n", v["tid"].as_str().unwrap_or("?").replace('T', " "), v["kommando"].as_str().unwrap_or("?"));
+        for f in v["filer"].as_array().map(Vec::as_slice).unwrap_or_default() {
+            let sti = f["sti"].as_str().unwrap_or("?");
+            // En fil utenfor regnskapsmappa vises bare med navnet.
+            let sti = if Path::new(sti).is_absolute() { Path::new(sti).file_name().map(|n| format!("{} (utenfor regnskapsmappa)", n.to_string_lossy())).unwrap_or_default() } else { sti.to_string() };
+            let sha = f["sha256"].as_str().map(|s| format!("  sha256 {}", &s[..s.len().min(12)])).unwrap_or_default();
+            ut += &format!("    fil: {sti}{sha}\n");
+        }
+    }
+    if kjoert.is_empty() {
+        ut += "Ingen kommandoer er kjørt for året.\n";
+    }
+    match feilet.len() {
+        0 => {}
+        1 => ut += "\n1 forsøk som ikke kunne kjøres, er ikke vist.\n",
+        n => ut += &format!("\n{n} forsøk som ikke kunne kjøres, er ikke vist.\n"),
+    }
+    ut
+}
+
 #[cfg(test)]
 mod tester {
     use super::*;

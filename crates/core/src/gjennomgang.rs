@@ -116,18 +116,19 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
     }
 
     ut += "## Transaksjonene\n\n";
-    ut += &tabell("| Dato | Tekst | Beløp | Hendelse i modellen | Bilag |", sjekk.spor.iter().filter(|p| p.hendelse.belop().is_some()).map(|p| format!("| {} | {} | {} | {} | {} |", p.dato, p.beskrivelse, kr(p.hendelse.belop().unwrap_or(0)), p.hendelse.navn(), p.bilag)));
+    ut += &tabell("| Dato | Tekst | Beløp | Hendelse i modellen | Dokumentasjon |", sjekk.spor.iter().filter(|p| p.hendelse.belop().is_some()).map(|p| format!("| {} | {} | {} | {} | {} |", p.dato, p.beskrivelse, kr(p.hendelse.belop().unwrap_or(0)), p.hendelse.navn(), p.bilag)));
 
     let bilag = crate::kjerne::bilag(rot, aar).unwrap_or_default();
     if !bilag.is_empty() {
         ut += "\n## Bilag\n\nDet Ekorn mener året trenger av dokumentasjon, og det eieren har lagt ved. Ekorn har ikke lest bilagene: at en fil er lagt ved, sier ikke at den er riktig eller fullstendig. Bankgebyrer og bankrenter er dokumentert av bankens utskrifter og står ikke her.\n\n";
-        ut += &tabell("| Gjelder | Dokument | Krav | Lagt ved |", bilag.iter().map(|b| format!("| {} | {} | {} | {} |", b.krav.gjelder, b.krav.dokument, if b.krav.paakrevd { "påkrevd" } else { "anbefalt" }, if b.filer.is_empty() { "**mangler**".to_string() } else { b.filer.join(", ") })));
+        ut += "Nr. er nummeret i `ekorn bilag`-lista, ikke nummeret i bankeksporten eller bilagsnummeret i spesifikasjonene.\n\n";
+        ut += &tabell("| Nr. i ekorn bilag | Gjelder | Dokument | Krav | Lagt ved |", bilag.iter().map(|b| format!("| {} | {} | {} | {} | {} |", b.nr, b.krav.gjelder, b.krav.dokument, if b.krav.paakrevd { "påkrevd" } else { "anbefalt" }, if b.filer.is_empty() { "**mangler**".to_string() } else { b.filer.join(", ") })));
     }
 
     let a = &sjekk.aapning;
     ut += &format!(
         "\n## Åpningsbalansen\n\nHentet fra {}. Den skal være lik utgående balanse i fjorårets godkjente årsregnskap.\n\n",
-        if sjekk.merknader.iter().any(|m| m.contains("selskap.yaml")) { "selskap.yaml (første år i Ekorn)" } else { "fjorårskolonnen i regnskap.md" }
+        if sjekk.merknader.iter().any(|m| m.contains("selskap.yaml")) || !rot.join((aar - 1).to_string()).join("regnskap.md").exists() { "selskap.yaml (første år i Ekorn)" } else { "fjorårskolonnen i regnskap.md, som er utgående balanse i fjorårets regnskap i Ekorn" }
     );
     ut += &tabell(
         "| Post | 01.01 |",
@@ -176,7 +177,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 ("Skattepliktig del av utbyttet (3 %, 0 ved eierandel over 90 %)", tall("skattepliktig_utbytte")),
                 ("Renteinntekter (fullt skattepliktige)", tall("andre_finansinntekter")),
                 ("Fradrag: driftskostnader og rentekostnader", tall("andre_driftskostnader") + tall("rentekostnader")),
-                ("Skattepliktig inntekt før fradrag", tall("skattepliktig_inntekt_foer_fradrag")),
+                ("Skattepliktig inntekt før fremført underskudd", tall("skattepliktig_inntekt_foer_fradrag")),
                 ("Anvendt fremført underskudd", tall("anvendt_fremfoert_underskudd")),
                 ("Skattekostnad (22 %, rundet opp)", tall("skattekostnad")),
                 ("Underskudd til fremføring neste år", tall("underskudd_til_fremfoering_neste_aar")),
@@ -195,6 +196,11 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
     for m in &sjekk.merknader {
         ut += &format!("- Merk: {m}\n");
     }
+    if let Some(d) = std::fs::read_to_string(mappe.join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p)).and_then(|d| chrono::NaiveDate::parse_from_str(&d, "%Y-%m-%d").ok()) {
+        if d > kjerne::generalforsamlingsfrist(aar) {
+            ut += &format!("- Merk: den ordinære generalforsamlingen ble holdt {}, etter fristen {} (aksjeloven § 5-5).\n", d.format("%d.%m.%Y"), kjerne::generalforsamlingsfrist(aar).format("%d.%m.%Y"));
+        }
+    }
     let (laasfunn, _) = laas::kontroller(rot, false);
     funn.extend(laasfunn.iter().map(|f| tr!("Et låst år er endret: {f}", f)));
     if funn.is_empty() {
@@ -208,8 +214,8 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
 
     ut += IKKE_KONTROLLERT;
 
-    ut += "\n## Logg\n\n```\n";
-    ut += &logg::vis(rot, Some(aar), 30);
+    ut += "\n## Logg\n\nKommandoene eieren har kjørt for året, med filene som ble skrevet. Stiene er relative til regnskapsmappa.\n\n```\n";
+    ut += &logg::vis_for_gjennomgang(rot, aar, 30);
     ut += "```\n";
     Ok(Gjennomgang { tekst: ut, funn })
 }
@@ -249,8 +255,8 @@ fn uferdig(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
         ut += &format!("\nÅpningsbalansen er utgående balanse i {}/regnskap.md.\n", aar - 1);
     }
     ut += IKKE_KONTROLLERT;
-    ut += "\n## Logg\n\n```\n";
-    ut += &logg::vis(rot, Some(aar), 30);
+    ut += "\n## Logg\n\nKommandoene eieren har kjørt for året, med filene som ble skrevet. Stiene er relative til regnskapsmappa.\n\n```\n";
+    ut += &logg::vis_for_gjennomgang(rot, aar, 30);
     ut += "```\n";
     Ok(Gjennomgang { tekst: ut, funn: vec![grunn.lines().next().unwrap_or_default().to_string()] })
 }
