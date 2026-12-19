@@ -1,5 +1,7 @@
 # Engelsk for Ekorn: terminal. Se docs/sprak.md.
 # Det som vises i terminalen (crates/cli). Tekster som også assistenttjenesten bruker, står her.
+# «Merk: {m}», «Låst: {fil}», «Alle påkrevde bilag er lagt ved.» og «Kan ikke velges: {grunn}»
+# deles med vinduet og står i vindu.txt.
 
 # Hjelpen (ekorn hjelp)
 
@@ -181,9 +183,6 @@ en: Could not find the folder {sti}.
 nb: Oppgi årstallet, for eksempel 2025.
 en: Give the year, for example 2025.
 
-nb: Merk: {m}
-en: Note: {m}
-
 nb: Mente du ekorn {k}?
 en: Did you mean ekorn {k}?
 
@@ -292,9 +291,6 @@ en: Type {a} to lock, or anything else to leave it:
 
 nb: {a} er ikke låst. Ingenting er endret.
 en: {a} is not locked. Nothing was changed.
-
-nb: Låst: {fil}
-en: Locked: {fil}
 
 nb: Nøkkelen er laget: {sti}
 en: The key has been created: {sti}
@@ -418,9 +414,6 @@ en: not attached.
 nb: lagt ved: {filer}
 en: attached: {filer}
 
-nb: Alle påkrevde bilag er lagt ved.
-en: All required receipts are attached.
-
 nb: Legg ved et bilag: ekorn bilag {a} <nr> <fil>
   La Ekorn foreslå hvor PDF-ene dine hører hjemme: ekorn bilag {a} --finn <fil eller mappe>
   La du ved feil fil: ekorn bilag {a} --fjern <navnet i lista>
@@ -531,9 +524,6 @@ en: Note: {miljo}={v} is set, and decides the language for as long as it is set.
 
 nb: Steg {nr} av {i_alt}: {tittel}
 en: Step {nr} of {i_alt}: {tittel}
-
-nb: Kan ikke velges: {grunn}
-en: Cannot be chosen: {grunn}
 
 nb: Loven: {lover}. Slå opp teksten med for eksempel ekorn lov {forste}
 en: The law: {lover}. Look up the text with, for example, ekorn lov {forste}

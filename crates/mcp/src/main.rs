@@ -286,8 +286,8 @@ mod tests {
     use super::*;
     use std::fs;
 
-    const SELSKAP: &str = include_str!(concat!("../../../", "selskap.example.yaml"));
-    const BANK: &str = include_str!(concat!("../../../", "bankeksport.example.csv"));
+    const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
+    const BANK: &str = include_str!("../../../bankeksport.example.csv");
     const FNR: &str = "24847799354";
 
     fn mappe() -> (tempfile::TempDir, Tjener) {
