@@ -66,6 +66,10 @@ jobs:
       - name: Modellsjekk (alle forløp innenfor grensene i MC.cfg)
         working-directory: tla
         run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MC.cfg MC.tla
+      - name: Innsendingen (tla/Innsending.tla, og ni vakter fjernet med vilje)
+        env:
+          TLA2TOOLS_JAR: tla/tla2tools.jar
+        run: scripts/innsending_tla.sh
       - name: Rust-modellen mot TLA+ (tilfeldige forløp, og to feil lagt inn med vilje)
         env:
           TLA2TOOLS_JAR: tla/tla2tools.jar
