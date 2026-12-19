@@ -62,12 +62,15 @@ fn uten_oppsett_sies_det_hva_som_mangler() {
 }
 
 #[test]
-fn produksjon_er_sperret() {
+fn produksjon_gaar_bare_gjennom_porten() {
+    // Tallgrunnlaget alene er ikke et ført år: porten for produksjon stenger.
     let t = klart();
     let o = oppsett("produksjon");
-    let (kode, ut) = kjor(t.path(), o.path(), &["send", "2025", "aksjonaerregister"], "send\n");
+    let (kode, ut) = kjor(t.path(), o.path(), &["send", "2025", "aksjonaerregister"], "123456789\n");
     assert_ne!(kode, 0, "{ut}");
     assert!(ut.contains("produksjon") && ut.contains("Ingenting er sendt"), "{ut}");
+    let logg = fs::read_to_string(t.path().join("logg/ekorn.jsonl")).unwrap();
+    assert!(logg.contains("\"kommando\":\"send\"") && logg.contains("\"utfall\":\"feil\""), "{logg}");
 }
 
 #[test]
@@ -88,11 +91,41 @@ fn eieren_maa_bekrefte_og_et_nei_sender_ingenting() {
 fn ukjent_dokument_og_manglende_filer_forklares() {
     let t = klart();
     let o = oppsett("test");
-    let (kode, ut) = kjor(t.path(), o.path(), &["send", "2025", "skattemelding"], "send\n");
+    let (kode, ut) = kjor(t.path(), o.path(), &["send", "2025", "selvangivelse"], "send\n");
     assert_ne!(kode, 0);
-    assert!(ut.contains("aksjonaerregister") && ut.contains("aarsregnskap"), "{ut}");
+    assert!(ut.contains("aksjonaerregister") && ut.contains("aarsregnskap") && ut.contains("skattemelding"), "{ut}");
     fs::remove_dir_all(t.path().join("2025/innsending")).unwrap();
     let (kode, ut) = kjor(t.path(), o.path(), &["send", "2025", "aksjonaerregister"], "send\n");
     assert_ne!(kode, 0);
     assert!(ut.contains("ekorn innsending 2025"), "{ut}");
+}
+
+#[test]
+fn skattemeldingen_vises_og_et_nei_sender_ingenting() {
+    let t = klart();
+    let o = oppsett("test");
+    let (kode, ut) = kjor(t.path(), o.path(), &["send", "2025", "skattemelding"], "nei\n");
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("skattemeldingen og næringsspesifikasjonen for 2025") && ut.contains("BankID") && ut.contains("Skriv send"), "{ut}");
+    assert!(ut.contains("Avbrutt. Ingenting er sendt."), "{ut}");
+    assert!(!t.path().join("2025/innsending/kvittering_skattemelding.json").exists());
+    // Forsøket står i loggen, én gang.
+    let logg = fs::read_to_string(t.path().join("logg/ekorn.jsonl")).unwrap();
+    assert_eq!(logg.matches("Innsending av skattemelding").count(), 1, "{logg}");
+}
+
+#[test]
+fn en_usikker_innsending_avklares_med_funnet_eller_ikke_funnet() {
+    let t = klart();
+    let o = oppsett("test");
+    let (kode, ut) = kjor(t.path(), o.path(), &["send", "2025", "skattemelding", "--funnet"], "");
+    assert_ne!(kode, 0);
+    assert!(ut.contains("ikke merket som usikker"), "{ut}");
+    fs::write(t.path().join("2025/innsending/usikker_skattemelding.json"), r#"{"hva":"skattemelding","miljo":"test","tid":"2026-12-18T08:00:00Z","grunnlag":{}}"#).unwrap();
+    let (kode, ut) = kjor(t.path(), o.path(), &["send", "2025", "skattemelding", "--ikke-funnet"], "");
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("kan sendes på nytt"), "{ut}");
+    assert!(!t.path().join("2025/innsending/usikker_skattemelding.json").exists());
+    let (kode, ut) = kjor(t.path(), o.path(), &["send", "2025", "skattemelding", "--funnet", "--ikke-funnet"], "");
+    assert_ne!(kode, 0, "{ut}");
 }

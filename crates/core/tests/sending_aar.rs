@@ -60,7 +60,7 @@ fn aksjonaerregisteroppgaven_sendes_til_testmiljoeet_og_kvitteres() {
     let t = klart_aar();
     let rot = t.path();
     let mut o = Opptak(vec![TOKEN, (200, r#"{"hovedskjemaid":"h1"}"#), (200, ""), (200, r#"{"forsendelseId":"f-1","dialogId":"d-1"}"#)], Vec::new());
-    let k = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, &klient(), Miljo::Test, &mut o).unwrap();
+    let k = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut o).unwrap();
     assert!(k.avvik.is_empty(), "{:?}", k.avvik);
     let tekst = k.linjer.join("\n");
     assert!(tekst.contains("f-1") && tekst.contains("TESTMILJØ") && tekst.contains("ikke levert til Skatteetaten på ordentlig"), "{tekst}");
@@ -77,11 +77,12 @@ fn aksjonaerregisteroppgaven_sendes_til_testmiljoeet_og_kvitteres() {
 }
 
 #[test]
-fn produksjon_er_ikke_aapnet_og_ingenting_sendes() {
+fn produksjon_gaar_bare_gjennom_porten_og_ingenting_sendes() {
     let t = klart_aar();
     let mut o = Opptak(Vec::new(), Vec::new());
-    let e = kjerne::send(t.path(), 2025, Sendes::Aksjonaerregister, &klient(), Miljo::Prod, &mut o).err().expect("skal nektes");
-    assert!(e.contains("produksjon") && e.contains("Wenche"), "{e}");
+    // Eksempelselskapet kan ikke sendes på ordentlig, uansett hva som skrives.
+    let e = kjerne::send(t.path(), 2025, Sendes::Aksjonaerregister, "123456789", &klient(), Miljo::Prod, &mut o).err().expect("skal nektes");
+    assert!(e.contains("produksjon") && e.contains("Ingenting er sendt"), "{e}");
     assert!(o.1.is_empty());
 }
 
@@ -91,10 +92,10 @@ fn utdaterte_filer_og_laast_aar_sendes_ikke() {
     let rot = t.path();
     kjerne::skriv_protokoll(rot, 2025, "21.05.2026").unwrap();
     let mut o = Opptak(Vec::new(), Vec::new());
-    let e = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, &klient(), Miljo::Test, &mut o).err().expect("utdatert");
+    let e = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut o).err().expect("utdatert");
     assert!(e.contains("ekorn innsending 2025"), "{e}");
     fs::remove_dir_all(rot.join("2025/innsending")).unwrap();
-    let e = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, &klient(), Miljo::Test, &mut o).err().expect("ingen filer");
+    let e = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut o).err().expect("ingen filer");
     assert!(e.contains("ekorn innsending 2025"), "{e}");
     assert!(o.1.is_empty());
 }
@@ -104,7 +105,7 @@ fn feil_fra_skatteetaten_blir_et_avvik_med_journal_og_ingen_kvittering() {
     let t = klart_aar();
     let rot = t.path();
     let mut o = Opptak(vec![TOKEN, (200, r#"{"hovedskjemaid":"h1"}"#), (400, r#"{"kode":"AKSJ-012","melding":"x"}"#)], Vec::new());
-    let k = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, &klient(), Miljo::Test, &mut o).unwrap();
+    let k = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut o).unwrap();
     assert_eq!(k.avvik.len(), 1);
     assert!(k.avvik[0].contains("AKSJ-012") && k.avvik[0].contains("ikke bekreftet"), "{:?}", k.avvik);
     assert!(k.linjer.iter().any(|l| l.contains("HTTP 400")), "{:?}", k.linjer);
@@ -117,7 +118,7 @@ fn feil_fra_skatteetaten_blir_et_avvik_med_journal_og_ingen_kvittering() {
 fn aarsregnskap_med_andre_aksjer_sendes_ikke_foer_noten_finnes() {
     let t = klart_aar();
     let mut o = Opptak(Vec::new(), Vec::new());
-    let e = kjerne::send(t.path(), 2025, Sendes::Aarsregnskap, &klient(), Miljo::Test, &mut o).err().expect("skal nektes");
+    let e = kjerne::send(t.path(), 2025, Sendes::Aarsregnskap, "send", &klient(), Miljo::Test, &mut o).err().expect("skal nektes");
     assert!(e.contains("note") && e.contains("Wenche"), "{e}");
     assert!(o.1.is_empty());
 }
@@ -129,7 +130,7 @@ fn paa_engelsk_sendes_de_samme_filene_og_kvitteringen_har_de_samme_noeklene() {
     let t = klart_aar();
     let rot = t.path();
     let mut o = Opptak(vec![TOKEN, (200, r#"{"hovedskjemaid":"h1"}"#), (200, ""), (200, r#"{"forsendelseId":"f-1","dialogId":"d-1"}"#)], Vec::new());
-    let k = sprak::med(Sprak::En, || kjerne::send(rot, 2025, Sendes::Aksjonaerregister, &klient(), Miljo::Test, &mut o).unwrap());
+    let k = sprak::med(Sprak::En, || kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut o).unwrap());
     assert!(k.avvik.is_empty(), "{:?}", k.avvik);
     let hoved = fs::read(rot.join("2025/innsending/aksjonaerregister_2025_123456789_hovedskjema.xml")).unwrap();
     let under = fs::read(rot.join("2025/innsending/aksjonaerregister_2025_123456789_underskjema_1.xml")).unwrap();
@@ -140,7 +141,7 @@ fn paa_engelsk_sendes_de_samme_filene_og_kvitteringen_har_de_samme_noeklene() {
     let kvittering: serde_json::Value = serde_json::from_str(&fs::read_to_string(rot.join("2025/innsending/kvittering_aksjonaerregister.json")).unwrap()).unwrap();
     let mut noekler: Vec<&str> = kvittering.as_object().unwrap().keys().map(String::as_str).collect();
     noekler.sort();
-    assert_eq!(noekler, ["aar", "filer", "hva", "miljo", "svar", "tid"]);
+    assert_eq!(noekler, ["aar", "filer", "grunnlag", "hva", "miljo", "svar", "tid"]);
     assert_eq!((kvittering["hva"].as_str(), kvittering["miljo"].as_str(), kvittering["aar"].as_i64()), (Some("aksjonaerregister"), Some("test"), Some(2025)));
     assert!(!kvittering.to_string().contains(FNR));
 }

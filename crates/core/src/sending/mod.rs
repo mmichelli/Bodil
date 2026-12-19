@@ -6,7 +6,9 @@ pub mod altinn;
 pub mod maskinporten;
 pub mod nett;
 pub mod oppsett;
+pub mod skattemelding;
 pub mod skd;
+pub mod tilstand;
 
 use crate::tr;
 
@@ -205,6 +207,12 @@ impl<'a> Klient<'a> {
             }
         }
     }
+}
+
+/// Ble svaret på det siste kallet i en innsending borte? Det siste kallet er bekreftelsen
+/// av aksjonærregisteroppgaven og «process/next» i Altinn: da kan dokumentet ha kommet fram.
+pub fn svar_mistet_paa_siste_kall(journal: &[Journalpost]) -> bool {
+    journal.last().is_some_and(|j| j.status.is_none() && (j.url.ends_with("/process/next") || j.url.ends_with("/bekreft")))
 }
 
 pub(crate) fn bearer(token: &str) -> (String, String) {

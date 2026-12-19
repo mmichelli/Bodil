@@ -59,7 +59,8 @@ const HJELP: &[Rad] = &[
     Rad::Kommando("ekorn folio <år>", n_!("Hent årets transaksjoner fra banken Folio (bare lesing). Se docs/folio.md.")),
     Rad::Valg("--vis", n_!("Vis hva som ville blitt hentet, uten å skrive noe.")),
     Rad::Valg("--konto <nr eller navn>", n_!("Velg kontoen når selskapet har flere i Folio.")),
-    Rad::Kommando("ekorn send <år> <dokument>", n_!("Send aksjonaerregister eller aarsregnskap fra <år>/innsending/. I denne versjonen bare til myndighetenes testmiljø. Viser hva som sendes, og spør først.")),
+    Rad::Kommando("ekorn send <år> <dokument>", n_!("Send aksjonaerregister, aarsregnskap eller skattemelding. Viser hva som sendes, og spør først. Se docs/maskinporten.md.")),
+    Rad::Valg("--funnet | --ikke-funnet", n_!("Etter en usikker innsending: si om du fant den i Altinn-innboksen.")),
     Rad::Kommando("ekorn maskinporten nokkel", n_!("Lag nøkkelen for innlogging hos myndighetene (én gang). Se docs/maskinporten.md.")),
     Rad::Kommando("ekorn maskinporten test", n_!("Prøv innloggingen. Sender ingenting til myndighetene.")),
     Rad::Kommando("ekorn laas <år>", n_!("Lås året når alt er sendt inn. Spør først: en lås kan ikke angres.")),
@@ -151,7 +152,7 @@ const VALG: [(&str, &[&str]); 22] = [
     ("innsending", &["--til", "--partsnummer"]),
     ("maskinporten", &[]),
     ("folio", &["--vis", "--konto"]),
-    ("send", &[]),
+    ("send", &["--funnet", "--ikke-funnet"]),
     ("les-kopi", &[]),
     ("start", &[]),
     ("bilag", &["--finn", "--fjern"]),
@@ -267,6 +268,8 @@ fn main() {
     let aaret: Option<i32> = args.get(1).and_then(|a| a.parse().ok());
     // Det som skal i loggen: linjene som vises, avvikene og filene som ble skrevet.
     let (mut vist, mut avvik, mut filer): (Vec<String>, Vec<String>, Vec<PathBuf>) = (Vec::new(), Vec::new(), Vec::new());
+    // Satt når kjernen allerede har ført hendelsen i loggen.
+    let mut logget = false;
     let mut si = |linje: String| {
         println!("{linje}");
         vist.push(linje);
@@ -438,33 +441,39 @@ fn main() {
         "send" => {
             use ekorn_core::sending::{nett::Nett, oppsett};
             let aaret_ = aar(1);
-            let hva = match args.get(2).map(String::as_str) {
-                Some("aksjonaerregister") => kjerne::Sendes::Aksjonaerregister,
-                Some("aarsregnskap") => kjerne::Sendes::Aarsregnskap,
-                _ => avslutt(&tr!("Oppgi hva som skal sendes: ekorn send {aar} aksjonaerregister, eller ekorn send {aar} aarsregnskap. Skattemeldingen sendes ikke herfra ennå.", aar = aaret_)),
-            };
-            oppsett::les(&oppsett::mappe()).and_then(|(klient, miljo)| {
-                let (_, sendes) = kjerne::send_klar(&rot, aaret_, hva, miljo)?;
-                si(if hva == kjerne::Sendes::Aksjonaerregister {
-                    tr!("Dette sendes til testmiljøet til Skatteetaten (ikke på ordentlig), fra {aar}/innsending/:", aar = aaret_)
-                } else {
-                    tr!("Dette sendes til testmiljøet til Regnskapsregisteret (Altinn) (ikke på ordentlig), fra {aar}/innsending/:", aar = aaret_)
-                });
-                sendes.iter().for_each(|f| si(format!("  {f}")));
-                if hva == kjerne::Sendes::Aksjonaerregister {
-                    si(tr!("Merk: filene inneholder fødselsnumrene fra selskap.yaml. Testmiljøet skal bare ha syntetiske personer og selskaper (fra Tenor). Avbryt hvis dette er selskapets ekte opplysninger."));
+            let hva = args.get(2).and_then(|a| kjerne::Sendes::fra_navn(a)).unwrap_or_else(|| avslutt(&tr!("Oppgi hva som skal sendes: ekorn send {aar} aksjonaerregister, ekorn send {aar} aarsregnskap eller ekorn send {aar} skattemelding.", aar = aaret_)));
+            let (funnet, ikke_funnet) = (args.iter().any(|a| a == "--funnet"), args.iter().any(|a| a == "--ikke-funnet"));
+            if funnet || ikke_funnet {
+                if funnet && ikke_funnet {
+                    avslutt(&tr!("Velg én: --funnet eller --ikke-funnet. Ingenting er endret."));
                 }
-                if spoer(&format!("{} ", tr!("Skriv send for å sende, eller noe annet for å avbryte:"))).as_deref() != Some("send") {
-                    si(tr!("Avbrutt. Ingenting er sendt."));
-                    return Ok(0);
-                }
-                let k = kjerne::send(&rot, aaret_, hva, &klient, miljo, &mut Nett::default())?;
-                k.linjer.into_iter().for_each(&mut si);
-                k.avvik.iter().for_each(|a| si(format!("  - {a}")));
-                filer = k.filer;
-                avvik = k.avvik;
-                Ok(i32::from(!avvik.is_empty()))
-            })
+                // Kjernen fører dette i loggen selv.
+                logget = true;
+                kjerne::avklar_usikker(&rot, aaret_, hva, funnet).map(|k| {
+                    k.linjer.into_iter().for_each(&mut si);
+                    filer = k.filer;
+                    0
+                })
+            } else {
+                oppsett::les(&oppsett::mappe()).and_then(|(klient, miljo)| {
+                    let v = kjerne::kan_sendes(&rot, aaret_, hva, miljo)?;
+                    v.linjer.iter().cloned().for_each(&mut si);
+                    if let Some(a) = &v.advarsel {
+                        si(String::new());
+                        si(format!("!!! {a} !!!"));
+                        si(String::new());
+                    }
+                    let svar = spoer(&format!("{} ", v.spoersmaal)).unwrap_or_default();
+                    // Kjernen avgjør om svaret er en bekreftelse, og fører forsøket i loggen.
+                    logget = true;
+                    let k = kjerne::send(&rot, aaret_, hva, &svar, &klient, miljo, &mut Nett::default())?;
+                    k.linjer.into_iter().for_each(&mut si);
+                    k.avvik.iter().for_each(|a| si(format!("  - {a}")));
+                    filer = k.filer;
+                    avvik = k.avvik;
+                    Ok(i32::from(!avvik.is_empty()))
+                })
+            }
         }
         "les-kopi" => {
             let fil = args.get(1).unwrap_or_else(|| avslutt(&tr!("Oppgi den krypterte kopien: ekorn les-kopi <fil>")));
@@ -748,7 +757,7 @@ fn main() {
         }
     };
     // Å se på status, loggen eller hjelpen er ikke en hendelse.
-    if ["foer", "start", "bilag", "protokoll", "config", "sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel", "send", "folio"].contains(&kommando.as_str()) {
+    if !logget && ["foer", "start", "bilag", "protokoll", "config", "sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel", "send", "folio"].contains(&kommando.as_str()) {
         let utfall = match &resultat {
             Err(e) => Utfall::Feil(e),
             Ok(_) if !avvik.is_empty() => Utfall::Avvik(&avvik),

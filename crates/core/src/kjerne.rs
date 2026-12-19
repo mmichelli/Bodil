@@ -223,6 +223,23 @@ pub struct Kontroll {
     pub filer: Vec<std::path::PathBuf>,
 }
 
+/// Avvikene ut over bokføringsmodellen: et endret låst år, og for et åpent år grunnlaget,
+/// bilagene, protokollen, tallgrunnlaget og filene til myndighetene.
+fn tilleggsavvik(rot: &Path, aar: i32, regnskap: &str) -> Vec<String> {
+    let mut avvik: Vec<String> = laas::kontroller(rot, false).0.into_iter().map(|f| tr!("Et låst år er endret: {f}", f)).collect();
+    if !laas::er_laast(rot, aar) {
+        avvik.extend(veiviser_avvik(rot, aar, regnskap));
+        avvik.extend(bilag(rot, aar).unwrap_or_default().into_iter().filter_map(|r| r.feil));
+        avvik.extend(protokoll_avvik(rot, aar));
+        let config = config_avvik(rot, aar);
+        if config.is_none() {
+            avvik.extend(innsending_avvik(rot, aar));
+        }
+        avvik.extend(config);
+    }
+    avvik
+}
+
 /// Kjører `<år>/regnskap.md` gjennom bokføringsmodellen. Stemmer alt, skrives
 /// `<år>/spesifikasjoner.md` og `<år>/saf-t.xml`. Et låst år får aldri nye filer.
 /// `Err` betyr at kontrollen ikke kunne kjøres.
@@ -240,17 +257,7 @@ pub fn kontroller_aar(rot: &Path, aar: i32, i_dag: &str) -> Result<Kontroll, Str
     let mut linjer: Vec<String> = s.merknader.iter().map(|m| tr!("Merk: {m}", m)).collect();
     let mut avvik = s.avvik.clone();
     let mut filer = Vec::new();
-    avvik.extend(laas::kontroller(rot, false).0.into_iter().map(|f| tr!("Et låst år er endret: {f}", f)));
-    if !laas::er_laast(rot, aar) {
-        avvik.extend(veiviser_avvik(rot, aar, &regnskap));
-        avvik.extend(bilag(rot, aar).unwrap_or_default().into_iter().filter_map(|r| r.feil));
-        avvik.extend(protokoll_avvik(rot, aar));
-        let config = config_avvik(rot, aar);
-        if config.is_none() {
-            avvik.extend(innsending_avvik(rot, aar));
-        }
-        avvik.extend(config);
-    }
+    avvik.extend(tilleggsavvik(rot, aar, &regnskap));
     if laas::er_laast(rot, aar) {
         linjer.push(tr!("{aar} er låst: spesifikasjoner og SAF-T skrives ikke på nytt.", aar));
     } else if avvik.is_empty() {
@@ -387,7 +394,7 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
         linjer.push(tr!("Er feilen i selskap.yaml eller regnskapet, rett den der. Lag så tallgrunnlaget på nytt (ekorn config {aar}) og filene igjen (ekorn innsending {aar}). config.yaml oppdateres ikke av seg selv.", aar));
     }
     linjer.extend(std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
-    linjer.push(tr!("Ingenting er sendt. Send inn med Wenche (last opp config.yaml på wenche.cloud) eller i Altinn. Sending rett fra Ekorn er foreløpig bare åpnet mot myndighetenes testmiljø (ekorn send)."));
+    linjer.push(tr!("Ingenting er sendt. Send inn med Wenche (last opp config.yaml på wenche.cloud) eller i Altinn. Ekorn kan også sende selv: ekorn send {aar} <dokument> (docs/maskinporten.md).", aar));
     Ok(Kontroll { linjer, avvik, filer: skrevet })
 }
 
@@ -1244,23 +1251,33 @@ mod tester {
 pub enum Sendes {
     Aksjonaerregister,
     Aarsregnskap,
+    /// Skattemeldingen for AS, med næringsspesifikasjonen.
+    Skattemelding,
 }
 
 impl Sendes {
+    /// Navnet i kommandoen og i kvitteringen. Det samme på alle språk.
     pub fn navn(self) -> &'static str {
-        if self == Sendes::Aksjonaerregister { "aksjonaerregister" } else { "aarsregnskap" }
+        match self {
+            Sendes::Aksjonaerregister => "aksjonaerregister",
+            Sendes::Aarsregnskap => "aarsregnskap",
+            Sendes::Skattemelding => "skattemelding",
+        }
+    }
+    /// Fra navnet i kommandoen: `aksjonaerregister`, `aarsregnskap` eller `skattemelding`.
+    pub fn fra_navn(navn: &str) -> Option<Sendes> {
+        [Sendes::Aksjonaerregister, Sendes::Aarsregnskap, Sendes::Skattemelding].into_iter().find(|s| s.navn() == navn)
     }
     fn mottaker(self) -> &'static str {
-        if self == Sendes::Aksjonaerregister { "Skatteetaten" } else { "Regnskapsregisteret" }
+        if self == Sendes::Aarsregnskap { "Regnskapsregisteret" } else { "Skatteetaten" }
     }
 }
 
-/// Kontrollen før noe sendes: miljøet, låsen, at filene er ferske, og at alt som skal med
-/// finnes. Returnerer organisasjonsnummeret og navnene på filene som sendes, hovedskjemaet først.
-pub fn send_klar(rot: &Path, aar: i32, hva: Sendes, miljo: crate::sending::Miljo) -> Result<(String, Vec<String>), String> {
-    if miljo == crate::sending::Miljo::Prod {
-        return Err(tr!("Sending til produksjon, altså til myndighetene på ordentlig, er ikke åpnet i denne versjonen av Ekorn: den er bare prøvd mot opptak og myndighetenes testmiljø. Ingenting er sendt. Send med Wenche (docs/arbeidsflyt.md), eller prøv mot testmiljøet."));
-    }
+/// Kontrollen før noe sendes: låsen, at filene er ferske, og at alt som skal med finnes.
+/// Returnerer organisasjonsnummeret og navnene på filene som sendes, hovedskjemaet først.
+/// Skattemeldingen bygges fra `config.yaml` når den sendes, og har ingen filer her.
+/// Sperren for produksjon ligger i [`kan_sendes`].
+pub fn send_klar(rot: &Path, aar: i32, hva: Sendes, _miljo: crate::sending::Miljo) -> Result<(String, Vec<String>), String> {
     if laas::er_laast(rot, aar) {
         return Err(tr!("{aar} er låst: året er allerede sendt inn og bekreftet. Ingenting er sendt.", aar));
     }
@@ -1273,6 +1290,10 @@ pub fn send_klar(rot: &Path, aar: i32, hva: Sendes, miljo: crate::sending::Miljo
     let yaml = std::fs::read_to_string(aarsmappe.join("config.yaml")).map_err(|_| tr!("Fant ikke {aar}/config.yaml. Ingenting er sendt. Lag tallgrunnlaget først (ekorn config {aar}), og så filene (ekorn innsending {aar}).", aar))?;
     let regnskap = crate::innsending::config::les_aarsregnskap(&yaml).map_err(|e| tr!("{aar}/config.yaml kan ikke leses: {e}. Ingenting er sendt.", aar, e))?;
     let org = regnskap.selskap.org_nummer.clone();
+    if hva == Sendes::Skattemelding {
+        crate::innsending::skattemelding::bygg(&yaml, 0, None, false).map_err(|feil| tr!("Skattemeldingen kan ikke bygges fra {aar}/config.yaml, så ingenting er sendt:\n  - {feil}", aar, feil = feil.join("\n  - ")))?;
+        return Ok((org, Vec::new()));
+    }
     let finnes = |navn: &str| mappe.join(navn).is_file();
     let hoved = format!("{}_{aar}_{org}_hovedskjema.xml", hva.navn());
     if !finnes(&hoved) {
@@ -1297,57 +1318,285 @@ pub fn send_klar(rot: &Path, aar: i32, hva: Sendes, miljo: crate::sending::Miljo
     Ok((org, filer))
 }
 
-/// Sender filene i `<år>/innsending/` slik de ligger. Alt som kan kontrolleres på forhånd
-/// kontrolleres før første kall (`send_klar`), og da er svaret `Err`: ingenting er sendt.
-/// Etter første kall er svaret alltid en `Kontroll` med journalen, og en feil står som avvik.
-pub fn send(rot: &Path, aar: i32, hva: Sendes, klient: &crate::sending::maskinporten::Klientdata, miljo: crate::sending::Miljo, transport: &mut dyn crate::sending::Transport) -> Result<Kontroll, String> {
-    use crate::sending::{altinn, maskinporten, skd, Klient};
-    let (org, sendt_filer) = send_klar(rot, aar, hva, miljo)?;
-    let mappe = rot.join(aar.to_string()).join("innsending");
+/// Det eieren ser før noe sendes, og det som må skrives for å sende.
+#[derive(Debug, Clone)]
+pub struct Forhaandsvisning {
+    pub hva: Sendes,
+    pub miljo: crate::sending::Miljo,
+    pub org_nummer: String,
+    /// Hva som sendes, hvor, og det eieren bør vite. Vises før spørsmålet.
+    pub linjer: Vec<String>,
+    /// Bare i produksjon: at dette er den ekte innsendingen og ikke kan tas tilbake.
+    /// Vises tydelig, med fet skrift i vinduet.
+    pub advarsel: Option<String>,
+    /// Teksten ved feltet der eieren skriver bekreftelsen.
+    pub spoersmaal: String,
+    /// Det eieren må skrive: `send` i testmiljøet, selskapets org.nr. i produksjon.
+    pub bekreftelse: String,
+}
+
+/// Kravene for produksjon ut over [`send_klar`]: året er uten avvik, og alt som er
+/// påkrevd finnes (regnskap, protokoll, påkrevde bilag og selskapets egne opplysninger).
+fn produksjon_klar(rot: &Path, aar: i32) -> Result<(), String> {
+    let mappe = rot.join(aar.to_string());
+    let mut mangler = Vec::new();
+    let selskap = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| spor::Selskap::les(&t).ok());
+    match &selskap {
+        None => mangler.push(tr!("selskap.yaml finnes ikke eller kan ikke leses (ekorn start).")),
+        Some(s) if s.navn == "Eksempel Holding AS" || s.org_nummer == EKSEMPEL_ORGNR => mangler.extend(eksempeldata(s)),
+        Some(_) => {}
+    }
+    match std::fs::read_to_string(mappe.join("regnskap.md")) {
+        Err(_) => mangler.push(tr!("{aar}/regnskap.md finnes ikke. Før regnskapet først.", aar)),
+        Ok(md) => match spor::sjekk(&md, selskap.as_ref()) {
+            Err(e) => mangler.push(e),
+            Ok(s) => {
+                mangler.extend(s.avvik);
+                mangler.extend(tilleggsavvik(rot, aar, &md));
+            }
+        },
+    }
+    if !mappe.join("protokoll.md").exists() {
+        mangler.push(tr!("{aar}/protokoll.md finnes ikke (ekorn protokoll {aar}).", aar));
+    }
+    let uten: Vec<String> = bilag(rot, aar).unwrap_or_default().into_iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).map(|r| format!("{} ({})", r.krav.dokument, r.krav.gjelder)).collect();
+    if !uten.is_empty() {
+        mangler.push(tr!("{mangler} (ekorn bilag {aar}): {liste}", mangler = bilag_mangler(uten.len()), aar, liste = uten.join(", ")));
+    }
+    if mangler.is_empty() {
+        return Ok(());
+    }
+    Err(tr!("Sending til produksjon, altså til myndighetene på ordentlig, krever at {aar} er uten avvik og har alle påkrevde dokumenter. Ingenting er sendt. Rett dette først:\n  - {liste}", aar, liste = mangler.join("\n  - ")))
+}
+
+/// Kan dette sendes nå, og hva skal eieren se og skrive først? Felles for terminalen og
+/// vinduet. Kjører ingen kall mot myndighetene og endrer ingenting.
+///
+/// I testmiljøet gjelder kontrollene i [`send_klar`], og eieren bekrefter med `send`. I
+/// produksjon (`miljo: produksjon` i `maskinporten.yaml`) må i tillegg året være uten avvik
+/// og ha alle påkrevde dokumenter, og eieren bekrefter med selskapets org.nr. etter en
+/// advarsel om at innsendingen er ekte og ikke kan tas tilbake. `Err` sier hvorfor ingenting
+/// kan sendes.
+pub fn kan_sendes(rot: &Path, aar: i32, hva: Sendes, miljo: crate::sending::Miljo) -> Result<Forhaandsvisning, String> {
+    use crate::sending::Miljo;
+    let prod = miljo == Miljo::Prod;
+    let innsending = rot.join(aar.to_string()).join("innsending");
+    if let Some(p) = crate::sending::tilstand::pagaar(&innsending).filter(|p| !p.foreldet()) {
+        return Err(tr!("En innsending for {aar} pågår ({hva}, startet {tid}). Bare én innsending om gangen: vent til den er ferdig. Ingenting er sendt eller endret.", aar, hva = p.hva, tid = p.tid));
+    }
+    let status = sendestatus(rot, aar, hva);
+    if hva == Sendes::Aarsregnskap && status != Sendestatus::IkkeSendt {
+        return Err(if status == Sendestatus::Usikker {
+            tr!("Det er usikkert om årsregnskapet for {aar} kom fram til signering i Altinn. Ekorn sender det ikke på nytt før du har sett etter, så du ikke får to til signering. Ingenting er sendt. Se i Altinn-innboksen, og si fra hva du fant: ekorn send {aar} aarsregnskap --funnet eller --ikke-funnet", aar)
+        } else {
+            tr!("Årsregnskapet for {aar} er allerede sendt og ligger til signering i Altinn (kvittering_aarsregnskap.json). Ekorn sender det ikke på nytt, så du ikke får to til signering. Ingenting er sendt. Skal det sendes på nytt, slett det i Altinn og flytt kvitteringen ut av {aar}/innsending.", aar)
+        });
+    }
+    let (org, filer) = send_klar(rot, aar, hva, miljo)?;
+    if prod {
+        produksjon_klar(rot, aar)?;
+    }
+    let mut linjer = vec![match (hva, prod) {
+        (Sendes::Aksjonaerregister, false) => tr!("Dette sendes til testmiljøet til Skatteetaten (ikke på ordentlig), fra {aar}/innsending/:", aar),
+        (Sendes::Aarsregnskap, false) => tr!("Dette sendes til testmiljøet til Regnskapsregisteret (Altinn) (ikke på ordentlig), fra {aar}/innsending/:", aar),
+        (Sendes::Skattemelding, false) => tr!("Dette sendes til testmiljøet til Skatteetaten (ikke på ordentlig): skattemeldingen og næringsspesifikasjonen for {aar}, bygget fra {aar}/config.yaml.", aar),
+        (Sendes::Aksjonaerregister, true) => tr!("Dette sendes til Skatteetaten på ordentlig, fra {aar}/innsending/:", aar),
+        (Sendes::Aarsregnskap, true) => tr!("Dette sendes til Regnskapsregisteret (Altinn) på ordentlig, fra {aar}/innsending/:", aar),
+        (Sendes::Skattemelding, true) => tr!("Dette sendes til Skatteetaten på ordentlig: skattemeldingen og næringsspesifikasjonen for {aar}, bygget fra {aar}/config.yaml.", aar),
+    }];
+    linjer.extend(filer.iter().map(|f| format!("  {f}")));
+    match hva {
+        Sendes::Aksjonaerregister if !prod => linjer.push(tr!("Merk: filene inneholder fødselsnumrene fra selskap.yaml. Testmiljøet skal bare ha syntetiske personer og selskaper (fra Tenor). Avbryt hvis dette er selskapets ekte opplysninger.")),
+        Sendes::Aksjonaerregister => {}
+        Sendes::Aarsregnskap => linjer.push(tr!("Årsregnskapet er ikke levert før du har signert det i Altinn med BankID.")),
+        Sendes::Skattemelding => {
+            let yaml = std::fs::read_to_string(rot.join(aar.to_string()).join("config.yaml")).unwrap_or_default();
+            if let Ok(b) = crate::innsending::skattemelding::bygg(&yaml, 0, None, false) {
+                let beregnet = crate::regnskap::kr((b.beregning.beregnet_skatt.round_ties_even() as i64) * 100);
+                linjer.push(tr!("Beregnet skatt: {beregnet}.", beregnet));
+            }
+            linjer.push(tr!("Ekorn henter partsnummeret og dokument-id-en fra den forhåndsutfylte skattemeldingen, og Skatteetaten validerer før noe lastes opp."));
+            linjer.push(tr!("Skattemeldingen er ikke levert før du har logget inn i Altinn med BankID og trykket «Send inn»."));
+        }
+    }
+    if status == Sendestatus::Usikker {
+        linjer.push(tr!("Merk: det er usikkert om forrige innsending kom fram. Se i Altinn-innboksen før du sender på nytt."));
+    }
+    let (advarsel, spoersmaal, bekreftelse) = if prod {
+        (Some(tr!("DETTE ER DEN EKTE INNSENDINGEN TIL MYNDIGHETENE ({mottaker}). Den kan ikke tas tilbake.", mottaker = hva.mottaker())), tr!("Skriv selskapets organisasjonsnummer ({org}) for å sende på ordentlig, eller noe annet for å avbryte:", org), org.clone())
+    } else {
+        (None, tr!("Skriv send for å sende, eller noe annet for å avbryte:"), "send".to_string())
+    };
+    Ok(Forhaandsvisning { hva, miljo, org_nummer: org, linjer, advarsel, spoersmaal, bekreftelse })
+}
+
+/// Sender, når `bekreftelse` er det [`kan_sendes`] ber eieren skrive. Kontrollene i
+/// `kan_sendes` kjøres på nytt først: `Err` betyr at ingenting er sendt. Feil bekreftelse
+/// gir en `Kontroll` som sier at ingenting er sendt, uten kall. Etter første kall er svaret
+/// alltid en `Kontroll` med journalen, og en feil står som avvik med hva som er og ikke er
+/// levert. Hvert forsøk føres i loggen, uten token, nøkler, fødselsnummer eller innhold.
+pub fn send(rot: &Path, aar: i32, hva: Sendes, bekreftelse: &str, klient: &crate::sending::maskinporten::Klientdata, miljo: crate::sending::Miljo, transport: &mut dyn crate::sending::Transport) -> Result<Kontroll, String> {
+    let mut utfall = send_uten_logg(rot, aar, hva, bekreftelse, klient, miljo, transport);
+    let forsoek = tr!("Innsending av {hva} ({miljo}).", hva = hva.navn(), miljo = miljo.vist());
+    let skrevet = match &utfall {
+        Err(e) => crate::logg::foer(rot, "send", Some(aar), &crate::logg::Utfall::Feil(e), &[forsoek], &[]),
+        Ok(k) => {
+            let linjer: Vec<String> = std::iter::once(forsoek).chain(k.linjer.iter().cloned()).collect();
+            let u = if k.avvik.is_empty() { crate::logg::Utfall::Ok } else { crate::logg::Utfall::Avvik(&k.avvik) };
+            crate::logg::foer(rot, "send", Some(aar), &u, &linjer, &k.filer)
+        }
+    };
+    if let (Err(m), Ok(k)) = (skrevet, utfall.as_mut()) {
+        k.linjer.push(tr!("Merk: {m}", m));
+    }
+    utfall
+}
+
+fn send_uten_logg(rot: &Path, aar: i32, hva: Sendes, bekreftelse: &str, klient: &crate::sending::maskinporten::Klientdata, miljo: crate::sending::Miljo, transport: &mut dyn crate::sending::Transport) -> Result<Kontroll, String> {
+    use crate::sending::{altinn, maskinporten, skattemelding, skd, tilstand, Klient, Miljo};
+    let visning = kan_sendes(rot, aar, hva, miljo)?;
+    let skrevet = bekreftelse.trim();
+    let godtatt = if miljo == Miljo::Prod { skrevet.chars().filter(|c| !c.is_whitespace()).collect::<String>() == visning.bekreftelse } else { skrevet == visning.bekreftelse };
+    if !godtatt {
+        let mut linjer = Vec::new();
+        if miljo == Miljo::Prod && !skrevet.is_empty() {
+            linjer.push(tr!("Det du skrev er ikke selskapets organisasjonsnummer ({org}).", org = visning.org_nummer));
+        }
+        linjer.push(tr!("Avbrutt. Ingenting er sendt."));
+        return Ok(Kontroll { linjer, avvik: Vec::new(), filer: Vec::new() });
+    }
+    let org = visning.org_nummer;
+    let aarsmappe = rot.join(aar.to_string());
+    let mappe = aarsmappe.join("innsending");
+    let grunnlag = tilstand::grunnlag(&aarsmappe, hva.navn());
+    // Én innsending om gangen. Låsen slippes når funksjonen er ferdig, også ved feil.
+    let _laas = tilstand::ta_laas(&mappe, aar, hva.navn(), miljo.navn(), &grunnlag)?;
+    if laas::er_laast(rot, aar) {
+        return Err(tr!("{aar} er låst: året er allerede sendt inn og bekreftet. Ingenting er sendt.", aar));
+    }
+    let (_, sendt_filer) = send_klar(rot, aar, hva, miljo)?;
     let mut tekster = Vec::new();
     for navn in &sendt_filer {
         tekster.push(std::fs::read_to_string(mappe.join(navn)).map_err(|e| tr!("Kunne ikke lese {fil}: {e}. Ingenting er sendt.", fil = format!("{aar}/innsending/{navn}"), e))?);
     }
-    let hovedskjema = tekster.remove(0);
-    let underskjema = tekster;
+    let yaml = if hva == Sendes::Skattemelding { std::fs::read_to_string(rot.join(aar.to_string()).join("config.yaml")).map_err(|e| tr!("Kunne ikke lese {fil}: {e}. Ingenting er sendt.", fil = format!("{aar}/config.yaml"), e))? } else { String::new() };
 
     let mut k = Klient::ny(transport, miljo);
+    let mut konvolutt_sha = None;
     // Svaret står på skjermen på språket som brukes, og i kvitteringen i innsending/ på bokmål.
     let begge = |lag: &dyn Fn() -> String| (crate::sprak::med(crate::sprak::Sprak::Nb, lag), lag());
-    let utfall = (|| -> Result<Vec<(String, String)>, crate::sending::Feil> {
-        if hva == Sendes::Aksjonaerregister {
-            let token = maskinporten::hent_token(&mut k, klient, maskinporten::SCOPE_AKSJONAER, None)?;
-            let kv = skd::send_aksjonaerregister(&mut k, &token, aar, &hovedskjema, &underskjema)?;
-            let mut l = vec![begge(&|| tr!("Skatteetaten kvitterte med forsendelses-id {id}.", id = kv.forsendelse_id))];
-            l.extend(kv.dialog_id.map(|d| begge(&|| tr!("Dialog-id i Altinn: {d}.", d))));
-            Ok(l)
-        } else {
-            let token = maskinporten::hent_token(&mut k, klient, maskinporten::SCOPE_ALTINN, None)?;
-            let altinn_token = maskinporten::veksle_til_altinn(&mut k, &token)?;
-            let innboks = altinn::send_aarsregnskap(&mut k, &altinn_token, &org, &hovedskjema, &underskjema[0])?;
-            Ok(vec![begge(&|| tr!("Årsregnskapet er lastet opp og venter på signering. Det er ikke levert før du har signert i Altinn: {innboks}", innboks))])
+    let utfall = (|| -> Result<Vec<(String, String)>, Vec<String>> {
+        match hva {
+            Sendes::Aksjonaerregister => {
+                let token = maskinporten::hent_token(&mut k, klient, maskinporten::SCOPE_AKSJONAER, None).map_err(|f| vec![f.melding()])?;
+                let kv = skd::send_aksjonaerregister(&mut k, &token, aar, &tekster[0], &tekster[1..]).map_err(|f| vec![f.melding()])?;
+                let mut l = vec![begge(&|| tr!("Skatteetaten kvitterte med forsendelses-id {id}.", id = kv.forsendelse_id))];
+                l.extend(kv.dialog_id.map(|d| begge(&|| tr!("Dialog-id i Altinn: {d}.", d))));
+                Ok(l)
+            }
+            Sendes::Aarsregnskap => {
+                let token = maskinporten::hent_token(&mut k, klient, maskinporten::SCOPE_ALTINN, None).map_err(|f| vec![f.melding()])?;
+                let altinn_token = maskinporten::veksle_til_altinn(&mut k, &token).map_err(|f| vec![f.melding()])?;
+                let innboks = altinn::send_aarsregnskap(&mut k, &altinn_token, &org, &tekster[0], &tekster[1]).map_err(|f| vec![f.melding()])?;
+                Ok(vec![begge(&|| tr!("Årsregnskapet er lastet opp og venter på signering. Det er ikke levert før du har signert i Altinn: {innboks}", innboks))])
+            }
+            Sendes::Skattemelding => {
+                let o = skattemelding::send_skattemelding(&mut k, klient, aar, &org, &yaml).map_err(|s| s.meldinger(aar))?;
+                konvolutt_sha = Some(tilstand::sha256_av(o.konvolutt.as_bytes()));
+                let antall = o.validering.linjer(aar).len();
+                let mut l: Vec<(String, String)> = (0..antall).map(|i| begge(&|| o.validering.linjer(aar).swap_remove(i))).collect();
+                let innboks = o.innboks.clone();
+                l.push(begge(&|| tr!("Skattemeldingen er lastet opp og venter på at du bekrefter. Den er ikke levert før du har logget inn i Altinn med BankID og trykket «Send inn»: {innboks}", innboks)));
+                Ok(l)
+            }
         }
     })();
     let mut linjer: Vec<String> = k.journal.iter().map(|j| j.linje()).collect();
     let mut filer = Vec::new();
     let mut avvik = Vec::new();
     match utfall {
-        Err(f) => avvik.push(f.melding()),
+        Err(_) if crate::sending::svar_mistet_paa_siste_kall(&k.journal) => {
+            // Siste kall kan ha kommet fram. Ekorn sier aldri «ikke levert» da.
+            let steg = k.journal.last().map(|j| j.steg.clone()).unwrap_or_default();
+            avvik.push(tr!("Svaret på siste steg ({steg}) kom ikke fram, så Ekorn vet ikke om {mottaker} fikk det. Det kan ha kommet fram. Se i Altinn-innboksen ({innboks}) før du gjør noe mer, og si så fra hva du fant: ekorn send {aar} {hva} --funnet eller --ikke-funnet", steg, mottaker = hva.mottaker(), innboks = miljo.altinn_innboks(), aar, hva = hva.navn()));
+            if let Err(e) = tilstand::skriv_usikker(&mappe, hva.navn(), aar, miljo.navn(), &grunnlag, &tr!("Svaret på siste steg kom ikke fram.")) {
+                avvik.push(e);
+            }
+        }
+        Err(meldinger) => avvik.extend(meldinger),
         Ok(resultat) => {
             let (paa_bokmaal, resultat): (Vec<String>, Vec<String>) = resultat.into_iter().unzip();
             let sjekksummer: serde_json::Map<String, serde_json::Value> = sendt_filer.iter().filter_map(|n| laas::sha256(&mappe.join(n)).ok().map(|s| (n.clone(), s.into()))).collect();
-            let kvittering = serde_json::json!({ "hva": hva.navn(), "aar": aar, "miljo": miljo.navn(), "tid": tidsstempel_utc(), "svar": paa_bokmaal, "filer": sjekksummer });
+            let mut kvittering = serde_json::json!({ "hva": hva.navn(), "aar": aar, "miljo": miljo.navn(), "tid": tidsstempel_utc(), "svar": paa_bokmaal, "filer": sjekksummer, "grunnlag": tilstand::grunnlag_json(&grunnlag) });
+            if let Some(sha) = &konvolutt_sha {
+                kvittering["konvolutt_sha256"] = sha.clone().into();
+            }
             let fil = mappe.join(format!("kvittering_{}.json", hva.navn()));
             let tekst = serde_json::to_string_pretty(&kvittering).map_err(|e| e.to_string())?;
             linjer.extend(resultat);
-            match std::fs::write(&fil, tekst + "\n") {
-                Ok(()) => filer.push(fil),
+            match std::fs::create_dir_all(&mappe).and_then(|_| std::fs::write(&fil, tekst + "\n")) {
+                Ok(()) => {
+                    filer.push(fil);
+                    let _ = std::fs::remove_file(tilstand::usikker_fil(&mappe, hva.navn()));
+                }
                 Err(e) => linjer.push(tr!("Merk: kvitteringen kunne ikke lagres ({e}). Skriv av linjene over.", e)),
             }
-            linjer.push(tr!("TESTMILJØ: dette er en prøve mot testmiljøet, og er ikke levert til {mottaker} på ordentlig.", mottaker = hva.mottaker()));
+            linjer.push(if miljo == Miljo::Prod {
+                tr!("PRODUKSJON: dette er sendt til {mottaker} på ordentlig.", mottaker = hva.mottaker())
+            } else {
+                tr!("TESTMILJØ: dette er en prøve mot testmiljøet, og er ikke levert til {mottaker} på ordentlig.", mottaker = hva.mottaker())
+            });
         }
     }
     Ok(Kontroll { linjer, avvik, filer })
+}
+
+pub use crate::sending::tilstand::Sendestatus;
+
+/// Status for ett dokument i året: `Sender`, `Usikker`, `IkkeSendt`, `SendtMenEndret` eller
+/// `Sendt`, som `Vist(d)` i `tla/Innsending.tla`. Leser bare.
+pub fn sendestatus(rot: &Path, aar: i32, hva: Sendes) -> Sendestatus {
+    crate::sending::tilstand::status(&rot.join(aar.to_string()), hva.navn())
+}
+
+/// Eieren har sett etter i Altinn-innboksen etter en usikker innsending. `funnet` skriver
+/// kvitteringen for det som ble sendt. Ikke funnet fjerner merket, så dokumentet kan sendes
+/// på nytt. Føres i loggen.
+pub fn avklar_usikker(rot: &Path, aar: i32, hva: Sendes, funnet: bool) -> Result<Kontroll, String> {
+    use crate::sending::tilstand;
+    let utfall = (|| -> Result<Kontroll, String> {
+        if laas::er_laast(rot, aar) {
+            return Err(tr!("{aar} er låst, og ingenting skrives i årsmappa. Ingenting er endret.", aar));
+        }
+        let mappe = rot.join(aar.to_string()).join("innsending");
+        tilstand::ledig(&mappe, aar)?;
+        let fil = tilstand::usikker_fil(&mappe, hva.navn());
+        let Some(usikker) = tilstand::les_json(&fil) else {
+            return Err(tr!("{hva} for {aar} er ikke merket som usikker. Ingenting er endret.", hva = hva.navn(), aar));
+        };
+        let mut filer = Vec::new();
+        let linje = if funnet {
+            let svar = crate::sprak::med(crate::sprak::Sprak::Nb, || tr!("Eieren fant innsendingen i Altinn-innboksen."));
+            let kvittering = serde_json::json!({ "hva": hva.navn(), "aar": aar, "miljo": usikker["miljo"], "tid": usikker["tid"], "avklart": tidsstempel_utc(), "svar": [svar], "grunnlag": usikker["grunnlag"] });
+            let ut = tilstand::kvittering_fil(&mappe, hva.navn());
+            std::fs::write(&ut, serde_json::to_string_pretty(&kvittering).map_err(|e| e.to_string())? + "\n").map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = ut.display(), e))?;
+            filer.push(ut);
+            tr!("Kvitteringen er skrevet til {aar}/innsending/kvittering_{hva}.json, fordi du fant innsendingen i Altinn.", aar, hva = hva.navn())
+        } else {
+            tr!("Merket er fjernet: {hva} for {aar} regnes som ikke sendt, og kan sendes på nytt (ekorn send {aar} {hva}).", hva = hva.navn(), aar)
+        };
+        std::fs::remove_file(&fil).map_err(|e| tr!("Kunne ikke slette {fil}: {e}", fil = fil.display(), e))?;
+        Ok(Kontroll { linjer: vec![linje], avvik: Vec::new(), filer })
+    })();
+    let logget = match &utfall {
+        Ok(k) => crate::logg::foer(rot, "send", Some(aar), &crate::logg::Utfall::Ok, &k.linjer, &k.filer),
+        Err(e) => crate::logg::foer(rot, "send", Some(aar), &crate::logg::Utfall::Feil(e), &[], &[]),
+    };
+    let mut utfall = utfall;
+    if let (Err(m), Ok(k)) = (logget, utfall.as_mut()) {
+        k.linjer.push(tr!("Merk: {m}", m));
+    }
+    utfall
 }
 
 /// Prøver innloggingen i Maskinporten, uten å sende noe til myndighetene.

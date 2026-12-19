@@ -91,6 +91,9 @@ pub fn laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, String> {
     if !mappe.join("regnskap.md").exists() {
         return Err(tr!("Fant ikke {aar}/regnskap.md. Året er ikke ført ferdig, og er ikke låst.", aar));
     }
+    if mappe.join("innsending").join(crate::sending::tilstand::SENDELAAS).exists() {
+        return Err(tr!("En innsending for {aar} pågår, så året er ikke låst. Vent til den er ferdig, og lås så.", aar));
+    }
     let forrige_mappe = rot.join((aar - 1).to_string());
     let mut forrige = Value::Null;
     if forrige_mappe.join("regnskap.md").exists() {

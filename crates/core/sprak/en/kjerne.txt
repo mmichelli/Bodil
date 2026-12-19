@@ -156,9 +156,6 @@ en: The tax return files were not written: they need the party number (partsnumm
 nb: Er feilen i selskap.yaml eller regnskapet, rett den der. Lag så tallgrunnlaget på nytt (ekorn config {aar}) og filene igjen (ekorn innsending {aar}). config.yaml oppdateres ikke av seg selv.
 en: If the error is in selskap.yaml or the accounts, correct it there. Then make the figures again (ekorn config {aar}) and the files again (ekorn innsending {aar}). config.yaml is not updated by itself.
 
-nb: Ingenting er sendt. Send inn med Wenche (last opp config.yaml på wenche.cloud) eller i Altinn. Sending rett fra Ekorn er foreløpig bare åpnet mot myndighetenes testmiljø (ekorn send).
-en: Nothing was sent. Submit with Wenche (upload config.yaml at wenche.cloud) or in Altinn. Sending directly from Ekorn is so far only open to the authorities' test environment (ekorn send).
-
 nb: {aar} er låst og kan ikke føres på nytt. En feil i et låst år rettes med et bilag i det åpne året.
 en: {aar} is locked and cannot be booked again. An error in a locked year is corrected with a supporting document in the open year.
 
@@ -476,9 +473,6 @@ en: {aar}/regnskap.md already exists and was not made with the guide. Nothing wa
 
 nb: Regnskapet er skrevet til {aar}/regnskap.md.
 en: The accounts are written to {aar}/regnskap.md.
-
-nb: Sending til produksjon, altså til myndighetene på ordentlig, er ikke åpnet i denne versjonen av Ekorn: den er bare prøvd mot opptak og myndighetenes testmiljø. Ingenting er sendt. Send med Wenche (docs/arbeidsflyt.md), eller prøv mot testmiljøet.
-en: Sending to production, that is to the real authorities, is not open in this version of Ekorn: it has only been tried against recordings and the authorities' test environment. Nothing was sent. Send with Wenche (docs/arbeidsflyt.md), or try against the test environment.
 
 nb: {aar} er låst: året er allerede sendt inn og bekreftet. Ingenting er sendt.
 en: {aar} is locked: the year is already submitted and confirmed. Nothing was sent.
