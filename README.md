@@ -6,7 +6,7 @@
 
 **Regnskap for et passivt holdingselskap, på din egen maskin.**
 
-Et holdingselskap som bare eier aksjer og har en bankkonto, må likevel føre regnskap og levere årsregnskap, skattemelding og aksjonærregisteroppgave hvert år. Ekorn er en gratis, lokal app som tar deg fra bankens CSV-fil til ferdige filer, ett spørsmål om gangen. Ingenting sendes ut av maskinen, og du trenger verken regnskapssystem, konto eller abonnement.
+Et holdingselskap som bare eier aksjer og har en bankkonto, må likevel føre regnskap og levere årsregnskap, skattemelding og aksjonærregisteroppgave hvert år. Ekorn er en gratis, lokal app som tar deg fra bankens CSV-fil til ferdige filer, ett spørsmål om gangen, og sender dem til myndighetene når du har sett hva som sendes og bekreftet. Regnskapet ligger i en mappe på maskinen din, og du trenger verken regnskapssystem, konto eller abonnement.
 
 ![Veiviseren](docs/veiviser.png)
 
@@ -29,14 +29,14 @@ Nettstedet forklarer mer enn denne fila: **[mmichelli.github.io/ekorn](https://m
 | 3. Bilag | Legger ved fakturaer, protokoller og årsoppgaven | Sier hvilke dokumenter året trenger og hvorfor, og oppdager om et bilag endres |
 | 4. Gjennomgang | Sender én fil til regnskapsføreren | Samler svar, regler, transaksjoner, skatteberegning og kontroller. Uten fødselsnummer |
 | 5. Protokoll | Oppgir når generalforsamlingen ble holdt | Skriver protokollen fra det kontrollerte regnskapet |
-| 6. Filer | Oppgir formuesverdien av aksjene | Lager årsregnskapet, skattemeldingen med næringsspesifikasjon og aksjonærregisteroppgaven |
-| 7. Lås | Bekrefter at alt er sendt inn | Låser året med sjekksummer, og lager en kryptert kopi du kan legge hvor du vil |
+| 6. Filer og innsending | Oppgir formuesverdien av aksjene, bekrefter innsendingen, og signerer årsregnskapet i Altinn med BankID | Lager årsregnskapet, skattemeldingen med næringsspesifikasjon og aksjonærregisteroppgaven, og sender dem (`ekorn send`, eller «Send inn» i vinduet) |
+| 7. Lås og lagre | Bekrefter at alt er sendt inn, og velger minst tre lagringssteder | Låser året med sjekksummer, og legger krypterte kopier på lagringsstedene, med årskontroll |
 
 Hvert tall kontrolleres mot bokføringsmodellen før noe skrives. Alt som gjøres, står i en logg du kan lese.
 
 ## Kom i gang
 
-Det finnes ingen ferdige nedlastinger ennå. Du bygger fra kildekoden, med [Rust](https://rustup.rs) installert:
+Ferdige nedlastinger kommer med neste utgivelse, under [Releases](https://github.com/mmichelli/ekorn/releases) på GitHub: Linux med vinduet, og terminalprogrammet for Mac og Windows. Til da bygger du fra kildekoden, med [Rust](https://rustup.rs) installert:
 
 ```bash
 sudo apt install libgtk-4-dev libadwaita-1-dev     # Ubuntu 24.04 eller nyere, bare for vinduet
@@ -49,26 +49,39 @@ mkdir ~/holding && cd ~/holding                    # mappa der regnskapet ditt s
 /sti/til/ekorn/target/release/ekorn                # eller terminal: viser hvor du står
 ```
 
-Så: `ekorn foer 2025 --bank <fila fra banken>`, og følg det appen sier. `ekorn` uten noe mer viser hvor hvert år står og hva som er neste steg. `ekorn hjelp` viser alle kommandoene. Mer i [Kom i gang](docs/kom-i-gang.md) og [Bruk](docs/bruk.md).
+Så: `ekorn foer 2025 --bank <fila fra banken>`, og følg det appen sier. `ekorn` uten noe mer viser hvor hvert år står og hva som er neste steg. `ekorn hjelp` viser alle kommandoene. Mer i [Kom i gang](docs/kom-i-gang.md) og [Bruk](docs/bruk.md). Appen snakker også engelsk: `ekorn sprak en`, eller Innstillinger i vinduet ([Språk](docs/sprak.md)).
+
+## Sende inn
+
+Ekorn sender aksjonærregisteroppgaven, årsregnskapet og skattemeldingen selv: `ekorn send <år> aksjonaerregister|aarsregnskap|skattemelding`, eller «Send inn» i vinduet. Prøv mot myndighetenes testmiljø først. Den ekte innsendingen er åpen bak en port: du ser nøyaktig hva som sendes, og skriver selskapets organisasjonsnummer for å bekrefte. Årsregnskapet signerer du etterpå i Altinn med BankID, og skattemeldingen sender du der med «Send inn». Kommer ikke svaret på siste steg fram, sier Ekorn at det er usikkert og ber deg se i Altinn-innboksen.
+
+Første gang trenger selskapet et oppsett hos Maskinporten: en nøkkel (lager Ekorn), en klient i Digdirs selvbetjening, og for skattemeldingen en systembruker i Altinn. Nøkkelen tar minutter. Resten venter på godkjenninger, og hvor lang tid de tar, avhenger av dem: begynn i god tid før fristen. Se [docs/maskinporten.md](docs/maskinporten.md) ([in English](docs/maskinporten.en.md)). [Wenche](https://github.com/olefredrik/Wenche) er fortsatt et alternativ.
+
+## Lagring
+
+Når et år er låst, legger Ekorn krypterte kopier ([age](https://age-encryption.org)) av det på minst tre lagringssteder du velger: mapper (USB-disk, NAS, en mappe Jottacloud eller Syncthing speiler), S3-lagring i Norge, eller en venns lagringssted med en invitasjonskode. `ekorn lager`, eller «Lagring» i vinduet. Årskontrollen henter og sjekker hver kopi, gjenopprettingsarket lar deg hente et år uten Ekorn, og regnskapsføreren kan få lesetilgang. Steder utenfor EØS, Storbritannia og Sveits avvises (bokføringsforskriften § 7-5). Se [docs/lagring.md](docs/lagring.md).
 
 ## Ærlig om hvor det står
 
 | | |
 |---|---|
-| Veiviser, bilag, gjennomgang, protokoll, tallgrunnlag, filer til myndighetene, låsing, kryptert kopi | Ferdig, i terminalen (`ekorn`) og i vinduet (`ekorn-app`) |
+| Veiviser, bilag, gjennomgang, protokoll, tallgrunnlag, filer til myndighetene, låsing | Ferdig, i terminalen (`ekorn`) og i vinduet (`ekorn-app`) |
+| Innsending fra appen | Ferdig: aksjonærregisteroppgaven, årsregnskapet og skattemeldingen. Prøvd mot opptak av svar: prøv testmiljøet først. Produksjon bak en port. Krever Maskinporten |
+| Lagring | Ferdig: krypterte kopier på minst tre lagringssteder, årskontroll, gjenopprettingsark, lesetilgang for regnskapsfører |
 | Linux-app (GTK 4 / libadwaita) | Ferdig |
 | Mac- og Windows-app | Ikke bygget. Terminalprogrammet kan bygges der |
-| Ferdige nedlastinger | Finnes ikke ennå |
-| Innsending fra appen | Under arbeid. En prøveutgave sender bare til myndighetenes testmiljø, og ekte innsending er sperret. Du sender filene selv, foreløpig med [Wenche](https://github.com/olefredrik/Wenche) |
-| Notene til årsregnskapet | Lages av Wenche |
+| Ferdige nedlastinger | Kommer med neste utgivelse, under Releases på GitHub. Til da: bygg fra kildekoden |
+| Aksjenoten i årsregnskapet | Lages ikke ennå. Eier selskapet «andre aksjer», sendes årsregnskapet med Wenche, som lager notene |
+| Klage på skjønnsfastsatt skattemelding | Sendes ikke fra Ekorn. Bruk Wenche eller Altinn |
 | Driftsselskaper | Utenfor det Ekorn gjør, og blir ikke bygget |
 
 ## Personvern
 
-- Alt ligger i en mappe på maskinen din. Regnskapet føres uten nett.
+- Regnskapet ligger i en mappe på maskinen din, og føres uten nett. Appen kontakter ingen av seg selv, bare når du ber om det: når du sender inn til myndighetene, lager kopier på lagringsstedene dine, eller henter lovtekst fra Lovdata. Ingen konto, ingen sporing.
 - Fødselsnummer står bare i `selskap.yaml`, `<år>/config.yaml` og aksjonærregisterfilene. De er unntatt fra git, og fødselsnummer skrives aldri i regnskapet, protokollen, loggen eller gjennomgangen.
 - Bilag og bankeksport er også unntatt fra git, men blir med i låsen og i den krypterte kopien.
-- Kopien krypteres med [age](https://age-encryption.org) og en nøkkel som bare du har. Mister du nøkkelen, kan ingen lese kopien.
+- Kopiene krypteres med [age](https://age-encryption.org) og en nøkkel som bare du har, før de forlater maskinen. Mister du både maskinen og nøkkelen, kan ingen lese kopiene: skriv ut gjenopprettingsarket.
+- Nøkkelen for Maskinporten ligger i `~/.config/ekorn/`, aldri i regnskapsmappa.
 
 ## Trenger jeg en AI-assistent?
 
@@ -90,7 +103,7 @@ Det erstatter ikke at et menneske som kan regnskap ser over.
 Ekorn er et selvstendig prosjekt som bygger på ideer og MIT-lisensiert kode fra to andre:
 
 - **[olefredrik/Bodil](https://github.com/olefredrik/Bodil)**: den opprinnelige regnskapsmalen for passive holdingselskaper. Den låste bokføringsmodellen og arbeidsflyten kommer derfra. MIT-lisens.
-- **[olefredrik/Wenche](https://github.com/olefredrik/Wenche)**: verktøyet for innsending til myndighetene. Måten filene til myndighetene bygges på er oversatt derfra til Rust, og Wenche er fortsatt veien for selve innsendingen. MIT-lisens.
+- **[olefredrik/Wenche](https://github.com/olefredrik/Wenche)**: verktøyet for innsending til myndighetene. Måten filene til myndighetene bygges og sendes på er oversatt derfra til Rust, og Wenche er fortsatt et alternativ for innsendingen. MIT-lisens.
 
 Opphavsretten til den opprinnelige koden står i [LICENSE](LICENSE). Alle som er brukt og takket: [Takk til](https://mmichelli.github.io/ekorn/takk/).
 

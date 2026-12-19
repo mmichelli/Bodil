@@ -25,6 +25,16 @@ MASCOT = "ekornet"  # the mascot has no name of its own; alt texts say "Ekornet"
 REPO = "https://github.com/mmichelli/ekorn"
 SITE = os.environ.get("SITE_URL", "https://mmichelli.github.io/ekorn").rstrip("/")
 LOOKED_UP = "18. desember 2026"  # the day the paragraphs were read, with the law lookup (`ekorn lov`)
+DOCS = REPO + "/blob/main/docs/"  # the docs on GitHub: maskinporten.md, lagring.md and the rest
+
+# What the app does on the network, said the same way everywhere.  Long form for
+# the pages about privacy, short form for the promise at the foot of each page.
+NET_NO = ("Regnskapet ligger i en mappe på maskinen din. Appen kontakter ingen av seg selv, bare når du ber om det: "
+          "når du sender inn til myndighetene, lager kopier på lagringsstedene dine, eller henter lovtekst fra Lovdata. "
+          "Ingen konto, ingen sporing.")
+NET_EN = ("The books live in a folder on your computer. The app contacts nothing on its own, only when you ask it to: "
+          "to submit to the authorities, to copy the year to your storage places, or to fetch law text from Lovdata. "
+          "No account, no tracking.")
 
 SLUG = {
     "no": {
@@ -35,7 +45,7 @@ SLUG = {
         "loan": "lan-mellom-deg-og-selskapet/", "payout": "utbytte-til-deg-selv/", "review": "regnskapsforeren-ser-over/",
         "guide": "regnskap-for-holdingselskap/",
     },
-    "en": {"home": "en/", "how": "en/how-it-works/"},
+    "en": {"home": "en/", "how": "en/how-it-works/", "download": "en/get-started/"},
 }
 NAV = [("check", "Passer det?"), ("how", "Slik går et år"), ("guide", "Regnskapsguiden"), ("private", "Personvern"), ("faq", "Spørsmål")]
 ENTRIES = [("first", "Første år med holdingselskap"), ("needacc", "Må jeg ha regnskapsfører?"), ("deadline", "Fristen nærmer seg"),
@@ -76,7 +86,7 @@ def shell(lang, page, body, path=None):
     if lang == "no":
         nav = "".join(f'<a href="{u(p)}"{" aria-current=\"page\"" if p == page or (p == "guide" and page.startswith("guide")) else ""}>{n}</a>' for p, n in NAV)
     else:
-        nav = f'<a href="{url("en", "how")}"{" aria-current=\"page\"" if page == "how" else ""}>How it works</a><a href="{u("guide")}" hreflang="no">The guide (Norwegian)</a>'
+        nav = f'<a href="{url("en", "how")}"{" aria-current=\"page\"" if page == "how" else ""}>How it works</a><a href="{u("guide")}" hreflang="no">Bookkeeping guide (Norwegian)</a>'
     switch = f'<a class="lang-switch" href="{url(other, page)}" hreflang="{other}" lang="{other}">{flag(other)}{"English" if other == "en" else "Norsk"}</a>'
     alternates = ""
     if twin:
@@ -92,9 +102,9 @@ def shell(lang, page, body, path=None):
   </div>
   <p class="fine">{NAME} er gratis og åpen kildekode, med MIT-lisens. {NAME} er et hjelpeverktøy, ikke en regnskapsfører: det appen lager må kontrolleres før det sendes inn. Dette nettstedet setter ingen informasjonskapsler og har ingen sporing.</p>"""
     else:
-        foot = f"""<p class="motto">Puts every nut in its place. <span>Keeps its store in order.</span></p>
+        foot = f"""<p class="motto">Every nut in its place. <span>The larder in order.</span></p>
   <div class="footer-cols">
-    <div><p class="footer-h">{NAME}</p>{a(url("en", "home"), "Front page")}{a(url("en", "how"), "How it works")}{a(u("guide"), "The bookkeeping guide (Norwegian)")}{a(u("download"), "Get started (Norwegian)")}</div>
+    <div><p class="footer-h">{NAME}</p>{a(url("en", "home"), "Front page")}{a(url("en", "how"), "How it works")}{a(url("en", "download"), "Get started")}{a(DOCS + "maskinporten.en.md", "Submitting: the Maskinporten set-up")}{a(u("guide"), "The bookkeeping guide (Norwegian)")}</div>
     <div><p class="footer-h">Fine print</p>{a(u("limits"), "Limits and responsibility (Norwegian)")}{a(u("credits"), "Credits (Norwegian)")}{a(REPO, "Source")}{a(REPO + "/blob/main/DEVELOPERS.md", "For developers")}</div>
   </div>
   <p class="fine">{NAME} is free and open source under the MIT licence. It is a tool, not an accountant: check what it produces before you file it. This site sets no cookies and runs no analytics.</p>"""
@@ -132,7 +142,7 @@ def shell(lang, page, body, path=None):
   <a class="brand" href="{url(lang, "home")}"><img src="/img/mark.svg?v={V}" alt="" width="40" height="40"><span>{NAME}</span></a>
   <nav>
     {nav}
-    <a class="nav-get" href="{u("download")}">{t("Kom i gang", "Get started")}</a>
+    <a class="nav-get" href="{url(lang, "download")}">{t("Kom i gang", "Get started")}</a>
     {switch}
   </nav>
 </header>
@@ -237,7 +247,7 @@ def kv(title, items, note=""):
 def limits_line():
     """Said on every page that explains a rule or sells the app."""
     return (f'<div class="note-box warn"><p><strong>{NAME} er et hjelpeverktøy, ikke en regnskapsfører.</strong> Den fører bare passive holdingselskaper, '
-            f'den sender ikke inn selv ennå, og det den lager må kontrolleres før innsending. La en regnskapsfører se over det første året. '
+            f'innsendingen fra appen er ny og bør prøves mot testmiljøet først, og det den lager må kontrolleres før innsending. La en regnskapsfører se over det første året. '
             f'{a(u("limits"), "Grenser og ansvar")}.</p></div>')
 
 
@@ -247,10 +257,10 @@ def closing(lang="no"):
 <section class="get-it">
   <div class="get-it-inner">
     <h2>Get the year done</h2>
-    <p class="get"><a class="button" href="{u("download")}">Get started</a><a href="{u("check")}">Does it fit your company? (Norwegian)</a></p>
+    <p class="get"><a class="button" href="{url("en", "download")}">Get started</a><a href="{u("check")}">Does it suit your company? (Norwegian)</a></p>
     <ul class="promise">
       <li><strong>Free.</strong> No account, no subscription.</li>
-      <li><strong>On your computer.</strong> The app connects to nothing.</li>
+      <li><strong>On your computer.</strong> The books stay with you, and the app contacts nothing until you ask it to.</li>
       <li><strong>Open source.</strong> Anyone can check what it does.</li>
     </ul>
   </div>
@@ -262,7 +272,7 @@ def closing(lang="no"):
     <p class="get"><a class="button" href="{u("check")}">Sjekk om selskapet passer</a><a href="{u("download")}">Kom i gang: bygg fra kildekoden</a></p>
     <ul class="promise">
       <li><strong>Gratis.</strong> Ingen konto, intet abonnement.</li>
-      <li><strong>På din maskin.</strong> Appen kobler seg ikke til noe.</li>
+      <li><strong>På din maskin.</strong> Regnskapet blir hos deg, og appen kontakter ingen før du ber om det.</li>
       <li><strong>Åpen kildekode.</strong> Hvem som helst kan sjekke hva den gjør.</li>
     </ul>
   </div>

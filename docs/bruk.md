@@ -76,7 +76,15 @@ ekorn config 2025         # spør om formuesverdien av aksjene (står i RF-1088 
 ekorn innsending 2025     # årsregnskap, skattemelding og aksjonærregisteroppgave som filer
 ```
 
-Ingenting sendes. Innsendingen gjør du med Wenche, se [Ekorn og Wenche](ekorn-og-wenche.md).
+`ekorn innsending` sender ingenting. Så sender du, ett dokument om gangen, eller med «Send inn» i vinduet:
+
+```bash
+ekorn send 2025 aksjonaerregister
+ekorn send 2025 skattemelding
+ekorn send 2025 aarsregnskap
+```
+
+Ekorn viser hva som sendes, og spør først. I produksjon skriver du selskapets organisasjonsnummer for å bekrefte. Årsregnskapet signerer du etterpå i Altinn med BankID, og skattemeldingen sender du der med «Send inn». Oppsettet første gang: [Maskinporten](maskinporten.md). Du kan også sende med Wenche, se [Ekorn og Wenche](ekorn-og-wenche.md).
 
 !!! info "Frister"
     Aksjonærregisteroppgaven 31. januar · skattemeldingen 31. mai · generalforsamling 30. juni · årsregnskapet 31. juli. `ekorn` viser hvor mange dager det er igjen, og sier fra når en frist er passert.
@@ -88,10 +96,10 @@ Når innsendingen er bekreftet:
 ```bash
 ekorn laas 2025                          # ber deg skrive årstallet for å bekrefte
 ekorn ny-nokkel                          # én gang: lag krypteringsnøkkelen
-ekorn sikre 2025 --til /media/minnepinne # kryptert kopi av hele året
+ekorn lager                              # velg minst tre lagringssteder, og lag kopiene
 ```
 
-Et låst år endres aldri. Låsen har sjekksummen av hver fil, og `ekorn kontroller` oppdager enhver endring. En feil i et låst år rettes med et bilag i det åpne året, se [Arbeidsflyt og låsing](arbeidsflyt.md). Mister du nøkkelen, kan ingen lese kopien: skriv den ut, og legg den i en passordbehandler.
+Et låst år endres aldri. Låsen har sjekksummen av hver fil, og `ekorn kontroller` oppdager enhver endring. En feil i et låst år rettes med et bilag i det åpne året, se [Arbeidsflyt og låsing](arbeidsflyt.md). Mister du både maskinen og nøkkelen, kan ingen lese kopiene: skriv ut gjenopprettingsarket (`ekorn lager gjenopprettingsark`). Se [Lagring](lagring.md).
 
 ## Når noe ikke stemmer
 

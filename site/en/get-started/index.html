@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get started with Ekorn: build from source</title>
+<meta name="description" content="Ready-made downloads are coming with the next release. Until then, here is how to build Ekorn from source on Linux, set up the folder for the books, choose your storage places, and get ready to submit.">
+<link rel="canonical" href="https://mmichelli.github.io/ekorn/en/get-started/">
+<link rel="alternate" hreflang="no" href="https://mmichelli.github.io/ekorn/kom-i-gang/">
+<link rel="alternate" hreflang="en" href="https://mmichelli.github.io/ekorn/en/get-started/">
+<link rel="alternate" hreflang="x-default" href="https://mmichelli.github.io/ekorn/kom-i-gang/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ekorn">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Get started with Ekorn: build from source">
+<meta property="og:description" content="Ready-made downloads are coming with the next release. Until then, here is how to build Ekorn from source on Linux, set up the folder for the books, choose your storage places, and get ready to submit.">
+<meta property="og:url" content="https://mmichelli.github.io/ekorn/en/get-started/">
+<meta property="og:image" content="https://mmichelli.github.io/ekorn/img/share/download-en.jpg?v=3">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Get started with Ekorn">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F5F6F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12161E" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../img/favicon.svg?v=3" type="image/svg+xml">
+<link rel="alternate icon" href="../../img/favicon.png?v=3" sizes="32x32">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png?v=3">
+<link rel="preload" href="../../fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../style.css?v=3">
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="../../en/"><img src="../../img/mark.svg?v=3" alt="" width="40" height="40"><span>Ekorn</span></a>
+  <nav>
+    <a href="../../en/how-it-works/">How it works</a><a href="../../regnskap-for-holdingselskap/" hreflang="no">Bookkeeping guide (Norwegian)</a>
+    <a class="nav-get" href="../../en/get-started/">Get started</a>
+    <a class="lang-switch" href="../../kom-i-gang/" hreflang="no" lang="no"><img class="flag" src="../../img/flag-no.svg" alt="" width="22" height="16">Norsk</a>
+  </nav>
+</header>
+
+<main>
+<section class="page-head"><div><h1>Get started</h1><p class="lede">Ready-made downloads are coming with the next release, under Releases on GitHub. Until then, you build from source. It takes a few minutes, and you only do it once.</p></div><picture class="scene"><source srcset="../../img/scene-download-evening.svg?v=3" media="(prefers-color-scheme: dark)"><img src="../../img/scene-download-day.svg?v=3" alt="A squirrel at a laptop with an arrow pointing down on the screen and a box beside it" width="1200" height="896"></picture></section>
+<section class="download">
+  <h2>What there is now</h2>
+  <ul class="platforms">
+    <li class="yours"><a class="button" href="https://github.com/mmichelli/ekorn">Linux</a><span class="fine">The app with a window (GTK 4 and libadwaita) and the terminal program. Built from source. Ubuntu 24.04 or later.</span></li>
+    <li><a class="button" href="https://github.com/mmichelli/ekorn">Mac</a><span class="fine">No app yet. The terminal program <code>ekorn</code> can be built with Rust.</span></li>
+    <li><a class="button" href="https://github.com/mmichelli/ekorn">Windows</a><span class="fine">No app yet. The terminal program <code>ekorn</code> can be built with Rust.</span></li>
+  </ul>
+  <p class="fine">The buttons go to the source on GitHub. Ready-made downloads are coming with the next release, under <a href="https://github.com/mmichelli/ekorn/releases">Releases on GitHub</a>, with a checksum for each file. Not sure the company suits Ekorn? <a href="../../passer-det/">Take the check first (Norwegian)</a>.</p>
+</section>
+<section class="article solo"><div class="prose">
+<h2>1. Build</h2>
+<p>You need <a href="https://rustup.rs">Rust</a>. For the window you also need GTK 4 and libadwaita.</p>
+<pre style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace"><code>sudo apt install libgtk-4-dev libadwaita-1-dev     # only for the app with a window
+git clone https://github.com/mmichelli/ekorn ekorn && cd ekorn
+cargo build --release</code></pre>
+<p>You get two programs in <code>target/release/</code>: <code>ekorn-app</code> (the window) and <code>ekorn</code> (the terminal). They do the same things and read the same files. It helps to put them somewhere on your <code>PATH</code>.</p>
+<h2>2. Choose English</h2>
+<pre style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace"><code>ekorn sprak en       # or Settings in the window, or EKORN_SPRAK=en</code></pre>
+<p>The app then speaks English. What goes to the authorities and your accountant stays in Norwegian.</p>
+<h2>3. Make the folder for the books</h2>
+<pre style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace"><code>mkdir ~/holding && cd ~/holding
+ekorn start          # writes selskap.yaml (a template) and .gitignore</code></pre>
+<p>Fill in <code>selskap.yaml</code>: the name, organisation number, share capital, shareholders, shareholdings, and the opening balance, which is the balance sheet on 31.12 of the year before the first year you do. The file explains each field. It holds national identity numbers, so never share it or put it in git.</p>
+<h2>4. Do the first year</h2>
+<pre style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace"><code>ekorn-app                                   # the window
+ekorn foer 2025 --bank statement.csv        # or the terminal</code></pre>
+<p>Download last year’s transactions from your bank as CSV first. <a href="../../en/how-it-works/">How the rest of the year goes</a>.</p>
+<h2>5. Choose your storage places</h2>
+<pre style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace"><code>ekorn ny-nokkel                                   # once: the key the copies are encrypted with
+ekorn lager legg-til mappe /media/usb --land NO   # or “Storage” in the window</code></pre>
+<p>Add at least three places for the copies of each locked year: folders (a USB disk, a NAS, a folder Jottacloud keeps in sync), S3-compatible storage in Norway, or a friend’s storage place with an invitation code. Places outside the EEA, the UK and Switzerland are refused (bokføringsforskriften § 7-5, the Bookkeeping Regulations). Print the recovery sheet (<code>ekorn lager gjenopprettingsark</code>) and keep it somewhere safe.</p>
+<h2>6. Set up submission</h2>
+<p>To submit from the app, the company needs a client with Maskinporten, the authorities’ log-in for programs. It is a one-off set-up. Making the key and testing the log-in takes minutes. The rest waits on approvals from Digdir, Skatteetaten and Altinn, and how long that takes is not up to us, so start well before your first deadline. <a href="https://github.com/mmichelli/ekorn/blob/main/docs/maskinporten.en.md">The set-up, step by step</a>.</p>
+<h2>Want to try it without your own company?</h2>
+<p>The source has an example company (<code>selskap.example.en.yaml</code>) and an example bank file (<code>bankeksport.example.csv</code>) with seven lines. Copy them to an empty folder, and do a year with made-up figures.</p>
+<div class="note-box warn"><p><strong>Ekorn is a tool, not an accountant.</strong> It covers only passive holding companies, submitting from the app is new and best tried against the test environment first, and you need to check what it produces before you submit it. Have an accountant review the first year. <a href="../../grenser/">Limits and responsibility (Norwegian)</a>.</p></div>
+<p class="fine">The full user guide is in the <a href="https://github.com/mmichelli/ekorn#readme">README</a> on GitHub, in Norwegian. To contribute or change something: <a href="https://github.com/mmichelli/ekorn/blob/main/DEVELOPERS.md">DEVELOPERS.md</a>.</p>
+</div></section>
+<section class="get-it">
+  <div class="get-it-inner">
+    <h2>Get the year done</h2>
+    <p class="get"><a class="button" href="../../en/get-started/">Get started</a><a href="../../passer-det/">Does it suit your company? (Norwegian)</a></p>
+    <ul class="promise">
+      <li><strong>Free.</strong> No account, no subscription.</li>
+      <li><strong>On your computer.</strong> The books stay with you, and the app contacts nothing until you ask it to.</li>
+      <li><strong>Open source.</strong> Anyone can check what it does.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p class="motto">Every nut in its place. <span>The larder in order.</span></p>
+  <div class="footer-cols">
+    <div><p class="footer-h">Ekorn</p><a href="../../en/">Front page</a><a href="../../en/how-it-works/">How it works</a><a href="../../en/get-started/">Get started</a><a href="https://github.com/mmichelli/ekorn/blob/main/docs/maskinporten.en.md">Submitting: the Maskinporten set-up</a><a href="../../regnskap-for-holdingselskap/">The bookkeeping guide (Norwegian)</a></div>
+    <div><p class="footer-h">Fine print</p><a href="../../grenser/">Limits and responsibility (Norwegian)</a><a href="../../takk/">Credits (Norwegian)</a><a href="https://github.com/mmichelli/ekorn">Source</a><a href="https://github.com/mmichelli/ekorn/blob/main/DEVELOPERS.md">For developers</a></div>
+  </div>
+  <p class="fine">Ekorn is free and open source under the MIT licence. It is a tool, not an accountant: check what it produces before you file it. This site sets no cookies and runs no analytics.</p>
+</footer>
+
+</body>
+</html>

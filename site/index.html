@@ -93,10 +93,10 @@
   <div class="entry-text">
     <img class="pose" src="img/pose-lock.svg?v=3" alt="" loading="lazy">
     <h2>Holdingselskapet er formuen min. Den skal ikke ligge hos noen andre.</h2>
-    <p>Alt ligger i en mappe på maskinen din. Appen har ingen konto og kobler seg ikke til noe. Et innsendt år låses med sjekksummer, og du får en kryptert kopi du kan legge hvor du vil.</p>
+    <p>Regnskapet ligger i en mappe på maskinen din. Appen har ingen konto, og kontakter ingen før du ber om det. Et innsendt år låses med sjekksummer, og Ekorn legger krypterte kopier av det på minst tre lagringssteder du velger.</p>
     <p class="more-link"><a href="personvern/">Hva som blir hos deg</a></p>
   </div>
-  <figure class="panel"><p class="panel-title">Hvor ting ligger</p><dl class="kv"><div><dt>Regnskapet og bankfila</dt><dd class="on">En mappe på din maskin</dd></div><div><dt>Bilagene</dt><dd class="on">Samme mappe</dd></div><div><dt>Fødselsnummer</dt><dd class="on">Aldri i regnskap, protokoll eller logg</dd></div><div><dt>Nettilkobling</dt><dd class="on">Appen bruker ingen</dd></div><div><dt>Innsending</dt><dd>Du sender selv</dd></div></dl><p class="fine">Sender du inn med den hostede utgaven av Wenche, laster du opp en fil med fødselsnummer dit. <a href="personvern/">Les hva det betyr</a>.</p></figure>
+  <figure class="panel"><p class="panel-title">Hvor ting ligger</p><dl class="kv"><div><dt>Regnskapet og bankfila</dt><dd class="on">En mappe på din maskin</dd></div><div><dt>Bilagene</dt><dd class="on">Samme mappe</dd></div><div><dt>Fødselsnummer</dt><dd class="on">Aldri i regnskap, protokoll eller logg</dd></div><div><dt>Kopiene</dt><dd class="on">Kryptert, på lagringsstedene du velger</dd></div><div><dt>Nett</dt><dd class="on">Bare når du ber om det</dd></div><div><dt>Innsending</dt><dd>Fra appen, når du bekrefter</dd></div></dl><p class="fine">Innsendingen går rett til myndighetene. Sender du med den hostede utgaven av Wenche i stedet, laster du opp en fil med fødselsnummer dit. <a href="personvern/">Les hva det betyr</a>.</p></figure>
 </section>
 
 <section class="entry">
@@ -121,14 +121,14 @@
   </div>
   <figure class="panel term"><p class="vault-bar"><span class="dots"><i></i><i></i><i></i></span><span class="path">ekorn</span></p><pre><span class="cmd">$ ekorn</span>
 2025  <span class="ok">✓</span> Bankeksport  <span class="ok">✓</span> Ført  <span class="ok">✓</span> Kontrollert  <span class="ok">✓</span> Protokoll
-      <span class="ok">✓</span> Klar til innsending  <span class="ok">✓</span> Låst  <span class="dim">· Sikret</span>
-      Neste: Sikre en kryptert kopi i en mappe utenfor
-      denne maskinen.
+      <span class="ok">✓</span> Klar til innsending  <span class="dim">○ Låst  ○ Sikret</span>
+      Neste: Send Aksjonærregisteroppgaven (ekorn send
+      2025 aksjonaerregister). Ekorn viser hva som
+      sendes, og spør før noe går.
 
-2026  <span class="ok">✓</span> Bankeksport  <span class="dim">· Ført  · Kontrollert  · Protokoll</span>
-      <span class="dim">· Klar til innsending  · Låst  · Sikret</span>
-      Neste: Før regnskapet for 2026 (ekorn foer 2026,
-      eller knappen i appen).
+2026  <span class="ok">✓</span> Bankeksport  <span class="dim">○ Ført  ○ Kontrollert  ○ Protokoll</span>
+      <span class="dim">○ Klar til innsending  ○ Låst  ○ Sikret</span>
+      Neste: Før regnskapet for 2026 (ekorn foer 2026).
 
 Frister:
   31.01.2027  om  44 dager  Aksjonærregisteroppgaven (RF-1086)
@@ -152,8 +152,8 @@ Frister:
 <section class="more">
   <h2>Ærlig om hvor det står</h2>
   <div>
-  <p>Ekorn er under utvikling. Den fører <strong>bare passive holdingselskaper</strong>, den <strong>sender ikke inn selv</strong> ennå, og den er <strong>ikke en regnskapsfører</strong>. Det er én regel bak alt: <em>Ekorn fører, du kontrollerer, og du sender inn.</em></p>
-  <div class="table-wrap status"><table><thead><tr><th></th><th>Hvor det står</th></tr></thead><tbody><tr><td>Veiviser, bilag, gjennomgang, protokoll, tallgrunnlag, filer til myndighetene, låsing og kryptert kopi</td><td>Ferdig, i terminalen (<code>ekorn</code>) og i Linux-appen (<code>ekorn-app</code>)</td></tr><tr><td>Linux-app (GTK 4 og libadwaita)</td><td>Ferdig</td></tr><tr><td>Mac- og Windows-app</td><td>Ikke bygget. Terminalprogrammet kan bygges der</td></tr><tr><td>Ferdige nedlastinger</td><td>Finnes ikke ennå. Du bygger fra kildekoden</td></tr><tr><td>Innsending fra appen</td><td>Under arbeid. En prøveutgave sender bare til myndighetenes testmiljø, og ekte innsending er sperret. Du sender filene selv, foreløpig med Wenche</td></tr><tr><td>Notene til årsregnskapet</td><td>Lages av Wenche, ikke av Ekorn</td></tr><tr><td>Driftsselskaper: ansatte, salg, mva</td><td>Utenfor det Ekorn gjør, og blir ikke bygget</td></tr></tbody></table></div>
+  <p>Ekorn er under utvikling. Den fører <strong>bare passive holdingselskaper</strong>, <strong>innsendingen fra appen er ny</strong>, og den er <strong>ikke en regnskapsfører</strong>. Det er én regel bak alt: <em>Ekorn fører, du kontrollerer, og ingenting sendes før du har bekreftet.</em></p>
+  <div class="table-wrap status"><table><thead><tr><th></th><th>Hvor det står</th></tr></thead><tbody><tr><td>Veiviser, bilag, gjennomgang, protokoll, tallgrunnlag, filer til myndighetene, låsing og kryptert kopi</td><td>Ferdig, i terminalen (<code>ekorn</code>) og i Linux-appen (<code>ekorn-app</code>)</td></tr><tr><td>Linux-app (GTK 4 og libadwaita)</td><td>Ferdig</td></tr><tr><td>Mac- og Windows-app</td><td>Ikke bygget. Terminalprogrammet kan bygges der</td></tr><tr><td>Ferdige nedlastinger</td><td>Kommer med neste utgivelse, under Releases på GitHub: Linux med vinduet, og terminalprogrammet for Mac og Windows. Til da bygger du fra kildekoden</td></tr><tr><td>Innsending fra appen</td><td>Ferdig: aksjonærregisteroppgaven, årsregnskapet og skattemeldingen, fra terminalen (<code>ekorn send</code>) og vinduet («Send inn»). Prøv testmiljøet først. Produksjon er åpen når du har sett hva som sendes og skrevet selskapets organisasjonsnummer. Krever et engangsoppsett hos Maskinporten. Årsregnskapet og skattemeldingen fullfører du i Altinn med BankID</td></tr><tr><td>Lagring</td><td>Ferdig: krypterte kopier av hvert låst år på minst tre lagringssteder du velger (mapper, S3-lagring i Norge eller en venns lagringssted), med årskontroll og gjenopprettingsark</td></tr><tr><td>Aksjenoten i årsregnskapet</td><td>Lages ikke ennå. Eier selskapet «andre aksjer», sendes årsregnskapet med Wenche, som lager notene</td></tr><tr><td>Driftsselskaper: ansatte, salg, mva</td><td>Utenfor det Ekorn gjør, og blir ikke bygget</td></tr></tbody></table></div>
   <p class="more-link"><a href="grenser/">Grenser og ansvar</a></p>
   </div>
 </section>
@@ -164,7 +164,7 @@ Frister:
     <p class="get"><a class="button" href="passer-det/">Sjekk om selskapet passer</a><a href="kom-i-gang/">Kom i gang: bygg fra kildekoden</a></p>
     <ul class="promise">
       <li><strong>Gratis.</strong> Ingen konto, intet abonnement.</li>
-      <li><strong>På din maskin.</strong> Appen kobler seg ikke til noe.</li>
+      <li><strong>På din maskin.</strong> Regnskapet blir hos deg, og appen kontakter ingen før du ber om det.</li>
       <li><strong>Åpen kildekode.</strong> Hvem som helst kan sjekke hva den gjør.</li>
     </ul>
   </div>

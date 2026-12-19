@@ -19,7 +19,7 @@ git switch -c aar/2025 main
 
 1. Før året med `bokforing`, avgjør utbytte, og kjør `python3 scripts/tla_sjekk.py 2025`. Commit etter hvert steg, så viser historikken hvordan tallene ble til.
 2. Lag `protokoll` og `wenche-config`. Åpne en pull request mot `main` og la regnskapsfører se over den der, om dere vil.
-3. Send inn med Wenche.
+3. Send inn med `ekorn send` (se [maskinporten.md](maskinporten.md)) eller med Wenche.
 4. Lås året når alt er sendt inn og godkjent:
 
     ```bash

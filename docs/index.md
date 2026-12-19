@@ -23,7 +23,7 @@ Et holdingselskap som bare eier aksjer og har en bankkonto, må likevel føre re
 
 -   **Den holder alt hos deg**
 
-    Alt ligger i en mappe på maskinen din. Appen kobler seg ikke til noe. Fødselsnummer skrives aldri i regnskapet, protokollen eller loggen.
+    Regnskapet ligger i en mappe på maskinen din. Appen kontakter ingen av seg selv, bare når du ber om det: når du sender inn til myndighetene, lager kopier på lagringsstedene dine, eller henter lovtekst fra Lovdata. Ingen konto, ingen sporing. Fødselsnummer skrives aldri i regnskapet, protokollen eller loggen.
 
 </div>
 
@@ -33,8 +33,8 @@ Et holdingselskap som bare eier aksjer og har en bankkonto, må likevel føre re
 2. **Veiviser.** Svar på spørsmålene. Ekorn fører, regner skatt og kontrollerer hvert tall.
 3. **Bilag.** Ekorn sier hvilke dokumenter året trenger, og hvorfor.
 4. **Gjennomgang.** Én fil til regnskapsføreren med alt de trenger for å se over.
-5. **Protokoll og filer.** Protokollen for generalforsamlingen, årsregnskapet, skattemeldingen og aksjonærregisteroppgaven.
-6. **Lås og sikre.** Året låses med sjekksummer, og du får en kryptert kopi.
+5. **Protokoll, filer og innsending.** Protokollen for generalforsamlingen, årsregnskapet, skattemeldingen og aksjonærregisteroppgaven, sendt fra appen når du har bekreftet.
+6. **Lås og lagre.** Året låses med sjekksummer, og krypterte kopier legges på minst tre lagringssteder du velger.
 
 ![Bilagene året trenger](bilag.png)
 
@@ -47,7 +47,7 @@ Et holdingselskap som bare eier aksjer og har en bankkonto, må likevel føre re
 
 ## Hvor langt er det kommet?
 
-Veiviseren, bilagene, protokollen, innsendingsfilene, låsing og kryptert kopi er ferdige, i terminalen og i Linux-appen. Appen sender ikke inn selv ennå: filene lages, og sendes foreløpig med [Wenche](ekorn-og-wenche.md). Mac- og Windows-app og ferdige nedlastinger finnes ikke ennå. Se [Appen](app.md) for detaljene.
+Veiviseren, bilagene, protokollen, innsendingsfilene, låsing, innsending og lagring er ferdige, i terminalen og i Linux-appen. Innsendingen krever et engangsoppsett hos [Maskinporten](maskinporten.md), og bør prøves mot testmiljøet først. [Wenche](ekorn-og-wenche.md) er et alternativ. Kopiene: [Lagring](lagring.md). Mac- og Windows-app finnes ikke ennå, og ferdige nedlastinger kommer med neste utgivelse. Se [Appen](app.md) for detaljene.
 
 ## Trenger jeg en AI?
 

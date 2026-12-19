@@ -5,6 +5,8 @@ Every legal statement here was read in the law's current text with
 chapter lists the paragraphs it rests on; add one only after reading it, and
 write «avklar med regnskapsfører» where the text does not settle the matter.
 """
+import re
+
 from build import LOOKED_UP, META, NAME, SLUG, a, closing, limits_line, page_head, scene, shot, table, u
 
 BASE = SLUG["no"]["guide"]
@@ -96,8 +98,8 @@ chapter("aret-steg-for-steg", "Året, steg for steg",
     ("3. Bilag", "Legger ved fakturaer, protokoller og årsoppgaven", "Sier hvilke dokumenter året trenger og hvorfor, og oppdager om et bilag endres"),
     ("4. Gjennomgang", "Sender én fil til regnskapsføreren", "Samler svar, regler, transaksjoner, skatteberegning og kontroller. Uten fødselsnummer"),
     ("5. Protokoll", "Oppgir når generalforsamlingen ble holdt", "Skriver protokollen fra det kontrollerte regnskapet"),
-    ("6. Filer", "Oppgir formuesverdien av aksjene, og sender inn selv", "Lager årsregnskapet, skattemeldingen og aksjonærregisteroppgaven som filer"),
-    ("7. Lås", "Bekrefter at alt er sendt inn", "Låser året med sjekksummer, og lager en kryptert kopi"),
+    ("6. Filer og innsending", "Oppgir formuesverdien av aksjene, bekrefter innsendingen, og signerer i Altinn med BankID", "Lager årsregnskapet, skattemeldingen og aksjonærregisteroppgaven, og sender dem når du har bekreftet"),
+    ("7. Lås", "Bekrefter at alt er sendt inn", "Låser året med sjekksummer, og legger krypterte kopier på lagringsstedene dine"),
 ])}
 <h2>Tre vanlige feil</h2>
 <ul>
@@ -134,13 +136,14 @@ chapter("tre-innsendinger-og-frister", "Tre innsendinger, fire frister",
 <li><strong>Skattemeldingen og aksjonærregisteroppgaven:</strong> Skatteetaten kan ilegge en daglig løpende tvangsmulkt når opplysningene ikke gis innen fristen. Samlet kan den ikke overstige 50 ganger rettsgebyret, og den kan reduseres eller frafalles av særlige grunner (skatteforvaltningsloven § 14-1).</li>
 <li><strong>Generalforsamlingen:</strong> loven vi har lest, har ikke et eget gebyr for den. Men årsregnskapet kan ikke sendes før det er fastsatt.</li>
 </ul>
-<p>Satsene per uke og dag står hos Brønnøysundregistrene og Skatteetaten. Vi gjengir dem ikke, fordi vi ikke har kunnet kontrollere dem.</p>
+<p><strong>Har du fått et brev om forsinkelsesgebyr eller tvangsmulkt, lever først.</strong> Forsinkelsesgebyret løper til årsregnskapet er levert, og tvangsmulkten er der for å få opplysningene levert. Søk om ettergivelse etterpå. {a(u("deadline"), "Når du har fått et brev")}.</p>
+<p>Satsene, og hvordan du søker, står hos {a("https://www.brreg.no/", "Brønnøysundregistrene på brreg.no")} og {a("https://www.skatteetaten.no/", "Skatteetaten på skatteetaten.no")}. Vi gjengir dem ikke, fordi vi ikke har kunnet kontrollere dem.</p>
 <h2>Hvordan du faktisk sender</h2>
-<p>{NAME} lager de tre innsendingene som filer, men sender dem ikke. {a(u("send"), "Slik sender du inn")}. Hvilke av innsendingene som fortsatt kan gjøres for hånd i Altinn, endrer seg: sjekk hos Skatteetaten og Brønnøysundregistrene hva som gjelder i år.</p>""",
+<p>{NAME} sender de tre innsendingene fra appen, når du har sett hva som sendes og bekreftet. Årsregnskapet signerer du etterpå i Altinn med BankID, og skattemeldingen sender du der med «Send inn». Første gang trenger selskapet et oppsett hos Maskinporten. {a(u("send"), "Slik sender du inn")}.</p>""",
         ["Viser de fire datoene med dager igjen, og sier fra når en frist er passert.",
          "Lager årsregnskapet (RR-0002), skattemeldingen (RF-1028) med næringsspesifikasjonen (RF-1167) og aksjonærregisteroppgaven (RF-1086) som filer, kontrollert mot myndighetenes skjemaer.",
          "Setter datoen årsregnskapet ble fastsatt, lik møtedatoen i protokollen.",
-         "<strong>Sender ingenting.</strong>"],
+         "Sender innsendingene når du ber om det og har bekreftet (<code>ekorn send</code>, eller «Send inn» i vinduet), og sier fra når et svar ikke kom fram."],
         ["Årets nøyaktige frister når en dato faller på en helg.", "Søknad om ettergivelse av gebyr eller mulkt."],
         [("sktfvl", "7-7", "opplysninger om aksjonærer"), ("sktfvl", "8-2", "plikt til å levere skattemelding"), ("sktfvl", "14-1", "tvangsmulkt"),
          ("asl", "5-5", "ordinær generalforsamling"), ("rskl", "3-1", "årsregnskapet fastsettes innen seks måneder"), ("rskl", "8-2", "innsending til Regnskapsregisteret"), ("rskl", "8-3", "forsinkelsesgebyr")],
@@ -386,13 +389,14 @@ chapter("arsregnskapet", "Årsregnskapet",
 <h2>Balansen</h2>
 <p>På den ene siden: aksjer i datterselskap, andre aksjer og bankinnskudd. På den andre: aksjekapital, overkurs og annen egenkapital, og gjeld som lån fra aksjonær, avsatt utbytte, betalbar skatt og leverandørgjeld. De to sidene skal være like. Er de ikke det, er noe feil, og det skal finnes før noe sendes.</p>
 <h2>Notene</h2>
-<p>Notene er en del av årsregnskapet. {NAME} lager dem ikke: de lages av Wenche ved innsending, og du fyller inn det de trenger, som antall ansatte (null) og lån til eller fra nærstående. Vi har ikke gått gjennom notekravene for små foretak paragraf for paragraf.</p>
+<p>Notene er en del av årsregnskapet. Sender du med {NAME}, fylles det skjemaet har felt for, som antall årsverk (null). Eier selskapet «andre aksjer», skal årsregnskapet ha en note om aksjene som vedlegg. Den lager ikke {NAME} ennå, og da sendes årsregnskapet med Wenche, som lager notene og der du fyller inn det de trenger. Vi har ikke gått gjennom notekravene for små foretak paragraf for paragraf.</p>
 <h2>Signering og fastsetting</h2>
 <p>Årsregnskapet skal signeres av samtlige styremedlemmer, og av daglig leder hvis selskapet har en (§ 3-5). Det fastsettes av generalforsamlingen innen seks måneder etter årets slutt, og sendes til Regnskapsregisteret senest én måned etter fastsettingen (§§ 3-1 og 8-2).</p>""",
         ["Lager årsregnskapet til Brønnøysund (RR-0002) som fil, fra det kontrollerte regnskapet.",
          "Henter fastsettelsesdatoen fra møtedatoen i protokollen, og sier fra når protokollen mangler.",
          "Lager ikke filene når regnskapet ikke lenger følger av grunnlaget.",
-         "<strong>Lager ikke notene</strong> og sender ikke inn."],
+         "Sender årsregnskapet når du ber om det (<code>ekorn send &lt;år&gt; aarsregnskap</code>). Det er levert når du har signert i Altinn med BankID.",
+         "<strong>Lager ikke aksjenoten.</strong> Eier selskapet «andre aksjer», sendes ikke årsregnskapet fra {N}."],
         ["Notene, og hva et holdingselskap må opplyse om.", "Om selskapet trenger årsberetning. Vi har ikke slått opp reglene."],
         [("rskl", "1-5", "mikroforetak og små foretak"), ("rskl", "3-1", "plikt til å utarbeide årsregnskap"), ("rskl", "3-2", "årsregnskapets innhold"), ("rskl", "3-5", "signering"),
          ("rskl", "6-1", "oppstillingsplanen"), ("rskl", "8-2", "innsending")])
@@ -467,7 +471,7 @@ chapter("lasing-og-oppbevaring", "Låsing og fem års oppbevaring",
 <p>To av bokføringsprinsippene handler om dette: <strong>oppbevaring</strong>, i en form som opprettholder muligheten for å lese materialet, og <strong>sikring</strong> mot urettmessig endring, sletting eller tap (bokføringsloven § 4).</p>
 <p>Årsregnskapet, spesifikasjonene og dokumentasjonen skal oppbevares i Norge i fem år etter regnskapsårets slutt. Materialet skal oppbevares ordnet, være betryggende sikret mot ødeleggelse, tap og endring, og kunne legges fram for kontrollmyndighetene i hele perioden i en form som muliggjør etterkontroll (§ 13).</p>
 <h2>Hvor</h2>
-<p>Hovedregelen er Norge. Elektronisk regnskapsmateriale kan oppbevares i et annet EØS-land, Storbritannia eller Sveits, men da skal skattekontoret informeres skriftlig om hva som oppbevares hvor, og materialet skal kunne skrives ut i Norge (bokføringsforskriften § 7-5). Legger du regnskapet i en skytjeneste, er det verdt å vite hvor den lagrer.</p>
+<p>Hovedregelen er Norge. Elektronisk regnskapsmateriale kan oppbevares i et annet EØS-land, Storbritannia eller Sveits, men da skal skattekontoret informeres skriftlig om hva som oppbevares hvor, og materialet skal kunne skrives ut i Norge (bokføringsforskriften § 7-5). Legger du regnskapet i en skytjeneste, er det verdt å vite hvor den lagrer. {NAME} spør hvilket land hvert lagringssted ligger i, skriver brevet til skattekontoret når det er et annet EØS-land, Storbritannia eller Sveits, og avviser andre land.</p>
 <h2>Hva som skal tas vare på</h2>
 <ul>
 <li>regnskapet og spesifikasjonene</li>
@@ -487,13 +491,14 @@ chapter("lasing-og-oppbevaring", "Låsing og fem års oppbevaring",
          "Låser ikke før filene til myndighetene finnes, og advarer om påkrevde bilag som mangler.",
          "<code>ekorn kontroller</code> regner ut alt på nytt og sier fra om en fil er endret, slettet eller lagt til, eller om neste år ikke åpner med det forrige sluttet med.",
          "Skriver aldri nye filer i et låst år.",
+         f"Legger krypterte kopier av det låste året på lagringsstedene dine, og kontrollerer dem hvert år. {c('sikkerhetskopi', 'Sikkerhetskopi')}.",
          "Fører en logg over alt som er gjort, med sjekksum av hver fil som ble skrevet."],
         ["En feil i et år som er sendt inn.", "Om oppbevaringen din oppfyller kravene, særlig i en utenlandsk skytjeneste."],
         [("bokfl", "4", "oppbevaring og sikring, nr. 8 og 9"), ("bokfl", "13", "oppbevaring i fem år"), ("bokff", "7-5", "oppbevaring i andre EØS-land"), ("asl", "5-16", "protokollen")], pic="lock")
 
 chapter("sikkerhetskopi", "Sikkerhetskopi",
         "Sikkerhetskopi av regnskapet: kryptert, adskilt og testet",
-        "Det skal finnes en sikkerhetskopi av elektronisk regnskapsmateriale, adskilt fra originalen og testet årlig. Slik lager du en kryptert kopi du kan legge hvor du vil.",
+        "Det skal finnes en sikkerhetskopi av elektronisk regnskapsmateriale, adskilt fra originalen og testet årlig. Slik legger {N} krypterte kopier på minst tre lagringssteder du velger, og kontrollerer dem hvert år.",
         "En maskin kan bli stjålet, og en disk kan dø. Regnskapet skal overleve begge deler i fem år.",
         f"""<h2>Kravet</h2>
 <p>Det skal foreligge en sikkerhetskopi av elektronisk regnskapsmateriale. Den skal oppbevares <strong>adskilt fra originalen</strong>, og testing av kopien skal skje <strong>minimum en gang i året</strong>. Det skal også finnes en fortegnelse over hva som er kopiert, hvor ofte, og hvor original og kopi oppbevares (bokføringsforskriften § 7-2). Reglene om oppbevaringssted og sikring gjelder for kopien som for originalen.</p>
@@ -501,17 +506,27 @@ chapter("sikkerhetskopi", "Sikkerhetskopi",
 <h3>Hva skal med?</h3>
 <p>Alt i året: regnskapet, bankfila, bilagene, protokollen, SAF-T-fila og det som ble sendt inn. Bruker du git, husk at bilagene og bankfila ikke ligger der.</p>
 <h3>Hvor skal den ligge?</h3>
-<p>Et annet sted enn maskinen: en minnepinne i en skuff et annet sted, en ekstern disk, eller en skymappe. Er kopien kryptert, trenger ikke stedet være et du stoler på med innholdet. Det må fortsatt være innenfor det reglene om oppbevaringssted tillater.</p>
+<p>Et annet sted enn maskinen, og helst flere. {NAME} kaller dem lagringssteder, og ber om minst tre: med to kan ett forsvinne og det andre svikte før du merker det. Det kan være:</p>
+<ul>
+<li><strong>en mappe:</strong> en USB-disk, en NAS, eller en mappe Jottacloud eller Syncthing speiler</li>
+<li><strong>S3-lagring</strong> hos en leverandør i Norge</li>
+<li><strong>en venns lagringssted</strong>, med en invitasjonskode</li>
+</ul>
+<p>Er kopien kryptert, trenger ikke stedet være et du stoler på med innholdet. Det må fortsatt være innenfor det reglene om oppbevaringssted tillater: {NAME} avviser steder utenfor EØS, Storbritannia og Sveits.</p>
 <h3>Kan den leses?</h3>
-<p>En kopi som aldri er prøvd, er et håp. Åpne den minst én gang i året.</p>
+<p>En kopi som aldri er prøvd, er et håp. Åpne den minst én gang i året. Det er det årskontrollen gjør.</p>
 <h2>Nøkkelen</h2>
-<p>En kryptert kopi er verdiløs uten nøkkelen. Mister du den, kan ingen lese kopien, og det er i seg selv et problem for oppbevaringsplikten. Skriv nøkkelen ut, legg den i en passordbehandler, og legg den aldri sammen med kopiene.</p>""",
+<p>En kryptert kopi er verdiløs uten nøkkelen. Mister du både maskinen og nøkkelen, kan ingen lese kopiene, og det er i seg selv et problem for oppbevaringsplikten. Skriv ut gjenopprettingsarket, legg det et trygt sted, og legg det aldri sammen med kopiene.</p>
+<h2>Regnskapsføreren</h2>
+<p>Skal regnskapsføreren kunne lese kopiene, legger du til regnskapsførerens offentlige nøkkel. Da kan nye kopier leses av begge, men bare du kan endre lista over dem uten at det oppdages.</p>""",
         ["<code>ekorn ny-nokkel</code> lager krypteringsnøkkelen, én gang.",
-         "<code>ekorn sikre &lt;år&gt; --til &lt;mappe&gt;</code> pakker hele det låste året, også bilag og bankfil, til én fil kryptert med age.",
-         "<code>ekorn les-kopi &lt;fil&gt;</code> kontrollerer at en kopi kan leses. Det er den årlige testen.",
-         "Skriver en kvittering for sikringen, som kan tjene som fortegnelse.",
-         "Den lager kopien i en mappe du peker på. Å få den et annet sted enn maskinen er din jobb."],
-        ["Om en bestemt skytjeneste er et lovlig oppbevaringssted."],
+         "<code>ekorn lager</code>, eller «Lagring» i vinduet, tar deg gjennom tre steg: velg hvor kopiene skal ligge, prøv stedet, og lag den første kopien.",
+         "Lager kopiene når året er låst: hele året, også bilag og bankfil, kryptert med age. Hver kopi leses tilbake og sjekkes.",
+         "Årskontrollen (<code>ekorn lager kontroller</code>, «Kontroller nå») henter, låser opp og sjekker hver kopi, og kopierer på nytt der en mangler eller er endret. Den minner deg på det når det er gått et år.",
+         "Skriver fortegnelsen <code>fortegnelse.md</code>: hva som er kopiert, hvor ofte, hvor original og kopier ligger, og siste test.",
+         "Lager gjenopprettingsarket (<code>ekorn lager gjenopprettingsark</code>), og gir regnskapsføreren lesetilgang (<code>ekorn lager regnskapsforer</code>).",
+         "Sletter aldri en kopi før fem år etter regnskapsårets slutt."],
+        ["Om en bestemt skytjeneste er et lovlig oppbevaringssted.", "Om brevet til skattekontoret er riktig utfylt, når et lagringssted ligger utenfor Norge."],
         [("bokff", "7-2", "sikkerhetskopi"), ("bokfl", "13", "oppbevaring"), ("bokff", "7-5", "oppbevaring utenfor Norge")], pic="private")
 
 chapter("sporsmal-til-regnskapsforer", "Hva du spør regnskapsføreren om",
@@ -610,8 +625,11 @@ def page(i):
     if ch["ask"]:
         body += box("Avklar med regnskapsfører", ch["ask"], "warn")
     if ch["laws"]:
+        # A chapter that says it has not looked something up does not also say it has read everything.
+        unread = re.search(r"[Vv]i har ikke (slått|gått|kontrollert)|har vi ikke kontrollert", ch["body"] + " ".join(ch["ask"]))
+        read = "" if unread else f"Lest i gjeldende tekst fra Lovdatas åpne data {LOOKED_UP}. "
         body += (f'<h2>Paragrafene</h2><ul class="laws">{"".join(law(*x) for x in ch["laws"])}</ul>'
-                 f'<p class="fine">Lest i gjeldende tekst fra Lovdatas åpne data {LOOKED_UP}. Dette er en forklaring, ikke rådgivning, og lover endres. {a(u("limits"), "Grenser og ansvar")}.</p>')
+                 f'<p class="fine">{read}Dette er en forklaring, ikke rådgivning, og lover endres. {a(u("limits"), "Grenser og ansvar")}.</p>')
     prev = f'<a href="/{BASE}{CH[i - 1]["slug"]}/"><span>Forrige</span>{CH[i - 1]["short"]}</a>' if i else ""
     nxt = f'<a class="next" href="/{BASE}{CH[i + 1]["slug"]}/"><span>Neste</span>{CH[i + 1]["short"]}</a>' if i + 1 < len(CH) else f'<a class="next" href="{u("check")}"><span>Videre</span>Passer selskapet ditt?</a>'
     body += f'<p class="pager">{prev}{nxt}</p>'

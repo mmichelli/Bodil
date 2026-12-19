@@ -1,6 +1,6 @@
 """The Norwegian pages outside the guide: the front page, the pages in the menu,
 the pages for the situations people arrive from, and the small print."""
-from build import (ENTRIES, LOOKED_UP, META, NAME, REPO, a, cards, closing, facts, faq_block, job, kv, limits_line, more, page_head, phase,
+from build import (DOCS, ENTRIES, LOOKED_UP, META, NAME, NET_NO, REPO, a, cards, closing, facts, faq_block, job, kv, limits_line, more, page_head, phase,
                    pose, rows, scene, section, shot, table, term, u)
 
 WENCHE = "https://github.com/olefredrik/Wenche"
@@ -42,22 +42,24 @@ def where_panel():
         ("Regnskapet og bankfila", "En mappe på din maskin", True),
         ("Bilagene", "Samme mappe", True),
         ("Fødselsnummer", "Aldri i regnskap, protokoll eller logg", True),
-        ("Nettilkobling", "Appen bruker ingen", True),
-        ("Innsending", "Du sender selv", False),
-    ], "Sender du inn med den hostede utgaven av Wenche, laster du opp en fil med fødselsnummer dit. " + a(u("private"), "Les hva det betyr") + ".")
+        ("Kopiene", "Kryptert, på lagringsstedene du velger", True),
+        ("Nett", "Bare når du ber om det", True),
+        ("Innsending", "Fra appen, når du bekrefter", False),
+    ], "Innsendingen går rett til myndighetene. Sender du med den hostede utgaven av Wenche i stedet, laster du opp en fil med fødselsnummer dit. " + a(u("private"), "Les hva det betyr") + ".")
 
 
 def status_panel():
+    """The status as `ekorn` prints it: ✓ done, ○ not yet, and the next step."""
     return term("ekorn", """<span class="cmd">$ ekorn</span>
 2025  <span class="ok">✓</span> Bankeksport  <span class="ok">✓</span> Ført  <span class="ok">✓</span> Kontrollert  <span class="ok">✓</span> Protokoll
-      <span class="ok">✓</span> Klar til innsending  <span class="ok">✓</span> Låst  <span class="dim">· Sikret</span>
-      Neste: Sikre en kryptert kopi i en mappe utenfor
-      denne maskinen.
+      <span class="ok">✓</span> Klar til innsending  <span class="dim">○ Låst  ○ Sikret</span>
+      Neste: Send Aksjonærregisteroppgaven (ekorn send
+      2025 aksjonaerregister). Ekorn viser hva som
+      sendes, og spør før noe går.
 
-2026  <span class="ok">✓</span> Bankeksport  <span class="dim">· Ført  · Kontrollert  · Protokoll</span>
-      <span class="dim">· Klar til innsending  · Låst  · Sikret</span>
-      Neste: Før regnskapet for 2026 (ekorn foer 2026,
-      eller knappen i appen).
+2026  <span class="ok">✓</span> Bankeksport  <span class="dim">○ Ført  ○ Kontrollert  ○ Protokoll</span>
+      <span class="dim">○ Klar til innsending  ○ Låst  ○ Sikret</span>
+      Neste: Før regnskapet for 2026 (ekorn foer 2026).
 
 Frister:
   31.01.2027  om  44 dager  Aksjonærregisteroppgaven (RF-1086)
@@ -77,9 +79,10 @@ STATUS = [
     ("Veiviser, bilag, gjennomgang, protokoll, tallgrunnlag, filer til myndighetene, låsing og kryptert kopi", "Ferdig, i terminalen (<code>ekorn</code>) og i Linux-appen (<code>ekorn-app</code>)"),
     ("Linux-app (GTK 4 og libadwaita)", "Ferdig"),
     ("Mac- og Windows-app", "Ikke bygget. Terminalprogrammet kan bygges der"),
-    ("Ferdige nedlastinger", "Finnes ikke ennå. Du bygger fra kildekoden"),
-    ("Innsending fra appen", "Under arbeid. En prøveutgave sender bare til myndighetenes testmiljø, og ekte innsending er sperret. Du sender filene selv, foreløpig med Wenche"),
-    ("Notene til årsregnskapet", "Lages av Wenche, ikke av {N}"),
+    ("Ferdige nedlastinger", "Kommer med neste utgivelse, under Releases på GitHub: Linux med vinduet, og terminalprogrammet for Mac og Windows. Til da bygger du fra kildekoden"),
+    ("Innsending fra appen", "Ferdig: aksjonærregisteroppgaven, årsregnskapet og skattemeldingen, fra terminalen (<code>ekorn send</code>) og vinduet («Send inn»). Prøv testmiljøet først. Produksjon er åpen når du har sett hva som sendes og skrevet selskapets organisasjonsnummer. Krever et engangsoppsett hos Maskinporten. Årsregnskapet og skattemeldingen fullfører du i Altinn med BankID"),
+    ("Lagring", "Ferdig: krypterte kopier av hvert låst år på minst tre lagringssteder du velger (mapper, S3-lagring i Norge eller en venns lagringssted), med årskontroll og gjenopprettingsark"),
+    ("Aksjenoten i årsregnskapet", "Lages ikke ennå. Eier selskapet «andre aksjer», sendes årsregnskapet med Wenche, som lager notene"),
     ("Driftsselskaper: ansatte, salg, mva", "Utenfor det {N} gjør, og blir ikke bygget"),
 ]
 
@@ -137,7 +140,7 @@ def home():
   <div class="entry-text">
     {pose("lock")}
     <h2>Holdingselskapet er formuen min. Den skal ikke ligge hos noen andre.</h2>
-    <p>Alt ligger i en mappe på maskinen din. Appen har ingen konto og kobler seg ikke til noe. Et innsendt år låses med sjekksummer, og du får en kryptert kopi du kan legge hvor du vil.</p>
+    <p>Regnskapet ligger i en mappe på maskinen din. Appen har ingen konto, og kontakter ingen før du ber om det. Et innsendt år låses med sjekksummer, og {NAME} legger krypterte kopier av det på minst tre lagringssteder du velger.</p>
     {more("private", "Hva som blir hos deg")}
   </div>
   {where_panel()}
@@ -188,7 +191,7 @@ def home():
 <section class="more">
   <h2>Ærlig om hvor det står</h2>
   <div>
-  <p>{NAME} er under utvikling. Den fører <strong>bare passive holdingselskaper</strong>, den <strong>sender ikke inn selv</strong> ennå, og den er <strong>ikke en regnskapsfører</strong>. Det er én regel bak alt: <em>{NAME} fører, du kontrollerer, og du sender inn.</em></p>
+  <p>{NAME} er under utvikling. Den fører <strong>bare passive holdingselskaper</strong>, <strong>innsendingen fra appen er ny</strong>, og den er <strong>ikke en regnskapsfører</strong>. Det er én regel bak alt: <em>{NAME} fører, du kontrollerer, og ingenting sendes før du har bekreftet.</em></p>
   {status_table()}
   {more("limits", "Grenser og ansvar")}
   </div>
@@ -267,8 +270,8 @@ def how():
     ("Hvert tall kontrolleres", "Før noe skrives, kjøres transaksjonene gjennom bokføringsmodellen og sammenlignes tall for tall. Samtidig skrives spesifikasjonene og en SAF-T-fil."),
   ], " night")}
   {phase("Levere og låse", [
-    ("6. Filene til myndighetene", f"Du oppgir formuesverdien av aksjene. Appen lager årsregnskapet (RR-0002), skattemeldingen med næringsspesifikasjon og aksjonærregisteroppgaven (RF-1086) som filer. <strong>Ingenting sendes.</strong> {a(u('send'), 'Slik sender du inn')}."),
-    ("7. Lås og sikre", f"Når du har fått bekreftet at alt er sendt inn, låser du året. Låsen har sjekksummen av hver fil. Så lager du en kryptert kopi og legger den et annet sted enn maskinen. {g('lasing-og-oppbevaring', 'Om låsing')}."),
+    ("6. Filene til myndighetene", f"Du oppgir formuesverdien av aksjene. Appen lager årsregnskapet (RR-0002), skattemeldingen med næringsspesifikasjon og aksjonærregisteroppgaven (RF-1086) som filer, og sender dem når du har sett hva som sendes og bekreftet. Årsregnskapet og skattemeldingen fullfører du i Altinn med BankID. {a(u('send'), 'Slik sender du inn')}."),
+    ("7. Lås og sikre", f"Når du har fått bekreftet at alt er sendt inn, låser du året. Låsen har sjekksummen av hver fil. Så legger {NAME} krypterte kopier av året på lagringsstedene du har valgt, minst tre. {g('lasing-og-oppbevaring', 'Om låsing')} og {g('sikkerhetskopi', 'om kopiene')}."),
     ("Loggen", "Alt som gjøres, kontrolleres og skrives, står i en logg du kan lese: tidspunkt, kommando, utfall og filene som ble skrevet. Linjer legges bare til."),
   ])}
 <section class="entry flip">
@@ -321,9 +324,12 @@ def app():
         ("<code>ekorn protokoll &lt;år&gt;</code>", "Protokollen for generalforsamlingen"),
         ("<code>ekorn config &lt;år&gt;</code>", "Tallgrunnlaget for innsendingen. Spør om formuesverdien av aksjene"),
         ("<code>ekorn innsending &lt;år&gt;</code>", "Filene til myndighetene. Sender ingenting"),
+        ("<code>ekorn maskinporten nokkel</code> · <code>ekorn maskinporten test</code>", "Nøkkelen for innlogging hos myndighetene (én gang), og en prøve av innloggingen som ikke sender noe"),
+        ("<code>ekorn send &lt;år&gt; aksjonaerregister|aarsregnskap|skattemelding</code>", "Sender til myndighetene. Viser hva som sendes, og spør først"),
         ("<code>ekorn laas &lt;år&gt;</code>", "Låser året når alt er sendt inn. Kan ikke angres"),
-        ("<code>ekorn ny-nokkel</code> · <code>ekorn sikre &lt;år&gt; --til &lt;mappe&gt;</code>", "Krypteringsnøkkel (én gang), og kryptert kopi av det låste året"),
-        ("<code>ekorn les-kopi &lt;fil&gt;</code> · <code>ekorn kontroller</code>", "Prøv at en kopi kan leses, og at ingen låste år er endret"),
+        ("<code>ekorn ny-nokkel</code> · <code>ekorn lager</code>", "Krypteringsnøkkel (én gang), og lagringsstedene: legg til, lag kopiene, årskontroll"),
+        ("<code>ekorn lager sikre &lt;år&gt;</code> · <code>ekorn lager kontroller</code>", "Krypterte kopier av det låste året, og den årlige kontrollen av dem"),
+        ("<code>ekorn kontroller</code>", "Regner ut alle låser på nytt, så du ser om et låst år er endret"),
         ("<code>ekorn logg [&lt;år&gt;]</code>", "Hva som er gjort, kontrollert og skrevet"),
     ]
     return page_head(f"Slik bruker du {NAME}", "Fire bilder av appen, og kommandoene som gjør det samme i terminalen. Appen og terminalen leser de samme filene, så du kan bytte fritt.", "download", "Ekornet ved en bærbar med en pil ned på skjermen og en eske ved siden av") + f"""
@@ -353,7 +359,7 @@ def uses():
     wrong = [
         ("Driftsselskaper", "Ansatte, salg, fakturaer eller mva. Bruk et regnskapsprogram eller en regnskapsfører.", ""),
         ("Lån i banken eller til eier", "Gjeld til banken og lån fra selskapet til deg er utenfor modellen.", ""),
-        ("Når et gebyr allerede løper", f"{NAME} sender ikke inn selv. Løper det forsinkelsesgebyr, bruk den raskeste veien som faktisk leverer i dag.", ""),
+        ("Når et gebyr allerede løper", f"Første innsending fra {NAME} krever et oppsett hos Maskinporten, og godkjenningene kan ta tid. Løper det et gebyr, bruk den raskeste veien som faktisk leverer i dag. {a(u('deadline'), 'Har du fått et brev?')}", ""),
         ("Når du vil ha noen å holde ansvarlig", "En regnskapsfører har faglig ansvar. Et gratis verktøy har ikke det.", ""),
     ]
     return page_head("Hva bringer deg hit?", "Ingen våkner og vil føre regnskap. Det er alltid noe som har skjedd, eller en dato som nærmer seg.", "filings", "Ekornet ved et skrivebord med tre konvolutter, to av dem krysset av, og en kalender på veggen") + f"""
@@ -385,7 +391,7 @@ def why():
 <section class="more"><h2>Tre ting {NAME} lover</h2>{facts([
     ("Den spør bare om det bare du vet", "Bankgebyrer, renter og utbytte fra selskapene du eier fører den selv. Du svarer på resten, og hvert valg forklarer hva det gjør med regnskapet."),
     ("Den gjetter ikke", "Passer noe ikke i den låste modellen, stopper den og sier hvorfor. Et svar som ikke kan stemme, lagres ikke."),
-    ("Den holder alt hos deg", "Alt ligger i en mappe på maskinen din. Appen kobler seg ikke til noe."),
+    ("Den holder alt hos deg", NET_NO),
 ])}</section>
 <section class="more"><h2>Og tre ting den ikke lover</h2><div>{limits_line()}</div></section>""" + closing()
 
@@ -399,13 +405,14 @@ META[("no", "faq")] = (f"Spørsmål om {NAME}: innsending, AI, personvern og ans
 
 def faq():
     qa = [
-        (f"Sender {NAME} inn til Skatteetaten og Brønnøysund?", f"Nei, ikke ennå. {NAME} lager filene, og du sender dem selv, foreløpig med {a(WENCHE, 'Wenche')}, et annet åpent verktøy. {a(u('send'), 'Slik sender du inn')}."),
+        (f"Sender {NAME} inn til Skatteetaten og Brønnøysund?", f"Ja, fra terminalen (<code>ekorn send</code>) og fra vinduet («Send inn»). Først må selskapet sette opp Maskinporten, én gang. Prøv mot testmiljøet først. I produksjon ser du nøyaktig hva som sendes, og skriver selskapets organisasjonsnummer for å bekrefte. Årsregnskapet signerer du etterpå i Altinn med BankID. {a(WENCHE, 'Wenche')}, et annet åpent verktøy, er fortsatt et alternativ. {a(u('send'), 'Slik sender du inn')}."),
         ("Er dette en regnskapsfører?", f"Nei. {NAME} er et hjelpeverktøy. Det den lager må kontrolleres før innsending, og du har selv ansvaret for det du sender inn. La en regnskapsfører se over det første året."),
         ("Trenger jeg en AI eller et abonnement?", "Nei. Appen stiller spørsmålene og regner selv, og ingen språkmodell fører regnskapet. Vil du ha noen å spørre underveis, kan en AI-assistent lede deg gjennom veiviseren eller se over et ferdig år. Den svarer aldri på dine vegne."),
         ("Hva koster det?", f"Ingenting. {NAME} er gratis og åpen kildekode, med MIT-lisens. Det finnes ingen betalt utgave."),
         ("Hvilke selskaper passer det for?", f"Passive holdingselskaper: selskaper som eier aksjer i andre selskaper og ellers bare har bankkostnader og bankrenter, og eventuelt mottar og deler ut utbytte. {a(u('check'), 'Ta sjekken')}."),
-        ("Hva med Mac og Windows?", f"Appen med vindu finnes bare for Linux nå. Terminalprogrammet er skrevet i Rust og kan bygges på Mac og Windows. Ferdige nedlastinger finnes ikke ennå: du bygger fra kildekoden. {a(u('download'), 'Kom i gang')}."),
-        ("Hvor ligger tallene mine?", f"I en mappe på maskinen din. Appen kobler seg ikke til noe. {a(u('private'), 'Personvern')}."),
+        ("Hva med Mac og Windows?", f"Appen med vindu finnes bare for Linux nå. Terminalprogrammet er skrevet i Rust og kan bygges på Mac og Windows. Ferdige nedlastinger kommer med neste utgivelse, under Releases på GitHub. Til da bygger du fra kildekoden. {a(u('download'), 'Kom i gang')}."),
+        ("Hvor ligger tallene mine?", f"{NET_NO} {a(u('private'), 'Personvern')}."),
+        ("Hvor ligger kopiene?", f"På minst tre lagringssteder du velger: mapper (en USB-disk, en NAS, en mappe Jottacloud speiler), S3-lagring hos en leverandør i Norge, eller en venns lagringssted med en invitasjonskode. Kopiene er kryptert med nøkkelen din, så lagringsstedet ser bare krypterte filer. Steder utenfor EØS, Storbritannia og Sveits avvises. {g('sikkerhetskopi', 'Om kopiene')}."),
         ("Hvilke banker virker det med?", "Alle som lar deg laste ned transaksjonene som CSV. Appen leser komma og semikolon, norske datoer og beløp, og både én beløpskolonne og egne kolonner for inn og ut. Kjenner den ikke igjen kolonnene, sier den hvilke den fant."),
         ("Hvordan vet jeg at det er riktig?", f"Bokføringsmodellen er liten og låst, og hvert tall kontrolleres mot den før noe skrives. Filene til myndighetene valideres mot Skatteetatens og Brønnøysundregistrenes skjemaer, og sammenlignes med det Wenche lager for de samme tallene. Det erstatter ikke at et menneske som kan regnskap, ser over."),
         ("Hva om noe i året ikke passer?", f"Da stopper veiviseren og sier hvorfor. Svarene dine er lagret, og <code>ekorn gjennomgang</code> lager det en regnskapsfører trenger for å føre året."),
@@ -419,12 +426,12 @@ def faq():
 # ---- Kom i gang (download) --------------------------------------------------
 
 META[("no", "download")] = (f"Kom i gang med {NAME}: bygg fra kildekoden",
-                            f"Det finnes ikke ferdige nedlastinger ennå. Slik bygger du {NAME} fra kildekoden på Linux, lager mappa for regnskapet og starter det første året.",
+                            f"Ferdige nedlastinger kommer med neste utgivelse. Til da: slik bygger du {NAME} fra kildekoden på Linux, lager mappa for regnskapet, velger lagringssteder og starter det første året.",
                             f"Kom i gang med {NAME}")
 
 
 def download():
-    return page_head(f"Kom i gang", f"Det finnes ikke ferdige nedlastinger ennå, så du bygger fra kildekoden. Det tar noen minutter, og gjøres én gang.", "download", "Ekornet ved en bærbar med en pil ned på skjermen og en eske ved siden av") + f"""
+    return page_head(f"Kom i gang", f"Ferdige nedlastinger kommer med neste utgivelse, under Releases på GitHub. Til da bygger du fra kildekoden. Det tar noen minutter, og gjøres én gang.", "download", "Ekornet ved en bærbar med en pil ned på skjermen og en eske ved siden av") + f"""
 <section class="download">
   <h2>Hva som finnes nå</h2>
   <ul class="platforms">
@@ -432,7 +439,7 @@ def download():
     <li><a class="button" href="{REPO}">Mac</a><span class="fine">Ingen app ennå. Terminalprogrammet <code>ekorn</code> kan bygges med Rust.</span></li>
     <li><a class="button" href="{REPO}">Windows</a><span class="fine">Ingen app ennå. Terminalprogrammet <code>ekorn</code> kan bygges med Rust.</span></li>
   </ul>
-  <p class="fine">Knappene går til kildekoden på GitHub. Er du usikker på om selskapet passer, {a(u("check"), "ta sjekken først")}.</p>
+  <p class="fine">Knappene går til kildekoden på GitHub. Ferdige nedlastinger kommer med neste utgivelse, under {a(REPO + "/releases", "Releases på GitHub")}, med en sjekksum for hver fil. Er du usikker på om selskapet passer, {a(u("check"), "ta sjekken først")}.</p>
 </section>
 <section class="article solo"><div class="prose">
 <h2>1. Bygg</h2>
@@ -451,8 +458,12 @@ ekorn foer 2025 --bank kontoutskrift.csv    # eller terminal</code></pre>
 <p>Last ned fjorårets transaksjoner som CSV fra nettbanken først. {a(u("how"), "Slik går resten av året")}.</p>
 <h2>Vil du prøve uten ditt eget selskap?</h2>
 <p>Kildekoden har et eksempelselskap (<code>selskap.example.yaml</code>) og en eksempelfil fra banken (<code>bankeksport.example.csv</code>) med sju linjer. Kopier dem til en tom mappe, og før et år med oppdiktede tall.</p>
-<h2>Sende inn</h2>
-<p>{NAME} lager filene, men sender dem ikke. {a(u("send"), "Slik sender du inn")}.</p>
+<h2>4. Velg lagringssteder</h2>
+<pre><code>ekorn ny-nokkel                                   # én gang: nøkkelen kopiene krypteres med
+ekorn lager legg-til mappe /media/usb --land NO   # eller «Lagring» i vinduet</code></pre>
+<p>Legg til minst tre steder kopiene av hvert låst år skal ligge: mapper, S3-lagring i Norge, eller en venns lagringssted med en invitasjonskode. Skriv ut gjenopprettingsarket (<code>ekorn lager gjenopprettingsark</code>), og legg det et trygt sted. {g("sikkerhetskopi", "Om kopiene")}.</p>
+<h2>5. Sett opp innsendingen</h2>
+<p>For å sende fra appen trenger selskapet en klient hos Maskinporten. Det gjøres én gang, og noe av det venter på godkjenning fra andre, så begynn i god tid før den første fristen. {a(u("send"), "Slik sender du inn")}, og hele oppsettet steg for steg i {a(DOCS + "maskinporten.md", "docs/maskinporten.md")}.</p>
 {limits_line()}
 <p class="fine">Hele brukerveiledningen står også i {a(REPO + "#readme", "README")} på GitHub. Vil du bidra eller endre noe: {a(REPO + "/blob/main/DEVELOPERS.md", "DEVELOPERS.md")}.</p>
 </div></section>""" + closing()
@@ -460,46 +471,68 @@ ekorn foer 2025 --bank kontoutskrift.csv    # eller terminal</code></pre>
 
 # ---- Sende inn ---------------------------------------------------------------
 
-META[("no", "send")] = (f"Sende inn: {NAME} fører, du sender",
-                        f"{NAME} lager årsregnskapet, skattemeldingen og aksjonærregisteroppgaven som filer, men sender dem ikke. Slik sender du inn med Wenche, og hva det betyr for fødselsnummeret.",
-                        f"{NAME} fører. Du sender inn.")
+META[("no", "send")] = (f"Sende inn fra {NAME}: aksjonærregisteroppgaven, årsregnskapet og skattemeldingen",
+                        f"{NAME} sender de tre innsendingene selv, fra terminalen eller vinduet. Slik virker det, hva du gjør i Altinn, oppsettet hos Maskinporten, og Wenche som alternativ.",
+                        "Send inn fra appen")
 
 
 def send():
-    return page_head(f"{NAME} fører. Du sender inn.", f"Appen lager filene til myndighetene, men ekte innsending fra appen er ikke åpnet ennå: den prøves bare mot myndighetenes testmiljø. Til da sender du med Wenche, et annet åpent verktøy.", "filings", "Ekornet ved et skrivebord med tre konvolutter, to av dem krysset av") + f"""
-<section class="more"><h2>To verktøy, hver sin jobb</h2>{facts([
-    (f"{NAME} fører bøkene", "Fra bankfil til regnskap, protokoll og tallgrunnlaget <code>config.yaml</code>, og de tre innsendingene som filer du kan se på."),
-    ("Wenche sender inn", f"{a(WENCHE, 'Wenche')} tar tallene og rapporterer årsregnskap, skattemelding og aksjonærregisteroppgave til myndighetene. Wenche lager også notene til årsregnskapet."),
-    ("<code>config.yaml</code> er broen", "Det er ingen automatisk kobling. Du gir Wenche fila, og skjemaet fylles ut fra den."),
+    return page_head("Send inn fra appen", f"{NAME} sender aksjonærregisteroppgaven, årsregnskapet og skattemeldingen selv, fra terminalen eller med «Send inn» i vinduet. Du ser hva som sendes før noe går. Første gang trenger selskapet et oppsett hos Maskinporten.", "filings", "Ekornet ved et skrivebord med tre konvolutter, to av dem krysset av") + f"""
+<section class="more"><h2>Slik sender du</h2>{facts([
+    ("Fra terminalen", "<code>ekorn send 2025 aksjonaerregister</code>, <code>ekorn send 2025 aarsregnskap</code> eller <code>ekorn send 2025 skattemelding</code>."),
+    ("Fra vinduet", "«Send inn» på årskortet, med én rad for hver innsending og hvor den står."),
+    ("Du ser hva som sendes", "Mottakeren, filene og hvert steg vises, og ingenting går før du har bekreftet. Hvert forsøk står i loggen, også de som feiler, uten tokener, filinnhold eller fødselsnummer. Kvitteringen lagres i årets mappe."),
 ])}</section>
-<section class="more wide"><h2>To måter å bruke Wenche på</h2>{cards([
+<section class="more"><h2>Testmiljøet først, så den ekte innsendingen</h2>{facts([
+    ("Testmiljøet", "Myndighetene har et testmiljø med oppdiktede selskaper og personer. Prøv der først, og bekreft med <code>send</code>. Bruk aldri ekte fødselsnummer i testmiljøet."),
+    ("Produksjon", "Den ekte innsendingen er åpen bak en port. Året må være uten avvik og ikke låst, protokollen og de påkrevde bilagene må finnes, og <code>selskap.yaml</code> kan ikke ha eksempeldata. Du ser at dette er den ekte innsendingen og ikke kan tas tilbake, og skriver selskapets organisasjonsnummer for å bekrefte."),
+    ("Prøvd mot opptak", "Flyten er portet fra Wenche, med de samme adressene og tilgangene, og er prøvd mot opptak av svar fra tjenestene. Det er grunnen til at testmiljøet kommer først."),
+])}</section>
+<section class="more"><h2>Det siste steget gjør du selv</h2>{facts([
+    ("Aksjonærregisteroppgaven", "{N} sender den og bekrefter den. Den er levert når Skatteetaten har godtatt bekreftelsen."),
+    ("Årsregnskapet", "{N} legger det klart i Altinn. Det er levert når du har signert der med BankID."),
+    ("Skattemeldingen", "{N} henter den forhåndsutfylte skattemeldingen, validerer hos Skatteetaten og legger den klar i Altinn. Den er levert når du har trykket «Send inn» der med BankID."),
+    ("Hvis svaret blir borte", "Kommer ikke svaret på det siste steget fram, kan innsendingen likevel ha kommet fram. {N} sier at det er usikkert, og ber deg se i Altinn-innboksen. Så sier du fra hva du fant (<code>--funnet</code> eller <code>--ikke-funnet</code>). Årsregnskapet sendes ikke på nytt mens det er usikkert, så du ikke får to til signering."),
+])}</section>
+<section class="more"><h2>Oppsettet hos Maskinporten, én gang</h2><div>
+<p>Myndighetene slipper ikke inn et program uten at selskapet har gitt det en nøkkel. Ordningen heter Maskinporten og drives av Digdir.</p>
+<ul>
+<li><strong>En klient</strong> i Digdirs selvbetjening, laget av en som kan logge inn på vegne av selskapet. Selskapet må først ha godtatt Digdirs bruksvilkår. Testmiljøet har sin egen selvbetjening.</li>
+<li><strong>Tilganger på klienten.</strong> For aksjonærregisteroppgaven må Skatteetaten gi selskapet tilgang før den kan velges.</li>
+<li><strong>En systembruker i Altinn</strong>, godkjent for selskapet, for skattemeldingen. Den setter ikke {NAME} opp. Wenche har kommandoer for det.</li>
+<li><strong>Nøkkelen</strong> lager {NAME}: <code>ekorn maskinporten nokkel</code>, og <code>ekorn maskinporten test</code> prøver innloggingen uten å sende noe.</li>
+</ul>
+<p><strong>Hvor lang tid det tar:</strong> nøkkelen og prøven tar minutter. Resten venter på andre: bruksvilkårene hos Digdir, tilgangen fra Skatteetaten og systembrukeren i Altinn. Hvor lenge, avhenger av godkjenningene, og det kan vi ikke love noe om. Begynn i god tid før fristen. Haster det, bruk Wenche eller den veien som leverer i dag.</p>
+<p>Hele oppsettet, steg for steg: {a(DOCS + "maskinporten.md", "docs/maskinporten.md")}.</p>
+</div></section>
+<section class="more wide"><h2>Eller med Wenche</h2><div><p>{a(WENCHE, "Wenche")} er et annet åpent verktøy som sender inn, og koden {NAME} sender med er portet derfra. Du gir Wenche tallgrunnlaget <code>config.yaml</code>, og skjemaet fylles ut fra det. Wenche lager notene til årsregnskapet, også aksjenoten {NAME} ikke lager ennå, og kan sende en klage på en skjønnsfastsatt skattemelding.</p></div>{cards([
     ("Hostet, i nettleseren", "Ingenting å installere. Du kobler selskapet til Altinn med BankID én gang, laster opp <code>config.yaml</code>, ser over, fyller inn det notene trenger, og sender.", "Fila inneholder fødselsnummer, og sendes dit når du laster den opp"),
     ("På din egen maskin", "Du installerer Wenche selv og setter opp Maskinporten. Da forlater fødselsnummeret aldri maskinen.", "Mer oppsett, alt blir lokalt"),
 ])}<p class="card-foot">Wenche er et eget prosjekt med egne vilkår. Hvordan den hostede tjenesten behandler det du laster opp, står i {a("https://olefredrik.github.io/Wenche/", "Wenches dokumentasjon")}.</p></section>
 <section class="more"><h2>Etter at du har sendt</h2>{facts([
-    ("Ta vare på kvitteringene", "Legg bekreftelsene fra Altinn og Skatteetaten sammen med årets filer før du låser."),
+    ("Ta vare på kvitteringene", "{N} lagrer sin kvittering i årets mappe. Legg bekreftelsene fra Altinn og Skatteetaten ved året før du låser."),
     ("Lås året", f"<code>ekorn laas</code> låser året med sjekksummer. Det kan ikke angres, så appen spør først. {g('lasing-og-oppbevaring', 'Om låsing')}."),
-    ("Sikre det", f"<code>ekorn sikre</code> lager en kryptert kopi av hele året, også bilag og bankfil. {g('sikkerhetskopi', 'Om sikkerhetskopi')}."),
+    ("Lag kopiene", f"<code>ekorn lager sikre</code>, eller «Lag kopien» under «Lagring», legger en kryptert kopi av hele året, også bilag og bankfil, på lagringsstedene dine. {g('sikkerhetskopi', 'Om kopiene')}."),
 ])}</section>
 <section class="more"><h2>Det du bør vite</h2><div>
-<p>{NAME} er avhengig av Wenche for at filene skal komme fram. Stopper det prosjektet, finnes filene fortsatt, men du må finne en annen vei til myndighetene. Hvilke veier som er åpne uten et sluttbrukersystem, endrer seg: sjekk hos Skatteetaten og Brønnøysundregistrene hva som gjelder i år.</p>
+<p>Dette er ikke med ennå: klage på en skjønnsfastsatt skattemelding, aksjenoten når selskapet eier «andre aksjer», og oppsettet av systembrukeren i Altinn. Signeringen av årsregnskapet og «Send inn» for skattemeldingen gjør du alltid selv i Altinn med BankID: et program kan ikke gjøre det for deg.</p>
 {limits_line()}</div></section>""" + closing()
 
 
 # ---- Personvern ---------------------------------------------------------------
 
 META[("no", "private")] = (f"Regnskap på din egen maskin: hva som blir hos deg | {NAME}",
-                           "Alt ligger i en mappe på maskinen din. Appen kobler seg ikke til noe. Fødselsnummer skrives aldri i regnskapet, protokollen eller loggen. Og hva som skjer når du sender inn.",
+                           "Regnskapet ligger i en mappe på maskinen din, og appen kontakter ingen før du ber om det. Fødselsnummer skrives aldri i regnskapet, protokollen eller loggen. Og hva som skjer når du sender inn eller lager kopier.",
                            "Alt blir hos deg")
 
 
 def private():
-    return page_head("Alt blir hos deg", "Regnskapet ditt er en mappe på maskinen din. Appen har ingen konto, og kobler seg ikke til noe.", "private", "Ekornet ved en bærbar med et skjold på skjermen, persiennen er trukket for og en låst eske står på hylla") + f"""
+    return page_head("Alt blir hos deg", "Regnskapet ditt er en mappe på maskinen din. Appen har ingen konto, og kontakter ingen før du ber om det.", "private", "Ekornet ved en bærbar med et skjold på skjermen, persiennen er trukket for og en låst eske står på hylla") + f"""
 {job("«Når det gjelder min egen formue, vil jeg at regnskapet og fødselsnummeret mitt blir hos meg.»")}
 <section class="entry antler">
   <div class="entry-text">
     <h2>Hva som ligger hvor</h2>
-    <p>Bankfila, regnskapet, bilagene, protokollen og loggen ligger i mappa du valgte. Appen sender ingenting uten at du ber om det.</p>
+    <p>Bankfila, regnskapet, bilagene, protokollen og loggen ligger i mappa du valgte. {NET_NO}</p>
   </div>
   {where_panel()}
 </section>
@@ -510,19 +543,21 @@ def private():
     ("Bilag sjekkes", "En fil som inneholder et fødselsnummer fra <code>selskap.yaml</code>, legges ikke ved som bilag."),
 ])}</section>
 <section class="more"><h2>Når noe forlater maskinen</h2>{facts([
-    ("Når du sender inn", f"Innsendingen gjør du selv. Bruker du den hostede utgaven av Wenche, laster du opp <code>config.yaml</code>, som inneholder fødselsnummer. Kjører du Wenche lokalt, forlater det aldri maskinen. {a(u('send'), 'Sende inn')}."),
+    ("Når du sender inn fra appen", f"Filene går rett fra maskinen din til Skatteetaten og Altinn, gjennom Maskinporten. Aksjonærregisteroppgaven må ha fødselsnummer, så det sendes dit. Nøkkelen for Maskinporten ligger i <code>~/.config/ekorn/</code>, aldri i regnskapsmappa. {a(u('send'), 'Sende inn')}."),
+    ("Når du sender med Wenche", "Bruker du den hostede utgaven av Wenche, laster du opp <code>config.yaml</code>, som inneholder fødselsnummer. Kjører du Wenche lokalt, forlater det ikke maskinen før innsendingen."),
     ("Når noen ser over", "Gjennomgangsfila er laget for å deles, og inneholder ikke fødselsnummer. Den inneholder regnskapstallene."),
-    ("Når du sikrer året", f"Kopien er kryptert med {a('https://age-encryption.org', 'age')} og en nøkkel bare du har. Den som har fila uten nøkkelen, kan ikke lese noe."),
+    ("Når du lager kopier", f"Hver kopi er kryptert med {a('https://age-encryption.org', 'age')} og nøkkelen din før den forlater maskinen. Lagringsstedet ser bare krypterte filer, med organisasjonsnummer og årstall i filnavnet. Steder utenfor EØS, Storbritannia og Sveits avvises. {g('sikkerhetskopi', 'Om kopiene')}."),
+    ("Når du slår opp lovtekst", "<code>ekorn lov</code> henter Lovdatas åpne data og legger dem i mappa. Lovdata får en forespørsel om fila, ikke noe om selskapet."),
     ("Hvis du bruker en AI-assistent", "Da leser assistenten det du lar den lese, og det går til leverandøren av den. Appen trenger ingen assistent."),
 ])}</section>
-<section class="more"><h2>Nøkkelen er ditt ansvar</h2><div><p>Den krypterte kopien kan bare leses med nøkkelen fra <code>ekorn ny-nokkel</code>. Mister du den, kan ingen lese kopien, heller ikke vi. Skriv den ut, og legg den i en passordbehandler. Legg den aldri sammen med kopiene.</p>
+<section class="more"><h2>Nøkkelen er ditt ansvar</h2><div><p>Kopiene kan bare leses med nøkkelen fra <code>ekorn ny-nokkel</code>. Mister du både maskinen og nøkkelen, kan ingen lese kopiene, heller ikke vi. Skriv ut gjenopprettingsarket (<code>ekorn lager gjenopprettingsark</code>), legg det et trygt sted, og legg det aldri sammen med kopiene.</p>
 <p>Dette nettstedet setter ingen informasjonskapsler og har ingen sporing.</p></div></section>""" + closing()
 
 
 # ---- Grenser og ansvar ------------------------------------------------------
 
 META[("no", "limits")] = (f"Grenser og ansvar: hva {NAME} ikke gjør",
-                          f"{NAME} er et hjelpeverktøy, ikke en regnskapsfører. Den fører bare passive holdingselskaper, sender ikke inn selv, og du har ansvaret for det du leverer.",
+                          f"{NAME} er et hjelpeverktøy, ikke en regnskapsfører. Den fører bare passive holdingselskaper, sender bare når du har bekreftet, og du har ansvaret for det du leverer.",
                           "Grenser og ansvar")
 
 
@@ -530,7 +565,7 @@ def limits():
     return page_head("Grenser og ansvar", f"Det {NAME} ikke gjør, sagt like tydelig som det den gjør.") + f"""
 <section class="more"><h2>Tre ting først</h2>{facts([
     ("Den er ikke en regnskapsfører", "Den er et hjelpeverktøy for bokføring og dokumenter. Den er ikke regnskapsfører, revisor eller juridisk rådgiver, og ingen har faglig ansvar for det den lager."),
-    ("Den sender ikke inn", "Årsregnskap, skattemelding og aksjonærregisteroppgave lages som filer. Du sender dem selv."),
+    ("Den sender bare når du har bekreftet", f"Årsregnskap, skattemelding og aksjonærregisteroppgave sendes fra appen når du har sett hva som sendes og bekreftet. Årsregnskapet og skattemeldingen fullfører du i Altinn med BankID. Innsendingen er ny: prøv testmiljøet først. {a(u('send'), 'Sende inn')}."),
     ("Bare passive holdingselskaper", f"Ansatte, salg, mva, lån i banken, lån til eier og andre eiendeler enn aksjer og bank er utenfor. {a(u('check'), 'Ta sjekken')}."),
 ])}</section>
 <section class="more"><h2>Ansvaret er ditt</h2><div>
@@ -543,10 +578,11 @@ def limits():
 </ul></div></section>
 <section class="more"><h2>Det appen ikke gjør ennå</h2><div>{status_table()}
 <ul style="margin-top:1.4rem">
-<li>Den henter ikke den forhåndsutfylte skattemeldingen.</li>
-<li>Notene til årsregnskapet og tekstsammendraget av skattemeldingen lages av Wenche.</li>
+<li>Den sender ikke klage på en skjønnsfastsatt skattemelding. Bruk Wenche eller Altinn.</li>
+<li>Den lager ikke aksjenoten som kreves når selskapet eier «andre aksjer». Da sendes årsregnskapet med Wenche, som lager notene.</li>
+<li>Den setter ikke opp systembrukeren i Altinn som skattemeldingen trenger. Wenche har kommandoer for det.</li>
+<li>Innsendingen er prøvd mot opptak av svar fra tjenestene. Prøv den mot testmiljøet før den ekte innsendingen.</li>
 <li>Knappene i vinduet er ikke dekket av automatiske tester. Logikken bak dem er det.</li>
-<li>Oppslag i lovtekst, kalenderfil med frister og import fra Folio finnes bare som utviklerskript i kildekoden, ikke i appen.</li>
 </ul></div></section>
 <section class="more"><h2>Det ingen vet ennå</h2><div>
 <p>Bokføringsloven er endret med virkning fra 2027 og 2030. Fra 2030 skal bokføring skje i et elektronisk regnskapssystem, og om en mappe med tekstfiler, en modell og en lås oppfyller den definisjonen, er ikke avklart. Det må avklares med regnskapsfører før regnskapsåret 2030. {g("saf-t", "Mer om lovendringene")}.</p>
@@ -597,8 +633,8 @@ def terms():
 <section class="more"><h2>Lisensen</h2><div><p>{NAME} er utgitt under {a(REPO + "/blob/main/LICENSE", "MIT-lisensen")}. Du kan fritt bruke, endre og dele koden. Koden som er portet fra Wenche, og skjemaene fra Skatteetaten, har egne lisenser i {a(REPO + "/tree/main/LISENSER", "LISENSER/")}.</p></div></section>
 <section class="more"><h2>Ingen garanti</h2><div><p>Programvaren leveres «som den er», uten garanti av noe slag og uten ansvar for utfallet av bruken. Det gjelder også tekstene på dette nettstedet: guiden er ikke regnskapsmessig, skattemessig eller juridisk rådgivning.</p></div></section>
 <section class="more"><h2>Ditt ansvar</h2><div><p>Du er ansvarlig for regnskapet til selskapet ditt og for det du sender inn til myndighetene. Kontroller alt før innsending. {a(u("limits"), "Grenser og ansvar")}.</p></div></section>
-<section class="more"><h2>Dataene dine</h2><div><p>Appen lagrer alt i mappa du velger, og sender ingenting. Vi har ingen tjeneste, ingen konto og ingen kopi av noe. {a(u("private"), "Personvern")}.</p></div></section>
-<section class="more"><h2>Andre tjenester</h2><div><p>Wenche, banken din, Altinn og en eventuell AI-assistent er andres tjenester med egne vilkår.</p></div></section>""" + closing()
+<section class="more"><h2>Dataene dine</h2><div><p>Appen lagrer alt i mappa du velger, og kontakter ingen før du ber om det: når du sender inn, lager kopier på lagringsstedene dine eller henter lovtekst. Vi har ingen tjeneste, ingen konto og ingen kopi av noe. {a(u("private"), "Personvern")}.</p></div></section>
+<section class="more"><h2>Andre tjenester</h2><div><p>Maskinporten, Altinn, Skatteetaten, Lovdata, lagringsstedene du velger, Wenche, banken din og en eventuell AI-assistent er andres tjenester med egne vilkår.</p></div></section>""" + closing()
 
 
 # ---- Alternativene ----------------------------------------------------------
@@ -611,29 +647,29 @@ META[("no", "alt")] = (f"{NAME} og alternativene: regnskapsfører, regnskapsprog
 def alt():
     head = ["Jobben", NAME, "Hostet tjeneste for holdingselskaper", "Vanlig regnskapsprogram", "Regnskapsfører"]
     body = [
-        ("Få de tre innsendingene levert", "Lager filene og teller dagene. Et annet verktøy sender", "Ett produkt som også sender", "Sender selv", "Gjør alt"),
+        ("Få de tre innsendingene levert", "Lager filene, teller dagene og sender, etter et engangsoppsett hos Maskinporten", "Ett produkt som også sender", "Sender selv", "Gjør alt"),
         ("Slippe å lære bokføring", "Vanlige spørsmål, låst modell", "Varierer", "Du må vite hvilken konto", "Gjør det for deg"),
         ("Være trygg på at det er riktig", "Kontroller, stopper heller enn å gjette, fil til gjennomgang. Ingen har ansvar", "Avhenger av tjenesten", "Modent, med kundestøtte", "Faglig ansvar"),
         ("Betale i forhold til arbeidet", "Gratis, ingen abonnement", "Ofte gratis eller betaling per innsending", "Løpende abonnement", "Honorar"),
-        ("Ha tallene hos deg selv", "Lokalt, ingen konto", "I skyen", "I skyen", "Hos regnskapsføreren"),
-        ("Bruke det i dag, uten å bygge noe", "Nei: bygges fra kildekoden", "Ja", "Ja", "Ja"),
+        ("Ha tallene hos deg selv", "Lokalt, ingen konto. Krypterte kopier der du velger", "I skyen", "I skyen", "Hos regnskapsføreren"),
+        ("Bruke det i dag, uten å bygge noe", "Ikke ennå: bygges fra kildekoden. Ferdige nedlastinger kommer med neste utgivelse", "Ja", "Ja", "Ja"),
     ]
     return page_head(f"{NAME} og alternativene", "Du har fire veier. Alle kan være riktige, og denne siden prøver å si når.", "guide", "Ekornet leser i en oppslått bok, med en stabel bøker og en liten ugle ved siden av") + f"""
 <section class="more wide"><h2>Hvem som er best på hva</h2>{table(head, body)}
 <p class="fine table-note">Vi oppgir ikke priser for andre: de endrer seg, og vi har ikke kunnet kontrollere dem. Sjekk hos hver leverandør. Tabellen beskriver typer av løsninger, ikke enkeltprodukter.</p></section>
 <section class="more"><h2>Velg noe annet når</h2>{facts([
-    ("Du vil ha én knapp som leverer", f"Da er et produkt som sender inn selv, enklere. {NAME} har et ekstra steg."),
+    ("Du vil ha én knapp som leverer", f"Da er et produkt som sender inn uten eget oppsett, enklere. {NAME} trenger et engangsoppsett hos Maskinporten, og du signerer i Altinn."),
     ("Et gebyr allerede løper", "Bruk veien som leverer i dag. Prøv noe nytt neste år, i februar."),
     ("Året ikke er et vanlig år", "Salg av utenlandske aksjer, kapitalendringer, lån til eier: bruk regnskapsfører."),
     ("Du vil ha noen å holde ansvarlig", "Det er det en regnskapsfører selger, og det er verdt noe."),
 ])}</section>
 <section class="more"><h2>Velg {NAME} når</h2>{facts([
-    ("Tallene skal bli hos deg", "Ingen konto, ingen sky, og ingen leverandør som kan endre prisen eller forsvinne med dataene."),
+    ("Tallene skal bli hos deg", "Ingen konto, og ingen leverandør som kan endre prisen eller forsvinne med dataene. Kopiene ligger kryptert der du selv velger."),
     ("Du vil forstå det du signerer", "Hvert valg er forklart, hver regel er vist, og alt som ble gjort, står i en logg."),
     ("Du vil betale for en time, ikke et år", f"Før selv, og la en regnskapsfører {a(u('review'), 'se over fila')}."),
     ("Du er komfortabel med en terminal", "I dag må du bygge fra kildekoden. Det er den ærlige terskelen."),
 ])}</section>
-<section class="more"><h2>Søsken, ikke konkurrenter</h2><div><p>{a(WENCHE, "Wenche")} sender inn det {NAME} fører, og {a(UPSTREAM, "olefredrik/Bodil")} er malen dette prosjektet vokste ut av. {a(u("credits"), "Takk til")}.</p></div></section>""" + closing()
+<section class="more"><h2>Søsken, ikke konkurrenter</h2><div><p>{a(WENCHE, "Wenche")} kan sende inn det {NAME} fører, og innsendingen i {NAME} er portet derfra. {a(UPSTREAM, "olefredrik/Bodil")} er malen dette prosjektet vokste ut av. {a(u("credits"), "Takk til")}.</p></div></section>""" + closing()
 
 
 # ---- For regnskapsføreren ---------------------------------------------------
@@ -664,7 +700,7 @@ def accountant():
 <li><strong>Betalinger til det offentlige.</strong> Verktøyet trekker fra alle driftskostnader, og merker skatt, gebyr og mulkt for deg fordi de ikke alltid gir fradrag.</li>
 <li><strong>Eierandelene.</strong> De styrer klassifiseringen i balansen og om treprosentregelen gjelder.</li>
 <li><strong>Formuesverdien av aksjene.</strong> Den er oppgitt av eieren fra RF-1088.</li>
-<li><strong>Notene.</strong> Verktøyet lager dem ikke. De kommer fra Wenche ved innsending.</li>
+<li><strong>Notene.</strong> Sendes årsregnskapet fra {NAME}, fylles det skjemaet har felt for, som antall årsverk. Aksjenoten for «andre aksjer» lager ikke verktøyet: da sendes årsregnskapet med Wenche, som lager notene.</li>
 </ul></div></section>
 <section class="more"><h2>Finner du en feil</h2><div><p>Eieren retter grunnlaget, altså bankfila eller svaret, og kjører veiviseren på nytt. Regnskapet redigeres ikke for hånd: kontrollen oppdager det. Er året utenfor modellen, stopper verktøyet, og da er fila ment som grunnlag for at du fører året selv.</p>
 <p>Verktøyet skriver også hovedboken som SAF-T Financial, hvis du vil lese den inn i ditt eget system.</p></div></section>""" + closing()
@@ -752,18 +788,18 @@ needacc = entry(
 
 deadline = entry(
     "deadline", "Fristen nærmer seg: årsregnskap, skattemelding, aksjonærregisteroppgave",
-    "Frist om få uker for holdingselskapet, eller allerede forsinket? Hva som må gjøres først, hva forsinkelsesgebyr og tvangsmulkt er, og når du bør velge en annen vei enn Ekorn.",
+    "Frist om få uker, eller fått brev om forsinkelsesgebyr eller tvangsmulkt? Lever først: gebyret løper til du har levert. Hva brevene betyr, hvor beløpene står, og når du bør velge en annen vei enn Ekorn.",
     "Fristen nærmer seg",
-    "Fristen nærmer seg", "Lever først. Alt annet kan vente. Løper det allerede et gebyr, bruk den veien som faktisk leverer i dag.",
+    "Fristen nærmer seg", "Lever først. Alt annet kan vente. Har du fått brev om gebyr eller mulkt, er det fordi noe mangler, og det løper til du har levert det.",
     "deadline", "Ekornet peker på en kalender der én dag er ringet inn, med et timeglass på skrivebordet",
     "«Jeg bare må få levert dette før fristen.»",
     [("De fire datoene", f"<div>{deadlines_panel()}</div>"),
-     ("Hvis du er forsinket", [
-        ("Årsregnskapet: forsinkelsesgebyr", "Er årsregnskapet ikke sendt til Regnskapsregisteret før 1. august året etter regnskapsåret, løper det forsinkelsesgebyr til det er levert, men ikke for mer enn 26 uker (regnskapsloven § 8-3)."),
-        ("Styret hefter", "Betales ikke gebyret innen tre uker etter påkrav, svarer styremedlemmene solidarisk for det (§ 8-3 andre ledd)."),
-        ("Det kan ettergis", "Regnskapsregisteret kan helt eller delvis ettergi gebyret når forsinkelsen skyldes forhold utenfor selskapets kontroll, eller særlige rimelighetsgrunner tilsier det (§ 8-3 tredje ledd). Du søker hos Brønnøysundregistrene."),
-        ("Skatteetaten: tvangsmulkt", "Leveres ikke skattemeldingen eller aksjonærregisteroppgaven i tide, kan Skatteetaten ilegge en daglig løpende tvangsmulkt. Samlet kan den ikke overstige 50 ganger rettsgebyret (skatteforvaltningsloven § 14-1)."),
-        ("Beløpene", "Hvor mye gebyret og mulkten er per uke og dag, står hos Brønnøysundregistrene og Skatteetaten. Vi gjengir dem ikke, fordi vi ikke har kunnet kontrollere dem."),
+     ("Har du fått et brev?", [
+        ("Fra Regnskapsregisteret: forsinkelsesgebyr", "Gjelder årsregnskapet. <strong>Send årsregnskapet først.</strong> Er det ikke sendt før 1. august året etter regnskapsåret, løper gebyret til innsendingsplikten er oppfylt, men ikke i mer enn 26 uker (regnskapsloven § 8-3). Når årsregnskapet er levert, stopper det."),
+        ("Fra Skatteetaten: tvangsmulkt", "Gjelder skattemeldingen eller aksjonærregisteroppgaven. <strong>Lever det som mangler først.</strong> Tvangsmulkten er daglig løpende, og er der for å få opplysningene levert (skatteforvaltningsloven § 14-1). Lever, så vokser den ikke mer. Samlet kan den ikke overstige 50 ganger rettsgebyret."),
+        ("Betal i tide", "Betales ikke forsinkelsesgebyret innen tre uker etter påkrav, svarer styremedlemmene solidarisk for det (§ 8-3 andre ledd). Det gjelder deg når du er styret."),
+        ("Så kan du søke om å slippe", "Regnskapsregisteret kan helt eller delvis ettergi gebyret når forsinkelsen skyldes forhold utenfor selskapets kontroll, eller særlige rimelighetsgrunner tilsier det (§ 8-3 tredje ledd). Skatteetaten kan redusere eller frafalle påløpt mulkt av særlige grunner som forelå da den ble ilagt (§ 14-1 tredje ledd). Lever først, og søk etterpå."),
+        ("Beløpene og hvordan du søker", f"Satsene, og hvordan du søker, står hos {a('https://www.brreg.no/', 'Brønnøysundregistrene på brreg.no')} (forsinkelsesgebyr) og {a('https://www.skatteetaten.no/', 'Skatteetaten på skatteetaten.no')} (tvangsmulkt). Vi gjengir ikke beløpene, fordi vi ikke har kunnet kontrollere dem."),
      ]),
      ("Rekkefølgen når det haster", [
         ("1. Regnskapet", "Alle tre innsendingene leses ut av det. Uten det har du ingenting å levere."),
@@ -772,8 +808,8 @@ deadline = entry(
      ])],
     ["Viser den nærmeste fristen og hva som mangler for den, hver gang du åpner den.",
      "Et vanlig år har få spørsmål, hvis bankfila og tallene fra i fjor er klare.",
-     "<strong>Sender ikke inn.</strong> Du trenger Wenche i tillegg, og det er et nytt verktøy å lære når det haster som mest."],
-    ["Søknad om ettergivelse av gebyr.", "Hva du gjør hvis flere år mangler."],
+     f"Sender de tre innsendingene fra appen. Men første gang trenger selskapet et oppsett hos Maskinporten, og godkjenningene kan ta tid du ikke har. Er oppsettet ikke klart, bruk den veien som leverer i dag. {a(u('send'), 'Sende inn')}."],
+    ["Søknad om ettergivelse av gebyr eller mulkt.", "Hva du gjør hvis flere år mangler."],
     [("tre-innsendinger-og-frister", "Tre innsendinger og fire frister", "Hva, til hvem, og når."), ("aret-steg-for-steg", "Året, steg for steg", "Så det ikke haster neste år.")])
 
 received = entry(

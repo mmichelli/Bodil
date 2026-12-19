@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sende inn: Ekorn fører, du sender</title>
-<meta name="description" content="Ekorn lager årsregnskapet, skattemeldingen og aksjonærregisteroppgaven som filer, men sender dem ikke. Slik sender du inn med Wenche, og hva det betyr for fødselsnummeret.">
+<title>Sende inn fra Ekorn: aksjonærregisteroppgaven, årsregnskapet og skattemeldingen</title>
+<meta name="description" content="Ekorn sender de tre innsendingene selv, fra terminalen eller vinduet. Slik virker det, hva du gjør i Altinn, oppsettet hos Maskinporten, og Wenche som alternativ.">
 <link rel="canonical" href="https://mmichelli.github.io/ekorn/sende-inn/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ekorn">
 <meta property="og:locale" content="nb_NO">
-<meta property="og:title" content="Sende inn: Ekorn fører, du sender">
-<meta property="og:description" content="Ekorn lager årsregnskapet, skattemeldingen og aksjonærregisteroppgaven som filer, men sender dem ikke. Slik sender du inn med Wenche, og hva det betyr for fødselsnummeret.">
+<meta property="og:title" content="Sende inn fra Ekorn: aksjonærregisteroppgaven, årsregnskapet og skattemeldingen">
+<meta property="og:description" content="Ekorn sender de tre innsendingene selv, fra terminalen eller vinduet. Slik virker det, hva du gjør i Altinn, oppsettet hos Maskinporten, og Wenche som alternativ.">
 <meta property="og:url" content="https://mmichelli.github.io/ekorn/sende-inn/">
 <meta property="og:image" content="https://mmichelli.github.io/ekorn/img/share/send.jpg?v=3">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Ekorn fører. Du sender inn.">
+<meta property="og:image:alt" content="Send inn fra appen">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F5F6F3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12161E" media="(prefers-color-scheme: dark)">
@@ -38,20 +38,33 @@
 </header>
 
 <main>
-<section class="page-head"><div><h1>Ekorn fører. Du sender inn.</h1><p class="lede">Appen lager filene til myndighetene, men ekte innsending fra appen er ikke åpnet ennå: den prøves bare mot myndighetenes testmiljø. Til da sender du med Wenche, et annet åpent verktøy.</p></div><picture class="scene"><source srcset="../img/scene-filings-evening.svg?v=3" media="(prefers-color-scheme: dark)"><img src="../img/scene-filings-day.svg?v=3" alt="Ekornet ved et skrivebord med tre konvolutter, to av dem krysset av" width="1200" height="896"></picture></section>
-<section class="more"><h2>To verktøy, hver sin jobb</h2><dl class="facts"><div><dt>Ekorn fører bøkene</dt><dd>Fra bankfil til regnskap, protokoll og tallgrunnlaget <code>config.yaml</code>, og de tre innsendingene som filer du kan se på.</dd></div><div><dt>Wenche sender inn</dt><dd><a href="https://github.com/olefredrik/Wenche">Wenche</a> tar tallene og rapporterer årsregnskap, skattemelding og aksjonærregisteroppgave til myndighetene. Wenche lager også notene til årsregnskapet.</dd></div><div><dt><code>config.yaml</code> er broen</dt><dd>Det er ingen automatisk kobling. Du gir Wenche fila, og skjemaet fylles ut fra den.</dd></div></dl></section>
-<section class="more wide"><h2>To måter å bruke Wenche på</h2><div class="cards"><div><h3>Hostet, i nettleseren</h3><p>Ingenting å installere. Du kobler selskapet til Altinn med BankID én gang, laster opp <code>config.yaml</code>, ser over, fyller inn det notene trenger, og sender.</p><p class="card-foot">Fila inneholder fødselsnummer, og sendes dit når du laster den opp</p></div><div><h3>På din egen maskin</h3><p>Du installerer Wenche selv og setter opp Maskinporten. Da forlater fødselsnummeret aldri maskinen.</p><p class="card-foot">Mer oppsett, alt blir lokalt</p></div></div><p class="card-foot">Wenche er et eget prosjekt med egne vilkår. Hvordan den hostede tjenesten behandler det du laster opp, står i <a href="https://olefredrik.github.io/Wenche/">Wenches dokumentasjon</a>.</p></section>
-<section class="more"><h2>Etter at du har sendt</h2><dl class="facts"><div><dt>Ta vare på kvitteringene</dt><dd>Legg bekreftelsene fra Altinn og Skatteetaten sammen med årets filer før du låser.</dd></div><div><dt>Lås året</dt><dd><code>ekorn laas</code> låser året med sjekksummer. Det kan ikke angres, så appen spør først. <a href="../regnskap-for-holdingselskap/lasing-og-oppbevaring/">Om låsing</a>.</dd></div><div><dt>Sikre det</dt><dd><code>ekorn sikre</code> lager en kryptert kopi av hele året, også bilag og bankfil. <a href="../regnskap-for-holdingselskap/sikkerhetskopi/">Om sikkerhetskopi</a>.</dd></div></dl></section>
+<section class="page-head"><div><h1>Send inn fra appen</h1><p class="lede">Ekorn sender aksjonærregisteroppgaven, årsregnskapet og skattemeldingen selv, fra terminalen eller med «Send inn» i vinduet. Du ser hva som sendes før noe går. Første gang trenger selskapet et oppsett hos Maskinporten.</p></div><picture class="scene"><source srcset="../img/scene-filings-evening.svg?v=3" media="(prefers-color-scheme: dark)"><img src="../img/scene-filings-day.svg?v=3" alt="Ekornet ved et skrivebord med tre konvolutter, to av dem krysset av" width="1200" height="896"></picture></section>
+<section class="more"><h2>Slik sender du</h2><dl class="facts"><div><dt>Fra terminalen</dt><dd><code>ekorn send 2025 aksjonaerregister</code>, <code>ekorn send 2025 aarsregnskap</code> eller <code>ekorn send 2025 skattemelding</code>.</dd></div><div><dt>Fra vinduet</dt><dd>«Send inn» på årskortet, med én rad for hver innsending og hvor den står.</dd></div><div><dt>Du ser hva som sendes</dt><dd>Mottakeren, filene og hvert steg vises, og ingenting går før du har bekreftet. Hvert forsøk står i loggen, også de som feiler, uten tokener, filinnhold eller fødselsnummer. Kvitteringen lagres i årets mappe.</dd></div></dl></section>
+<section class="more"><h2>Testmiljøet først, så den ekte innsendingen</h2><dl class="facts"><div><dt>Testmiljøet</dt><dd>Myndighetene har et testmiljø med oppdiktede selskaper og personer. Prøv der først, og bekreft med <code>send</code>. Bruk aldri ekte fødselsnummer i testmiljøet.</dd></div><div><dt>Produksjon</dt><dd>Den ekte innsendingen er åpen bak en port. Året må være uten avvik og ikke låst, protokollen og de påkrevde bilagene må finnes, og <code>selskap.yaml</code> kan ikke ha eksempeldata. Du ser at dette er den ekte innsendingen og ikke kan tas tilbake, og skriver selskapets organisasjonsnummer for å bekrefte.</dd></div><div><dt>Prøvd mot opptak</dt><dd>Flyten er portet fra Wenche, med de samme adressene og tilgangene, og er prøvd mot opptak av svar fra tjenestene. Det er grunnen til at testmiljøet kommer først.</dd></div></dl></section>
+<section class="more"><h2>Det siste steget gjør du selv</h2><dl class="facts"><div><dt>Aksjonærregisteroppgaven</dt><dd>Ekorn sender den og bekrefter den. Den er levert når Skatteetaten har godtatt bekreftelsen.</dd></div><div><dt>Årsregnskapet</dt><dd>Ekorn legger det klart i Altinn. Det er levert når du har signert der med BankID.</dd></div><div><dt>Skattemeldingen</dt><dd>Ekorn henter den forhåndsutfylte skattemeldingen, validerer hos Skatteetaten og legger den klar i Altinn. Den er levert når du har trykket «Send inn» der med BankID.</dd></div><div><dt>Hvis svaret blir borte</dt><dd>Kommer ikke svaret på det siste steget fram, kan innsendingen likevel ha kommet fram. Ekorn sier at det er usikkert, og ber deg se i Altinn-innboksen. Så sier du fra hva du fant (<code>--funnet</code> eller <code>--ikke-funnet</code>). Årsregnskapet sendes ikke på nytt mens det er usikkert, så du ikke får to til signering.</dd></div></dl></section>
+<section class="more"><h2>Oppsettet hos Maskinporten, én gang</h2><div>
+<p>Myndighetene slipper ikke inn et program uten at selskapet har gitt det en nøkkel. Ordningen heter Maskinporten og drives av Digdir.</p>
+<ul>
+<li><strong>En klient</strong> i Digdirs selvbetjening, laget av en som kan logge inn på vegne av selskapet. Selskapet må først ha godtatt Digdirs bruksvilkår. Testmiljøet har sin egen selvbetjening.</li>
+<li><strong>Tilganger på klienten.</strong> For aksjonærregisteroppgaven må Skatteetaten gi selskapet tilgang før den kan velges.</li>
+<li><strong>En systembruker i Altinn</strong>, godkjent for selskapet, for skattemeldingen. Den setter ikke Ekorn opp. Wenche har kommandoer for det.</li>
+<li><strong>Nøkkelen</strong> lager Ekorn: <code>ekorn maskinporten nokkel</code>, og <code>ekorn maskinporten test</code> prøver innloggingen uten å sende noe.</li>
+</ul>
+<p><strong>Hvor lang tid det tar:</strong> nøkkelen og prøven tar minutter. Resten venter på andre: bruksvilkårene hos Digdir, tilgangen fra Skatteetaten og systembrukeren i Altinn. Hvor lenge, avhenger av godkjenningene, og det kan vi ikke love noe om. Begynn i god tid før fristen. Haster det, bruk Wenche eller den veien som leverer i dag.</p>
+<p>Hele oppsettet, steg for steg: <a href="https://github.com/mmichelli/ekorn/blob/main/docs/maskinporten.md">docs/maskinporten.md</a>.</p>
+</div></section>
+<section class="more wide"><h2>Eller med Wenche</h2><div><p><a href="https://github.com/olefredrik/Wenche">Wenche</a> er et annet åpent verktøy som sender inn, og koden Ekorn sender med er portet derfra. Du gir Wenche tallgrunnlaget <code>config.yaml</code>, og skjemaet fylles ut fra det. Wenche lager notene til årsregnskapet, også aksjenoten Ekorn ikke lager ennå, og kan sende en klage på en skjønnsfastsatt skattemelding.</p></div><div class="cards"><div><h3>Hostet, i nettleseren</h3><p>Ingenting å installere. Du kobler selskapet til Altinn med BankID én gang, laster opp <code>config.yaml</code>, ser over, fyller inn det notene trenger, og sender.</p><p class="card-foot">Fila inneholder fødselsnummer, og sendes dit når du laster den opp</p></div><div><h3>På din egen maskin</h3><p>Du installerer Wenche selv og setter opp Maskinporten. Da forlater fødselsnummeret aldri maskinen.</p><p class="card-foot">Mer oppsett, alt blir lokalt</p></div></div><p class="card-foot">Wenche er et eget prosjekt med egne vilkår. Hvordan den hostede tjenesten behandler det du laster opp, står i <a href="https://olefredrik.github.io/Wenche/">Wenches dokumentasjon</a>.</p></section>
+<section class="more"><h2>Etter at du har sendt</h2><dl class="facts"><div><dt>Ta vare på kvitteringene</dt><dd>Ekorn lagrer sin kvittering i årets mappe. Legg bekreftelsene fra Altinn og Skatteetaten ved året før du låser.</dd></div><div><dt>Lås året</dt><dd><code>ekorn laas</code> låser året med sjekksummer. Det kan ikke angres, så appen spør først. <a href="../regnskap-for-holdingselskap/lasing-og-oppbevaring/">Om låsing</a>.</dd></div><div><dt>Lag kopiene</dt><dd><code>ekorn lager sikre</code>, eller «Lag kopien» under «Lagring», legger en kryptert kopi av hele året, også bilag og bankfil, på lagringsstedene dine. <a href="../regnskap-for-holdingselskap/sikkerhetskopi/">Om kopiene</a>.</dd></div></dl></section>
 <section class="more"><h2>Det du bør vite</h2><div>
-<p>Ekorn er avhengig av Wenche for at filene skal komme fram. Stopper det prosjektet, finnes filene fortsatt, men du må finne en annen vei til myndighetene. Hvilke veier som er åpne uten et sluttbrukersystem, endrer seg: sjekk hos Skatteetaten og Brønnøysundregistrene hva som gjelder i år.</p>
-<div class="note-box warn"><p><strong>Ekorn er et hjelpeverktøy, ikke en regnskapsfører.</strong> Den fører bare passive holdingselskaper, den sender ikke inn selv ennå, og det den lager må kontrolleres før innsending. La en regnskapsfører se over det første året. <a href="../grenser/">Grenser og ansvar</a>.</p></div></div></section>
+<p>Dette er ikke med ennå: klage på en skjønnsfastsatt skattemelding, aksjenoten når selskapet eier «andre aksjer», og oppsettet av systembrukeren i Altinn. Signeringen av årsregnskapet og «Send inn» for skattemeldingen gjør du alltid selv i Altinn med BankID: et program kan ikke gjøre det for deg.</p>
+<div class="note-box warn"><p><strong>Ekorn er et hjelpeverktøy, ikke en regnskapsfører.</strong> Den fører bare passive holdingselskaper, innsendingen fra appen er ny og bør prøves mot testmiljøet først, og det den lager må kontrolleres før innsending. La en regnskapsfører se over det første året. <a href="../grenser/">Grenser og ansvar</a>.</p></div></div></section>
 <section class="get-it">
   <div class="get-it-inner">
     <h2>Få året ferdig</h2>
     <p class="get"><a class="button" href="../passer-det/">Sjekk om selskapet passer</a><a href="../kom-i-gang/">Kom i gang: bygg fra kildekoden</a></p>
     <ul class="promise">
       <li><strong>Gratis.</strong> Ingen konto, intet abonnement.</li>
-      <li><strong>På din maskin.</strong> Appen kobler seg ikke til noe.</li>
+      <li><strong>På din maskin.</strong> Regnskapet blir hos deg, og appen kontakter ingen før du ber om det.</li>
       <li><strong>Åpen kildekode.</strong> Hvem som helst kan sjekke hva den gjør.</li>
     </ul>
   </div>

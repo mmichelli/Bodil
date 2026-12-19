@@ -1,5 +1,7 @@
 # Innsending fra Ekorn: Maskinporten
 
+*In English: [maskinporten.en.md](maskinporten.en.md).*
+
 Ekorn kan sende aksjonærregisteroppgaven, årsregnskapet og skattemeldingen selv, uten
 Wenche. Flyten er portet fra Wenche, med de samme adressene, tilgangene og app-ene, og er
 prøvd mot opptak av svar, ikke mot de ekte tjenestene. Prøv den mot testmiljøet først.
@@ -13,6 +15,17 @@ Produksjon er åpent, men bare gjennom porten under.
 
 Myndighetene slipper ikke inn et program uten at selskapet har gitt det en nøkkel.
 Ordningen heter Maskinporten og drives av Digdir. Dette gjøres én gang.
+
+## Hvor lang tid det tar
+
+Ekorns del, nøkkelen og prøven av innloggingen, tar minutter. Resten venter på andre: at
+selskapet godtar Digdirs bruksvilkår, at Skatteetaten gir selskapet tilgang til
+aksjonærregisteret, og at en systembruker godkjennes for selskapet i Altinn. Hvor lang tid
+godkjenningene tar, avhenger av dem, og det kan ikke Ekorn love noe om. Begynn i god tid før
+den første fristen. Er fristen nær og oppsettet ikke klart, send på en annen måte i år: med
+Wenche, eller den veien som leverer i dag.
+
+I vinduet ligger det samme under «Send inn» på årskortet.
 
 ## Det du trenger
 
