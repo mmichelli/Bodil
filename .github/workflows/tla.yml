@@ -66,6 +66,10 @@ jobs:
       - name: Modellsjekk (alle forløp innenfor grensene i MC.cfg)
         working-directory: tla
         run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MC.cfg MC.tla
+      - name: Oppbevaringen (tla/Lager.tla, og fem vakter fjernet med vilje)
+        env:
+          TLA2TOOLS_JAR: tla/tla2tools.jar
+        run: scripts/lager_tla.sh
       - name: Innsendingen (tla/Innsending.tla, og ni vakter fjernet med vilje)
         env:
           TLA2TOOLS_JAR: tla/tla2tools.jar
