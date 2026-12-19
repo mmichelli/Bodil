@@ -163,12 +163,53 @@ Hvert punkt får en motprøve, slik `scripts/innsending_tla.sh` har.
 | 5 | BankID gjennom en formidler, for nye kontoer og for å komme tilbake | Kan brukes av flere enn vennene |
 | 6 | Lista over lagre, og en side om å drive et lager | Hvem som helst kan bidra |
 
+## Avgjort
+
+**Hvor: bare Norge.** Loven tillater EØS, Storbritannia og Sveits, men da skal hver eier
+skriftlig informere skattekontoret om hvor kopien ligger og hvordan kontrollmyndighetene
+får tilgang (bokff. § 7-5), og skattekontoret kan kreve den tilbake til Norge. Lagre i
+Norge gir ingen slik plikt. Derfor:
+
+- Et lager i lista skal ha både maskin og lagring i Norge. Driveren oppgir hvor, og
+  Ekorn viser det.
+- Ekorn velger bare lagre i Norge. Eieren kan selv legge til et lager utenfor Norge, og
+  får da brevet til skattekontoret ferdig skrevet, og beskjed om at det må sendes.
+- Fortegnelsen etter bokff. § 7-2 sier hvor originalen og hver kopi ligger, med land.
+
+**Hvordan: slik loven krever det.**
+
+- Fem år etter regnskapsårets slutt for hele årsmappa, også bilag og avtaler (de har
+  bare krav om tre år og seks måneder, men å skille dem gir lite og kan gå galt).
+- Minst to lagre, drevet av ulike folk, i tillegg til originalen på eierens maskin.
+- Årskontroll: Ekorn henter, låser opp og sjekker kopien minst en gang i året, og
+  skriver resultatet i fortegnelsen.
+- Formatet er åpent og kan leses med `ekorn les-kopi` uten noe lager, og skrives ut.
+
+**Hvem betaler: den som driver et lager, betaler sin egen drift.** Det er lite: en liten
+maskin og et domenenavn. BankID koster per innlogging, og den betales av den som har
+avtalen med formidleren. Derfor:
+
+- Første versjon bruker invitasjonskode, ikke BankID. Det koster ingenting utover maskinen.
+- Når BankID tas i bruk, brukes det bare når en konto opprettes og når noen skal komme
+  tilbake etter å ha mistet maskinen, ikke ved hver sikring. Det holder kostnaden nede.
+- Et lager kan be om et bidrag fra dem som bruker det. Ekorn tar ikke betalt og formidler
+  ikke betaling.
+
+**Regnskapsføreren får lese.** Regnskapsføreren lager sin egen nøkkel med Ekorn, og
+eieren legger den offentlige delen til som mottaker (`mottakere.txt`, slik `ekorn sikre`
+allerede virker). Da kan regnskapsføreren hente og lese kopiene for å se over og hjelpe,
+men ikke endre dem: årslistene er signert med eierens nøkkel. Tilgangen er eierens valg
+og vises i fortegnelsen.
+
+- Tilgang gjelder kopier laget etter at regnskapsføreren ble lagt til. Eldre år krypteres
+  på nytt med regnskapsføreren som mottaker når eieren ber om det.
+- Fjernes regnskapsføreren, krypteres nye kopier uten. En kopi regnskapsføreren allerede
+  har hentet, kan ikke tas tilbake. Ekorn sier det rett ut når tilgangen fjernes.
+- Regnskapsføreren kan også holde en av de fem nøkkelbitene.
+
 ## Det som må avgjøres
 
-1. BankID: hvilken formidler, hvem som er kunde og betaler, og om ett lager skal gå god
-   for de andre.
-2. Bare Norge, eller også EØS med brevet til skattekontoret.
-3. Hvor mye plass hver eier får, og om det skal koste noe.
-4. Om regnskapsføreren skal kunne lese kopiene (en egen nøkkel som mottaker).
-5. Hvem som bestemmer over lista over lagre.
-6. Hva lageret heter.
+1. BankID: hvilken formidler, og hvem som har avtalen.
+2. Hvor mye plass hver eier får på et lager.
+3. Hvem som bestemmer over lista over lagre.
+4. Hva lageret heter.
