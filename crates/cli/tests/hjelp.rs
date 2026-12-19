@@ -380,3 +380,18 @@ fn i_en_mappe_uten_selskap_vises_selskapene_du_har_brukt() {
     assert!(ut.contains(&format!("ekorn --mappe {}", b.path().canonicalize().unwrap().display())), "{ut}");
     assert!(ut.contains("Start her"), "{ut}");
 }
+
+/// Svein ville begynne på året som ikke var over. Beskjeden sa hvorfor ikke, men ikke hva
+/// han kunne gjøre i stedet, og at fila fra banken ikke var lagt inn.
+#[test]
+fn et_aar_som_ikke_er_over_sier_hva_du_gjoer_i_stedet() {
+    let t = tempfile::tempdir().unwrap();
+    fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
+    let i_aar = ekorn_core::i_dag().format("%Y").to_string();
+    let bank = t.path().join("bank.csv");
+    fs::write(&bank, "dato,beskrivelse,belop\n").unwrap();
+    let (kode, ut) = kjor(t.path(), &["foer", &i_aar, "--bank", bank.to_str().unwrap()], "");
+    assert_ne!(kode, 0);
+    assert!(ut.contains("er ikke over") && ut.contains("fila fra banken") && ut.contains(&format!("ekorn foer {i_aar} --bank")), "{ut}");
+    assert!(!t.path().join(&i_aar).exists());
+}

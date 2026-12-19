@@ -69,6 +69,7 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **Et svar med et flagg kan tas tilbake i vinduet** med «Ta tilbake svaret» ved svaret under «Det som er gjort så langt», og flagget viser ikke kommandoer fra terminalen i vinduet.
 - **Selskapet fylles inn i et skjema i vinduet:** navn, org.nr., stiftelsesdato, aksjekapital, leder, eieren med fødselsnummer, åpningsbalansen og aksjene selskapet eier. Skjemaet sjekker kontrollsifrene og at åpningsbalansen går opp før noe lagres, viser summen mens du skriver, og lager `selskap.yaml` fra malen med forklaringene og `.gitignore`. Det brukes bare når fila mangler eller fortsatt har eksempeldataene, og skriver aldri over selskapets egne opplysninger. Malen alene kan fortsatt lages.
 - **Angre i vinduet** sier hvilket spørsmål svaret gjaldt, ikke den interne id-en.
+- **Et år som ikke er over** sier at fila fra banken ikke er lagret, og når og hvordan året føres.
 
 ### Regnskapsførerens funn i veiviseren og dokumentene
 

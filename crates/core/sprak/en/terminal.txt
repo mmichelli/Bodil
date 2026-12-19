@@ -579,8 +579,8 @@ en: Tax payable for {aar} is {skatt}. It stays as a liability in the balance she
 nb: ekorn (uten noe mer) viser når som helst hvor du står.
 en: ekorn (on its own) shows where you stand at any time.
 
-nb: {aar} er ikke over. Et regnskapsår føres når det er slutt, etter 31.12.{aar}.
-en: {aar} is not over. The books for a financial year are done when it has ended, after 31.12.{aar}.
+nb: {aar} er ikke over. Et regnskapsår føres når det er slutt, etter 31.12.{aar}. Ingenting er lagret, heller ikke fila fra banken. Last den ned etter nyttår, og kjør da ekorn foer {aar} --bank <fil>. Til da viser ekorn hva som gjenstår for årene før.
+en: {aar} is not over. The books for a financial year are done once it has ended, after 31.12.{aar}. Nothing has been saved, not even the bank file. Download it after New Year, then run ekorn guide {aar} --bank <file>. Until then, ekorn shows what's left for the years before.
 
 nb: --bank trenger fila fra banken, for eksempel --bank ~/Nedlastinger/transaksjoner.csv.
 en: --bank needs the file from the bank, for example --bank ~/Downloads/transactions.csv.
