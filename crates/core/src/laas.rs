@@ -10,17 +10,18 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
 use crate::regnskap::{self, kr, BALANSELINJER};
+use crate::tr;
 
 pub const LAASFIL: &str = "laast.json";
 const UTELATT: [&str; 3] = [LAASFIL, ".gitkeep", ".DS_Store"];
 const ANBEFALT: [&str; 4] = ["protokoll.md", "spesifikasjoner.md", "saf-t.xml", "bankeksport.csv"];
 
 pub fn sha256(sti: &Path) -> Result<String, String> {
-    let mut f = fs::File::open(sti).map_err(|e| format!("{}: {e}", sti.display()))?;
+    let mut f = fs::File::open(sti).map_err(|e| tr!("Kunne ikke lese {fil}: {e}", fil = sti.display(), e))?;
     let mut h = Sha256::new();
     let mut buf = [0u8; 1 << 16];
     loop {
-        let n = f.read(&mut buf).map_err(|e| format!("{}: {e}", sti.display()))?;
+        let n = f.read(&mut buf).map_err(|e| tr!("Kunne ikke lese {fil}: {e}", fil = sti.display(), e))?;
         if n == 0 {
             break;
         }
@@ -85,27 +86,27 @@ pub fn laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, String> {
     let mappe = rot.join(aar.to_string());
     let laasfil = mappe.join(LAASFIL);
     if laasfil.exists() {
-        return Err(format!("{aar} er allerede låst. En lås skrives ikke på nytt: rett feil med et bilag i det åpne året."));
+        return Err(tr!("{aar} er allerede låst. En lås skrives ikke på nytt: rett feil med et bilag i det åpne året.", aar));
     }
     if !mappe.join("regnskap.md").exists() {
-        return Err(format!("Fant ikke {aar}/regnskap.md. Året er ikke ført ferdig."));
+        return Err(tr!("Fant ikke {aar}/regnskap.md. Året er ikke ført ferdig, og er ikke låst.", aar));
     }
     let forrige_mappe = rot.join((aar - 1).to_string());
     let mut forrige = Value::Null;
     if forrige_mappe.join("regnskap.md").exists() {
         if !forrige_mappe.join(LAASFIL).exists() {
-            return Err(format!("{} er ikke låst. År låses i rekkefølge.", aar - 1));
+            return Err(tr!("{fjor} er ikke låst. År låses i rekkefølge: lås {fjor} først. {aar} er ikke låst.", fjor = aar - 1, aar));
         }
         forrige = json!({"aar": aar - 1, "sha256": sha256(&forrige_mappe.join(LAASFIL))?});
     }
     let (funn, _) = kontroller(rot, false);
     if !funn.is_empty() {
-        return Err(format!("Et tidligere låst år er endret. Rydd opp i det først:\n  - {}", funn.join("\n  - ")));
+        return Err(tr!("Et tidligere låst år er endret, så {aar} er ikke låst. Rydd opp i dette først:\n  - {funn}", aar, funn = funn.join("\n  - ")));
     }
     let mut merknader: Vec<String> = ANBEFALT
         .iter()
         .filter(|n| !mappe.join(n).exists())
-        .map(|n| format!("{aar}/{n} finnes ikke og blir ikke med i låsen."))
+        .map(|n| tr!("{aar}/{n} finnes ikke og blir ikke med i låsen.", aar, n))
         .collect();
     let mut filer = Map::new();
     let mut utenfor = Vec::new();
@@ -117,10 +118,7 @@ pub fn laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, String> {
         filer.insert(navn.clone(), json!({"sha256": sha256(&mappe.join(&navn))?, "i_git": i_git}));
     }
     if !utenfor.is_empty() {
-        merknader.push(format!(
-            "Ligger ikke i git og må sikres et annet sted (oppbevaringsplikt i fem år): {}",
-            utenfor.join(", ")
-        ));
+        merknader.push(tr!("Ligger ikke i git og må sikres et annet sted, fordi regnskapet skal oppbevares i fem år (ekorn sikre {aar} --til <mappe>): {filer}", aar, filer = utenfor.join(", ")));
     }
     let mut balanse = Map::new();
     for (k, v) in regnskap::utgaaende_balanse(&mappe.join("regnskap.md"))? {
@@ -133,7 +131,7 @@ pub fn laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, String> {
     data.insert("utgaaende_balanse".into(), Value::Object(balanse));
     data.insert("filer".into(), Value::Object(filer));
     let tekst = serde_json::to_string_pretty(&Value::Object(data)).map_err(|e| e.to_string())? + "\n";
-    fs::write(&laasfil, tekst).map_err(|e| e.to_string())?;
+    fs::write(&laasfil, tekst).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}. {aar} er ikke låst.", fil = format!("{aar}/{LAASFIL}"), e, aar))?;
     Ok(merknader)
 }
 
@@ -145,7 +143,7 @@ pub fn kontroller(rot: &Path, streng: bool) -> (Vec<String>, Vec<String>) {
         let data = match les_laas(rot, aar) {
             Ok(d) => d,
             Err(e) => {
-                funn.push(format!("{aar}: låsen kan ikke leses ({e})."));
+                funn.push(tr!("{aar}: låsen kan ikke leses ({e}).", aar, e));
                 continue;
             }
         };
@@ -162,16 +160,16 @@ pub fn kontroller(rot: &Path, streng: bool) -> (Vec<String>, Vec<String>) {
             let d = &filer[n];
             if !naa.contains(n) {
                 if d["i_git"].as_bool().unwrap_or(false) || streng {
-                    funn.push(format!("{aar}/{n} er slettet etter låsing."));
+                    funn.push(tr!("{aar}/{n} er slettet etter låsing.", aar, n));
                 } else {
-                    merknader.push(format!("{aar}/{n} ligger ikke i git og finnes ikke her. Den kan ikke kontrolleres på denne maskinen."));
+                    merknader.push(tr!("{aar}/{n} ligger ikke i git og finnes ikke her. Den kan ikke kontrolleres på denne maskinen.", aar, n));
                 }
             } else if sha256(&mappe.join(n)).ok().as_deref() != d["sha256"].as_str() {
-                funn.push(format!("{aar}/{n} er endret etter låsing {laast}."));
+                funn.push(tr!("{aar}/{n} er endret etter låsing {laast}.", aar, n, laast));
             }
         }
         for n in naa.iter().filter(|n| !filer.contains_key(*n)) {
-            funn.push(format!("{aar}/{n} er lagt til etter låsing."));
+            funn.push(tr!("{aar}/{n} er lagt til etter låsing.", aar, n));
         }
 
         // Kjeden: forrige års lås skal være den dette året ble låst oppå.
@@ -179,9 +177,9 @@ pub fn kontroller(rot: &Path, streng: bool) -> (Vec<String>, Vec<String>) {
             let fa = f["aar"].as_i64().unwrap_or(0);
             let sti = rot.join(fa.to_string()).join(LAASFIL);
             if !sti.exists() {
-                funn.push(format!("{aar}: låsen for {fa} mangler."));
+                funn.push(tr!("{aar}: låsen for {fa} mangler.", aar, fa));
             } else if sha256(&sti).ok().as_deref() != f["sha256"].as_str() {
-                funn.push(format!("{fa}/{LAASFIL} er endret etter at {aar} ble låst."));
+                funn.push(tr!("{fa}/{fil} er endret etter at {aar} ble låst.", fa, fil = LAASFIL, aar));
             }
         }
 
@@ -189,10 +187,10 @@ pub fn kontroller(rot: &Path, streng: bool) -> (Vec<String>, Vec<String>) {
         let tagg = format!("innsendt/{aar}");
         match git(rot, &["show", &format!("{tagg}:{aar}/{LAASFIL}")]) {
             // Bare for den som har mappa i git. Uten git er den sikrede kopien vernet mot endringer.
-            None if git(rot, &["rev-parse", "--git-dir"]).is_some() => merknader.push(format!("{aar} er låst, men git-taggen {tagg} finnes ikke. Lag den med: git tag {tagg} && git push --tags. Uten en pushet tagg er låsen bare lokal.")),
+            None if git(rot, &["rev-parse", "--git-dir"]).is_some() => merknader.push(tr!("{aar} er låst, men git-taggen {tagg} finnes ikke. Lag den med: git tag {tagg} && git push --tags. Uten en pushet tagg er låsen bare lokal.", aar, tagg)),
             None => {}
             Some(t) if Some(t.as_str()) != fs::read_to_string(mappe.join(LAASFIL)).ok().as_deref() => {
-                funn.push(format!("{aar}/{LAASFIL} er ikke lik den som ble tagget {tagg}."));
+                funn.push(tr!("{aar}/{fil} er ikke lik den som ble tagget {tagg}.", aar, fil = LAASFIL, tagg));
             }
             _ => {}
         }
@@ -201,14 +199,14 @@ pub fn kontroller(rot: &Path, streng: bool) -> (Vec<String>, Vec<String>) {
         let neste = rot.join((aar + 1).to_string()).join("regnskap.md");
         if neste.exists() {
             match regnskap::inngaaende_balanse(&neste) {
-                Err(e) => funn.push(format!("{}/regnskap.md kan ikke leses: {e}", aar + 1)),
-                Ok(None) => merknader.push(format!("{}/regnskap.md har ingen fjorårstall å sammenligne med utgående balanse {aar}.", aar + 1)),
+                Err(e) => funn.push(tr!("{neste}/regnskap.md kan ikke leses: {e}", neste = aar + 1, e)),
+                Ok(None) => merknader.push(tr!("{neste}/regnskap.md har ingen fjorårstall å sammenligne med utgående balanse {aar}.", neste = aar + 1, aar)),
                 Ok(Some(inn)) => {
                     for (post, etikett) in BALANSELINJER {
                         let Some(ut) = data["utgaaende_balanse"][post].as_i64() else { continue };
                         let i = inn.iter().find(|(k, _)| *k == post).map(|(_, v)| *v).unwrap_or(0);
                         if i != ut {
-                            funn.push(format!("{}: inngående «{etikett}» er {}, men {aar} ble låst med {}.", aar + 1, kr(i), kr(ut)));
+                            funn.push(tr!("{neste}: inngående «{etikett}» er {inn}, men {aar} ble låst med {ut}.", neste = aar + 1, etikett, inn = kr(i), aar, ut = kr(ut)));
                         }
                     }
                 }

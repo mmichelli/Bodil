@@ -125,12 +125,12 @@ pub(crate) fn tall(rader: &Rader, kol: usize, prefiks: &str) -> Option<i64> {
 }
 
 fn balansetabell(sti: &Path) -> Result<Rader, String> {
-    let tekst = std::fs::read_to_string(sti).map_err(|e| format!("{}: {e}", sti.display()))?;
+    let tekst = std::fs::read_to_string(sti).map_err(|e| crate::tr!("Kunne ikke lese {fil}: {e}", fil = sti.display(), e))?;
     let tab = les_tabeller(&tekst);
     let mut b = finn_seksjon(&tab, "eiendeler");
     b.extend(finn_seksjon(&tab, "egenkapital og gjeld"));
     if b.is_empty() {
-        return Err(format!("{}: mangler balansetabellene.", sti.display()));
+        return Err(crate::tr!("{fil} mangler balansetabellene.", fil = sti.display()));
     }
     Ok(b)
 }

@@ -55,7 +55,7 @@ pub fn bygg(s: &Sjekk) -> Result<String, String> {
         }
         ut.extend([format!("| | {aar}-12-31 | | Utgående saldo | | | {} |", kr(utg)), String::new()]);
         if saldo != utg {
-            return Err(format!("Konto {k}: postene summerer seg til {}, men modellen har utgående saldo {}.", kr(saldo), kr(utg)));
+            return Err(crate::tr!("Konto {konto}: postene summerer seg til {sum}, men modellen har utgående saldo {saldo}. Spesifikasjonene er ikke skrevet.", konto = k, sum = kr(saldo), saldo = kr(utg)));
         }
     }
     ut.extend([

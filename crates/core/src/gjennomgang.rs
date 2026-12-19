@@ -5,7 +5,8 @@
 use std::path::Path;
 
 use crate::regnskap::kr;
-use crate::{kjerne, laas, logg, spor, veiviser};
+use crate::sprak::{self, Sprak};
+use crate::{kjerne, laas, logg, spor, tr, veiviser};
 
 pub struct Gjennomgang {
     pub tekst: String,
@@ -60,7 +61,20 @@ fn veiviserdel(vv: &veiviser::Veiviser) -> String {
 }
 
 /// Bygger oversikten for året. `Err` når det ikke finnes noe regnskap å se over.
+///
+/// Teksten er til regnskapsføreren, og er alltid på bokmål. Funnene og feilmeldingen
+/// vises på skjermen, og følger språket.
 pub fn bygg(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
+    let paa_bokmaal = sprak::med(Sprak::Nb, || bygg_her(rot, aar, i_dag));
+    if sprak::naa() == Sprak::Nb {
+        return paa_bokmaal;
+    }
+    // Bare lesing, så den kan bygges en gang til for det som vises på skjermen.
+    let her = bygg_her(rot, aar, i_dag)?;
+    paa_bokmaal.map(|g| Gjennomgang { tekst: g.tekst, funn: her.funn })
+}
+
+fn bygg_her(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
     let mappe = rot.join(aar.to_string());
     let Ok(md) = std::fs::read_to_string(mappe.join("regnskap.md")) else {
         return uferdig(rot, aar, i_dag);
@@ -87,10 +101,10 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 (Some(ny), _, _) if *ny == md => ut += "regnskap.md er identisk med det bankeksporten og svarene gir.\n\n",
                 (Some(_), _, _) => {
                     ut += "**regnskap.md er endret etter at veiviseren skrev den**, eller bankeksporten eller svarene er endret etterpå. Tallene under er fra fila slik den står.\n\n";
-                    funn.push("regnskap.md er endret etter at veiviseren skrev den.".into());
+                    funn.push(tr!("regnskap.md er endret etter at veiviseren skrev den."));
                 }
                 _ => {
-                    let grunn = kjerne::veiviser_avvik(rot, aar, &md).unwrap_or_else(|| "regnskap.md følger ikke av bankeksporten og svarene.".into());
+                    let grunn = kjerne::veiviser_avvik(rot, aar, &md).unwrap_or_else(|| tr!("regnskap.md følger ikke av bankeksporten og svarene."));
                     ut += &format!("**{grunn}** Tallene under er fra fila slik den står.\n\n");
                     funn.push(grunn);
                 }
@@ -182,7 +196,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
         ut += &format!("- Merk: {m}\n");
     }
     let (laasfunn, _) = laas::kontroller(rot, false);
-    funn.extend(laasfunn.iter().map(|f| format!("Låst år er endret: {f}")));
+    funn.extend(laasfunn.iter().map(|f| tr!("Et låst år er endret: {f}", f)));
     if funn.is_empty() {
         ut += "\n**Ingen avvik.**\n";
     } else {
@@ -213,14 +227,14 @@ const IKKE_KONTROLLERT: &str = "\n## Det Ekorn ikke kan kontrollere\n\n\
 /// langt, og hvorfor den ikke er i mål. Det er dette en regnskapsfører får når året er
 /// utenfor det Ekorn fører.
 fn uferdig(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
-    let mangler = || format!("Fant ikke {aar}/regnskap.md. Før året først (ekorn foer {aar}).");
+    let mangler = || tr!("Fant ikke {aar}/regnskap.md. Før året først (ekorn foer {aar}).", aar);
     let g = kjerne::veiviser_les(rot, aar).map_err(|e| format!("{} {e}", mangler()))?;
     let vv = veiviser::kjor(&g)?;
     let grunn = match (&vv.utenfor, &vv.neste) {
         (Some(grunn), _) => grunn.clone(),
-        (None, Some(s)) if vv.ferdige.iter().any(|f| !f.automatisk) => format!("Veiviseren er ikke ferdig: «{}» venter på svar ({} av {} steg er ferdige). Fortsett med ekorn foer {aar}.", s.tittel, vv.ferdige.len(), vv.steg_i_alt.max(vv.ferdige.len() + 1)),
+        (None, Some(s)) if vv.ferdige.iter().any(|f| !f.automatisk) => tr!("Veiviseren er ikke ferdig: «{tittel}» venter på svar ({ferdige} av {i_alt} steg er ferdige). Fortsett med ekorn foer {aar}.", tittel = s.tittel, ferdige = vv.ferdige.len(), i_alt = vv.steg_i_alt.max(vv.ferdige.len() + 1), aar),
         (None, Some(_)) => return Err(mangler()),
-        (None, None) => format!("Alle spørsmål er besvart, men regnskapet er ikke skrevet. Skriv det med ekorn foer {aar} --skriv."),
+        (None, None) => tr!("Alle spørsmål er besvart, men regnskapet er ikke skrevet. Skriv det med ekorn foer {aar} --skriv.", aar),
     };
     let mut ut = format!("# Gjennomgang {aar}, {}: året er ikke ferdig ført\n\nLaget {i_dag} av Ekorn {}. Org.nr. {}.\n\n", g.selskap.navn, env!("CARGO_PKG_VERSION"), g.selskap.org_nummer);
     ut += &format!("## Hvorfor året ikke er ferdig\n\n{grunn}\n\n");

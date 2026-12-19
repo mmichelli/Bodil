@@ -53,7 +53,7 @@ fn arkivet_pakkes_ut_uten_at_andre_filer_skrives() {
     assert!(ut.starts_with("Lov om test (testloven)\nLOV-2000-01-01-1, siste endring i kraft 2026-01-01. Hentet fra Lovdata 2026-12-18.\nhttps://lovdata.no/lov/2000-01-01-1/§1-1\n\n§ 1-1."), "{ut}");
     assert!(lov::vis(t.path(), "asl", "1").unwrap_err().contains("Mente du §1-1, §1-2?"));
     let s = lov::sok(t.path(), "TILLEGGSUTBYTTE", Some("asl")).unwrap();
-    assert!(s.contains("aksjeloven § 1-2. Annet") && s.ends_with("1 paragrafer nevner «TILLEGGSUTBYTTE».\n"), "{s}");
+    assert!(s.contains("aksjeloven § 1-2. Annet") && s.ends_with("1 paragraf nevner «TILLEGGSUTBYTTE».\n"), "{s}");
 }
 
 /// Når de ekte filene er hentet (EKORN_LOVDATA peker på mappa over `.lovdata`), skal

@@ -10,6 +10,7 @@ use yaml_rust2::{Yaml, YamlLoader};
 use crate::modell::Hendelse;
 use crate::regnskap::{kr, tall, BALANSELINJER};
 use crate::spor::{self, RESULTATLINJER};
+use crate::tr;
 
 /// Merket som viser at en protokoll er laget av Ekorn, og derfor kan lages på nytt.
 pub const PROTOKOLLMERKE: &str = "Laget med Ekorn";
@@ -67,9 +68,9 @@ impl Grunnlag {
         let selskap = spor::Selskap::les(selskap_yaml)?;
         let sjekk = spor::sjekk(md, Some(&selskap))?;
         if !sjekk.avvik.is_empty() || sjekk.beregnet.is_empty() {
-            return Err(format!("Regnskapet for {} har avvik, og dokumentene lages ikke fra et regnskap som ikke stemmer. Kjør ekorn sjekk {} og rett det først.", sjekk.aar, sjekk.aar));
+            return Err(tr!("Regnskapet for {aar} har avvik, og Ekorn lager ikke dokumenter fra et regnskap som ikke stemmer. Ingenting er skrevet. Se avvikene med ekorn sjekk {aar}, og rett dem først.", aar = sjekk.aar));
         }
-        let yaml = YamlLoader::load_from_str(selskap_yaml).map_err(|e| format!("selskap.yaml kan ikke leses: {e}"))?.into_iter().next().unwrap_or(Yaml::Null);
+        let yaml = YamlLoader::load_from_str(selskap_yaml).map_err(|e| tr!("selskap.yaml kan ikke leses: {e}", e))?.into_iter().next().unwrap_or(Yaml::Null);
         Ok(Self { aar: sjekk.aar, regnskap: spor::les_regnskap(md)?, sjekk, selskap, yaml })
     }
 
@@ -83,15 +84,15 @@ impl Grunnlag {
 
     /// (navn, antall aksjer) for hver aksjonær. Fødselsnummer leses ikke her.
     fn aksjonaerer(&self) -> Result<Vec<(String, i64)>, String> {
-        let liste = self.yaml["aksjonaerer"].as_vec().filter(|l| !l.is_empty()).ok_or("selskap.yaml mangler aksjonaerer.")?;
+        let liste = self.yaml["aksjonaerer"].as_vec().filter(|l| !l.is_empty()).ok_or_else(|| tr!("selskap.yaml mangler aksjonaerer. Fyll inn minst én aksjonær."))?;
         liste
             .iter()
             .enumerate()
             .map(|(i, a)| {
                 let navn = tekst(&a["navn"]);
-                let antall = a["antall_aksjer"].as_i64().filter(|n| *n > 0).ok_or_else(|| format!("selskap.yaml: aksjonær nr. {} ({}) mangler antall_aksjer, eller det er 0.", i + 1, if navn.is_empty() { "uten navn" } else { &navn }))?;
+                let antall = a["antall_aksjer"].as_i64().filter(|n| *n > 0).ok_or_else(|| if navn.is_empty() { tr!("selskap.yaml: aksjonær nr. {nr} (uten navn) mangler antall_aksjer, eller det er 0.", nr = i + 1) } else { tr!("selskap.yaml: aksjonær nr. {nr} ({navn}) mangler antall_aksjer, eller det er 0.", nr = i + 1, navn) })?;
                 if navn.is_empty() {
-                    return Err(format!("selskap.yaml: aksjonær nr. {} mangler navn.", i + 1));
+                    return Err(tr!("selskap.yaml: aksjonær nr. {nr} mangler navn.", nr = i + 1));
                 }
                 Ok((navn, antall))
             })
@@ -105,13 +106,13 @@ impl Grunnlag {
 pub fn protokoll(md: &str, selskap_yaml: &str, moetedato: &str, vedtak_i_aaret: Option<&str>) -> Result<String, String> {
     let g = Grunnlag::les(md, selskap_yaml)?;
     let aar = g.aar;
-    let dato = iso(moetedato).ok_or_else(|| format!("Oppgi møtedatoen for generalforsamlingen som DD.MM.ÅÅÅÅ. «{moetedato}» er ikke en dato."))?;
+    let dato = iso(moetedato).ok_or_else(|| tr!("«{moetedato}» er ikke en dato. Oppgi møtedatoen for generalforsamlingen som DD.MM.ÅÅÅÅ.", moetedato))?;
     if chrono::Datelike::year(&dato) <= aar {
-        return Err(format!("Den ordinære generalforsamlingen for {aar} holdes etter at året er slutt, altså i {} eller senere. {} er ikke etter 31.12.{aar}.", aar + 1, dato.format("%d.%m.%Y")));
+        return Err(tr!("Den ordinære generalforsamlingen for {aar} holdes etter at året er slutt, altså i {neste} eller senere. {dato} er ikke etter 31.12.{aar}.", aar, neste = aar + 1, dato = dato.format("%d.%m.%Y")));
     }
     let (resultat, avsetning, vedtatt) = (g.tall("aarsresultat"), g.tall("avsatt_for_aaret"), g.tall("utbytte_vedtatt_i_aaret"));
     let fri_ek = g.tall("overkursfond") + g.tall("annen_egenkapital");
-    let styreleder = [g.selskapsfelt("styreleder"), g.selskapsfelt("daglig_leder")].into_iter().find(|n| !n.is_empty()).ok_or("selskap.yaml mangler styreleder.")?;
+    let styreleder = [g.selskapsfelt("styreleder"), g.selskapsfelt("daglig_leder")].into_iter().find(|n| !n.is_empty()).ok_or_else(|| tr!("selskap.yaml mangler styreleder."))?;
 
     let mut punkt3: Vec<String> = Vec::new();
     if avsetning > 0 {
@@ -128,7 +129,7 @@ pub fn protokoll(md: &str, selskap_yaml: &str, moetedato: &str, vedtak_i_aaret: 
         ));
     }
     if vedtatt > 0 {
-        let naar = vedtak_i_aaret.filter(|d| !d.trim().is_empty()).ok_or_else(|| format!("Det ble utbetalt {} i utbytte som ble vedtatt i løpet av {aar}. Protokollen må si når det ble vedtatt: oppgi datoen i vedtaket. Ekorn lager ikke det vedtaket i ettertid.", kr(vedtatt)))?;
+        let naar = vedtak_i_aaret.filter(|d| !d.trim().is_empty()).ok_or_else(|| tr!("Det ble utbetalt {belop} i utbytte som ble vedtatt i løpet av {aar}. Protokollen må si når det ble vedtatt: oppgi datoen i vedtaket. Ekorn lager ikke det vedtaket i ettertid.", belop = kr(vedtatt), aar))?;
         punkt3.push(format!("Det ble i løpet av regnskapsåret utdelt et utbytte på {}, vedtatt {naar} på grunnlag av det godkjente årsregnskapet for {}. Utdelingen framgår av årsregnskapet som nå godkjennes. Denne protokollen er ikke bilaget for det vedtaket.", kr(vedtatt), aar - 1));
     }
     if avsetning == 0 {
@@ -254,16 +255,14 @@ fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64) -> String {
 pub fn config(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, String> {
     let g = Grunnlag::les(md, selskap_yaml)?;
     let aar = g.aar;
-    let formue = inn.formuesverdi_aksjer.filter(|f| *f >= 0).ok_or(
-        "Oppgi formuesverdien av aksjene selskapet eier per 31.12 (formuesverdi_aksjer). Den står i aksjeoppgaven selskapet får fra selskapene det eier aksjer i (RF-1088), og kan ikke utledes fra bankeksporten. Er den 0, oppgi 0.",
-    )?;
+    let formue = inn.formuesverdi_aksjer.filter(|f| *f >= 0).ok_or_else(|| tr!("Oppgi formuesverdien av aksjene selskapet eier per 31.12 (formuesverdi_aksjer). Den står i aksjeoppgaven selskapet får fra selskapene det eier aksjer i (RF-1088), og kan ikke utledes fra bankeksporten. Er den 0, oppgi 0."))?;
     let epost = g.selskapsfelt("kontakt_epost");
     if epost.is_empty() {
-        return Err("selskap.yaml mangler selskap.kontakt_epost. Skatteetaten sender tilbakemeldingen på aksjonærregisteroppgaven dit.".into());
+        return Err(tr!("selskap.yaml mangler selskap.kontakt_epost. Skatteetaten sender tilbakemeldingen på aksjonærregisteroppgaven dit."));
     }
     for felt in ["navn", "org_nummer", "daglig_leder", "styreleder", "forretningsadresse", "stiftelsesaar"] {
         if g.selskapsfelt(felt).is_empty() {
-            return Err(format!("selskap.yaml mangler selskap.{felt}."));
+            return Err(tr!("selskap.yaml mangler selskap.{felt}.", felt));
         }
     }
     let foerste_aar = g.selskap.stiftelsesaar == Some(aar);
@@ -287,7 +286,7 @@ pub fn config(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, S
     }
     ut += &format!("  stiftelsesaar: {}\n", g.selskapsfelt("stiftelsesaar"));
     if !stiftelsesdato.is_empty() {
-        let d = iso(&stiftelsesdato).ok_or_else(|| format!("selskap.yaml: stiftelsesdato «{stiftelsesdato}» er ikke en dato (ÅÅÅÅ-MM-DD)."))?;
+        let d = iso(&stiftelsesdato).ok_or_else(|| tr!("selskap.yaml: stiftelsesdato «{stiftelsesdato}» er ikke en dato. Skriv den som ÅÅÅÅ-MM-DD.", stiftelsesdato))?;
         ut += &format!("  stiftelsesdato: \"{}\"\n", d.format("%Y-%m-%d"));
     }
     ut += &format!("  aksjekapital: {}\n", k(g.tall("aksjekapital")));
@@ -309,7 +308,7 @@ pub fn config(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, S
     if !foerste_aar {
         let r = &g.regnskap;
         if tall(&r.resultat, 2, "årsresultat").is_none() {
-            return Err(format!("{aar}/regnskap.md har ikke fjorårets resultat i sammenligningskolonnen. Uten det ville fjorårets tall blitt sendt inn som 0."));
+            return Err(tr!("{aar}/regnskap.md har ikke fjorårets resultat i sammenligningskolonnen. Uten det ville fjorårets tall blitt sendt inn som 0. Ingenting er skrevet.", aar));
         }
         let fjor_resultat = |felt: &str| RESULTATLINJER.iter().find(|(f, _)| *f == felt).and_then(|(_, post)| tall(&r.resultat, 2, post)).unwrap_or(0);
         let a = &g.sjekk.aapning;
@@ -352,7 +351,7 @@ pub fn config(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, S
     for (i, (navn, n)) in antall.iter().enumerate() {
         let a = &g.yaml["aksjonaerer"][i];
         if (utbetalt * n) % i_alt != 0 {
-            return Err(format!("Utbyttet på {} kan ikke fordeles i hele øre på {i_alt} aksjer ({navn} har {n}). Avklar fordelingen med regnskapsfører.", kr(utbetalt)));
+            return Err(tr!("Utbyttet på {belop} kan ikke fordeles i hele øre på {i_alt} aksjer ({navn} har {n}). Avklar fordelingen med regnskapsfører.", belop = kr(utbetalt), i_alt, navn, n));
         }
         let fnr = match &a["fodselsnummer"] {
             Yaml::Integer(tall) => format!("{tall:011}"),
@@ -367,22 +366,22 @@ pub fn config(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, S
             ut += &format!("    org_nummer: {}\n", sitat(&org));
         }
         if fnr.is_empty() && org.is_empty() {
-            return Err(format!("selskap.yaml: aksjonæren {navn} mangler fødselsnummer (eller org_nummer for et selskap)."));
+            return Err(tr!("selskap.yaml: aksjonæren {navn} mangler fødselsnummer (eller org_nummer for et selskap).", navn));
         }
         let klasse = tekst(&a["aksjeklasse"]);
         ut += &format!("    antall_aksjer: {n}\n    aksjeklasse: {}\n    utbytte_utbetalt: {}\n", sitat(if klasse.is_empty() { "ordinære" } else { &klasse }), k(utbetalt * n / i_alt));
         let innbetalt = tekst(&a["innbetalt_kapital_per_aksje"]);
         if innbetalt.is_empty() {
-            return Err(format!("selskap.yaml: aksjonæren {navn} mangler innbetalt_kapital_per_aksje."));
+            return Err(tr!("selskap.yaml: aksjonæren {navn} mangler innbetalt_kapital_per_aksje.", navn));
         }
         ut += &format!("    innbetalt_kapital_per_aksje: {innbetalt}\n");
     }
     if utbetalt > 0 {
-        let oppgi = || format!("Det ble utbetalt {} i utbytte i {aar}. Oppgi datoen generalforsamlingen vedtok det utbyttet: den skal i aksjonærregisteroppgaven.", kr(utbetalt));
+        let oppgi = || tr!("Det ble utbetalt {belop} i utbytte i {aar}. Oppgi datoen generalforsamlingen vedtok det utbyttet: den skal i aksjonærregisteroppgaven.", belop = kr(utbetalt), aar);
         let dato = inn.utbytte_vedtaksdato.as_deref().filter(|d| !d.trim().is_empty()).ok_or_else(oppgi)?;
-        let d = iso(dato).ok_or_else(|| format!("«{dato}» er ikke en dato. {}", oppgi()))?;
+        let d = iso(dato).ok_or_else(|| tr!("«{dato}» er ikke en dato. {oppgi}", dato, oppgi = oppgi()))?;
         if chrono::Datelike::year(&d) != aar {
-            return Err(format!("Vedtaksdatoen {} ligger ikke i {aar}. Utbytte som ble utbetalt i {aar} må være vedtatt i {aar}: se etter om feil protokoll er brukt.", d.format("%d.%m.%Y")));
+            return Err(tr!("Vedtaksdatoen {dato} ligger ikke i {aar}. Utbytte som ble utbetalt i {aar} må være vedtatt i {aar}: se etter om feil protokoll er brukt.", dato = d.format("%d.%m.%Y"), aar));
         }
         ut += &format!("\nutbytte_vedtaksdato: {}\n", d.format("%Y-%m-%d"));
     }
