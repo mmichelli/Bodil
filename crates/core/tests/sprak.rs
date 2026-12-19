@@ -68,10 +68,13 @@ fn brukt() -> BTreeMap<String, String> {
     }
     let mut ut = BTreeMap::new();
     for f in filer {
-        let kode = std::fs::read_to_string(&f).unwrap();
+        // Eksempler i dokumentasjonskommentarer er ikke tekst appen viser.
+        let kode: String = std::fs::read_to_string(&f).unwrap().lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join("\n");
         let navn = f.strip_prefix(rot()).unwrap_or(&f).display().to_string();
         let mut rest = kode.as_str();
-        while let Some(i) = rest.find("tr!(").into_iter().chain(rest.find("n_!(")).min() {
+        // Bare `tr!(` og `n_!(` som står alene: ikke `include_str!(`.
+        let alene = |r: &str, m: &str| r.match_indices(m).map(|(i, _)| i).find(|&i| i == 0 || !r[..i].ends_with(|c: char| c.is_alphanumeric() || c == '_'));
+        while let Some(i) = alene(rest, "tr!(").into_iter().chain(alene(rest, "n_!(")).min() {
             rest = &rest[i + 4..];
             let start = rest.trim_start();
             if !start.starts_with('"') {
