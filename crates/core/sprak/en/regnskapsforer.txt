@@ -1,0 +1,232 @@
+# Engelsk for Ekorn: regnskapsfører. Se docs/sprak.md.
+# Pakken til regnskapsføreren, merknadene som kommer tilbake, og knappen i vinduet.
+
+nb: OK
+en: OK
+
+nb: Endre
+en: Change
+
+nb: Mangler dokument
+en: Document missing
+
+nb: Spørsmål
+en: Question
+
+nb: {fil} kan ikke leses: {e}. Be regnskapsføreren rette fila (docs/regnskapsforer.md viser formatet). Ingenting er endret.
+en: {fil} cannot be read: {e}. Ask your accountant to correct the file (docs/regnskapsforer.md shows the format). Nothing has been changed.
+
+nb: {fil} har ikke formatet Ekorn venter: øverst skal det stå «merknader:» og eventuelt «gjennomgatt:» (docs/regnskapsforer.md). Ingenting er endret.
+en: {fil} is not in the format Ekorn expects: it should begin with "merknader:" and, if the year has been reviewed, "gjennomgatt:" (docs/regnskapsforer.md). Nothing has been changed.
+
+nb: {fil}: «merknader» skal være en liste, med «- » foran hver merknad. Ingenting er endret.
+en: {fil}: "merknader" should be a list, with "- " in front of each note. Nothing has been changed.
+
+nb: {fil}: merknad {nr} er ikke en merknad med felt (gjelder, status, kommentar). Ingenting er endret.
+en: {fil}: note {nr} is not a note with fields (gjelder, status, kommentar). Nothing has been changed.
+
+nb: {fil}: merknad {nr} mangler status. Status er en av: {lov}. Ingenting er endret.
+en: {fil}: note {nr} has no status. The status is one of: {lov}. Nothing has been changed.
+
+nb: {fil}: merknad {nr} har status «{status}», som Ekorn ikke kjenner. Status er en av: {lov}. Ingenting er endret.
+en: {fil}: note {nr} has the status "{status}", which Ekorn doesn't recognise. The status is one of: {lov}. Nothing has been changed.
+
+nb: {fil}: merknad {nr} har bilag «{b}». Oppgi nummeret fra lista over bilag, for eksempel bilag: 3. Ingenting er endret.
+en: {fil}: note {nr} has bilag "{b}". Give the number from the list of supporting documents, for example bilag: 3. Nothing has been changed.
+
+nb: {fil}: merknad {nr} sier ikke hva den gjelder. Skriv gjelder: (et svar, eller «generelt»), bilag: <nr> eller fil: <navn>. Ingenting er endret.
+en: {fil}: note {nr} doesn't say what it is about. Write gjelder: (an answer, or "generelt"), bilag: <number>, or fil: <name>. Nothing has been changed.
+
+nb: {fil}: «gjennomgatt» mangler {navn}. Den trenger dato, navn og versjon (fra pakkens README). Ingenting er endret.
+en: {fil}: "gjennomgatt" has no {navn}. It needs dato, navn, and versjon (from the package's README). Nothing has been changed.
+
+nb: {fil}: versjonen under «gjennomgatt» skal være sjekksummen fra pakkens README (64 tegn, 0-9 og a-f). Ingenting er endret.
+en: {fil}: the versjon under "gjennomgatt" should be the checksum from the package's README (64 characters, 0-9 and a-f). Nothing has been changed.
+
+nb: {fil}: «gjennomgatt» skal ha dato, navn og versjon på hver sin linje. Ingenting er endret.
+en: {fil}: "gjennomgatt" should have dato, navn, and versjon, each on its own line. Nothing has been changed.
+
+nb: svaret på «{tittel}»
+en: the answer to "{tittel}"
+
+nb: bilag {nr}: {gjelder}
+en: supporting document {nr}: {gjelder}
+
+nb: fila {fil}
+en: the file {fil}
+
+nb: året generelt
+en: the year in general
+
+nb: «{tekst}» (Ekorn finner ikke hva dette gjelder)
+en: "{tekst}" (Ekorn can't tell what this refers to)
+
+nb: {status}: {hva}
+en: {status}: {hva}
+
+nb: {status}: {hva}. {kommentar}
+en: {status}: {hva}. {kommentar}
+
+nb: Svaret ditt nå: {valgt}
+en: Your answer now: {valgt}
+
+nb: Regnskapsførerens forslag: {forslag}
+en: Your accountant suggests: {forslag}
+
+nb: Er du enig, ta tilbake svaret og svar på nytt: ekorn foer {aar} --angre {id}
+en: If you agree, take the answer back and answer again: ekorn foer {aar} --angre {id}
+
+nb: Legg ved dokumentet: ekorn bilag {aar} {nr} <fil>
+en: Attach the document: ekorn bilag {aar} {nr} <file>
+
+nb: Regnskapsføreren har 1 åpen merknad til {aar}:
+    - {liste}
+  Se den med ekorn regnskapsforer {aar} --merknader. Når regnskapsføreren har satt status: ok i {aar}/{fil}, kan du gå videre.
+en: Your accountant has 1 open note on {aar}:
+    - {liste}
+  See it with ekorn regnskapsforer {aar} --merknader. Once your accountant has set status: ok in {aar}/{fil}, you can carry on.
+
+nb: Regnskapsføreren har {n} åpne merknader til {aar}:
+    - {liste}
+  Se dem med ekorn regnskapsforer {aar} --merknader. Når regnskapsføreren har satt status: ok i {aar}/{fil}, kan du gå videre.
+en: Your accountant has {n} open notes on {aar}:
+    - {liste}
+  See them with ekorn regnskapsforer {aar} --merknader. Once your accountant has set status: ok in {aar}/{fil}, you can carry on.
+
+nb: Regnskapsføreren har 1 åpen merknad. Se den og svar på den (ekorn regnskapsforer {aar} --merknader).
+en: Your accountant has 1 open note. Read it and respond (ekorn regnskapsforer {aar} --merknader).
+
+nb: Regnskapsføreren har {n} åpne merknader. Se dem og svar på dem (ekorn regnskapsforer {aar} --merknader).
+en: Your accountant has {n} open notes. Read them and respond (ekorn regnskapsforer {aar} --merknader).
+
+nb: 1 åpen merknad fra regnskapsføreren (ekorn regnskapsforer {aar} --merknader):
+en: 1 open note from your accountant (ekorn regnskapsforer {aar} --merknader):
+
+nb: {n} åpne merknader fra regnskapsføreren (ekorn regnskapsforer {aar} --merknader):
+en: {n} open notes from your accountant (ekorn regnskapsforer {aar} --merknader):
+
+nb: Regnskapsføreren ({navn}) har gått gjennom {aar} ({dato}), og grunnlaget er uendret siden.
+en: Your accountant ({navn}) reviewed {aar} on {dato}, and nothing it rests on has changed since.
+
+nb: Regnskapsføreren ({navn}) gikk gjennom {aar} ({dato}), men grunnlaget er endret etterpå. Send en ny pakke (ekorn regnskapsforer {aar}).
+en: Your accountant ({navn}) reviewed {aar} on {dato}, but the files it rests on have changed since. Send a new package (ekorn regnskapsforer {aar}).
+
+nb: Regnskapsføreren ({navn}) gikk gjennom {aar} ({dato}), men grunnlaget er endret etterpå: {filer}. Send en ny pakke (ekorn regnskapsforer {aar}).
+en: Your accountant ({navn}) reviewed {aar} on {dato}, but the files it rests on have changed since: {filer}. Send a new package (ekorn regnskapsforer {aar}).
+
+nb: Mappa {aar} finnes ikke. Ingenting er endret.
+en: There is no {aar} folder. Nothing has been changed.
+
+nb: Merknadene fra regnskapsføreren er lagt i {aar}/{fil}.
+en: Your accountant's notes have been saved in {aar}/{fil}.
+
+nb: Ingen merknader står åpne.
+en: No notes are open.
+
+nb: 1 merknad står åpen (ekorn regnskapsforer {aar} --merknader).
+en: 1 note is open (ekorn regnskapsforer {aar} --merknader).
+
+nb: {n} merknader står åpne (ekorn regnskapsforer {aar} --merknader).
+en: {n} notes are open (ekorn regnskapsforer {aar} --merknader).
+
+nb: selskap.yaml: regnskapsforer.bistand er «{annet}». Skriv utarbeidet (en autorisert regnskapsfører har laget årsregnskapet) eller bistand (en autorisert regnskapsfører har hjulpet). Ingen filer er skrevet.
+en: selskap.yaml: regnskapsforer.bistand is "{annet}". Write utarbeidet (an authorised accountant prepared the annual accounts) or bistand (an authorised accountant assisted). No files have been written.
+
+nb: Fant ikke {aar}/regnskap.md. Før året først (ekorn foer {aar}). Ingenting er skrevet.
+en: Couldn't find {aar}/regnskap.md. Do the books for the year first (ekorn foer {aar}). Nothing has been written.
+
+nb: Regnskapet gikk ikke gjennom kontrollen, så saldobalanse og hovedbok er ikke med (ekorn sjekk {aar}).
+en: The accounts didn't pass the check, so the trial balance and the ledger are not included (ekorn sjekk {aar}).
+
+nb: Filer med fødselsnummer er ikke med ({antall}). Trenger regnskapsføreren dem, lag pakken med --med-fodselsnummer.
+en: Files with national identity numbers (fødselsnummer) are not included ({antall}). If your accountant needs them, make the package with --med-fodselsnummer.
+
+nb: {sti} er inne i en årsmappe. Pakken legges utenfor årsmappene, for eksempel i {forslag}. Ingenting er skrevet.
+en: {sti} is inside a year folder. The package goes outside the year folders, for example in {forslag}. Nothing has been written.
+
+nb: {sti} finnes fra før og er ikke en mappe. Velg et annet sted. Ingenting er skrevet.
+en: {sti} already exists and is not a folder. Choose somewhere else. Nothing has been written.
+
+nb: {sti} finnes fra før og er ikke en pakke fra Ekorn. Ekorn skriver ikke over den: velg en annen mappe. Ingenting er skrevet.
+en: {sti} already exists and is not a package from Ekorn. Ekorn won't write over it, so choose another folder. Nothing has been written.
+
+nb: {sti} er en mappe. Oppgi et filnavn, for eksempel regnskapsforer-{aar}.zip. Ingenting er skrevet.
+en: {sti} is a folder. Give a file name, for example regnskapsforer-{aar}.zip. Nothing has been written.
+
+nb: {sti} finnes fra før og er ikke en pakke fra Ekorn. Ekorn skriver ikke over den: velg et annet filnavn. Ingenting er skrevet.
+en: {sti} already exists and is not a package from Ekorn. Ekorn won't write over it, so choose another file name. Nothing has been written.
+
+nb: Pakken til regnskapsføreren er skrevet til {sti} ({antall} filer).
+en: The package for your accountant has been written to {sti} ({antall} files).
+
+nb: Versjon: {versjon}
+en: Version: {versjon}
+
+nb: Send pakken til regnskapsføreren på en sikker måte. README.md i pakken forklarer hva den inneholder, og hvordan regnskapsføreren svarer i regnskapsforer.yaml.
+en: Send the package to your accountant securely. README.md in the package explains what it contains, and how your accountant replies in regnskapsforer.yaml.
+
+nb: Når svaret kommer: ekorn regnskapsforer {aar} --legg-inn <fil>
+en: When the reply arrives: ekorn regnskapsforer {aar} --legg-inn <file>
+
+nb: Pakken er for stor til en zip-fil. Lag den som en mappe med --til <mappe>.
+en: The package is too large for a zip file. Make it as a folder with --til <folder>.
+
+nb: Lag en pakke til regnskapsføreren: regnskapet, SAF-T, saldobalanse, hovedbok, bilag, protokoll, innsendingsstatus og et utkast til uttalelse fra styret. Se docs/regnskapsforer.md.
+en: Make a package for your accountant: the accounts, SAF-T, the trial balance, the ledger, supporting documents, the minutes, the submission status, and a draft representation letter from the board. See docs/regnskapsforer.md.
+
+nb: Hvor pakken skal. Uten valg: mappa regnskapsforer-<år> her.
+en: Where the package goes. Without either, it goes in the folder regnskapsforer-<year> here.
+
+nb: Ta med filene med fødselsnummer, i en egen mappe.
+en: Include the files with national identity numbers, in a separate folder.
+
+nb: Vis merknadene fra regnskapsføreren, og hva du kan gjøre med dem.
+en: Show your accountant's notes, and what you can do about each of them.
+
+nb: Legg inn svaret fra regnskapsføreren (regnskapsforer.yaml).
+en: Add your accountant's reply (regnskapsforer.yaml).
+
+nb: --zip trenger et filnavn, for eksempel --zip regnskapsforer-{a}.zip.
+en: --zip needs a file name, for example --zip regnskapsforer-{a}.zip.
+
+nb: --legg-inn trenger fila fra regnskapsføreren, for eksempel --legg-inn regnskapsforer.yaml.
+en: --legg-inn needs the file from your accountant, for example --legg-inn regnskapsforer.yaml.
+
+nb: Velg én: --til <mappe> eller --zip <fil>. Ingenting er skrevet.
+en: Choose one: --til <folder> or --zip <file>. Nothing has been written.
+
+nb: Ingen merknader fra regnskapsføreren for {a}: {a}/{fil} finnes ikke. Lag en pakke med ekorn regnskapsforer {a}.
+en: There are no notes from your accountant for {a}: {a}/{fil} doesn't exist. Make a package with ekorn regnskapsforer {a}.
+
+nb: Ingen merknader står åpne for {a}.
+en: No notes are open for {a}.
+
+nb: 1 åpen merknad fra regnskapsføreren for {a}:
+en: 1 open note from your accountant for {a}:
+
+nb: {n} åpne merknader fra regnskapsføreren for {a}:
+en: {n} open notes from your accountant for {a}:
+
+nb: Ekorn lager ikke filene til myndighetene og sender ingenting før regnskapsføreren har satt status: ok på hver merknad.
+en: Ekorn won't make the files for the authorities or submit anything until your accountant has set status: ok on every note.
+
+nb: {n} merknader er avklart (status: ok).
+en: {n} notes have been settled (status: ok).
+
+nb: Send til regnskapsføreren
+en: Send to your accountant
+
+nb: Lag en pakke til regnskapsføreren i en mappe du velger: regnskapet, SAF-T, saldobalanse, hovedbok, bilag, protokoll, innsendingsstatus og et utkast til uttalelse fra styret. Filer med fødselsnummer er ikke med.
+en: Make a package for your accountant in a folder of your choice: the accounts, SAF-T, the trial balance, the ledger, supporting documents, the minutes, the submission status, and a draft representation letter from the board. Files with national identity numbers are not included.
+
+nb: Velg mappa pakken skal i
+en: Choose the folder for the package
+
+nb: Regnskapsføreren har ikke svart for {aar}: {aar}/{fil} finnes ikke.
+en: Your accountant hasn't replied for {aar}: {aar}/{fil} doesn't exist.
+
+nb: Les hver merknad for eieren, med regnskapsførerens kommentar og forslag. Eieren avgjør hva som skal gjøres. Vil eieren endre et svar, bruk angre med svar_id, og still spørsmålet på nytt. Mangler et dokument, legger eieren det ved selv. Svar aldri på eierens vegne, og sett aldri en merknad til ok: det gjør regnskapsføreren.
+en: Read each note to the owner, with the accountant's comment and suggestion. The owner decides what to do. If the owner wants to change an answer, use angre with svar_id, and ask the question again. If a document is missing, the owner attaches it. Never answer on the owner's behalf, and never set a note to ok: only the accountant does that.
+
+nb: banklinja {tekst} (ført etter regel)
+en: the bank line {tekst} (booked by rule)

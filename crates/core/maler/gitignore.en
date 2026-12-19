@@ -30,3 +30,7 @@ aksjonaerregister_*.xml
 
 # The calendar file from ekorn frister --ics, made again when needed
 frister.ics
+
+# The packages for your accountant (ekorn regnskapsforer), with documents and all transactions
+regnskapsforer-*/
+regnskapsforer-*.zip

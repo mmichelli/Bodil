@@ -23,6 +23,7 @@ mod flyt;
 mod kommandoer;
 mod markdown;
 mod oppsett;
+mod regnskapsforer;
 mod sende;
 mod steg;
 mod utseende;
@@ -478,6 +479,7 @@ impl Ui {
                 kort.append(&etikett(&tf("kort.sikre.legges", &[("sti", &m.display().to_string())]), &["caption", "dim-label"]));
             }
         }
+        regnskapsforer::paa_kortet(self, a, &kort);
         if let Some((tekst, feil)) = self.meldinger.borrow().get(&aar) {
             kort.append(&melding(tekst, *feil));
         }

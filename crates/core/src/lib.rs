@@ -18,6 +18,7 @@ pub mod laas;
 pub mod lov;
 pub mod logg;
 pub mod regnskap;
+pub mod regnskapsforer;
 pub mod saft;
 pub mod sending;
 pub mod spes;

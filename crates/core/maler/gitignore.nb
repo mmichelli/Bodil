@@ -29,3 +29,7 @@ aksjonaerregister_*.xml
 
 # Kalenderfila fra ekorn frister --ics, lages på nytt ved behov
 frister.ics
+
+# Pakkene til regnskapsføreren (ekorn regnskapsforer), med bilag og alle transaksjoner
+regnskapsforer-*/
+regnskapsforer-*.zip

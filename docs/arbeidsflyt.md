@@ -1,109 +1,93 @@
 # Arbeidsflyt og låsing
 
-Et regnskap i git har ingen database som nekter deg å endre et gammelt bilag. Det har noe annet: en historikk som ikke kan skrives om uten at det synes. Denne siden beskriver hvordan grener, tagger og `scripts/laas.py` brukes slik at et innsendt år ikke kan endres uten spor (bokføringsloven § 4 om sporbarhet og § 13 om sikring av regnskapsmateriale, slå opp med `python3 scripts/lov.py bokfl 4`).
-
-## Grener og tagger
-
-| Navn | Hva | Levetid |
-|---|---|---|
-| `main` | Verktøyet og alle år som er ferdig behandlet. Bare via pull request | Alltid |
-| `aar/<år>` | Bokføringen av ett regnskapsår, fra bankeksport til innsending | Til året er låst |
-| `rettelse/<hva>` | En feil funnet etter låsing. Rettes med bilag i det åpne året | Kort |
-| tagg `innsendt/<år>` | Peker på commiten der året ble låst. Flyttes aldri | Alltid |
+Et innsendt år skal ikke kunne endres uten at det synes (bokføringsloven § 4 om sporbarhet og § 13 om sikring av regnskapsmateriale: slå opp med `ekorn lov bokfl 4`). Ekorn gjør det med en lås per år, en kryptert kopi utenfor maskinen, og en fast vei gjennom året. Alt gjøres i appen (`ekorn-app`) eller med `ekorn` i terminalen. Git er valgfritt: bruker du det, står det til slutt hvordan.
 
 ## Et regnskapsår, steg for steg
 
+`ekorn` (uten noe mer) viser hvor hvert år står, hva som er neste steg og de nærmeste fristene. I vinduet står det samme på årskortet, med en knapp for neste steg.
+
+1. **Før året:** `ekorn foer 2025 --bank <fila fra banken>`. Veiviseren fører det reglene avgjør og spør deg om resten, ett spørsmål om gangen. Svarene lagres i `2025/svar.yaml`, så du kan avslutte og fortsette. Når alt er besvart, skrives `2025/regnskap.md`, kontrollert mot bokføringsmodellen, med `spesifikasjoner.md` og `saf-t.xml`.
+2. **Legg ved bilag:** `ekorn bilag 2025` viser hva året trenger. `ekorn bilag 2025 <nr> <fil>` legger ved et dokument.
+3. **Send til regnskapsføreren:** `ekorn regnskapsforer 2025` lager en pakke med alt regnskapsføreren trenger (se under). Svaret kommer tilbake som `regnskapsforer.yaml`.
+4. **Protokoll:** `ekorn protokoll 2025` lager protokollen for generalforsamlingen.
+5. **Tallgrunnlag og filer til myndighetene:** `ekorn config 2025` og `ekorn innsending 2025`. Ekorn sender ingenting her.
+6. **Send inn:** `ekorn send 2025 <dokument>` (`docs/maskinporten.md`), med Wenche, eller selv i Altinn. Ekorn sender bare når regnskapsføreren ikke har åpne merknader.
+7. **Lås året** når innsendingen er bekreftet: `ekorn laas 2025`. Ekorn spør først: en lås kan ikke angres.
+8. **Sikre året:** `ekorn sikre 2025 --til <mappe>`.
+
+`ekorn sjekk 2025` kontrollerer regnskapet på nytt når du vil. Stemmer noe ikke, rettes grunnlaget (bankeksporten, et svar med `ekorn foer 2025 --angre <id>`, eller `selskap.yaml`), og veiviseren skriver regnskapet på nytt. `regnskap.md`, `config.yaml` og `bilag.yaml` redigeres ikke for hånd: kontrollen oppdager det.
+
+## Til regnskapsføreren og tilbake
+
+Få en regnskapsfører til å se over året, i hvert fall det første. Pakken er laget for det:
+
 ```bash
-git switch -c aar/2025 main
+ekorn regnskapsforer 2025                      # mappa regnskapsforer-2025 her
+ekorn regnskapsforer 2025 --zip ~/til-rf.zip   # eller én zip-fil
 ```
 
-1. Før året med `bokforing`, avgjør utbytte, og kjør `python3 scripts/tla_sjekk.py 2025`. Commit etter hvert steg, så viser historikken hvordan tallene ble til.
-2. Lag `protokoll` og `wenche-config`. Åpne en pull request mot `main` og la regnskapsfører se over den der, om dere vil.
-3. Send inn med Wenche.
-4. Lås året når alt er sendt inn og godkjent:
+I vinduet er det knappen «Send til regnskapsføreren» på årskortet.
 
-    ```bash
-    python3 scripts/laas.py 2025
-    git add 2025/ && git commit -m "Lås regnskapsåret 2025"
-    git tag -a innsendt/2025 -m "Regnskapsåret 2025 er sendt inn"
-    git push origin HEAD innsendt/2025
-    ```
+Pakken har `README.md` (hva den inneholder, hva Ekorn har og ikke har kontrollert, og hvordan regnskapsføreren svarer), gjennomgangen, regnskapet, spesifikasjonene, SAF-T, saldobalanse og hovedbok som CSV (semikolon og desimalkomma, åpnes rett i Excel), protokollen, filene til myndighetene, bilagene med sjekksum og én nummerering, en oversikt over hva som er sendt inn og når, og et utkast til uttalelse fra styret til signering.
 
-5. Flett pull requesten til `main` og slett grenen `aar/2025`.
+Filer med fødselsnummer (`config.yaml`, underskjemaene til aksjonærregisteroppgaven) er bare med når du ber om det, med `--med-fodselsnummer`, og ligger da i en egen mappe, `med-fodselsnummer/`. `selskap.yaml` og nøkler er aldri med. Send pakken på en sikker måte: den har alle transaksjonene og bilagene.
+
+Regnskapsføreren svarer i `regnskapsforer.yaml` i pakken. Legg svaret inn:
+
+```bash
+ekorn regnskapsforer 2025 --legg-inn regnskapsforer.yaml
+ekorn regnskapsforer 2025 --merknader          # hva står åpent, og hva du kan gjøre
+```
+
+Gjelder en merknad et svar i veiviseren, viser Ekorn kommandoen som tar det tilbake (`ekorn foer 2025 --angre <id>`) og regnskapsførerens forslag. Så lenge en merknad ikke har status `ok`, lager Ekorn ikke filene til myndighetene og sender ingenting. Har regnskapsføreren merket året som gjennomgått, viser `ekorn` om noe i grunnlaget er endret etterpå, og hvilke filer. Formatet står i [Regnskapsføreren](regnskapsforer.md).
 
 ## Hva låsen er
 
-`laas.py <år>` skriver `<år>/laast.json` med:
+`ekorn laas <år>` skriver `<år>/laast.json` med:
 
 - SHA-256 av hver fil i årets mappe, også de som ikke ligger i git (bankeksport, bilag, `saf-t.xml`, `config.yaml`)
 - utgående balanse
 - hashen av forrige års lås, slik at årene henger sammen i en kjede
 
-Fra da av regner `python3 scripts/laas.py --kontroller` ut alt på nytt og stopper på:
+Fra da av regner `ekorn kontroller` ut alt på nytt og stopper på:
 
 | Funn | Betyr |
 |---|---|
 | En fil er endret, slettet eller lagt til | Det låste året er rørt |
-| Låsen er ikke lik den som ble tagget | Noen har skrevet en ny lås over den gamle |
 | Forrige års lås er endret | Kjeden er brutt |
 | Neste års inngående balanse er ikke lik utgående | Det nye året bygger ikke på det som ble sendt inn |
 
-Kontrollen kjøres tre steder: av GitHub på hver push og pull request (`.github/workflows/laas.yml`), av `tla_sjekk.py` før hvert årsoppgjør, og av deg når du vil. `tla_sjekk.py` skriver heller ikke nye spesifikasjoner eller ny SAF-T-fil for et låst år.
+`ekorn` viser det samme øverst når et låst år er endret, og Ekorn skriver aldri nye filer i et låst år.
 
 ## Rette en feil i et låst år
 
-Ikke endre det låste året. Lag en gren `rettelse/<hva>`, før et rettebilag i det åpne året med en forklaring som viser til det opprinnelige bilaget, og la det gå gjennom den vanlige kontrollen. Påvirker feilen skattemeldingen eller årsregnskapet som er sendt inn, er det en sak for regnskapsfører: da kan det være nødvendig å sende inn på nytt.
+Ikke endre det låste året. Før et rettebilag i det åpne året, med en forklaring som viser til det opprinnelige bilaget, og la det gå gjennom den vanlige kontrollen. Påvirker feilen skattemeldingen eller årsregnskapet som er sendt inn, er det en sak for regnskapsføreren: da kan det være nødvendig å sende inn på nytt.
 
-Har du endret en fil i et låst år ved et uhell, hent den tilbake:
-
-```bash
-git checkout innsendt/2025 -- 2025/regnskap.md
-```
-
-## Sett opp vernet på GitHub
-
-Låsen er bare så sterk som stedet taggen ligger. Gjør dette én gang i det private repoet ditt (**Settings**):
-
-1. **Rules → Rulesets → New tag ruleset:** mønster `innsendt/*`, med «Restrict updates» og «Restrict deletions». Da kan en tagg ikke flyttes eller slettes.
-2. **Rules → Rulesets → New branch ruleset** for `main`: krev pull request, krev at statussjekken «Låste år er uendret» er grønn, og blokker force push.
-
-## Hvor står jeg?
-
-```bash
-python3 scripts/ekorn.py
-```
-
-viser hvert år med hva som er gjort, hva som er neste steg, og de nærmeste fristene. Kommandoen endrer ingenting.
+Har du endret en fil i et låst år ved et uhell, legg den tilbake fra den sikrede kopien (eller fra git).
 
 ## Sikre året utenfor maskinen
 
-Bankeksport, bilag og SAF-T-fila ligger ikke i git. `sikre.py` pakker hele det låste året til én kryptert fil og legger den i en mappe du velger:
+Bankeksport, bilag og SAF-T-fila er oppbevaringspliktige i fem år. `ekorn sikre` pakker hele det låste året til én kryptert fil og legger den i en mappe du velger:
 
 ```bash
-python3 scripts/sikre.py --ny-nokkel                    # én gang
-python3 scripts/sikre.py 2025 --til ~/Jottacloud/regnskap
+ekorn ny-nokkel                                # én gang
+ekorn sikre 2025 --til ~/Jottacloud/regnskap
+ekorn les-kopi ~/Jottacloud/regnskap/2025.tar.gz.age   # prøv kopien
 ```
 
 - **Mappa** kan være en skymappe som synkroniseres, en ekstern disk, eller en bøtte montert som mappe. Velg et sted i Norge eller EØS (bokføringsloven § 13, bokføringsforskriften § 7-5).
-- **Fila** er kryptert med [age](https://age-encryption.org). Den som har fila uten nøkkelen, kan ikke lese noe, så tjenesten du lagrer hos trenger ikke være en du stoler på med regnskapet.
-- **Kopien leses tilbake** med en gang og sjekkes fil for fil mot låsen. Kvitteringen i `sikring/<år>.json` committes.
-- **Flere lesere:** legg regnskapsførers offentlige nøkkel på en egen linje i `mottakere.txt` før du sikrer, så kan begge åpne fila.
-
-```bash
-python3 scripts/sikre.py --kontroller ~/Jottacloud/regnskap/2025.tar.gz.age   # prøv kopien
-python3 scripts/sikre.py --gjenopprett <fil> --til <mappe>                    # hent alt tilbake
-```
+- **Fila** er kryptert med [age](https://age-encryption.org). Den som har fila uten nøkkelen, kan ikke lese noe.
+- **Kopien leses tilbake** med en gang og sjekkes fil for fil mot låsen.
+- **Flere lesere:** legg regnskapsførerens offentlige nøkkel på en egen linje i `mottakere.txt` før du sikrer, så kan begge åpne fila.
 
 !!! danger "Nøkkelen"
     Nøkkelen ligger i `~/.config/ekorn/nokkel.txt`. Mister du den, kan ingen sikrede år leses igjen, og det er i seg selv et brudd på oppbevaringsplikten. Skriv den ut, og lagre den i en passordbehandler. Legg den aldri i git eller sammen med kopiene.
 
-## Det som ikke ligger i git
+## Med git
 
-Bankeksport, bilag, `saf-t.xml` og `config.yaml` er holdt utenfor git av personvernhensyn. Låsen har hashen deres, men ikke innholdet. De er oppbevaringspliktige i fem år: sikre dem med `sikre.py` som beskrevet over. På maskinen som har alt, kontroller med `python3 scripts/laas.py --kontroller --streng`: da er en fil som mangler også en feil.
+Git er ikke nødvendig, men gir en historikk som ikke kan skrives om uten at det synes. `ekorn start` lager en `.gitignore` som holder fødselsnummer, nøkler, bilag, bankeksport og pakkene til regnskapsføreren utenfor. Låsen har sjekksummen av filene, men ikke innholdet. Kontroller på maskinen som har alt med `ekorn kontroller --streng`: da er en fil som mangler også en feil.
+
+Bruker du git, commit etter hvert steg, og tagg året når det er låst (`git tag -a innsendt/2025`). På GitHub kan du verne taggene (**Settings → Rules → Rulesets**: mønster `innsendt/*`, «Restrict updates» og «Restrict deletions»).
 
 !!! warning "Grensene"
-    Dette gjør endringer synlige og beviselige. Det hindrer deg ikke i å slette både repoet og kopien på GitHub, og det er ikke et system Skatteetaten kjenner ved navn. Om det er nok til å oppfylle kravet om «elektronisk regnskapssystem» fra 2030, er et spørsmål for regnskapsfører (se [lovendringer fra 2027](tla.md#lovendringer-fra-2027)).
-
-## Hvorfor ikke en database
-
-En SQLite-fil ville gitt spørringer, men ikke sporbarhet: den er binær, så git kan ikke vise hva som ble endret mellom to versjoner, og en rad kan oppdateres uten at noe viser det. Tekstfilene er kilden, og hovedboken utledes fra dem på nytt hver gang av modellen. Trenger du spørringer på tvers av år, er SAF-T-filene laget for det, og de kan leses inn i hva som helst.
+    Dette gjør endringer synlige og beviselige. Det hindrer deg ikke i å slette både mappa og kopiene, og det er ikke et system Skatteetaten kjenner ved navn. Om det er nok til å oppfylle kravet om «elektronisk regnskapssystem» fra 2030, er et spørsmål for regnskapsføreren (se [lovendringer fra 2027](tla.md#lovendringer-fra-2027)).

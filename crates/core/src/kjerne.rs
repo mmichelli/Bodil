@@ -80,6 +80,8 @@ pub fn status(rot: &Path, aar: i32) -> Aar {
         Some(tr!("Regnskapet stemmer ikke lenger med grunnlaget. {grunn}", grunn))
     } else if let Some(grunn) = utdatert.next() {
         Some(grunn)
+    } else if let Some(m) = crate::regnskapsforer::neste(rot, aar) {
+        Some(m)
     } else if mangler_bilag > 0 {
         Some(tr!("{mangler}. Legg dem ved før du sender inn: de kan ikke legges ved etter at året er låst (ekorn bilag {aar}).", mangler = bilag_mangler(mangler_bilag), aar))
     } else {
@@ -312,10 +314,11 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
         return Err(tr!("{aar}/config.yaml gjelder {i_config}, ikke {aar}. Lag den på nytt (ekorn config {aar}). Ingen filer er skrevet.", aar, i_config));
     }
     if !laas::er_laast(rot, aar) {
-        if let Some(grunn) = config_avvik(rot, aar) {
+        if let Some(grunn) = config_avvik(rot, aar).or_else(|| crate::regnskapsforer::sperre(rot, aar)) {
             return Err(tr!("{grunn}\nIngen filer er skrevet.", grunn));
         }
     }
+    let bistand = crate::regnskapsforer::bistand_i_aarsregnskap(crate::regnskapsforer::bistand(rot)?);
     if til.is_none() && laas::er_laast(rot, aar) {
         return Err(tr!("{aar} er låst, så Ekorn skriver ingen nye filer i årsmappa. Skal du ha filene, oppgi en annen mappe med --til <mappe>.", aar));
     }
@@ -376,7 +379,7 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
         "aarsregnskap_",
         config::les_aarsregnskap(&yaml).map_err(uleselig).and_then(|r| {
             let feil = aarsregnskap::valider(&r);
-            if feil.is_empty() { Ok(aarsregnskap::bygg_filer(&r, &fastsatt, &mut aarsregnskap::ny_rad_id)) } else { Err(feil) }
+            if feil.is_empty() { Ok(aarsregnskap::med_regnskapsforer(aarsregnskap::bygg_filer(&r, &fastsatt, &mut aarsregnskap::ny_rad_id), bistand)) } else { Err(feil) }
         }),
     )?;
     dokument(&tr!("Aksjonærregisteroppgave"), "aksjonaerregister_", config::les_aksjonaerregisteroppgave(&yaml).map_err(uleselig).and_then(|o| aksjonaerregister::bygg_filer(&o)))?;
@@ -934,7 +937,12 @@ fn innsendingsgrunnlag(rot: &Path, aar: i32) -> Option<String> {
     let mappe = rot.join(aar.to_string());
     let config = laas::sha256(&mappe.join("config.yaml")).ok()?;
     let moete = std::fs::read_to_string(mappe.join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p)).unwrap_or_else(|| "ikke oppgitt".into());
-    Some(format!("# Ekorn skriver denne fila. Den viser hva filene i denne mappa er laget fra.\nconfig.yaml sha256: {config}\ngeneralforsamling: {moete}\n"))
+    let bistand = match crate::regnskapsforer::bistand(rot) {
+        Ok(Some(crate::regnskapsforer::Bistand::Utarbeidet)) => "\nregnskapsfører: utarbeidet",
+        Ok(Some(crate::regnskapsforer::Bistand::Bistand)) => "\nregnskapsfører: bistand",
+        _ => "",
+    };
+    Some(format!("# Ekorn skriver denne fila. Den viser hva filene i denne mappa er laget fra.\nconfig.yaml sha256: {config}\ngeneralforsamling: {moete}{bistand}\n"))
 }
 
 /// Sier fra når filene til myndighetene er laget fra en annen `config.yaml` eller en annen
@@ -1284,6 +1292,9 @@ pub fn send_klar(rot: &Path, aar: i32, hva: Sendes, _miljo: crate::sending::Milj
     let aarsmappe = rot.join(aar.to_string());
     let mappe = aarsmappe.join("innsending");
     let lag = tr!("Ingenting er sendt. Lag filene først: ekorn innsending {aar}", aar);
+    if let Some(grunn) = crate::regnskapsforer::sperre(rot, aar) {
+        return Err(tr!("{grunn} Ingenting er sendt.", grunn));
+    }
     if let Some(grunn) = std::fs::read_to_string(aarsmappe.join("regnskap.md")).ok().and_then(|md| veiviser_avvik(rot, aar, &md)).or_else(|| protokoll_avvik(rot, aar)).or_else(|| config_avvik(rot, aar)).or_else(|| innsending_avvik(rot, aar)) {
         return Err(tr!("{grunn} Ingenting er sendt.", grunn));
     }

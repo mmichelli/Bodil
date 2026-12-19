@@ -33,6 +33,7 @@ fn verktoy() -> Value {
         v("skriv_regnskap", "Skriv regnskapet for året når alle spørsmål er besvart, og kontroller det mot bokføringsmodellen. Skriver aldri i et låst år.", json!({"aar": aar}), &["aar"]),
         v("kontroller", "Kontroller et ført år: hvert tall mot bokføringsmodellen, og at protokoll og filer ikke er utdaterte. Endrer ikke regnskapet, men skriver spesifikasjonene og SAF-T-fila på nytt når alt stemmer.", json!({"aar": aar}), &["aar"]),
         v("bilag", "Dokumentene året trenger, hvorfor, og hvilke som er lagt ved. Eieren legger ved bilag selv, i appen eller med ekorn bilag.", json!({"aar": aar}), &["aar"]),
+        v("regnskapsforer_merknader", "Merknadene regnskapsføreren har skrevet til året (<år>/regnskapsforer.yaml) som ikke er avklart, med hva hver gjelder, eierens svar nå, regnskapsførerens forslag og id-en til svaret. Bare lesing. Gå gjennom dem med eieren én om gangen. Eieren avgjør: svar aldri på eierens vegne, og bruk angre bare når eieren selv vil endre svaret. Bare regnskapsføreren setter en merknad til ok.", json!({"aar": aar}), &["aar"]),
         v("lov", "Gjeldende tekst i en paragraf, fra Lovdata. Bruk den før du viser til loven: siter aldri fra hukommelsen. Første oppslag henter lovene og trenger nett.",
             json!({"lov": {"type": "string", "description": "Kortnavn: asl, rskl, bokfl, bokff, sktl eller sktfvl"}, "paragraf": {"type": "string", "description": "F.eks. 8-1"}}), &["lov", "paragraf"]),
         v("lov_sok", "Søk etter et ord i lovene Ekorn har, eventuelt bare i én lov.", json!({"ord": {"type": "string"}, "lov": {"type": "string"}}), &["ord"]),
@@ -266,6 +267,31 @@ impl Tjener {
                 self.logg("kontroller", aar, &ut);
                 ut
             }
+            "regnskapsforer_merknader" => {
+                let aar = aar(a)?;
+                let Some(t) = ekorn_core::regnskapsforer::les(&self.rot, aar)? else {
+                    return Ok(tr!("Regnskapsføreren har ikke svart for {aar}: {aar}/{fil} finnes ikke.", aar, fil = ekorn_core::regnskapsforer::MERKNADSFIL));
+                };
+                let aapne: Vec<Value> = t
+                    .merknader
+                    .iter()
+                    .filter(|m| m.aapen())
+                    .map(|m| {
+                        let mut j = json!({"nr": m.nr, "status": m.status.navn(), "gjelder": ekorn_core::regnskapsforer::hva(m), "kommentar": m.kommentar, "forslag": m.forslag});
+                        if let ekorn_core::regnskapsforer::Gjelder::Svar { id, valgt, .. } = &m.gjelder {
+                            j["svar_id"] = json!(id);
+                            j["eierens_svar_naa"] = json!(valgt);
+                        }
+                        j
+                    })
+                    .collect();
+                let mut j = json!({"aar": aar, "aapne": aapne, "avklart": t.merknader.iter().filter(|m| !m.aapen()).count()});
+                if let Some(g) = &t.gjennomgatt {
+                    j["gjennomgatt"] = json!({"dato": g.dato, "navn": g.navn, "status": ekorn_core::regnskapsforer::statuslinjer(&self.rot, aar).last()});
+                }
+                j["slik_hjelper_du"] = json!(tr!("Les hver merknad for eieren, med regnskapsførerens kommentar og forslag. Eieren avgjør hva som skal gjøres. Vil eieren endre et svar, bruk angre med svar_id, og still spørsmålet på nytt. Mangler et dokument, legger eieren det ved selv. Svar aldri på eierens vegne, og sett aldri en merknad til ok: det gjør regnskapsføreren."));
+                Ok(format!("{j:#}"))
+            }
             "bilag" => {
                 let aar = aar(a)?;
                 let rader = kjerne::bilag(&self.rot, aar)?;
@@ -383,7 +409,7 @@ mod tests {
         let (_m, t) = mappe();
         let liste = t.svar(&json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})).unwrap()["result"]["tools"].clone();
         let navn: Vec<&str> = liste.as_array().unwrap().iter().map(|v| v["name"].as_str().unwrap()).collect();
-        assert_eq!(navn, ["status", "neste_spoersmaal", "svar", "angre", "skriv_regnskap", "kontroller", "bilag", "lov", "lov_sok", "les_utseende", "endre_utseende", "logg"]);
+        assert_eq!(navn, ["status", "neste_spoersmaal", "svar", "angre", "skriv_regnskap", "kontroller", "bilag", "regnskapsforer_merknader", "lov", "lov_sok", "les_utseende", "endre_utseende", "logg"]);
         for forbudt in ["laas", "send", "innsending", "config", "nokkel", "sikre"] {
             assert!(!navn.iter().any(|n| n.contains(forbudt)), "{forbudt}");
         }
@@ -458,7 +484,7 @@ mod tests {
         let (_m, t) = mappe();
         sprak::med(Sprak::En, || {
             let liste = t.svar(&json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})).unwrap()["result"]["tools"].clone();
-            assert_eq!(liste.as_array().unwrap().len(), 12);
+            assert_eq!(liste.as_array().unwrap().len(), 13);
             let (feil, ut) = kall(&t, "laas", json!({"aar": 2025}));
             assert!(feil && ut == "There is no tool called \"laas\". Nothing was changed.", "{ut}");
             let (feil, ut) = kall(&t, "neste_spoersmaal", json!({"aar": "2025"}));

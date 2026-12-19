@@ -14,6 +14,13 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 
 ## [1.5.0]
 
+### Til regnskapsføreren og tilbake
+
+- **`ekorn regnskapsforer <år>`** (også `ekorn accountant`, og knappen «Send til regnskapsføreren» i vinduet) lager en pakke til regnskapsføreren, som mappe eller zip: README med hva Ekorn har og ikke har kontrollert, gjennomgangen, regnskapet, SAF-T, saldobalanse og hovedbok som CSV for Excel, protokollen, filene til myndighetene, bilagene med sjekksum og én nummerering, innsendingsstatus med kvitteringer og frister, og et utkast til uttalelse fra styret. Filer med fødselsnummer er bare med med `--med-fodselsnummer`, i en egen mappe. `selskap.yaml` og nøkler er aldri med. Se `docs/regnskapsforer.md`.
+- **Regnskapsføreren svarer i `<år>/regnskapsforer.yaml`**, med merknader på innholdet (et svar, et bilag, en fil eller generelt) og status `ok`, `endre`, `mangler_dokument` eller `spørsmål`. `ekorn`, `ekorn status <år>` og `ekorn regnskapsforer <år> --merknader` viser de åpne, med `--angre`-kommandoen og forslaget for et svar. Åpne merknader stopper `ekorn innsending` og `ekorn send`. Et år merket som gjennomgått viser om grunnlaget er endret etterpå. Assistenten har verktøyet `regnskapsforer_merknader` (bare lesing).
+- **Autorisert regnskapsfører i årsregnskapet:** `regnskapsforer.bistand` i `selskap.yaml` (`utarbeidet` eller `bistand`) setter de to feltene i RR-0002, som før alltid var «nei».
+- `docs/arbeidsflyt.md` beskriver appens flyt i stedet for de fjernede Python-skriptene.
+
 ### Lov, frister og innsending fra appen
 
 - **`ekorn lov <lov> <paragraf>`** slår opp gjeldende lovtekst fra Lovdatas åpne data (`--sok`, `--liste`, `--oppdater`), og **`ekorn frister [--ics <fil>]`** viser årshjulet og lager en kalenderfil. Begge erstatter Python-skriptene med samme navn.
