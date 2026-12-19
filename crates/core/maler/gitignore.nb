@@ -1,0 +1,31 @@
+# Laget av ekorn start. Holder det som ikke skal i git utenfor, hvis du legger
+# regnskapsmappa i git: fødselsnummer, nøkler, bilag og bankens transaksjoner.
+
+# Selskapets opplysninger, med aksjonærenes fødselsnummer
+selskap.yaml
+
+# Tallgrunnlaget for innsendingen, med fødselsnummer
+*/config.yaml
+
+# Aksjonærregisteroppgaven (i <år>/innsending/), med fødselsnummer
+aksjonaerregister_*.xml
+
+# Nøkler og hemmeligheter (for eksempel Folio-nøkkelen i .env)
+*.pem
+.env
+
+# Bilagene ligger bare lokalt, og blir med i låsen og i den sikrede kopien
+*/bilag/*
+!*/bilag/.gitkeep
+
+# Transaksjonene fra banken. Vil du ha dem i git, fjern linja under
+*/bankeksport.csv
+
+# SAF-T-fila fra ekorn sjekk har alle transaksjonene
+*/saf-t.xml
+
+# Lovteksten fra Lovdata, hentes på nytt ved behov (ekorn lov)
+.lovdata/
+
+# Kalenderfila fra ekorn frister --ics, lages på nytt ved behov
+frister.ics

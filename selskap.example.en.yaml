@@ -1,0 +1,91 @@
+# The company's master data (selskap.yaml). Replace the example data with your
+# own company. ekorn start makes this file. If you only have
+# selskap.example.en.yaml, copy it to selskap.yaml first.
+# selskap.yaml must NOT go into git (it holds national identity numbers,
+# fødselsnummer), see .gitignore.
+#
+# The keys (the words before the colon) are Norwegian and must stay as they
+# are: Ekorn reads them. The comments explain each one.
+#
+# These details are the same from year to year. The figures for each
+# financial year come from the bank export and end up in <year>/regnskap.md.
+
+selskap:                             # the company
+  navn: "Eksempel Holding AS"        # name, as registered
+  org_nummer: "123456789"            # organisation number: 9 digits, no spaces
+  daglig_leder: "Kari Nordmann"      # managing director
+  styreleder: "Kari Nordmann"        # chair of the board. Can be the same person
+  forretningsadresse: "Eksempelgata 1, 0001 Oslo"   # business address
+  kontakt_epost: "kari@example.no"   # contact email. Required for the shareholder register
+                                     # return (RF-1086): Skatteetaten sends its feedback
+                                     # on the return to this address
+  stiftelsesaar: 2022                # year the company was founded
+  stiftelsesdato: "2022-03-14"       # date the company was founded. Optional, but include it:
+                                     # otherwise the shareholder register return gives
+                                     # 1 January as the founding date.
+                                     # It is in the Register of Business Enterprises (brreg.no)
+  aksjekapital: 30000                # share capital in NOK, from the founding documents
+  tinginnskudd_ved_stiftelse: 0      # contribution in kind at founding. Optional. The part of
+                                     # the share capital paid in as assets instead of money,
+                                     # typically shares in another company. Common when a
+                                     # holding structure is set up. 0 = all of it was cash.
+                                     # Used only in the company's FIRST financial year.
+
+# Shareholders (aksjonaerer) per 31.12. Skatteetaten uses the national identity
+# number to pre-fill each shareholder's tax return.
+aksjonaerer:
+  - navn: "Kari Nordmann"            # name
+    fodselsnummer: "24847799354"     # national identity number: 11 digits. This one is a
+                                     # synthetic test number
+    antall_aksjer: 1000              # number of shares
+    aksjeklasse: "ordinære"          # share class. "ordinære" = ordinary shares
+    innbetalt_kapital_per_aksje: 30  # paid-in capital per share: share capital / number of
+                                     # shares = 30000 / 1000
+
+# Opening balance (aapningsbalanse): the balance on 01.01 of the first year
+# Ekorn does the books for. It is the closing balance on 31.12 of the year
+# before, as it stands in the last annual accounts that were submitted. If
+# that first year is also the company's first, it is the founding balance
+# (typically just the share capital as bank deposit).
+# Used only when the folder has no regnskap.md for the year before: from the
+# second year Ekorn reads the opening balance from last year's regnskap.md,
+# and the figures here are not used.
+aapningsbalanse:
+  bankinnskudd: 45000                # bank deposit: the balance on 01.01
+  annen_egenkapital: 15000           # other equity: the accumulated result from earlier years
+                                     # (negative = deficit). Free equity here decides how
+                                     # much dividend can be decided during the year
+                                     # (aksjeloven, the Limited Liability Companies Act, § 8-1)
+  laan_fra_aksjonaer: 50000          # shareholder loan: owed to the owner at the start of the
+                                     # year (here: used to pay for the shareholding below).
+                                     # Repayments during the year reduce it
+  avsatt_utbytte: 0                  # dividend payable: dividend decided in last year's accounts
+                                     # and not yet paid out on 01.01. Paying it this year
+                                     # settles this debt and does not reduce equity again
+  betalbar_skatt: 0                  # tax payable: company tax owed from last year, unpaid on
+                                     # 01.01. Normally 0 for a company with no taxable income
+  leverandoergjeld: 0                # accounts payable: last year's unpaid bills on 01.01.
+                                     # Paying them this year reduces the debt and is not a
+                                     # new cost
+
+# Shareholdings (eierposter) in other companies, at cost (financial fixed assets).
+# Change this only when you buy or sell.
+#
+# eierandel_prosent (ownership share in per cent) decides two things:
+#   - the balance sheet line: over 50 % is a subsidiary (control,
+#     regnskapsloven § 1-3), otherwise other shares. Exactly 50 % is flagged.
+#   - the participation exemption (fritaksmetoden): over 90 % gives fully tax-free
+#     dividends, 90 % or less gives the 3 % standard rule.
+eierposter:
+  - selskap: "Fjordheim Teknologi AS"    # the company you own shares in
+    org_nummer: "987654321"              # its organisation number
+    eierandel_prosent: 25                # ownership share in per cent
+    kostpris: 50000                      # cost: what the shares cost
+    # kjopt_aar: 2025               # year bought. Optional. Set it when the shares were bought
+                                     # in a year you do the books for in Ekorn: then they are
+                                     # not counted in the opening balance, but come in when
+                                     # the purchase is booked from the bank export
+    # datterselskap: true            # subsidiary. Optional. Overrides the ownership share when
+                                     # the share of the votes differs from it, or control
+                                     # follows from an agreement (for example the right to
+                                     # elect the majority of the board)

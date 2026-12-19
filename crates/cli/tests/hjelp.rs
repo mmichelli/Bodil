@@ -209,3 +209,70 @@ fn et_endret_laast_aar_vises_i_statusen_og_neste_aar_foreslaas() {
     let (_, ut) = kjor(rot, &[], "");
     assert!(ut.contains("ET LÅST ÅR ER ENDRET") && ut.contains("2024/regnskap.md"), "{ut}");
 }
+
+#[test]
+fn et_ukjent_valg_avvises_med_det_naermeste_og_ingenting_skjer() {
+    let t = tempfile::tempdir().unwrap();
+    fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
+    fs::write(t.path().join("x.csv"), BANK).unwrap();
+    let (kode, ut) = kjor(t.path(), &["foer", "2025", "--bnk", "x.csv"], "");
+    assert_eq!(kode, 2, "{ut}");
+    assert_eq!(ut.trim(), "«--bnk» er ikke et valg for ekorn foer. Mente du --bank? Ingenting er endret.");
+    assert!(!t.path().join("2025").exists(), "ingenting er hentet inn");
+    for (args, venter) in [
+        (&["status", "--foo"][..], "«--foo» er ikke et valg for ekorn status. ekorn status tar ingen valg. Ingenting er endret."),
+        (&["--foo"][..], "Ukjent kommando «--foo»."),
+        (&["sjekk", "2025", "--strng"][..], "«--strng» er ikke et valg for ekorn sjekk. ekorn sjekk tar ingen valg."),
+        (&["kontroller", "--strng"][..], "Mente du --streng?"),
+        (&["gjennomgang", "2025", "--tl", "x.md"][..], "Mente du --til?"),
+        (&["config", "2025", "--formue", "0"][..], "Mente du --formuesverdi?"),
+        (&["protokoll", "2025", "--date", "01.06.2026"][..], "Mente du --dato?"),
+        (&["frister", "--isc"][..], "Mente du --ics?"),
+        (&["laas", "2025", "--yes"][..], "Valget for ekorn laas er --ja."),
+        (&["lov", "--search", "utbytte"][..], "Valgene for ekorn lov er --liste, --oppdater, --sok."),
+    ] {
+        let (kode, ut) = kjor(t.path(), args, "");
+        assert_eq!(kode, 2, "{args:?}: {ut}");
+        assert!(ut.contains(venter), "{args:?}: {ut}");
+    }
+    assert!(!t.path().join("2025").exists() && !t.path().join("frister.ics").exists() && !t.path().join("x.md").exists());
+}
+
+#[test]
+fn bilag_med_et_valg_den_ikke_tar_sier_hvordan_lista_vises() {
+    let t = tempfile::tempdir().unwrap();
+    let (kode, ut) = kjor(t.path(), &["bilag", "2025", "--vis"], "");
+    assert_eq!(kode, 2, "{ut}");
+    assert!(ut.contains("«--vis» er ikke et valg for ekorn bilag.") && ut.contains("ekorn bilag 2025") && !ut.contains("nummeret og fila"), "{ut}");
+    let (_, ut) = kjor(t.path(), &["bilag", "2025", "--finn"], "");
+    assert!(ut.contains("--finn trenger en PDF eller en mappe"), "{ut}");
+    let (_, ut) = kjor(t.path(), &["bilag", "2025", "--fjern"], "");
+    assert!(ut.contains("--fjern trenger navnet"), "{ut}");
+}
+
+#[test]
+fn et_aarstall_utenfor_det_ekorn_tar_sier_det() {
+    let t = tempfile::tempdir().unwrap();
+    let (kode, ut) = kjor(t.path(), &["foer", "1899"], "");
+    assert_eq!(kode, 2);
+    assert!(ut.contains("1899 er utenfor årene Ekorn tar") && !ut.contains("Oppgi årstallet"), "{ut}");
+    let (_, ut) = kjor(t.path(), &["sjekk", "tjuefem"], "");
+    assert!(ut.contains("«tjuefem» er ikke et årstall"), "{ut}");
+    let (_, ut) = kjor(t.path(), &["sjekk"], "");
+    assert!(ut.contains("Oppgi årstallet, for eksempel 2025."), "{ut}");
+}
+
+#[test]
+fn frister_for_et_aar_viser_det_aarets_frister() {
+    let t = tempfile::tempdir().unwrap();
+    let (kode, ut) = kjor(t.path(), &["frister", "2025"], "");
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("Fristene for regnskapsåret 2025:"), "{ut}");
+    for dato in ["31.01.2026", "31.05.2026", "30.06.2026", "31.07.2026"] {
+        assert!(ut.contains(dato), "{dato}: {ut}");
+    }
+    assert!(!ut.contains("2027"), "{ut}");
+    let (kode, ut) = kjor(t.path(), &["frister", "202x"], "");
+    assert_eq!(kode, 2);
+    assert!(ut.contains("«202x» er ikke et årstall"), "{ut}");
+}

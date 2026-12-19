@@ -17,10 +17,39 @@ pub struct Utfall {
     pub filer: Vec<std::path::PathBuf>,
 }
 
-fn brekk(tekst: &str, innrykk: &str) -> String {
+/// Ordene i en tekst, til linjebryting. Et mellomrom mellom to siffer bryter ikke: «1 250,50»
+/// og «-2 000 kr» skal stå på samme linje.
+pub(crate) fn ord(tekst: &str) -> Vec<String> {
+    let tegn: Vec<char> = tekst.chars().collect();
+    let mut ut: Vec<String> = Vec::new();
+    let mut naa = String::new();
+    let mut i = 0;
+    while i < tegn.len() {
+        let c = tegn[i];
+        if !c.is_whitespace() {
+            naa.push(c);
+            i += 1;
+            continue;
+        }
+        let tall_rundt = i > 0 && tegn[i - 1].is_ascii_digit() && tegn.get(i + 1).is_some_and(char::is_ascii_digit) && !naa.is_empty() && c != '\n';
+        if tall_rundt {
+            naa.push(c);
+        } else if !naa.is_empty() {
+            ut.push(std::mem::take(&mut naa));
+        }
+        i += 1;
+    }
+    if !naa.is_empty() {
+        ut.push(naa);
+    }
+    ut
+}
+
+pub(crate) fn brekk(tekst: &str, innrykk: &str) -> String {
     let mut ut = String::new();
     let mut lengde = 0;
-    for ord in tekst.split_whitespace() {
+    for ord in ord(tekst) {
+        let ord = ord.as_str();
         if lengde > 0 && lengde + ord.chars().count() + 1 > 78 {
             ut.push('\n');
             lengde = 0;
@@ -47,14 +76,14 @@ fn foerste_ord(tekst: &str) -> String {
     tekst.split(|c: char| !c.is_alphanumeric()).next().unwrap_or_default().to_lowercase()
 }
 
-/// Ja og nei som svar, når spørsmålet har nettopp de to valgene (på bokmål eller engelsk).
-fn ja_nei(s: &Spoersmaal) -> Option<(usize, usize)> {
-    if s.valg.len() != 2 {
-        return None;
-    }
-    let ja = s.valg.iter().position(|v| matches!(foerste_ord(&v.tekst).as_str(), "ja" | "yes"))?;
-    let nei = s.valg.iter().position(|v| matches!(foerste_ord(&v.tekst).as_str(), "nei" | "no"))?;
-    Some((ja, nei))
+/// Ja og nei som svar: «ja» velger valget som begynner med Ja (eller Yes), «nei» det som
+/// begynner med Nei (eller No), når nettopp ett valg gjør det.
+fn ja_nei(s: &Spoersmaal) -> (Option<usize>, Option<usize>) {
+    let eneste = |ord: [&str; 2]| {
+        let treff: Vec<usize> = s.valg.iter().enumerate().filter(|(_, v)| ord.contains(&foerste_ord(&v.tekst).as_str())).map(|(i, _)| i).collect();
+        (treff.len() == 1).then(|| treff[0])
+    };
+    (eneste(["ja", "yes"]), eneste(["nei", "no"]))
 }
 
 fn vis_spoersmaal(s: &Spoersmaal, nr: usize, i_alt: usize) {
@@ -127,6 +156,18 @@ fn gjenstaar(rot: &Path, aar: i32, vv: &Veiviser) -> String {
     }
     ut += &format!("\n{}", tr!("ekorn (uten noe mer) viser når som helst hvor du står."));
     ut
+}
+
+/// Regnskapet er skrevet fra svarene som står: si det, og hva som er neste steg.
+fn allerede_skrevet(rot: &Path, aar: i32) -> String {
+    let linje = tr!("Regnskapet for {aar} er allerede skrevet fra disse svarene. Ingenting er endret.", aar);
+    println!("{linje}");
+    println!("{}", tr!("Vil du endre et svar: ekorn foer {aar} --angre <id> (id-ene står i {fil}).", aar, fil = format!("{aar}/{}", kjerne::SVARFIL)));
+    if let Some(neste) = kjerne::status(rot, aar).neste {
+        println!("\n{}", tr!("Neste: {neste}", neste));
+    }
+    println!("{}", tr!("ekorn (uten noe mer) viser når som helst hvor du står."));
+    linje
 }
 
 fn skriv(rot: &Path, aar: i32, overskriv: bool, dato: &str) -> Result<Utfall, String> {
@@ -206,11 +247,20 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
     if har("--skriv") {
         return skriv(rot, aar, har("--overskriv"), dato);
     }
+    // Er regnskapet alt skrevet fra svarene som står, er det ingenting å gjøre her.
+    let foer_start = kjerne::veiviser_naa(rot, aar)?;
+    if foer_start.neste.is_none() && foer_start.utenfor.is_none() && foer_start.regnskap_md.is_some() && std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).ok() == foer_start.regnskap_md {
+        return Ok(Utfall { kode: 0, linjer: vec![allerede_skrevet(rot, aar)], avvik: Vec::new(), filer: Vec::new() });
+    }
     let (navn, n) = (&g.selskap.navn, g.bank.len());
     println!("{}", tr!("Regnskap {aar} for {navn}", aar, navn));
     println!("{}", if n == 1 { tr!("1 linje i bankeksporten. Ekorn fører det reglene avgjør (merket ✓), og spør deg om resten. Hver linje teller som et steg.") } else { tr!("{n} linjer i bankeksporten. Ekorn fører det reglene avgjør (merket ✓), og spør deg om resten. Hver linje teller som et steg.", n) });
     if let Some(merk) = kjerne::eksempeldata(&g.selskap) {
         println!("\n{}", brekk(&merk, ""));
+    }
+    if foer_start.neste.is_some() && foer_start.ferdige.iter().any(|f| !f.automatisk) {
+        let (nr, i_alt) = (foer_start.ferdige.len() + 1, foer_start.steg_i_alt.max(foer_start.ferdige.len() + 1));
+        println!("\n{}", tr!("Du fortsetter fra steg {nr} av {i_alt}.", nr, i_alt));
     }
     println!();
     let inn = std::io::stdin();
@@ -269,9 +319,8 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
                 println!("  {navn:<38}{:>16}", kr(*verdi));
             }
             if std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).ok() == vv.regnskap_md {
-                println!("\n{}", tr!("{aar}/regnskap.md er allerede skrevet fra disse svarene, og er uendret.\nVil du endre et svar: ekorn foer {aar} --angre <id> (id-ene står i {fil}).", aar, fil = format!("{aar}/{}", kjerne::SVARFIL)));
-                println!("{}", gjenstaar(rot, aar, &vv));
-                svart.push(tr!("{aar}/regnskap.md er allerede skrevet fra disse svarene.", aar));
+                println!();
+                svart.push(allerede_skrevet(rot, aar));
                 return Ok(Utfall { kode: 0, linjer: svart, avvik: Vec::new(), filer: Vec::new() });
             }
             loop {
@@ -305,20 +354,26 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
                 break Some(&s.valg[0]);
             }
             let antall = s.valg.len();
-            let ledetekst = if ja_nei.is_some() { tr!("Svar med et tall fra 1 til {antall} (eller ja/nei) (a = angre forrige svar, q = avslutt):", antall) } else { tr!("Svar med et tall fra 1 til {antall} (a = angre forrige svar, q = avslutt):", antall) };
+            let ledetekst = match ja_nei {
+                (Some(_), Some(_)) => tr!("Svar med et tall fra 1 til {antall} (eller ja/nei) (a = angre forrige svar, q = avslutt):", antall),
+                (Some(_), None) => tr!("Svar med et tall fra 1 til {antall} (eller ja) (a = angre forrige svar, q = avslutt):", antall),
+                (None, Some(_)) => tr!("Svar med et tall fra 1 til {antall} (eller nei) (a = angre forrige svar, q = avslutt):", antall),
+                (None, None) => tr!("Svar med et tall fra 1 til {antall} (a = angre forrige svar, q = avslutt):", antall),
+            };
             let Some(svar) = les(&format!("\n{ledetekst} ")) else {
                 return pause(svart, &vv);
             };
             let nr = match (svar.to_lowercase().as_str(), ja_nei) {
                 ("q", _) => return pause(svart, &vv),
                 ("a" | "u", _) => break None,
-                ("ja" | "j" | "yes" | "y", Some((ja, _))) => Some(ja),
-                ("nei" | "n" | "no", Some((_, nei))) => Some(nei),
+                ("ja" | "j" | "yes" | "y", (Some(ja), _)) => Some(ja),
+                ("nei" | "n" | "no", (_, Some(nei))) => Some(nei),
                 (tall, _) => tall.parse::<usize>().ok().and_then(|n| n.checked_sub(1)),
             };
             match nr.and_then(|n| s.valg.get(n).map(|v| (n, v))) {
                 Some((n, v)) if v.sperret.is_some() => println!("{}", brekk(&tr!("Valg {nr} kan ikke brukes: {grunn}", nr = n + 1, grunn = v.sperret.as_deref().unwrap_or_default()), "  ")),
                 Some((_, v)) => break Some(v),
+                None if svar.is_empty() => println!("  {}", tr!("Skriv tallet for valget, fra 1 til {antall}.", antall)),
                 None => println!("  {}", tr!("«{svar}» er ikke et av valgene.", svar)),
             }
         };
@@ -340,15 +395,11 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
                 alternativer.iter().enumerate().for_each(|(i, (_, tekst))| println!("    {}) {tekst}", i + 1));
             }
             let verdi = loop {
+                // Overalt: a går tilbake, q avslutter. Svarene som er gitt, er lagret.
                 let ledetekst = match &f.slag {
-                    Feltslag::Valg(a) => format!("  {} ", tr!("Svar med et tall fra 1 til {antall} (a = tilbake):", antall = a.len())),
+                    Feltslag::Valg(a) => format!("  {} ", tr!("Svar med et tall fra 1 til {antall} (a = tilbake, q = avslutt):", antall = a.len())),
                     _ => {
-                        let taster = match (f.valgfritt, bare_ett) {
-                            (true, true) => tr!("(a = tilbake, tomt = 0, q = avslutt)"),
-                            (true, false) => tr!("(a = tilbake, tomt = 0)"),
-                            (false, true) => tr!("(a = tilbake, q = avslutt)"),
-                            (false, false) => tr!("(a = tilbake)"),
-                        };
+                        let taster = if f.valgfritt { tr!("(a = tilbake, tomt = 0, q = avslutt)") } else { tr!("(a = tilbake, q = avslutt)") };
                         format!("  {}{hint} {taster}: ", f.ledetekst)
                     }
                 };
@@ -358,12 +409,16 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
                         avbrutt = true;
                         break 'felt;
                     }
-                    "q" if bare_ett => return pause(svart, &vv),
+                    "q" => return pause(svart, &vv),
                     _ => {}
                 }
                 let svar = match &f.slag {
                     Feltslag::Valg(a) => match svar.parse::<usize>().ok().and_then(|n| n.checked_sub(1)).and_then(|n| a.get(n)) {
                         Some((id, _)) => id.clone(),
+                        None if svar.is_empty() => {
+                            println!("    {}", tr!("Skriv tallet for alternativet, fra 1 til {antall}.", antall = a.len()));
+                            continue;
+                        }
                         None => {
                             println!("    {}", tr!("«{svar}» er ikke et av alternativene.", svar));
                             continue;
@@ -394,6 +449,24 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
                 if s.id == "ubetalte" && valgt.id == "legg_til" {
                     println!("  ✓ {}", tr!("Lagt til: {regning}", regning = felt.iter().map(|(_, v)| v.as_str()).collect::<Vec<_>>().join(", ")));
                 }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn et_tall_brekkes_ikke_mellom_sifrene() {
+        assert_eq!(ord("Saldo -2 000 kr og 1 250,50 i alt, steg 3 av 5"), ["Saldo", "-2 000", "kr", "og", "1 250,50", "i", "alt,", "steg", "3", "av", "5"]);
+        // Uansett hvor linja brekkes, står hvert beløp på én linje.
+        for n in 0..40 {
+            let tekst = format!("{}betalte 1 250,50 kr og fikk tilbake -2 000 kr, så saldoen ble 12 345 678 kr til slutt.", "x ".repeat(n));
+            let linjer = brekk(&tekst, "  ");
+            for belop in ["1 250,50", "-2 000", "12 345 678"] {
+                assert!(linjer.lines().any(|l| l.contains(belop)), "{belop}:\n{linjer}");
             }
         }
     }

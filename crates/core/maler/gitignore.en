@@ -1,0 +1,32 @@
+# Made by ekorn start. Keeps what must not go into git out of it, if you put
+# the accounts folder in git: national identity numbers (fødselsnummer), keys,
+# supporting documents and the bank's transactions.
+
+# The company's details, with the shareholders' national identity numbers
+selskap.yaml
+
+# The figures for the submission, with national identity numbers
+*/config.yaml
+
+# The shareholder register return (in <year>/innsending/), with national identity numbers
+aksjonaerregister_*.xml
+
+# Keys and secrets (for example the Folio key in .env)
+*.pem
+.env
+
+# Supporting documents stay on this computer only, and go into the lock and the backup
+*/bilag/*
+!*/bilag/.gitkeep
+
+# The transactions from the bank. To keep them in git, remove the line below
+*/bankeksport.csv
+
+# The SAF-T file from ekorn sjekk has all the transactions
+*/saf-t.xml
+
+# Law text from Lovdata, fetched again when needed (ekorn lov)
+.lovdata/
+
+# The calendar file from ekorn frister --ics, made again when needed
+frister.ics

@@ -8,6 +8,9 @@ en: "{felt}" is missing. Nothing was changed.
 nb: «{felt}» skal være tekst. Ingenting er endret.
 en: "{felt}" must be text. Nothing was changed.
 
+nb: «aar» skal være et heltall, ikke tekst: for eksempel 2025, uten anførselstegn. Ingenting er endret.
+en: "aar" must be a whole number, not text: for example 2025, without quotes. Nothing was changed.
+
 nb: «aar» skal være et årstall, for eksempel 2025. Ingenting er endret.
 en: "aar" must be a year, for example 2025. Nothing was changed.
 
@@ -68,8 +71,11 @@ en: The answer to {id} has been undone. The question will be asked again.
 nb: Det finnes ikke noe svar med id «{id}». Ingenting er endret.
 en: There is no answer with the id "{id}". Nothing was changed.
 
-nb: Året trenger ingen bilag ennå: ingenting er ført.
-en: The year needs no receipts yet: nothing has been booked.
+nb: Året trenger ingen bilag utover bankens egne utskrifter.
+en: The year needs no supporting documents beyond the bank's own statements.
+
+nb: {aar} har ikke noe regnskap i mappa: ingenting er ført, så det finnes ingen bilag å vise. Verktøyet status viser årene som finnes.
+en: {aar} has no accounts in the folder: nothing has been booked, so there are no supporting documents to show. The status tool shows the years there are.
 
 nb: FEIL: {f}
 en: ERROR: {f}

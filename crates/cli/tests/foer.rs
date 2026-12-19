@@ -333,8 +333,57 @@ fn et_ferdig_aar_spoer_ikke_om_aa_skrive_paa_nytt() {
     assert_eq!(kjor(t.path(), &["foer", "2025"], SVAR).0, 0);
     let (kode, ut) = kjor(t.path(), &["foer", "2025"], "");
     assert_eq!(kode, 0, "{ut}");
-    assert!(ut.contains("2025/regnskap.md er allerede skrevet fra disse svarene"), "{ut}");
+    assert!(ut.contains("Regnskapet for 2025 er allerede skrevet fra disse svarene. Ingenting er endret."), "{ut}");
     assert!(!ut.contains("Ingenting er skrevet"), "{ut}");
+    // Femte runde brukertester: neste steg står der, og hele lista vises ikke på nytt.
+    assert!(ut.contains("Neste: "), "{ut}");
+    assert!(!ut.contains("Gebyr kontohold"), "{ut}");
+}
+
+#[test]
+fn et_halvferdig_aar_sier_hvor_du_fortsetter() {
+    let t = mappe();
+    kjor(t.path(), &["foer", "2025"], "1\nq\n");
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "q\n");
+    let (i, liste) = (ut.find("Du fortsetter fra steg 2 av ").expect(&ut), ut.find("  ✓ ").expect(&ut));
+    assert!(i < liste, "{ut}");
+    // Uten svar fra før er det ingenting å fortsette fra.
+    let (_, ut) = kjor(mappe().path(), &["foer", "2025"], "q\n");
+    assert!(!ut.contains("Du fortsetter"), "{ut}");
+}
+
+#[test]
+fn q_avslutter_ved_hver_ledetekst_og_svarene_er_lagret() {
+    // I et beløpsfelt: q er ikke et beløp, men å avslutte.
+    let t = mappe();
+    let (kode, ut) = kjor(t.path(), &["foer", "2025"], "1\n2\nq\n");
+    assert_eq!(kode, 0, "{ut}");
+    assert!(!ut.contains("er ikke et beløp"), "{ut}");
+    assert!(ut.contains("(a = tilbake, tomt = 0, q = avslutt)") && ut.contains("Svarene er lagret"), "{ut}");
+    assert!(fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap().contains("fremfoert"));
+    // Feltet med bare ett valg (saldoen) og et påkrevd felt (vedtaksdatoen).
+    for inn in ["1\n2\n100\n\n\n\n\n\n\n\n2\nq\n", "1\n2\n100\n\n\n\n\n\n\n\n2\n01.06.2025\nq\n"] {
+        let t = mappe();
+        let (kode, ut) = kjor(t.path(), &["foer", "2025"], inn);
+        assert_eq!(kode, 0, "{ut}");
+        assert!(ut.contains("(a = tilbake, q = avslutt)") && ut.contains("Svarene er lagret") && !ut.contains("«q»"), "{ut}");
+    }
+}
+
+#[test]
+fn nei_virker_der_nettopp_ett_valg_begynner_med_nei() {
+    let t = mappe();
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n2\n100\n\n\n\n\n\n\n\n2\n01.06.2025\n67413\nnei\nq\n");
+    assert!(ut.contains("(eller nei)"), "{ut}");
+    let svar = fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap();
+    assert!(svar.contains("id: \"ubetalte\"\n    gjelder: \"\"\n    valg: \"ingen\""), "{svar}");
+}
+
+#[test]
+fn et_tomt_svar_sier_hva_som_skal_skrives() {
+    let t = mappe();
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "\nq\n");
+    assert!(ut.contains("Skriv tallet for valget, fra 1 til 2.") && !ut.contains("«» er ikke"), "{ut}");
 }
 
 #[test]
