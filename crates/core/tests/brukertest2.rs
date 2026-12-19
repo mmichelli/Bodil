@@ -251,3 +251,18 @@ fn laasen_sier_fra_om_filene_til_myndighetene_mangler() {
     assert!(m.iter().any(|l| l.contains("Filene til myndighetene er ikke laget")), "{m:?}");
     assert!(m.iter().any(|l| l.contains("eksempeldataene")), "{m:?}");
 }
+
+/// Svein la inn skatten for 2024 som gjeld, og fikk bare vite at balansen ikke gikk opp.
+#[test]
+fn aapningsbalanse_som_ikke_gaar_opp_sier_hvilket_felt_det_trolig_gjelder() {
+    let selskap = SELSKAP.replacen("betalbar_skatt: 0 ", "betalbar_skatt: 1820 ", 1);
+    assert_ne!(selskap, SELSKAP);
+    let t = mappe(&selskap, BANK);
+    let feil = kjerne::veiviser_naa(t.path(), 2025).unwrap_err();
+    assert!(feil.contains("Åpningsbalansen går ikke opp") && feil.contains("1 820 kr"), "{feil}");
+    assert!(feil.contains("betalbar_skatt") && feil.contains("annen_egenkapital"), "{feil}");
+    // Uten et felt som passer, sier den hvilke sider tallene står på.
+    let t = mappe(&SELSKAP.replacen("bankinnskudd: 45000", "bankinnskudd: 45123", 1), BANK);
+    let feil = kjerne::veiviser_naa(t.path(), 2025).unwrap_err();
+    assert!(feil.contains("123 kr") && feil.contains("årsregnskapet for 2024"), "{feil}");
+}

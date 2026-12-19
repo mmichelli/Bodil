@@ -54,7 +54,9 @@ aapningsbalanse:
   bankinnskudd: 45000                # bank deposit: the balance on 01.01
   annen_egenkapital: 15000           # other equity: the accumulated result from earlier years
                                      # (negative = deficit). Free equity here decides how
-                                     # much dividend can be decided during the year
+                                     # much dividend can be decided during the year. The figure
+                                     # is after last year's tax and dividend: any tax payable or
+                                     # dividend provided for below has already come off it
                                      # (aksjeloven, the Limited Liability Companies Act, § 8-1)
   laan_fra_aksjonaer: 50000          # shareholder loan: owed to the owner at the start of the
                                      # year (here: used to pay for the shareholding below).

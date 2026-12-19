@@ -532,6 +532,17 @@ pub struct Bilagskrav {
     pub paakrevd: bool,
 }
 
+/// Hvilket felt i `aapningsbalanse` et avvik trolig gjelder. Gjeld fra i fjor som er lagt inn
+/// uten at egenkapitalen er satt ned like mye, er den vanligste feilen.
+fn aapning_hint(a: &crate::modell::Aapning, avvik: i64, fjoraar: i32) -> String {
+    let forskjell = kr(avvik.abs());
+    let gjeld = [("betalbar_skatt", a.skatt), ("avsatt_utbytte", a.avsatt), ("leverandoergjeld", a.lev), ("laan_fra_aksjonaer", a.laan)];
+    match gjeld.iter().find(|(_, v)| *v != 0 && *v == avvik) {
+        Some((felt, _)) => tr!("Forskjellen er {forskjell}, like mye som {felt}. Gjelden fra i fjor er da trolig lagt inn uten at annen_egenkapital er satt ned like mye: i årsregnskapet for {fjoraar} er resultatet etter skatt og utbytte med i annen_egenkapital. Eller mangler pengene i bankinnskudd?", forskjell, felt = *felt, fjoraar),
+        None => tr!("Forskjellen er {forskjell}. Se tallene mot balansen i årsregnskapet for {fjoraar}: bankinnskudd og eierpostene er eiendeler, aksjekapital, overkursfond, annen_egenkapital og gjelden er den andre siden.", forskjell, fjoraar),
+    }
+}
+
 /// `gjelder` slik den vises, på språket som er valgt. Selve `gjelder` er alltid bokmål (den er
 /// en del av nøkkelen i `bilag.yaml`), så bare visningen oversettes. En banklinje vises som den
 /// står i fila fra banken.
@@ -1101,12 +1112,14 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         }
     };
     let (eiendeler, ek_gjeld) = (aapning.bank + aapning.datter + aapning.tilknyttet + aapning.andre, aapning.aksjekapital + aapning.overkurs + aapning.annen_ek + aapning.laan + aapning.lev + aapning.skatt + aapning.avsatt);
+    let avvik = ek_gjeld - eiendeler;
     if eiendeler != ek_gjeld {
         let (eiendeler, ek_gjeld) = (kr(eiendeler), kr(ek_gjeld));
         return Err(if fjor.is_some() {
             tr!("Åpningsbalansen går ikke opp: eiendeler er {eiendeler}, egenkapital og gjeld er {ek_gjeld}. Rett {fjoraar}/regnskap.md før året føres. Er fjoråret låst, er fila endret etter låsingen: ekorn kontroller viser hva, og fila skal da legges tilbake slik den var.", eiendeler, ek_gjeld, fjoraar)
         } else {
-            tr!("Åpningsbalansen går ikke opp: eiendeler er {eiendeler}, egenkapital og gjeld er {ek_gjeld}. Rett aapningsbalanse og eierposter i selskap.yaml før året føres.", eiendeler, ek_gjeld)
+            let grunn = tr!("Åpningsbalansen går ikke opp: eiendeler er {eiendeler}, egenkapital og gjeld er {ek_gjeld}. Rett aapningsbalanse og eierposter i selskap.yaml før året føres.", eiendeler, ek_gjeld);
+            format!("{grunn} {}", aapning_hint(&aapning, avvik, fjoraar))
         });
     }
 

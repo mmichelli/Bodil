@@ -44,7 +44,9 @@ aapningsbalanse:
   bankinnskudd: 45000                # Saldo 01.01
   annen_egenkapital: 15000           # Akkumulert resultat fra tidligere år (negativ = underskudd).
                                      # Fri egenkapital her avgjør hvor mye utbytte som kan
-                                     # vedtas i løpet av året (aksjeloven § 8-1)
+                                     # vedtas i løpet av året (aksjeloven § 8-1). Tallet er
+                                     # etter fjorårets skatt og utbytte: står det betalbar skatt
+                                     # eller avsatt utbytte under, er det alt trukket fra her
   laan_fra_aksjonaer: 50000          # Utestående lån fra eier ved årets start
                                      # (her: brukt til å finansiere eierposten under).
                                      # Nedbetaling i året reduserer det

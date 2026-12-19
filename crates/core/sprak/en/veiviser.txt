@@ -1116,3 +1116,9 @@ en: Tax payable for {fjoraar} that won't be collected ({belop})
 
 nb: Ubetalt regning fra {leverandoer}, datert {dato} ({belop})
 en: Unpaid bill from {leverandoer}, dated {dato} ({belop})
+
+nb: Forskjellen er {forskjell}, like mye som {felt}. Gjelden fra i fjor er da trolig lagt inn uten at annen_egenkapital er satt ned like mye: i årsregnskapet for {fjoraar} er resultatet etter skatt og utbytte med i annen_egenkapital. Eller mangler pengene i bankinnskudd?
+en: The difference is {forskjell}, the same as {felt}. Last year's debt has probably been entered without lowering annen_egenkapital by the same amount: in the annual accounts for {fjoraar}, the result after tax and dividends is part of annen_egenkapital. Or is the money missing from bankinnskudd?
+
+nb: Forskjellen er {forskjell}. Se tallene mot balansen i årsregnskapet for {fjoraar}: bankinnskudd og eierpostene er eiendeler, aksjekapital, overkursfond, annen_egenkapital og gjelden er den andre siden.
+en: The difference is {forskjell}. Check the figures against the balance sheet in the annual accounts for {fjoraar}: bankinnskudd and the shareholdings are assets, and aksjekapital, overkursfond, annen_egenkapital and the debts are the other side.

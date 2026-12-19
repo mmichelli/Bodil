@@ -64,6 +64,7 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **Merknadene fra regnskapsføreren i vinduet:** står en merknad åpen, er «Vis merknadene» neste steg på årskortet, med hva du gjør med hver. «Legg inn svaret fra regnskapsføreren …» legger inn fila du får tilbake. Før måtte begge deler gjøres i terminalen.
 - **Runden tilbake er forklart:** et spørsmål fra regnskapsføreren besvares direkte, og `--merknader` sier at en ny pakke lages når noe er rettet, og hvordan fila med `status: ok` legges inn. «1 merknad er avklart», ikke «1 merknader».
 - **README i pakken** sier hvor mange punkter gjennomgangen ber regnskapsføreren se særlig på, i stedet for «ingen funn», og advarselen om eksempeldata står én gang og alltid på bokmål.
+- **En åpningsbalanse som ikke går opp** sier hvor stor forskjellen er, og hvilket felt det trolig gjelder: er den like stor som `betalbar_skatt`, `avsatt_utbytte`, `leverandoergjeld` eller lånet, er gjelden trolig lagt inn uten at `annen_egenkapital` er satt ned. Kommentaren i `selskap.yaml` sier at `annen_egenkapital` er etter fjorårets skatt og utbytte.
 
 ### Regnskapsførerens funn i veiviseren og dokumentene
 
