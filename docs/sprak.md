@@ -34,7 +34,7 @@ Det gjelder på begge språk.
 
 1. **Si hva som skjedde, så hva brukeren gjør nå.** «Fant ikke selskap.yaml. Lag den med `ekorn start`.» Aldri bare «Feil» eller «Noe gikk galt».
 2. **Si om noe er endret.** Ble ingenting skrevet, si det: «Ingenting er endret.» / «Nothing was changed.» Ble noe skrevet, si hvor.
-3. **Knapper er verb.** «Før året», «Legg ved bilag», «Lås året» / «Do the books», «Attach receipt», «Lock the year». Ikke «OK» eller «Ja» der handlingen kan navngis.
+3. **Knapper er verb.** «Før året», «Legg ved bilag», «Lås året» / «Do the books», «Attach documents», «Lock the year». Ikke «OK» eller «Ja» der handlingen kan navngis.
 4. **Kort og konkret.** Én ting per setning. Ingen fyllord: «vennligst», «bare», «enkelt», «rett og slett» / «please», «simply», «just», «easily».
 5. **Ikke skyld på brukeren.** «Datoen 31.02.2025 finnes ikke» heller enn «Du skrev en ugyldig dato».
 6. **Du-form.** Appen er «Ekorn» når den sier hva den gjør og ikke gjør: «Ekorn gjetter ikke.» / «Ekorn doesn't guess.»
@@ -57,8 +57,8 @@ Ett ord for én ting, overalt.
 | veiviseren | the guide |
 | bankeksport, bankfil | bank export, bank file |
 | banklinje, transaksjon | bank line, transaction |
-| bilag | receipt (the document that backs an entry) |
-| legge ved bilag | attach a receipt |
+| bilag | supporting document, kort: document (a receipt, an invoice, minutes, a loan agreement or a bank statement that backs an entry) |
+| legge ved bilag | attach a document |
 | regnskapsfører | accountant |
 | gjennomgang | review |
 | årsregnskap | annual accounts |
