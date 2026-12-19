@@ -107,3 +107,121 @@ fn oppsett_sikring_kontroll_og_invitasjon_uten_at_hemmeligheter_vises() {
     }
     assert!(fs::read_to_string(konfig.join("s3-hos-ola.hemmelig")).unwrap().contains(HEMMELIG));
 }
+
+/// Et selskap med 2025 ført men ikke låst, og en tom konfigurasjonsmappe.
+fn nytt_selskap(base: &Path) -> (std::path::PathBuf, std::path::PathBuf) {
+    let (rot, konfig) = (base.join("selskap"), base.join("konfig"));
+    fs::create_dir_all(rot.join("2025")).unwrap();
+    fs::create_dir_all(&konfig).unwrap();
+    fs::write(rot.join("selskap.yaml"), "selskap:\n  navn: \"Test Holding AS\"\n  org_nummer: \"123456785\"\n").unwrap();
+    fs::write(rot.join("2025/regnskap.md"), REGNSKAP).unwrap();
+    fs::write(rot.join("2025/bankeksport.csv"), "dato\n").unwrap();
+    (rot, konfig)
+}
+
+#[test]
+fn en_ny_bruker_faar_vite_hva_som_er_neste_steg_uten_at_noe_ser_feil_ut() {
+    let t = tempfile::tempdir().unwrap();
+    let base = t.path().canonicalize().unwrap();
+    let (rot, konfig) = nytt_selskap(&base);
+    // Minst tre sies med en gang.
+    let (_, ut) = kjor(&rot, &konfig, &["lager"], &[]);
+    assert!(ut.contains("Du trenger minst 3 lagringssteder"), "{ut}");
+    // Invitasjonen: verten får vite hva koden er, og hva som følger med.
+    let (kode, ut) = kjor(&rot, &konfig, &["lager", "inviter", "--navn", "Hos Ola", "--endpoint", "http://127.0.0.1:9", "--bucket", "kari", "--region", "no-1", "--nokkel-id", "GK-test", "--land", "NO"], &[("EKORN_S3_HEMMELIG", HEMMELIG)]);
+    assert_eq!(kode, 0, "{ut}");
+    for del in ["omkodet, ikke kryptert", "som et passord", "lag en ny nøkkel", "ett av minst tre", "ekorn lager bli-med", "krypteringsnøkkel"] {
+        assert!(ut.contains(del), "mangler «{del}»: {ut}");
+    }
+    let kode_linje = ut.lines().find(|l| l.starts_with("ekorn-lager:")).unwrap().to_string();
+    // Vennen har ingen krypteringsnøkkel ennå: stedet er lagt til, og nøkkelen er neste steg.
+    // Ingenting prøves, så ingenting går ut på nettet.
+    let (kode, ut) = kjor(&rot, &konfig, &["lager", "bli-med"], &[("EKORN_LAGER_KODE", &kode_linje)]);
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("La til lagringsstedet hos-ola") && ut.contains("Dette er 1 av minst 3") && ut.contains("hos-ola er lagt til") && ut.contains("krypteringsnøkkelen"), "{ut}");
+    for ord in ["virker ikke", "Ingenting er tapt", "Sjekk nettet", "Sjekk at disken", "..", "proxy"] {
+        assert!(!ut.contains(ord), "«{ord}»: {ut}");
+    }
+    // Årskontrollen uten kopier sier ikke at alt er i orden.
+    let (_, ut) = kjor(&rot, &konfig, &["lager", "kontroller"], &[]);
+    assert!(ut.contains("Ingen år er kopiert ennå") && !ut.contains("fant ingenting galt"), "{ut}");
+    // Et år som ikke er låst, sikres ikke, og ingen blir bedt om å låse det.
+    let (_, ut) = kjor(&rot, &konfig, &["lager", "sikre", "2025"], &[]);
+    assert!(ut.contains("sendt inn og låst") && !ut.contains("ekorn laas"), "{ut}");
+    // Hent tilbake uten kopi: kommandoen, ikke knappen.
+    let (_, ut) = kjor(&rot, &konfig, &["lager", "hent-tilbake", "2025"], &[]);
+    assert!(ut.contains("ekorn lager kontroller") && !ut.contains("Trykk"), "{ut}");
+}
+
+#[test]
+fn gjenopprettingsarket_sier_hvor_det_ligger_og_kan_legges_i_en_valgt_mappe() {
+    let t = tempfile::tempdir().unwrap();
+    let base = t.path().canonicalize().unwrap();
+    let (rot, konfig) = nytt_selskap(&base);
+    let (kode, ut) = kjor(&rot, &konfig, &["ny-nokkel"], &[]);
+    assert_eq!(kode, 0, "{ut}");
+    let papir = base.join("papir");
+    fs::create_dir_all(&papir).unwrap();
+    let (kode, ut) = kjor(&rot, &konfig, &["lager", "gjenopprettingsark", "--til", papir.to_str().unwrap()], &[]);
+    assert_eq!(kode, 0, "{ut}");
+    let fil = fs::read_dir(&papir).unwrap().next().unwrap().unwrap().path();
+    // Stien står alene på en linje, så den er lett å se og kopiere.
+    assert!(ut.lines().any(|l| l.trim() == fil.display().to_string()), "{ut}");
+    assert!(ut.contains("Skriv det ut") && ut.contains("slett fila"), "{ut}");
+    let (kode, ut) = kjor(&rot, &konfig, &["lager", "gjenopprettingsark", "--til", rot.to_str().unwrap()], &[]);
+    assert_eq!(kode, 2, "{ut}");
+    assert!(ut.contains("git") && ut.contains("Ingenting er skrevet"), "{ut}");
+    assert!(!fs::read_dir(&rot).unwrap().any(|e| e.unwrap().file_name().to_string_lossy().contains("gjenoppretting")));
+}
+
+#[test]
+fn konfigurasjon_i_regnskapsmappa_forklares() {
+    let t = tempfile::tempdir().unwrap();
+    let base = t.path().canonicalize().unwrap();
+    let (rot, _) = nytt_selskap(&base);
+    fs::create_dir_all(base.join("usb")).unwrap();
+    let (kode, ut) = kjor(&rot, &rot.join("konfig"), &["lager", "legg-til", "mappe", base.join("usb").to_str().unwrap(), "--land", "NO"], &[]);
+    assert_eq!(kode, 2, "{ut}");
+    assert!(ut.contains("git") && ut.contains("EKORN_LAGER er bare til testing"), "{ut}");
+}
+
+#[test]
+fn status_og_lager_kontakter_ingen_lagringssteder() {
+    use std::net::TcpListener;
+    let t = tempfile::tempdir().unwrap();
+    let base = t.path().canonicalize().unwrap();
+    let (rot, konfig) = nytt_selskap(&base);
+    let (kode, ut) = kjor(&rot, &konfig, &["laas", "2025", "--ja"], &[]);
+    assert_eq!(kode, 0, "{ut}");
+    let (kode, ut) = kjor(&rot, &konfig, &["ny-nokkel"], &[]);
+    assert_eq!(kode, 0, "{ut}");
+    // Et S3-lagringssted på en port Ekorn ikke skal røre uten at du ber om det.
+    let tjener = TcpListener::bind("127.0.0.1:0").unwrap();
+    tjener.set_nonblocking(true).unwrap();
+    let port = tjener.local_addr().unwrap().port();
+    fs::write(konfig.join("lager.yaml"), format!("original_land: \"NO\"\nlagre:\n  - navn: \"venn\"\n    slag: \"s3\"\n    endpoint: \"http://127.0.0.1:{port}\"\n    bucket: \"kari\"\n    region: \"no-1\"\n    nokkel_id: \"GK-test\"\n    land: \"NO\"\n")).unwrap();
+    let hemmelig = konfig.join("s3-venn.hemmelig");
+    fs::write(&hemmelig, format!("{HEMMELIG}\n")).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&hemmelig, fs::Permissions::from_mode(0o600)).unwrap();
+    }
+    for args in [&[][..], &["lager"][..], &["status"][..]] {
+        let (_, ut) = kjor(&rot, &konfig, args, &[]);
+        assert!(tjener.accept().is_err(), "ekorn {args:?} kontaktet lagringsstedet: {ut}");
+    }
+    // `ekorn lager test` er det som kontakter det.
+    let ut = std::thread::spawn(move || kjor(&rot, &konfig, &["lager", "test"], &[]));
+    let mut kontaktet = false;
+    for _ in 0..200 {
+        if let Ok((s, _)) = tjener.accept() {
+            kontaktet = true;
+            drop(s);
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+    let (_, ut) = ut.join().unwrap();
+    assert!(kontaktet, "ekorn lager test kontaktet ikke lagringsstedet: {ut}");
+}

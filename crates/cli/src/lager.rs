@@ -21,7 +21,7 @@ fn har(args: &[String], navn: &str) -> bool {
 
 /// Argumentene som ikke er valg eller verdien til et valg.
 fn frie(args: &[String]) -> Vec<String> {
-    let med_verdi = ["--land", "--navn", "--region", "--nokkel-id", "--endpoint", "--bucket", "--kontakt"];
+    let med_verdi = ["--land", "--navn", "--region", "--nokkel-id", "--endpoint", "--bucket", "--kontakt", "--til"];
     let mut ut = Vec::new();
     let mut i = 0;
     while i < args.len() {
@@ -64,9 +64,13 @@ fn land(args: &[String]) -> Result<String, String> {
     valg(args, "--land").ok_or_else(|| tr!("Oppgi landet lagringsstedet ligger i, for eksempel --land NO. Ekorn spør fordi regnskapet skal oppbevares i Norge. Ingenting er endret."))
 }
 
+/// `ekorn lager`: det Ekorn sist så, fra filene. Ingen lagringssteder kontaktes her: det gjør
+/// `ekorn lager test`, `sikre` og `kontroller`.
 fn vis(rot: &Path, oppsett: &Oppsett) -> Vec<String> {
     let o = lager::oversikt(rot, oppsett, i_dag());
-    let mut ut = vec![lager::sammendrag(rot, oppsett, i_dag()), String::new()];
+    let mut ut = vec![lager::sammendrag(rot, oppsett, i_dag())];
+    ut.extend(lager::minst_tekst(oppsett));
+    ut.push(String::new());
     let steg = lager::steg(rot, oppsett, i_dag());
     if steg != lager::Steg::Ferdig {
         let (nr, tittel, setning) = lager::stegtekst(&steg);
@@ -90,7 +94,7 @@ fn vis(rot: &Path, oppsett: &Oppsett) -> Vec<String> {
             };
             let (navn, hvor, land, tekst) = (&p.navn, p.hvor(), lager::landnavn(&p.land), &s.tekst);
             ut.push(format!("  {merke} {}", tr!("{navn}  {hvor}  {land}  {tekst}", navn, hvor, land, tekst)));
-            if let Some(g) = &s.gjor {
+            if let Some(g) = s.hva_terminal() {
                 ut.push(format!("      {g}"));
             }
         }
@@ -129,8 +133,18 @@ fn prov(rot: &Path, oppsett: &Oppsett, navn: &str, dato: &str) -> String {
     lager::proev_navn(rot, oppsett, navn, dato).unwrap_or_else(|e| e)
 }
 
-/// Kjører `ekorn lager …`. Gir linjene som er vist (de føres i loggen).
+/// Kjører `ekorn lager …`. Gir linjene som er vist (de føres i loggen). Feilene fra
+/// forbindelsen ordrett, som ikke vises, føres i loggen for seg.
 pub fn kjor(rot: &Path, args: &[String], dato: &str) -> Result<Vec<String>, String> {
+    let r = kjor_uten_detaljer(rot, args, dato);
+    let detaljer = lager::ta_detaljer();
+    if !detaljer.is_empty() {
+        let _ = ekorn_core::logg::foer(rot, "lager-detaljer", None, &ekorn_core::logg::Utfall::Ok, &detaljer, &[]);
+    }
+    r
+}
+
+fn kjor_uten_detaljer(rot: &Path, args: &[String], dato: &str) -> Result<Vec<String>, String> {
     let oppsett = Oppsett::fra_miljo();
     let frie = frie(args);
     let linjer = match frie.first().map(String::as_str) {
@@ -157,7 +171,7 @@ pub fn kjor(rot: &Path, args: &[String], dato: &str) -> Result<Vec<String>, Stri
             };
             let navn = plass.navn.clone();
             let mut ut = lager::legg_til(rot, &oppsett, plass, hemmelig, dato)?;
-            ut.push(prov(rot, &oppsett, &navn, dato));
+            ut.push(lager::etter_legg_til(rot, &oppsett, &navn, dato));
             ut
         }
         Some("bli-med") => {
@@ -168,7 +182,7 @@ pub fn kjor(rot: &Path, args: &[String], dato: &str) -> Result<Vec<String>, Stri
             };
             let mut ut = lager::bli_med(rot, &oppsett, &kode, dato)?;
             if let Some(navn) = lager::Konfig::les(&oppsett)?.plasser.last().map(|p| p.navn.clone()) {
-                ut.push(prov(rot, &oppsett, &navn, dato));
+                ut.push(lager::etter_legg_til(rot, &oppsett, &navn, dato));
             }
             ut
         }
@@ -185,17 +199,21 @@ pub fn kjor(rot: &Path, args: &[String], dato: &str) -> Result<Vec<String>, Stri
         }
         Some("hent-tilbake") => {
             let aar = aarstall(frie.get(1))?;
-            let (mappe, filer, fra) = lager::hent_tilbake(rot, &oppsett, aar)?;
+            let (mappe, filer, fra) = lager::hent_tilbake(rot, &oppsett, aar).map_err(|s| s.terminal())?;
             let mut ut = vec![tr!("Hentet {aar} fra {fra}, låst opp og pakket ut i {mappe}. Ingenting i regnskapsmappa er endret.", aar, fra, mappe = mappe.display())];
             ut.push(tr!("{n} filer:", n = filer.len()));
             ut.extend(filer.iter().map(|f| format!("  {f}")));
             ut
         }
         Some("gjenopprettingsark") => {
-            let fil = lager::gjenopprettingsark(rot, &oppsett, dato)?;
+            let til = valg(args, "--til").map(PathBuf::from);
+            let fil = lager::gjenopprettingsark(rot, &oppsett, dato, til.as_deref())?;
             vec![
-                tr!("Gjenopprettingsarket er skrevet til {fil}. Bare du kan lese fila.", fil = fil.display()),
-                tr!("Skriv det ut og legg det et trygt sted. Slett fila etterpå: den inneholder nøkkelen din. Mister du både maskinen og arket, kan ingen lese kopiene."),
+                tr!("Gjenopprettingsarket er skrevet. Det har den hemmelige nøkkelen din, og bare du kan lese fila:"),
+                String::new(),
+                format!("    {}", fil.display()),
+                String::new(),
+                tr!("Skriv det ut, legg arket et trygt sted, og slett fila etterpå (rm {fil}). Mister du både maskinen og arket, kan ingen lese kopiene.", fil = fil.display()),
             ]
         }
         Some("inviter") => {
@@ -211,18 +229,24 @@ pub fn kjor(rot: &Path, args: &[String], dato: &str) -> Result<Vec<String>, Stri
             let hemmelig = les_skjult("EKORN_S3_HEMMELIG", &tr!("Den hemmelige nøkkelen til vennens lagringssted (vises ikke): ")).ok_or_else(|| tr!("Fikk ingen hemmelig nøkkel. Ingenting er laget."))?;
             let kode = invitasjon::lag(&invitasjon::Invitasjon { navn, endpoint, bucket, region, nokkel_id, hemmelig: Hemmelig::ny(hemmelig), land: land.to_uppercase(), drift });
             // Koden skrives bare hit, én gang. Den føres ikke i loggen.
-            println!("{}", tr!("Invitasjonen er et passord: den gir tilgang til lagringsstedet. Gi den til vennen på en trygg måte (en passordbehandler eller ansikt til ansikt), ikke i en vanlig e-post. Ekorn viser den bare nå."));
+            println!("{}", tr!("Invitasjonen er laget. Ekorn viser den bare nå:"));
             println!();
             println!("{kode}");
             println!();
-            vec![tr!("Vennen legger den til med ekorn lager bli-med, eller i vinduet under Lagring.")]
+            vec![
+                tr!("Koden er et passord. Den er omkodet, ikke kryptert: den som har den, kan legge filer i lagringsstedet, hente dem og slette dem. Send den som et passord: i en passordbehandler, i en melding som slettes etterpå, eller ansikt til ansikt. Ikke i en vanlig e-post eller en gruppechat."),
+                tr!("Kommer koden på avveie: lag en ny nøkkel hos leverandøren eller i S3-tjeneren, slett den gamle, og lag en ny invitasjon."),
+                tr!("Send med dette til vennen: legg koden til med ekorn lager bli-med, eller under Lagring i vinduet. Dette blir ett av minst tre lagringssteder vennen trenger. Vennen lager sin egen krypteringsnøkkel (ekorn ny-nokkel), så du kan ikke lese kopiene."),
+            ]
         }
         Some("fjern") => lager::fjern(rot, &oppsett, frie.get(1).ok_or_else(|| tr!("Oppgi navnet på lagringsstedet: ekorn lager fjern <navn>"))?, dato)?,
         Some("sikre") => lager::sikre(rot, &oppsett, aarstall(frie.get(1))?, dato)?,
         Some("kontroller") => {
             let r = lager::kontroller(rot, &oppsett, dato)?;
             let mut ut = r.linjer.clone();
-            if r.funn.is_empty() {
+            if r.kontrollert == 0 && r.funn.is_empty() {
+                // Ingen år er kopiert ennå: linjene sier det, og ingenting er «i orden».
+            } else if r.funn.is_empty() {
                 ut.insert(0, tr!("Årskontrollen fant ingenting galt."));
             } else {
                 ut.push(tr!("Årskontrollen fant dette:"));

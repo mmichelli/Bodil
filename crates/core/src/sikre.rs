@@ -192,7 +192,7 @@ pub fn kontroller(rot: &Path, fil: &Path) -> Result<Vec<String>, String> {
 /// Krypterer det låste året til `<maal>/<år>.tar.gz.age`, leser kopien tilbake, og skriver kvittering.
 pub fn sikre(rot: &Path, aar: i32, maal: &Path, i_dag: &str) -> Result<String, String> {
     if !er_laast(rot, aar) {
-        return Err(tr!("{aar} er ikke låst, og sikres ikke. Lås året først (ekorn laas {aar}).", aar));
+        return Err(crate::lager::ikke_laast(aar));
     }
     let mottakere = les_mottakere(rot);
     if mottakere.is_empty() {

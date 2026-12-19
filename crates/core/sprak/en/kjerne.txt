@@ -632,9 +632,6 @@ en: {navn} in the copy does not match the lock.
 nb: Låsen i kopien er ikke den samme som {aar}/{fil}.
 en: The lock in the copy is not the same as {aar}/{fil}.
 
-nb: {aar} er ikke låst, og sikres ikke. Lås året først (ekorn laas {aar}).
-en: {aar} is not locked, and is not backed up. Lock the year first (ekorn laas {aar}).
-
 nb: {fil} har ingen mottakere, så kopien kan ikke krypteres. Lag en nøkkel først (ekorn ny-nokkel).
 en: {fil} has no recipients, so the copy cannot be encrypted. Create a key first (ekorn ny-nokkel).
 
