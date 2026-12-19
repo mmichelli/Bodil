@@ -9,6 +9,10 @@
 //! Skallene (kommandolinja og appen) viser `neste` spørsmål, legger svaret i svarlista og
 //! kjører på nytt. Når alt er besvart, er `regnskap_md` ferdig, og er allerede kjørt gjennom
 //! samme kontroll som `ekorn sjekk`.
+//!
+//! Det eieren ser (spørsmål, valg, hjelpetekster, feilmeldinger, merknader) følger språket
+//! i `sprak`. Det som skrives i `regnskap.md` (transaksjonsloggen, merknadene der og
+//! overskriftene) er alltid bokmål, og blir likt uansett språk.
 
 use std::collections::BTreeMap;
 
@@ -17,6 +21,8 @@ use yaml_rust2::{Yaml, YamlLoader};
 use crate::modell::{Hendelse, Tilstand};
 use crate::regnskap::{kr, norm, til_ore};
 use crate::spor::{self, Selskap};
+use crate::sprak::{self, Sprak};
+use crate::tr;
 
 /// Utbetalinger over dette føres ikke som kostnad uten at brukeren har sett på dem.
 const STOR_POST: i64 = 25_000 * 100;
@@ -57,12 +63,16 @@ pub(crate) fn csv_felt(linje: &str, skille: char) -> Option<Vec<String>> {
 
 pub fn iso_dato(s: &str) -> Option<String> {
     let s = s.trim();
-    // «15. juni 2026» skrives om til 15.6.2026 før den leses.
+    // «15. juni 2026» (og engelsk «15 June 2026») skrives om til 15.6.2026 før den leses.
     const MAANEDER: [&str; 12] = ["januar", "februar", "mars", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"];
+    const MONTHS: [&str; 12] = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
     let med_navn = {
         let deler: Vec<&str> = s.split_whitespace().collect();
         match deler.as_slice() {
-            [dag, maaned, aar] => MAANEDER.iter().position(|m| *m == maaned.to_lowercase()).map(|i| format!("{}.{}.{aar}", dag.trim_end_matches('.'), i + 1)),
+            [dag, maaned, aar] => {
+                let m = maaned.to_lowercase();
+                MAANEDER.iter().position(|x| *x == m).or_else(|| MONTHS.iter().position(|x| *x == m)).map(|i| format!("{}.{}.{aar}", dag.trim_end_matches('.'), i + 1))
+            }
             _ => None,
         }
     };
@@ -81,7 +91,7 @@ pub fn er_xml(tekst: &str) -> bool {
 /// utenfor året) sies i merknadene. Alt som ikke kan leses sikkert (annen valuta, ukjent
 /// retning, ugyldig beløp, to kontoer, en utskrift som ikke går opp) stopper importen.
 pub fn camt053_til_csv(xml: &str, aar: i32) -> Result<(String, Vec<String>), String> {
-    let dok = roxmltree::Document::parse(xml.trim_start_matches('\u{feff}')).map_err(|e| format!("Fila kan ikke leses som XML ({e})."))?;
+    let dok = roxmltree::Document::parse(xml.trim_start_matches('\u{feff}')).map_err(|e| tr!("Fila kan ikke leses som XML ({feil}).", feil = e))?;
     fn barn<'a, 'i>(n: roxmltree::Node<'a, 'i>, navn: &str) -> Option<roxmltree::Node<'a, 'i>> {
         n.children().find(|c| c.tag_name().name() == navn)
     }
@@ -98,7 +108,7 @@ pub fn camt053_til_csv(xml: &str, aar: i32) -> Result<(String, Vec<String>), Str
     }
     let under = |n: roxmltree::Node, navn: &str| n.descendants().filter(|c| c.tag_name().name() == navn).filter_map(|c| c.text()).map(|t| t.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|t| !t.is_empty()).collect::<Vec<String>>();
     if !dok.descendants().any(|n| n.tag_name().name() == "BkToCstmrStmt") {
-        return Err("Fila er XML, men ikke en kontoutskrift i formatet camt.053 (BkToCstmrStmt). Be banken om kontoutskrift i camt.053, eller last ned transaksjonene som CSV.".into());
+        return Err(tr!("Fila er XML, men ikke en kontoutskrift i formatet camt.053 (BkToCstmrStmt). Be banken om kontoutskriften i camt.053, eller last ned transaksjonene som CSV."));
     }
     // Én konto per regnskap: to kontoer i samme fil skal ikke flyte sammen.
     let utskrifter: Vec<roxmltree::Node> = dok.descendants().filter(|n| n.tag_name().name() == "Stmt").collect();
@@ -106,7 +116,11 @@ pub fn camt053_til_csv(xml: &str, aar: i32) -> Result<(String, Vec<String>), Str
     kontoer.sort();
     kontoer.dedup();
     if kontoer.len() > 1 {
-        return Err(format!("Fila har utskrifter for {} kontoer. Ekorn fører én bankkonto: hent en utskrift for bare den kontoen. Har selskapet flere kontoer, er det utenfor det Ekorn kan føre i dag.", if kontoer.len() == 2 { "to".to_string() } else { kontoer.len().to_string() }));
+        return Err(if kontoer.len() == 2 {
+            tr!("Fila har utskrifter for to kontoer. Ekorn fører én bankkonto: hent en utskrift for bare den kontoen. Har selskapet flere kontoer, er det utenfor det Ekorn kan føre i dag.")
+        } else {
+            tr!("Fila har utskrifter for {n} kontoer. Ekorn fører én bankkonto: hent en utskrift for bare den kontoen. Har selskapet flere kontoer, er det utenfor det Ekorn kan føre i dag.", n = kontoer.len())
+        });
     }
     let mut rader: Vec<(String, String, i64)> = Vec::new();
     let (mut ikke_bokfoert, mut utenfor, mut sum_alle) = (0, 0, 0i64);
@@ -118,27 +132,30 @@ pub fn camt053_til_csv(xml: &str, aar: i32) -> Result<(String, Vec<String>), Str
             continue;
         }
         let dato = barn(post, "BookgDt").or_else(|| barn(post, "ValDt")).map(foerste_tekst).and_then(|d| d.get(..10)).unwrap_or("");
-        let hvor = format!("Post {} ({dato})", n + 1);
+        let hvor = tr!("Post {n} ({dato})", n = n + 1, dato);
         if chrono::NaiveDate::parse_from_str(dato, "%Y-%m-%d").is_err() {
-            return Err(format!("Post {} mangler en gyldig bokføringsdato (BookgDt).", n + 1));
+            return Err(tr!("Post {n} mangler en gyldig bokføringsdato (BookgDt).", n = n + 1));
         }
-        let belop_node = barn(post, "Amt").ok_or_else(|| format!("{hvor} mangler beløp (Amt)."))?;
+        let belop_node = barn(post, "Amt").ok_or_else(|| tr!("{hvor} mangler beløp (Amt).", hvor))?;
         let valuta = belop_node.attribute("Ccy").unwrap_or("");
+        if valuta.is_empty() {
+            return Err(tr!("{hvor} sier ikke hvilken valuta beløpet er i. Ekorn fører bare kontoer i norske kroner.", hvor));
+        }
         if valuta != "NOK" {
-            return Err(format!("{hvor} er i {}. Ekorn fører bare kontoer i norske kroner: en valutakonto er utenfor modellen.", if valuta.is_empty() { "ukjent valuta" } else { valuta }));
+            return Err(tr!("{hvor} er i {valuta}. Ekorn fører bare kontoer i norske kroner: en valutakonto er utenfor modellen.", hvor, valuta));
         }
         let belop = belop_node.text().map(str::trim).unwrap_or("");
-        let Some(oere) = ore(belop) else { return Err(format!("{hvor} har et beløp Ekorn ikke kan lese: «{belop}».")) };
+        let Some(oere) = ore(belop) else { return Err(tr!("{hvor} har et beløp Ekorn ikke kan lese: «{belop}».", hvor, belop)) };
         // CdtDbtInd er retningen pengene faktisk gikk, også for en tilbakeføring (RvslInd).
         let inn = match tekst("CdtDbtInd") {
             "CRDT" => true,
             "DBIT" => false,
-            annet => return Err(format!("{hvor} sier ikke om pengene gikk inn eller ut (CdtDbtInd er «{annet}»).")),
+            annet => return Err(tr!("{hvor} sier ikke om pengene gikk inn eller ut (CdtDbtInd er «{annet}»).", hvor, annet)),
         };
         let med_fortegn = if inn { oere } else { -oere };
         sum_alle += med_fortegn;
         if oere == 0 {
-            return Err(format!("{hvor} har beløpet 0. Det er ikke en transaksjon: be banken om en utskrift uten slike poster, eller last ned transaksjonene som CSV."));
+            return Err(tr!("{hvor} har beløpet 0. Det er ikke en transaksjon: be banken om en utskrift uten slike poster, eller last ned transaksjonene som CSV.", hvor));
         }
         if !dato.starts_with(&format!("{aar}-")) {
             utenfor += 1;
@@ -152,11 +169,11 @@ pub fn camt053_til_csv(xml: &str, aar: i32) -> Result<(String, Vec<String>), Str
         deler.dedup();
         let mut beskrivelse = deler.join(" ");
         if beskrivelse.is_empty() {
+            // Står i bankeksport.csv og videre i regnskap.md: alltid bokmål.
             beskrivelse = "Uten tekst fra banken".into();
         }
         rader.push((dato.to_string(), beskrivelse, med_fortegn));
     }
-    let poster = |n: usize| if n == 1 { "1 post".to_string() } else { format!("{n} poster") };
     let mut merknader = Vec::new();
     // Utskriftens egen kontroll: inngående saldo pluss alle bokførte poster skal gi utgående.
     if utskrifter.len() == 1 {
@@ -167,19 +184,23 @@ pub fn camt053_til_csv(xml: &str, aar: i32) -> Result<(String, Vec<String>), Str
         };
         if let (Some(inn), Some(ut)) = (saldo("OPBD"), saldo("CLBD")) {
             if inn + sum_alle != ut {
-                return Err("Utskriften henger ikke sammen: inngående saldo pluss de bokførte postene gir ikke utgående saldo. Det mangler poster i fila. Hent utskriften på nytt fra banken.".into());
+                return Err(tr!("Utskriften henger ikke sammen: inngående saldo pluss de bokførte postene gir ikke utgående saldo. Det mangler poster i fila. Hent utskriften på nytt fra banken."));
             }
-            merknader.push("Utskriften henger sammen: inngående saldo pluss postene gir utgående saldo.".into());
+            merknader.push(tr!("Utskriften henger sammen: inngående saldo pluss postene gir utgående saldo."));
         }
     }
-    if ikke_bokfoert > 0 {
-        merknader.push(format!("{} i utskriften er ikke bokført av banken ennå (reservert eller til orientering), og er ikke tatt med.", poster(ikke_bokfoert)));
+    match ikke_bokfoert {
+        0 => {}
+        1 => merknader.push(tr!("1 post i utskriften er ikke bokført av banken ennå (reservert eller til orientering), og er ikke tatt med.")),
+        n => merknader.push(tr!("{n} poster i utskriften er ikke bokført av banken ennå (reservert eller til orientering), og er ikke tatt med.", n)),
     }
-    if utenfor > 0 {
-        merknader.push(format!("{} er datert utenfor {aar}, og er ikke tatt med.", poster(utenfor)));
+    match utenfor {
+        0 => {}
+        1 => merknader.push(tr!("1 post er datert utenfor {aar}, og er ikke tatt med.", aar)),
+        n => merknader.push(tr!("{n} poster er datert utenfor {aar}, og er ikke tatt med.", n, aar)),
     }
     if rader.is_empty() {
-        return Err(if utenfor > 0 { format!("Kontoutskriften har ingen bokførte poster i {aar}.") } else { "Kontoutskriften har ingen bokførte poster.".into() });
+        return Err(if utenfor > 0 { tr!("Kontoutskriften har ingen bokførte poster i {aar}.", aar) } else { tr!("Kontoutskriften har ingen bokførte poster.") });
     }
     let mut ut = String::from("dato,beskrivelse,belop\n");
     for (dato, tekst, oere) in rader {
@@ -195,42 +216,43 @@ pub fn camt053_til_csv(xml: &str, aar: i32) -> Result<(String, Vec<String>), Str
 pub fn les_bankeksport(csv: &str, aar: i32) -> Result<Vec<Banklinje>, String> {
     let csv = csv.trim_start_matches('\u{feff}');
     let mut linjer = csv.lines().enumerate().filter(|(_, l)| !l.trim().is_empty());
-    let Some((_, hode)) = linjer.next() else { return Err("Bankeksporten er tom.".into()) };
+    let Some((_, hode)) = linjer.next() else { return Err(tr!("Bankeksporten er tom.")) };
     let skille = if hode.contains(';') { ';' } else { ',' };
     let kolonner: Vec<String> = csv_felt(hode, skille).unwrap_or_default().iter().map(|k| norm(k).replace('ø', "o")).collect();
     // Bankene kaller kolonnene forskjellig. Første treff i hver liste brukes.
     let finn = |navn: &[&str]| navn.iter().find_map(|n| kolonner.iter().position(|k| k == n));
-    let mangler = |hva: &str| format!("Bankeksporten mangler en kolonne for {hva}. Første linje er «{}». Ekorn leser «dato», «beskrivelse» (eller tekst, forklaring) og «belop» (eller én kolonne for inn og én for ut).", kolonner.join(&skille.to_string()));
-    let k_dato = finn(&["dato", "bokfort", "bokforingsdato", "bokfort dato", "utfort dato", "rentedato"]).ok_or_else(|| mangler("dato"))?;
-    let k_tekst = finn(&["beskrivelse", "tekst", "forklaring", "melding", "transaksjonstekst", "transaksjonstype"]).ok_or_else(|| mangler("beskrivelse"))?;
+    let forste = kolonner.join(&skille.to_string());
+    let mangler = |hva: String| tr!("Bankeksporten mangler en kolonne for {hva}. Første linje er «{forste}». Ekorn leser «dato», «beskrivelse» (eller «tekst», «forklaring») og «belop» (eller én kolonne for inn og én for ut).", hva, forste);
+    let k_dato = finn(&["dato", "bokfort", "bokforingsdato", "bokfort dato", "utfort dato", "rentedato"]).ok_or_else(|| mangler(tr!("datoen")))?;
+    let k_tekst = finn(&["beskrivelse", "tekst", "forklaring", "melding", "transaksjonstekst", "transaksjonstype"]).ok_or_else(|| mangler(tr!("beskrivelsen")))?;
     let k_belop = finn(&["belop", "belop i nok", "belop nok"]);
     let k_inn = finn(&["inn", "inn pa konto", "inn på konto", "innskudd", "kredit"]);
     let k_ut = finn(&["ut", "ut av konto", "ut fra konto", "uttak", "debet"]);
     if k_belop.is_none() && (k_inn.is_none() || k_ut.is_none()) {
-        return Err(mangler("beløp"));
+        return Err(mangler(tr!("beløpet")));
     }
     let mut ut = Vec::new();
     for (i, linje) in linjer {
-        let hvor = format!("Bankeksporten, linje {}", i + 1);
-        let felt = csv_felt(linje, skille).ok_or_else(|| format!("{hvor}: anførselstegn som ikke avsluttes."))?;
+        let hvor = tr!("Bankeksporten, linje {n}", n = i + 1);
+        let felt = csv_felt(linje, skille).ok_or_else(|| tr!("{hvor}: et anførselstegn er ikke lukket. Rett linja i fila.", hvor))?;
         if felt.len() != kolonner.len() {
-            return Err(format!("{hvor}: har {} felt, men overskriften har {}. Står det et skilletegn i beskrivelsen, sett den i anførselstegn.", felt.len(), kolonner.len()));
+            return Err(tr!("{hvor}: har {felt} felt, men overskriften har {kolonner}. Står det et skilletegn i beskrivelsen, sett beskrivelsen i anførselstegn.", hvor, felt = felt.len(), kolonner = kolonner.len()));
         }
-        let dato = iso_dato(&felt[k_dato]).ok_or_else(|| format!("{hvor}: «{}» er ikke en gyldig dato (ÅÅÅÅ-MM-DD eller DD.MM.ÅÅÅÅ).", felt[k_dato]))?;
+        let dato = iso_dato(&felt[k_dato]).ok_or_else(|| tr!("{hvor}: «{verdi}» er ikke en gyldig dato (ÅÅÅÅ-MM-DD eller DD.MM.ÅÅÅÅ).", hvor, verdi = felt[k_dato]))?;
         if !dato.starts_with(&format!("{aar}-")) {
-            return Err(format!("{hvor}: datoen {dato} ligger utenfor {aar}."));
+            return Err(tr!("{hvor}: datoen {dato} ligger utenfor {aar}. Bankeksporten for {aar} skal bare ha linjer fra {aar}.", hvor, dato, aar));
         }
         let les = |k: usize| -> Result<Option<i64>, String> {
             if felt[k].is_empty() {
                 return Ok(None);
             }
-            til_ore(&felt[k]).map(Some).ok_or_else(|| format!("{hvor}: «{}» er ikke et gyldig beløp.", felt[k]))
+            til_ore(&felt[k]).map(Some).ok_or_else(|| tr!("{hvor}: «{verdi}» er ikke et gyldig beløp.", hvor, verdi = felt[k]))
         };
         let belop = match (k_belop, k_inn, k_ut) {
-            (Some(k), _, _) => les(k)?.ok_or_else(|| format!("{hvor}: mangler beløp."))?,
+            (Some(k), _, _) => les(k)?.ok_or_else(|| tr!("{hvor}: mangler beløp.", hvor))?,
             (None, Some(inn), Some(ut)) => match (les(inn)?.filter(|b| *b != 0), les(ut)?.filter(|b| *b != 0)) {
-                (Some(_), Some(_)) => return Err(format!("{hvor}: har beløp både inn og ut. Del den i to linjer.")),
-                (Some(b), None) if b < 0 => return Err(format!("{hvor}: negativt beløp i kolonnen for penger inn. Ekorn gjetter ikke på om det er en korreksjon eller en utbetaling. Rett linja i fila: flytt beløpet til kolonnen for penger ut, uten minustegn, hvis pengene gikk ut av kontoen.")),
+                (Some(_), Some(_)) => return Err(tr!("{hvor}: har beløp både inn og ut. Del linja i to.", hvor)),
+                (Some(b), None) if b < 0 => return Err(tr!("{hvor}: negativt beløp i kolonnen for penger inn. Ekorn gjetter ikke på om det er en korreksjon eller en utbetaling. Gikk pengene ut av kontoen, flytt beløpet til kolonnen for penger ut, uten minus.", hvor)),
                 (Some(b), None) => b,
                 (None, Some(b)) => -b.abs(),
                 (None, None) => 0,
@@ -238,12 +260,12 @@ pub fn les_bankeksport(csv: &str, aar: i32) -> Result<Vec<Banklinje>, String> {
             _ => unreachable!("kontrollert over"),
         };
         if belop == 0 {
-            return Err(format!("{hvor}: beløpet er 0. Fjern linja hvis den ikke er en transaksjon."));
+            return Err(tr!("{hvor}: beløpet er 0. Fjern linja hvis den ikke er en transaksjon.", hvor));
         }
         // Loddrett strek er kolonneskille i regnskap.md.
         let beskrivelse = felt[k_tekst].replace('|', "/").split_whitespace().collect::<Vec<_>>().join(" ");
         if beskrivelse.is_empty() {
-            return Err(format!("{hvor}: mangler beskrivelse."));
+            return Err(tr!("{hvor}: mangler beskrivelse.", hvor));
         }
         ut.push(Banklinje { nr: ut.len() + 1, dato, beskrivelse, belop });
     }
@@ -343,6 +365,7 @@ impl Svarliste {
     }
 
     pub fn til_yaml(&self, aar: i32) -> String {
+        // Fila er data, ikke skjermtekst: kommentaren øverst er alltid bokmål.
         let mut ut = format!("# Svarene dine i veiviseren for {aar}. Ekorn skriver denne fila.\n# Den inneholder ikke fødselsnummer, og kan ligge i git sammen med regnskapet.\nsvar:\n");
         for s in &self.0 {
             ut += &format!("  - id: {}\n    gjelder: {}\n    valg: {}\n", sitat(&s.id), sitat(&s.gjelder), sitat(&s.valg));
@@ -360,7 +383,7 @@ impl Svarliste {
     }
 
     pub fn fra_yaml(yaml: &str) -> Result<Self, String> {
-        let dok = YamlLoader::load_from_str(yaml).map_err(|e| format!("svar.yaml kan ikke leses: {e}"))?;
+        let dok = YamlLoader::load_from_str(yaml).map_err(|e| tr!("svar.yaml kan ikke leses: {feil}", feil = e))?;
         let Some(rot) = dok.first() else { return Ok(Self::default()) };
         let tekst = |y: &Yaml| match y {
             Yaml::String(s) | Yaml::Real(s) => s.clone(),
@@ -371,7 +394,7 @@ impl Svarliste {
         for s in rot["svar"].as_vec().map(Vec::as_slice).unwrap_or_default() {
             let (id, valg) = (tekst(&s["id"]), tekst(&s["valg"]));
             if id.is_empty() || valg.is_empty() {
-                return Err("svar.yaml: et svar mangler id eller valg.".into());
+                return Err(tr!("svar.yaml: et svar mangler id eller valg."));
             }
             let felt = s["felt"].as_hash().map(|h| h.iter().map(|(k, v)| (tekst(k), tekst(v))).collect()).unwrap_or_default();
             ut.push(Svar { id, gjelder: tekst(&s["gjelder"]), valg, felt });
@@ -427,7 +450,8 @@ pub struct Veiviser {
 pub struct Bilagskrav {
     /// Steget kravet følger av: `linje-N`, `ubetalt-N` eller `saldo`.
     pub id: String,
-    /// Det som er ført, slik eieren kjenner det igjen.
+    /// Det som er ført, slik eieren kjenner det igjen. Alltid bokmål: det er en del av
+    /// nøkkelen et vedlagt bilag lagres under i `bilag.yaml`, og skal ikke endre seg med språket.
     pub gjelder: String,
     /// Dokumentet som trengs.
     pub dokument: String,
@@ -436,7 +460,9 @@ pub struct Bilagskrav {
     pub paakrevd: bool,
 }
 
-const B10: &str = "Bokførte opplysninger skal være dokumentert (bokføringsloven § 10).";
+fn b10() -> String {
+    tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10).")
+}
 
 fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, automatisk: bool, vedtak: Option<&str>) -> Option<Bilagskrav> {
     use Hendelse::*;
@@ -444,18 +470,21 @@ fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, automatisk: bool, vedtak: O
         // Banken er selv motparten, og kontoutskriften er dokumentasjonen.
         Renteinntekt { .. } | Debetrente { .. } => return None,
         Driftskostnad { .. } if automatisk => return None,
-        Driftskostnad { .. } => ("Faktura eller kvittering".into(), B10.into(), true),
-        LeverandorBetalt { .. } => ("Fakturaen som ble betalt".into(), B10.into(), true),
+        Driftskostnad { .. } => (tr!("Faktura eller kvittering"), b10(), true),
+        LeverandorBetalt { .. } => (tr!("Fakturaen som ble betalt"), b10(), true),
         UtbytteVedtatt { .. } => (
-            format!("Protokoll fra generalforsamlingen som vedtok utbyttet{}", vedtak.map(|d| format!(" ({})", dato_no(d))).unwrap_or_default()),
-            "Utbytte vedtas av generalforsamlingen, og vedtaket skal stå i en signert protokoll (aksjeloven § 5-16 og § 8-2). Den er bilaget for utbetalingen.".into(),
+            match vedtak {
+                Some(d) => tr!("Protokoll fra generalforsamlingen som vedtok utbyttet ({dato})", dato = dato_no(d)),
+                None => tr!("Protokoll fra generalforsamlingen som vedtok utbyttet"),
+            },
+            tr!("Utbytte vedtas av generalforsamlingen, og vedtaket skal stå i en signert protokoll (aksjeloven § 5-16 og § 8-2). Den er bilaget for utbetalingen."),
             true,
         ),
-        Kjop { .. } => ("Kjøpsavtale eller sluttseddel for aksjene".into(), format!("{B10} Kostprisen er også inngangsverdien den dagen aksjene selges."), true),
-        Salg { .. } => ("Salgsavtale eller sluttseddel for aksjene".into(), B10.into(), true),
-        SkattBetalt { .. } => ("Skatteoppgjøret eller kravet fra Skatteetaten".into(), B10.into(), true),
-        InnskuddEier { .. } => ("Låneavtale mellom deg og selskapet".into(), "Anbefalt: en skriftlig avtale viser at pengene er et lån og ikke et innskudd av kapital, og hvilke vilkår som gjelder.".into(), false),
-        UtbytteMottatt { .. } => ("Utbyttemelding eller protokoll fra selskapet som delte ut".into(), "Anbefalt: viser at innbetalingen er utbytte, og hvilket år det gjelder.".into(), false),
+        Kjop { .. } => (tr!("Kjøpsavtale eller sluttseddel for aksjene"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kostprisen er også inngangsverdien den dagen aksjene selges."), true),
+        Salg { .. } => (tr!("Salgsavtale eller sluttseddel for aksjene"), b10(), true),
+        SkattBetalt { .. } => (tr!("Skatteoppgjøret eller kravet fra Skatteetaten"), b10(), true),
+        InnskuddEier { .. } => (tr!("Låneavtale mellom deg og selskapet"), tr!("Anbefalt: en skriftlig avtale viser at pengene er et lån og ikke et innskudd av kapital, og hvilke vilkår som gjelder."), false),
+        UtbytteMottatt { .. } => (tr!("Utbyttemelding eller protokoll fra selskapet som delte ut"), tr!("Anbefalt: viser at innbetalingen er utbytte, og hvilket år det gjelder."), false),
         // Avsetningen ble vedtatt i fjorårets protokoll, og lånet står i balansen fra før.
         UtbetalingAvsetning { .. } | NedbetalingLaan { .. } | Aarsslutt { .. } => return None,
     };
@@ -496,10 +525,13 @@ const ORD_EIER: [&str; 5] = ["eier", "aksjonær", "aksjonaer", "aksjeeier", "pri
 const ORD_SKATT: [&str; 4] = ["skatteetaten", "skatt", "skatteoppgjør", "skatteoppgjor"];
 /// Betalinger til det offentlige som ikke uten videre gir fradrag.
 const ORD_OFFENTLIG: [&str; 9] = ["skatteetaten", "skatt", "tvangsmulkt", "forsinkelsesgebyr", "forsinkelsesavgift", "brønnøysund", "bronnoysund", "regnskapsregisteret", "innkrevingssentral"];
-const OFFENTLIG_FLAGG: &str = "Betalingen ser ut til å gå til det offentlige, og er ført som en vanlig kostnad med fradrag. Skatt, tilleggsskatt, renter på skatt, forsinkelsesgebyr og tvangsmulkt gir ikke alltid fradrag, og Ekorn trekker fra alle driftskostnader. Avklar med regnskapsfører hva betalingen var, og om skattemeldingen må rettes.";
+fn offentlig_flagg() -> String {
+    tr!("Betalingen ser ut til å gå til det offentlige, og er ført som en vanlig kostnad med fradrag. Skatt, tilleggsskatt, renter på skatt, forsinkelsesgebyr og tvangsmulkt gir ikke alltid fradrag, og Ekorn trekker fra alle driftskostnader. Avklar med regnskapsfører hva betalingen var, og om skattemeldingen må rettes.")
+}
 const ORD_SALG: [&str; 3] = ["salg", "solgt", "realisasjon"];
 const ORD_KJOP: [&str; 4] = ["kjøp", "kjop", "tegning", "aksjekjøp"];
 
+/// Et valg. Tekst og forklaring er allerede på språket som brukes (`tr!`).
 fn valg(id: &str, tekst: &str, forklaring: &str) -> Valg {
     Valg { id: id.into(), tekst: tekst.into(), forklaring: forklaring.into(), felt: Vec::new(), sperret: None, utenfor: false }
 }
@@ -515,35 +547,43 @@ fn belopsfelt(id: &str, ledetekst: &str) -> Felt {
 fn aksjeslag() -> Felt {
     Felt {
         id: "slag".into(),
-        ledetekst: "Hvilken linje i balansen står aksjene på?".into(),
-        slag: Feltslag::Valg(vec![("datter".into(), "Aksjer i datterselskap (selskapet har kontroll, over 50 % av stemmene)".into()), ("andre".into(), "Andre aksjer".into())]),
+        ledetekst: tr!("Hvilken linje i balansen står aksjene på?"),
+        slag: Feltslag::Valg(vec![("datter".into(), tr!("Aksjer i datterselskap (selskapet har kontroll, over 50 % av stemmene)")), ("andre".into(), tr!("Andre aksjer (50 % av stemmene eller mindre)"))]),
         valgfritt: false,
     }
 }
 
-/// Betegnelsen i transaksjonsloggen, slik `spor::klassifiser` leser den.
+/// Betegnelsen i transaksjonsloggen, slik `spor::klassifiser` leser den. Loggen i
+/// regnskap.md bruker [`betegnelse_nb`]; denne er for skjermen og følger språket.
 fn betegnelse(h: &Hendelse) -> String {
     use Hendelse::*;
     let prosent = |andel: i64| {
         let tekst = format!("{}.{:02}", andel / 100, andel % 100);
         tekst.trim_end_matches('0').trim_end_matches('.').replace('.', ",")
     };
-    let slag = |datter: bool| if datter { "datterselskap" } else { "andre aksjer" };
     match *h {
-        InnskuddEier { .. } => "Lån fra aksjonær (innskudd)".into(),
-        NedbetalingLaan { .. } => "Lån fra aksjonær (nedbetaling)".into(),
-        UtbetalingAvsetning { .. } => "Avsatt utbytte (utbetaling)".into(),
-        UtbytteVedtatt { .. } => "Utbytte vedtatt i året".into(),
-        UtbytteMottatt { andel, .. } => format!("Utbytte fra {} ({} %)", if andel >= 2000 { "datterselskap" } else { "andre aksjer" }, prosent(andel)),
-        Renteinntekt { .. } => "Andre finansinntekter".into(),
-        Debetrente { .. } => "Rentekostnader".into(),
-        Driftskostnad { .. } => "Andre driftskostnader".into(),
-        Kjop { datter, .. } => format!("Kjøp av eierpost ({})", slag(datter)),
-        Salg { kost, datter, .. } => format!("Salg av eierpost ({}, kostpris {})", slag(datter), t(kost).replace(' ', "")),
-        SkattBetalt { .. } => "Betalbar skatt".into(),
-        LeverandorBetalt { .. } => "Leverandørgjeld".into(),
-        Aarsslutt { .. } => "Årsavslutning".into(),
+        InnskuddEier { .. } => tr!("Lån fra aksjonær (innskudd)"),
+        NedbetalingLaan { .. } => tr!("Lån fra aksjonær (nedbetaling)"),
+        UtbetalingAvsetning { .. } => tr!("Avsatt utbytte (utbetaling)"),
+        UtbytteVedtatt { .. } => tr!("Utbytte vedtatt i året"),
+        UtbytteMottatt { andel, .. } if andel >= 2000 => tr!("Utbytte fra datterselskap ({prosent} %)", prosent = prosent(andel)),
+        UtbytteMottatt { andel, .. } => tr!("Utbytte fra andre aksjer ({prosent} %)", prosent = prosent(andel)),
+        Renteinntekt { .. } => tr!("Andre finansinntekter"),
+        Debetrente { .. } => tr!("Rentekostnader"),
+        Driftskostnad { .. } => tr!("Andre driftskostnader"),
+        Kjop { datter: true, .. } => tr!("Kjøp av eierpost (datterselskap)"),
+        Kjop { datter: false, .. } => tr!("Kjøp av eierpost (andre aksjer)"),
+        Salg { kost, datter: true, .. } => tr!("Salg av eierpost (datterselskap, kostpris {kost})", kost = t(kost).replace(' ', "")),
+        Salg { kost, datter: false, .. } => tr!("Salg av eierpost (andre aksjer, kostpris {kost})", kost = t(kost).replace(' ', "")),
+        SkattBetalt { .. } => tr!("Betalbar skatt"),
+        LeverandorBetalt { .. } => tr!("Leverandørgjeld"),
+        Aarsslutt { .. } => tr!("Årsavslutning"),
     }
+}
+
+/// Betegnelsen slik den står i transaksjonsloggen i regnskap.md: alltid bokmål.
+fn betegnelse_nb(h: &Hendelse) -> String {
+    sprak::med(Sprak::Nb, || betegnelse(h))
 }
 
 struct Regler<'a> {
@@ -575,18 +615,18 @@ impl Regler<'_> {
         let datter = || match svar.and_then(|s| s.felt.get("slag")).map(String::as_str) {
             Some("datter") => Ok(true),
             Some("andre") => Ok(false),
-            _ => Err("Velg om aksjene står som aksjer i datterselskap eller andre aksjer.".to_string()),
+            _ => Err(tr!("Velg om aksjene står som aksjer i datterselskap eller andre aksjer.")),
         };
         if let Some(i) = valgt.strip_prefix("utbytte:").and_then(|i| i.parse::<usize>().ok()) {
-            let post = self.selskap.eierposter.get(i).ok_or("Eierposten finnes ikke lenger i selskap.yaml.")?;
-            let andel = post.eierandel.ok_or_else(|| format!("Eierposten «{}» mangler eierandel_prosent i selskap.yaml.", post.selskap))?;
+            let post = self.selskap.eierposter.get(i).ok_or_else(|| tr!("Eierposten finnes ikke lenger i selskap.yaml. Velg et annet svar, eller legg eierposten inn igjen."))?;
+            let andel = post.eierandel.ok_or_else(|| tr!("Eierposten «{selskap}» mangler eierandel_prosent i selskap.yaml. Legg den inn, og kjør veiviseren igjen.", selskap = post.selskap))?;
             return Ok(vec![UtbytteMottatt { belop, andel }]);
         }
         Ok(match valgt {
             "laan_inn" => vec![InnskuddEier { belop }],
             "rente_inn" => vec![Renteinntekt { belop }],
             "salg" => {
-                let kost = svar.and_then(|s| s.belop("kostpris")).filter(|k| *k > 0).ok_or("Oppgi kostprisen for aksjene som ble solgt.")?;
+                let kost = svar.and_then(|s| s.belop("kostpris")).filter(|k| *k > 0).ok_or_else(|| tr!("Oppgi kostprisen for aksjene som ble solgt. Den står i kjøpsavtalen eller i selskap.yaml."))?;
                 vec![Salg { belop, kost, datter: datter()? }]
             }
             "kostnad" => vec![Driftskostnad { belop }],
@@ -597,20 +637,20 @@ impl Regler<'_> {
             "avsetning" => vec![UtbetalingAvsetning { belop }],
             "nedbetaling" => vec![NedbetalingLaan { belop }],
             "vedtatt" => {
-                let dato = svar.and_then(|s| s.felt.get("vedtaksdato")).and_then(|d| iso_dato(d)).ok_or("Oppgi datoen generalforsamlingen vedtok utbyttet (DD.MM.ÅÅÅÅ). Den står i protokollen.")?;
+                let dato = svar.and_then(|s| s.felt.get("vedtaksdato")).and_then(|d| iso_dato(d)).ok_or_else(|| tr!("Oppgi datoen generalforsamlingen vedtok utbyttet (DD.MM.ÅÅÅÅ). Den står i protokollen."))?;
                 if !dato.starts_with(&format!("{}-", &l.dato[..4])) {
-                    return Err(format!("Vedtaket er datert {}, som ikke er i {}. «Utbytte vedtatt i år» gjelder et vedtak gjort i samme år som utbetalingen. Ble utbyttet vedtatt da fjorårets regnskap ble godkjent, er det utbetaling av avsatt utbytte.", dato_no(&dato), &l.dato[..4]));
+                    return Err(tr!("Vedtaket er datert {vedtak}, som ikke er i {aar}. «Utbytte vedtatt i år» gjelder et vedtak gjort i samme år som utbetalingen. Ble utbyttet vedtatt da fjorårets regnskap ble godkjent, er det utbetaling av avsatt utbytte.", vedtak = dato_no(&dato), aar = &l.dato[..4]));
                 }
                 if dato > l.dato {
-                    return Err(format!("Vedtaket er datert {}, etter utbetalingen {}. Et utbytte må være vedtatt før det betales ut (aksjeloven § 8-2). Var det ikke vedtatt da, er utbetalingen noe annet: avklar med regnskapsfører.", dato_no(&dato), dato_no(&l.dato)));
+                    return Err(tr!("Vedtaket er datert {vedtak}, etter utbetalingen {utbetalt}. Et utbytte må være vedtatt før det betales ut (aksjeloven § 8-2). Var det ikke vedtatt da, er utbetalingen noe annet: avklar med regnskapsfører.", vedtak = dato_no(&dato), utbetalt = dato_no(&l.dato)));
                 }
                 vec![UtbytteVedtatt { belop }]
             }
             "delt" => {
-                let utbytte = svar.and_then(|s| s.belop("belop")).filter(|u| *u > 0 && *u < belop).ok_or_else(|| format!("Oppgi hvor mye av {} som er utbytte: mer enn 0 og mindre enn hele beløpet.", kr(belop)))?;
+                let utbytte = svar.and_then(|s| s.belop("belop")).filter(|u| *u > 0 && *u < belop).ok_or_else(|| tr!("Oppgi hvor mye av {belop} som er utbytte: mer enn 0 og mindre enn hele beløpet.", belop = kr(belop)))?;
                 vec![UtbetalingAvsetning { belop: utbytte }, NedbetalingLaan { belop: belop - utbytte }]
             }
-            annet => return Err(format!("Ukjent valg «{annet}».")),
+            annet => return Err(tr!("«{valg}» er ikke et av valgene her.", valg = annet)),
         })
     }
 
@@ -620,11 +660,11 @@ impl Regler<'_> {
         if let Some(i) = valgt.strip_prefix("utbytte:").and_then(|i| i.parse::<usize>().ok()) {
             let post = &self.selskap.eierposter[i];
             if post.eierandel.is_none() {
-                return Some(format!("Eierposten «{}» mangler eierandel_prosent i selskap.yaml.", post.selskap));
+                return Some(tr!("Eierposten «{selskap}» mangler eierandel_prosent i selskap.yaml. Legg den inn, og kjør veiviseren igjen.", selskap = post.selskap));
             }
         }
         match valgt {
-            "salg" if b.datter + b.andre == 0 => return Some("Selskapet har ingen aksjer i balansen å selge.".into()),
+            "salg" if b.datter + b.andre == 0 => return Some(tr!("Selskapet har ingen aksjer i balansen å selge.")),
             "salg" | "kjop" | "delt" => return None, // avhenger av feltene, kontrolleres når svaret kommer
             _ => {}
         }
@@ -632,19 +672,21 @@ impl Regler<'_> {
         if tilstand.utfoer(&hendelser[0]).is_some() {
             return None;
         }
+        let belop = kr(belop);
         Some(match valgt {
-            "nedbetaling" => format!("Utestående lån fra aksjonær er {}, og beløpet er {}. En nedbetaling kan ikke være større enn lånet.", kr(b.laan), kr(belop)),
-            "avsetning" => format!("Utestående avsatt utbytte er {}, og beløpet er {}.", kr(b.avsatt), kr(belop)),
-            "vedtatt" => format!(
-                "Fri egenkapital i sist godkjente balanse er {}{}, og beløpet er {}. Et utbytte vedtatt i året må ha dekning der, ikke i årets resultat (aksjeloven § 8-1).",
-                kr(tilstand.fri_ek_sist),
-                if tilstand.res.vedtatt > 0 { format!(", hvorav {} allerede er delt ut i år", kr(tilstand.res.vedtatt)) } else { String::new() },
-                kr(belop)
+            "nedbetaling" => tr!("Utestående lån fra aksjonær er {laan}, og beløpet er {belop}. En nedbetaling kan ikke være større enn lånet.", laan = kr(b.laan), belop),
+            "avsetning" => tr!("Utestående avsatt utbytte er {avsatt}, og beløpet er {belop}. Utbetalingen kan ikke være større enn avsetningen.", avsatt = kr(b.avsatt), belop),
+            "vedtatt" if tilstand.res.vedtatt > 0 => tr!(
+                "Fri egenkapital i sist godkjente balanse er {fri}, hvorav {delt} allerede er delt ut i år, og beløpet er {belop}. Et utbytte vedtatt i året må ha dekning der, ikke i årets resultat (aksjeloven § 8-1).",
+                fri = kr(tilstand.fri_ek_sist),
+                delt = kr(tilstand.res.vedtatt),
+                belop
             ),
-            "skatt" => format!("Betalbar skatt i balansen er {}, og beløpet er {}. Forskuddsskatt og skatt utover det som er avsatt er utenfor modellen.", kr(b.skatt), kr(belop)),
-            "leverandor" => format!("Leverandørgjeld fra i fjor er {}, og beløpet er {}.", kr(b.lev), kr(belop)),
-            v if v.starts_with("utbytte:") => "Selskapet har i år både utbytte som er helt fritatt (eierandel over 90 %) og utbytte med 3 %-sjablon fra en eierpost på 20 % eller mer. Den kombinasjonen avgjør ikke Ekorn: avklar med regnskapsfører.".into(),
-            _ => "Modellen tillater ikke dette nå.".into(),
+            "vedtatt" => tr!("Fri egenkapital i sist godkjente balanse er {fri}, og beløpet er {belop}. Et utbytte vedtatt i året må ha dekning der, ikke i årets resultat (aksjeloven § 8-1).", fri = kr(tilstand.fri_ek_sist), belop),
+            "skatt" => tr!("Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Forskuddsskatt og skatt utover det som er avsatt er utenfor modellen.", skatt = kr(b.skatt), belop),
+            "leverandor" => tr!("Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt.", lev = kr(b.lev), belop),
+            v if v.starts_with("utbytte:") => tr!("Selskapet har i år både utbytte som er helt fritatt (eierandel over 90 %) og utbytte med 3 %-sjablon fra en eierpost på 20 % eller mer. Den kombinasjonen avgjør ikke Ekorn: avklar med regnskapsfører."),
+            _ => tr!("Ekorn kan ikke føre dette valget slik regnskapet står nå."),
         })
     }
 
@@ -660,114 +702,115 @@ impl Regler<'_> {
         let mut tyder: Option<(String, String)> = None;
         let til_eier = |alle: &mut Vec<Valg>, lov: &mut Vec<String>| {
             if b.avsatt > 0 {
-                alle.push(valg("avsetning", "Utbetaling av utbyttet som ble avsatt i fjor", "Gjør opp gjelden «avsatt utbytte». Egenkapitalen ble redusert i fjor og røres ikke nå. Går i aksjonærregisteroppgaven."));
+                alle.push(valg("avsetning", &tr!("Utbetaling av utbyttet som ble avsatt i fjor"), &tr!("Gjør opp gjelden «avsatt utbytte». Egenkapitalen ble redusert i fjor og endres ikke nå. Utbyttet går i aksjonærregisteroppgaven.")));
             }
-            alle.push(valg("nedbetaling", "Nedbetaling av lånet selskapet har fra deg", "Reduserer «lån fra aksjonær». Verken resultat eller egenkapital påvirkes, og det er ikke utbytte."));
+            alle.push(valg("nedbetaling", &tr!("Nedbetaling av lånet selskapet har fra deg"), &tr!("Reduserer «lån fra aksjonær». Verken resultat eller egenkapital endres, og det er ikke utbytte.")));
             if b.avsatt > 0 {
-                let mut delt = valg("delt", "Delt: noe er utbytte, resten er nedbetaling av lån", "Føres som to linjer: utbyttet mot avsetningen, resten mot lånet.");
-                delt.felt.push(belopsfelt("belop", "Hvor mye av beløpet er utbytte?"));
+                let mut delt = valg("delt", &tr!("Delt: noe er utbytte, resten er nedbetaling av lån"), &tr!("Føres som to linjer: utbyttet mot avsetningen, resten mot lånet."));
+                delt.felt.push(belopsfelt("belop", &tr!("Hvor mye av beløpet er utbytte?")));
                 alle.push(delt);
             }
             let mut vedtatt = valg(
                 "vedtatt",
-                &format!("Utbytte vedtatt i år, med vedtak datert senest {}", dato_no(&l.dato)),
-                "Reduserer egenkapitalen i år og går i aksjonærregisteroppgaven. Generalforsamlingen må ha vedtatt utbyttet før det ble betalt ut, og protokollen fra det møtet er bilaget.",
+                &tr!("Utbytte vedtatt i år, med vedtak datert senest {dato}", dato = dato_no(&l.dato)),
+                &tr!("Reduserer egenkapitalen i år og går i aksjonærregisteroppgaven. Generalforsamlingen må ha vedtatt utbyttet før det ble betalt ut, og protokollen fra det møtet er bilaget."),
             );
-            vedtatt.felt.push(Felt { id: "vedtaksdato".into(), ledetekst: "Datoen generalforsamlingen vedtok utbyttet".into(), slag: Feltslag::Dato, valgfritt: false });
+            vedtatt.felt.push(Felt { id: "vedtaksdato".into(), ledetekst: tr!("Datoen generalforsamlingen vedtok utbyttet"), slag: Feltslag::Dato, valgfritt: false });
             alle.push(vedtatt);
-            alle.push(utenfor("laan_til_eier", "Lån fra selskapet til deg", "En fordring på aksjonær er utenfor det Ekorn fører, og har egne skatteregler."));
-            alle.push(utenfor("kapital_tilbake", "Tilbakebetaling av innbetalt kapital", "Krever egne vedtak og er utenfor det Ekorn fører."));
+            alle.push(utenfor("laan_til_eier", &tr!("Lån fra selskapet til deg"), &tr!("Et lån til aksjonær er utenfor det Ekorn fører, og har egne skatteregler. Året stopper, og en regnskapsfører må føre det.")));
+            alle.push(utenfor("kapital_tilbake", &tr!("Tilbakebetaling av innbetalt kapital"), &tr!("Krever egne vedtak og er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")));
             lov.extend(["asl 8-1".to_string(), "asl 8-2".to_string(), "asl 3-7".to_string()]);
         };
 
         let (tittel, spm);
         if l.belop > 0 {
-            tittel = format!("Inn {} {}", kr(belop), dato_no(&l.dato));
-            spm = format!("{} kom det inn {} med teksten «{}». Hva er dette?", dato_no(&l.dato), kr(belop), l.beskrivelse);
-            alle.push(valg("laan_inn", "Penger fra eier til selskapet (lån)", "Føres som «lån fra aksjonær». Selskapet skylder deg pengene, og kan betale dem tilbake uten skatt."));
+            tittel = tr!("Inn {belop} {dato}", belop = kr(belop), dato = dato_no(&l.dato));
+            spm = tr!("{dato} kom det inn {belop} med teksten «{tekst}». Hva er dette?", dato = dato_no(&l.dato), belop = kr(belop), tekst = l.beskrivelse);
+            alle.push(valg("laan_inn", &tr!("Penger fra eier til selskapet (lån)"), &tr!("Føres som «lån fra aksjonær». Selskapet skylder deg pengene, og kan betale dem tilbake uten skatt.")));
             for (i, p) in self.selskap.eierposter.iter().enumerate() {
-                alle.push(valg(&format!("utbytte:{i}"), &format!("Utbytte fra {}", p.selskap), "Finansinntekt. Fritaksmetoden gjør det meste skattefritt for selskapet."));
+                alle.push(valg(&format!("utbytte:{i}"), &tr!("Utbytte fra {selskap}", selskap = p.selskap), &tr!("Finansinntekt. Fritaksmetoden gjør det meste skattefritt for selskapet.")));
             }
-            alle.push(valg("rente_inn", "Renter fra banken", "Føres som «andre finansinntekter», og er skattepliktig fullt ut."));
-            let mut salg = valg("salg", "Oppgjør for aksjer selskapet har solgt", "Kostprisen går ut av balansen. Forskjellen mellom salgssum og kostpris er gevinst eller tap.");
-            salg.felt = vec![aksjeslag(), belopsfelt("kostpris", "Kostprisen for aksjene som ble solgt (hele posten, eller den solgte delen)")];
+            alle.push(valg("rente_inn", &tr!("Renter fra banken"), &tr!("Føres som «andre finansinntekter», og er skattepliktig fullt ut.")));
+            let mut salg = valg("salg", &tr!("Oppgjør for aksjer selskapet har solgt"), &tr!("Kostprisen går ut av balansen. Forskjellen mellom salgssum og kostpris er gevinst eller tap. Etter fritaksmetoden er gevinsten skattefri, og tapet gir ikke fradrag."));
+            salg.felt = vec![aksjeslag(), belopsfelt("kostpris", &tr!("Kostprisen for aksjene som ble solgt (hele posten, eller den solgte delen)"))];
             alle.push(salg);
             if har(&tekst, &ORD_KAPITAL) {
-                hjelp.push("Teksten tyder på en kapitalforhøyelse eller tilleggsinnbetaling. Det krever vedtak i generalforsamlingen og registrering i Foretaksregisteret, og endrer aksjekapitalen, ikke gjelden.".into());
+                hjelp.push(tr!("Teksten tyder på en kapitalforhøyelse eller tilleggsinnbetaling. Det krever vedtak i generalforsamlingen og registrering i Foretaksregisteret, og endrer aksjekapitalen, ikke gjelden."));
                 lov.push("asl 10-1".into());
-                alle.push(utenfor("kapitalforhoyelse", "Kapitalforhøyelse eller annet innskudd av egenkapital", "Endrer aksjekapitalen og aksjonærregisteret, og er utenfor det Ekorn fører."));
-                tyder = Some(("kapitalforhoyelse".into(), "en kapitalforhøyelse eller tilleggsinnbetaling".into()));
+                alle.push(utenfor("kapitalforhoyelse", &tr!("Kapitalforhøyelse eller annet innskudd av egenkapital"), &tr!("Endrer aksjekapitalen og aksjonærregisteret, og er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")));
+                tyder = Some(("kapitalforhoyelse".into(), tr!("en kapitalforhøyelse eller tilleggsinnbetaling")));
             } else if har(&tekst, &ORD_SKATT) {
-                hjelp.push("Penger tilbake fra Skatteetaten er utenfor det Ekorn fører. Velg «noe annet».".into());
+                hjelp.push(tr!("Penger tilbake fra Skatteetaten er utenfor det Ekorn fører. Er det det, velg «Noe annet»."));
             } else if har(&tekst, &ORD_SALG) {
-                hjelp.push("Teksten tyder på salg av aksjer. Kostpris, salgssum og dato skal fremgå av avtalen eller sluttseddelen.".into());
+                hjelp.push(tr!("Teksten tyder på salg av aksjer. Kostpris, salgssum og dato står i avtalen eller sluttseddelen."));
             } else if tekst.contains("utbytte") && poster.len() == 1 && self.selskap.eierposter[poster[0]].eierandel.is_some() {
                 let p = &self.selskap.eierposter[poster[0]];
-                auto_utbytte = Some((format!("utbytte:{}", poster[0]), format!(
-                    "Teksten sier utbytte og navngir eierposten {}. Utbytte fra en eierpost er finansinntekt.{}",
-                    p.selskap,
-                    if p.eierandel.is_some_and(|a| a >= 2000) && !p.er_datter().unwrap_or(false) { " Eierandelen er 20 % eller mer, så utbyttet står på linjen «Utbytte fra datterselskap» i resultatet (linjen dekker også tilknyttet selskap), selv om aksjene står under «Andre aksjer» i balansen." } else { "" }
-                )));
+                let grunn = if p.eierandel.is_some_and(|a| a >= 2000) && !p.er_datter().unwrap_or(false) {
+                    tr!("Teksten sier utbytte og navngir eierposten {selskap}. Utbytte fra en eierpost er finansinntekt. Eierandelen er 20 % eller mer, så utbyttet står på linjen «Utbytte fra datterselskap» i resultatet (linjen dekker også tilknyttet selskap), selv om aksjene står under «Andre aksjer» i balansen.", selskap = p.selskap)
+                } else {
+                    tr!("Teksten sier utbytte og navngir eierposten {selskap}. Utbytte fra en eierpost er finansinntekt.", selskap = p.selskap)
+                };
+                auto_utbytte = Some((format!("utbytte:{}", poster[0]), grunn));
             } else if tekst.contains("utbytte") || !poster.is_empty() {
-                hjelp.push("Teksten tyder på utbytte eller oppgjør fra en eierpost, men kan ikke knyttes entydig til én.".into());
+                hjelp.push(tr!("Teksten tyder på utbytte eller oppgjør fra en eierpost, men Ekorn kan ikke se hvilken."));
             } else if tekst.contains("rente") {
-                auto = Some(("rente_inn", "Renter inn på kontoen er renteinntekt fra banken.".into()));
+                auto = Some(("rente_inn", tr!("Renter inn på kontoen er renteinntekt fra banken.")));
             } else if self.gjelder_eier(&tekst) || har(&tekst, &["innskudd", "lån"]) {
-                auto = Some(("laan_inn", "Penger inn fra eier føres som lån fra aksjonær.".into()));
+                auto = Some(("laan_inn", tr!("Penger inn fra eier føres som lån fra aksjonær.")));
             } else {
-                hjelp.push("Teksten sier ikke hvem pengene kom fra.".into());
+                hjelp.push(tr!("Teksten sier ikke hvem pengene kom fra."));
             }
-            alle.push(utenfor("annet_inn", "Noe annet", "Andre inntekter enn utbytte, renter og salg av aksjer er utenfor et passivt holdingselskap."));
+            alle.push(utenfor("annet_inn", &tr!("Noe annet"), &tr!("Andre inntekter enn utbytte, renter og salg av aksjer er utenfor et passivt holdingselskap. Året stopper, og en regnskapsfører må føre det.")));
         } else {
-            tittel = format!("Ut {} {}", kr(belop), dato_no(&l.dato));
-            spm = format!("{} gikk det ut {} med teksten «{}». Hva er dette?", dato_no(&l.dato), kr(belop), l.beskrivelse);
-            let kostnad = valg("kostnad", "En kostnad for selskapet (gebyr, regning)", "Føres som «andre driftskostnader».");
+            tittel = tr!("Ut {belop} {dato}", belop = kr(belop), dato = dato_no(&l.dato));
+            spm = tr!("{dato} gikk det ut {belop} med teksten «{tekst}». Hva er dette?", dato = dato_no(&l.dato), belop = kr(belop), tekst = l.beskrivelse);
+            let kostnad = valg("kostnad", &tr!("En kostnad for selskapet (gebyr, regning)"), &tr!("Føres som «andre driftskostnader»."));
             let stor = belop > STOR_POST;
             if har(&tekst, &ORD_OFFENTLIG) {
-                hjelp.push("Teksten tyder på en betaling til det offentlige. Er det selskapets skatt, velg det. Er det et gebyr eller en mulkt, er det en kostnad i regnskapet, men ikke alltid med fradrag i skattemeldingen: Ekorn merker den, så regnskapsføreren ser den.".into());
+                hjelp.push(tr!("Teksten tyder på en betaling til det offentlige. Er det selskapets skatt, velg det. Er det et gebyr eller en mulkt, er det en kostnad i regnskapet, men ikke alltid med fradrag i skattemeldingen: Ekorn merker den, så regnskapsføreren ser den."));
             }
             if stor {
-                hjelp.push(format!("{} er en uvanlig stor post for et passivt holdingselskap. Se over at den hører hjemme i selskapet.", kr(belop)));
+                hjelp.push(tr!("{belop} er en uvanlig stor post for et passivt holdingselskap. Se over at den hører hjemme i selskapet.", belop = kr(belop)));
             }
             if (tekst.contains("utbytte") || self.gjelder_eier(&tekst)) && !har(&tekst, &ORD_SKATT) {
                 til_eier(&mut alle, &mut lov);
                 alle.push(kostnad);
                 if b.avsatt > 0 && b.laan > 0 {
-                    hjelp.push("Selskapet har både avsatt utbytte og lån fra deg, så utbetalingen kan være begge deler. Utbytte er skattepliktig for deg og går i aksjonærregisteroppgaven. En nedbetaling av lån gjør ikke det.".into());
+                    hjelp.push(tr!("Selskapet har både avsatt utbytte og lån fra deg, så utbetalingen kan være begge deler. Utbytte er skattepliktig for deg og går i aksjonærregisteroppgaven. En nedbetaling av lån gjør ikke det."));
                 } else if b.avsatt > 0 && belop <= b.avsatt {
-                    auto = Some(("avsetning", "Penger ut til eier, opp til utestående avsatt utbytte, gjør opp avsetningen. Selskapet har ikke lån fra aksjonær.".into()));
+                    auto = Some(("avsetning", tr!("Penger ut til eier, opp til utestående avsatt utbytte, gjør opp avsetningen. Selskapet har ikke lån fra aksjonær.")));
                 } else {
-                    hjelp.push("Det går penger til eier uten at det står et avsatt utbytte fra i fjor som dekker dem. Bare du vet hva utbetalingen er.".into());
+                    hjelp.push(tr!("Det går penger til eier uten at et avsatt utbytte fra i fjor dekker dem. Bare du vet hva utbetalingen er, så Ekorn gjetter ikke."));
                 }
             } else {
                 alle.push(kostnad);
-                alle.push(valg("debetrente", "Renter banken har belastet kontoen (overtrekk)", "Føres som «rentekostnader»."));
-                alle.push(valg("skatt", "Betaling av selskapets skatt til Skatteetaten", "Gjør opp «betalbar skatt» i balansen. Det er ikke en ny kostnad."));
-                alle.push(valg("leverandor", "Betaling av en regning som sto ubetalt 31.12 i fjor", "Gjør opp «leverandørgjeld». Kostnaden ble ført i fjor."));
-                let mut kjop = valg("kjop", "Kjøp av aksjer i et annet selskap", "Føres i balansen til kostpris.");
+                alle.push(valg("debetrente", &tr!("Renter banken har belastet kontoen (overtrekk)"), &tr!("Føres som «rentekostnader».")));
+                alle.push(valg("skatt", &tr!("Betaling av selskapets skatt til Skatteetaten"), &tr!("Gjør opp «betalbar skatt» i balansen. Det er ikke en ny kostnad.")));
+                alle.push(valg("leverandor", &tr!("Betaling av en regning som sto ubetalt 31.12 i fjor"), &tr!("Gjør opp «leverandørgjeld». Kostnaden ble ført i fjor.")));
+                let mut kjop = valg("kjop", &tr!("Kjøp av aksjer i et annet selskap"), &tr!("Føres i balansen til kostpris. Det er ikke en kostnad."));
                 kjop.felt = vec![aksjeslag()];
                 alle.push(kjop);
                 til_eier(&mut alle, &mut lov);
-                alle.push(utenfor("annet_ut", "Noe annet (renter på lån, renter til Skatteetaten, utlån, forskuddsbetaling)", "Utenfor det Ekorn fører."));
+                alle.push(utenfor("annet_ut", &tr!("Noe annet (renter på lån, renter til Skatteetaten, utlån, forskuddsbetaling)"), &tr!("Utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")));
                 let gebyr = har(&tekst, &ORD_GEBYR);
                 if tekst.contains("rente") {
                     if har(&tekst, &["debetrente", "overtrekk"]) {
-                        auto = Some(("debetrente", "Renter banken belaster kontoen er rentekostnad.".into()));
+                        auto = Some(("debetrente", tr!("Renter banken belaster kontoen er rentekostnad.")));
                     } else {
-                        hjelp.push("Renter ut kan være renter banken belaster kontoen, eller renter på et lån, til eier eller til Skatteetaten. De tre siste er utenfor det Ekorn fører.".into());
+                        hjelp.push(tr!("Renter ut kan være renter banken belaster kontoen, eller renter på et lån, til eier eller til Skatteetaten. De tre siste er utenfor det Ekorn fører."));
                     }
                 } else if har(&tekst, &ORD_SKATT) {
                     if tilstand.utfoer(&Hendelse::SkattBetalt { belop }).is_some() && !tekst.contains("forsink") {
-                        auto = Some(("skatt", "Betaling til Skatteetaten, innenfor betalbar skatt i balansen, gjør opp skattegjelden.".into()));
+                        auto = Some(("skatt", tr!("Betaling til Skatteetaten, innenfor betalbar skatt i balansen, gjør opp skattegjelden.")));
                     } else {
-                        hjelp.push("Betalingen til Skatteetaten kan ikke knyttes til betalbar skatt i balansen.".into());
+                        hjelp.push(tr!("Betalingen til Skatteetaten kan ikke knyttes til betalbar skatt i balansen."));
                     }
                 } else if har(&tekst, &ORD_KJOP) || !poster.is_empty() {
-                    hjelp.push("Teksten tyder på kjøp av aksjer. Husk å legge eierposten inn i selskap.yaml.".into());
+                    hjelp.push(tr!("Teksten tyder på kjøp av aksjer. Husk å legge eierposten inn i selskap.yaml."));
                 } else if gebyr && !stor && !har(&tekst, &ORD_OFFENTLIG) && !(b.lev > 0 && belop == b.lev) {
-                    auto = Some(("kostnad", "Gebyr fra banken er en driftskostnad.".into()));
+                    auto = Some(("kostnad", tr!("Gebyr fra banken er en driftskostnad.")));
                 } else if b.lev > 0 && belop <= b.lev {
-                    hjelp.push(format!("Selskapet hadde {} i ubetalte regninger 31.12 i fjor. Er dette betalingen av en av dem, er den ikke en ny kostnad.", kr(b.lev)));
+                    hjelp.push(tr!("Selskapet hadde {lev} i ubetalte regninger 31.12 i fjor. Er dette betalingen av en av dem, er den ikke en ny kostnad.", lev = kr(b.lev)));
                 }
             }
         }
@@ -785,19 +828,34 @@ impl Regler<'_> {
 
 // --- Fjoråret ------------------------------------------------------------------------
 
+/// Linjene i fjorårets resultatregnskap. Navnet vises med `sprak::tr`.
 const FJORLINJER: [(&str, &str); 8] = [
-    ("andre_driftskostnader", "Andre driftskostnader"),
-    ("utbytte_fra_datterselskap", "Utbytte fra datterselskap"),
-    ("utbytte_fra_andre_aksjer", "Utbytte fra andre aksjer"),
-    ("gevinst_ved_realisasjon_av_aksjer", "Gevinst ved realisasjon av aksjer"),
-    ("andre_finansinntekter", "Andre finansinntekter (renteinntekter)"),
-    ("rentekostnader", "Rentekostnader"),
-    ("tap_ved_realisasjon_av_aksjer", "Tap ved realisasjon av aksjer"),
-    ("skattekostnad", "Skattekostnad"),
+    ("andre_driftskostnader", crate::n_!("Andre driftskostnader")),
+    ("utbytte_fra_datterselskap", crate::n_!("Utbytte fra datterselskap")),
+    ("utbytte_fra_andre_aksjer", crate::n_!("Utbytte fra andre aksjer")),
+    ("gevinst_ved_realisasjon_av_aksjer", crate::n_!("Gevinst ved realisasjon av aksjer")),
+    ("andre_finansinntekter", crate::n_!("Andre finansinntekter (renteinntekter)")),
+    ("rentekostnader", crate::n_!("Rentekostnader")),
+    ("tap_ved_realisasjon_av_aksjer", crate::n_!("Tap ved realisasjon av aksjer")),
+    ("skattekostnad", crate::n_!("Skattekostnad")),
 ];
 
-fn enkelt(id: &str, tittel: &str, tekst: &str, hjelp: &[&str], valg: Vec<Valg>) -> Spoersmaal {
-    Spoersmaal { id: id.into(), gjelder: String::new(), tittel: tittel.into(), tekst: tekst.into(), hjelp: hjelp.iter().map(|h| h.to_string()).collect(), lov: Vec::new(), valg, feil: None }
+fn enkelt(id: &str, tittel: String, tekst: String, hjelp: Vec<String>, valg: Vec<Valg>) -> Spoersmaal {
+    Spoersmaal { id: id.into(), gjelder: String::new(), tittel, tekst, hjelp, lov: Vec::new(), valg, feil: None }
+}
+
+/// Merknadene, både slik eieren ser dem og slik de står i regnskap.md (alltid bokmål).
+#[derive(Default)]
+struct Merknader {
+    vist: Vec<String>,
+    md: Vec<String>,
+}
+
+impl Merknader {
+    fn legg(&mut self, tekst: impl Fn() -> String) {
+        self.md.push(sprak::med(Sprak::Nb, &tekst));
+        self.vist.push(tekst());
+    }
 }
 
 // --- Kjøringen -----------------------------------------------------------------------
@@ -811,10 +869,11 @@ struct Ubetalt {
 /// Kjører veiviseren så langt svarene rekker.
 pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     let aar = g.aar;
+    let fjoraar = aar - 1;
     let mut vv = Veiviser { aar, steg_i_alt: g.bank.len() + 3, ..Veiviser::default() };
-    let fjor = g.fjor_md.as_deref().map(spor::les_regnskap).transpose().map_err(|e| format!("{}/regnskap.md: {e}", aar - 1))?;
-    if let Some(f) = fjor.as_ref().filter(|f| f.aar != aar - 1) {
-        return Err(format!("{}/regnskap.md gjelder {}, ikke {}.", aar - 1, f.aar, aar - 1));
+    let fjor = g.fjor_md.as_deref().map(spor::les_regnskap).transpose().map_err(|e| format!("{fjoraar}/regnskap.md: {e}"))?;
+    if let Some(f) = fjor.as_ref().filter(|f| f.aar != fjoraar) {
+        return Err(tr!("{fjoraar}/regnskap.md gjelder {gjelder}, ikke {fjoraar}. Legg riktig års regnskap i mappa {fjoraar}.", fjoraar, gjelder = f.aar));
     }
     let fjortall: BTreeMap<&str, i64> = fjor.as_ref().map(|f| spor::rapportert(f).into_iter().collect()).unwrap_or_default();
 
@@ -833,26 +892,26 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     };
     let (eiendeler, ek_gjeld) = (aapning.bank + aapning.datter + aapning.andre, aapning.aksjekapital + aapning.overkurs + aapning.annen_ek + aapning.laan + aapning.lev + aapning.skatt + aapning.avsatt);
     if eiendeler != ek_gjeld {
-        return Err(format!(
-            "Åpningsbalansen går ikke opp: eiendeler er {}, egenkapital og gjeld er {}. Rett {} før året føres. Er fjoråret låst, er fila endret etter låsingen: ekorn kontroller viser hva, og fila skal da legges tilbake slik den var.",
-            kr(eiendeler),
-            kr(ek_gjeld),
-            if fjor.is_some() { format!("{}/regnskap.md", aar - 1) } else { "aapningsbalanse og eierposter i selskap.yaml".to_string() }
-        ));
+        let (eiendeler, ek_gjeld) = (kr(eiendeler), kr(ek_gjeld));
+        return Err(if fjor.is_some() {
+            tr!("Åpningsbalansen går ikke opp: eiendeler er {eiendeler}, egenkapital og gjeld er {ek_gjeld}. Rett {fjoraar}/regnskap.md før året føres. Er fjoråret låst, er fila endret etter låsingen: ekorn kontroller viser hva, og fila skal da legges tilbake slik den var.", eiendeler, ek_gjeld, fjoraar)
+        } else {
+            tr!("Åpningsbalansen går ikke opp: eiendeler er {eiendeler}, egenkapital og gjeld er {ek_gjeld}. Rett aapningsbalanse og eierposter i selskap.yaml før året føres.", eiendeler, ek_gjeld)
+        });
     }
 
     // Et svar brukes bare når det er gitt på nøyaktig dette spørsmålet og valget fortsatt finnes.
-    let mut merknader: Vec<String> = Vec::new();
-    let gyldig = |s: &Spoersmaal, merknader: &mut Vec<String>| -> Option<Svar> {
+    let mut merknader = Merknader::default();
+    let gyldig = |s: &Spoersmaal, merknader: &mut Merknader| -> Option<Svar> {
         let svar = *g.svar.for_id(&s.id).last()?;
         if svar.gjelder != s.gjelder {
-            merknader.push(format!("Svaret på {} gjelder ikke lenger: bankeksporten er endret på den linja. Spørsmålet stilles på nytt.", s.id));
+            merknader.legg(|| tr!("Svaret på {id} gjelder ikke lenger: bankeksporten er endret på den linja. Spørsmålet stilles på nytt.", id = s.id));
             return None;
         }
         match s.valg.iter().find(|v| v.id == svar.valg) {
             Some(v) if v.sperret.is_none() => Some(svar.clone()),
             _ => {
-                merknader.push(format!("Svaret «{}» på {} passer ikke lenger med regnskapet slik det står nå. Spørsmålet stilles på nytt.", svar.valg, s.id));
+                merknader.legg(|| tr!("Svaret «{valg}» på {id} passer ikke lenger med regnskapet slik det står nå. Spørsmålet stilles på nytt.", valg = svar.valg, id = s.id));
                 None
             }
         }
@@ -860,45 +919,46 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     macro_rules! spoer {
         ($s:expr) => {{
             vv.neste = Some($s);
-            vv.merknader = merknader;
+            vv.merknader = merknader.vist;
             return Ok(vv);
         }};
     }
     let svartekst = |s: &Spoersmaal, svar: &Svar| s.valg.iter().find(|v| v.id == svar.valg).map(|v| v.tekst.clone()).unwrap_or_default();
+    let ditt_svar = || tr!("Ditt svar.");
 
     // Uten fjorårets regnskap må to ting oppgis: fremførbart underskudd og fjorårets tall.
     let mut fjor_resultat: BTreeMap<&str, i64> = BTreeMap::new();
     let eldre_selskap = g.selskap.stiftelsesaar.is_none_or(|s| s < aar);
     if fjor.is_none() && eldre_selskap {
         vv.steg_i_alt += 2;
-        let mut oppgi = valg("oppgi", "Ja, selskapet har underskudd til fremføring", "Trekkes fra når selskapet får skattepliktig inntekt.");
-        oppgi.felt.push(belopsfelt("belop", "Fremførbart underskudd 01.01, fra fjorårets skattemelding"));
+        let mut oppgi = valg("oppgi", &tr!("Ja, selskapet har underskudd til fremføring"), &tr!("Underskuddet trekkes fra når selskapet får skattepliktig inntekt, så det betaler mindre skatt."));
+        oppgi.felt.push(belopsfelt("belop", &tr!("Fremførbart underskudd 01.01, fra fjorårets skattemelding")));
         let s = enkelt(
             "fremfoert",
-            "Underskudd fra tidligere år",
-            &format!("Hadde selskapet underskudd til fremføring ved inngangen til {aar}?"),
-            &["Tallet står i fjorårets skattemelding. Ekorn finner det selv fra og med neste år."],
-            vec![valg("ingen", "Nei, ikke noe underskudd til fremføring", "Fremførbart underskudd 01.01 settes til 0."), oppgi],
+            tr!("Underskudd fra tidligere år"),
+            tr!("Hadde selskapet underskudd til fremføring ved inngangen til {aar}?", aar),
+            vec![tr!("Tallet står i fjorårets skattemelding. Et feil tall gir feil skatt. Fra neste år finner Ekorn det selv.")],
+            vec![valg("ingen", &tr!("Nei, ikke noe underskudd til fremføring"), &tr!("Fremførbart underskudd 01.01 settes til 0.")), oppgi],
         );
         let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
         aapning.fremfoert = if svar.valg == "oppgi" {
             match svar.belop("belop").filter(|b| *b >= 0) {
                 Some(b) => b,
-                None => spoer!(Spoersmaal { feil: Some("Underskuddet må oppgis som et beløp i kroner, 0 eller mer, for eksempel 12500.".into()), ..s }),
+                None => spoer!(Spoersmaal { feil: Some(tr!("Skriv underskuddet som et beløp i kroner, 0 eller mer, for eksempel 12500.")), ..s }),
             }
         } else {
             0
         };
-        vv.ferdige.push(Ferdig { flagg: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: format!("Fremførbart underskudd 01.01: {}", kr(aapning.fremfoert)), grunn: "Ditt svar.".into(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
+        vv.ferdige.push(Ferdig { flagg: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: tr!("Fremførbart underskudd 01.01: {belop}", belop = kr(aapning.fremfoert)), grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
 
-        let mut tall = valg("tall", "Selskapet hadde inntekter eller kostnader i fjor", "Tallene står i fjorårets innsendte årsregnskap, som også finnes i Regnskapsregisteret.");
-        tall.felt = FJORLINJER.iter().map(|(id, navn)| Felt { id: id.to_string(), ledetekst: navn.to_string(), slag: Feltslag::Belop, valgfritt: true }).collect();
+        let mut tall = valg("tall", &tr!("Selskapet hadde inntekter eller kostnader i fjor"), &tr!("Tallene står i fjorårets innsendte årsregnskap, som også finnes i Regnskapsregisteret."));
+        tall.felt = FJORLINJER.iter().map(|(id, navn)| Felt { id: id.to_string(), ledetekst: sprak::tr(navn), slag: Feltslag::Belop, valgfritt: true }).collect();
         let s = enkelt(
             "fjor",
-            "Fjorårets resultat",
-            &format!("Årsregnskapet skal vise tallene for {} ved siden av årets. Hva var resultatregnskapet for {}?", aar - 1, aar - 1),
-            &["Balansen per 31.12 i fjor er hentet fra selskap.yaml. Resultatregnskapet finnes ikke i noen fil, så det må oppgis her."],
-            vec![valg("ingen", &format!("Selskapet hadde verken inntekter eller kostnader i {}", aar - 1), "Alle linjene settes til 0."), tall],
+            tr!("Fjorårets resultat"),
+            tr!("Årsregnskapet viser tallene for {fjoraar} ved siden av årets. Hva sto i resultatregnskapet for {fjoraar}?", fjoraar),
+            vec![tr!("Balansen per 31.12 i fjor er hentet fra selskap.yaml. Resultatregnskapet finnes ikke i noen fil, så det må oppgis her. Et tomt felt er 0.")],
+            vec![valg("ingen", &tr!("Selskapet hadde verken inntekter eller kostnader i {fjoraar}", fjoraar), &tr!("Alle linjene settes til 0.")), tall],
         );
         let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
         if svar.valg == "tall" {
@@ -906,11 +966,12 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                 let celle = svar.felt.get(id).map(|c| c.trim()).unwrap_or("");
                 match if celle.is_empty() { Some(0) } else { til_ore(celle).filter(|b| *b >= 0) } {
                     Some(b) => fjor_resultat.insert(id, b),
-                    None => spoer!(Spoersmaal { feil: Some(format!("«{navn}»: «{celle}» er ikke et gyldig beløp.")), ..s }),
+                    None => spoer!(Spoersmaal { feil: Some(tr!("«{navn}»: «{celle}» er ikke et gyldig beløp. Skriv det i kroner, 0 eller mer, for eksempel 12500.", navn = sprak::tr(navn), celle)), ..s }),
                 };
             }
         }
-        vv.ferdige.push(Ferdig { flagg: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: if svar.valg == "tall" { FJORLINJER.iter().filter(|(id, _)| fjor_resultat.get(id).copied().unwrap_or(0) != 0).map(|(id, navn)| format!("{navn} {}", kr(fjor_resultat[id]))).collect::<Vec<_>>().join(", ") } else { svartekst(&s, &svar) }, grunn: "Ditt svar.".into(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
+        let utfall = if svar.valg == "tall" { FJORLINJER.iter().filter(|(id, _)| fjor_resultat.get(id).copied().unwrap_or(0) != 0).map(|(id, navn)| format!("{} {}", sprak::tr(navn), kr(fjor_resultat[id]))).collect::<Vec<_>>().join(", ") } else { svartekst(&s, &svar) };
+        vv.ferdige.push(Ferdig { flagg: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall, grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
     }
 
     // Banklinjene, i datorekkefølge.
@@ -919,32 +980,29 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     let mut bank: Vec<&Banklinje> = g.bank.iter().collect();
     bank.sort_by(|a, b| a.dato.cmp(&b.dato));
     let mut logg: Vec<(String, String, i64, String)> = Vec::new();
+    // Linjene som er ført etter svar, slik de står under «Merknader» i regnskap.md.
+    let mut etter_svar: Vec<String> = Vec::new();
     for l in bank {
         let Vurdering { auto, tyder, spoersmaal: s } = regler.vurder(l, &tilstand);
         let svar = gyldig(&s, &mut merknader);
         let flagg = svar.as_ref().and_then(|svar| match (&tyder, &auto) {
-            (Some((id, hva)), _) if *id != svar.valg => Some(format!("Teksten i banken tyder på {hva}, men eieren svarte «{}».", svartekst(&s, svar))),
-            (_, Some((id, _))) if *id != svar.valg => Some(format!("Ekorns regel ville ført linja som «{}», men eieren svarte «{}».", s.valg.iter().find(|v| v.id == *id).map(|v| v.tekst.as_str()).unwrap_or(id), svartekst(&s, svar))),
+            (Some((id, hva)), _) if *id != svar.valg => Some(tr!("Teksten i banken tyder på {hva}, men eieren svarte «{svar}».", hva, svar = svartekst(&s, svar))),
+            (_, Some((id, _))) if *id != svar.valg => Some(tr!("Ekorns regel ville ført linja som «{regel}», men eieren svarte «{svar}».", regel = s.valg.iter().find(|v| v.id == *id).map(|v| v.tekst.as_str()).unwrap_or(id), svar = svartekst(&s, svar))),
             _ => None,
         });
-        let flagg = flagg.or_else(|| (svar.as_ref().is_some_and(|s| s.valg == "nedbetaling") && l.beskrivelse.to_lowercase().contains("utbytte")).then(|| "Teksten i banken sier utbytte, men eieren svarte nedbetaling av lån. Det er eierens svar som er ført. Var det utbytte, skal det ha et vedtak i generalforsamlingen, og svaret rettes med angre.".to_string()));
-        let flagg = flagg.or_else(|| (svar.as_ref().is_some_and(|s| s.valg == "kostnad") && har(&l.beskrivelse.to_lowercase(), &ORD_OFFENTLIG)).then(|| OFFENTLIG_FLAGG.to_string()));
+        let flagg = flagg.or_else(|| (svar.as_ref().is_some_and(|s| s.valg == "nedbetaling") && l.beskrivelse.to_lowercase().contains("utbytte")).then(|| tr!("Teksten i banken sier utbytte, men eieren svarte nedbetaling av lån. Det er eierens svar som er ført. Var det utbytte, skal det ha et vedtak i generalforsamlingen, og svaret rettes med angre.")));
+        let flagg = flagg.or_else(|| (svar.as_ref().is_some_and(|s| s.valg == "kostnad") && har(&l.beskrivelse.to_lowercase(), &ORD_OFFENTLIG)).then(offentlig_flagg));
         let (valgt, grunn, automatisk) = match (&svar, auto) {
-            (Some(svar), _) => (svar.valg.clone(), "Ditt svar.".to_string(), false),
+            (Some(svar), _) => (svar.valg.clone(), ditt_svar(), false),
             (None, Some((id, grunn))) => (id, grunn, true),
             (None, None) => spoer!(s),
         };
         if let Some(v) = s.valg.iter().find(|v| v.id == valgt && v.utenfor) {
-            vv.utenfor = Some(format!(
-                "{} «{}» ({}) er besvart med «{}». {} Ekorn kan derfor ikke føre {aar} for deg.\n\nDette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.",
-                dato_no(&l.dato),
-                l.beskrivelse,
-                kr(l.belop),
-                v.tekst,
-                v.forklaring
-            ));
+            let hva = tr!("{dato} «{tekst}» ({belop}) er besvart med «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", dato = dato_no(&l.dato), tekst = l.beskrivelse, belop = kr(l.belop), svar = v.tekst, forklaring = v.forklaring, aar);
+            let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
+            vv.utenfor = Some(format!("{hva}\n\n{videre}"));
             vv.utenfor_svar = Some(s.id.clone());
-            vv.merknader = merknader;
+            vv.merknader = merknader.vist;
             return Ok(vv);
         }
         let hendelser = match regler.hendelser(l, &valgt, svar.as_ref()) {
@@ -957,10 +1015,10 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                 Some((neste, _)) => ny = neste,
                 None => {
                     let feil = match h {
-                        Hendelse::Salg { kost, datter, .. } => format!("Kostprisen {} er større enn det som står på linjen ({}).", kr(*kost), kr(if *datter { tilstand.bal.datter } else { tilstand.bal.andre })),
-                        Hendelse::UtbetalingAvsetning { belop } => format!("Utbyttedelen {} er større enn utestående avsatt utbytte ({}).", kr(*belop), kr(tilstand.bal.avsatt)),
-                        Hendelse::NedbetalingLaan { belop } => format!("Nedbetalingsdelen {} er større enn utestående lån fra aksjonær ({}).", kr(*belop), kr(tilstand.bal.laan)),
-                        _ => "Modellen tillater ikke dette nå.".to_string(),
+                        Hendelse::Salg { kost, datter, .. } => tr!("Kostprisen {kost} er større enn det som står på linjen ({linja}). Sjekk kostprisen i kjøpsavtalen.", kost = kr(*kost), linja = kr(if *datter { tilstand.bal.datter } else { tilstand.bal.andre })),
+                        Hendelse::UtbetalingAvsetning { belop } => tr!("Utbyttedelen {del} er større enn utestående avsatt utbytte ({avsatt}).", del = kr(*belop), avsatt = kr(tilstand.bal.avsatt)),
+                        Hendelse::NedbetalingLaan { belop } => tr!("Nedbetalingsdelen {del} er større enn utestående lån fra aksjonær ({laan}).", del = kr(*belop), laan = kr(tilstand.bal.laan)),
+                        _ => tr!("Ekorn kan ikke føre dette valget slik regnskapet står nå."),
                     };
                     spoer!(Spoersmaal { feil: Some(feil), ..s })
                 }
@@ -969,15 +1027,18 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         tilstand = ny;
         let fortegn = l.belop.signum();
         for h in &hendelser {
-            logg.push((l.dato.clone(), l.beskrivelse.clone(), fortegn * h.belop().unwrap_or(0), betegnelse(h)));
+            logg.push((l.dato.clone(), l.beskrivelse.clone(), fortegn * h.belop().unwrap_or(0), betegnelse_nb(h)));
             match h {
-                Hendelse::Kjop { belop, .. } if !g.selskap.eierposter.iter().any(|p| p.kjopt_aar == Some(aar) && p.kostpris == *belop) => merknader.push(format!(
-                    "Aksjene kjøpt {} ({}) må inn i selskap.yaml under eierposter, med kjøpsåret så de ikke regnes med i åpningsbalansen:\n  - selskap: \"<navnet på selskapet>\"\n    org_nummer: \"<9 siffer>\"\n    eierandel_prosent: <andel>\n    kostpris: {}\n    kjopt_aar: {aar}",
-                    dato_no(&l.dato),
-                    kr(*belop),
-                    t(*belop).replace(' ', "")
-                )),
-                Hendelse::Salg { .. } => merknader.push(format!("Aksjer er solgt {}. Fjern eierposten fra selskap.yaml, eller sett ned kostprisen hvis bare en del er solgt.", dato_no(&l.dato))),
+                Hendelse::Kjop { belop, .. } if !g.selskap.eierposter.iter().any(|p| p.kjopt_aar == Some(aar) && p.kostpris == *belop) => merknader.legg(|| {
+                    tr!(
+                        "Aksjene kjøpt {dato} ({belop}) må inn i selskap.yaml under eierposter, med kjøpsåret så de ikke regnes med i åpningsbalansen:\n  - selskap: \"<navnet på selskapet>\"\n    org_nummer: \"<9 siffer>\"\n    eierandel_prosent: <andel>\n    kostpris: {kostpris}\n    kjopt_aar: {aar}",
+                        dato = dato_no(&l.dato),
+                        belop = kr(*belop),
+                        kostpris = t(*belop).replace(' ', ""),
+                        aar
+                    )
+                }),
+                Hendelse::Salg { .. } => merknader.legg(|| tr!("Aksjer er solgt {dato}. Fjern eierposten fra selskap.yaml, eller sett ned kostprisen hvis bare en del er solgt.", dato = dato_no(&l.dato))),
                 _ => {}
             }
         }
@@ -985,29 +1046,42 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         if let Some(k) = hendelser.iter().find_map(|h| bilagskrav(&s.id, l, h, automatisk, vedtaksdato.as_deref())) {
             vv.bilag.push(k);
         }
-        let vedtak = vedtaksdato.as_ref().map(|d| format!(" (vedtak datert {})", dato_no(d))).unwrap_or_default();
-        vv.ferdige.push(Ferdig { flagg, id: s.id.clone(), tittel: format!("{} {} {}", l.dato, l.beskrivelse, t(l.belop)), utfall: hendelser.iter().map(betegnelse).collect::<Vec<_>>().join(" + ") + &vedtak, grunn, automatisk, linje: Some(l.clone()), valgt: Some(valgt.clone()), spoersmaal: (!automatisk).then(|| s.clone()) });
+        let utfall = |betegn: &dyn Fn(&Hendelse) -> String| {
+            let fort = hendelser.iter().map(betegn).collect::<Vec<_>>().join(" + ");
+            match &vedtaksdato {
+                Some(d) => tr!("{utfall} (vedtak datert {dato})", utfall = fort, dato = dato_no(d)),
+                None => fort,
+            }
+        };
+        let tittel = format!("{} {} {}", l.dato, l.beskrivelse, t(l.belop));
+        if !automatisk {
+            let nb = sprak::med(Sprak::Nb, || utfall(&betegnelse));
+            etter_svar.push(format!("{tittel}: ført som «{nb}» etter svar i veiviseren."));
+        }
+        vv.ferdige.push(Ferdig { flagg, id: s.id.clone(), tittel, utfall: utfall(&betegnelse), grunn, automatisk, linje: Some(l.clone()), valgt: Some(valgt.clone()), spoersmaal: (!automatisk).then(|| s.clone()) });
     }
 
     // En konto i minus 31.12 er gjeld til banken, og et lån i banken er utenfor modellen.
     if tilstand.bal.bank < 0 {
-        vv.utenfor = Some(format!(
-            "Åpningssaldoen ({}) og linjene i bankeksporten gir {} på kontoen 31.12.{aar}. En konto i minus ved årets slutt er gjeld til banken (kassekreditt eller overtrekk), og det er utenfor det Ekorn fører.\n\nDette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Var kontoen ikke i minus, mangler det en innbetaling i bankeksporten, eller åpningssaldoen i selskap.yaml er feil. Rett det og kjør veiviseren igjen.\n- Var den i minus, må en regnskapsfører føre {aar}: ekorn gjennomgang {aar} viser det Ekorn har kommet fram til så langt.",
-            kr(aapning.bank),
-            kr(tilstand.bal.bank)
-        ));
-        vv.merknader = merknader;
+        let hva = tr!("Åpningssaldoen ({aapning}) og linjene i bankeksporten gir {saldo} på kontoen 31.12.{aar}. En konto i minus ved årets slutt er gjeld til banken (kassekreditt eller overtrekk), og det er utenfor det Ekorn fører.", aapning = kr(aapning.bank), saldo = kr(tilstand.bal.bank), aar);
+        let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Var kontoen ikke i minus, mangler det en innbetaling i bankeksporten, eller åpningssaldoen i selskap.yaml er feil. Rett det og kjør veiviseren igjen.\n- Var den i minus, må en regnskapsfører føre {aar}: ekorn gjennomgang {aar} viser det Ekorn har kommet fram til så langt.", aar);
+        vv.utenfor = Some(format!("{hva}\n\n{videre}"));
+        vv.merknader = merknader.vist;
         return Ok(vv);
     }
 
     // Årsslutt: saldoen mot banken, ubetalte regninger og utbytte for året.
-    let mut oppgi = valg("oppgi", "Oppgi saldoen", "Ekorn sammenligner med det bankeksporten gir.");
-    oppgi.felt.push(belopsfelt("belop", &format!("Saldo på kontoen 31.12.{aar} ifølge banken")));
+    let mut oppgi = valg("oppgi", &tr!("Oppgi saldoen"), &tr!("Ekorn sammenligner den med saldoen bankeksporten gir. Stemmer de ikke, føres ikke året."));
+    oppgi.felt.push(belopsfelt("belop", &tr!("Saldo på kontoen 31.12.{aar} ifølge banken", aar)));
+    let kilde = if fjor.is_some() { tr!("hentet fra {fjoraar}/regnskap.md", fjoraar) } else { tr!("hentet fra åpningsbalansen i selskap.yaml") };
     let s = enkelt(
         "saldo",
-        "Stemmer banken?",
-        &format!("Hva sto på selskapets bankkonto 31.12.{aar}, ifølge årsoppgaven eller kontoutskriften fra banken?"),
-        &[&format!("Åpningssaldoen 01.01.{aar} er {}, hentet fra {}.", kr(aapning.bank), if fjor.is_some() { format!("{}/regnskap.md", aar - 1) } else { "åpningsbalansen i selskap.yaml".to_string() }), "Ekorn regner saldoen fra åpningssaldoen og linjene i bankeksporten. Stemmer den ikke med banken, mangler det en transaksjon, eller åpningssaldoen er feil. Da skal ikke året føres før det er funnet."],
+        tr!("Stemmer saldoen?"),
+        tr!("Hva sto på selskapets bankkonto 31.12.{aar}, ifølge årsoppgaven eller kontoutskriften fra banken?", aar),
+        vec![
+            tr!("Åpningssaldoen 01.01.{aar} er {saldo}, {kilde}.", aar, saldo = kr(aapning.bank), kilde),
+            tr!("Ekorn regner saldoen fra åpningssaldoen og linjene i bankeksporten. Stemmer den ikke med banken, mangler det en transaksjon, eller åpningssaldoen er feil. Da skal ikke året føres før det er funnet."),
+        ],
         vec![oppgi],
     );
     let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
@@ -1015,38 +1089,38 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         Some(b) if b == tilstand.bal.bank => {}
         Some(b) => spoer!(Spoersmaal {
             // Tallet som ville gått gjennom oppgis ikke: da kontrollerte svaret ingenting.
-            feil: Some(format!("{} stemmer ikke med åpningssaldoen ({}) pluss linjene i bankeksporten. Les tallet en gang til på årsoppgaven fra banken. Er det riktig, mangler en linje i bankeksporten eller står dobbelt, eller åpningssaldoen er feil: da skal ikke året føres før det er funnet.", kr(b), kr(aapning.bank))),
+            feil: Some(tr!("{svar} stemmer ikke med åpningssaldoen ({aapning}) pluss linjene i bankeksporten. Les tallet en gang til på årsoppgaven fra banken. Er det riktig, mangler en linje i bankeksporten eller står dobbelt, eller åpningssaldoen er feil: da skal ikke året føres før det er funnet.", svar = kr(b), aapning = kr(aapning.bank))),
             ..s
         }),
-        None => spoer!(Spoersmaal { feil: Some("Oppgi saldoen som et beløp.".into()), ..s }),
+        None => spoer!(Spoersmaal { feil: Some(tr!("Skriv saldoen som et beløp i kroner, for eksempel 67413 eller 67 413,50.")), ..s }),
     }
     vv.bilag.push(Bilagskrav {
         id: "saldo".into(),
         gjelder: format!("Bankinnskudd 31.12.{aar} ({})", kr(tilstand.bal.bank)),
-        dokument: "Årsoppgave fra banken, eller kontoutskrift som viser saldoen 31.12".into(),
-        hvorfor: "Alle balanseposter skal være dokumentert når årsregnskapet lages (bokføringsloven § 11).".into(),
+        dokument: tr!("Årsoppgave fra banken, eller kontoutskrift som viser saldoen 31.12"),
+        hvorfor: tr!("Alle balanseposter skal være dokumentert når årsregnskapet lages (bokføringsloven § 11)."),
         paakrevd: true,
     });
-    vv.ferdige.push(Ferdig { flagg: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: format!("Saldoen 31.12 er {}, og stemmer med banken.", kr(tilstand.bal.bank)), grunn: "Ditt svar, kontrollert mot bankeksporten.".into(), automatisk: false, linje: None, valgt: None, spoersmaal: None });
+    vv.ferdige.push(Ferdig { flagg: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: tr!("Saldoen 31.12 er {saldo}, og stemmer med banken.", saldo = kr(tilstand.bal.bank)), grunn: tr!("Ditt svar, kontrollert mot bankeksporten."), automatisk: false, linje: None, valgt: None, spoersmaal: None });
 
     let mut ubetalte: Vec<Ubetalt> = Vec::new();
     let mut ferdig = false;
     let regning = || {
-        let mut v = valg("legg_til", "Legg til en ubetalt regning", "Føres som kostnad i år, med leverandørgjeld som motpost. Betalingen neste år er da ikke en ny kostnad.");
+        let mut v = valg("legg_til", &tr!("Legg til en ubetalt regning"), &tr!("Føres som kostnad i år, med leverandørgjeld som motpost. Betalingen neste år er da ikke en ny kostnad."));
         v.felt = vec![
-            Felt { id: "leverandoer".into(), ledetekst: "Leverandør".into(), slag: Feltslag::Tekst, valgfritt: false },
-            Felt { id: "fakturadato".into(), ledetekst: "Fakturadato".into(), slag: Feltslag::Dato, valgfritt: false },
-            belopsfelt("belop", "Beløp"),
+            Felt { id: "leverandoer".into(), ledetekst: tr!("Leverandør"), slag: Feltslag::Tekst, valgfritt: false },
+            Felt { id: "fakturadato".into(), ledetekst: tr!("Fakturadato"), slag: Feltslag::Dato, valgfritt: false },
+            belopsfelt("belop", &tr!("Beløp")),
         ];
         v
     };
     let ubetalt_spm = |har_noen: bool| {
         enkelt(
             "ubetalte",
-            "Ubetalte regninger",
-            &if har_noen { "Har selskapet flere ubetalte regninger?".to_string() } else { format!("Har selskapet regninger som gjelder {aar}, men som ikke var betalt 31.12.{aar}?") },
-            &["Bankeksporten viser bare det som er betalt. En regning fra regnskapsfører eller et gebyr fakturert i desember skal likevel med i årets regnskap. Fakturaen er bilaget."],
-            if har_noen { vec![valg("ferdig", "Nei, det var alle", "Går videre."), regning()] } else { vec![valg("ingen", "Nei, ingen ubetalte regninger", "Leverandørgjelden fra i år blir 0."), regning()] },
+            tr!("Ubetalte regninger"),
+            if har_noen { tr!("Har selskapet flere ubetalte regninger?") } else { tr!("Har selskapet regninger som gjelder {aar}, men som ikke var betalt 31.12.{aar}?", aar) },
+            vec![tr!("Bankeksporten viser bare det som er betalt. En regning fra regnskapsfører eller et gebyr fakturert i desember skal likevel med i årets regnskap. Fakturaen er bilaget.")],
+            if har_noen { vec![valg("ferdig", &tr!("Nei, det var alle"), &tr!("Ingen flere regninger føres for året.")), regning()] } else { vec![valg("ingen", &tr!("Nei, ingen ubetalte regninger"), &tr!("Leverandørgjelden fra i år blir 0.")), regning()] },
         )
     };
     for svar in g.svar.for_id("ubetalte") {
@@ -1057,19 +1131,19 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                 let raa_dato = svar.felt.get("fakturadato").map(|d| d.trim()).unwrap_or("");
                 let raatt_belop = svar.felt.get("belop").map(|d| d.trim()).unwrap_or("");
                 let feil = if leverandoer.is_empty() {
-                    Some("Leverandør mangler: skriv hvem regningen er fra.".to_string())
+                    Some(tr!("Leverandør mangler: skriv hvem regningen er fra."))
                 } else if iso_dato(raa_dato).is_none() {
-                    Some(format!("Fakturadato: «{raa_dato}» er ikke en dato. Skriv den som DD.MM.ÅÅÅÅ, for eksempel 15.12.{aar}."))
+                    Some(tr!("Fakturadato: «{dato}» er ikke en dato. Skriv den som DD.MM.ÅÅÅÅ, for eksempel 15.12.{aar}.", dato = raa_dato, aar))
                 } else if iso_dato(raa_dato).is_some_and(|d| d[..4].parse::<i32>().is_ok_and(|a| a != aar && a != aar + 1)) {
-                    Some(format!("Fakturadato: {} er verken i {aar} eller tidlig i {}. En ubetalt regning her er en kostnad for {aar} som sto ubetalt 31.12.{aar}. En eldre regning hører til et tidligere år: avklar med regnskapsfører.", dato_no(&iso_dato(raa_dato).unwrap_or_default()), aar + 1))
+                    Some(tr!("Fakturadato: {dato} er verken i {aar} eller tidlig i {neste}. En ubetalt regning her er en kostnad for {aar} som sto ubetalt 31.12.{aar}. En eldre regning hører til et tidligere år: avklar med regnskapsfører.", dato = dato_no(&iso_dato(raa_dato).unwrap_or_default()), aar, neste = aar + 1))
                 } else if svar.belop("belop").filter(|b| *b > 0).is_none() {
-                    Some(format!("Beløp: «{raatt_belop}» er ikke et beløp over 0. Skriv det i kroner, for eksempel 6250 eller 6 250,50."))
+                    Some(tr!("Beløp: «{belop}» er ikke et beløp over 0. Skriv det i kroner, for eksempel 6250 eller 6 250,50.", belop = raatt_belop))
                 } else {
                     None
                 };
                 match (feil, iso_dato(raa_dato), svar.belop("belop")) {
                     (None, Some(fakturadato), Some(belop)) => ubetalte.push(Ubetalt { leverandoer, fakturadato, belop }),
-                    (feil, _, _) => spoer!(Spoersmaal { feil: Some(feil.unwrap_or_else(|| "Regningen kunne ikke leses. Regningen er ikke lagt til.".to_string())), ..s }),
+                    (feil, _, _) => spoer!(Spoersmaal { feil: Some(feil.unwrap_or_else(|| tr!("Regningen kunne ikke leses, og er ikke lagt til. Sjekk leverandør, fakturadato og beløp."))), ..s }),
                 }
             }
             "ingen" if ubetalte.is_empty() => ferdig = true,
@@ -1089,75 +1163,82 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         vv.bilag.push(Bilagskrav {
             id: format!("ubetalt-{}", i + 1),
             gjelder: format!("Ubetalt regning fra {}, datert {} ({})", u.leverandoer, dato_no(&u.fakturadato), kr(u.belop)),
-            dokument: "Fakturaen".into(),
-            hvorfor: format!("{B10} Fakturaen viser også at kostnaden hører til {aar}."),
+            dokument: tr!("Fakturaen"),
+            hvorfor: tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Fakturaen viser også at kostnaden hører til {aar}.", aar),
             paakrevd: true,
         });
     }
-    vv.ferdige.push(Ferdig { flagg: None, id: "ubetalte".into(), tittel: s.tittel.clone(), utfall: if ubetalte.is_empty() { "Ingen ubetalte regninger.".into() } else { format!("{} regning(er), i alt {}.", ubetalte.len(), kr(sum_ubetalt)) }, grunn: "Ditt svar.".into(), automatisk: false, linje: None, valgt: None, spoersmaal: None });
+    let utfall = match ubetalte.len() {
+        0 => tr!("Ingen ubetalte regninger."),
+        1 => tr!("1 regning, {sum}.", sum = kr(sum_ubetalt)),
+        n => tr!("{n} regninger, i alt {sum}.", n, sum = kr(sum_ubetalt)),
+    };
+    vv.ferdige.push(Ferdig { flagg: None, id: "ubetalte".into(), tittel: s.tittel.clone(), utfall, grunn: ditt_svar(), automatisk: false, linje: None, valgt: None, spoersmaal: None });
 
     let fri_ek = tilstand.bal.overkurs + tilstand.bal.annen_ek + tilstand.aarsresultat(sum_ubetalt) - tilstand.res.vedtatt;
-    let mut belop = valg("belop", "Ja, styret foreslår utbytte", "Avsettes som gjeld per 31.12 og reduserer egenkapitalen i år. Generalforsamlingen vedtar det når den godkjenner årsregnskapet.");
-    belop.felt.push(belopsfelt("belop", "Utbytte for året"));
+    let mut belop = valg("belop", &tr!("Ja, styret foreslår utbytte"), &tr!("Avsettes som gjeld per 31.12 og reduserer egenkapitalen i år. Generalforsamlingen vedtar det når den godkjenner årsregnskapet."));
+    belop.felt.push(belopsfelt("belop", &tr!("Utbytte for året")));
     if fri_ek <= 0 {
-        belop.sperret = Some(format!("Fri egenkapital etter årets resultat er {}. Det er ikke noe å dele ut (aksjeloven § 8-1).", kr(fri_ek)));
+        belop.sperret = Some(tr!("Fri egenkapital etter årets resultat er {fri}. Det er ikke noe å dele ut (aksjeloven § 8-1).", fri = kr(fri_ek)));
     }
     let s = Spoersmaal {
         lov: vec!["asl 8-1".into(), "asl 8-2".into()],
         ..enkelt(
             "utbytte",
-            "Utbytte for året",
-            &format!("Foreslår styret utbytte for {aar}?"),
-            &[&format!("Årsresultatet er {}. Fri egenkapital etter årets resultat er {}: mer enn det kan ikke deles ut (aksjeloven § 8-1).", kr(tilstand.aarsresultat(sum_ubetalt)), kr(fri_ek))],
-            vec![valg("ingen", "Nei, ikke noe utbytte for året", "Hele resultatet blir stående i selskapet."), belop],
+            tr!("Utbytte for året"),
+            tr!("Foreslår styret utbytte for {aar}?", aar),
+            vec![tr!("Årsresultatet er {resultat}. Fri egenkapital etter årets resultat er {fri}: mer enn det kan ikke deles ut (aksjeloven § 8-1).", resultat = kr(tilstand.aarsresultat(sum_ubetalt)), fri = kr(fri_ek))],
+            vec![valg("ingen", &tr!("Nei, ikke noe utbytte for året"), &tr!("Hele resultatet blir stående i selskapet.")), belop],
         )
     };
     let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
     let avsetning = if svar.valg == "belop" {
         match svar.belop("belop").filter(|b| *b > 0) {
             Some(b) if b <= fri_ek => b,
-            Some(b) => spoer!(Spoersmaal { feil: Some(format!("{} har ikke dekning: fri egenkapital etter årets resultat er {} (aksjeloven § 8-1).", kr(b), kr(fri_ek))), ..s }),
-            None => spoer!(Spoersmaal { feil: Some("Oppgi et beløp over 0, eller svar nei.".into()), ..s }),
+            Some(b) => spoer!(Spoersmaal { feil: Some(tr!("{belop} har ikke dekning: fri egenkapital etter årets resultat er {fri} (aksjeloven § 8-1). Velg et lavere beløp, eller svar nei.", belop = kr(b), fri = kr(fri_ek))), ..s }),
+            None => spoer!(Spoersmaal { feil: Some(tr!("Oppgi et beløp over 0, eller svar nei.")), ..s }),
         }
     } else {
         0
     };
-    vv.ferdige.push(Ferdig { flagg: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: if avsetning > 0 { format!("Avsatt utbytte for året: {}.", kr(avsetning)) } else { "Ikke noe utbytte for året.".into() }, grunn: "Ditt svar, kontrollert mot fri egenkapital.".into(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
+    let utfall = if avsetning > 0 { tr!("Avsatt utbytte for året: {belop}.", belop = kr(avsetning)) } else { tr!("Ikke noe utbytte for året.") };
+    vv.ferdige.push(Ferdig { flagg: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall, grunn: tr!("Ditt svar, kontrollert mot fri egenkapital."), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
 
     let foer = tilstand.clone();
     let Some((slutt, _)) = tilstand.utfoer(&Hendelse::Aarsslutt { ubetalt: sum_ubetalt, avsetning }) else {
-        vv.utenfor = Some(format!(
-            "Året kan ikke avsluttes: utbyttet som er vedtatt og utbetalt i året ({}) gir negativ fri egenkapital per 31.12 ({}). Utdelingen kan være ulovlig (aksjeloven §§ 8-1 og 3-7). Avklar med regnskapsfører.",
-            kr(foer.res.vedtatt),
-            kr(fri_ek)
+        vv.utenfor = Some(tr!(
+            "Året kan ikke avsluttes: utbyttet som er vedtatt og utbetalt i året ({utbytte}) gir negativ fri egenkapital per 31.12 ({fri}). Utdelingen kan være ulovlig (aksjeloven §§ 8-1 og 3-7). Avklar med regnskapsfører.",
+            utbytte = kr(foer.res.vedtatt),
+            fri = kr(fri_ek)
         ));
-        vv.merknader = merknader;
+        vv.merknader = merknader.vist;
         return Ok(vv);
     };
 
-    let md = skriv_md(g, &aapning, &foer, &slutt, &fjortall, &fjor_resultat, &logg, &ubetalte, &merknader, &vv.ferdige);
+    let md = skriv_md(g, &aapning, &foer, &slutt, &fjortall, &fjor_resultat, &logg, &ubetalte, &etter_svar, &merknader.md);
     // Det ferdige regnskapet må gå gjennom samme kontroll som `ekorn sjekk`.
-    let sjekk = spor::sjekk(&md, Some(&g.selskap)).map_err(|e| format!("Intern feil: regnskapet veiviseren skrev kan ikke leses ({e})."))?;
+    let sjekk = spor::sjekk(&md, Some(&g.selskap)).map_err(|e| tr!("Intern feil: regnskapet veiviseren skrev kan ikke leses ({feil}). Ingenting er skrevet.", feil = e))?;
     if !sjekk.avvik.is_empty() {
-        return Err(format!("Intern feil: regnskapet veiviseren skrev går ikke gjennom kontrollen. Ingenting er skrevet. {}", sjekk.avvik.join(" ")));
+        return Err(tr!("Intern feil: regnskapet veiviseren skrev går ikke gjennom kontrollen. Ingenting er skrevet. {avvik}", avvik = sjekk.avvik.join(" ")));
     }
     let f = &slutt.fjor;
     vv.noekkeltall = vec![
-        ("Årsresultat".into(), f.aarsresultat),
-        ("Skattekostnad".into(), f.skattekostnad),
-        ("Bankinnskudd 31.12".into(), slutt.bal.bank),
-        ("Sum eiendeler".into(), slutt.eiendeler()),
-        ("Egenkapital 31.12".into(), slutt.egenkapital()),
-        ("Avsatt utbytte for året".into(), f.avsetning),
-        ("Underskudd til fremføring neste år".into(), slutt.fremfoert),
+        (tr!("Årsresultat"), f.aarsresultat),
+        (tr!("Skattekostnad"), f.skattekostnad),
+        (tr!("Bankinnskudd 31.12"), slutt.bal.bank),
+        (tr!("Sum eiendeler"), slutt.eiendeler()),
+        (tr!("Egenkapital 31.12"), slutt.egenkapital()),
+        (tr!("Avsatt utbytte for året"), f.avsetning),
+        (tr!("Underskudd til fremføring neste år"), slutt.fremfoert),
     ];
     vv.regnskap_md = Some(md);
-    vv.merknader = merknader;
+    vv.merknader = merknader.vist;
     Ok(vv)
 }
 
 #[allow(clippy::too_many_arguments)]
-fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: &Tilstand, fjortall: &BTreeMap<&str, i64>, fjor_resultat: &BTreeMap<&str, i64>, logg: &[(String, String, i64, String)], ubetalte: &[Ubetalt], merknader: &[String], ferdige: &[Ferdig]) -> String {
+fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: &Tilstand, fjortall: &BTreeMap<&str, i64>, fjor_resultat: &BTreeMap<&str, i64>, logg: &[(String, String, i64, String)], ubetalte: &[Ubetalt], etter_svar: &[String], merknader: &[String]) -> String {
+    // Alt her står i regnskap.md, og er bokmål uansett språk: ingen tr! i denne funksjonen.
     let (aar, f, b) = (g.aar, &slutt.fjor, &slutt.bal);
     // Fjorårskolonnen: fjorårets regnskap når det finnes, ellers åpningsbalansen og svaret om fjoråret.
     let fjor = |k: &str| -> i64 {
@@ -1276,8 +1357,8 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         ut += &format!("| {dato} | {beskrivelse} | {} | {klass} |\n", t(*belop));
     }
     ut += "\n## Merknader\n- Balansekontroll: sum eiendeler = sum EK og gjeld (✓)\n- Saldoen 31.12 er kontrollert mot banken.\n";
-    for f in ferdige.iter().filter(|f| !f.automatisk && f.id.starts_with("linje-")) {
-        ut += &format!("- {}: ført som «{}» etter svar i veiviseren.\n", f.tittel, f.utfall);
+    for linje in etter_svar {
+        ut += &format!("- {linje}\n");
     }
     for m in merknader {
         ut += &format!("- {m}\n");
@@ -1309,12 +1390,15 @@ pub fn til_json(vv: &Veiviser, avvist: Option<&str>) -> serde_json::Value {
         })
     });
     let (tilstand, slik) = if vv.utenfor.is_some() {
-        let angre = vv.utenfor_svar.as_ref().map(|id| format!(" Var svaret feil, ta det tilbake med: ekorn foer {aar} --angre {id}.")).unwrap_or_default();
-        ("utenfor_modellen", format!("Året kan ikke føres med Ekorn slik det står. Forklar eieren hvorfor, med teksten i «utenfor».{angre} Ellers må regnskapsfører føre året: ekorn gjennomgang {aar} lager det de trenger."))
+        let slik = match &vv.utenfor_svar {
+            Some(id) => tr!("Året kan ikke føres med Ekorn slik det står. Forklar eieren hvorfor, med teksten i «utenfor». Var svaret feil, ta det tilbake med: ekorn foer {aar} --angre {id}. Ellers må regnskapsfører føre året: ekorn gjennomgang {aar} lager det de trenger.", aar, id),
+            None => tr!("Året kan ikke føres med Ekorn slik det står. Forklar eieren hvorfor, med teksten i «utenfor». Ellers må regnskapsfører føre året: ekorn gjennomgang {aar} lager det de trenger.", aar),
+        };
+        ("utenfor_modellen", slik)
     } else if let Some(s) = &vv.neste {
-        ("venter_paa_svar", format!("ekorn foer {aar} --svar {} <valg-id> [felt=verdi ...]. Still spørsmålet til eieren, og svar aldri på eierens vegne.", s.id))
+        ("venter_paa_svar", tr!("ekorn foer {aar} --svar {id} <valg-id> [felt=verdi ...]. Still spørsmålet til eieren, og svar aldri på eierens vegne.", aar, id = s.id))
     } else {
-        ("klar_til_aa_skrives", format!("Vis nøkkeltallene til eieren. Når eieren sier ja: ekorn foer {aar} --skriv. Angre et svar med: ekorn foer {aar} --angre <id>."))
+        ("klar_til_aa_skrives", tr!("Vis nøkkeltallene til eieren. Når eieren sier ja: ekorn foer {aar} --skriv. Angre et svar med: ekorn foer {aar} --angre <id>.", aar))
     };
     let kroner = |oere: i64| if oere % 100 == 0 { json!(oere / 100) } else { json!(oere as f64 / 100.0) };
     json!({
@@ -1339,13 +1423,13 @@ pub fn til_json(vv: &Veiviser, avvist: Option<&str>) -> serde_json::Value {
 pub fn kontroller_felt(f: &Felt, verdi: &str) -> Result<(), String> {
     let verdi = verdi.trim();
     if verdi.is_empty() {
-        return if f.valgfritt { Ok(()) } else { Err(format!("{} mangler.", f.ledetekst)) };
+        return if f.valgfritt { Ok(()) } else { Err(tr!("«{felt}» mangler. Fyll det ut for å gå videre.", felt = f.ledetekst)) };
     }
     match &f.slag {
-        Feltslag::Belop if til_ore(verdi).is_none() => Err(format!("«{verdi}» er ikke et beløp. Skriv det i kroner, for eksempel 1250 eller 1 250,50.")),
-        Feltslag::Belop if til_ore(verdi).is_some_and(|v| v < 0) => Err(format!("«{verdi}» er negativt. Skriv beløpet uten minus.")),
-        Feltslag::Dato if iso_dato(verdi).is_none() => Err(format!("«{verdi}» er ikke en dato. Skriv den som DD.MM.ÅÅÅÅ, for eksempel 15.12.2025.")),
-        Feltslag::Valg(a) if !a.iter().any(|(id, _)| id == verdi) => Err(format!("«{verdi}» er ikke et av alternativene.")),
+        Feltslag::Belop if til_ore(verdi).is_none() => Err(tr!("«{verdi}» er ikke et beløp. Skriv det i kroner, for eksempel 1250 eller 1 250,50.", verdi)),
+        Feltslag::Belop if til_ore(verdi).is_some_and(|v| v < 0) => Err(tr!("«{verdi}» er negativt. Skriv beløpet uten minus.", verdi)),
+        Feltslag::Dato if iso_dato(verdi).is_none() => Err(tr!("«{verdi}» er ikke en dato. Skriv den som DD.MM.ÅÅÅÅ, for eksempel 15.12.2025.", verdi)),
+        Feltslag::Valg(a) if !a.iter().any(|(id, _)| id == verdi) => Err(tr!("«{verdi}» er ikke et av alternativene.", verdi)),
         _ => Ok(()),
     }
 }

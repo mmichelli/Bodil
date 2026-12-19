@@ -586,3 +586,182 @@ fn utbytte_fra_tilknyttet_selskap_forklarer_linjen() {
     let f = vv.ferdige.iter().find(|f| f.id == "linje-2").unwrap();
     assert!(f.grunn.contains("20 %") && f.grunn.contains("Andre aksjer"), "{}", f.grunn);
 }
+
+// --- Engelsk --------------------------------------------------------------------------
+
+/// Navn på lover, skjemaer og etater som står på norsk også i engelsk tekst (som i tests/sprak.rs).
+const NORSKE_NAVN: [&str; 14] = ["Skatteetaten", "Brønnøysund", "Altinn", "aksjonærregisteroppgave", "Årsregnskap", "årsregnskap", "Regnskapsregisteret", "Lovdata", "bokføringsloven", "regnskapsloven", "aksjeloven", "skatteloven", "fødselsnummer", "Folio"];
+
+/// Fast tekst uten norske bokstaver: verdier som er fylt inn (bankens tekst, navn, det
+/// eieren skrev) og det som står i anførselstegn, tas bort først.
+fn uten_norsk(tekst: &str, verdier: &[&str], hvor: &str) {
+    let mut rest = tekst.to_string();
+    for v in verdier.iter().chain(NORSKE_NAVN.iter()) {
+        if !v.is_empty() {
+            rest = rest.replace(v, "");
+        }
+    }
+    let rest: String = rest.split('"').step_by(2).collect::<Vec<_>>().join(" ");
+    assert!(!rest.contains(['æ', 'ø', 'å', 'Æ', 'Ø', 'Å']), "{hvor}: norsk i engelsk tekst: {tekst}");
+}
+
+fn sjekk_engelsk(vv: &Veiviser, verdier: &[&str]) {
+    if let Some(s) = &vv.neste {
+        uten_norsk(&s.tittel, verdier, &s.id);
+        uten_norsk(&s.tekst, verdier, &s.id);
+        s.hjelp.iter().for_each(|h| uten_norsk(h, verdier, &s.id));
+        s.feil.iter().for_each(|f| uten_norsk(f, verdier, &s.id));
+        for x in &s.valg {
+            uten_norsk(&x.tekst, verdier, &x.id);
+            uten_norsk(&x.forklaring, verdier, &x.id);
+            x.sperret.iter().for_each(|g| uten_norsk(g, verdier, &x.id));
+            for f in &x.felt {
+                uten_norsk(&f.ledetekst, verdier, &f.id);
+                if let v::Feltslag::Valg(a) = &f.slag {
+                    a.iter().for_each(|(_, t)| uten_norsk(t, verdier, &f.id));
+                }
+            }
+        }
+    }
+    vv.utenfor.iter().for_each(|u| uten_norsk(u, verdier, "utenfor"));
+    vv.merknader.iter().for_each(|m| uten_norsk(m, verdier, "merknad"));
+    for f in &vv.ferdige {
+        uten_norsk(&f.utfall, verdier, &f.id);
+        uten_norsk(&f.grunn, verdier, &f.id);
+        f.flagg.iter().for_each(|x| uten_norsk(x, verdier, &f.id));
+    }
+    for b in &vv.bilag {
+        uten_norsk(&b.dokument, verdier, &b.id);
+        uten_norsk(&b.hvorfor, verdier, &b.id);
+    }
+    vv.noekkeltall.iter().for_each(|(n, _)| uten_norsk(n, verdier, "nøkkeltall"));
+}
+
+/// Tilfeldige år kjørt på bokmål og engelsk med de samme svarene: veiviseren stiller de
+/// samme spørsmålene med de samme valgene, den engelske teksten har ikke norsk utenom
+/// verdiene som er fylt inn, og regnskap.md blir byte for byte det samme.
+#[test]
+fn tilfeldige_aar_paa_engelsk_gir_samme_regnskap_og_engelsk_tekst() {
+    use ekorn_core::sprak::{self, Sprak};
+    let mut verdier: Vec<&str> = TEKSTER_INN.iter().chain(TEKSTER_UT.iter()).copied().collect();
+    verdier.extend(["Regnskapsfører AS", "A | B", "A / B", "Fjordheim Teknologi AS", "i går"]);
+    let mut t = Terning(7);
+    let (mut ferdige, mut stoppet, mut spoersmaal) = (0, 0, 0);
+    for runde in 0..400 {
+        let mut fjor: Option<String> = None;
+        'aar: for aar in [2025, 2026] {
+            let mut g = grunnlag(aar, SELSKAP, &tilfeldig_bank(&mut t, aar), fjor.as_deref());
+            for steg in 0.. {
+                assert!(steg < 200, "runde {runde}: veiviseren blir aldri ferdig");
+                let nb = sprak::med(Sprak::Nb, || v::kjor(&g)).unwrap();
+                let en = sprak::med(Sprak::En, || v::kjor(&g)).unwrap();
+                sjekk_engelsk(&en, &verdier);
+                assert_eq!(nb.regnskap_md, en.regnskap_md, "runde {runde}, {aar}: regnskap.md skal være lik på begge språk");
+                assert_eq!(nb.utenfor.is_some(), en.utenfor.is_some());
+                assert_eq!(nb.ferdige.len(), en.ferdige.len());
+                assert_eq!(nb.bilag.iter().map(|b| (&b.id, &b.gjelder)).collect::<Vec<_>>(), en.bilag.iter().map(|b| (&b.id, &b.gjelder)).collect::<Vec<_>>(), "bilagene lagres under samme nøkkel på begge språk");
+                assert_eq!(v::til_json(&nb, None)["tilstand"], v::til_json(&en, None)["tilstand"]);
+                if nb.utenfor.is_some() {
+                    stoppet += 1;
+                    break 'aar;
+                }
+                if let Some(md) = nb.regnskap_md {
+                    ferdige += 1;
+                    fjor = Some(md);
+                    continue 'aar;
+                }
+                let (s, s_en) = (nb.neste.unwrap(), en.neste.unwrap());
+                spoersmaal += 1;
+                assert_eq!((&s.id, &s.gjelder, &s.lov, s.feil.is_some()), (&s_en.id, &s_en.gjelder, &s_en.lov, s_en.feil.is_some()));
+                let ids = |s: &v::Spoersmaal| s.valg.iter().map(|x| (x.id.clone(), x.sperret.is_some(), x.utenfor, x.felt.iter().map(|f| f.id.clone()).collect::<Vec<_>>())).collect::<Vec<_>>();
+                assert_eq!(ids(&s), ids(&s_en), "{}", s.id);
+                let aapne: Vec<&v::Valg> = s.valg.iter().filter(|x| x.sperret.is_none()).collect();
+                let innenfor: Vec<&&v::Valg> = aapne.iter().filter(|x| !x.utenfor).collect();
+                let valgt = if !innenfor.is_empty() && t.kast(12) != 0 { innenfor[t.kast(innenfor.len())] } else { aapne[t.kast(aapne.len())] };
+                // Riktig saldo: åpningssaldoen (fra hjelpeteksten) pluss banklinjene.
+                let aapning = s.hjelp.first().and_then(|h| h.split(" er ").nth(1)).and_then(|r| r.split(" kr").next()).and_then(|r| r.replace([' ', '\u{a0}'], "").replace('−', "-").parse::<i64>().ok());
+                let felt: Vec<(String, String)> = valgt
+                    .felt
+                    .iter()
+                    .map(|f| {
+                        let verdi = match &f.slag {
+                            v::Feltslag::Valg(a) => a[t.kast(a.len())].0.clone(),
+                            v::Feltslag::Dato => ["2025-12-15", "15.12.2025", "i går", "01.01.2026"][t.kast(4)].to_string(),
+                            v::Feltslag::Tekst => ["Regnskapsfører AS", "A | B", ""][t.kast(3)].to_string(),
+                            v::Feltslag::Belop if s.id == "saldo" && t.kast(4) != 0 => {
+                                let ore = aapning.unwrap_or(0) * 100 + g.bank.iter().map(|l| l.belop).sum::<i64>();
+                                format!("{}{},{:02}", if ore < 0 { "-" } else { "" }, ore.abs() / 100, ore.abs() % 100)
+                            }
+                            v::Feltslag::Belop => ["0", "-5", "1", "100", "5000", "abc", ""][t.kast(7)].to_string(),
+                        };
+                        (f.id.clone(), verdi)
+                    })
+                    .collect();
+                let felt_ref: Vec<(&str, &str)> = felt.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+                let foer = g.svar.clone();
+                g.svar.legg_til(Svar::ny(&s, &valgt.id, &felt_ref));
+                let etter = v::kjor(&g).unwrap();
+                if etter.neste.as_ref().is_some_and(|n| n.id == s.id && n.feil.is_some()) {
+                    // Feilmeldingen på engelsk sjekkes før svaret tas tilbake.
+                    sjekk_engelsk(&sprak::med(Sprak::En, || v::kjor(&g)).unwrap(), &verdier);
+                    if s.id == "saldo" && t.kast(3) == 0 {
+                        break 'aar;
+                    }
+                    g.svar = foer;
+                }
+            }
+        }
+    }
+    eprintln!("engelsk: {ferdige} ferdige, {stoppet} stoppet, {spoersmaal} spørsmål");
+    assert!(ferdige >= 100 && stoppet >= 20, "{ferdige} {stoppet}");
+}
+
+#[test]
+fn spoersmaalene_kommer_paa_engelsk() {
+    use ekorn_core::sprak::{self, Sprak};
+    let g = grunnlag(2025, SELSKAP, BANK, None);
+    let vv = sprak::med(Sprak::En, || v::kjor(&g)).unwrap();
+    let s = vv.neste.unwrap();
+    assert_eq!(s.id, "fremfoert");
+    assert_eq!(s.tittel, "Losses from earlier years");
+    assert!(s.tekst.contains("tax loss carried forward") && s.tekst.contains("2025"), "{}", s.tekst);
+    // Samme svar på begge språk, og svarlista er den samme fila.
+    let (nb, g) = kjor(g, &EKSEMPEL[..2]);
+    let en = sprak::med(Sprak::En, || v::kjor(&g)).unwrap();
+    let (s_nb, s_en) = (nb.neste.unwrap(), en.neste.unwrap());
+    assert_eq!(s_nb.id, s_en.id);
+    assert!(s_en.tekst.starts_with("On 15.06.2025, 10 000 kr went out of the account"), "{}", s_en.tekst);
+    assert!(s_en.valg.iter().any(|x| x.id == "nedbetaling" && x.tekst == "Repayment of the loan the company has from you"));
+    // Feltkontrollen svarer på engelsk.
+    let dato = v::Felt { id: "d".into(), ledetekst: "Invoice date".into(), slag: v::Feltslag::Dato, valgfritt: false };
+    let feil = sprak::med(Sprak::En, || v::kontroller_felt(&dato, "15/12/25")).unwrap_err();
+    assert!(feil.contains("not a date") && feil.contains("DD.MM.YYYY"), "{feil}");
+    // Feil i bankeksporten også.
+    let feil = sprak::med(Sprak::En, || v::les_bankeksport("dato,beskrivelse,belop\n2025-02-03,Gebyr,0\n", 2025)).unwrap_err();
+    assert_eq!(feil, "Bank export, line 2: the amount is 0. Remove the line if it is not a transaction.");
+}
+
+#[test]
+fn kontoutskrift_paa_engelsk() {
+    use ekorn_core::sprak::{self, Sprak};
+    let xml = "<Document><BkToCstmrStmt><Stmt><Acct><Id><IBAN>NO0</IBAN></Id></Acct><Ntry><Amt Ccy=\"EUR\">10.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>2025-02-01</Dt></BookgDt></Ntry></Stmt></BkToCstmrStmt></Document>";
+    let feil = sprak::med(Sprak::En, || v::camt053_til_csv(xml, 2025)).unwrap_err();
+    assert_eq!(feil, "Entry 1 (2025-02-01) is in EUR. Ekorn only keeps the books for accounts in Norwegian kroner: a foreign currency account is outside what Ekorn can do.");
+    let xml = xml.replace("EUR", "NOK").replace("<Dt>2025-02-01", "<Dt>2024-12-31").replace("</Ntry>", "</Ntry><Ntry><Amt Ccy=\"NOK\">5.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>PDNG</Sts><BookgDt><Dt>2025-03-01</Dt></BookgDt></Ntry><Ntry><Amt Ccy=\"NOK\">5.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>2025-03-01</Dt></BookgDt></Ntry>");
+    let (csv, merknader) = sprak::med(Sprak::En, || v::camt053_til_csv(&xml, 2025)).unwrap();
+    assert!(merknader.iter().any(|m| m == "1 entry is dated outside 2025, and is left out."), "{merknader:?}");
+    assert!(merknader.iter().any(|m| m.starts_with("1 entry in the statement is not yet booked")), "{merknader:?}");
+    // Det som skrives i bankeksport.csv er bokmål uansett språk.
+    assert!(csv.contains("Uten tekst fra banken"), "{csv}");
+}
+
+#[test]
+fn datoer_med_maanedsnavn_paa_norsk_og_engelsk() {
+    assert_eq!(v::iso_dato("15. juni 2025").as_deref(), Some("2025-06-15"));
+    assert_eq!(v::iso_dato("15 June 2025").as_deref(), Some("2025-06-15"));
+    assert_eq!(v::iso_dato("1 mars 2025").as_deref(), Some("2025-03-01"));
+    assert_eq!(v::iso_dato("1 March 2025").as_deref(), Some("2025-03-01"));
+    assert_eq!(v::iso_dato("3 mai 2025"), v::iso_dato("3 May 2025"));
+    assert_eq!(v::iso_dato("i går"), None);
+    assert_eq!(v::iso_dato("15 Juno 2025"), None);
+}
