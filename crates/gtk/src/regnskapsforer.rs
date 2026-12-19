@@ -52,6 +52,11 @@ pub fn paa_kortet(ui: &Rc<Ui>, a: &kjerne::Aar, kort: &gtk::Box) {
         let filtre = gio::ListStore::new::<gtk::FileFilter>();
         filtre.append(&filter);
         let dialog = gtk::FileDialog::builder().title(tr!("Fila fra regnskapsføreren")).modal(true).filters(&filtre).default_filter(&filter).build();
+        // I nedlastingsmappa, der et vedlegg fra e-post havner, og ikke i «Nylige», der en
+        // eldre regnskapsforer.yaml kan stå først.
+        if let Some(ned) = gtk::glib::user_special_dir(gtk::glib::UserDirectory::Downloads).filter(|d| d.is_dir()) {
+            dialog.set_initial_folder(Some(&gio::File::for_path(ned)));
+        }
         let ui2 = ui.clone();
         dialog.open(Some(&ui.win), gio::Cancellable::NONE, move |valgt| {
             let Some(fil) = valgt.ok().and_then(|f| f.path()) else { return };

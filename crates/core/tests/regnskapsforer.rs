@@ -473,3 +473,61 @@ fn en_merknad_paa_svaret_som_stopper_aaret_viser_banklinja_ikke_id_en() {
     let ut = regnskapsforer::utfyllende(&a[0], 2025).join("\n");
     assert!(ut.contains(&format!("(ekorn foer 2025 --angre {id})")), "{ut}");
 }
+
+/// Per (runde 11): pakken var sendt, men kortet sa ingenting om at svaret ventes.
+#[test]
+fn en_sendt_pakke_uten_svar_sies_paa_kortet() {
+    let t = klart_aar();
+    let rot = rot(&t);
+    assert!(!regnskapsforer::statuslinjer(&rot, 2025).join("\n").contains("ikke lagt inn"));
+    let til = t.path().join("ut");
+    regnskapsforer::skriv_pakke(&rot, 2025, Maal::Mappe(&til), "2026-12-19", false).unwrap();
+    let s = regnskapsforer::statuslinjer(&rot, 2025).join("\n");
+    assert!(s.contains("Pakken til regnskapsføreren") && s.contains("ikke lagt inn ennå"), "{s}");
+    // Når svaret er lagt inn, står det ikke lenger.
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    let svar = til.join("regnskapsforer-2025/regnskapsforer.yaml");
+    let svar = if svar.exists() { svar } else { til.join("regnskapsforer.yaml") };
+    regnskapsforer::legg_inn(&rot, 2025, &svar).unwrap();
+    assert!(!regnskapsforer::statuslinjer(&rot, 2025).join("\n").contains("ikke lagt inn"));
+}
+
+/// Per (runde 11): regnskapsføreren måtte vite at gjennomgatt-blokken skulle ha # fjernet,
+/// og hente versjonen fra README. Nå står versjonen der, og fila sier hva som gjøres.
+#[test]
+fn svarfila_har_versjonen_fylt_inn_og_sier_at_blokken_skal_tas_i_bruk() {
+    let t = klart_aar();
+    let rot = rot(&t);
+    let til = t.path().join("ut");
+    regnskapsforer::skriv_pakke(&rot, 2025, Maal::Mappe(&til), "2026-12-19", false).unwrap();
+    let readme = fs::read_to_string(til.join("README.md")).unwrap();
+    let svar = fs::read_to_string(til.join("regnskapsforer.yaml")).unwrap();
+    let versjon = svar.lines().find_map(|l| l.strip_prefix("#   versjon: \"")).map(|v| v.trim_end_matches('"').to_string()).expect(&svar);
+    assert_eq!(versjon.len(), 64, "{svar}");
+    assert!(readme.contains(&versjon));
+    assert!(svar.contains("ta bort #"), "{svar}");
+    // Tatt i bruk slik fila sier, er året gjennomgått uten flere endringer.
+    let ferdig = svar.replace("# gjennomgatt:", "gjennomgatt:").replace("#   dato: \"ÅÅÅÅ-MM-DD\"", "  dato: \"2026-12-20\"").replace("#   navn: \"\"", "  navn: \"Revisor Test\"").replace("#   versjon:", "  versjon:");
+    let fil = t.path().join("svar.yaml");
+    fs::write(&fil, ferdig).unwrap();
+    regnskapsforer::legg_inn(&rot, 2025, &fil).unwrap();
+    let s = regnskapsforer::statuslinjer(&rot, 2025).join("\n");
+    assert!(s.contains("grunnlaget er uendret siden"), "{s}");
+}
+
+/// Per (runde 11): regnskapsføreren foreslo «kapitalforhøyelse», og merknaden sa ikke at
+/// det svaret stopper året. Nå sier den det før eieren velger.
+#[test]
+fn et_forslag_som_stopper_aaret_sies_i_merknaden() {
+    let t = klart_aar();
+    let rot = rot(&t);
+    let (_, klartekst) = foerste_linjesvar(&rot);
+    merknader(&rot, &format!("merknader:\n  - gjelder: \"{klartekst}\"\n    status: endre\n    forslag: \"Kapitalforhøyelse eller annet innskudd av egenkapital\"\n"));
+    let a = regnskapsforer::aapne(&rot, 2025).unwrap();
+    let ut = regnskapsforer::utfyllende(&a[0], 2025).join("\n");
+    assert!(ut.contains("Forslaget stopper året"), "{ut}");
+    // Et vanlig forslag får ikke advarselen.
+    merknader(&rot, &format!("merknader:\n  - gjelder: \"{klartekst}\"\n    status: endre\n    forslag: \"Penger fra eier til selskapet (lån)\"\n"));
+    let a = regnskapsforer::aapne(&rot, 2025).unwrap();
+    assert!(!regnskapsforer::utfyllende(&a[0], 2025).join("\n").contains("stopper"));
+}

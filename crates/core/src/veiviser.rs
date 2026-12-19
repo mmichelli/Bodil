@@ -1363,7 +1363,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                 None => fort,
             }
         };
-        let tittel = format!("{} {} {}", l.dato, l.beskrivelse, t(l.belop));
+        let tittel = format!("{} {} ({})", dato_no(&l.dato), l.beskrivelse, kr(l.belop));
         if !automatisk {
             let nb = sprak::med(Sprak::Nb, || utfall(&betegnelse));
             etter_svar.push(format!("{tittel}: ført som «{nb}» etter svar i veiviseren."));

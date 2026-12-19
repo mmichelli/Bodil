@@ -83,7 +83,11 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - Stopper et svar året etter at regnskapet er skrevet, sier neste steg det: «Veiviseren stopper ved svaret på …», med hvordan svaret tas tilbake. Før sa kortet «Fortsett veiviseren», mens veiviseren sa at året ikke kan føres.
 - Svaret på det du nettopp gjorde i vinduet står rett under «Neste steg» på årskortet. Før lå det nederst, der knapperaden kunne dekke det, så «Lag tallgrunnlag» så ut til å ikke gjøre noe.
 - «Angre forrige svar» i veiviseren tar tilbake svaret rett før spørsmålet som vises, så det er det spørsmålet som kommer igjen. Knappen står under skjemaet, ikke ved siden av «Svar», og sier i hjelpeteksten hvilket svar den tar tilbake.
-- «Legg inn svaret fra regnskapsføreren» viser bare YAML-filer.
+- «Legg inn svaret fra regnskapsføreren» viser bare YAML-filer, og åpner i nedlastingsmappa i stedet for «Nylige».
+- Er en pakke laget etter det siste svaret fra regnskapsføreren, sier status og årskortet at svaret ventes, og hvordan det legges inn.
+- Svarfila i pakken har versjonen fylt inn i den utkommenterte `gjennomgatt`-blokken, og sier at # skal tas bort når året er gjennomgått.
+- Foreslår regnskapsføreren et svar som stopper året (for eksempel kapitalforhøyelse), sier merknaden det før eieren velger.
+- Banklinjene i veiviserens liste og i merknadene har norsk dato og beløp i kroner («02.04.2025 Innskudd fra eier (20 000 kr)»), ikke ISO-dato.
 
 ### Regnskapsførerens funn i veiviseren og dokumentene
 

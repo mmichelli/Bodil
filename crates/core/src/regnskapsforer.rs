@@ -84,7 +84,14 @@ impl Status {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Gjelder {
     /// Et svar i veiviseren. `id` er id-en svaret har nå (til `ekorn foer <år> --angre <id>`).
-    Svar { id: String, tittel: String, valgt: String },
+    Svar {
+        id: String,
+        tittel: String,
+        valgt: String,
+        /// Valgene på spørsmålet som stopper året (tekst og id), så et forslag om et av dem
+        /// kan advares mot.
+        stopper: Vec<(String, String)>,
+    },
     /// Et bilag, med nummeret fra `ekorn bilag <år>`.
     Bilag { nr: usize, gjelder: String },
     /// En banklinje reglene førte uten å spørre, slik den står i klartekst.
@@ -133,6 +140,8 @@ pub struct Innhold {
     pub svar: Vec<(String, String, String, String, String)>,
     /// (nr, gjelder)
     pub bilag: Vec<(usize, String)>,
+    /// For hvert svar: valgene på spørsmålet som stopper året (id-en til svaret, tekst, valg-id).
+    pub stoppende: Vec<(String, String, String)>,
     /// Banklinjene reglene førte uten å spørre: (klartekst, hva de ble ført som).
     pub linjer: Vec<(String, String)>,
 }
@@ -176,6 +185,9 @@ impl Innhold {
                 None => fra_svarfila.unwrap_or_else(|| s.id.clone()),
             };
             let valgt = ferdig.and_then(|f| f.spoersmaal.as_ref().and_then(|q| q.valg.iter().find(|v| v.id == s.valg)).map(|v| v.tekst.clone())).unwrap_or_else(|| s.valg.clone());
+            for v in ferdig.and_then(|f| f.spoersmaal.as_ref()).map(|q| q.valg.as_slice()).unwrap_or_default().iter().filter(|v| v.utenfor) {
+                ut.stoppende.push((s.id.clone(), v.tekst.clone(), v.id.clone()));
+            }
             if !ut.svar.iter().any(|(id, ..)| *id == s.id) {
                 ut.svar.push((s.id.clone(), s.gjelder.clone(), klartekst, tittel, valgt));
             }
@@ -195,7 +207,12 @@ impl Innhold {
         if n == "generelt" || n.is_empty() {
             return Gjelder::Generelt;
         }
-        let svar = |(id, _, _, tittel, valgt): &(String, String, String, String, String)| Gjelder::Svar { id: id.clone(), tittel: tittel.clone(), valgt: valgt.clone() };
+        let svar = |(id, _, _, tittel, valgt): &(String, String, String, String, String)| Gjelder::Svar {
+            id: id.clone(),
+            tittel: tittel.clone(),
+            valgt: valgt.clone(),
+            stopper: self.stoppende.iter().filter(|(i, ..)| i == id).map(|(_, t, v)| (t.clone(), v.clone())).collect(),
+        };
         // Først nøyaktig: gjelder i svar.yaml, klarteksten, eller en id som ikke er en plass i banken.
         if let Some(s) = self.svar.iter().find(|(id, g, k, ..)| (!g.is_empty() && normalisert(g) == n) || normalisert(k) == n || (!id.starts_with("linje-") && normalisert(id) == n)) {
             return svar(s);
@@ -333,10 +350,14 @@ pub fn kort(m: &Merknad) -> String {
 pub fn utfyllende(m: &Merknad, aar: i32) -> Vec<String> {
     let mut ut = vec![kort(m)];
     match &m.gjelder {
-        Gjelder::Svar { id, valgt, .. } => {
+        Gjelder::Svar { id, valgt, stopper, .. } => {
             ut.push(tr!("Svaret ditt nå: {valgt}", valgt));
             if let Some(f) = &m.forslag {
                 ut.push(tr!("Regnskapsførerens forslag: {forslag}", forslag = f));
+                let n = normalisert(f);
+                if stopper.iter().any(|(tekst, valg)| { let t = normalisert(tekst); n == t || n == normalisert(valg) || (!n.is_empty() && (t.contains(&n) || n.contains(&t))) }) {
+                    ut.push(tr!("Forslaget stopper året: med det svaret er {aar} utenfor det Ekorn fører, og en regnskapsfører må føre året. Snakk med regnskapsføreren før du velger det.", aar));
+                }
             }
             if m.status == Status::Endre {
                 ut.push(tr!("Er du enig, ta tilbake svaret og svar på nytt (ekorn foer {aar} --angre {id}).", aar, id));
@@ -402,12 +423,13 @@ pub fn neste(rot: &Path, aar: i32) -> Option<String> {
 /// Det `ekorn`, `ekorn status` og vinduet viser om regnskapsføreren for året: åpne merknader
 /// og om året er gjennomgått, og om grunnlaget er endret etterpå.
 pub fn statuslinjer(rot: &Path, aar: i32) -> Vec<String> {
+    let venter = venter_paa_svar(rot, aar);
     let t = match les(rot, aar) {
-        Ok(None) => return Vec::new(),
+        Ok(None) => return venter.into_iter().collect(),
         Err(e) => return vec![e],
         Ok(Some(t)) => t,
     };
-    let mut ut = Vec::new();
+    let mut ut: Vec<String> = venter.into_iter().collect();
     let aapne: Vec<&Merknad> = t.merknader.iter().filter(|m| m.aapen()).collect();
     if !aapne.is_empty() && !laas::er_laast(rot, aar) {
         ut.push(if aapne.len() == 1 { tr!("1 åpen merknad fra regnskapsføreren (ekorn regnskapsforer {aar} --merknader):", aar) } else { tr!("{n} åpne merknader fra regnskapsføreren (ekorn regnskapsforer {aar} --merknader):", n = aapne.len(), aar) });
@@ -424,6 +446,22 @@ pub fn statuslinjer(rot: &Path, aar: i32) -> Vec<String> {
         });
     }
     ut
+}
+
+/// Når en pakke er laget etter det siste svaret fra regnskapsføreren: pakken er ute, og
+/// svaret ventes.
+fn venter_paa_svar(rot: &Path, aar: i32) -> Option<String> {
+    if laas::er_laast(rot, aar) {
+        return None;
+    }
+    let mappe = rot.join(aar.to_string());
+    let endret = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
+    let pakke = std::fs::read_dir(mappe.join(PAKKER)).ok()?.filter_map(Result::ok).filter_map(|e| endret(&e.path())).max()?;
+    if endret(&mappe.join(MERKNADSFIL)).is_some_and(|svar| svar >= pakke) {
+        return None;
+    }
+    let dato = chrono::DateTime::<chrono::Local>::from(pakke).format("%d.%m.%Y").to_string();
+    Some(tr!("Pakken til regnskapsføreren ble laget {dato}, og svaret er ikke lagt inn ennå. Når det kommer, legg det inn (ekorn regnskapsforer {aar} --legg-inn <fil>).", dato, aar))
 }
 
 fn gjennomgang_tekst(rot: &Path, aar: i32, g: &Gjennomgatt) -> String {
@@ -872,7 +910,7 @@ fn mal(aar: i32, innhold: &Innhold) -> String {
         }
         ut += "#\n";
     }
-    ut += "merknader: []\n\n# Når du har gått gjennom året (versjonen står i README.md):\n# gjennomgatt:\n#   dato: \"ÅÅÅÅ-MM-DD\"\n#   navn: \"\"\n#   versjon: \"\"\n";
+    ut += "merknader: []\n\n# Når du har gått gjennom året: ta bort # foran de fire linjene under, og skriv\n# dato og navn. Versjonen er denne pakken (den står også i README.md), og viser\n# eieren om noe er endret etter at du så på det.\n# gjennomgatt:\n#   dato: \"ÅÅÅÅ-MM-DD\"\n#   navn: \"\"\n#   versjon: \"\"\n";
     ut
 }
 
@@ -953,11 +991,13 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
     }
     filer.push(("innsendingsstatus.md".into(), innsendingsstatus(rot, aar, dato).into_bytes()));
     filer.push(("uttalelse-fra-styret.md".into(), uttalelse(rot, aar, sjekk.as_ref(), dato).into_bytes()));
-    let tilbake = std::fs::read_to_string(mappe.join(MERKNADSFIL)).unwrap_or_else(|_| mal(aar, &Innhold::les(rot, aar)));
-    filer.push((MERKNADSFIL.into(), tilbake.into_bytes()));
-
     let indeks = grunnlagsindeks(rot, aar)?;
     let versjon = crate::sending::tilstand::sha256_av(indeks.as_bytes());
+    // Svarfila: den forrige, eller malen. Versjonen i den utkommenterte gjennomgatt-blokken
+    // er alltid denne pakken, så regnskapsføreren bare tar blokken i bruk.
+    let tilbake = std::fs::read_to_string(mappe.join(MERKNADSFIL)).unwrap_or_else(|_| mal(aar, &Innhold::les(rot, aar)));
+    let tilbake = tilbake.lines().map(|l| if l.starts_with("#   versjon: \"") { format!("#   versjon: \"{versjon}\"") } else { l.to_string() }).collect::<Vec<_>>().join("\n") + "\n";
+    filer.push((MERKNADSFIL.into(), tilbake.into_bytes()));
     filer.push((GRUNNLAGSINDEKS.into(), indeks.into_bytes()));
 
     if med_fnr && !fnr_filer.is_empty() {

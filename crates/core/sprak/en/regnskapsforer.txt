@@ -251,3 +251,9 @@ en: Once it's corrected, make a new package (ekorn accountant {aar} --til <folde
 
 nb: 1 merknad er avklart (status: ok).
 en: 1 note has been settled (status: ok).
+
+nb: Forslaget stopper året: med det svaret er {aar} utenfor det Ekorn fører, og en regnskapsfører må føre året. Snakk med regnskapsføreren før du velger det.
+en: This suggestion stops the year: with that answer {aar} is outside what Ekorn keeps, and an accountant has to keep the year. Talk it over with your accountant before you choose it.
+
+nb: Pakken til regnskapsføreren ble laget {dato}, og svaret er ikke lagt inn ennå. Når det kommer, legg det inn (ekorn regnskapsforer {aar} --legg-inn <fil>).
+en: The package for your accountant was made on {dato}, and their reply isn't in yet. When it arrives, add it (ekorn accountant {aar} --legg-inn <file>).
