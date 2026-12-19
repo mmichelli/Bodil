@@ -103,3 +103,14 @@ fn stoerrelsen_sies_en_gang_foer_nedlastingen() {
     lov::hent_med(t.path(), false, "2026-12-19", |m| meldinger.push(m.to_string()), |_| panic!("skal ikke lastes ned")).unwrap();
     assert!(meldinger.is_empty());
 }
+
+#[test]
+fn lovnavn_uten_norske_bokstaver_kjennes_igjen() {
+    let t = tempfile::tempdir().unwrap();
+    for navn in ["bokforingsforskriften", "bokfoeringsforskriften", "Bokforingsloven", "skatteforvaltningsloven"] {
+        if let Err(e) = lov::finn_lov(t.path(), navn) {
+            assert!(!e.contains("Kjenner ikke loven"), "{navn}: {e}");
+        }
+    }
+    assert!(lov::finn_lov(t.path(), "bokforingsgreier").unwrap_err().contains("Kjenner ikke loven"));
+}

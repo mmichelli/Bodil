@@ -25,8 +25,12 @@ pub fn lager(rot: &Path) -> PathBuf {
 
 /// (navn, fila i lageret) for et navn, et kortnavn eller starten av et navn.
 pub fn finn_lov(rot: &Path, navn: &str) -> Result<(&'static str, PathBuf), String> {
+    // Uten æ, ø og å på tastaturet skrives «bokforingsloven» eller «bokfoeringsloven».
+    let ascii = |s: &str| s.replace("æ", "ae").replace("ø", "o").replace("å", "a");
+    let lik = |a: &str, b: &str| a == b || ascii(a) == ascii(b) || ascii(a) == ascii(&b.replace("oe", "ø").replace("aa", "å").replace("ae", "æ"));
     let n = navn.trim().to_lowercase();
     let n = LOVER.iter().find(|l| l.1 == n).map(|l| l.0.to_string()).unwrap_or(n);
+    let n = LOVER.iter().find(|l| lik(l.0, &n)).map(|l| l.0.to_string()).unwrap_or(n);
     let mut treff: Vec<_> = LOVER.iter().filter(|l| l.0 == n).collect();
     if treff.is_empty() {
         treff = LOVER.iter().filter(|l| l.0.starts_with(&n)).collect();
