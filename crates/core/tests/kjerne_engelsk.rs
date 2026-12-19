@@ -52,7 +52,7 @@ fn status_og_neste_steg_paa_engelsk() {
     assert!(neste.starts_with("Download the year's transactions") && neste.contains("(ekorn foer 2025 --bank <file>)"), "{neste}");
     uten_norske_bokstaver(&neste);
     let navn: Vec<&str> = s.steg.iter().map(|x| x.navn).collect();
-    assert_eq!(navn, ["Bank export", "Books done", "Checked", "Minutes", "Ready to submit", "Locked", "Backed up"]);
+    assert_eq!(navn, ["Bank export", "Bookkeeping", "Check", "Minutes", "Submission files", "Locked", "Backup"]);
     // Samme kall på bokmål gir bokmål: språket er bare valgt i tråden over.
     let s = sprak::med(Sprak::Nb, || kjerne::status(rot, 2025));
     assert!(s.neste.unwrap().starts_with("Last ned årets transaksjoner"));

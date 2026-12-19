@@ -5,19 +5,19 @@ nb: Bankeksport
 en: Bank export
 
 nb: Ført
-en: Books done
+en: Bookkeeping
 
 nb: Kontrollert
-en: Checked
+en: Check
 
 nb: Protokoll
 en: Minutes
 
 nb: Klar til innsending
-en: Ready to submit
+en: Submission files
 
 nb: Sikret
-en: Backed up
+en: Backup
 
 nb: Påminnelse, ikke en frist: start årsoppgjøret
 en: Reminder, not a deadline: start the year-end work

@@ -121,7 +121,7 @@ fn ubetalt_regning_forklares_i_klartekst() {
     let nb = ny(&s);
     assert!(nb.contains("kostnad i år") && nb.contains("penger selskapet skylder"), "{nb}");
     let en = ny(&sprak::med(Sprak::En, || v::kjor(&g)).unwrap().neste.unwrap());
-    assert!(en.contains("cost this year") && en.contains("money the company owes"), "{en}");
+    assert!(en.contains("expense this year") && en.contains("money the company owes"), "{en}");
 }
 
 #[test]

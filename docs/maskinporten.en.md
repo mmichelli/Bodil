@@ -2,7 +2,7 @@
 
 *The English version of [maskinporten.md](maskinporten.md). If the two ever disagree, the Norwegian page is the one that is kept up to date with the code.*
 
-Ekorn can submit the shareholder register return, the annual accounts and the tax return itself, without Wenche. The flow is ported from [Wenche](https://github.com/olefredrik/Wenche), with the same addresses, permissions and Altinn apps, and it has been tried against recorded replies, not against the live services. Try it against the test environment first. Production is open, but only through the gate described below.
+Ekorn can submit the shareholder register return, the annual accounts and the tax return itself, without Wenche. The flow is ported from [Wenche](https://github.com/olefredrik/Wenche), with the same addresses, permissions and Altinn apps, and it has been tried against recorded replies from the services, not yet against the live services or their test environment. Try it against the test environment first. Production is open, but only through the gate described below.
 
 | Document | Command | Delivered when |
 |---|---|---|
@@ -10,13 +10,13 @@ Ekorn can submit the shareholder register return, the annual accounts and the ta
 | The annual accounts | `ekorn send 2025 aarsregnskap` | You have signed in Altinn with BankID |
 | The tax return, with the business specification (næringsspesifikasjon) | `ekorn send 2025 skattemelding` | You have pressed “Send inn” in Altinn with BankID |
 
-In the window, the same is under “Submit” on the year’s card.
+In the window, the same steps are under “Submit” on the year card.
 
 The authorities do not let a program in unless the company has given it a key. The scheme is called Maskinporten, and it is run by Digdir, the Norwegian Digitalisation Agency. You do this once.
 
 ## How long it takes
 
-Ekorn’s part, making the key and testing the log-in, takes minutes. The rest waits on others: the company accepting Digdir’s terms of use, Skatteetaten granting the company access to the shareholder register permission, and a system user being approved for the company in Altinn. How long those approvals take depends on the people and services involved, and Ekorn cannot promise anything about it. Start well before your first deadline. If a deadline is close and the set-up is not ready, submit another way this year: with Wenche, or however you can deliver today.
+Ekorn’s part, making the key and testing the log-in, takes minutes. The rest waits on others: the company accepting Digdir’s terms of use, Skatteetaten giving the company access to the shareholder register, and a system user being approved for the company in Altinn. How long those approvals take depends on them, and Ekorn cannot promise anything about it. Start well before your first deadline. If a deadline is close and the set-up is not ready, submit another way this year: with Wenche, or whichever way you deliver today.
 
 ## What you need
 
@@ -54,11 +54,11 @@ ekorn innsending 2025
 ekorn send 2025 aksjonaerregister
 ```
 
-shows what will be sent, and sends only once you have confirmed. Every call is shown with the recipient, the step and the reply, and every attempt goes in the log (`ekorn logg 2025`), including those that fail or are cancelled. Tokens, the contents of the files and national identity numbers are never written to the screen or the log. The receipt is saved in `2025/innsending/kvittering_<document>.json`, with the checksum of what was sent.
+shows what will be sent, and sends nothing until you have confirmed. Every call is shown with the recipient, the step and the reply, and every attempt goes in the log (`ekorn logg 2025`), including those that fail or are cancelled. Tokens, the contents of the files and national identity numbers are never written to the screen or the log. The receipt is saved in `2025/innsending/kvittering_<document>.json`, with the checksum of what was sent.
 
 ## The tax return
 
-`ekorn send 2025 skattemelding` does what Wenche does:
+`ekorn send 2025 skattemelding` works as Wenche does:
 
 1. Fetches the pre-filled tax return from Skatteetaten (`GET /api/skattemelding/v2/2025/<orgnr>`), for the party number and the document ID.
 2. Builds the tax return and the business specification from `2025/config.yaml`, with those.

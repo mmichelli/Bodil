@@ -17,16 +17,16 @@ nb: Lag tallgrunnlaget og så filene til myndighetene (ekorn config {aar}, deret
 en: Make the figures for submission, then the files for the authorities (ekorn config {aar}, then ekorn innsending {aar}).
 
 nb: Sikre en kryptert kopi i en mappe utenfor denne maskinen (ekorn sikre {aar} --til <mappe>).
-en: Back up an encrypted copy to a folder outside this computer (ekorn sikre {aar} --til <folder>).
+en: Make an encrypted backup in a folder that is not on this computer (ekorn sikre {aar} --til <folder>).
 
 nb: Regnskapet stemmer ikke lenger med grunnlaget. {grunn}
 en: The accounts no longer match what they are built from. {grunn}
 
 nb: Veiviseren har stoppet: {aar} kan ikke føres i Ekorn slik det står. Veiviseren viser hvorfor (ekorn foer {aar}). Må en regnskapsfører føre året, lager gjennomgangen det de trenger (ekorn gjennomgang {aar}).
-en: The guide has stopped: Ekorn cannot do the books for {aar} as things stand. The guide shows why (ekorn foer {aar}). If an accountant needs to do the books, the review gives them what they need (ekorn gjennomgang {aar}).
+en: The guide has stopped: Ekorn cannot do the books for {aar} as things stand. The guide shows why (ekorn foer {aar}). If your accountant needs to do the books, the review gives them what they need (ekorn gjennomgang {aar}).
 
 nb: Fortsett veiviseren: {ferdige} av {i_alt} steg er ferdige, og neste er «{neste}» (ekorn foer {aar}).
-en: Continue the guide: {ferdige} of {i_alt} steps are done, and the next is "{neste}" (ekorn foer {aar}).
+en: Carry on with the guide. {ferdige} of {i_alt} steps are done. Next: "{neste}" (ekorn foer {aar}).
 
 nb: Alle spørsmål er besvart. Skriv regnskapet (ekorn foer {aar} --skriv).
 en: All questions are answered. Write the accounts (ekorn foer {aar} --skriv).
@@ -47,10 +47,10 @@ nb: Anbefalt start, ingen lovfrist
 en: Recommended start, no legal deadline
 
 nb: Lag tallgrunnlaget og filene (ekorn config, ekorn innsending), og send aksjonærregisteroppgaven.
-en: Make the figures and the files (ekorn config, ekorn innsending), and send the shareholder register return.
+en: Make the figures and the files (ekorn config, ekorn innsending), and submit the shareholder register return.
 
 nb: Send skattemeldingen med næringsspesifikasjon. Regnskapet må være ført og kontrollert først.
-en: Send the tax return with the business specification ("næringsspesifikasjon"). The books must be done and checked first.
+en: Submit the tax return with the business specification ("næringsspesifikasjon"). The books must be done and checked first.
 
 nb: Hold generalforsamling, godkjenn årsregnskapet og vedta eventuelt utbytte. Lag protokollen med datoen møtet faktisk ble holdt: ekorn protokoll.
 en: Hold the general meeting, approve the annual accounts and decide on any dividend. Write the minutes with the date the meeting was actually held: ekorn protokoll.
@@ -59,7 +59,7 @@ nb: Aksjeloven § 5-5: innen seks måneder etter regnskapsårets slutt
 en: aksjeloven (the Limited Liability Companies Act) § 5-5: within six months of the end of the financial year
 
 nb: Send årsregnskapet. Etter fristen løper det forsinkelsesgebyr.
-en: Send the annual accounts. A late filing fee runs after the deadline.
+en: Submit the annual accounts. A late filing fee starts to run after the deadline.
 
 nb: Brønnøysundregistrene, regnskapsloven § 8-2
 en: The Brønnøysund Register Centre, regnskapsloven (the Accounting Act) § 8-2
@@ -303,7 +303,7 @@ nb: «{filnavn}» står ikke i lista over bilag for {aar}. Ingenting er tatt ut.
 en: "{filnavn}" is not in the list of supporting documents for {aar}. Nothing was removed. See the names with: ekorn bilag {aar}
 
 nb: Tatt ut: {aar}/bilag/{filnavn}. Kopien er slettet. Originalen du la ved ligger der den lå.
-en: Removed: {aar}/bilag/{filnavn}. The copy is deleted. The original you attached is where it was.
+en: Removed: {aar}/bilag/{filnavn}. The copy has been deleted. The original you attached has not moved.
 
 nb: {aar} er låst, og får ikke nye bilag.
 en: {aar} is locked, and gets no new supporting documents.
@@ -333,10 +333,10 @@ nb: Dette bilaget er lagt ved fra før: {aar}/bilag/{navn}. Ingenting er endret.
 en: This document is already attached: {aar}/bilag/{navn}. Nothing was changed.
 
 nb: Merk: nøyaktig samme fil er også lagt ved «{gjelder}». Er det riktig at ett dokument dekker begge?
-en: Note: exactly the same file is also attached to "{gjelder}". Is it right that one document covers both?
+en: Note: exactly the same file is also attached to "{gjelder}". Should one document cover both?
 
 nb: Lagt ved: {original} → {aar}/bilag/{navn} ({dokument}). Originalen ligger der den lå.
-en: Attached: {original} → {aar}/bilag/{navn} ({dokument}). The original is where it was.
+en: Attached: {original} → {aar}/bilag/{navn} ({dokument}). The original has not moved.
 
 nb: {fil} er en mappe. Oppgi et filnavn, for eksempel gjennomgang-{aar}.md.
 en: {fil} is a folder. Give a file name, for example gjennomgang-{aar}.md.
@@ -396,7 +396,7 @@ nb: I veiviseren svarte du at utbyttet ble vedtatt {svart}, og det er den datoen
 en: In the guide you answered that the dividend was decided on {svart}, and that is the date in the books. If it is wrong, correct the answer in the guide (ekorn foer {aar} --angre), not here. Nothing was written.
 
 nb: Det er utbetalt utbytte vedtatt i løpet av {aar}, og Ekorn finner ikke én dato for vedtaket i svarene. Oppgi den: ekorn config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>
-en: Dividend decided during {aar} has been paid out, and Ekorn cannot find a single date for the decision in the answers. Give it: ekorn config {aar} --vedtaksdato <DD.MM.YYYY>
+en: A dividend decided during {aar} has been paid out, and Ekorn cannot find a single decision date in the answers. Give it: ekorn config {aar} --vedtaksdato <DD.MM.YYYY>
 
 nb: svaret i veiviseren
 en: your answer in the guide
@@ -405,7 +405,7 @@ nb: Utbyttet som ble utbetalt i {aar} ble vedtatt på generalforsamlingen som go
 en: The dividend paid out in {aar} was decided at the general meeting that approved the accounts for {fjor}, but {fjor}/protokoll.md is missing or has no meeting date. Give the date: ekorn config {aar} --vedtaksdato <DD.MM.YYYY>
 
 nb: I {aar} er det utbetalt utbytte etter to vedtak med ulik dato ({en} og {to}). Aksjonærregisteroppgaven har ett datofelt. Avklar med regnskapsfører hvilken dato som skal brukes, og oppgi den med --vedtaksdato.
-en: In {aar} dividend was paid out under two decisions with different dates ({en} and {to}). The shareholder register return has one date field. Check with your accountant which date to use, and give it with --vedtaksdato.
+en: In {aar}, dividends were paid out under two decisions with different dates ({en} and {to}). The shareholder register return has one date field. Check with your accountant which date to use, and give it with --vedtaksdato.
 
 nb: Intern feil: config.yaml kan ikke leses tilbake ({e}). Ingenting er skrevet.
 en: Internal error: config.yaml cannot be read back ({e}). Nothing was written.
@@ -457,7 +457,7 @@ nb: «{navn}» ser ut til å inneholde et fødselsnummer. Det skal ikke stå i s
 en: "{navn}" seems to contain a national identity number. It must not be in the answers, because they end up in the log and the review. Write the name without the number.
 
 nb: {aar} er ikke over. Et regnskapsår føres når det er slutt, etter 31.12.{aar}. Ingenting er skrevet.
-en: {aar} is not over. A financial year is booked once it has ended, after 31.12.{aar}. Nothing was written.
+en: {aar} is not over. The books for a financial year are done once it has ended, after 31.12.{aar}. Nothing was written.
 
 nb: Veiviseren for {aar} er ikke ferdig: «{tittel}» venter på svar. Ingenting er skrevet.
 en: The guide for {aar} is not finished: "{tittel}" is waiting for an answer. Nothing was written.
@@ -490,7 +490,7 @@ nb: Fant ikke {aar}/innsending/{fil}. {lag}
 en: Could not find {aar}/innsending/{fil}. {lag}
 
 nb: Selskapet eier «andre aksjer», og da skal årsregnskapet ha en note om aksjene som vedlegg. Den noten lager ikke Ekorn ennå, så årsregnskapet sendes ikke herfra. Ingenting er sendt. Send med Wenche, som lager notene.
-en: The company owns "andre aksjer" (other shares), and then the annual accounts must have a note on the shares attached. Ekorn does not make that note yet, so the annual accounts are not sent from here. Nothing was sent. Send with Wenche, which makes the notes.
+en: The company owns "andre aksjer" (other shares), so the annual accounts need a note on the shares. Ekorn does not make that note yet, so the annual accounts cannot be sent from here. Nothing was sent. Submit them with Wenche, which makes the notes.
 
 nb: Fant ingen underskjema for aksjonærene i {aar}/innsending. {lag}
 en: Found no sub-forms for the shareholders in {aar}/innsending. {lag}
@@ -508,10 +508,10 @@ nb: Årsregnskapet er lastet opp og venter på signering. Det er ikke levert fø
 en: The annual accounts are uploaded and waiting to be signed. They are not filed until you have signed in Altinn: {innboks}
 
 nb: Merk: kvitteringen kunne ikke lagres ({e}). Skriv av linjene over.
-en: Note: the receipt could not be saved ({e}). Copy down the lines above.
+en: Note: the receipt could not be saved ({e}). Make a note of the lines above.
 
 nb: TESTMILJØ: dette er en prøve mot testmiljøet, og er ikke levert til {mottaker} på ordentlig.
-en: TEST ENVIRONMENT: this is a trial against the test environment, and has not really been filed with {mottaker}.
+en: TEST ENVIRONMENT: this was a trial run in the test environment, and nothing has actually been filed with {mottaker}.
 
 nb: OK: Maskinporten ({miljo}) godtok nøkkelen og klienten, og ga tilgang til aksjonærregisteroppgaven. Ingenting er sendt til myndighetene.
 en: OK: Maskinporten ({miljo}) accepted the key and the client, and gave access to the shareholder register return. Nothing was sent to the authorities.
@@ -532,7 +532,7 @@ nb: Fant ingen beløp i dokumentet.
 en: Found no amounts in the document.
 
 nb: Ingen linje uten bilag har et av beløpene i dokumentet: {belop}.
-en: No line without a supporting document has any of the amounts in the document: {belop}.
+en: None of the amounts in the document matches a line that still needs a supporting document: {belop}.
 
 nb: Beløpet stemmer, men ingen dato i dokumentet ligger inntil 90 dager før betalingen. Et dokument datert etter betalingen dokumenterer den som regel ikke: se selv.
 en: The amount matches, but no date in the document is within 90 days before the payment. A document dated after the payment usually does not document it: check for yourself.
@@ -701,7 +701,7 @@ nb: Fikk ikke hentet {datasett} fra api.lovdata.no: {e}. Lovteksten kan også le
 en: Could not fetch {datasett} from api.lovdata.no: {e}. The law texts can also be read at lovdata.no.
 
 nb: Loggen kunne ikke skrives ({fil}): {e}. Det som ble gjort, er gjort, men står ikke i loggen.
-en: The log could not be written ({fil}): {e}. What was done is done, but it is not in the log.
+en: The log could not be written ({fil}): {e}. The action itself went through, but it is not in the log.
 
 nb: Viser de {antall} nyeste av {i_alt} oppføringer. Hele loggen ligger i {fil}.
 en: Showing the {antall} newest of {i_alt} entries. The whole log is in {fil}.
@@ -743,7 +743,7 @@ nb: Betalingen er større enn leverandørgjelden i balansen.
 en: The payment is larger than the accounts payable in the balance sheet.
 
 nb: Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt i året) gir negativ fri egenkapital (aksjeloven § 8-1).
-en: The year cannot be closed: the distribution (dividend payable or dividend decided during the year) gives negative free equity (aksjeloven § 8-1).
+en: The year cannot be closed: the distribution (dividend payable or dividend decided during the year) leaves free equity negative (aksjeloven § 8-1).
 
 nb: Modellen tillater ikke denne hendelsen her.
 en: The model does not allow this event here.
@@ -869,10 +869,10 @@ nb: selskap.yaml mangler styreleder.
 en: selskap.yaml has no styreleder (chair of the board).
 
 nb: Det ble utbetalt {belop} i utbytte som ble vedtatt i løpet av {aar}. Protokollen må si når det ble vedtatt: oppgi datoen i vedtaket. Ekorn lager ikke det vedtaket i ettertid.
-en: {belop} was paid out in dividend decided during {aar}. The minutes must say when it was decided: give the date of the decision. Ekorn does not create that decision after the fact.
+en: {belop} was paid out as dividend decided during {aar}. The minutes must say when it was decided: give the date of the decision. Ekorn does not create that decision after the fact.
 
 nb: Oppgi formuesverdien av aksjene selskapet eier per 31.12 (formuesverdi_aksjer). Den står i aksjeoppgaven selskapet får fra selskapene det eier aksjer i (RF-1088), og kan ikke utledes fra bankeksporten. Er den 0, oppgi 0.
-en: Give the wealth tax value of the shares the company owns at 31.12 (formuesverdi_aksjer). It is on the share statement (RF-1088) the company gets from the companies it owns shares in, and cannot be worked out from the bank export. If it is 0, give 0.
+en: Enter the wealth tax value of the shares the company owns on 31.12 (formuesverdi_aksjer). It is on the share statement (RF-1088) the company gets from the companies it owns shares in, and cannot be worked out from the bank export. If it is 0, enter 0.
 
 nb: selskap.yaml mangler selskap.kontakt_epost. Skatteetaten sender tilbakemeldingen på aksjonærregisteroppgaven dit.
 en: selskap.yaml has no selskap.kontakt_epost. The Norwegian Tax Administration (Skatteetaten) sends its response to the shareholder register return there.
@@ -896,13 +896,13 @@ nb: selskap.yaml: aksjonæren {navn} mangler innbetalt_kapital_per_aksje.
 en: selskap.yaml: the shareholder {navn} has no innbetalt_kapital_per_aksje.
 
 nb: Det ble utbetalt {belop} i utbytte i {aar}. Oppgi datoen generalforsamlingen vedtok det utbyttet: den skal i aksjonærregisteroppgaven.
-en: {belop} was paid out in dividend in {aar}. Give the date the general meeting decided that dividend: it goes into the shareholder register return.
+en: {belop} was paid out as dividend in {aar}. Give the date the general meeting decided that dividend: it goes into the shareholder register return.
 
 nb: «{dato}» er ikke en dato. {oppgi}
 en: "{dato}" is not a date. {oppgi}
 
 nb: Vedtaksdatoen {dato} ligger ikke i {aar}. Utbytte som ble utbetalt i {aar} må være vedtatt i {aar}: se etter om feil protokoll er brukt.
-en: The decision date {dato} is not in {aar}. Dividend paid out in {aar} must be decided in {aar}: check whether the wrong minutes were used.
+en: The decision date {dato} is not in {aar}. A dividend paid out in {aar} must have been decided in {aar}: check whether the wrong minutes were used.
 
 nb: regnskap.md er endret etter at veiviseren skrev den.
 en: regnskap.md was changed after the guide wrote it.
@@ -943,7 +943,7 @@ nb: {dokument} er sendt, men filene er endret etter at det ble sendt. Se hva som
 en: {dokument} has been sent, but the files have changed since. See what changed before you do anything else (ekorn kontroller).
 
 nb: Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Sender du med Wenche eller selv i Altinn, lås året når alt er bekreftet (ekorn laas {aar}).
-en: Send {dokument} (ekorn send {aar} {navn}). Ekorn shows you what will be sent and asks before anything goes. If you file with Wenche or directly in Altinn instead, lock the year once everything is confirmed (ekorn laas {aar}).
+en: Submit {dokument} (ekorn send {aar} {navn}). Ekorn shows you what will be sent, and asks before anything is sent. If you file with Wenche or directly in Altinn instead, lock the year once everything is confirmed (ekorn laas {aar}).
 
 nb: Alt er sendt inn. Er årsregnskapet signert i Altinn med BankID, lås året (ekorn laas {aar}).
 en: Everything has been sent. Once the annual accounts are signed in Altinn with BankID, lock the year (ekorn laas {aar}).

@@ -727,14 +727,14 @@ fn spoersmaalene_kommer_paa_engelsk() {
     let s = vv.neste.unwrap();
     assert_eq!(s.id, "fremfoert");
     assert_eq!(s.tittel, "Losses from earlier years");
-    assert!(s.tekst.contains("tax loss carried forward") && s.tekst.contains("2025"), "{}", s.tekst);
+    assert!(s.tekst.contains("tax loss brought forward") && s.tekst.contains("2025"), "{}", s.tekst);
     // Samme svar på begge språk, og svarlista er den samme fila.
     let (nb, g) = kjor(g, &EKSEMPEL[..2]);
     let en = sprak::med(Sprak::En, || v::kjor(&g)).unwrap();
     let (s_nb, s_en) = (nb.neste.unwrap(), en.neste.unwrap());
     assert_eq!(s_nb.id, s_en.id);
     assert!(s_en.tekst.starts_with("On 15.06.2025, 10 000 kr went out of the account"), "{}", s_en.tekst);
-    assert!(s_en.valg.iter().any(|x| x.id == "nedbetaling" && x.tekst == "Repayment of the loan the company has from you"));
+    assert!(s_en.valg.iter().any(|x| x.id == "nedbetaling" && x.tekst == "Repayment of the loan the company owes you"));
     // Feltkontrollen svarer på engelsk.
     let dato = v::Felt { id: "d".into(), ledetekst: "Invoice date".into(), slag: v::Feltslag::Dato, valgfritt: false };
     let feil = sprak::med(Sprak::En, || v::kontroller_felt(&dato, "15/12/25")).unwrap_err();
