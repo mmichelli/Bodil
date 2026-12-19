@@ -51,7 +51,7 @@ fn ja_nei(s: &Spoersmaal) -> Option<(usize, usize)> {
     Some((ja, nei))
 }
 
-fn vis_spoersmaal(rot: &Path, s: &Spoersmaal, nr: usize, i_alt: usize) {
+fn vis_spoersmaal(s: &Spoersmaal, nr: usize, i_alt: usize) {
     println!("\nSteg {nr} av {i_alt}: {}", s.tittel);
     println!("{}", brekk(&s.tekst, ""));
     for h in &s.hjelp {
@@ -281,7 +281,7 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
             }
             continue;
         };
-        vis_spoersmaal(rot, s, vv.ferdige.len() + 1, vv.steg_i_alt.max(vv.ferdige.len() + 1));
+        vis_spoersmaal(s, vv.ferdige.len() + 1, vv.steg_i_alt.max(vv.ferdige.len() + 1));
         // Er det bare ett valg, spørres det rett om feltet.
         let bare_ett = s.valg.len() == 1 && s.valg[0].sperret.is_none() && !s.valg[0].felt.is_empty();
         let ja_nei = ja_nei(s);
