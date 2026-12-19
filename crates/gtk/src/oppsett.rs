@@ -9,7 +9,7 @@ use adw::prelude::*;
 use ekorn_core::tr;
 use ekorn_core::utseende::{mappe, Utseende, FIL};
 use ekorn_core::sprak::Sprak;
-use gtk::{gio, glib};
+use gtk::gio;
 use serde_json::{json, Value};
 
 use crate::utseende::uts;
@@ -77,25 +77,20 @@ pub fn aapne(ui: &Rc<Ui>) {
     let dialog = adw::PreferencesDialog::builder().title(t("oppsett.tittel")).build();
     let side = adw::PreferencesPage::new();
 
-    // Språket: hele vinduet, også denne siden, tegnes på nytt med en gang.
+    // Språket: tas i bruk med en gang, uten omstart.
     let g = adw::PreferencesGroup::new();
     let spraak: &'static [&'static str] = &["system", "nb", "en"];
     let navn = [t("oppsett.spraak.system"), Sprak::Nb.navn().to_string(), Sprak::En.navn().to_string()];
     let navn: Vec<&str> = navn.iter().map(String::as_str).collect();
     let rad = adw::ComboRow::builder().title(t("oppsett.spraak")).subtitle(t("oppsett.spraak.hjelp")).model(&gtk::StringList::new(&navn)).selected(spraak.iter().position(|v| *v == naa.language).unwrap_or(0) as u32).build();
-    let (u, d) = (ui.clone(), dialog.clone());
+    let u = ui.clone();
     rad.connect_selected_notify(move |r| {
         let valgt = spraak[r.selected() as usize % spraak.len()];
         if uts(|uts| uts.language == valgt) {
             return;
         }
+        // Vinduet, og denne siden, tegnes på nytt på det nye språket (utseende::ha_paa).
         endre(&u, json!({ "language": valgt }));
-        // Siden selv er tegnet på det gamle språket: åpne den på nytt, når GTK er ledig.
-        let (u, d) = (u.clone(), d.clone());
-        glib::idle_add_local_once(move || {
-            d.close();
-            aapne(&u);
-        });
     });
     g.add(&rad);
     side.add(&g);

@@ -395,7 +395,7 @@ nb: Det som går til myndighetene og regnskapsføreren er alltid på bokmål.
 en: What goes to the authorities and your accountant is always in Norwegian.
 
 nb: Som maskinen
-en: Same as the computer
+en: Automatic
 
 nb: Utseende
 en: Appearance
@@ -512,7 +512,7 @@ nb: Mappa regnskapet ligger i
 en: The folder the accounts are in
 
 nb: Det som er gjort så langt står utbrettet i veiviseren
-en: Show what is done so far, expanded, in the guide
+en: Expand "Done so far" in the guide
 
 nb: For en AI-assistent, eller for hånd
 en: For an AI assistant, or by hand

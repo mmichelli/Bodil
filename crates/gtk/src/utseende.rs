@@ -7,6 +7,7 @@ use std::time::SystemTime;
 
 use ekorn_core::sprak::Sprak;
 use ekorn_core::utseende::{mappe, Utseende, FIL};
+use adw::prelude::*;
 use gtk::glib;
 
 use crate::farger::{kjenner_variabler, kontrast};
@@ -72,6 +73,7 @@ fn ha_paa(ui: &Rc<Ui>, u: &Utseende) {
         }
     });
     let foer = NAA.replace(u.clone());
+    let byttet = ekorn_core::sprak::naa() != spraak(u);
     ekorn_core::sprak::sett(spraak(u));
     if foer.sidebar != u.sidebar {
         ui.sett_sidefelt(u.sidebar);
@@ -82,6 +84,16 @@ fn ha_paa(ui: &Rc<Ui>, u: &Utseende) {
     }
     // Ordlyd, knapper og taster står i det som tegnes: alt tegnes på nytt.
     ui.tegn();
+    // Står innstillingene oppe, er de skrevet på det gamle språket: åpne dem på nytt.
+    if byttet {
+        if let Some(dialog) = ui.win.visible_dialog().filter(|d| d.is::<adw::PreferencesDialog>()) {
+            let ui = ui.clone();
+            glib::idle_add_local_once(move || {
+                dialog.close();
+                crate::oppsett::aapne(&ui);
+            });
+        }
+    }
 }
 
 /// Språket vinduet skal snakke: `EKORN_SPRAK` først, så `language` i utseendet, så maskinens
