@@ -44,7 +44,7 @@ impl Hva {
         match self {
             Hva::Aksjonaerregister => Some(Sendes::Aksjonaerregister),
             Hva::Aarsregnskap => Some(Sendes::Aarsregnskap),
-            Hva::Skattemelding => None,
+            Hva::Skattemelding => Some(Sendes::Skattemelding),
         }
     }
 
@@ -83,7 +83,7 @@ pub enum Klar {
     Kommer,
 }
 
-/// Kontrollen før sending. ADAPTER: i dag `kjerne::send_klar`.
+/// Kontrollen før sending: `kjerne::kan_sendes`, med porten for produksjon.
 pub fn klar(rot: &Path, aar: i32, hva: Hva, miljo: Miljo) -> Klar {
     let Some(sendes) = hva.i_kjernen() else { return Klar::Kommer };
     if laas::er_laast(rot, aar) {
@@ -92,8 +92,8 @@ pub fn klar(rot: &Path, aar: i32, hva: Hva, miljo: Miljo) -> Klar {
     if sendes_annet_sted(rot, aar) {
         return Klar::Sperret(t("send.annet_sted"));
     }
-    match kjerne::send_klar(rot, aar, sendes, miljo) {
-        Ok((org, filer)) => Klar::Ja { org, filer },
+    match kjerne::kan_sendes(rot, aar, sendes, miljo) {
+        Ok(f) => Klar::Ja { org: f.org_nummer, filer: filer(rot, aar, hva) },
         Err(grunn) => Klar::Sperret(grunn),
     }
 }
@@ -112,33 +112,30 @@ pub struct Utfall {
 }
 
 /// Sender én ting. `si` får en linje for hvert kall så snart svaret er kommet.
-/// `Err`: ingenting er sendt. ADAPTER: i dag `kjerne::send`.
-pub fn send(rot: &Path, aar: i32, hva: Hva, klient: &Klientdata, miljo: Miljo, transport: &mut dyn Transport, si: &dyn Fn(String)) -> Result<Utfall, String> {
+/// `bekreftelse` er det eieren skrev, og kjernen avgjør om det holder.
+/// `Err`: ingenting er sendt.
+pub fn send(rot: &Path, aar: i32, hva: Hva, bekreftelse: &str, klient: &Klientdata, miljo: Miljo, transport: &mut dyn Transport, si: &dyn Fn(String)) -> Result<Utfall, String> {
     let Some(sendes) = hva.i_kjernen() else { return Err(tr!("Skattemeldingen kan ikke sendes fra Ekorn ennå. Ingenting er sendt.")) };
     if sendes_annet_sted(rot, aar) {
         return Err(t("send.annet_sted"));
     }
     let mut meldende = Meldende { indre: transport, si, usikker: false };
-    let k = kjerne::send(rot, aar, sendes, klient, miljo, &mut meldende)?;
+    let k = kjerne::send(rot, aar, sendes, bekreftelse, klient, miljo, &mut meldende)?;
     let innboks = (hva == Hva::Aarsregnskap && k.avvik.is_empty()).then(|| miljo.altinn_innboks().to_string());
-    let usikker = meldende.usikker && !k.avvik.is_empty();
+    let usikker = kjerne::sendestatus(rot, aar, sendes) == kjerne::Sendestatus::Usikker;
     Ok(Utfall { linjer: k.linjer, avvik: k.avvik, innboks, usikker })
 }
 
-/// Om året sendes fra et annet vindu eller terminalen nå. ADAPTER: kjernen har ingen
-/// lås for sending ennå, så svaret er alltid nei.
-pub fn sendes_annet_sted(_rot: &Path, _aar: i32) -> bool {
-    false
+/// Om året sendes fra et annet vindu eller terminalen nå: kjernens lås for sending.
+pub fn sendes_annet_sted(rot: &Path, aar: i32) -> bool {
+    ekorn_core::sending::tilstand::pagaar(&rot.join(aar.to_string()).join("innsending")).is_some_and(|p| !p.foreldet())
 }
 
-/// Det dette vinduet vet som ikke står på disk ennå. ADAPTER: forsvinner når kjernen
-/// fører «sender» og «usikker» selv.
+/// Det dette vinduet vet som ikke står på disk: hva det selv sender nå. Resten
+/// (usikker, sendt) fører kjernen.
 #[derive(Debug, Default, Clone)]
 pub struct Lokalt {
     pub sender: Option<(i32, Hva)>,
-    pub usikker: Vec<(i32, Hva)>,
-    /// Eieren har sett i Altinn at den kom fram: (år, hva, miljø).
-    pub bekreftet: Vec<(i32, Hva, Miljo)>,
 }
 
 /// Statusen til én ting, de fem tilstandene i tla/Innsending.tla.
@@ -152,31 +149,28 @@ pub enum Status {
     Sendt(Kvittering),
 }
 
-/// ADAPTER: i dag kvitteringsfila og det vinduet selv vet.
+/// Kjernens status (`kjerne::sendestatus`), med detaljene fra kvitteringen.
 pub fn status(rot: &Path, aar: i32, hva: Hva, lokalt: &Lokalt) -> Status {
+    use kjerne::Sendestatus as S;
     if lokalt.sender == Some((aar, hva)) {
         return Status::Sender;
     }
-    if lokalt.usikker.contains(&(aar, hva)) {
-        return Status::Usikker;
-    }
-    if let Some((_, _, miljo)) = lokalt.bekreftet.iter().find(|(a, h, _)| (*a, *h) == (aar, hva)) {
-        return Status::Sendt(Kvittering { miljo: *miljo, tid: String::new(), referanse: None, endret: false });
-    }
-    match kvittering(rot, aar, hva) {
-        None => Status::IkkeSendt,
-        Some(k) if k.endret => Status::SendtMenEndret(k),
-        Some(k) => Status::Sendt(k),
+    let Some(sendes) = hva.i_kjernen() else { return Status::IkkeSendt };
+    let kv = || kvittering(rot, aar, hva).unwrap_or(Kvittering { miljo: Miljo::Test, tid: String::new(), referanse: None, endret: false });
+    match kjerne::sendestatus(rot, aar, sendes) {
+        S::Sender => Status::Sender,
+        S::Usikker => Status::Usikker,
+        S::IkkeSendt => Status::IkkeSendt,
+        S::SendtMenEndret => Status::SendtMenEndret(Kvittering { endret: true, ..kv() }),
+        S::Sendt => Status::Sendt(kv()),
     }
 }
 
-/// Eieren har sett etter i Altinn: `ligger_der` er om innsendingen kom fram.
-/// ADAPTER: i dag huskes svaret bare mens vinduet er åpent.
-pub fn avklar_usikker(lokalt: &mut Lokalt, aar: i32, hva: Hva, miljo: Miljo, ligger_der: bool) {
-    lokalt.usikker.retain(|x| *x != (aar, hva));
-    if ligger_der {
-        lokalt.bekreftet.push((aar, hva, miljo));
-    }
+/// Eieren har sett etter i Altinn: `ligger_der` er om innsendingen kom fram. Kjernen
+/// skriver svaret, så det huskes også når vinduet lukkes.
+pub fn avklar_usikker(rot: &Path, aar: i32, hva: Hva, ligger_der: bool) -> Result<Vec<String>, String> {
+    let Some(sendes) = hva.i_kjernen() else { return Ok(Vec::new()) };
+    kjerne::avklar_usikker(rot, aar, sendes, ligger_der).map(|k| k.linjer.into_iter().chain(k.avvik).collect())
 }
 
 /// Om knappen «Send» skal stå. Årsregnskapet sendes aldri på nytt: etter en kvittering
@@ -425,7 +419,7 @@ fn i_bakgrunnen(ui: &Rc<Ui>, jobb: impl FnOnce(&dyn Fn(String)) -> Result<Utfall
     });
 }
 
-fn start_sending(ui: &Rc<Ui>, aar: i32, hva: Hva) {
+fn start_sending(ui: &Rc<Ui>, aar: i32, hva: Hva, bekreftelse: String) {
     let mappe = oppsett::mappe();
     let (klient, miljo) = match oppsett::les(&mappe) {
         Ok(k) => k,
@@ -448,7 +442,7 @@ fn start_sending(ui: &Rc<Ui>, aar: i32, hva: Hva) {
         ui,
         move |si| {
             let mut indre = transport();
-            send(&rot, aar, hva, &klient, miljo, indre.as_mut(), si)
+            send(&rot, aar, hva, &bekreftelse, &klient, miljo, indre.as_mut(), si)
         },
         move |ui, utfall| {
             let mut s = ui.sendes.borrow_mut();
@@ -465,7 +459,6 @@ fn start_sending(ui: &Rc<Ui>, aar: i32, hva: Hva) {
                     s.logg.extend(u.avvik.iter().map(|a| (a.clone(), true)));
                     s.innboks = u.innboks.clone();
                     if u.usikker {
-                        s.lokalt.usikker.push((aar, hva));
                         s.logg.push((t("send.usikker.tekst"), true));
                     }
                     let mut alt = u.linjer.clone();
@@ -765,7 +758,11 @@ fn rad(ui: &Rc<Ui>, aar: i32, hva: Hva, miljo: Miljo, oppsatt: bool, opptatt: bo
                 let k = gtk::Button::builder().label(navn).css_classes(["pill"]).sensitive(!opptatt).build();
                 let u = ui.clone();
                 k.connect_clicked(move |_| {
-                    avklar_usikker(&mut u.sendes.borrow_mut().lokalt, aar, hva, miljo, ligger_der);
+                    let linjer = match avklar_usikker(&u.rot, aar, hva, ligger_der) {
+                        Ok(l) => l.into_iter().map(|l| (l, false)).collect(),
+                        Err(e) => vec![(e, true)],
+                    };
+                    u.sendes.borrow_mut().logg = linjer;
                     u.oppdater();
                 });
                 knapper.legg(&k);
@@ -822,7 +819,7 @@ fn spoer_og_send(ui: &Rc<Ui>, aar: i32, hva: Hva, miljo: Miljo, org: &str, filer
     let u = ui.clone();
     dialog.connect_response(None, move |_, svar| {
         if svar == "send" && bekreftet(miljo, &org, &felt.text()) {
-            start_sending(&u, aar, hva);
+            start_sending(&u, aar, hva, felt.text().to_string());
         }
     });
     dialog.present(Some(&ui.win));
@@ -834,7 +831,7 @@ pub fn proevesend(ui: &Rc<Ui>, aar: i32, usikker: bool) {
     #[cfg(feature = "falsk-transport")]
     {
         PROEVE_USIKKER.store(usikker, std::sync::atomic::Ordering::Relaxed);
-        start_sending(ui, aar, Hva::Aksjonaerregister);
+        start_sending(ui, aar, Hva::Aksjonaerregister, "send".into());
     }
     let _ = (ui, aar, usikker);
 }
@@ -907,7 +904,7 @@ mod tester {
         let mut falsk = Falsk::default();
         let underveis = RefCell::new(Vec::new());
         let si = |l: String| underveis.borrow_mut().push(l);
-        let u = send(rot, 2025, Hva::Aksjonaerregister, &klient(), Miljo::Test, &mut falsk, &si).unwrap();
+        let u = send(rot, 2025, Hva::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut falsk, &si).unwrap();
         assert!(u.avvik.is_empty() && u.innboks.is_none(), "{:?}", u.avvik);
         assert_eq!(underveis.borrow().len(), falsk.kall.len());
         assert_eq!(underveis.borrow()[0], "Maskinporten: POST https://test.maskinporten.no/token: HTTP 200");
@@ -921,8 +918,7 @@ mod tester {
         assert!(kvittering(rot, 2025, Hva::Aksjonaerregister).unwrap().endret);
         // Produksjon er sperret av kjernen, og skattemeldingen kommer.
         assert!(matches!(klar(rot, 2025, Hva::Aksjonaerregister, Miljo::Prod), Klar::Sperret(g) if g.contains("produksjon")));
-        assert_eq!(klar(rot, 2025, Hva::Skattemelding, Miljo::Test), Klar::Kommer);
-        assert!(send(rot, 2025, Hva::Skattemelding, &klient(), Miljo::Test, &mut Falsk::default(), &|_| {}).is_err());
+        assert_ne!(klar(rot, 2025, Hva::Skattemelding, Miljo::Test), Klar::Kommer, "skattemeldingen sendes fra kjernen");
     }
 
     #[test]
@@ -938,24 +934,24 @@ mod tester {
 
         // Bekreftelsen fikk ikke svar: det kan ha kommet fram, og eieren ser etter i Altinn.
         let mut falsk = Falsk { uten_svar: Some("/bekreft"), ..Falsk::default() };
-        let u = send(rot, 2025, Hva::Aksjonaerregister, &klient(), Miljo::Test, &mut falsk, &|_| {}).unwrap();
+        let u = send(rot, 2025, Hva::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut falsk, &|_| {}).unwrap();
         assert!(u.usikker && !u.avvik.is_empty(), "{u:?}");
-        lokalt.usikker.push((2025, Hva::Aksjonaerregister));
         let s = status(rot, 2025, Hva::Aksjonaerregister, &lokalt);
         assert_eq!(s, Status::Usikker);
         assert!(!kan_sendes_igjen(Hva::Aksjonaerregister, &s), "ikke send på nytt før eieren har sett etter");
-        avklar_usikker(&mut lokalt, 2025, Hva::Aksjonaerregister, Miljo::Test, false);
-        assert_eq!(status(rot, 2025, Hva::Aksjonaerregister, &lokalt), Status::IkkeSendt);
-        let mut l2 = Lokalt { usikker: vec![(2025, Hva::Aksjonaerregister)], ..Lokalt::default() };
-        avklar_usikker(&mut l2, 2025, Hva::Aksjonaerregister, Miljo::Test, true);
-        assert!(matches!(status(rot, 2025, Hva::Aksjonaerregister, &l2), Status::Sendt(_)));
+        avklar_usikker(rot, 2025, Hva::Aksjonaerregister, false).unwrap();
+        assert_eq!(status(rot, 2025, Hva::Aksjonaerregister, &lokalt), Status::IkkeSendt, "svaret huskes av kjernen");
+        let mut falsk = Falsk { uten_svar: Some("/bekreft"), ..Falsk::default() };
+        send(rot, 2025, Hva::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut falsk, &|_| {}).unwrap();
+        avklar_usikker(rot, 2025, Hva::Aksjonaerregister, true).unwrap();
+        assert!(matches!(status(rot, 2025, Hva::Aksjonaerregister, &lokalt), Status::Sendt(_)));
 
         // Innloggingen uten svar er ikke usikker: ingenting av innholdet er sendt.
         let mut falsk = Falsk { uten_svar: Some("/token"), ..Falsk::default() };
-        assert!(!send(rot, 2025, Hva::Aksjonaerregister, &klient(), Miljo::Test, &mut falsk, &|_| {}).unwrap().usikker);
+        assert!(!send(rot, 2025, Hva::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut falsk, &|_| {}).unwrap().usikker);
 
         // Sendt, og så endret.
-        send(rot, 2025, Hva::Aksjonaerregister, &klient(), Miljo::Test, &mut Falsk::default(), &|_| {}).unwrap();
+        send(rot, 2025, Hva::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut Falsk::default(), &|_| {}).unwrap();
         let s = status(rot, 2025, Hva::Aksjonaerregister, &lokalt);
         assert!(matches!(&s, Status::Sendt(k) if k.miljo == Miljo::Test));
         assert!(kan_sendes_igjen(Hva::Aksjonaerregister, &s));
@@ -978,7 +974,7 @@ mod tester {
         fs::write(rot.join("2025").join(laas::LAASFIL), "{}").unwrap();
         assert!(matches!(klar(rot, 2025, Hva::Aksjonaerregister, Miljo::Test), Klar::Sperret(g) if g.contains("låst")));
         let mut falsk = Falsk::default();
-        assert!(send(rot, 2025, Hva::Aksjonaerregister, &klient(), Miljo::Test, &mut falsk, &|_| {}).is_err());
+        assert!(send(rot, 2025, Hva::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut falsk, &|_| {}).is_err());
         assert!(falsk.kall.is_empty());
     }
 
@@ -990,7 +986,7 @@ mod tester {
         let Klar::Sperret(grunn) = klar(rot, 2025, Hva::Aarsregnskap, Miljo::Test) else { panic!("skal være sperret") };
         assert!(grunn.contains("Ingenting er sendt"), "{grunn}");
         let mut falsk = Falsk::default();
-        assert!(send(rot, 2025, Hva::Aarsregnskap, &klient(), Miljo::Test, &mut falsk, &|_| {}).is_err());
+        assert!(send(rot, 2025, Hva::Aarsregnskap, "send", &klient(), Miljo::Test, &mut falsk, &|_| {}).is_err());
         assert!(falsk.kall.is_empty());
         assert_eq!(kvittering(rot, 2025, Hva::Aarsregnskap), None);
     }
