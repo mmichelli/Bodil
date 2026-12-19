@@ -41,8 +41,10 @@ fn gebyr_sier_hva_det_er_og_hva_som_gjoeres_i_dag_for_aaret_som_ikke_er_levert()
     assert!(ut.contains("2025"), "{ut}");
     assert!(ut.contains("ekorn foer 2025"), "{ut}");
     // Styreansvaret og ettergivelsen, i den rekkefølgen de kommer.
-    let (betal, soek) = (ut.find("tre uker").expect("fristen for å betale"), ut.find("ettergi").expect("søknaden"));
+    let (betal, soek) = (ut.find("tre uker").expect("fristen for å betale"), ut.find("slippe").expect("søknaden"));
     assert!(betal < soek, "betal først, søk etterpå:\n{ut}");
+    // Hvordan det sendes, og at en lås ikke kan angres.
+    assert!(ut.contains("ekorn send") && ut.contains("«Send inn»") && ut.contains("kan ikke angres"), "{ut}");
     // Og hvordan betalingen føres når den kommer i bankfila.
     assert!(ut.contains("regnskapsfører"), "{ut}");
 }
@@ -86,6 +88,8 @@ fn et_ukjent_brev_gir_valgene() {
     let t = selskap();
     let feil = kjerne::brev(t.path(), Some("purring"), d("2026-12-19")).unwrap_err();
     assert!(feil.contains("gebyr") && feil.contains("tvangsmulkt"), "{feil}");
+    let feil = kjerne::brev(t.path(), Some("gebyrr"), d("2026-12-19")).unwrap_err();
+    assert!(feil.contains("Mente du ekorn brev gebyr?"), "{feil}");
 }
 
 #[test]

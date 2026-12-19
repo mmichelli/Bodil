@@ -152,7 +152,7 @@ pub const FELT: &[(&str, &str, Slag)] = &[
 ];
 
 /// Det appen kan gjøres med tastaturet: (id, navn, Ekorns egen tast).
-pub const HANDLINGER: [(&str, &str, &str); 12] = [
+pub const HANDLINGER: [(&str, &str, &str); 13] = [
     ("kommandoer", crate::n_!("Vis alle kommandoer"), "ctrl+shift+p"),
     ("neste", crate::n_!("Gå til neste steg"), "ctrl+n"),
     ("oversikt", crate::n_!("Tilbake til alle år"), "escape"),
@@ -165,6 +165,7 @@ pub const HANDLINGER: [(&str, &str, &str); 12] = [
     ("kalender", crate::n_!("Legg fristene i kalenderen"), ""),
     ("lagring", crate::n_!("Lagring og kopier"), ""),
     ("bytt_selskap", crate::n_!("Åpne et annet selskap"), "ctrl+o"),
+    ("brev", crate::n_!("Brev om gebyr eller tvangsmulkt"), ""),
 ];
 
 /// Erstatter `{navn}` i en tekst.

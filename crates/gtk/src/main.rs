@@ -249,6 +249,33 @@ impl Ui {
         }
     }
 
+    /// Brev om forsinkelsesgebyr eller tvangsmulkt: velg brevet, og se hva det betyr og hva
+    /// som gjøres i dag for årene i denne mappa.
+    fn brev(self: &Rc<Self>) {
+        let d = adw::AlertDialog::new(Some(&tr!("Hvilket brev har du fått?")), Some(&tr!("Står det «forsinkelsesgebyr» i brevet, er det fra Regnskapsregisteret. Står det «tvangsmulkt», er det fra Skatteetaten.")));
+        d.add_response("gebyr", &tr!("Forsinkelsesgebyr"));
+        d.add_response("tvangsmulkt", &tr!("Tvangsmulkt"));
+        d.add_response("avbryt", &tr!("Avbryt"));
+        d.set_close_response("avbryt");
+        let ui = self.clone();
+        d.connect_response(None, move |_, svar| {
+            if svar == "avbryt" {
+                return;
+            }
+            match kjerne::brev(&ui.rot, Some(svar), i_dag()) {
+                Ok(linjer) => {
+                    let (tittel, resten) = linjer.split_first().map(|(t, r)| (t.clone(), r.to_vec())).unwrap_or_default();
+                    let tekst = resten.iter().map(|l| l.trim_start()).collect::<Vec<_>>().join("\n").trim().to_string();
+                    let vis = adw::AlertDialog::new(Some(&tittel), Some(&tekst));
+                    vis.add_response("lukk", &tr!("Lukk"));
+                    vis.present(Some(&ui.win));
+                }
+                Err(e) => ui.toast(&e),
+            }
+        });
+        d.present(Some(&self.win));
+    }
+
     /// Et annet selskap: en av mappene som er brukt før, eller en ny. Vinduet åpnes på nytt
     /// i den mappa, så ingenting fra dette selskapet blir med over.
     fn bytt_selskap(self: &Rc<Self>) {
@@ -835,6 +862,7 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
     legg("lagring", lager::aapne);
     legg("kalender", |u| u.legg_i_kalenderen());
     legg("bytt_selskap", |u| u.bytt_selskap());
+    legg("brev", |u| u.brev());
     legg("oppdater", |u| u.oppdater());
     legg("frister", |u| u.split.set_show_sidebar(!u.split.shows_sidebar()));
     legg("svar", |u| trykk(&u.svarknapp));

@@ -926,7 +926,13 @@ pub fn brev(rot: &Path, hva: Option<&str>, i_dag: NaiveDate) -> Result<Vec<Strin
     let gebyr = match hva.to_lowercase().as_str() {
         "gebyr" | "forsinkelsesgebyr" | "brreg" | "regnskapsregisteret" | "fee" | "late-fee" => true,
         "tvangsmulkt" | "mulkt" | "skatteetaten" | "fine" => false,
-        _ => return Err(tr!("«{hva}» er ikke et av brevene Ekorn kjenner. Skriv ekorn brev gebyr eller ekorn brev tvangsmulkt.", hva)),
+        annet => {
+            let naermest = ["gebyr", "tvangsmulkt"].into_iter().find(|k| annet.len() > 2 && (k.starts_with(&annet[..3]) || annet.starts_with(&k[..3])));
+            return Err(match naermest {
+                Some(k) => tr!("«{hva}» er ikke et av brevene Ekorn kjenner. Mente du ekorn brev {k}?", hva, k),
+                None => tr!("«{hva}» er ikke et av brevene Ekorn kjenner. Skriv ekorn brev gebyr eller ekorn brev tvangsmulkt.", hva),
+            });
+        }
     };
     let dokumenter: &[Sendes] = if gebyr { &[Sendes::Aarsregnskap] } else { &[Sendes::Skattemelding, Sendes::Aksjonaerregister] };
     let mut ut = if gebyr {
@@ -967,12 +973,13 @@ pub fn brev(rot: &Path, hva: Option<&str>, i_dag: NaiveDate) -> Result<Vec<Strin
         }
     }
     if !aarene.is_empty() {
-        ut.push(tr!("Er det sendt inn et annet sted (Wenche, Altinn), lås året når du har kvitteringen (ekorn laas <år>)."));
+        ut.push(tr!("Når året er ført og filene er laget, sender du fra Ekorn: ekorn send <år> <dokument>, eller «Send inn» i vinduet. Ekorn viser hva som sendes, og spør før noe går."));
+        ut.push(tr!("Er det sendt inn et annet sted (Wenche, Altinn), lås året når du har kvitteringen (ekorn laas <år>). En lås kan ikke angres, så lås først når du har kvitteringen."));
     }
     ut.push(String::new());
     if gebyr {
-        ut.push(tr!("Betal gebyret innen tre uker etter påkravet. Betaler ikke selskapet, svarer styremedlemmene for det (§ 8-3 andre ledd). Er du styret, gjelder det deg."));
-        ut.push(tr!("Etterpå kan du søke Regnskapsregisteret om å ettergi gebyret, helt eller delvis, når forsinkelsen skyldtes noe utenfor din kontroll, eller det er særlige rimelighetsgrunner (§ 8-3 tredje ledd). Hvordan du søker, står i brevet."));
+        ut.push(tr!("Betal gebyret innen tre uker etter at du fikk kravet. Betaler ikke selskapet, kan styremedlemmene måtte betale det selv (§ 8-3 andre ledd). Er du styret, gjelder det deg, så betal i tide."));
+        ut.push(tr!("Etterpå kan du søke Regnskapsregisteret om å slippe hele eller deler av gebyret, når forsinkelsen skyldtes noe utenfor din kontroll, eller det ellers er rimelig (§ 8-3 tredje ledd). Hvordan du søker, står i brevet."));
     } else {
         ut.push(tr!("Betal mulkten slik brevet sier. Etterpå kan Skatteetaten redusere eller frafalle den av særlige grunner som forelå da den ble ilagt (§ 14-1 tredje ledd). Hvordan du ber om det, står i brevet."));
     }

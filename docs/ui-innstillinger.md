@@ -101,6 +101,7 @@ Et objekt med handling og tast. En tast skrives som `ctrl+l`, `ctrl+shift+p`, `a
 | `kalender` | Legg fristene i kalenderen | ingen |
 | `lagring` | Lagring og kopier | ingen |
 | `bytt_selskap` | Åpne et annet selskap | `ctrl+o` |
+| `brev` | Brev om gebyr eller tvangsmulkt | ingen |
 
 ## Ordlyd (`words`)
 

@@ -1032,8 +1032,6 @@ en:   {aar}: {dokument} hasn't been sent from Ekorn.
 nb:   {aar}: {dokument} er sendt fra Ekorn. Løper det likevel, kan det være noe som mangler i det som er sendt: brevet sier hva.
 en:   {aar}: {dokument} has been sent from Ekorn. If it's still running, something may be missing from what was sent: the letter says what.
 
-nb: Betal gebyret innen tre uker etter påkravet. Betaler ikke selskapet, svarer styremedlemmene for det (§ 8-3 andre ledd). Er du styret, gjelder det deg.
-en: Pay the fee within three weeks of the demand. If the company doesn't pay, the board members are liable for it (§ 8-3, second paragraph). If you are the board, that means you.
 
 nb: Betal mulkten slik brevet sier. Etterpå kan Skatteetaten redusere eller frafalle den av særlige grunner som forelå da den ble ilagt (§ 14-1 tredje ledd). Hvordan du ber om det, står i brevet.
 en: Pay the fine as the letter says. Afterwards, Skatteetaten can reduce or drop it for special reasons that applied when it was imposed (§ 14-1, third paragraph). The letter says how to ask.
@@ -1053,11 +1051,7 @@ en: Shareholding "{selskap}": at exactly 50 %, Ekorn can't tell whether it's a s
 nb: Ekorn finner ikke noe år i denne mappa som ikke er levert. Gjelder brevet et annet år eller et annet selskap, se i den mappa (ekorn --mappe <mappe>).
 en: Ekorn can't find a year in this folder that hasn't been filed. If the letter is about another year or another company, look in that folder (ekorn --mappe <folder>).
 
-nb: Er det sendt inn et annet sted (Wenche, Altinn), lås året når du har kvitteringen (ekorn laas <år>).
-en: If it was filed somewhere else (Wenche, Altinn), lock the year once you have the receipt (ekorn lock <year>).
 
-nb: Etterpå kan du søke Regnskapsregisteret om å ettergi gebyret, helt eller delvis, når forsinkelsen skyldtes noe utenfor din kontroll, eller det er særlige rimelighetsgrunner (§ 8-3 tredje ledd). Hvordan du søker, står i brevet.
-en: Afterwards, you can ask the Register of Company Accounts to waive the fee, in full or in part, if the delay was down to something beyond your control, or there are special reasons of fairness (§ 8-3, third paragraph). The letter says how to apply.
 
 nb: Før året (ekorn foer {aar} --bank <fila fra banken>).
 en: Do the books for the year (ekorn guide {aar} --bank <the file from your bank>).
@@ -1100,3 +1094,18 @@ en: The company owns no shares on 31.12.{aar}, so the tax value of shares is 0.
 
 nb: aksjene selskapet eier
 en: the shares the company owns
+
+nb: «{hva}» er ikke et av brevene Ekorn kjenner. Mente du ekorn brev {k}?
+en: "{hva}" isn't a letter Ekorn knows. Did you mean ekorn letter {k}?
+
+nb: Når året er ført og filene er laget, sender du fra Ekorn: ekorn send <år> <dokument>, eller «Send inn» i vinduet. Ekorn viser hva som sendes, og spør før noe går.
+en: Once the year's books are done and the files are made, you file from Ekorn: ekorn send <year> <document>, or "Send" in the window. Ekorn shows you what's being sent, and asks before anything goes.
+
+nb: Er det sendt inn et annet sted (Wenche, Altinn), lås året når du har kvitteringen (ekorn laas <år>). En lås kan ikke angres, så lås først når du har kvitteringen.
+en: If it was filed somewhere else (Wenche, Altinn), lock the year once you have the receipt (ekorn lock <year>). A lock can't be undone, so don't lock before you have the receipt.
+
+nb: Betal gebyret innen tre uker etter at du fikk kravet. Betaler ikke selskapet, kan styremedlemmene måtte betale det selv (§ 8-3 andre ledd). Er du styret, gjelder det deg, så betal i tide.
+en: Pay the fee within three weeks of receiving the demand. If the company doesn't pay, the board members may have to pay it themselves (§ 8-3, second paragraph). If you are the board, that means you, so pay on time.
+
+nb: Etterpå kan du søke Regnskapsregisteret om å slippe hele eller deler av gebyret, når forsinkelsen skyldtes noe utenfor din kontroll, eller det ellers er rimelig (§ 8-3 tredje ledd). Hvordan du søker, står i brevet.
+en: Afterwards, you can ask the Register of Company Accounts to let you off all or part of the fee, if the delay was down to something beyond your control, or it's otherwise fair (§ 8-3, third paragraph). The letter says how to apply.

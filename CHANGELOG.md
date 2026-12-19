@@ -49,6 +49,11 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **Formuesverdien av aksjer:** eier selskapet ingen aksjer per 31.12, er den 0, og verken terminalen eller vinduet spør. Ellers nevner spørsmålet eierpostene tallet gjelder, sier at kostprisen ikke er formuesverdien, og tar «vet ikke», som stopper uten å skrive noe.
 - **Ordinært utbytte uten avsetning i åpningsbalansen** sier først hva du ser etter i fjorårets årsregnskap, og at alt er i orden når det ikke står avsatt utbytte der. Før leste det som en feil uansett.
 
+### Niende runde brukertester
+
+- **Brevet i vinduet:** «Brev om gebyr eller tvangsmulkt» i kommandopaletten spør hvilket brev du har fått og viser det samme som `ekorn brev`.
+- **`ekorn brev` sier hvordan du sender** (`ekorn send`, eller «Send inn» i vinduet), at et år sendt inn et annet sted låses når kvitteringen er der, og at en lås ikke kan angres. Gebyret og søknaden om å slippe det står med enklere ord, og et feilskrevet brev gir «Mente du …».
+
 ### Regnskapsførerens funn i veiviseren og dokumentene
 
 - **Utbytte vedtatt i året:** veiviseren spør om det var ordinært utbytte for fjoråret eller tilleggsutbytte, og når fjorårets årsregnskap ble godkjent (aksjeloven § 5-5). Finnes ikke vedtaket, eller er protokollen ikke skrevet, er det et eget svar som stopper uten å gjette. Protokollen sier bare det eieren har svart, og sier at bilaget for utdelingen er protokollen fra møtet som vedtok den.

@@ -1083,3 +1083,18 @@ en: The company's folder
 
 nb: Kunne ikke åpne {mappe}: {e}
 en: Couldn't open {mappe}: {e}
+
+nb: Brev om gebyr eller tvangsmulkt
+en: Letter about a fee or a coercive fine
+
+nb: Hvilket brev har du fått?
+en: Which letter have you had?
+
+nb: Står det «forsinkelsesgebyr» i brevet, er det fra Regnskapsregisteret. Står det «tvangsmulkt», er det fra Skatteetaten.
+en: If the letter says "forsinkelsesgebyr", it's from the Register of Company Accounts. If it says "tvangsmulkt", it's from Skatteetaten.
+
+nb: Forsinkelsesgebyr
+en: Late-filing fee
+
+nb: Tvangsmulkt
+en: Coercive fine
