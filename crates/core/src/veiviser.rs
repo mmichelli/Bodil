@@ -71,6 +71,75 @@ pub fn iso_dato(s: &str) -> Option<String> {
     Some(dato.format("%Y-%m-%d").to_string())
 }
 
+/// Er teksten en XML-fil, slik bankene leverer kontoutskrifter til regnskapssystemer?
+pub fn er_xml(tekst: &str) -> bool {
+    tekst.trim_start_matches('\u{feff}').trim_start().starts_with('<')
+}
+
+/// Gjør en kontoutskrift i ISO 20022 (camt.053) om til Bodils egen bankeksport:
+/// `dato,beskrivelse,belop`. Bare bokførte poster tas med. Alt som ikke kan leses
+/// sikkert (annen valuta, ukjent retning, ugyldig beløp) stopper importen.
+pub fn camt053_til_csv(xml: &str) -> Result<String, String> {
+    let dok = roxmltree::Document::parse(xml.trim_start_matches('\u{feff}')).map_err(|e| format!("Fila kan ikke leses som XML ({e})."))?;
+    fn barn<'a, 'i>(n: roxmltree::Node<'a, 'i>, navn: &str) -> Option<roxmltree::Node<'a, 'i>> {
+        n.children().find(|c| c.tag_name().name() == navn)
+    }
+    let under = |n: roxmltree::Node, navn: &str| n.descendants().filter(|c| c.tag_name().name() == navn).filter_map(|c| c.text()).map(|t| t.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|t| !t.is_empty()).collect::<Vec<String>>();
+    if !dok.descendants().any(|n| n.tag_name().name() == "BkToCstmrStmt") {
+        return Err("Fila er XML, men ikke en kontoutskrift i formatet camt.053 (BkToCstmrStmt). Be banken om kontoutskrift i camt.053, eller last ned transaksjonene som CSV.".into());
+    }
+    let mut ut = String::from("dato,beskrivelse,belop\n");
+    let mut antall = 0;
+    for (n, post) in dok.descendants().filter(|n| n.tag_name().name() == "Ntry").enumerate() {
+        let tekst = |navn: &str| barn(post, navn).and_then(|c| c.text()).map(str::trim).unwrap_or("");
+        // Status står som <Sts>BOOK</Sts> i eldre versjoner og <Sts><Cd>BOOK</Cd></Sts> i nyere.
+        let status = barn(post, "Sts").map(|s| s.descendants().filter_map(|c| c.text()).map(str::trim).find(|t| !t.is_empty()).unwrap_or("")).unwrap_or("");
+        if status != "BOOK" {
+            continue;
+        }
+        let dato = barn(post, "BookgDt").or_else(|| barn(post, "ValDt")).and_then(|d| d.descendants().filter_map(|c| c.text()).map(str::trim).find(|t| !t.is_empty())).and_then(|d| d.get(..10)).unwrap_or("");
+        let hvor = format!("Post {} ({dato})", n + 1);
+        if chrono::NaiveDate::parse_from_str(dato, "%Y-%m-%d").is_err() {
+            return Err(format!("Post {} mangler en gyldig bokføringsdato (BookgDt).", n + 1));
+        }
+        let belop_node = barn(post, "Amt").ok_or_else(|| format!("{hvor} mangler beløp (Amt)."))?;
+        let valuta = belop_node.attribute("Ccy").unwrap_or("");
+        if valuta != "NOK" {
+            return Err(format!("{hvor} er i {}. Bodil fører bare kontoer i norske kroner: en valutakonto er utenfor modellen.", if valuta.is_empty() { "ukjent valuta" } else { valuta }));
+        }
+        let belop = belop_node.text().map(str::trim).unwrap_or("");
+        let gyldig = !belop.is_empty() && belop.split('.').count() <= 2 && belop.split('.').all(|d| !d.is_empty() && d.chars().all(|c| c.is_ascii_digit())) && belop.split('.').nth(1).is_none_or(|d| d.len() <= 2);
+        if !gyldig {
+            return Err(format!("{hvor} har et beløp Bodil ikke kan lese: «{belop}»."));
+        }
+        let tilbakefoert = tekst("RvslInd") == "true";
+        let inn = match tekst("CdtDbtInd") {
+            "CRDT" => !tilbakefoert,
+            "DBIT" => tilbakefoert,
+            annet => return Err(format!("{hvor} sier ikke om pengene gikk inn eller ut (CdtDbtInd er «{annet}»).")),
+        };
+        // Teksten eieren kjenner igjen: bankens egen tekst, meldingen, og motparten.
+        let mut deler = under(post, "AddtlNtryInf");
+        deler.extend(under(post, "Ustrd"));
+        let motpart = if inn { "Dbtr" } else { "Cdtr" };
+        deler.extend(post.descendants().filter(|c| c.tag_name().name() == motpart).flat_map(|c| c.children().filter(|x| x.tag_name().name() == "Nm").filter_map(|x| x.text()).map(|t| t.trim().to_string()).collect::<Vec<_>>()).filter(|t| !t.is_empty()));
+        deler.dedup();
+        let mut beskrivelse = deler.join(" ");
+        if beskrivelse.is_empty() {
+            beskrivelse = "Uten tekst fra banken".into();
+        }
+        if beskrivelse.contains([',', '"', ';']) {
+            beskrivelse = format!("\"{}\"", beskrivelse.replace('"', "\"\""));
+        }
+        ut += &format!("{dato},{beskrivelse},{}{belop}\n", if inn { "" } else { "-" });
+        antall += 1;
+    }
+    if antall == 0 {
+        return Err("Kontoutskriften har ingen bokførte poster.".into());
+    }
+    Ok(ut)
+}
+
 /// Leser `<år>/bankeksport.csv`: kolonnene `dato`, `beskrivelse` og `belop` (eller `beløp`),
 /// skilt med komma eller semikolon. Andre kolonner, som `folio_id`, ignoreres. Alt som ikke
 /// kan leses entydig er en feil med linjenummer: en linje hoppes aldri over i stillhet.

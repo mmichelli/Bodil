@@ -520,6 +520,8 @@ pub fn veiviser_hent_bank(rot: &Path, aar: i32, fil: &Path) -> Result<usize, Str
     let raa = std::fs::read(&fil).map_err(|e| format!("{}: {e}", fil.display()))?;
     // Norske banker eksporterer ofte i Windows-1252. Det leses som Latin-1 når det ikke er UTF-8.
     let tekst = String::from_utf8(raa.clone()).unwrap_or_else(|_| raa.iter().map(|b| *b as char).collect());
+    // En kontoutskrift i camt.053 gjøres om til Bodils egen bankeksport. Fila fra banken står urørt.
+    let tekst = if crate::veiviser::er_xml(&tekst) { crate::veiviser::camt053_til_csv(&tekst).map_err(|e| format!("{}: {e}", fil.display()))? } else { tekst };
     let linjer = crate::veiviser::les_bankeksport(&tekst, aar).map_err(|e| format!("{} kan ikke brukes som bankeksport for {aar}. {e}", fil.display()))?;
     std::fs::create_dir_all(rot.join(aar.to_string())).map_err(|e| format!("{aar}/: {e}"))?;
     std::fs::write(&maal, tekst).map_err(|e| format!("{aar}/bankeksport.csv: {e}"))?;
