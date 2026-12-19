@@ -94,10 +94,10 @@ fn protokollen_for_eksempelaaret() {
         "**Org.nr.:** 123456789",
         "**Dato for generalforsamling:** 20.05.2026",
         "- Kari Nordmann, 1000 aksjer",
-        "**årsresultat på 12 349 kr**",
+        "**årsresultat på 12 350 kr**",
         "Det ble i løpet av regnskapsåret utdelt utbytte på 10 000 kr, vedtatt 01.06.2025 som ordinært utbytte for 2024, på generalforsamlingen som godkjente årsregnskapet for 2024.",
         "Bilaget for utdelingen er protokollen fra generalforsamlingen som vedtok den, ikke denne protokollen.",
-        "årets overskudd på 12 349 kr overføres til annen egenkapital. Det avsettes ikke utbytte.",
+        "årets overskudd på 12 350 kr overføres til annen egenkapital. Det avsettes ikke utbytte.",
         // Én aksjeeier: forenklet generalforsamling, signert av styreleder (aksjeloven §§ 5-7 og 5-7 a).
         "forenklet generalforsamling uten møte etter aksjeloven § 5-7, 20.05.2026",
         "Kravene i aksjeloven §§ 5-8 til 5-16, blant annet om innkalling og møte, gjelder derfor ikke.",

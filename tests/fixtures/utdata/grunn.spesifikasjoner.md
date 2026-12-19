@@ -20,10 +20,10 @@ Laget av Ekorn fra hovedboken bokføringsmodellen førte. Ikke rediger for hånd
 | 6 | 2025-12-31 | Bankeksport 2025 nr. 6 | Gebyr kontohold | 1920 Bankinnskudd |  | 50 |
 | 7 | 2025-12-31 | Bankeksport 2025 nr. 7 | Renter | 1920 Bankinnskudd | 38 |  |
 | 7 | 2025-12-31 | Bankeksport 2025 nr. 7 | Renter | 8050 Renteinntekter |  | 38 |
-| 8 | 2025-12-31 | Årsoppgjør 2025 | Skattekostnad for året | 8300 Skattekostnad | 64 |  |
-| 8 | 2025-12-31 | Årsoppgjør 2025 | Skattekostnad for året | 2500 Betalbar skatt |  | 64 |
-| 9 | 2025-12-31 | Årsoppgjør 2025 | Overføring av årsresultat til annen egenkapital | 8960 Overført annen egenkapital | 12 349 |  |
-| 9 | 2025-12-31 | Årsoppgjør 2025 | Overføring av årsresultat til annen egenkapital | 2050 Annen egenkapital |  | 12 349 |
+| 8 | 2025-12-31 | Årsoppgjør 2025 | Skattekostnad for året | 8300 Skattekostnad | 63 |  |
+| 8 | 2025-12-31 | Årsoppgjør 2025 | Skattekostnad for året | 2500 Betalbar skatt |  | 63 |
+| 9 | 2025-12-31 | Årsoppgjør 2025 | Overføring av årsresultat til annen egenkapital | 8960 Overført annen egenkapital | 12 350 |  |
+| 9 | 2025-12-31 | Årsoppgjør 2025 | Overføring av årsresultat til annen egenkapital | 2050 Annen egenkapital |  | 12 350 |
 
 ## Kontospesifikasjon
 
@@ -61,8 +61,8 @@ Laget av Ekorn fra hovedboken bokføringsmodellen førte. Ikke rediger for hånd
 |--:|---|---|---|--:|--:|--:|
 | | 2025-01-01 | | Inngående saldo | | | -15 000 kr |
 | 4 | 2025-06-15 | Bankeksport 2025 nr. 4 | Utbytte til aksjonaer | 10 000 |  | -5 000 kr |
-| 9 | 2025-12-31 | Årsoppgjør 2025 | Overføring av årsresultat til annen egenkapital |  | 12 349 | -17 349 kr |
-| | 2025-12-31 | | Utgående saldo | | | -17 349 kr |
+| 9 | 2025-12-31 | Årsoppgjør 2025 | Overføring av årsresultat til annen egenkapital |  | 12 350 | -17 350 kr |
+| | 2025-12-31 | | Utgående saldo | | | -17 350 kr |
 
 ### 2250 Lån fra aksjonær
 
@@ -77,8 +77,8 @@ Laget av Ekorn fra hovedboken bokføringsmodellen førte. Ikke rediger for hånd
 | Bilag | Dato | Dokumentasjon | Tekst | Debet | Kredit | Saldo |
 |--:|---|---|---|--:|--:|--:|
 | | 2025-01-01 | | Inngående saldo | | | 0 kr |
-| 8 | 2025-12-31 | Årsoppgjør 2025 | Skattekostnad for året |  | 64 | -64 kr |
-| | 2025-12-31 | | Utgående saldo | | | -64 kr |
+| 8 | 2025-12-31 | Årsoppgjør 2025 | Skattekostnad for året |  | 63 | -63 kr |
+| | 2025-12-31 | | Utgående saldo | | | -63 kr |
 
 ### 7790 Andre driftskostnader
 
@@ -111,16 +111,16 @@ Laget av Ekorn fra hovedboken bokføringsmodellen førte. Ikke rediger for hånd
 | Bilag | Dato | Dokumentasjon | Tekst | Debet | Kredit | Saldo |
 |--:|---|---|---|--:|--:|--:|
 | | 2025-01-01 | | Inngående saldo | | | 0 kr |
-| 8 | 2025-12-31 | Årsoppgjør 2025 | Skattekostnad for året | 64 |  | 64 kr |
-| | 2025-12-31 | | Utgående saldo | | | 64 kr |
+| 8 | 2025-12-31 | Årsoppgjør 2025 | Skattekostnad for året | 63 |  | 63 kr |
+| | 2025-12-31 | | Utgående saldo | | | 63 kr |
 
 ### 8960 Overført annen egenkapital
 
 | Bilag | Dato | Dokumentasjon | Tekst | Debet | Kredit | Saldo |
 |--:|---|---|---|--:|--:|--:|
 | | 2025-01-01 | | Inngående saldo | | | 0 kr |
-| 9 | 2025-12-31 | Årsoppgjør 2025 | Overføring av årsresultat til annen egenkapital | 12 349 |  | 12 349 kr |
-| | 2025-12-31 | | Utgående saldo | | | 12 349 kr |
+| 9 | 2025-12-31 | Årsoppgjør 2025 | Overføring av årsresultat til annen egenkapital | 12 350 |  | 12 350 kr |
+| | 2025-12-31 | | Utgående saldo | | | 12 350 kr |
 
 ## Transaksjoner med eier
 

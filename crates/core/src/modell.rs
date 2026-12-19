@@ -162,6 +162,12 @@ fn rund_opp(n: i64, d: i64) -> i64 {
     KRONE * ((n + d * KRONE - 1).div_euclid(d * KRONE))
 }
 
+/// n/d rundet ned til nærmeste hele krone, for n >= 0. Skatten rundes slik
+/// (skattebetalingsforskriften § 10-4-4).
+fn rund_ned(n: i64, d: i64) -> i64 {
+    KRONE * n.div_euclid(d * KRONE)
+}
+
 impl Tilstand {
     pub fn ny(a: &Aapning) -> Self {
         let mut saldo: Saldo = KONTOER.iter().map(|k| (*k, 0)).collect();
@@ -216,7 +222,7 @@ impl Tilstand {
 
     pub(crate) fn skattekostnad(&self, u: i64) -> i64 {
         let s = self.skl_inntekt(u);
-        rund_opp(22 * if s > 0 { s - self.anvendt(u) } else { 0 }, 100)
+        rund_ned(22 * if s > 0 { s - self.anvendt(u) } else { 0 }, 100)
     }
 
     pub(crate) fn aarsresultat(&self, u: i64) -> i64 {

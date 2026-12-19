@@ -107,8 +107,8 @@ def test_gyldig_aar_gaar_gjennom() -> None:
     ut = _kjor()
     assert ut["avvik"] == [], ut["avvik"]
     b = ut["res"]["beregnet"]
-    assert b["skattekostnad"] == 6400 and b["bankinnskudd"] == 6741300
-    assert b["annen_egenkapital"] == 1734900
+    assert b["skattekostnad"] == 6300 and b["bankinnskudd"] == 6741300
+    assert b["annen_egenkapital"] == 1735000
 
 
 def test_feil_sluttall_fanges() -> None:
@@ -117,7 +117,7 @@ def test_feil_sluttall_fanges() -> None:
 
 
 def test_feil_skatt_fanges() -> None:
-    ut = _kjor([("| Skattekostnad | 64 |", "| Skattekostnad | 63 |")])
+    ut = _kjor([("| Skattekostnad | 63 |", "| Skattekostnad | 64 |")])
     assert any("Skattekostnad" in a for a in ut["avvik"]), ut["avvik"]
 
 

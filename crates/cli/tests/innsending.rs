@@ -126,7 +126,7 @@ fn skattemeldingen_kontrolleres_og_skatten_vises() {
     let t = mappe(Some(GOLDEN));
     let (kode, ut) = kjor(t.path(), &[]);
     assert_eq!(kode, 0, "{ut}");
-    assert!(ut.contains("Skattemelding: kontrollert. Beregnet skatt 64 kr, ført skattekostnad 64 kr."), "{ut}");
+    assert!(ut.contains("Skattemelding: kontrollert. Beregnet skatt 63 kr, ført skattekostnad 63 kr."), "{ut}");
     assert!(ut.contains("--partsnummer"), "{ut}");
     assert!(!filer(&t.path().join("2025/innsending")).iter().any(|f| f.starts_with("skattemelding_")));
 }
@@ -159,12 +159,12 @@ fn partsnummeret_maa_vaere_et_tall() {
 fn avvik_mellom_foert_og_beregnet_skatt_meldes_uten_aa_stoppe() {
     // 100 kr mer i skattekostnad enn beregningen gir, tatt fra årets resultat så balansen
     // fortsatt går opp.
-    let yaml = GOLDEN.replace("skattekostnad: 64", "skattekostnad: 164").replace("betalbar_skatt: 64", "betalbar_skatt: 164").replace("annen_egenkapital: 17349", "annen_egenkapital: 17249");
+    let yaml = GOLDEN.replace("skattekostnad: 63", "skattekostnad: 163").replace("betalbar_skatt: 63", "betalbar_skatt: 163").replace("annen_egenkapital: 17350", "annen_egenkapital: 17250");
     assert_ne!(yaml, GOLDEN);
     let t = mappe(Some(&yaml));
     let (kode, ut) = kjor(t.path(), &[]);
     assert_eq!(kode, 0, "{ut}");
-    assert!(ut.contains("Merk: ført skattekostnad er 164 kr, mens beregningen gir 64 kr."), "{ut}");
+    assert!(ut.contains("Merk: ført skattekostnad er 163 kr, mens beregningen gir 63 kr."), "{ut}");
 }
 
 #[test]

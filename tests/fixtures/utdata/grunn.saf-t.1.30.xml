@@ -66,7 +66,7 @@
 <GroupingCode>2050</GroupingCode>
 <AccountType>GL</AccountType>
 <OpeningCreditBalance>15000.00</OpeningCreditBalance>
-<ClosingCreditBalance>17349.00</ClosingCreditBalance>
+<ClosingCreditBalance>17350.00</ClosingCreditBalance>
 </Account>
 <Account>
 <AccountID>2250</AccountID>
@@ -84,7 +84,7 @@
 <GroupingCode>2500</GroupingCode>
 <AccountType>GL</AccountType>
 <OpeningDebitBalance>0.00</OpeningDebitBalance>
-<ClosingCreditBalance>64.00</ClosingCreditBalance>
+<ClosingCreditBalance>63.00</ClosingCreditBalance>
 </Account>
 <Account>
 <AccountID>7790</AccountID>
@@ -120,7 +120,7 @@
 <GroupingCode>8300</GroupingCode>
 <AccountType>GL</AccountType>
 <OpeningDebitBalance>0.00</OpeningDebitBalance>
-<ClosingDebitBalance>64.00</ClosingDebitBalance>
+<ClosingDebitBalance>63.00</ClosingDebitBalance>
 </Account>
 <Account>
 <AccountID>8960</AccountID>
@@ -129,7 +129,7 @@
 <GroupingCode>8800</GroupingCode>
 <AccountType>GL</AccountType>
 <OpeningDebitBalance>0.00</OpeningDebitBalance>
-<ClosingDebitBalance>12349.00</ClosingDebitBalance>
+<ClosingDebitBalance>12350.00</ClosingDebitBalance>
 </Account>
 </GeneralLedgerAccounts>
 <Owners>
@@ -369,7 +369,7 @@
 <ValueDate>2025-12-31</ValueDate>
 <SourceDocumentID>Årsoppgjør 2025</SourceDocumentID>
 <Description>Skattekostnad for året</Description>
-<DebitAmount><Amount>64.00</Amount></DebitAmount>
+<DebitAmount><Amount>63.00</Amount></DebitAmount>
 </Line>
 <Line>
 <RecordID>8-2</RecordID>
@@ -377,7 +377,7 @@
 <ValueDate>2025-12-31</ValueDate>
 <SourceDocumentID>Årsoppgjør 2025</SourceDocumentID>
 <Description>Skattekostnad for året</Description>
-<CreditAmount><Amount>64.00</Amount></CreditAmount>
+<CreditAmount><Amount>63.00</Amount></CreditAmount>
 </Line>
 </Transaction>
 <Transaction>
@@ -398,7 +398,7 @@
 <ValueDate>2025-12-31</ValueDate>
 <SourceDocumentID>Årsoppgjør 2025</SourceDocumentID>
 <Description>Overføring av årsresultat til annen egenkapital</Description>
-<DebitAmount><Amount>12349.00</Amount></DebitAmount>
+<DebitAmount><Amount>12350.00</Amount></DebitAmount>
 </Line>
 <Line>
 <RecordID>9-2</RecordID>
@@ -406,7 +406,7 @@
 <ValueDate>2025-12-31</ValueDate>
 <SourceDocumentID>Årsoppgjør 2025</SourceDocumentID>
 <Description>Overføring av årsresultat til annen egenkapital</Description>
-<CreditAmount><Amount>12349.00</Amount></CreditAmount>
+<CreditAmount><Amount>12350.00</Amount></CreditAmount>
 </Line>
 </Transaction>
 </Journal>

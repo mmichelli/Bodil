@@ -49,11 +49,11 @@
     <resultatregnskapResultat>
       <resultat>
         <resultatFoerSkattekostnad><aarets orid="167">12413</aarets><fjoraarets orid="7042">0</fjoraarets></resultatFoerSkattekostnad>
-        <skattekostnad altinnRowId="rad-3"><beskrivelse orid="29013">Skattekostnad på ordinært resultat</beskrivelse><aarets orid="11835">64</aarets><fjoraarets orid="11836">0</fjoraarets></skattekostnad>
-        <aarsresultat><aarets orid="172">12349</aarets><fjoraarets orid="7054">0</fjoraarets></aarsresultat>
+        <skattekostnad altinnRowId="rad-3"><beskrivelse orid="29013">Skattekostnad på ordinært resultat</beskrivelse><aarets orid="11835">63</aarets><fjoraarets orid="11836">0</fjoraarets></skattekostnad>
+        <aarsresultat><aarets orid="172">12350</aarets><fjoraarets orid="7054">0</fjoraarets></aarsresultat>
       </resultat>
       <overfoeringer>
-        <sumOverfoeringerOgDisponeringer><aarets orid="7071">12349</aarets><fjoraarets orid="7072">0</fjoraarets></sumOverfoeringerOgDisponeringer>
+        <sumOverfoeringerOgDisponeringer><aarets orid="7071">12350</aarets><fjoraarets orid="7072">0</fjoraarets></sumOverfoeringerOgDisponeringer>
       </overfoeringer>
     </resultatregnskapResultat>
 
@@ -96,13 +96,13 @@
           <sumInnskuttEgenkapital><aarets orid="3730">30000</aarets><fjoraarets orid="9984">30000</fjoraarets></sumInnskuttEgenkapital>
         </innskuttEgenkapital>
         <opptjentEgenkaiptal>
-          <annenEgenkapital altinnRowId="rad-7"><beskrivelse orid="29034">Annen egenkapital</beskrivelse><aarets orid="3274">17349</aarets><fjoraarets orid="7140">15000</fjoraarets></annenEgenkapital>
-          <sumOpptjentEgenkapital><aarets orid="9702">17349</aarets><fjoraarets orid="9985">15000</fjoraarets></sumOpptjentEgenkapital>
-          <sumEgenkapital><aarets orid="250">47349</aarets><fjoraarets orid="7142">45000</fjoraarets></sumEgenkapital>
+          <annenEgenkapital altinnRowId="rad-7"><beskrivelse orid="29034">Annen egenkapital</beskrivelse><aarets orid="3274">17350</aarets><fjoraarets orid="7140">15000</fjoraarets></annenEgenkapital>
+          <sumOpptjentEgenkapital><aarets orid="9702">17350</aarets><fjoraarets orid="9985">15000</fjoraarets></sumOpptjentEgenkapital>
+          <sumEgenkapital><aarets orid="250">47350</aarets><fjoraarets orid="7142">45000</fjoraarets></sumEgenkapital>
         </opptjentEgenkaiptal>
       </balanseEgenkapitalInnskuttOpptjentEgenkapital>
       <balanseGjeldOversikt>
-        <sumGjeld><aarets orid="1119">70064</aarets><fjoraarets orid="7184">50000</fjoraarets></sumGjeld>
+        <sumGjeld><aarets orid="1119">70063</aarets><fjoraarets orid="7184">50000</fjoraarets></sumGjeld>
         <balanseGjeldAvsetningerForpliktelserAnnenLangsiktigGjeld>
           <sumLangsiktigGjeld><aarets orid="86">70000</aarets><fjoraarets orid="7156">50000</fjoraarets></sumLangsiktigGjeld>
           <annenLangsiktigGjeld>
@@ -113,11 +113,11 @@
         </balanseGjeldAvsetningerForpliktelserAnnenLangsiktigGjeld>
         <balanseKortsiktigGjeld>
           
-          <betalbarSkatt altinnRowId="rad-9"><beskrivelse orid="29038">Betalbar skatt</beskrivelse><aarets orid="2483">64</aarets><fjoraarets orid="10293">0</fjoraarets></betalbarSkatt>
+          <betalbarSkatt altinnRowId="rad-9"><beskrivelse orid="29038">Betalbar skatt</beskrivelse><aarets orid="2483">63</aarets><fjoraarets orid="10293">0</fjoraarets></betalbarSkatt>
           
           
           
-          <sumKortsiktigGjeld><aarets orid="85">64</aarets><fjoraarets orid="7183">0</fjoraarets></sumKortsiktigGjeld>
+          <sumKortsiktigGjeld><aarets orid="85">63</aarets><fjoraarets orid="7183">0</fjoraarets></sumKortsiktigGjeld>
         </balanseKortsiktigGjeld>
       </balanseGjeldOversikt>
     </balanseEgenkapitalGjeld>

@@ -71,6 +71,11 @@ Min(a, b) == IF a < b THEN a ELSE b
 \* n/d rundet opp til nærmeste hele krone, for n >= 0.
 RundOpp(n, d) == Krone * ((n + d * Krone - 1) \div (d * Krone))
 
+\* n/d rundet ned til nærmeste hele krone, for n >= 0. Skatten rundes slik:
+\* «Ved beregning av skatte- og avgiftskrav avrundes beløpet ned til nærmeste
+\* hele krone» (skattebetalingsforskriften § 10-4-4).
+RundNed(n, d) == Krone * (n \div (d * Krone))
+
 -----------------------------------------------------------------------------
 (* Avledede størrelser *)
 
@@ -99,7 +104,7 @@ SklInntekt(u) == SklUtbytte + res.fin - Driftskost(u) - res.rente
 Anvendt(u) == IF SklInntekt(u) > 0 THEN Min(SklInntekt(u), fremfoert) ELSE 0
 
 Skattekostnad(u) ==
-    RundOpp(22 * (IF SklInntekt(u) > 0 THEN SklInntekt(u) - Anvendt(u) ELSE 0), 100)
+    RundNed(22 * (IF SklInntekt(u) > 0 THEN SklInntekt(u) - Anvendt(u) ELSE 0), 100)
 
 Aarsresultat(u) == ResultatHittil - u - Skattekostnad(u)
 

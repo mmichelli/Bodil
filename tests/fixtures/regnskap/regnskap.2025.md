@@ -18,8 +18,8 @@ og `selskap.example.yaml`. Samme år som `tests/fixtures/config.golden.yaml`.
 | Rentekostnader | 0 | 0 |
 | Tap ved realisasjon av aksjer | 0 | 0 |
 | Andre finanskostnader | 0 | 0 |
-| Skattekostnad | 64 | 0 |
-| **Årsresultat** | 12 349 | -100 |
+| Skattekostnad | 63 | 0 |
+| **Årsresultat** | 12 350 | -100 |
 
 ## Balanse per 31.12
 ### Eiendeler
@@ -37,11 +37,11 @@ og `selskap.example.yaml`. Samme år som `tests/fixtures/config.golden.yaml`.
 |---|--:|--:|
 | Aksjekapital | 30 000 | 30 000 |
 | Overkursfond | 0 | 0 |
-| Annen egenkapital | 17 349 | 15 000 |
+| Annen egenkapital | 17 350 | 15 000 |
 | Lån fra aksjonær | 70 000 | 50 000 |
 | Andre langsiktige lån | 0 | 0 |
 | Leverandørgjeld | 0 | 0 |
-| Betalbar skatt | 64 | 0 |
+| Betalbar skatt | 63 | 0 |
 | Skyldige offentlige avgifter | 0 | 0 |
 | Avsatt utbytte | 0 | 0 |
 | Annen kortsiktig gjeld | 0 | 0 |
@@ -59,7 +59,7 @@ og `selskap.example.yaml`. Samme år som `tests/fixtures/config.golden.yaml`.
 | Skattepliktig inntekt før fradrag | 288 |
 | Anvendt fremført underskudd | 0 |
 | Skattepliktig inntekt | 288 |
-| Beregnet skatt (22 %) | 64 |
+| Beregnet skatt (22 %) | 63 |
 | **Underskudd til fremføring neste år** | 0 |
 
 ## Utbytte

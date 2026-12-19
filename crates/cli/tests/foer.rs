@@ -46,13 +46,13 @@ fn et_helt_aar_fra_bankeksport_til_kontrollert_regnskap() {
     assert!(ut.contains("Regnskapet er skrevet til 2025/regnskap.md."), "{ut}");
     assert!(ut.contains("OK: Alle 8 posteringene for 2025 er kontrollert"), "{ut}");
     let md = fs::read_to_string(t.path().join("2025/regnskap.md")).unwrap();
-    assert!(md.contains("| **Årsresultat** | 12 349 | -100 |"), "{md}");
+    assert!(md.contains("| **Årsresultat** | 12 350 | -100 |"), "{md}");
     assert!(t.path().join("2025/spesifikasjoner.md").exists() && t.path().join("2025/saf-t.xml").exists());
     // Det som ble avgjort etter regel vises med regelen, og spørsmålene med valg.
     assert!(ut.contains("Gebyr kontohold") && ut.contains("Gebyr fra banken er en driftskostnad."), "{ut}");
     assert!(ut.contains("15.06.2025 gikk det ut 10 000 kr"), "{ut}");
     assert!(ut.contains("  1) Nedbetaling av lånet selskapet har fra deg"), "{ut}");
-    assert!(ut.contains("Årsresultat") && ut.contains("12 349 kr"), "{ut}");
+    assert!(ut.contains("Årsresultat") && ut.contains("12 350 kr"), "{ut}");
     // `ekorn sjekk` er enig etterpå.
     assert_eq!(kjor(t.path(), &["sjekk", "2025"], "").0, 0);
 }
@@ -258,7 +258,7 @@ fn hele_aaret_kan_foeres_uten_tastatur_og_skrives_til_slutt() {
     let j = json(&ut);
     assert_eq!(j["tilstand"], "klar_til_aa_skrives");
     assert!(j["neste"].is_null());
-    assert!(j["noekkeltall"].as_array().unwrap().iter().any(|n| n["navn"] == "Årsresultat" && n["kroner"] == 12349), "{ut}");
+    assert!(j["noekkeltall"].as_array().unwrap().iter().any(|n| n["navn"] == "Årsresultat" && n["kroner"] == 12350), "{ut}");
     assert!(j["slik_svarer_du"].as_str().unwrap().contains("--skriv"), "{ut}");
     // Regnskapet skrives ikke før noen ber om det.
     assert!(!t.path().join("2025/regnskap.md").exists());
@@ -466,7 +466,7 @@ fn naar_regnskapet_er_skrevet_staar_det_hva_som_gjenstaar() {
     let dager = (ekorn_core::i_dag() - frist).num_days();
     assert!(ut.contains(&format!("Aksjonærregisteroppgaven: frist 02.02.2026, gikk ut for {dager} dager siden")), "{ut}");
     assert!(ut.contains("Skattemeldingen: frist 01.06.2026, gikk ut for"), "{ut}");
-    assert!(ut.contains("Betalbar skatt for 2025 er 64 kr"), "{ut}");
+    assert!(ut.contains("Betalbar skatt for 2025 er 63 kr"), "{ut}");
 }
 
 #[test]

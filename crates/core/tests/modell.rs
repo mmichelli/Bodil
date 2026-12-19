@@ -72,13 +72,13 @@ fn fixtureaaret_haand_for_haand() {
     ]);
     for (felt, verdi) in [
         ("bankinnskudd", 6_741_300),
-        ("annen_egenkapital", 1_734_900),
+        ("annen_egenkapital", 1_735_000),
         ("laan_fra_aksjonaer", 7_000_000),
-        ("betalbar_skatt", 6_400),
-        ("skattekostnad", 6_400),
+        ("betalbar_skatt", 6_300),
+        ("skattekostnad", 6_300),
         ("skattepliktig_utbytte", 37_500),
         ("skattepliktig_inntekt_foer_fradrag", 28_800),
-        ("aarsresultat", 1_234_900),
+        ("aarsresultat", 1_235_000),
         ("sum_eiendeler", 11_741_300),
         ("sum_egenkapital_og_gjeld", 11_741_300),
         ("utbytte_vedtatt_i_aaret", 1_000_000),
@@ -88,7 +88,7 @@ fn fixtureaaret_haand_for_haand() {
     }
     assert_eq!(t.aar_nr, 1);
     assert!(t.ub.iter().filter(|(k, _)| **k >= 3000).map(|(_, v)| v).sum::<i64>() == 0, "resultatkontoene er disponert");
-    assert_eq!(t.ub[&8300], 6_400);
+    assert_eq!(t.ub[&8300], 6_300);
     assert!(t.saldo.iter().all(|(k, v)| *k < 3000 || *v == 0), "resultatkontoene starter neste år på null");
 }
 
@@ -132,11 +132,20 @@ fn utbytte_over_og_under_90_prosent_i_samme_aar_flagges() {
 }
 
 #[test]
-fn sjablonen_rundes_opp_til_hel_krone() {
-    // 3 % av 1,00 kr er 3 øre: rundes opp til 1 kr. 22 % av 1 kr rundes opp til 1 kr.
+fn sjablonen_rundes_opp_og_skatten_ned_til_hel_krone() {
+    // 3 % av 1,00 kr er 3 øre: sjablonen rundes opp til 1 kr. 22 % av 1 kr er 22 øre, og
+    // skatten rundes ned til nærmeste hele krone (skattebetalingsforskriften § 10-4-4): 0 kr.
     let t = kjor(&[H::UtbytteMottatt { belop: 100, andel: 1000 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
     assert_eq!(tall(&t, "skattepliktig_utbytte"), 100);
-    assert_eq!(tall(&t, "skattekostnad"), 100);
+    assert_eq!(tall(&t, "skattekostnad"), 0);
+    // 288 kr skattepliktig gir 63,36 kr: 63 kr. 1 000 kr gir nøyaktig 220 kr.
+    let t = kjor(&[H::Renteinntekt { belop: 28_800 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
+    assert_eq!(tall(&t, "skattekostnad"), 6_300);
+    let t = kjor(&[H::Renteinntekt { belop: 100_000 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
+    assert_eq!(tall(&t, "skattekostnad"), 22_000);
+    // 4,54 kr gir 99,88 øre: 0 kr.
+    let t = kjor(&[H::Renteinntekt { belop: 454 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
+    assert_eq!(tall(&t, "skattekostnad"), 0);
     // Over 90 %: fullt fritatt.
     let t = kjor(&[H::UtbytteMottatt { belop: 1_000_000, andel: 10_000 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
     assert_eq!(tall(&t, "skattepliktig_utbytte"), 0);
@@ -270,7 +279,7 @@ fn gyldig_aar_gaar_gjennom() {
     let s = med(&[]);
     assert!(s.avvik.is_empty(), "{:?}", s.avvik);
     let b = |felt: &str| s.beregnet.iter().find(|(k, _)| *k == felt).unwrap().1;
-    assert_eq!((b("skattekostnad"), b("bankinnskudd"), b("annen_egenkapital")), (6_400, 6_741_300, 1_734_900));
+    assert_eq!((b("skattekostnad"), b("bankinnskudd"), b("annen_egenkapital")), (6_300, 6_741_300, 1_735_000));
     assert_eq!(s.journal.len(), 7 + 4, "ett bilag per transaksjon og fire ved årsavslutning");
     assert_eq!(s.tilstander.len(), 9, "åpning pluss én tilstand per hendelse");
 }
@@ -282,7 +291,7 @@ fn feil_sluttall_fanges() {
 
 #[test]
 fn feil_skatt_fanges() {
-    assert!(har(&med(&[("| Skattekostnad | 64 |", "| Skattekostnad | 63 |")]), &["Skattekostnad"]));
+    assert!(har(&med(&[("| Skattekostnad | 63 |", "| Skattekostnad | 64 |")]), &["Skattekostnad"]));
 }
 
 #[test]

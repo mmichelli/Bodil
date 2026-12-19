@@ -11,8 +11,8 @@
 # Fixturet dekker et år med mottatt utbytte og eierandel på 90 % eller lavere, altså
 # tilfellet der 3 %-sjablonen i fritaksmetoden gir en reell skattekostnad, pluss
 # renteinntekter fra banken, som er fullt skattepliktige: 3 % av 12 500 = 375, pluss
-# renter 38, minus driftskostnader 125 = 288 skattepliktig, 22 % = 63,36, rundet opp
-# til 64 kr, med betalbar skatt som motpost i balansen. Se config.foerste-aar.yaml for
+# renter 38, minus driftskostnader 125 = 288 skattepliktig, 22 % = 63,36, rundet ned
+# til 63 kr (skattebetalingsforskriften § 10-4-4), med betalbar skatt som motpost i balansen. Se config.foerste-aar.yaml for
 # det korte første regnskapsåret.
 #
 # Utbyttet på 10 000 er vedtatt i løpet av året og har dekning i fjorårets balanse:
@@ -47,7 +47,7 @@ resultatregnskap:
     andre_finansinntekter: 38
     rentekostnader: 0
     andre_finanskostnader: 0
-  skattekostnad: 64
+  skattekostnad: 63
 
 balanse:
   eiendeler:
@@ -62,13 +62,13 @@ balanse:
     egenkapital:
       aksjekapital: 30000
       overkursfond: 0
-      annen_egenkapital: 17349
+      annen_egenkapital: 17350
     langsiktig_gjeld:
       laan_fra_aksjonaer: 70000
       andre_langsiktige_laan: 0
     kortsiktig_gjeld:
       leverandoergjeld: 0
-      betalbar_skatt: 64
+      betalbar_skatt: 63
       skyldige_offentlige_avgifter: 0
       annen_kortsiktig_gjeld: 0
 

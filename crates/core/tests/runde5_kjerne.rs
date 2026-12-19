@@ -279,8 +279,9 @@ fn gjennomgangen_kontrollerer_eierandelen_utbyttet_er_ført_med() {
     assert!(gjennomgang::eierandelfunn(&s, None)[0].contains("selskap.yaml"));
 }
 
-/// Skatten er 22 % av skattepliktig inntekt rundet opp til hele kroner (288 kr gir 63,36, ført
-/// som 64). Kontrollen regner den selv, så et tall for hånd etter en annen regel er et avvik.
+/// Skatten er 22 % av skattepliktig inntekt rundet ned til hele kroner (skattebetalingsforskriften
+/// § 10-4-4: 288 kr gir 63,36, ført som 63). Kontrollen regner den selv, så et tall for hånd
+/// etter en annen regel er et avvik.
 #[test]
 fn kontrollen_regner_skatten_selv_og_godtar_ikke_en_annen_avrunding() {
     use ekorn_core::spor;
@@ -288,8 +289,8 @@ fn kontrollen_regner_skatten_selv_og_godtar_ikke_en_annen_avrunding() {
     let sel = spor::Selskap::les(SELSKAP).unwrap();
     let s = spor::sjekk(md, Some(&sel)).unwrap();
     assert!(s.avvik.is_empty(), "{:?}", s.avvik);
-    assert_eq!(s.beregnet.iter().find(|(k, _)| *k == "skattekostnad").unwrap().1, 6400);
-    let vanlig = md.replace("| Skattekostnad | 64 | 0 |", "| Skattekostnad | 63 | 0 |").replace("| Betalbar skatt | 64 | 0 |", "| Betalbar skatt | 63 | 0 |");
+    assert_eq!(s.beregnet.iter().find(|(k, _)| *k == "skattekostnad").unwrap().1, 6300);
+    let vanlig = md.replace("| Skattekostnad | 63 | 0 |", "| Skattekostnad | 64 | 0 |").replace("| Betalbar skatt | 63 | 0 |", "| Betalbar skatt | 64 | 0 |");
     assert_ne!(vanlig, md);
     let s = spor::sjekk(&vanlig, Some(&sel)).unwrap();
     assert!(s.avvik.iter().any(|a| a.contains("Skattekostnad") || a.contains("skattekostnad")), "{:?}", s.avvik);

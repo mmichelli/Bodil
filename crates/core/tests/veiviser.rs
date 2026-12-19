@@ -89,7 +89,7 @@ fn eksempelaaret_gir_samme_tall_som_fasiten() {
     let fjor = |t: &str| spor::les_regnskap(t).unwrap();
     assert_eq!(fjor(&md).balanse.iter().map(|r| r.get(2).cloned()).collect::<Vec<_>>(), fjor(FASIT).balanse.iter().map(|r| r.get(2).cloned()).collect::<Vec<_>>());
     assert!(md.contains("| Andre driftskostnader | 125 | 100 |"), "{md}");
-    assert!(md.contains("| **Årsresultat** | 12 349 | -100 |"), "{md}");
+    assert!(md.contains("| **Årsresultat** | 12 350 | -100 |"), "{md}");
     // Det ferdige regnskapet går gjennom den samme kontrollen som `ekorn sjekk`.
     let sjekk = spor::sjekk(&md, Some(&g.selskap)).unwrap();
     assert!(sjekk.avvik.is_empty(), "{:?}", sjekk.avvik);
@@ -223,13 +223,13 @@ fn utbytte_for_aaret_maa_ha_dekning() {
     let (vv, _) = kjor(grunnlag(2025, SELSKAP, BANK, None), &svar);
     let s = vv.neste.expect("spørsmålet stilles på nytt");
     assert_eq!(s.id, "utbytte");
-    // Fri egenkapital etter årets resultat er 17 349.
-    assert!(s.feil.as_ref().unwrap().contains("17 349 kr"), "{:?}", s.feil);
+    // Fri egenkapital etter årets resultat er 17 350.
+    assert!(s.feil.as_ref().unwrap().contains("17 350 kr"), "{:?}", s.feil);
     let mut svar = EKSEMPEL[..5].to_vec();
-    svar.push(("utbytte", "belop", &[("belop", "17349")]));
+    svar.push(("utbytte", "belop", &[("belop", "17350")]));
     let (vv, g) = kjor(grunnlag(2025, SELSKAP, BANK, None), &svar);
     let md = vv.regnskap_md.unwrap();
-    assert!(md.contains("| Avsatt utbytte | 17 349 | 0 |") && md.contains("| Annen egenkapital | 0 | 15 000 |"), "{md}");
+    assert!(md.contains("| Avsatt utbytte | 17 350 | 0 |") && md.contains("| Annen egenkapital | 0 | 15 000 |"), "{md}");
     assert!(spor::sjekk(&md, Some(&g.selskap)).unwrap().avvik.is_empty());
 }
 
@@ -237,14 +237,14 @@ fn utbytte_for_aaret_maa_ha_dekning() {
 fn aar_to_bygger_paa_aar_en() {
     let (vv, _g) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
     let aar1 = vv.regnskap_md.unwrap();
-    let bank = "dato,beskrivelse,belop\n2026-01-15,Gebyr kontohold,-50\n2026-05-20,Skatteetaten skatt 2025,-64\n2026-12-31,Renter,12.50\n";
+    let bank = "dato,beskrivelse,belop\n2026-01-15,Gebyr kontohold,-50\n2026-05-20,Skatteetaten skatt 2025,-63\n2026-12-31,Renter,12.50\n";
     // Fjoråret finnes, så verken fremført underskudd eller fjorårets tall spørres om.
-    let (vv, g) = kjor(grunnlag(2026, SELSKAP, bank, Some(&aar1)), &[("saldo", "oppgi", &[("belop", "67311,50")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
+    let (vv, g) = kjor(grunnlag(2026, SELSKAP, bank, Some(&aar1)), &[("saldo", "oppgi", &[("belop", "67312,50")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
     let md = vv.regnskap_md.unwrap();
     assert!(vv.ferdige.iter().any(|f| f.id == id(&g, 2) && f.automatisk && f.utfall == "Betalbar skatt"));
-    assert!(md.contains("| Bankinnskudd | 67 311,50 | 67 413 |"), "{md}");
-    assert!(md.contains("| Betalbar skatt | 0 | 64 |"));
-    assert!(md.contains("| **Årsresultat** | -37,50 | 12 349 |"));
+    assert!(md.contains("| Bankinnskudd | 67 312,50 | 67 413 |"), "{md}");
+    assert!(md.contains("| Betalbar skatt | 0 | 63 |"));
+    assert!(md.contains("| **Årsresultat** | -37,50 | 12 350 |"));
     assert!(md.contains("| **Underskudd til fremføring neste år** | 37,50 |"));
     assert!(spor::sjekk(&md, Some(&g.selskap)).unwrap().avvik.is_empty());
 }
@@ -982,7 +982,7 @@ fn notene_staar_i_regnskapet_og_kan_limes_inn() {
         "Selskapet har ikke hatt ansatte i 2025",
         "Selskapet skylder aksjonær 70 000 kr per 31.12.2025. Lånet er rentefritt, skal ikke betales tilbake innen ett år",
         "- Fjordheim Teknologi AS: eierandel 25 %, kostpris 50 000 kr, tilknyttet selskap (regnskapsloven § 1-4), ført under andre aksjer.",
-        "Aksjekapitalen er 30 000 kr. Egenkapitalen var 45 000 kr ved inngangen til året. Årsresultatet er 12 349 kr",
+        "Aksjekapitalen er 30 000 kr. Egenkapitalen var 45 000 kr ved inngangen til året. Årsresultatet er 12 350 kr",
     ] {
         assert!(md.contains(del), "mangler «{del}»:\n{md}");
     }

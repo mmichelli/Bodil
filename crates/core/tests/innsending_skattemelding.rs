@@ -3,7 +3,8 @@
 //! er skrevet av Wenche 1.19.0 (MIT), som har fått hver post rundet til hele kroner slik
 //! Ekorn gjør før noe regnes (se scripts-notatet i skjema/skattemelding/README.md), og der
 //! configen ikke har egne poster, har renteinntektene kode 8050 «Annen renteinntekt» i stedet
-//! for Wenches 8079, som i SAF-T-fila: for hver `<navn>.yaml` står feilmeldingene i
+//! for Wenches 8079, som i SAF-T-fila. Beregnet skatt i `<navn>.skatt.txt` er rundet ned til
+//! hel krone (skattebetalingsforskriften § 10-4-4), der Wenche runder opp. For hver `<navn>.yaml` står feilmeldingene i
 //! `<navn>.feil.txt` og, når det ikke er feil, de tre dokumentene og tallene fra
 //! skatteberegningen i `<navn>.skatt.txt`. Rust skal gi det samme, og dokumentene skal være
 //! gyldige etter Skatteetatens skjema i skjema/skattemelding/.
@@ -397,9 +398,9 @@ fn noeyaktig_90_prosent_gir_sjablonen_og_over_gir_fullt_fritak() {
 fn utbytte_fra_andre_aksjer_faar_alltid_sjablonen() {
     let r = Resultatregnskap { utbytte_fra_datterselskap: 100_000.0, utbytte_fra_andre_aksjer: 1001.0, ..Default::default() };
     let b = skatt::beregn_skatt(&r, &konfig(100.0));
-    // 3 % av 1001 er 30,03, som rundes opp.
+    // 3 % av 1001 er 30,03, som rundes opp. 22 % av 31 er 6,82, og skatten rundes ned.
     assert_eq!(b.skattepliktig_utbytte, 31.0);
-    assert_eq!(b.beregnet_skatt, 7.0);
+    assert_eq!(b.beregnet_skatt, 6.0);
 }
 
 #[test]
@@ -432,10 +433,18 @@ fn fremfoert_underskudd_brukes_bare_mot_positiv_inntekt() {
     assert_eq!((b.fradrag_underskudd, b.nytt_underskudd, b.beregnet_skatt), (0.0, 700.0, 0.0));
 }
 
+/// «Ved beregning av skatte- og avgiftskrav avrundes beløpet ned til nærmeste hele krone»
+/// (skattebetalingsforskriften § 10-4-4). Beløp der 22 % er et helt tall, skal ikke falle
+/// en krone for lavt på grunn av flyttall.
 #[test]
-fn skatten_rundes_opp_til_hel_krone() {
-    let r = Resultatregnskap { andre_finansinntekter: 1.0, ..Default::default() };
-    assert_eq!(skatt::beregn_skatt(&r, &konfig(100.0)).beregnet_skatt, 1.0);
+fn skatten_rundes_ned_til_hel_krone() {
+    let skatt = |inntekt: f64| skatt::beregn_skatt(&Resultatregnskap { andre_finansinntekter: inntekt, ..Default::default() }, &konfig(100.0)).beregnet_skatt;
+    assert_eq!(skatt(1.0), 0.0);
+    assert_eq!(skatt(288.0), 63.0);
+    assert_eq!(skatt(4.54), 0.0);
+    for (inntekt, forventet) in [(50.0, 11.0), (100.0, 22.0), (150.0, 33.0), (350.0, 77.0), (450.0, 99.0), (12_345.50, 2716.0), (1_000_000.0, 220_000.0)] {
+        assert_eq!(skatt(inntekt), forventet, "{inntekt}");
+    }
 }
 
 #[test]

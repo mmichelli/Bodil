@@ -62,7 +62,7 @@ fn oversikten_har_alt_en_som_ser_over_trenger() {
     // Reglene: hver automatisk føring med regelen.
     assert!(ut.contains("| 2025-01-15 | Gebyr kontohold | -50 | Andre driftskostnader | Gebyr fra banken er en driftskostnad. |"), "{ut}");
     // Tallene og kontrollene.
-    assert!(ut.contains("| Årsresultat | 12 349 kr |") && ut.contains("| Skattepliktig inntekt før fremført underskudd | 288 kr |"), "{ut}");
+    assert!(ut.contains("| Årsresultat | 12 350 kr |") && ut.contains("| Skattepliktig inntekt før fremført underskudd | 288 kr |"), "{ut}");
     assert!(ut.contains("regnskap.md er identisk med det bankeksporten og svarene gir"), "{ut}");
     assert!(ut.contains("Ingen avvik"), "{ut}");
     assert!(!ut.contains("01010112345"), "fødselsnummer skal ikke i oversikten");

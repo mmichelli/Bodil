@@ -33,7 +33,8 @@ pub struct Skatteberegning {
     pub skattepliktig_inntekt_netto: f64,
     /// Underskudd til fremføring neste år.
     pub nytt_underskudd: f64,
-    /// 22 % av netto skattepliktig inntekt, rundet opp.
+    /// 22 % av netto skattepliktig inntekt, rundet ned til hel krone (skattebetalingsforskriften
+    /// § 10-4-4). Wenche runder opp.
     pub beregnet_skatt: f64,
     /// Gevinst på aksjer som fritaksmetoden holder utenfor skattegrunnlaget.
     pub fritatt_gevinst_aksjer: f64,
@@ -68,7 +69,10 @@ pub fn beregn_skatt(r: &Resultatregnskap, konfig: &SkattemeldingKonfig) -> Skatt
     let fradrag = if brutto > 0.0 && fremfoert > 0.0 { fremfoert.min(brutto) } else { 0.0 };
     let netto = brutto - fradrag;
     let nytt_underskudd = if brutto < 0.0 { fremfoert + brutto.abs() } else { fremfoert - fradrag };
-    let beregnet_skatt = if netto > 0.0 { (netto * SKATTESATS).ceil() } else { 0.0 };
+    // «Ved beregning av skatte- og avgiftskrav avrundes beløpet ned til nærmeste hele krone»
+    // (skattebetalingsforskriften § 10-4-4). Regnet i hele øre, så et helt tall ikke blir en
+    // krone for lite fordi 0,22 ikke kan skrives eksakt som flyttall.
+    let beregnet_skatt = if netto > 0.0 { ((netto * 100.0).round() as i64 * 22).div_euclid(10_000) as f64 } else { 0.0 };
 
     Skatteberegning {
         utbytte,

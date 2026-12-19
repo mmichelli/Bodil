@@ -343,7 +343,7 @@ chapter("skatt-og-underskudd", "Skatt og fremførbart underskudd",
 <li>minus underskudd fremført fra tidligere år</li>
 <li>ganget med skattesatsen, hvis summen er positiv</li>
 </ol>
-<p>{NAME} regner med 22 % og runder skatten opp til hele kroner. Satsen fastsettes av Stortinget for hvert år, og vi har ikke slått den opp.</p>
+<p>{NAME} regner med 22 % og runder skatten ned til hele kroner: «Ved beregning av skatte- og avgiftskrav avrundes beløpet ned til nærmeste hele krone» (skattebetalingsforskriften § 10-4-4). Satsen fastsettes av Stortinget for hvert år, og vi har ikke slått den opp.</p>
 <h2>Et stille år</h2>
 {table(["", "Beløp"], [("Renteinntekter", "38 kr"), ("Bankgebyrer", "− 125 kr"), ("Skattepliktig inntekt", "− 87 kr"), ("Skatt", "0 kr"), ("Underskudd til fremføring", "87 kr")])}
 <h2>Fremføring</h2>

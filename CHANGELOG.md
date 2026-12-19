@@ -14,6 +14,10 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 
 ## [1.5.0]
 
+### Skattens avrunding, skatt som ikke kreves inn, og tilknyttede selskap
+
+- **Skatten rundes ned til hele kroner**, ikke opp: «Ved beregning av skatte- og avgiftskrav avrundes beløpet ned til nærmeste hele krone» (skattebetalingsforskriften § 10-4-4). 22 % av 288 kr er 63,36 kr, som nå føres som 63 kr (før 64 kr). 3 %-sjablonen i fritaksmetoden er inntekt og ikke selve kravet, og rundes fortsatt opp. Endret i modellen (`modell.rs`, `tla/Ekorn.tla`), i skatteberegningen for skattemeldingen, i bokforing-skillen og på nettstedet. Wenche runder opp, så et år ført med Ekorn kan gi én krone lavere skatt enn Wenche regner. Et låst år endres ikke, men `ekorn sjekk` på et låst år med den gamle avrundingen viser kronen som avvik. Et åpent år som er ført før, er ute av takt med grunnlaget, og føres på nytt med `ekorn foer`.
+
 ### Frister i kalenderen, og fristen flyttes fra helgen
 
 - **Legg til i kalenderen:** knappen under Frister i vinduet, og `ekorn frister --ics` i terminalen, lager en kalenderfil med fristene for ti år og varsel 21, 7 og 1 dag før. Vinduet åpner den i kalenderen, og forteller hvordan den legges inn i Google Kalender, på Mac, i Outlook og på iPhone. Hver frist har en fast id, så fila kan importeres på nytt uten at fristene dobles, og to selskaper i samme kalender kolliderer ikke. Fila har ikke lenger årlig gjentakelse: en frist som flyttes fra helgen, flyttes ikke likt hvert år. Har du importert den gamle fila, slett de gamle hendelsene først.

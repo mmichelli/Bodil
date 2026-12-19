@@ -180,7 +180,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 ("Fradrag: driftskostnader og rentekostnader", tall("andre_driftskostnader") + tall("rentekostnader")),
                 ("Skattepliktig inntekt før fremført underskudd", tall("skattepliktig_inntekt_foer_fradrag")),
                 ("Anvendt fremført underskudd", tall("anvendt_fremfoert_underskudd")),
-                ("Skattekostnad (22 %, rundet opp til hele kroner: regnskapsfører bør bekrefte avrundingen)", tall("skattekostnad")),
+                ("Skattekostnad (22 %, rundet ned til hele kroner etter skattebetalingsforskriften § 10-4-4)", tall("skattekostnad")),
                 ("Underskudd til fremføring neste år", tall("underskudd_til_fremfoering_neste_aar")),
                 ("Utbytte utbetalt til eier i året (til aksjonærregisteroppgaven)", tall("utbytte_utbetalt")),
             ]
