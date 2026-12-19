@@ -177,8 +177,14 @@ impl S3 {
         alle.push(("authorization".to_string(), auth));
         let sp = sporring.iter().map(|(k, v)| format!("{}={}", uri_kod(k, false), uri_kod(v, false))).collect::<Vec<_>>().join("&");
         let url = format!("{}{sti}{}", self.endpoint.trim_end_matches('/'), if sp.is_empty() { String::new() } else { format!("?{sp}") });
-        // Feilen fra klienten kan inneholde adressen, aldri nøkkelen: den står bare i et hode.
-        self.http.send(metode, &url, &alle, kropp).map_err(|e| tr!("Fikk ikke kontakt med S3-lagringen {endpoint}: {e}", endpoint = self.endpoint, e))
+        // Feilen fra klienten (en proxy, et tidsavbrudd, et sertifikat) sier eieren lite. Den
+        // føres i loggen; eieren får vite hvilken adresse som ikke svarte. Feilen kan
+        // inneholde adressen, aldri nøkkelen: den står bare i et hode.
+        self.http.send(metode, &url, &alle, kropp).map_err(|e| {
+            let vert = vert(&self.endpoint);
+            super::noter_detalj(format!("{metode} {}: {e}", self.endpoint));
+            tr!("Ekorn fikk ikke kontakt med {vert}.", vert)
+        })
     }
 
     fn feil(&self, hva: &str, svar: &Svar) -> String {

@@ -144,7 +144,7 @@ const KOMMANDOER: [&str; 23] = ["lager", "folio", "send", "maskinporten", "frist
 /// Valgene (`--…`) hver kommando tar. Et valg som ikke står her, avvises før noe gjøres:
 /// et valg med en skrivefeil skal ikke bare forsvinne.
 const VALG: [(&str, &[&str]); 23] = [
-    ("lager", &["--land", "--navn", "--region", "--nokkel-id", "--endpoint", "--bucket", "--kontakt", "--fjern", "--eldre"]),
+    ("lager", &["--land", "--navn", "--region", "--nokkel-id", "--endpoint", "--bucket", "--kontakt", "--fjern", "--eldre", "--til"]),
     ("status", &[]),
     ("sprak", &[]),
     ("kontroller", &["--streng"]),

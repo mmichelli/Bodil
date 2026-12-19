@@ -12,20 +12,22 @@ Ingen kan lese kopiene uten nøkkelen din. Lagringsstedene ser bare krypterte fi
    - **En invitasjon** fra noen som driver et lagringssted for venner: `ekorn lager bli-med` (Ekorn spør etter koden uten å vise den), eller lim den inn i vinduet.
    - **En mappe:** en USB-disk, en NAS, eller en mappe Jottacloud eller Syncthing speiler. `ekorn lager legg-til mappe <sti> --land NO`
    - **S3-lagring** hos en leverandør i Norge: `ekorn lager legg-til s3 <adresse> <bøtte> --region <region> --nokkel-id <id> --land NO`. Den hemmelige nøkkelen spørres om uten at den vises (eller settes i `EKORN_S3_HEMMELIG`).
-2. **Prøv det.** Ekorn skriver en prøvefil, leser den tilbake, låser den opp og sletter den, med en gang du legger til et lagringssted. Senere: `ekorn lager test [<navn>]`, eller «Prøv».
-3. **Lag den første kopien.** `ekorn lager sikre <år>`, eller «Lag kopien». Hver kopi leses tilbake og sjekkes.
+2. **Prøv det.** Ekorn skriver en prøvefil, leser den tilbake, låser den opp og sletter den, med en gang du legger til et lagringssted. Prøven trenger krypteringsnøkkelen fra `ekorn ny-nokkel` (vinduet lager den selv). Den er ikke det samme som passordet eller nøkkelen til lagringsstedet. Finnes den ikke ennå, legges stedet til, og Ekorn sier at nøkkelen er neste steg. Senere: `ekorn lager test [<navn>]`, eller «Prøv».
+3. **Den første kopien.** Et år kopieres når det er sendt inn og låst, for da endres det ikke lenger. Til da er lagringsstedene klare, og du trenger ikke gjøre noe. Lås aldri et år bare for å få en kopi: låsen er for et år som er sendt inn, og skrives ikke på nytt. Når året er låst: `ekorn lager sikre <år>`, eller «Lag kopien». Hver kopi leses tilbake og sjekkes.
 
 Legg til **minst tre** lagringssteder. Med to kan ett forsvinne og det andre svikte før du merker det, og da er året tapt. Ekorn sier fra så lenge du har færre.
+
+Ekorn kontakter et lagringssted bare når du ber om det: når du legger det til, prøver det, lager en kopi, kontrollerer eller henter tilbake. `ekorn`, `ekorn lager` og vinduet viser det Ekorn sist så, og kontakter ingen.
 
 ## Ta vare på nøkkelen
 
 Kopiene låses opp med nøkkelen fra `ekorn ny-nokkel` (`~/.config/ekorn/nokkel.txt`). Mister du både maskinen og nøkkelen, kan ingen lese kopiene: heller ikke Ekorn.
 
-`ekorn lager gjenopprettingsark`, eller «Skriv ut gjenopprettingsark», lager en side med nøkkelen, signeringsnøkkelen, hvor kopiene ligger, og hvordan et år hentes tilbake uten Ekorn. Fila legges i maskinens midlertidige mappe, aldri i regnskapsmappa, og bare du kan lese den. Skriv den ut, legg arket et trygt sted, og slett fila.
+`ekorn lager gjenopprettingsark [--til <mappe>]`, eller «Skriv ut gjenopprettingsark», lager en side med nøkkelen, signeringsnøkkelen, hvor kopiene ligger, og hvordan et år hentes tilbake uten Ekorn. Fila legges i mappa du velger med `--til`, ellers i maskinens midlertidige mappe, og bare du kan lese den. Ekorn skriver den aldri i regnskapsmappa, og nekter en mappe der: den kan havne i git. Ekorn viser hvor fila ligger. Skriv den ut, legg arket et trygt sted, og slett fila.
 
 ## Det du ser
 
-- **Én linje øverst** sier hvor trygt det er, for eksempel «3 kopier, alle kontrollert 19.12.2026. Ingen kan lese dem uten nøkkelen din.»
+- **Én linje øverst** sier hvor trygt det er, for eksempel «3 kopier, alle kontrollert 19.12.2026. Ingen kan lese dem uten nøkkelen din.» Før noe er kopiert, telles bare lagringssteder der siste prøve gikk bra som klare, og Ekorn sier hvor mange som ikke virker.
 - **Hvert lagringssted** er grønt (i orden, med datoen det sist ble sjekket), gult (ikke prøvd, mangler en kopi, eller ikke kontrollert på over et år) eller rødt (svarte ikke, eller sviktet). Gult og rødt sier hva du gjør.
 - **Hvert år** står som sikret bare når Ekorn så to hele kopier ved siste kontroll, og ingen av dem har sviktet siden.
 - `ekorn` (uten noe mer) har én linje om lagringen: neste årskontroll, eller at du har for få lagringssteder.
@@ -56,7 +58,7 @@ Ekorn sletter aldri en kopi før fem år etter regnskapsårets slutt. Etter det:
 
 | Hva | Hvor |
 |---|---|
-| Lagringsstedene (`lager.yaml`) | `~/.config/ekorn/` (eller `EKORN_LAGER`), aldri i regnskapsmappa |
+| Lagringsstedene (`lager.yaml`) | `~/.config/ekorn/`, aldri i regnskapsmappa: der kan nøklene havne ved siden av regnskapet og i git. `EKORN_LAGER` flytter mappa, og er bare til testing |
 | Hemmelige nøkler til S3 | `~/.config/ekorn/s3-<navn>.hemmelig`, rettigheter 0600, eller `EKORN_S3_HEMMELIG_<NAVN>` |
 | Signeringsnøkkelen | `~/.config/ekorn/lager-signering.txt`, 0600, lages første gang |
 | Lista over kopiene, signert | `sikring/lager.json` og `.sig` i regnskapsmappa, og i hvert lagringssted |
