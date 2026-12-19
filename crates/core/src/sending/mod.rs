@@ -8,6 +8,8 @@ pub mod nett;
 pub mod oppsett;
 pub mod skd;
 
+use crate::tr;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Miljo {
     Prod,
@@ -16,8 +18,14 @@ pub enum Miljo {
 }
 
 impl Miljo {
+    /// Navnet slik det står i kvitteringen og i oppsettet. Det er en nøkkel, og er det
+    /// samme på alle språk.
     pub fn navn(self) -> &'static str {
         if self == Miljo::Prod { "produksjon" } else { "test" }
+    }
+    /// Navnet slik eieren ser det, på språket som brukes.
+    pub fn vist(self) -> String {
+        if self == Miljo::Prod { tr!("produksjon") } else { tr!("testmiljøet") }
     }
     pub fn maskinporten_token(self) -> &'static str {
         if self == Miljo::Prod { "https://maskinporten.no/token" } else { "https://test.maskinporten.no/token" }
@@ -75,6 +83,8 @@ pub const NETTVERK: &str = "nettverk";
 #[derive(Debug, Clone)]
 pub struct Feil {
     pub tjeneste: &'static str,
+    /// Miljøet kallet gikk mot, så meldingen sier om det var test eller produksjon.
+    pub miljo: Miljo,
     pub steg: String,
     pub status: Option<u16>,
     pub kode: Option<String>,
@@ -85,15 +95,16 @@ pub struct Feil {
 
 impl Feil {
     pub fn melding(&self) -> String {
+        let (tjeneste, steg, miljo) = (self.tjeneste, &self.steg, self.miljo.vist());
         let hva = match (self.status, self.kode.as_deref()) {
-            (None, Some(NETTVERK)) => format!("{}: fikk ikke svar under {}", self.tjeneste, self.steg),
-            (Some(s), Some(k)) => format!("{}: {} feilet (HTTP {s}, {k})", self.tjeneste, self.steg),
-            (Some(s), None) => format!("{}: {} feilet (HTTP {s})", self.tjeneste, self.steg),
-            (None, Some(k)) => format!("{}: {} feilet ({k})", self.tjeneste, self.steg),
-            (None, None) => format!("{}: {} feilet", self.tjeneste, self.steg),
+            (None, Some(NETTVERK)) => tr!("{tjeneste} ({miljo}): fikk ikke svar under {steg}.", tjeneste, miljo, steg),
+            (Some(status), Some(kode)) => tr!("{tjeneste} ({miljo}): {steg} feilet (HTTP {status}, {kode}).", tjeneste, miljo, steg, status, kode),
+            (Some(status), None) => tr!("{tjeneste} ({miljo}): {steg} feilet (HTTP {status}).", tjeneste, miljo, steg, status),
+            (None, Some(kode)) => tr!("{tjeneste} ({miljo}): {steg} feilet ({kode}).", tjeneste, miljo, steg, kode),
+            (None, None) => tr!("{tjeneste} ({miljo}): {steg} feilet.", tjeneste, miljo, steg),
         };
-        let ref_ = self.korrelasjon.as_ref().map(|k| format!(" Oppgi referansen {k} hvis du kontakter {}.", self.tjeneste)).unwrap_or_default();
-        format!("{hva}. {}{ref_}", self.forklaring)
+        let referanse = self.korrelasjon.as_ref().map(|referanse| format!(" {}", tr!("Oppgi referansen {referanse} hvis du kontakter {tjeneste}.", referanse, tjeneste))).unwrap_or_default();
+        format!("{hva} {}{referanse}", self.forklaring)
     }
 }
 
@@ -115,9 +126,9 @@ impl Journalpost {
         let utfall = match (self.status, &self.kode) {
             (Some(s), Some(k)) => format!("HTTP {s}, {k}"),
             (Some(s), None) => format!("HTTP {s}"),
-            (None, _) => "ikke noe svar".to_string(),
+            (None, _) => tr!("ikke noe svar"),
         };
-        format!("{}: {} ({} {}, {} byte sendt): {utfall}", self.tjeneste, self.steg, self.metode, self.url, self.bytes_sendt)
+        tr!("{tjeneste}: {steg} ({metode} {url}, {bytes} byte sendt): {utfall}", tjeneste = self.tjeneste, steg = self.steg, metode = self.metode, url = self.url, bytes = self.bytes_sendt, utfall)
     }
 }
 
@@ -177,7 +188,7 @@ impl<'a> Klient<'a> {
         match self.transport.send(&f) {
             Err(_) => {
                 self.journal.push(post);
-                Err(Feil { tjeneste, steg: steg.to_string(), status: None, kode: Some(NETTVERK.into()), korrelasjon: None, forklaring: forklaring(None, Some(NETTVERK)) })
+                Err(Feil { tjeneste, miljo: self.miljo, steg: steg.to_string(), status: None, kode: Some(NETTVERK.into()), korrelasjon: None, forklaring: forklaring(None, Some(NETTVERK)) })
             }
             Ok(svar) if (200..300).contains(&svar.status) => {
                 post.status = Some(svar.status);
@@ -190,7 +201,7 @@ impl<'a> Klient<'a> {
                 post.status = Some(svar.status);
                 post.kode = kode.clone();
                 self.journal.push(post);
-                Err(Feil { tjeneste, steg: steg.to_string(), status: Some(svar.status), korrelasjon: finn_korrelasjon(&kropp), forklaring: forklaring(Some(svar.status), kode.as_deref()), kode })
+                Err(Feil { tjeneste, miljo: self.miljo, steg: steg.to_string(), status: Some(svar.status), korrelasjon: finn_korrelasjon(&kropp), forklaring: forklaring(Some(svar.status), kode.as_deref()), kode })
             }
         }
     }
@@ -202,11 +213,12 @@ pub(crate) fn bearer(token: &str) -> (String, String) {
 
 /// Forklaringen som er felles for alle kall: tilgang, nettverk, feil hos mottakeren.
 pub(crate) fn vanlig_forklaring(status: Option<u16>, ellers: &str) -> String {
-    match status {
-        None => format!("Fikk ikke noe svar: kontroller nettforbindelsen og prøv igjen. Det er ikke sikkert om forespørselen kom fram. {ellers}"),
-        Some(401) => format!("Innloggingen ble ikke godtatt. {ellers}"),
-        Some(403) => format!("Selskapet eller systembrukeren mangler tilgang til denne tjenesten. {ellers}"),
-        Some(s) if s >= 500 => format!("Feilen ligger hos mottakeren. Prøv igjen senere. {ellers}"),
-        Some(_) => ellers.to_string(),
-    }
+    let hva = match status {
+        None => tr!("Fikk ikke noe svar. Det er ikke sikkert om forespørselen kom fram. Kontroller nettforbindelsen og prøv igjen."),
+        Some(401) => tr!("Innloggingen ble ikke godtatt."),
+        Some(403) => tr!("Selskapet eller systembrukeren mangler tilgang til denne tjenesten."),
+        Some(s) if s >= 500 => tr!("Feilen ligger hos mottakeren. Prøv igjen senere."),
+        Some(_) => String::new(),
+    };
+    format!("{hva} {ellers}").trim().to_string()
 }

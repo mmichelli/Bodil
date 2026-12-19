@@ -6,6 +6,7 @@
 //! importen med linjenummeret i fila brukeren ga.
 
 use crate::regnskap::{norm, til_ore};
+use crate::tr;
 use crate::veiviser::csv_felt;
 
 fn kolonnenavn(k: &str) -> String {
@@ -28,14 +29,7 @@ fn dato(s: &str) -> Option<String> {
     })
 }
 
-fn antall(n: usize) -> String {
-    if n == 1 {
-        "1 linje".into()
-    } else {
-        format!("{n} linjer")
-    }
-}
-
+/// Fila som skrives er Ekorns eget format, og er den samme på alle språk.
 fn skriv(rader: &[(String, String, i64)]) -> String {
     let mut ut = String::from("dato,beskrivelse,belop\n");
     for (dato, tekst, ore) in rader {
@@ -79,14 +73,14 @@ pub fn csv_fra_bank(tekst: &str, aar: i32) -> Result<Option<(String, Vec<String>
     let mut rader: Vec<(String, String, i64)> = Vec::new();
     let (mut reservert, mut uten_dato) = (0usize, Vec::<String>::new());
     for (i, linje) in &linjer[plass + 1..] {
-        let hvor = format!("Bankeksporten, linje {}", i + 1);
-        let mut felt = csv_felt(linje, skille).ok_or_else(|| format!("{hvor}: anførselstegn som ikke avsluttes."))?;
+        let linje_nr = i + 1;
+        let mut felt = csv_felt(linje, skille).ok_or_else(|| tr!("Bankfila, linje {linje_nr}: et anførselstegn avsluttes ikke. Rett linja, eller last ned fila på nytt fra banken.", linje_nr))?;
         // En tom kolonne til slutt (linja ender med skilletegn) er ikke et felt.
         while felt.len() > kol.len() && felt.last().is_some_and(|f| f.is_empty()) {
             felt.pop();
         }
         if felt.len() > kol.len() {
-            return Err(format!("{hvor}: har {} felt, men overskriften har {}. Står det et skilletegn i beskrivelsen, sett den i anførselstegn.", felt.len(), kol.len()));
+            return Err(tr!("Bankfila, linje {linje_nr}: har {felt} felt, men overskriften har {kolonner}. Står det et skilletegn i beskrivelsen, sett beskrivelsen i anførselstegn.", linje_nr, felt = felt.len(), kolonner = kol.len()));
         }
         felt.resize(kol.len(), String::new());
         if felt.iter().all(|f| f.is_empty()) {
@@ -116,23 +110,23 @@ pub fn csv_fra_bank(tekst: &str, aar: i32) -> Result<Option<(String, Vec<String>
                 uten_dato.push(felt.iter().find(|f| !f.is_empty()).cloned().unwrap_or_default());
                 continue;
             }
-            return Err(format!("{hvor}: mangler dato."));
+            return Err(tr!("Bankfila, linje {linje_nr}: mangler dato. Fyll inn datoen, eller last ned fila på nytt fra banken.", linje_nr));
         }
-        let d = dato(&felt[k_dato]).ok_or_else(|| format!("{hvor}: «{}» er ikke en gyldig dato (ÅÅÅÅ-MM-DD eller DD.MM.ÅÅÅÅ).", felt[k_dato]))?;
+        let d = dato(&felt[k_dato]).ok_or_else(|| tr!("Bankfila, linje {linje_nr}: «{verdi}» er ikke en gyldig dato. Datoen skal stå som ÅÅÅÅ-MM-DD eller DD.MM.ÅÅÅÅ.", linje_nr, verdi = felt[k_dato]))?;
         if let Some(v) = k_valuta.map(|k| felt[k].to_uppercase()).filter(|v| !v.is_empty() && v != "NOK") {
-            return Err(format!("{hvor} er i {v}. Ekorn fører bare kontoer i norske kroner: en valutakonto er utenfor modellen."));
+            return Err(tr!("Bankfila, linje {linje_nr}: beløpet er i {valuta}. Ekorn fører bare kontoer i norske kroner: en valutakonto er utenfor modellen. Last ned eksporten for selskapets konto i NOK.", linje_nr, valuta = v));
         }
         let les = |k: usize| -> Result<Option<i64>, String> {
             if felt[k].is_empty() {
                 return Ok(None);
             }
-            til_ore(&felt[k]).map(Some).ok_or_else(|| format!("{hvor}: «{}» er ikke et gyldig beløp.", felt[k]))
+            til_ore(&felt[k]).map(Some).ok_or_else(|| tr!("Bankfila, linje {linje_nr}: «{verdi}» er ikke et gyldig beløp. Beløpet skal være et tall, for eksempel -1250,00.", linje_nr, verdi = felt[k]))
         };
         let belop = match (k_belop, k_inn, k_ut) {
-            (Some(k), _, _) => les(k)?.ok_or_else(|| format!("{hvor}: mangler beløp."))?,
+            (Some(k), _, _) => les(k)?.ok_or_else(|| tr!("Bankfila, linje {linje_nr}: mangler beløp. Fyll inn beløpet, eller last ned fila på nytt fra banken.", linje_nr))?,
             (None, Some(inn), Some(ut)) => match (les(inn)?.filter(|b| *b != 0), les(ut)?.filter(|b| *b != 0)) {
-                (Some(_), Some(_)) => return Err(format!("{hvor}: har beløp både inn og ut. Del den i to linjer.")),
-                (Some(b), None) if b < 0 => return Err(format!("{hvor}: negativt beløp i kolonnen for penger inn. Ekorn gjetter ikke på om det er en korreksjon eller en utbetaling. Rett linja i fila: flytt beløpet til kolonnen for penger ut, uten minustegn, hvis pengene gikk ut av kontoen.")),
+                (Some(_), Some(_)) => return Err(tr!("Bankfila, linje {linje_nr}: har beløp både inn og ut. Del den i to linjer.", linje_nr)),
+                (Some(b), None) if b < 0 => return Err(tr!("Bankfila, linje {linje_nr}: negativt beløp i kolonnen for penger inn. Ekorn gjetter ikke på om det er en korreksjon eller en utbetaling. Gikk pengene ut av kontoen, flytt beløpet til kolonnen for penger ut, uten minustegn.", linje_nr)),
                 (Some(b), None) => b,
                 (None, Some(b)) => -b.abs(),
                 (None, None) => 0,
@@ -140,35 +134,44 @@ pub fn csv_fra_bank(tekst: &str, aar: i32) -> Result<Option<(String, Vec<String>
             _ => unreachable!("kontrollert da overskriften ble funnet"),
         };
         if belop == 0 {
-            return Err(format!("{hvor}: beløpet er 0. Fjern linja hvis den ikke er en transaksjon."));
+            return Err(tr!("Bankfila, linje {linje_nr}: beløpet er 0. Fjern linja hvis den ikke er en transaksjon.", linje_nr));
         }
         if tekst.is_empty() {
-            return Err(format!("{hvor}: mangler beskrivelse."));
+            return Err(tr!("Bankfila, linje {linje_nr}: mangler beskrivelse. Skriv hva betalingen gjaldt, eller last ned fila på nytt fra banken.", linje_nr));
         }
         if !d.starts_with(&format!("{aar}-")) {
-            return Err(format!("{hvor}: datoen {d} ligger utenfor {aar}. Last ned bare transaksjonene for {aar} fra banken."));
+            return Err(tr!("Bankfila, linje {linje_nr}: datoen {dato} ligger utenfor {aar}. Last ned bare transaksjonene for {aar} fra banken.", linje_nr, dato = d, aar));
         }
         rader.push((d, tekst, belop));
     }
     let mut merknader = Vec::new();
     if plass > 0 {
-        merknader.push(format!("Overskriften står på linje {} i fila. Linjene over den er ikke transaksjoner, og er ikke tatt med.", linjer[plass].0 + 1));
+        merknader.push(tr!("Overskriften står på linje {linje_nr} i fila. Linjene over den er ikke transaksjoner, og er ikke tatt med.", linje_nr = linjer[plass].0 + 1));
     }
     // Banker lister gjerne nyeste først. Regnskapet føres i den rekkefølgen det skjedde.
     let stiger = rader.windows(2).all(|p| p[0].0 <= p[1].0);
     let synker = rader.windows(2).all(|p| p[0].0 >= p[1].0);
     if !stiger && synker {
         rader.reverse();
-        merknader.push("Fila hadde nyeste først. Linjene er snudd, så de står i den rekkefølgen det skjedde.".into());
+        merknader.push(tr!("Fila hadde nyeste først. Linjene er snudd, så de står i den rekkefølgen det skjedde."));
     } else if !stiger {
         rader.sort_by(|a, b| a.0.cmp(&b.0));
-        merknader.push("Linjene sto ikke i rekkefølge etter dato, og er sortert.".into());
+        merknader.push(tr!("Linjene sto ikke i rekkefølge etter dato, og er sortert."));
     }
     if reservert > 0 {
-        merknader.push(format!("{} er reservert eller venter, og er ikke bokført av banken ennå. {} ikke tatt med.", antall(reservert), if reservert == 1 { "Den er" } else { "De er" }));
+        merknader.push(if reservert == 1 {
+            tr!("1 linje er reservert eller venter, og er ikke bokført av banken ennå. Den er ikke tatt med.")
+        } else {
+            tr!("{n} linjer er reservert eller venter, og er ikke bokført av banken ennå. De er ikke tatt med.", n = reservert)
+        });
     }
     if !uten_dato.is_empty() {
-        merknader.push(format!("{} uten dato ({}) er ikke en transaksjon, og er ikke tatt med.", antall(uten_dato.len()), uten_dato.join(", ")));
+        let liste = uten_dato.join(", ");
+        merknader.push(if uten_dato.len() == 1 {
+            tr!("1 linje uten dato ({liste}) er en sum eller saldo, ikke en transaksjon. Den er ikke tatt med.", liste)
+        } else {
+            tr!("{n} linjer uten dato ({liste}) er summer eller saldoer, ikke transaksjoner. De er ikke tatt med.", n = uten_dato.len(), liste)
+        });
     }
     Ok(Some((skriv(&rader), merknader)))
 }
@@ -182,7 +185,7 @@ pub fn er_saft(xml: &str) -> bool {
 /// Fiken, Visma og PowerOffice eksporterer den. Bare bevegelsene på bankkontoen brukes:
 /// hvordan det andre systemet har ført dem, leses ikke. Debet på bankkontoen er penger inn.
 pub fn saft_til_csv(xml: &str, aar: i32) -> Result<(String, Vec<String>), String> {
-    let dok = roxmltree::Document::parse(xml.trim_start_matches('\u{feff}')).map_err(|e| format!("Fila kan ikke leses som XML ({e})."))?;
+    let dok = roxmltree::Document::parse(xml.trim_start_matches('\u{feff}')).map_err(|e| tr!("Fila kan ikke leses som XML ({feil}). Eksporter SAF-T på nytt fra regnskapssystemet.", feil = e))?;
     fn barn<'a, 'i>(n: roxmltree::Node<'a, 'i>, navn: &str) -> Option<roxmltree::Node<'a, 'i>> {
         n.children().find(|c| c.tag_name().name() == navn)
     }
@@ -205,10 +208,10 @@ pub fn saft_til_csv(xml: &str, aar: i32) -> Result<(String, Vec<String>), String
     }
     let kr = |o: i64| crate::regnskap::kr(o);
     if !dok.descendants().any(|n| n.tag_name().name() == "GeneralLedgerEntries") {
-        return Err("Fila er XML, men ikke en SAF-T Financial med hovedboktransaksjoner (GeneralLedgerEntries). Eksporter SAF-T for hele regnskapsåret fra regnskapssystemet, eller last ned transaksjonene fra banken.".into());
+        return Err(tr!("Fila er XML, men ikke en SAF-T Financial med hovedboktransaksjoner (GeneralLedgerEntries). Eksporter SAF-T for hele regnskapsåret fra regnskapssystemet, eller last ned transaksjonene fra banken."));
     }
     if let Some(v) = dok.descendants().find(|n| n.tag_name().name() == "DefaultCurrencyCode").and_then(|n| n.text()).map(str::trim).filter(|v| !v.is_empty() && *v != "NOK") {
-        return Err(format!("SAF-T-fila er ført i {v}. Ekorn fører bare i norske kroner."));
+        return Err(tr!("SAF-T-fila er ført i {valuta}. Ekorn fører bare i norske kroner: et regnskap i annen valuta er utenfor modellen.", valuta = v));
     }
     let er_bank = |konto: &str| konto.len() == 4 && konto.starts_with("19") && konto.bytes().all(|b| b.is_ascii_digit());
     // (konto, dato, tekst, øre med fortegn)
@@ -221,22 +224,23 @@ pub fn saft_til_csv(xml: &str, aar: i32) -> Result<(String, Vec<String>), String
             if !er_bank(konto) {
                 continue;
             }
-            let hvor = format!("Bilag {} ({tr_dato})", tekst(tr, "TransactionID"));
+            let bilag = tekst(tr, "TransactionID");
             let belop = |slag: &str| -> Result<Option<i64>, String> {
                 let Some(b) = barn(linje, slag) else { return Ok(None) };
                 let t = tekst(b, "Amount");
-                ore(t).map(Some).ok_or_else(|| format!("{hvor} har et beløp Ekorn ikke kan lese: «{t}»."))
+                ore(t).map(Some).ok_or_else(|| tr!("SAF-T-fila, bilag {bilag} ({dato}): beløpet «{belop}» kan ikke leses. Eksporter SAF-T på nytt fra regnskapssystemet.", bilag, dato = tr_dato, belop = t))
             };
             let med_fortegn = match (belop("DebitAmount")?, belop("CreditAmount")?) {
                 (Some(d), None) => d,
                 (None, Some(k)) => -k,
                 (Some(d), Some(k)) => d - k,
-                (None, None) => return Err(format!("{hvor} har en linje på konto {konto} uten beløp.")),
+                (None, None) => return Err(tr!("SAF-T-fila, bilag {bilag} ({dato}): en linje på konto {konto} mangler beløp. Eksporter SAF-T på nytt fra regnskapssystemet.", bilag, dato = tr_dato, konto)),
             };
             let d = [tekst(linje, "ValueDate"), tr_dato].into_iter().find(|d| !d.is_empty()).and_then(|d| d.get(..10)).unwrap_or("");
             if chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d").is_err() {
-                return Err(format!("{hvor} mangler en gyldig dato."));
+                return Err(tr!("SAF-T-fila, bilag {bilag} ({dato}): mangler en gyldig dato. Eksporter SAF-T på nytt fra regnskapssystemet.", bilag, dato = tr_dato));
             }
+            // Står i bankeksport.csv, og er derfor alltid bokmål.
             let t = [tekst(linje, "Description"), tr_tekst].into_iter().find(|t| !t.is_empty()).unwrap_or("Uten tekst i regnskapssystemet");
             alle.push((konto.to_string(), d.to_string(), t.replace('|', "/").split_whitespace().collect::<Vec<_>>().join(" "), med_fortegn));
         }
@@ -245,9 +249,9 @@ pub fn saft_til_csv(xml: &str, aar: i32) -> Result<(String, Vec<String>), String
     kontoer.sort();
     kontoer.dedup();
     match kontoer.len() {
-        0 => return Err("SAF-T-fila har ingen bevegelser på en bankkonto (konto 1900–1999). Er selskapets bankkonto ført på en annen konto, last ned transaksjonene fra banken i stedet.".into()),
+        0 => return Err(tr!("SAF-T-fila har ingen bevegelser på en bankkonto (konto 1900 til 1999). Er selskapets bankkonto ført på en annen konto, last ned transaksjonene fra banken i stedet.")),
         1 => {}
-        _ => return Err(format!("SAF-T-fila har bevegelser på flere bankkontoer ({}). Ekorn fører én bankkonto. Har selskapet flere kontoer, er det utenfor det Ekorn kan føre i dag.", kontoer.join(", "))),
+        _ => return Err(tr!("SAF-T-fila har bevegelser på flere bankkontoer ({kontoer}). Ekorn fører én bankkonto: flere kontoer er utenfor modellen.", kontoer = kontoer.join(", "))),
     }
     let konto = &kontoer[0];
     let mut merknader = Vec::new();
@@ -277,22 +281,28 @@ pub fn saft_til_csv(xml: &str, aar: i32) -> Result<(String, Vec<String>), String
     }
     if let Some((inn, ut)) = saldo {
         if inn + sum != ut {
-            return Err(format!("SAF-T-fila går ikke opp på konto {konto}: inngående saldo {} pluss bevegelsene gir {}, men utgående saldo står som {}. Eksporter fila på nytt for hele regnskapsåret.", kr(inn), kr(inn + sum), kr(ut)));
+            let (saldo_inn, gir, saldo_ut) = (kr(inn), kr(inn + sum), kr(ut));
+            return Err(tr!("SAF-T-fila går ikke opp på konto {konto}: inngående saldo {saldo_inn} pluss bevegelsene gir {gir}, men utgående saldo står som {saldo_ut}. Eksporter fila på nytt for hele regnskapsåret.", konto, saldo_inn, gir, saldo_ut));
         }
-        merknader.push(format!("Konto {konto} i SAF-T-fila går opp: inngående saldo {} pluss bevegelsene gir utgående saldo {}.", kr(inn), kr(ut)));
+        let (saldo_inn, saldo_ut) = (kr(inn), kr(ut));
+        merknader.push(tr!("Konto {konto} i SAF-T-fila går opp: inngående saldo {saldo_inn} pluss bevegelsene gir utgående saldo {saldo_ut}.", konto, saldo_inn, saldo_ut));
     }
-    merknader.push("Bare bevegelsene på bankkontoen er hentet. Hvordan det andre systemet har ført dem er ikke lest: Ekorn fører året selv, og spør om det som trengs.".into());
+    merknader.push(tr!("Bare bevegelsene på bankkontoen er hentet. Hvordan det andre systemet har ført dem er ikke lest: Ekorn fører året selv, og spør om det som trengs."));
     if aapning > 0 {
-        merknader.push(format!("{} er inngående balanse ført som bilag, og er ikke tatt med som en transaksjon.", antall(aapning)));
+        merknader.push(if aapning == 1 {
+            tr!("1 linje er inngående balanse ført som bilag. Den er ikke en transaksjon, og er ikke tatt med.")
+        } else {
+            tr!("{n} linjer er inngående balanse ført som bilag. De er ikke transaksjoner, og er ikke tatt med.", n = aapning)
+        });
     }
     if utenfor > 0 {
-        merknader.push(format!("{} er datert utenfor {aar}, og er ikke tatt med.", antall(utenfor)));
+        merknader.push(if utenfor == 1 { tr!("1 linje er datert utenfor {aar}, og er ikke tatt med.", aar) } else { tr!("{n} linjer er datert utenfor {aar}, og er ikke tatt med.", n = utenfor, aar) });
     }
     if nuller > 0 {
-        merknader.push(format!("{} har beløpet 0, og er ikke tatt med.", antall(nuller)));
+        merknader.push(if nuller == 1 { tr!("1 linje har beløpet 0, og er ikke tatt med.") } else { tr!("{n} linjer har beløpet 0, og er ikke tatt med.", n = nuller) });
     }
     if rader.is_empty() {
-        return Err(format!("SAF-T-fila har ingen bevegelser på bankkontoen i {aar}."));
+        return Err(tr!("SAF-T-fila har ingen bevegelser på bankkontoen i {aar}. Kontroller at eksporten gjelder hele {aar}, eller last ned transaksjonene fra banken.", aar));
     }
     rader.sort_by(|a, b| a.0.cmp(&b.0));
     Ok((skriv(&rader), merknader))

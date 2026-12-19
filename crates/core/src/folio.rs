@@ -6,6 +6,7 @@
 use std::path::Path;
 
 use crate::sending::{Foresporsel, Transport};
+use crate::tr;
 
 pub const BASIS: &str = "https://api.folio.no/v2";
 pub const NOEKKELNAVN: &str = "FOLIO_API_NOKKEL";
@@ -15,6 +16,8 @@ pub struct Folio {
     pub csv: String,
     /// Kontoen, antallet og krysskontrollen mot saldoen.
     pub linjer: Vec<String>,
+    /// Avviket mot saldoen, hvis det er ett. Står også i `linjer`.
+    pub avvik: Vec<String>,
 }
 
 /// Nøkkelen fra miljøet (`fra_miljo`), ellers fra `.env` i regnskapsmappa.
@@ -30,22 +33,22 @@ pub fn les_noekkel(rot: &Path, fra_miljo: Option<String>) -> Result<String, Stri
         .find(|(navn, _)| navn.trim() == NOEKKELNAVN)
         .map(|(_, v)| v.trim().trim_matches(['"', '\'']).to_string())
         .filter(|v| !v.is_empty())
-        .ok_or_else(|| format!("Fant ingen {NOEKKELNAVN}. Lag en API-nøkkel med lesetilgang hos Folio (app.folio.no/til/api-tilgang), og legg linja {NOEKKELNAVN}=<nøkkelen> i en fil som heter .env i regnskapsmappa. Fila ligger ikke i git."))
+        .ok_or_else(|| tr!("Fant ingen {navn}, så ingenting er hentet. Lag en API-nøkkel med lesetilgang hos Folio (app.folio.no/til/api-tilgang), og legg linja {navn}=<nøkkelen> i en fil som heter .env i regnskapsmappa. Fila ligger ikke i git.", navn = NOEKKELNAVN))
 }
 
 fn get(t: &mut dyn Transport, noekkel: &str, sti: &str) -> Result<Result<serde_json::Value, u16>, String> {
     let f = Foresporsel { metode: "GET".into(), url: format!("{BASIS}{sti}"), hoder: vec![("Authorization".into(), format!("Bearer {noekkel}")), ("Accept".into(), "application/json".into())], kropp: Vec::new() };
-    let svar = t.send(&f).map_err(|_| "Fikk ikke kontakt med Folio. Kontroller nettforbindelsen og prøv igjen.".to_string())?;
+    let svar = t.send(&f).map_err(|_| tr!("Fikk ikke kontakt med Folio, så ingenting er hentet. Kontroller nettforbindelsen og prøv igjen."))?;
     if !(200..300).contains(&svar.status) {
         return Ok(Err(svar.status));
     }
-    serde_json::from_slice(&svar.kropp).map(Ok).map_err(|_| "Svaret fra Folio kunne ikke leses.".to_string())
+    serde_json::from_slice(&svar.kropp).map(Ok).map_err(|_| tr!("Svaret fra Folio kunne ikke leses. Ingenting er skrevet. Prøv igjen senere."))
 }
 
 fn maa(svar: Result<serde_json::Value, u16>, hva: &str) -> Result<serde_json::Value, String> {
     svar.map_err(|kode| match kode {
-        401 | 403 => format!("Folio godtok ikke API-nøkkelen (HTTP {kode}) ved henting av {hva}. Kontroller at nøkkelen i .env er riktig og har lesetilgang."),
-        _ => format!("Folio svarte HTTP {kode} ved henting av {hva}."),
+        401 | 403 => tr!("Folio godtok ikke API-nøkkelen (HTTP {kode}) ved henting av {hva}. Ingenting er skrevet. Kontroller at nøkkelen i .env er riktig og har lesetilgang.", kode, hva),
+        _ => tr!("Folio svarte HTTP {kode} ved henting av {hva}. Ingenting er skrevet. Prøv igjen senere.", kode, hva),
     })
 }
 
@@ -78,56 +81,65 @@ fn sifre(s: &str) -> String {
 
 /// Henter kontoen, årets bokførte transaksjoner og saldoen 1.1 og 31.12.
 pub fn hent(t: &mut dyn Transport, noekkel: &str, aar: i32, konto: Option<&str>) -> Result<Folio, String> {
-    let kontoer = maa(get(t, noekkel, "/accounts")?, "kontoene")?;
+    let kontoer = maa(get(t, noekkel, "/accounts")?, &tr!("kontoene"))?;
     let kontoer = kontoer["accounts"].as_array().cloned().unwrap_or_default();
     let nr_av = |k: &serde_json::Value| k["accountNumber"].as_str().unwrap_or("").to_string();
     let navn_av = |k: &serde_json::Value| k["name"].as_str().unwrap_or("").to_string();
     let valgt = match (konto, kontoer.as_slice()) {
-        (_, []) => return Err("Folio ga ingen kontoer for denne nøkkelen.".into()),
-        (Some(v), alle) => alle.iter().find(|k| navn_av(k) == v || (!sifre(v).is_empty() && sifre(&nr_av(k)) == sifre(v))).ok_or_else(|| format!("Fant ingen konto som heter eller har nummeret «{v}»."))?,
+        (_, []) => return Err(tr!("Folio ga ingen kontoer for denne nøkkelen. Kontroller at nøkkelen hører til selskapet.")),
+        (Some(v), alle) => alle.iter().find(|k| navn_av(k) == v || (!sifre(v).is_empty() && sifre(&nr_av(k)) == sifre(v))).ok_or_else(|| tr!("Fant ingen konto i Folio som heter eller har nummeret «{konto}». Ingenting er hentet.", konto = v))?,
         (None, [en]) => en,
-        (None, alle) => return Err(format!("Selskapet har flere kontoer i Folio. Velg én med --konto <nummer eller navn>:\n{}", alle.iter().map(|k| format!("  {}  {}", nr_av(k), navn_av(k))).collect::<Vec<_>>().join("\n"))),
+        (None, alle) => {
+            let liste = alle.iter().map(|k| format!("  {}  {}", nr_av(k), navn_av(k))).collect::<Vec<_>>().join("\n");
+            return Err(tr!("Selskapet har flere kontoer i Folio. Velg én med --konto <nummer eller navn>:\n{liste}", liste));
+        }
     };
     let nr = nr_av(valgt);
     // Nummeret settes inn i adressen, og skal ikke kunne peke et annet sted.
     if nr.is_empty() || !nr.chars().all(|c| c.is_ascii_alphanumeric()) {
-        return Err("Kontonummeret fra Folio har et uventet format, og brukes ikke.".into());
+        return Err(tr!("Kontonummeret fra Folio har et uventet format, og brukes ikke. Ingenting er hentet."));
     }
     let (fra, til) = (format!("{aar}-01-01"), format!("{aar}-12-31"));
-    let svar = maa(get(t, noekkel, &format!("/accounts/{nr}/transactions?startDate={fra}&endDate={til}"))?, "transaksjonene")?;
+    let svar = maa(get(t, noekkel, &format!("/accounts/{nr}/transactions?startDate={fra}&endDate={til}"))?, &tr!("transaksjonene"))?;
     let mut rader: Vec<(String, String, i64)> = Vec::new();
     for (n, tx) in svar["transactions"]["booked"].as_array().into_iter().flatten().enumerate() {
         let dato: String = tx["bookingDate"].as_str().unwrap_or("").chars().take(10).collect();
         if chrono::NaiveDate::parse_from_str(&dato, "%Y-%m-%d").is_err() {
-            return Err(format!("Transaksjon {} fra Folio mangler en gyldig dato.", n + 1));
+            return Err(tr!("Transaksjon {nr} fra Folio mangler en gyldig dato. Ingenting er skrevet.", nr = n + 1));
         }
-        let ore = til_ore(&tx["transactionAmount"]["amount"]).ok_or_else(|| format!("Transaksjonen {dato} fra Folio har et beløp Ekorn ikke kan lese. Ingenting er skrevet."))?;
+        let ore = til_ore(&tx["transactionAmount"]["amount"]).ok_or_else(|| tr!("Transaksjonen {dato} fra Folio har et beløp Ekorn ikke kan lese. Ingenting er skrevet.", dato))?;
         if !dato.starts_with(&aar.to_string()) {
             continue;
         }
-        let tekst = [tx["description"].as_str(), tx["creditor"]["name"].as_str(), tx["debtor"]["name"].as_str()].into_iter().flatten().map(|s| s.split_whitespace().collect::<Vec<_>>().join(" ")).find(|s| !s.is_empty()).unwrap_or_else(|| "Uten tekst fra banken".into());
+        let tekst = [tx["description"].as_str(), tx["creditor"]["name"].as_str(), tx["debtor"]["name"].as_str()].into_iter().flatten().map(|s| s.split_whitespace().collect::<Vec<_>>().join(" ")).find(|s| !s.is_empty()).unwrap_or_else(|| "Uten tekst fra banken".into()); // står i bankeksport.csv: alltid bokmål
         rader.push((dato, tekst, ore));
     }
     if rader.is_empty() {
-        return Err(format!("Folio har ingen transaksjoner på kontoen i {aar}. Ingenting er skrevet."));
+        return Err(tr!("Folio har ingen transaksjoner på kontoen i {aar}. Ingenting er skrevet.", aar));
     }
     rader.sort_by(|a, b| a.0.cmp(&b.0));
+    // Ekorns eget format, det samme på alle språk.
     let mut csv = String::from("dato,beskrivelse,belop\n");
     for (dato, tekst, ore) in &rader {
         let tekst = if tekst.contains([',', '"', ';']) { format!("\"{}\"", tekst.replace('"', "\"\"")) } else { tekst.clone() };
         csv += &format!("{dato},{tekst},{}{}.{:02}\n", if *ore < 0 { "-" } else { "" }, ore.abs() / 100, ore.abs() % 100);
     }
     let netto: i64 = rader.iter().map(|r| r.2).sum();
-    let mut linjer = vec![
-        format!("Konto i Folio: {} ({})", navn_av(valgt), nr),
-        format!("{} transaksjoner i {aar}. Inn {}, ut {}, netto {}.", rader.len(), kr(rader.iter().map(|r| r.2.max(0)).sum()), kr(rader.iter().map(|r| r.2.min(0)).sum()), kr(netto)),
-    ];
+    let (inn, ut, netto_kr) = (kr(rader.iter().map(|r| r.2.max(0)).sum()), kr(rader.iter().map(|r| r.2.min(0)).sum()), kr(netto));
+    let antall = if rader.len() == 1 { tr!("1 transaksjon i {aar}. Inn {inn}, ut {ut}, netto {netto}.", aar, inn, ut, netto = netto_kr) } else { tr!("{n} transaksjoner i {aar}. Inn {inn}, ut {ut}, netto {netto}.", n = rader.len(), aar, inn, ut, netto = netto_kr) };
+    let mut linjer = vec![tr!("Konto i Folio: {navn} ({nr})", navn = navn_av(valgt), nr), antall];
+    let mut avvik = Vec::new();
     // Krysskontroll: saldo 1.1 + netto skal bli saldo 31.12. Saldoen er en kontroll, ikke et krav.
     let mut saldo = |dato: &str, felt: &str| get(t, noekkel, &format!("/accounts/{nr}/balance/{dato}")).ok().and_then(Result::ok).and_then(|j| til_ore(&j[felt]));
     match (saldo(&fra, "incomingBalance"), saldo(&til, "outgoingBalance")) {
-        (Some(inn), Some(ut)) if inn + netto == ut => linjer.push(format!("OK: saldo 01.01 ({}) pluss netto er saldo 31.12 ({}).", kr(inn), kr(ut))),
-        (Some(inn), Some(ut)) => linjer.push(format!("AVVIK: saldo 01.01 ({}) pluss netto gir {}, men Folio oppgir {} per 31.12. Forskjellen er {}. En transaksjon mangler eller har et uventet beløp: kontroller mot kontoutskriften før du fører.", kr(inn), kr(inn + netto), kr(ut), kr((inn + netto - ut).abs()))),
-        _ => linjer.push("Saldoen er ikke tilgjengelig fra Folio (kontoen var ikke åpen på datoen, eller året er ikke over). Kontroller mot kontoutskriften selv.".into()),
+        (Some(inn), Some(ut)) if inn + netto == ut => linjer.push(tr!("OK: saldo 01.01 ({saldo_inn}) pluss netto er saldo 31.12 ({saldo_ut}).", saldo_inn = kr(inn), saldo_ut = kr(ut))),
+        (Some(inn), Some(ut)) => {
+            // «AVVIK» står først på begge språk: appen plukker ut linjer som begynner slik.
+            let a = tr!("AVVIK: saldo 01.01 ({saldo_inn}) pluss netto gir {gir}, men Folio oppgir {saldo_ut} per 31.12. Forskjellen er {forskjell}. En transaksjon mangler eller har et uventet beløp: kontroller mot kontoutskriften før du fører.", saldo_inn = kr(inn), gir = kr(inn + netto), saldo_ut = kr(ut), forskjell = kr((inn + netto - ut).abs()));
+            linjer.push(a.clone());
+            avvik.push(a);
+        }
+        _ => linjer.push(tr!("Saldoen er ikke tilgjengelig fra Folio (kontoen var ikke åpen på datoen, eller året er ikke over). Kontroller mot kontoutskriften selv.")),
     }
-    Ok(Folio { csv, linjer })
+    Ok(Folio { csv, linjer, avvik })
 }

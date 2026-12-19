@@ -13,6 +13,7 @@ use super::config::{self, Aarsregnskap, SkattemeldingKonfig};
 use super::kodelister::{self, Liste};
 use super::naering;
 use super::skatt::{beregn_skatt, Skatteberegning};
+use crate::tr;
 use super::xml::El;
 
 
@@ -31,7 +32,7 @@ impl Skjema {
         match aar {
             2025 => Ok(Skjema::Aar2025),
             2026 => Ok(Skjema::Aar2026),
-            _ => Err(format!("Ekorn har ikke Skatteetatens skjemaer for inntektsår {aar} (bare 2025 og 2026). Oppdater Ekorn, eller lever skattemeldingen i Altinn.")),
+            _ => Err(tr!("Ekorn har ikke Skatteetatens skjemaer for inntektsår {aar} (bare 2025 og 2026). Oppdater Ekorn, eller lever skattemeldingen i Altinn.", aar)),
         }
     }
 
@@ -213,7 +214,7 @@ fn bygg_med(skjema: Option<Skjema>, yaml: &str, partsnummer: u64, dokument_id: O
     r.fjor_balanse = r.fjor_balanse.i_hele_kroner();
     let (eiendeler, ek_og_gjeld) = (heltall(r.balanse.sum_eiendeler()), heltall(r.balanse.sum_egenkapital() + r.balanse.sum_langsiktig_gjeld() + r.balanse.sum_kortsiktig_gjeld()));
     if eiendeler != ek_og_gjeld {
-        return Err(vec![format!("Balansen går ikke opp i hele kroner: sum eiendeler er {eiendeler} kr, sum egenkapital og gjeld er {ek_og_gjeld} kr. Skatteetaten avviser en næringsspesifikasjon der de to ikke er like.")]);
+        return Err(vec![tr!("Balansen går ikke opp i hele kroner: sum eiendeler er {eiendeler} kr, sum egenkapital og gjeld er {ek_og_gjeld} kr. Skatteetaten avviser en næringsspesifikasjon der de to ikke er like.", eiendeler, ek_og_gjeld)]);
     }
     let skjema = match skjema {
         Some(s) => s,
@@ -223,7 +224,7 @@ fn bygg_med(skjema: Option<Skjema>, yaml: &str, partsnummer: u64, dokument_id: O
         .naeringsspesifikasjonsposter
         .iter()
         .filter(|p| !kodelister::finnes(skjema, Liste::ResultatregnskapOgBalanse, &p.kode))
-        .map(|p| format!("naeringsspesifikasjon.poster: koden «{}» ({}) finnes ikke i Skatteetatens kodeliste for inntektsår {}.", p.kode, p.kategori, skjema.inntektsaar()))
+        .map(|p| tr!("naeringsspesifikasjon.poster: koden «{kode}» ({kategori}) finnes ikke i Skatteetatens kodeliste for inntektsår {aar}.", kode = p.kode, kategori = p.kategori, aar = skjema.inntektsaar()))
         .collect();
     if !ukjente.is_empty() {
         return Err(ukjente);

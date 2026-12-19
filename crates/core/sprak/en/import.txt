@@ -1,1 +1,194 @@
 # Engelsk for Ekorn: import. Se docs/sprak.md.
+# Bankfiler (bankformater.rs), Folio (folio.rs) og forslag til bilag (bilagsforslag.rs).
+# Fila som skrives (dato,beskrivelse,belop) oversettes aldri.
+
+# --- Bankens CSV ---
+
+nb: Bankfila, linje {linje_nr}: et anførselstegn avsluttes ikke. Rett linja, eller last ned fila på nytt fra banken.
+en: Bank file, line {linje_nr}: a quotation mark is not closed. Fix the line, or download the file again from the bank.
+
+nb: Bankfila, linje {linje_nr}: har {felt} felt, men overskriften har {kolonner}. Står det et skilletegn i beskrivelsen, sett beskrivelsen i anførselstegn.
+en: Bank file, line {linje_nr}: has {felt} fields, but the header has {kolonner}. If the description contains a separator, put the description in quotation marks.
+
+nb: Bankfila, linje {linje_nr}: mangler dato. Fyll inn datoen, eller last ned fila på nytt fra banken.
+en: Bank file, line {linje_nr}: the date is missing. Fill in the date, or download the file again from the bank.
+
+nb: Bankfila, linje {linje_nr}: «{verdi}» er ikke en gyldig dato. Datoen skal stå som ÅÅÅÅ-MM-DD eller DD.MM.ÅÅÅÅ.
+en: Bank file, line {linje_nr}: "{verdi}" is not a valid date. Write the date as YYYY-MM-DD or DD.MM.YYYY.
+
+nb: Bankfila, linje {linje_nr}: beløpet er i {valuta}. Ekorn fører bare kontoer i norske kroner: en valutakonto er utenfor modellen. Last ned eksporten for selskapets konto i NOK.
+en: Bank file, line {linje_nr}: the amount is in {valuta}. Ekorn only keeps accounts in Norwegian kroner: a foreign currency account is outside what Ekorn can do. Download the export for the company's account in NOK.
+
+nb: Bankfila, linje {linje_nr}: «{verdi}» er ikke et gyldig beløp. Beløpet skal være et tall, for eksempel -1250,00.
+en: Bank file, line {linje_nr}: "{verdi}" is not a valid amount. The amount must be a number, for example -1250,00.
+
+nb: Bankfila, linje {linje_nr}: mangler beløp. Fyll inn beløpet, eller last ned fila på nytt fra banken.
+en: Bank file, line {linje_nr}: the amount is missing. Fill in the amount, or download the file again from the bank.
+
+nb: Bankfila, linje {linje_nr}: har beløp både inn og ut. Del den i to linjer.
+en: Bank file, line {linje_nr}: has an amount both in and out. Split it into two lines.
+
+nb: Bankfila, linje {linje_nr}: negativt beløp i kolonnen for penger inn. Ekorn gjetter ikke på om det er en korreksjon eller en utbetaling. Gikk pengene ut av kontoen, flytt beløpet til kolonnen for penger ut, uten minustegn.
+en: Bank file, line {linje_nr}: a negative amount in the column for money in. Ekorn doesn't guess whether it is a correction or a payment. If the money went out of the account, move the amount to the column for money out, without the minus sign.
+
+nb: Bankfila, linje {linje_nr}: beløpet er 0. Fjern linja hvis den ikke er en transaksjon.
+en: Bank file, line {linje_nr}: the amount is 0. Remove the line if it is not a transaction.
+
+nb: Bankfila, linje {linje_nr}: mangler beskrivelse. Skriv hva betalingen gjaldt, eller last ned fila på nytt fra banken.
+en: Bank file, line {linje_nr}: the description is missing. Write what the payment was for, or download the file again from the bank.
+
+nb: Bankfila, linje {linje_nr}: datoen {dato} ligger utenfor {aar}. Last ned bare transaksjonene for {aar} fra banken.
+en: Bank file, line {linje_nr}: the date {dato} is outside {aar}. Download only the transactions for {aar} from the bank.
+
+nb: Overskriften står på linje {linje_nr} i fila. Linjene over den er ikke transaksjoner, og er ikke tatt med.
+en: The header is on line {linje_nr} of the file. The lines above it are not transactions, and are left out.
+
+nb: Fila hadde nyeste først. Linjene er snudd, så de står i den rekkefølgen det skjedde.
+en: The file had the newest first. The lines have been reversed, so they are in the order things happened.
+
+nb: Linjene sto ikke i rekkefølge etter dato, og er sortert.
+en: The lines were not in date order, and have been sorted.
+
+nb: 1 linje er reservert eller venter, og er ikke bokført av banken ennå. Den er ikke tatt med.
+en: 1 line is reserved or pending, and has not been booked by the bank yet. It is left out.
+
+nb: {n} linjer er reservert eller venter, og er ikke bokført av banken ennå. De er ikke tatt med.
+en: {n} lines are reserved or pending, and have not been booked by the bank yet. They are left out.
+
+nb: 1 linje uten dato ({liste}) er en sum eller saldo, ikke en transaksjon. Den er ikke tatt med.
+en: 1 line without a date ({liste}) is a total or a balance, not a transaction. It is left out.
+
+nb: {n} linjer uten dato ({liste}) er summer eller saldoer, ikke transaksjoner. De er ikke tatt med.
+en: {n} lines without a date ({liste}) are totals or balances, not transactions. They are left out.
+
+# --- SAF-T fra et regnskapssystem ---
+
+nb: Fila kan ikke leses som XML ({feil}). Eksporter SAF-T på nytt fra regnskapssystemet.
+en: The file can't be read as XML ({feil}). Export SAF-T again from the accounting system.
+
+nb: Fila er XML, men ikke en SAF-T Financial med hovedboktransaksjoner (GeneralLedgerEntries). Eksporter SAF-T for hele regnskapsåret fra regnskapssystemet, eller last ned transaksjonene fra banken.
+en: The file is XML, but not a SAF-T Financial file with general ledger entries (GeneralLedgerEntries). Export SAF-T for the whole financial year from the accounting system, or download the transactions from the bank.
+
+nb: SAF-T-fila er ført i {valuta}. Ekorn fører bare i norske kroner: et regnskap i annen valuta er utenfor modellen.
+en: The SAF-T file is kept in {valuta}. Ekorn only keeps the books in Norwegian kroner: accounts in another currency are outside what Ekorn can do.
+
+nb: SAF-T-fila, bilag {bilag} ({dato}): beløpet «{belop}» kan ikke leses. Eksporter SAF-T på nytt fra regnskapssystemet.
+en: SAF-T file, entry {bilag} ({dato}): the amount "{belop}" can't be read. Export SAF-T again from the accounting system.
+
+nb: SAF-T-fila, bilag {bilag} ({dato}): en linje på konto {konto} mangler beløp. Eksporter SAF-T på nytt fra regnskapssystemet.
+en: SAF-T file, entry {bilag} ({dato}): a line on account {konto} has no amount. Export SAF-T again from the accounting system.
+
+nb: SAF-T-fila, bilag {bilag} ({dato}): mangler en gyldig dato. Eksporter SAF-T på nytt fra regnskapssystemet.
+en: SAF-T file, entry {bilag} ({dato}): a valid date is missing. Export SAF-T again from the accounting system.
+
+nb: SAF-T-fila har ingen bevegelser på en bankkonto (konto 1900 til 1999). Er selskapets bankkonto ført på en annen konto, last ned transaksjonene fra banken i stedet.
+en: The SAF-T file has no movements on a bank account (accounts 1900 to 1999). If the company's bank account is kept on another account, download the transactions from the bank instead.
+
+nb: SAF-T-fila har bevegelser på flere bankkontoer ({kontoer}). Ekorn fører én bankkonto: flere kontoer er utenfor modellen.
+en: The SAF-T file has movements on more than one bank account ({kontoer}). Ekorn keeps one bank account: more accounts are outside what Ekorn can do.
+
+nb: SAF-T-fila går ikke opp på konto {konto}: inngående saldo {saldo_inn} pluss bevegelsene gir {gir}, men utgående saldo står som {saldo_ut}. Eksporter fila på nytt for hele regnskapsåret.
+en: The SAF-T file doesn't add up on account {konto}: the opening balance {saldo_inn} plus the movements gives {gir}, but the closing balance is {saldo_ut}. Export the file again for the whole financial year.
+
+nb: Konto {konto} i SAF-T-fila går opp: inngående saldo {saldo_inn} pluss bevegelsene gir utgående saldo {saldo_ut}.
+en: Account {konto} in the SAF-T file adds up: the opening balance {saldo_inn} plus the movements gives the closing balance {saldo_ut}.
+
+nb: Bare bevegelsene på bankkontoen er hentet. Hvordan det andre systemet har ført dem er ikke lest: Ekorn fører året selv, og spør om det som trengs.
+en: Only the movements on the bank account have been taken. How the other system booked them is not read: Ekorn does the books for the year itself, and asks about what it needs.
+
+nb: 1 linje er inngående balanse ført som bilag. Den er ikke en transaksjon, og er ikke tatt med.
+en: 1 line is an opening balance booked as an entry. It is not a transaction, and is left out.
+
+nb: {n} linjer er inngående balanse ført som bilag. De er ikke transaksjoner, og er ikke tatt med.
+en: {n} lines are opening balances booked as entries. They are not transactions, and are left out.
+
+nb: 1 linje er datert utenfor {aar}, og er ikke tatt med.
+en: 1 line is dated outside {aar}, and is left out.
+
+nb: {n} linjer er datert utenfor {aar}, og er ikke tatt med.
+en: {n} lines are dated outside {aar}, and are left out.
+
+nb: 1 linje har beløpet 0, og er ikke tatt med.
+en: 1 line has the amount 0, and is left out.
+
+nb: {n} linjer har beløpet 0, og er ikke tatt med.
+en: {n} lines have the amount 0, and are left out.
+
+nb: SAF-T-fila har ingen bevegelser på bankkontoen i {aar}. Kontroller at eksporten gjelder hele {aar}, eller last ned transaksjonene fra banken.
+en: The SAF-T file has no movements on the bank account in {aar}. Check that the export covers all of {aar}, or download the transactions from the bank.
+
+# --- Folio ---
+
+nb: Fant ingen {navn}, så ingenting er hentet. Lag en API-nøkkel med lesetilgang hos Folio (app.folio.no/til/api-tilgang), og legg linja {navn}=<nøkkelen> i en fil som heter .env i regnskapsmappa. Fila ligger ikke i git.
+en: No {navn} was found, so nothing was fetched. Create an API key with read access at Folio (app.folio.no/til/api-tilgang), and put the line {navn}=<the key> in a file called .env in the accounts folder. That file is not in git.
+
+nb: Fikk ikke kontakt med Folio, så ingenting er hentet. Kontroller nettforbindelsen og prøv igjen.
+en: Could not reach Folio, so nothing was fetched. Check the internet connection and try again.
+
+nb: Svaret fra Folio kunne ikke leses. Ingenting er skrevet. Prøv igjen senere.
+en: The response from Folio could not be read. Nothing was written. Try again later.
+
+nb: Folio godtok ikke API-nøkkelen (HTTP {kode}) ved henting av {hva}. Ingenting er skrevet. Kontroller at nøkkelen i .env er riktig og har lesetilgang.
+en: Folio did not accept the API key (HTTP {kode}) when fetching {hva}. Nothing was written. Check that the key in .env is correct and has read access.
+
+nb: Folio svarte HTTP {kode} ved henting av {hva}. Ingenting er skrevet. Prøv igjen senere.
+en: Folio answered HTTP {kode} when fetching {hva}. Nothing was written. Try again later.
+
+nb: kontoene
+en: the accounts
+
+nb: transaksjonene
+en: the transactions
+
+nb: Folio ga ingen kontoer for denne nøkkelen. Kontroller at nøkkelen hører til selskapet.
+en: Folio returned no accounts for this key. Check that the key belongs to the company.
+
+nb: Fant ingen konto i Folio som heter eller har nummeret «{konto}». Ingenting er hentet.
+en: Found no account in Folio with the name or number "{konto}". Nothing was fetched.
+
+nb: Selskapet har flere kontoer i Folio. Velg én med --konto <nummer eller navn>:
+  {liste}
+en: The company has more than one account in Folio. Choose one with --konto <number or name>:
+  {liste}
+
+nb: Kontonummeret fra Folio har et uventet format, og brukes ikke. Ingenting er hentet.
+en: The account number from Folio has an unexpected format, and is not used. Nothing was fetched.
+
+nb: Transaksjon {nr} fra Folio mangler en gyldig dato. Ingenting er skrevet.
+en: Transaction {nr} from Folio has no valid date. Nothing was written.
+
+nb: Transaksjonen {dato} fra Folio har et beløp Ekorn ikke kan lese. Ingenting er skrevet.
+en: The transaction on {dato} from Folio has an amount Ekorn can't read. Nothing was written.
+
+nb: Folio har ingen transaksjoner på kontoen i {aar}. Ingenting er skrevet.
+en: Folio has no transactions on the account in {aar}. Nothing was written.
+
+nb: 1 transaksjon i {aar}. Inn {inn}, ut {ut}, netto {netto}.
+en: 1 transaction in {aar}. In {inn}, out {ut}, net {netto}.
+
+nb: {n} transaksjoner i {aar}. Inn {inn}, ut {ut}, netto {netto}.
+en: {n} transactions in {aar}. In {inn}, out {ut}, net {netto}.
+
+nb: Konto i Folio: {navn} ({nr})
+en: Account in Folio: {navn} ({nr})
+
+nb: OK: saldo 01.01 ({saldo_inn}) pluss netto er saldo 31.12 ({saldo_ut}).
+en: OK: the balance on 01.01 ({saldo_inn}) plus net is the balance on 31.12 ({saldo_ut}).
+
+# «AVVIK» står først også på engelsk: appen plukker ut linjer som begynner slik.
+nb: AVVIK: saldo 01.01 ({saldo_inn}) pluss netto gir {gir}, men Folio oppgir {saldo_ut} per 31.12. Forskjellen er {forskjell}. En transaksjon mangler eller har et uventet beløp: kontroller mot kontoutskriften før du fører.
+en: AVVIK (DISCREPANCY): the balance on 01.01 ({saldo_inn}) plus net gives {gir}, but Folio states {saldo_ut} on 31.12. The difference is {forskjell}. A transaction is missing or has an unexpected amount: check against the bank statement before you do the books.
+
+nb: Saldoen er ikke tilgjengelig fra Folio (kontoen var ikke åpen på datoen, eller året er ikke over). Kontroller mot kontoutskriften selv.
+en: The balance is not available from Folio (the account was not open on that date, or the year is not over). Check against the bank statement yourself.
+
+# --- Forslag til bilag ---
+
+nb: Fila er ikke en PDF, så Ekorn kan ikke foreslå en linje. Legg den ved selv, eller lagre bilaget som PDF.
+en: The file is not a PDF, so Ekorn can't suggest a line. Attach it yourself, or save the receipt as a PDF.
+
+nb: PDF-en kunne ikke leses, så Ekorn kan ikke foreslå en linje. Se selv hvilken linje den hører til.
+en: The PDF could not be read, so Ekorn can't suggest a line. Check yourself which line it belongs to.
+
+nb: PDF-en har ingen tekst Ekorn kan lese. Den er trolig skannet som bilde: se selv hvilken linje den hører til.
+en: The PDF has no text Ekorn can read. It was probably scanned as an image: check yourself which line it belongs to.

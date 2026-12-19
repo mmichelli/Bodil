@@ -10,6 +10,7 @@ use rsa::{RsaPrivateKey, RsaPublicKey};
 use sha2::Sha256;
 
 use super::{bearer, vanlig_forklaring, Feil, Foresporsel, Klient, Miljo};
+use crate::tr;
 
 /// Scopes for innsending av instanser via Altinn (årsregnskapet).
 pub const SCOPE_ALTINN: &str = "altinn:instances.read altinn:instances.write";
@@ -47,15 +48,15 @@ impl std::fmt::Debug for Noekkelpar {
 
 /// Lager et nytt RSA-nøkkelpar. Den offentlige delen lastes opp til Maskinporten-klienten.
 pub fn ny_noekkel(biter: usize) -> Result<Noekkelpar, String> {
-    let privat = RsaPrivateKey::new(&mut rand::thread_rng(), biter).map_err(|_| "Klarte ikke å lage en nøkkel.".to_string())?;
-    let privat_pem = privat.to_pkcs8_pem(LineEnding::LF).map_err(|_| "Klarte ikke å skrive nøkkelen.".to_string())?.to_string();
-    let offentlig_pem = RsaPublicKey::from(&privat).to_public_key_pem(LineEnding::LF).map_err(|_| "Klarte ikke å skrive nøkkelen.".to_string())?;
+    let privat = RsaPrivateKey::new(&mut rand::thread_rng(), biter).map_err(|_| tr!("Klarte ikke å lage en nøkkel. Prøv igjen."))?;
+    let privat_pem = privat.to_pkcs8_pem(LineEnding::LF).map_err(|_| tr!("Klarte ikke å gjøre nøkkelen om til tekst. Prøv igjen."))?.to_string();
+    let offentlig_pem = RsaPublicKey::from(&privat).to_public_key_pem(LineEnding::LF).map_err(|_| tr!("Klarte ikke å gjøre nøkkelen om til tekst. Prøv igjen."))?;
     Ok(Noekkelpar { privat_pem, offentlig_pem })
 }
 
 fn les_privat(pem: &str) -> Result<RsaPrivateKey, String> {
     use rsa::pkcs1::DecodeRsaPrivateKey;
-    RsaPrivateKey::from_pkcs8_pem(pem).or_else(|_| RsaPrivateKey::from_pkcs1_pem(pem)).map_err(|_| "Den private nøkkelen for Maskinporten kan ikke leses. Den skal være en RSA-nøkkel i PEM-format, slik ekorn maskinporten-nokkel lager den.".to_string())
+    RsaPrivateKey::from_pkcs8_pem(pem).or_else(|_| RsaPrivateKey::from_pkcs1_pem(pem)).map_err(|_| tr!("Den private nøkkelen for Maskinporten kan ikke leses. Den skal være en RSA-nøkkel i PEM-format, slik Ekorn lager den (ekorn maskinporten nokkel)."))
 }
 
 fn b64(data: &[u8]) -> String {
@@ -85,10 +86,10 @@ pub fn lag_jwt(k: &Klientdata, miljo: Miljo, scope: &str, org_nummer: Option<&st
 
 /// Kontrollerer signaturen i et JWT mot den offentlige nøkkelen.
 pub fn signatur_stemmer(jwt: &str, offentlig_pem: &str) -> Result<bool, String> {
-    let (usignert, signatur) = jwt.rsplit_once('.').ok_or("Ikke et JWT.")?;
-    let noekkel = RsaPublicKey::from_public_key_pem(offentlig_pem).map_err(|_| "Den offentlige nøkkelen kan ikke leses.".to_string())?;
-    let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(signatur).map_err(|_| "Signaturen kan ikke leses.".to_string())?;
-    let signatur = rsa::pkcs1v15::Signature::try_from(bytes.as_slice()).map_err(|_| "Signaturen kan ikke leses.".to_string())?;
+    let (usignert, signatur) = jwt.rsplit_once('.').ok_or_else(|| tr!("Teksten er ikke et JWT."))?;
+    let noekkel = RsaPublicKey::from_public_key_pem(offentlig_pem).map_err(|_| tr!("Den offentlige nøkkelen kan ikke leses."))?;
+    let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(signatur).map_err(|_| tr!("Signaturen kan ikke leses."))?;
+    let signatur = rsa::pkcs1v15::Signature::try_from(bytes.as_slice()).map_err(|_| tr!("Signaturen kan ikke leses."))?;
     Ok(VerifyingKey::<Sha256>::new(noekkel).verify(usignert.as_bytes(), &signatur).is_ok())
 }
 
@@ -98,27 +99,28 @@ fn skjema_kodet(s: &str) -> String {
 
 /// Henter et token fra Maskinporten.
 pub fn hent_token(klient: &mut Klient, k: &Klientdata, scope: &str, org_nummer: Option<&str>) -> Result<String, Feil> {
-    let steg = "innlogging";
-    let feil = |forklaring: String| Feil { tjeneste: "Maskinporten", steg: steg.into(), status: None, kode: None, korrelasjon: None, forklaring };
+    let steg = tr!("innlogging");
+    let miljo = klient.miljo;
+    let feil = |forklaring: String| Feil { tjeneste: "Maskinporten", miljo, steg: steg.clone(), status: None, kode: None, korrelasjon: None, forklaring };
     let naa = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    let jwt = lag_jwt(k, klient.miljo, scope, org_nummer, naa, &uuid::Uuid::new_v4().to_string()).map_err(|e| feil(format!("{e} Ingenting er sendt.")))?;
+    let jwt = lag_jwt(k, klient.miljo, scope, org_nummer, naa, &uuid::Uuid::new_v4().to_string()).map_err(|e| feil(tr!("{feil} Ingenting er sendt.", feil = e)))?;
     let kropp = format!("grant_type={}&assertion={jwt}", skjema_kodet("urn:ietf:params:oauth:grant-type:jwt-bearer"));
     let f = Foresporsel { metode: "POST".into(), url: klient.miljo.maskinporten_token().into(), hoder: vec![("Content-Type".into(), "application/x-www-form-urlencoded".into())], kropp: kropp.into_bytes() };
-    let svar = klient.kall("Maskinporten", steg, f, &|status, kode| {
+    let svar = klient.kall("Maskinporten", &steg, f, &|status, kode| {
         let hva = match kode {
-            Some("invalid_grant") => "Maskinporten godtok ikke signaturen eller klienten: kontroller at klient-ID-en og nøkkel-ID-en (kid) er riktige, at nøkkelen som er lastet opp i Digdirs selvbetjening er den offentlige delen av denne nøkkelen, og at klokka på maskinen går riktig.",
-            Some("invalid_scope") | Some("invalid_request") => "Klienten har ikke fått tilgangen (scopet) det bes om. Skatteetaten og Digdir må gi klienten tilgang før den kan brukes.",
-            Some("invalid_client") => "Maskinporten kjenner ikke klienten. Kontroller klient-ID-en, og at den hører til riktig miljø (test eller produksjon).",
-            _ => "",
+            Some("invalid_grant") => tr!("Maskinporten godtok ikke signaturen eller klienten. Kontroller at klient-ID-en og nøkkel-ID-en (kid) er riktige, at nøkkelen som er lastet opp i Digdirs selvbetjening er den offentlige delen av denne nøkkelen, og at klokka på maskinen går riktig."),
+            Some("invalid_scope") | Some("invalid_request") => tr!("Klienten har ikke fått tilgangen (scopet) det bes om. Skatteetaten og Digdir må gi klienten tilgang før den kan brukes."),
+            Some("invalid_client") => tr!("Maskinporten kjenner ikke klienten. Kontroller klient-ID-en, og at den hører til riktig miljø (test eller produksjon)."),
+            _ => String::new(),
         };
-        format!("{} Ingenting er sendt til myndighetene.", vanlig_forklaring(status, hva)).trim().to_string()
+        format!("{} {}", vanlig_forklaring(status, &hva), tr!("Ingenting er sendt til myndighetene.")).trim().to_string()
     })?;
-    svar.json()["access_token"].as_str().map(str::to_string).ok_or_else(|| feil("Svaret fra Maskinporten hadde ikke noe token. Ingenting er sendt til myndighetene.".into()))
+    svar.json()["access_token"].as_str().map(str::to_string).ok_or_else(|| feil(tr!("Svaret fra Maskinporten hadde ikke noe token. Ingenting er sendt til myndighetene.")))
 }
 
 /// Veksler et Maskinporten-token mot et Altinn-token.
 pub fn veksle_til_altinn(klient: &mut Klient, maskinporten_token: &str) -> Result<String, Feil> {
     let f = Foresporsel { metode: "GET".into(), url: format!("{}/authentication/api/v1/exchange/maskinporten", klient.miljo.altinn_platform()), hoder: vec![bearer(maskinporten_token)], kropp: Vec::new() };
-    let svar = klient.kall("Altinn", "veksling av token", f, &|status, _| format!("{} Ingenting er sendt til myndighetene.", vanlig_forklaring(status, "")).trim().to_string())?;
+    let svar = klient.kall("Altinn", &tr!("veksling av token"), f, &|status, _| format!("{} {}", vanlig_forklaring(status, ""), tr!("Ingenting er sendt til myndighetene.")).trim().to_string())?;
     Ok(svar.tekst().trim().trim_matches('"').to_string())
 }

@@ -1,1 +1,387 @@
 # Engelsk for Ekorn: sending. Se docs/sprak.md.
+# Innsending til myndighetene (sending/) og kontrollen av config.yaml før filene lages
+# (innsending/). Filene som sendes, og nøklene i kvitteringen, oversettes aldri.
+
+# --- Miljø, feil og journal ---
+
+nb: produksjon
+en: production
+
+nb: testmiljøet
+en: the test environment
+
+nb: {tjeneste} ({miljo}): fikk ikke svar under {steg}.
+en: {tjeneste} ({miljo}): no response during {steg}.
+
+nb: {tjeneste} ({miljo}): {steg} feilet (HTTP {status}, {kode}).
+en: {tjeneste} ({miljo}): {steg} failed (HTTP {status}, {kode}).
+
+nb: {tjeneste} ({miljo}): {steg} feilet (HTTP {status}).
+en: {tjeneste} ({miljo}): {steg} failed (HTTP {status}).
+
+nb: {tjeneste} ({miljo}): {steg} feilet ({kode}).
+en: {tjeneste} ({miljo}): {steg} failed ({kode}).
+
+nb: {tjeneste} ({miljo}): {steg} feilet.
+en: {tjeneste} ({miljo}): {steg} failed.
+
+nb: Oppgi referansen {referanse} hvis du kontakter {tjeneste}.
+en: Give the reference {referanse} if you contact {tjeneste}.
+
+nb: ikke noe svar
+en: no response
+
+nb: {tjeneste}: {steg} ({metode} {url}, {bytes} byte sendt): {utfall}
+en: {tjeneste}: {steg} ({metode} {url}, {bytes} bytes sent): {utfall}
+
+nb: Fikk ikke noe svar. Det er ikke sikkert om forespørselen kom fram. Kontroller nettforbindelsen og prøv igjen.
+en: No response. It is not certain whether the request arrived. Check the internet connection and try again.
+
+nb: Innloggingen ble ikke godtatt.
+en: The login was not accepted.
+
+nb: Selskapet eller systembrukeren mangler tilgang til denne tjenesten.
+en: The company or the system user does not have access to this service.
+
+nb: Feilen ligger hos mottakeren. Prøv igjen senere.
+en: The error is at the receiving end. Try again later.
+
+# --- Maskinporten ---
+
+nb: innlogging
+en: login
+
+nb: veksling av token
+en: token exchange
+
+nb: Ingenting er sendt til myndighetene.
+en: Nothing was sent to the authorities.
+
+nb: {feil} Ingenting er sendt.
+en: {feil} Nothing was sent.
+
+nb: Maskinporten godtok ikke signaturen eller klienten. Kontroller at klient-ID-en og nøkkel-ID-en (kid) er riktige, at nøkkelen som er lastet opp i Digdirs selvbetjening er den offentlige delen av denne nøkkelen, og at klokka på maskinen går riktig.
+en: Maskinporten did not accept the signature or the client. Check that the client ID and the key ID (kid) are correct, that the key uploaded in Digdir's self-service portal is the public part of this key, and that the computer's clock is right.
+
+nb: Klienten har ikke fått tilgangen (scopet) det bes om. Skatteetaten og Digdir må gi klienten tilgang før den kan brukes.
+en: The client has not been given the access (scope) it asks for. Skatteetaten and Digdir must give the client access before it can be used.
+
+nb: Maskinporten kjenner ikke klienten. Kontroller klient-ID-en, og at den hører til riktig miljø (test eller produksjon).
+en: Maskinporten does not know the client. Check the client ID, and that it belongs to the right environment (test or production).
+
+nb: Svaret fra Maskinporten hadde ikke noe token. Ingenting er sendt til myndighetene.
+en: The response from Maskinporten had no token. Nothing was sent to the authorities.
+
+nb: Klarte ikke å lage en nøkkel. Prøv igjen.
+en: Could not create a key. Try again.
+
+nb: Klarte ikke å gjøre nøkkelen om til tekst. Prøv igjen.
+en: Could not convert the key to text. Try again.
+
+nb: Den private nøkkelen for Maskinporten kan ikke leses. Den skal være en RSA-nøkkel i PEM-format, slik Ekorn lager den (ekorn maskinporten nokkel).
+en: The private key for Maskinporten can't be read. It must be an RSA key in PEM format, as Ekorn creates it (ekorn maskinporten nokkel).
+
+nb: Teksten er ikke et JWT.
+en: The text is not a JWT.
+
+nb: Den offentlige nøkkelen kan ikke leses.
+en: The public key can't be read.
+
+nb: Signaturen kan ikke leses.
+en: The signature can't be read.
+
+# --- Oppsettet for Maskinporten ---
+
+nb: {fil} finnes allerede, og ingenting er endret. En nøkkel overskrives aldri: den som er lastet opp hos Digdir ville sluttet å virke.
+en: {fil} already exists, and nothing was changed. A key is never overwritten: the one uploaded to Digdir would stop working.
+
+nb: Fant ikke {fil}. Lag nøkkel og oppsett først (ekorn maskinporten nokkel)
+en: Could not find {fil}. Create the key and the setup first (ekorn maskinporten nokkel)
+
+nb: {fil} kan ikke leses som YAML. Rett fila, eller slett den og lag oppsettet på nytt (ekorn maskinporten nokkel)
+en: {fil} can't be read as YAML. Fix the file, or delete it and create the setup again (ekorn maskinporten nokkel)
+
+nb: {fil} mangler {felt}. Verdien står i Digdirs selvbetjening, på klienten du har laget.
+en: {fil} is missing {felt}. The value is in Digdir's self-service portal, on the client you created.
+
+nb: {fil}: miljo er «{verdi}». Skriv test eller produksjon.
+en: {fil}: miljo is "{verdi}". Write test or produksjon.
+
+nb: Fant ikke nøkkelen {fil}. Lag den først (ekorn maskinporten nokkel)
+en: Could not find the key {fil}. Create it first (ekorn maskinporten nokkel)
+
+# --- Årsregnskapet til Altinn ---
+
+nb: oppretting av innsendingen
+en: creating the submission
+
+nb: opplasting av hovedskjemaet
+en: uploading the main form
+
+nb: opplasting av underskjemaet
+en: uploading the sub-form
+
+nb: klargjøring for signering
+en: preparing for signing
+
+nb: Ingenting er lastet opp.
+en: Nothing was uploaded.
+
+nb: {hva} Årsregnskapet er ikke lastet opp og ikke signert.
+en: {hva} The annual accounts have not been uploaded or signed.
+
+nb: Svaret manglet id-en til innsendingen.
+en: The response did not include the submission ID.
+
+nb: Innsendingen i Altinn mangler dataelementet «{slag}».
+en: The submission in Altinn is missing the data element "{slag}".
+
+nb: Innsendingen ligger uferdig i Altinn, og årsregnskapet er ikke signert eller levert. Prøv igjen, eller fullfør i Altinn.
+en: The submission is unfinished in Altinn, and the annual accounts have not been signed or delivered. Try again, or finish in Altinn.
+
+# --- Aksjonærregisteroppgaven til Skatteetaten ---
+
+nb: innsending av hovedskjemaet (RF-1086)
+en: submitting the main form (RF-1086)
+
+nb: innsending av underskjema {nr} av {antall}
+en: submitting sub-form {nr} of {antall}
+
+nb: bekreftelse av aksjonærregisteroppgaven
+en: confirming the shareholder register return
+
+nb: Ingenting er levert.
+en: Nothing was delivered.
+
+nb: Svaret manglet id-en til hovedskjemaet, så resten er ikke sendt. Oppgaven er ikke bekreftet og regnes ikke som levert.
+en: The response did not include the main form ID, so the rest was not sent. The return is not confirmed and does not count as delivered.
+
+nb: Hovedskjemaet er mottatt, men oppgaven er ikke bekreftet og regnes ikke som levert. Rett feilen og send på nytt.
+en: The main form was received, but the return is not confirmed and does not count as delivered. Fix the error and submit again.
+
+nb: Skjemaene er mottatt, men oppgaven er ikke bekreftet og regnes ikke som levert. Send på nytt.
+en: The forms were received, but the return is not confirmed and does not count as delivered. Submit again.
+
+nb: Svaret manglet forsendelses-id, så Ekorn kan ikke si at oppgaven er levert. Kontroller i Altinn-innboksen.
+en: The response did not include a shipment ID, so Ekorn can't say the return was delivered. Check the Altinn inbox.
+
+# --- Kontrollen av config.yaml ---
+
+nb: noe som ikke er en verdi
+en: something that is not a value
+
+nb: {felt} må være et tall (fikk «{verdi}»).
+en: {felt} must be a number (got "{verdi}").
+
+nb: {felt} må være et heltall (fikk «{verdi}»).
+en: {felt} must be a whole number (got "{verdi}").
+
+nb: {etikett} mangler {hvor}.
+en: {etikett} is missing {hvor}.
+
+nb: i selskapsopplysningene
+en: in the company details
+
+nb: {etikett} må være et tall (fikk «{verdi}»).
+en: {etikett} must be a number (got "{verdi}").
+
+nb: «{verdi}» er ikke en gyldig dato. Bruk formatet ÅÅÅÅ-MM-DD.
+en: "{verdi}" is not a valid date. Use the format YYYY-MM-DD.
+
+nb: Selskapsopplysningene
+en: the company details
+
+nb: Resultatregnskapet
+en: the income statement
+
+nb: Balansen
+en: the balance sheet
+
+nb: Regnskapsåret
+en: the financial year
+
+nb: Aksjonærene
+en: the shareholders
+
+nb: Seksjonen «{navn}»
+en: the section "{navn}"
+
+nb: {seksjon} mangler i configen.
+en: Missing from the config: {seksjon}.
+
+nb: {navn} i configen må være en seksjon med undernøkler.
+en: {navn} in the config must be a section with sub-keys.
+
+nb: Feltet «{felt}» mangler i configen.
+en: The field "{felt}" is missing from the config.
+
+nb: config.yaml er ikke gyldig YAML: {feil}
+en: config.yaml is not valid YAML: {feil}
+
+nb: config.yaml inneholder ikke en config (forventet nøkler som selskap og regnskapsaar).
+en: config.yaml does not contain a config (expected keys such as selskap and regnskapsaar).
+
+nb: Stiftelsesår
+en: Year of incorporation
+
+nb: Aksjekapital
+en: Share capital
+
+nb: Regnskapsår mangler i configen.
+en: The financial year is missing from the config.
+
+nb: Regnskapsår må være et tall (fikk «{verdi}»).
+en: The financial year must be a number (got "{verdi}").
+
+nb: aksjonaerer i configen må være en liste.
+en: aksjonaerer in the config must be a list.
+
+nb: Aksjonær {nr} i configen må ha undernøkler (navn, fodselsnummer, antall_aksjer).
+en: Shareholder {nr} in the config must have sub-keys (navn, fodselsnummer, antall_aksjer).
+
+nb: Eierandel for fritaksmetoden
+en: Ownership share for the participation exemption
+
+nb: {etikett} må være mellom 0 og 100 % (fikk «{verdi}»).
+en: {etikett} must be between 0 and 100 % (got "{verdi}").
+
+nb: ingenting
+en: nothing
+
+nb: {felt} må være true eller false (fikk {fikk}).
+en: {felt} must be true or false (got {fikk}).
+
+nb: naeringsspesifikasjon.poster må være en liste.
+en: naeringsspesifikasjon.poster must be a list.
+
+nb: Næringsspesifikasjonspost {nummer} må være et objekt.
+en: Business specification item {nummer} must be an object.
+
+nb: Næringsspesifikasjonspost {nummer} har ukjent kategori «{kategori}».
+en: Business specification item {nummer} has an unknown category "{kategori}".
+
+nb: Næringsspesifikasjonspost {nummer} må ha en firesifret kode.
+en: Business specification item {nummer} must have a four-digit code.
+
+nb: Næringsspesifikasjonspost {nummer} må ha et numerisk beløp.
+en: Business specification item {nummer} must have a numeric amount.
+
+nb: Næringsspesifikasjonspost {nummer} har ugyldig beløp.
+en: Business specification item {nummer} has an invalid amount.
+
+nb: Næringsspesifikasjonspost {nummer} må ha positivt balansebeløp.
+en: Business specification item {nummer} must have a positive balance sheet amount.
+
+nb: Næringsspesifikasjonen har duplikat for {kategori} kode {kode}.
+en: The business specification has a duplicate for {kategori} code {kode}.
+
+nb: Selskapsnavn
+en: Company name
+
+nb: Organisasjonsnummer
+en: Organisation number
+
+nb: Forretningsadresse
+en: Business address
+
+nb: {etikett} mangler. Fyll inn under selskapsopplysninger.
+en: {etikett} is missing. Fill it in under the company details.
+
+nb: {etikett} må være et tall.
+en: {etikett} must be a number.
+
+nb: Organisasjonsnummer må være 9 siffer.
+en: The organisation number must be 9 digits.
+
+nb: Daglig leder eller styreleder mangler. Fyll inn minst én bekreftende selskapsrepresentant.
+en: The managing director or the chair of the board is missing. Fill in at least one company representative who confirms.
+
+# --- Årsregnskapet ---
+
+nb: Balansen går ikke opp: eiendeler og egenkapital+gjeld avviker med {belop} NOK.
+en: The balance sheet doesn't balance: assets and equity plus liabilities differ by {belop} NOK.
+
+nb: Organisasjonsnummeret må være 9 siffer.
+en: The organisation number must be 9 digits.
+
+nb: Regnskapsperioden slutter før den starter ({start} til {slutt}). Kontroller regnskapsstart og regnskapsslutt.
+en: The accounting period ends before it starts ({start} to {slutt}). Check regnskapsstart and regnskapsslutt.
+
+nb: Regnskapsperioden går over to kalenderår ({start} til {slutt}). Ekorn støtter ikke forlenget første regnskapsår, fordi skattemeldingen skal leveres for hvert kalenderår. Bruk et kort første regnskapsår fra stiftelsesdatoen til 31. desember samme år.
+en: The accounting period spans two calendar years ({start} to {slutt}). Ekorn does not support an extended first financial year, because the tax return must be filed for each calendar year. Use a short first financial year from the date of incorporation to 31 December the same year.
+
+nb: Regnskapsperioden slutter {slutt}, ikke 31. desember. Ekorn støtter bare regnskapsår som avsluttes ved kalenderårets slutt.
+en: The accounting period ends on {slutt}, not 31 December. Ekorn only supports financial years that end at the end of the calendar year.
+
+nb: Regnskapsåret er oppgitt som {aar}, men perioden avsluttes i {slutt_aar}. Regnskapsåret skal være året perioden avsluttes.
+en: The financial year is given as {aar}, but the period ends in {slutt_aar}. The financial year must be the year the period ends.
+
+nb: Tinginnskudd ved stiftelse kan ikke være negativt ({belop} NOK).
+en: Contribution in kind at incorporation can't be negative ({belop} NOK).
+
+nb: Tinginnskudd ved stiftelse ({ting} NOK) er større enn økningen i innskutt egenkapital ({innskudd} NOK). Tinginnskuddet er den delen av aksjekapital og overkursfond som ble skutt inn som ting, ikke et beløp i tillegg til den.
+en: Contribution in kind at incorporation ({ting} NOK) is larger than the increase in paid-in equity ({innskudd} NOK). The contribution in kind is the part of share capital and share premium that was paid in as assets other than money, not an amount on top of it.
+
+# --- Aksjonærregisteroppgaven (RF-1086) ---
+
+nb: Minst én aksjonær må være registrert.
+en: At least one shareholder must be registered.
+
+nb: kontakt_epost mangler i config.yaml under selskap. Påkrevd av SKDs API.
+en: kontakt_epost is missing in config.yaml under selskap. Required by Skatteetaten's API.
+
+nb: Ugyldig fødselsnummer for {navn}: må være 11 siffer.
+en: Invalid national identity number (fødselsnummer) for {navn}: it must be 11 digits.
+
+nb: Fødselsnummeret for {navn} har ugyldige kontrollsifre. Dobbeltsjekk at sifrene er korrekt skrevet inn.
+en: The national identity number (fødselsnummer) for {navn} has invalid check digits. Check that the digits are entered correctly.
+
+nb: Antall aksjer for {navn} kan ikke være negativt.
+en: The number of shares for {navn} can't be negative.
+
+nb: Totalt antall aksjer må være større enn 0.
+en: The total number of shares must be greater than 0.
+
+nb: Innbetalt overkurs kan ikke være negativ.
+en: Paid-in share premium can't be negative.
+
+nb: Innbetalt aksjekapital kan ikke være negativ.
+en: Paid-in share capital can't be negative.
+
+nb: stiftelsesaar ({stiftet}) kan ikke være etter regnskapsåret ({aar}).
+en: stiftelsesaar ({stiftet}) can't be after the financial year ({aar}).
+
+nb: innbetalt_kapital_per_aksje må være > 0 for {navn} når selskapet er stiftet i inntektsåret ({aar}).
+en: innbetalt_kapital_per_aksje must be > 0 for {navn} when the company was incorporated in the income year ({aar}).
+
+nb: Sum innbetalt kapital fra aksjonærer ({innbetalt} kr) må matche selskapets aksjekapital pluss innbetalt overkurs ({innskutt} kr) ved nyemisjon. Juster antall_aksjer eller innbetalt_kapital_per_aksje per aksjonær slik at summen blir lik.
+en: The total capital paid in by shareholders ({innbetalt} kr) must match the company's share capital plus paid-in share premium ({innskutt} kr) on a share issue. Adjust antall_aksjer or innbetalt_kapital_per_aksje for each shareholder so the totals are equal.
+
+nb: Utbytte utbetalt for {navn} kan ikke være negativt.
+en: The dividend paid to {navn} can't be negative.
+
+nb: Vedtaksdato for utbytte mangler. Skatteetaten krever datoen generalforsamlingen vedtok utbyttet når det er utbetalt utbytte (utbytte_vedtaksdato i config.yaml).
+en: The dividend resolution date is missing. When a dividend has been paid, Skatteetaten requires the date the general meeting resolved it (utbytte_vedtaksdato in config.yaml).
+
+nb: Vedtaksdatoen for utbytte ({dato}) må ligge i inntektsåret ({aar}). Aksjonærregisteroppgaven rapporterer utbytte vedtatt i løpet av året.
+en: The dividend resolution date ({dato}) must be in the income year ({aar}). The shareholder register return reports dividends resolved during the year.
+
+nb: Utbyttet til {navn} ({utbetalt} kr) stemmer ikke med aksjene. Med {per_aksje} kr per aksje og {aksjer} aksjer skulle det vært {forventet} kr. Ekorn støtter én aksjeklasse, så alle aksjonærer må ha fått like mye per aksje.
+en: The dividend to {navn} ({utbetalt} kr) doesn't match the shares. With {per_aksje} kr per share and {aksjer} shares it should have been {forventet} kr. Ekorn supports one share class, so all shareholders must have received the same amount per share.
+
+# --- Skattemeldingen og næringsspesifikasjonen ---
+
+nb: Ekorn har ikke Skatteetatens skjemaer for inntektsår {aar} (bare 2025 og 2026). Oppdater Ekorn, eller lever skattemeldingen i Altinn.
+en: Ekorn does not have Skatteetaten's forms for income year {aar} (only 2025 and 2026). Update Ekorn, or file the tax return in Altinn.
+
+nb: Balansen går ikke opp i hele kroner: sum eiendeler er {eiendeler} kr, sum egenkapital og gjeld er {ek_og_gjeld} kr. Skatteetaten avviser en næringsspesifikasjon der de to ikke er like.
+en: The balance sheet doesn't balance in whole kroner: total assets are {eiendeler} kr, total equity and liabilities are {ek_og_gjeld} kr. Skatteetaten rejects a business specification where the two are not equal.
+
+nb: naeringsspesifikasjon.poster: koden «{kode}» ({kategori}) finnes ikke i Skatteetatens kodeliste for inntektsår {aar}.
+en: naeringsspesifikasjon.poster: the code "{kode}" ({kategori}) is not in Skatteetaten's code list for income year {aar}.
+
+nb: Ukjent næringsspesifikasjonskategori: {kategori}
+en: Unknown business specification category: {kategori}
+
+nb: Næringsspesifikasjonens {kategori} summerer til {faktisk}, men regnskapet viser {forventet}.
+en: The business specification's {kategori} adds up to {faktisk}, but the accounts show {forventet}.

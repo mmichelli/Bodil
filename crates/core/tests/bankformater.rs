@@ -186,3 +186,38 @@ fn appen_tar_imot_saf_t_og_lar_en_egen_csv_staa_uroert() {
     kjerne::veiviser_hent_bankfil(t2.path(), 2025, &t2.path().join("b.csv")).unwrap();
     assert_eq!(fs::read_to_string(t2.path().join("2025/bankeksport.csv")).unwrap(), egen);
 }
+
+// --- På engelsk -------------------------------------------------------------------------
+
+fn uten_norske_bokstaver(tekst: &str) -> bool {
+    !tekst.contains(['æ', 'ø', 'å', 'Æ', 'Ø', 'Å'])
+}
+
+#[test]
+fn paa_engelsk_sier_feilen_linja_hva_som_er_galt_og_hva_som_gjoeres() {
+    use ekorn_core::sprak::{self, Sprak};
+    let feil = sprak::med(Sprak::En, || bankformater::csv_fra_bank("Date;Text;Amount\n15.13.2025;Fee;-50\n", 2025).unwrap_err());
+    assert_eq!(feil, "Bank file, line 2: \"15.13.2025\" is not a valid date. Write the date as YYYY-MM-DD or DD.MM.YYYY.");
+    let feil = sprak::med(Sprak::En, || bankformater::csv_fra_bank("Date;Text;Amount\n15.01.2024;Fee;-50\n", 2025).unwrap_err());
+    assert!(feil.starts_with("Bank file, line 2:") && feil.contains("Download only the transactions for 2025 from the bank."), "{feil}");
+    let feil = sprak::med(Sprak::En, || bankformater::csv_fra_bank("Date;Text;Amount;Currency\n15.01.2025;Fee;-50;EUR\n", 2025).unwrap_err());
+    assert!(feil.contains("line 2") && feil.contains("EUR") && feil.contains("in NOK") && uten_norske_bokstaver(&feil), "{feil}");
+}
+
+#[test]
+fn paa_engelsk_er_merknadene_engelske_og_fila_som_skrives_den_samme() {
+    use ekorn_core::sprak::{self, Sprak};
+    let csv = "Account 1234\nDate;Text;Amount;Status\n31.03.2025;Dividend;12500,00;\n20.03.2025;Card;-10,00;Pending\n15.01.2025;Fee;-50,00;\n";
+    let (fil_nb, _) = sprak::med(Sprak::Nb, || bankformater::csv_fra_bank(csv, 2025).unwrap().unwrap());
+    let (fil_en, merknader) = sprak::med(Sprak::En, || bankformater::csv_fra_bank(csv, 2025).unwrap().unwrap());
+    assert_eq!(fil_nb, fil_en, "bankeksport.csv er Ekorns format, og er det samme på alle språk");
+    assert!(fil_en.starts_with("dato,beskrivelse,belop\n2025-01-15,Fee,-50.00\n"), "{fil_en}");
+    let tekst = merknader.join("\n");
+    assert!(tekst.contains("The header is on line 2") && tekst.contains("newest first") && tekst.contains("1 line is reserved or pending"), "{tekst}");
+    assert!(uten_norske_bokstaver(&tekst), "{tekst}");
+    // SAF-T: det samme.
+    let (saft_nb, _) = sprak::med(Sprak::Nb, || bankformater::saft_til_csv(EGEN, 2025).unwrap());
+    let (saft_en, merknader) = sprak::med(Sprak::En, || bankformater::saft_til_csv(EGEN, 2025).unwrap());
+    assert_eq!(saft_nb, saft_en);
+    assert!(merknader.iter().any(|m| m.starts_with("Account 1920 in the SAF-T file adds up")), "{merknader:?}");
+}
