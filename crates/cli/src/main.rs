@@ -619,7 +619,7 @@ fn main() {
                         for f in &funn {
                             println!("{}", f.fil.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
                             for x in &f.forslag {
-                                let (nr, gjelder) = (&x.nr, &x.gjelder);
+                                let (nr, gjelder) = (&x.nr, veiviser::vis_gjelder(&x.gjelder));
                                 println!("  {}", match x.styrke {
                                     ekorn_core::bilagsforslag::Styrke::Sikkert => tr!("Passer til bilag {nr}: {gjelder}", nr, gjelder),
                                     ekorn_core::bilagsforslag::Styrke::Mulig => tr!("Kan passe til bilag {nr}: {gjelder}", nr, gjelder),
@@ -660,7 +660,7 @@ fn main() {
                     println!("{}\n", tr!("Det som er bokført skal kunne dokumenteres (bokføringsloven § 10), og bilagene skal\noppbevares i 5 år etter regnskapsårets slutt (§ 13). Bankgebyrer og bankrenter er\ndokumentert av bankens utskrifter og trenger ikke eget bilag."));
                     for r in &rader {
                         let merke = if !r.filer.is_empty() { "✓" } else if r.krav.paakrevd { "✗" } else { "·" };
-                        println!("{merke} {:>2}. {}", r.nr, r.krav.gjelder);
+                        println!("{merke} {:>2}. {}", r.nr, veiviser::vis_gjelder(&r.krav.gjelder));
                         println!("       {} ({})", r.krav.dokument, if r.krav.paakrevd { tr!("påkrevd") } else { tr!("anbefalt") });
                         match r.filer.as_slice() {
                             [] => {

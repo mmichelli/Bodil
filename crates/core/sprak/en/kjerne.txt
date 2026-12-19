@@ -390,7 +390,7 @@ nb: Protokollen er skrevet til {aar}/protokoll.md, med møtedato {moetedato}.
 en: The minutes are written to {aar}/protokoll.md, with the meeting date {moetedato}.
 
 nb: Les gjennom, rett det som ikke stemmer med møtet, og signer den.
-en: Read them through, correct anything that does not match the meeting, and sign them.
+en: They are in Norwegian, as Norwegian law expects. Read them through, correct anything that does not match the meeting, and sign them. If a line is unclear, ask your accountant before you sign.
 
 nb: I veiviseren svarte du at utbyttet ble vedtatt {svart}, og det er den datoen som er ført. Er den feil, rett svaret i veiviseren (ekorn foer {aar} --angre), ikke her. Ingenting er skrevet.
 en: In the guide you answered that the dividend was decided on {svart}, and that is the date in the books. If it is wrong, correct the answer in the guide (ekorn guide {aar} --angre), not here. Nothing was written.

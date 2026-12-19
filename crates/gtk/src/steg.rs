@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use adw::prelude::*;
-use ekorn_core::{gjennomgang, i_dag, kjerne, tr};
+use ekorn_core::{gjennomgang, i_dag, kjerne, tr, veiviser};
 use gtk::{gio, glib};
 
 use crate::deler::{alle_aar, etikett, framhev, luft, melding, pille, tittel};
@@ -159,7 +159,7 @@ pub fn tegn_bilag(ui: &Rc<Ui>) {
     for r in rader {
         let kort = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(4).css_classes(["card", "valg"]).build();
         let hode = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        let navn = etikett(&format!("{}  {}", if !r.filer.is_empty() { "✓" } else { "○" }, r.krav.gjelder), &["navn"]);
+        let navn = etikett(&format!("{}  {}", if !r.filer.is_empty() { "✓" } else { "○" }, veiviser::vis_gjelder(&r.krav.gjelder)), &["navn"]);
         navn.set_hexpand(true);
         hode.append(&navn);
         let paakrevd_mangler = r.krav.paakrevd && r.filer.is_empty();

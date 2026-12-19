@@ -532,6 +532,39 @@ pub struct Bilagskrav {
     pub paakrevd: bool,
 }
 
+/// `gjelder` slik den vises, på språket som er valgt. Selve `gjelder` er alltid bokmål (den er
+/// en del av nøkkelen i `bilag.yaml`), så bare visningen oversettes. En banklinje vises som den
+/// står i fila fra banken.
+pub fn vis_gjelder(g: &str) -> String {
+    // Teksten mellom bitene i malen, i rekkefølge, når hele teksten passer malen.
+    fn passer<'a>(tekst: &'a str, biter: &[&str]) -> Option<Vec<&'a str>> {
+        let mut rest = tekst.strip_prefix(biter[0])?;
+        let mut ut = Vec::new();
+        for bit in &biter[1..] {
+            let (foer, etter) = if bit.is_empty() { (rest, "") } else { rest.split_once(bit)? };
+            ut.push(foer);
+            rest = etter;
+        }
+        rest.is_empty().then_some(ut)
+    }
+    if let Some(v) = passer(g, &["Åpningsbalansen 01.01.", " og resultatet for ", ""]) {
+        return tr!("Åpningsbalansen 01.01.{aar} og resultatet for {fjoraar}", aar = v[0], fjoraar = v[1]);
+    }
+    if let Some(v) = passer(g, &["Fremførbart underskudd 01.01.", " (", ")"]) {
+        return tr!("Fremførbart underskudd 01.01.{aar} ({belop})", aar = v[0], belop = v[1]);
+    }
+    if let Some(v) = passer(g, &["Bankinnskudd 31.12.", " (", ")"]) {
+        return tr!("Bankinnskudd 31.12.{aar} ({belop})", aar = v[0], belop = v[1]);
+    }
+    if let Some(v) = passer(g, &["Betalbar skatt for ", " som ikke kreves inn (", ")"]) {
+        return tr!("Betalbar skatt for {fjoraar} som ikke kreves inn ({belop})", fjoraar = v[0], belop = v[1]);
+    }
+    if let Some(v) = passer(g, &["Ubetalt regning fra ", ", datert ", " (", ")"]) {
+        return tr!("Ubetalt regning fra {leverandoer}, datert {dato} ({belop})", leverandoer = v[0], dato = v[1], belop = v[2]);
+    }
+    g.to_string()
+}
+
 fn b10() -> String {
     tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10).")
 }

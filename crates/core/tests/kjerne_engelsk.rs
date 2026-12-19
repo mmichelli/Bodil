@@ -128,3 +128,20 @@ fn bilag_lov_og_logg_paa_engelsk() {
     assert!(sprak::med(Sprak::En, || logg::vis(tom.path(), None, 10)).contains("sjekk 2025  DISCREPANCY"));
     assert!(sprak::med(Sprak::Nb, || logg::vis(tom.path(), None, 10)).contains("sjekk 2025  AVVIK"));
 }
+
+#[test]
+fn bilagene_vises_paa_engelsk_men_lagres_paa_bokmaal() {
+    use ekorn_core::veiviser::vis_gjelder;
+    let tilfeller = [
+        ("Åpningsbalansen 01.01.2025 og resultatet for 2024", "Opening balance at 01.01.2025 and the result for 2024"),
+        ("Fremførbart underskudd 01.01.2025 (1 200 kr)", "Tax losses carried forward at 01.01.2025 (1 200 kr)"),
+        ("Bankinnskudd 31.12.2025 (67 413 kr)", "Bank balance at 31.12.2025 (67 413 kr)"),
+        ("Betalbar skatt for 2024 som ikke kreves inn (55 kr)", "Tax payable for 2024 that won't be collected (55 kr)"),
+        ("Ubetalt regning fra Revisor AS, datert 15.12.2025 (2 500 kr)", "Unpaid bill from Revisor AS, dated 15.12.2025 (2 500 kr)"),
+        ("03.02.2025 Gebyr (-35 kr)", "03.02.2025 Gebyr (-35 kr)"),
+    ];
+    for (nb, en) in tilfeller {
+        assert_eq!(sprak::med(Sprak::En, || vis_gjelder(nb)), en);
+        assert_eq!(sprak::med(Sprak::Nb, || vis_gjelder(nb)), nb);
+    }
+}

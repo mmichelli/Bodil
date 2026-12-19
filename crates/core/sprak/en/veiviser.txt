@@ -1101,3 +1101,18 @@ en: other shares
 
 nb: investeringer i tilknyttet selskap
 en: investments in an associate
+
+nb: Åpningsbalansen 01.01.{aar} og resultatet for {fjoraar}
+en: Opening balance at 01.01.{aar} and the result for {fjoraar}
+
+nb: Fremførbart underskudd 01.01.{aar} ({belop})
+en: Tax losses carried forward at 01.01.{aar} ({belop})
+
+nb: Bankinnskudd 31.12.{aar} ({belop})
+en: Bank balance at 31.12.{aar} ({belop})
+
+nb: Betalbar skatt for {fjoraar} som ikke kreves inn ({belop})
+en: Tax payable for {fjoraar} that won't be collected ({belop})
+
+nb: Ubetalt regning fra {leverandoer}, datert {dato} ({belop})
+en: Unpaid bill from {leverandoer}, dated {dato} ({belop})

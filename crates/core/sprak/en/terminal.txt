@@ -459,7 +459,7 @@ nb: --til trenger et filnavn, for eksempel --til gjennomgang.md.
 en: --til needs a file name, for example --til gjennomgang.md.
 
 nb: Gjennomgangen er skrevet til {fil}.
-en: The review has been written to {fil}.
+en: The review has been written to {fil}. It is in Norwegian, because it is meant for your accountant.
 
 nb: Skriv ekorn lov <lov> <paragraf>, for eksempel ekorn lov asl 8-1. ekorn lov --liste viser lovene, ekorn lov --sok <ord> søker.
 en: Type ekorn law <law> <section>, for example ekorn law asl 8-1. ekorn law --liste lists the laws, ekorn law --sok <word> searches.

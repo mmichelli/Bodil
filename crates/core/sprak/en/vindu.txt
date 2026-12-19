@@ -603,7 +603,7 @@ nb: Fila: {sti}
 en: File: {sti}
 
 nb: Gjennomgangen er skrevet til {sti}. Den inneholder ikke fødselsnummer.
-en: The review has been written to {sti}. It contains no national identity numbers.
+en: The review has been written to {sti}. It is in Norwegian, for your accountant, and contains no national identity numbers.
 
 nb: Gjør dette først når året er sendt inn og bekreftet. En lås kan ikke skrives på nytt: feil rettes etterpå med bilag i det åpne året.
 en: Only do this when the year is submitted and confirmed. A lock cannot be written again: mistakes are corrected afterwards with a correcting entry in the open year.

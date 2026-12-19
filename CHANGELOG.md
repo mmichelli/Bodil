@@ -56,6 +56,7 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **Hvilket selskap er åpent:** vinduet har «Åpne et annet selskap …» nederst i sidefeltet, og dialogen sier hvilket som er åpent nå. Står du i et selskap og `EKORN_MAPPE` peker på et annet, sier terminalen fra og viser hvordan du bruker det du står i.
 - **`--help` etter en kommando** (`ekorn guide --help`) viser hjelpen i stedet for en feil, og et ukjent valg på engelsk nevner kommandoen med det engelske navnet.
 - **Engelsk:** «u = back» overalt i veiviseren (og «press u», ikke «press a»), *forsinkelsesgebyr* og *tvangsmulkt* forklares, skattemeldingen heter «Company tax return», og «Booked by rule.» står som egen setning.
+- **Bilagene på engelsk:** lista over bilag viser åpningsbalansen, fremførbart underskudd, bankinnskudd, skatt som ikke kreves inn og ubetalte regninger på engelsk. I `bilag.yaml` står de fortsatt på bokmål, så et vedlagt bilag finnes igjen på begge språk. Protokollen og gjennomgangen sier på engelsk at de er på norsk med vilje.
 
 ### Regnskapsførerens funn i veiviseren og dokumentene
 

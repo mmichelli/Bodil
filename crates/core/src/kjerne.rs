@@ -1006,7 +1006,7 @@ pub fn foer_laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, Strin
         ut.push(tr!("Filene til skattemeldingen er ikke laget for {aar} (ekorn innsending {aar} --partsnummer <nummer>). Er skattemeldingen levert på annen måte, er det i orden.", aar));
     }
     ut.extend(std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
-    let uten: Vec<String> = bilag(rot, aar).unwrap_or_default().into_iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).map(|r| format!("{} ({})", r.krav.dokument, r.krav.gjelder)).collect();
+    let uten: Vec<String> = bilag(rot, aar).unwrap_or_default().into_iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).map(|r| format!("{} ({})", r.krav.dokument, crate::veiviser::vis_gjelder(&r.krav.gjelder))).collect();
     if !uten.is_empty() {
         ut.push(tr!("{mangler}, og kan ikke legges ved etter at året er låst (ekorn bilag {aar}):\n      - {liste}", mangler = bilag_mangler(uten.len()), aar, liste = uten.join("\n      - ")));
     }
@@ -1742,7 +1742,7 @@ fn produksjon_klar(rot: &Path, aar: i32) -> Result<(), String> {
     if !mappe.join("protokoll.md").exists() {
         mangler.push(tr!("{aar}/protokoll.md finnes ikke (ekorn protokoll {aar}).", aar));
     }
-    let uten: Vec<String> = bilag(rot, aar).unwrap_or_default().into_iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).map(|r| format!("{} ({})", r.krav.dokument, r.krav.gjelder)).collect();
+    let uten: Vec<String> = bilag(rot, aar).unwrap_or_default().into_iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).map(|r| format!("{} ({})", r.krav.dokument, crate::veiviser::vis_gjelder(&r.krav.gjelder))).collect();
     if !uten.is_empty() {
         mangler.push(tr!("{mangler} (ekorn bilag {aar}): {liste}", mangler = bilag_mangler(uten.len()), aar, liste = uten.join(", ")));
     }
