@@ -299,15 +299,17 @@ fn main() {
                 println!("{}", tr!("Legg filene tilbake slik de var, fra den sikrede kopien eller git. ekorn kontroller viser detaljene."));
                 println!();
             }
+            // Frister som har gått ut står først: det er det viktigste på skjermen.
+            for f in kjerne::forfalte(&rot, i_dag()) {
+                kjerne::forfalt_linjer(&f).iter().for_each(|l| println!("{l}"));
+                println!();
+            }
             let siste = aarene.last().copied();
             for a in aarene {
                 let s = kjerne::status(&rot, a);
-                let steg: Vec<String> = s.steg.iter().map(|x| format!("{} {}", if x.ferdig { "✓" } else { "·" }, sprak::tr(x.navn))).collect();
+                let steg: Vec<String> = s.steg.iter().map(|x| format!("{} {}", if x.ferdig { "✓" } else { "○" }, sprak::tr(x.navn))).collect();
                 let neste = s.neste.map(|neste| tr!("Neste: {neste}", neste)).unwrap_or_else(|| tr!("Ferdig."));
                 println!("{a}  {}\n      {neste}", steg.join("  "));
-                if let Some(f) = kjerne::forfalt(&rot, a, i_dag()) {
-                    println!("      {f}");
-                }
                 if s.foert && !s.laast {
                     let mangler = kjerne::bilag(&rot, a).unwrap_or_default().iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count();
                     if mangler > 0 {

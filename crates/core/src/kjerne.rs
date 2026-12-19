@@ -101,7 +101,7 @@ pub fn status(rot: &Path, aar: i32) -> Aar {
                 } else if !filer.iter().any(|f| f.starts_with("innsending/") && f.contains("skattemelding")) {
                     tr!("Filene til skattemeldingen er ikke laget (ekorn innsending {aar} --partsnummer <nummer>). Er skattemeldingen levert på annen måte: lås året når innsendingen er bekreftet.", aar)
                 } else {
-                    tr!("Send inn filene i {aar}/innsending: med Wenche, en gratis tjeneste som sender filene til Altinn for deg (last opp config.yaml på wenche.cloud), eller selv i Altinn. Lås året når innsendingen er bekreftet (ekorn laas {aar}).", aar)
+                    neste_innsending(rot, aar)
                 }
             }
         })
@@ -670,6 +670,69 @@ pub fn forfalt(rot: &Path, aar: i32, i_dag: NaiveDate) -> Option<String> {
         let frister = frister.iter().map(|(d, n)| format!("{} {}", d.format("%d.%m.%Y"), crate::sprak::tr(n))).collect::<Vec<_>>().join(", ");
         tr!("Fristene for {aar} har gått ut ({frister}). Er alt sendt inn, lås året (ekorn laas {aar}). Er det ikke sendt inn, gjør det så snart som mulig: for sent levert årsregnskap gir forsinkelsesgebyr.", aar, frister)
     })
+}
+
+/// Neste steg når alle filene er laget: det første dokumentet som ikke er sendt, i
+/// rekkefølgen fristene kommer.
+fn neste_innsending(rot: &Path, aar: i32) -> String {
+    use crate::sending::tilstand::Sendestatus;
+    for hva in [Sendes::Aksjonaerregister, Sendes::Skattemelding, Sendes::Aarsregnskap] {
+        let (dokument, navn) = (hva.vist(), hva.navn());
+        match sendestatus(rot, aar, hva) {
+            Sendestatus::Sendt => continue,
+            Sendestatus::Sender => return tr!("{dokument} sendes nå. Vent til Ekorn sier hvordan det gikk.", dokument),
+            Sendestatus::Usikker => return tr!("Ekorn vet ikke om {dokument} kom fram: svaret på siste steg ble borte. Se i Altinn-innboksen, og si fra hva du fant (ekorn send {aar} {navn} --funnet eller --ikke-funnet).", dokument, aar, navn),
+            Sendestatus::SendtMenEndret => return tr!("{dokument} er sendt, men filene er endret etter at det ble sendt. Se hva som er endret før du gjør noe mer (ekorn kontroller).", dokument),
+            Sendestatus::IkkeSendt => return tr!("Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Sender du med Wenche eller selv i Altinn, lås året når alt er bekreftet (ekorn laas {aar}).", dokument, aar, navn),
+        }
+    }
+    tr!("Alt er sendt inn. Er årsregnskapet signert i Altinn med BankID, lås året (ekorn laas {aar}).", aar)
+}
+
+/// Et regnskapsår med frister som har gått ut.
+pub struct Forfalt {
+    pub aar: i32,
+    /// Fristene som har gått ut: dato, navn (bokmål, vis med `sprak::tr`) og dager siden.
+    pub frister: Vec<(NaiveDate, &'static str, i64)>,
+    /// Om året er påbegynt i Ekorn (har en mappe).
+    pub paabegynt: bool,
+}
+
+/// Årene som ikke er låst og har frister som har gått ut, eldste først. Med årsmapper:
+/// fra det første påbegynte året til siste avsluttede. Uten: bare siste avsluttede år.
+/// Aldri år før selskapet ble stiftet, og ingenting uten `selskap.yaml`.
+pub fn forfalte(rot: &Path, i_dag: NaiveDate) -> Vec<Forfalt> {
+    // Uten selskap.yaml er dette ikke en regnskapsmappe ennå.
+    let Ok(tekst) = std::fs::read_to_string(rot.join("selskap.yaml")) else { return Vec::new() };
+    let stiftet = spor::Selskap::les(&tekst).ok().and_then(|s| s.stiftelsesaar);
+    let mapper = laas::aarsmapper(rot);
+    let siste_avsluttet = i_dag.year() - 1;
+    let fra = mapper.first().copied().unwrap_or(siste_avsluttet).max(stiftet.unwrap_or(i32::MIN));
+    (fra..=siste_avsluttet.max(mapper.last().copied().unwrap_or(i32::MIN)))
+        .filter(|a| !laas::er_laast(rot, *a))
+        .filter_map(|aar| {
+            let frister: Vec<_> = frister_for(aar).into_iter().filter(|(d, _)| *d < i_dag).map(|(d, n)| (d, n, (i_dag - d).num_days())).collect();
+            (!frister.is_empty()).then(|| Forfalt { aar, frister, paabegynt: mapper.contains(&aar) })
+        })
+        .collect()
+}
+
+/// Det eieren ser om et år med frister som har gått ut: én linje per frist, og hva som
+/// gjøres først. Ingen lås foreslås: den er for et år som er sendt inn.
+pub fn forfalt_linjer(f: &Forfalt) -> Vec<String> {
+    let (aar, n) = (f.aar, f.frister.len());
+    let mut ut = vec![if n == frister_for(aar).len() { tr!("Fristene for {aar} har gått ut:", aar) } else if n == 1 { tr!("1 frist for {aar} har gått ut:", aar) } else { tr!("{n} frister for {aar} har gått ut:", n, aar) }];
+    for (dato, navn, dager) in &f.frister {
+        let dato = dato.format("%d.%m.%Y");
+        let navn = crate::sprak::tr(navn);
+        ut.push(if *dager == 1 { tr!("  {dato}  for 1 dag siden  {navn}", dato, navn) } else { tr!("  {dato}  for {dager} dager siden  {navn}", dato, dager, navn) });
+    }
+    ut.push(if f.paabegynt {
+        tr!("Er det sendt inn et annet sted, er alt i orden. Hvis ikke: lever så snart du kan. Gebyret for et årsregnskap som kommer for sent løper til det er levert. Neste steg for {aar} står under.", aar)
+    } else {
+        tr!("Er {aar} sendt inn et annet sted, er alt i orden. Hvis ikke: lever så snart du kan, og begynn med å føre året (ekorn foer {aar} --bank <fila fra banken>). Gebyret for et årsregnskap som kommer for sent løper til det er levert.", aar)
+    });
+    ut
 }
 
 /// Det som bør være på plass før et år låses. Vises før brukeren bekrefter.
@@ -1267,6 +1330,14 @@ impl Sendes {
     /// Fra navnet i kommandoen: `aksjonaerregister`, `aarsregnskap` eller `skattemelding`.
     pub fn fra_navn(navn: &str) -> Option<Sendes> {
         [Sendes::Aksjonaerregister, Sendes::Aarsregnskap, Sendes::Skattemelding].into_iter().find(|s| s.navn() == navn)
+    }
+    /// Navnet eieren ser.
+    pub fn vist(self) -> String {
+        match self {
+            Sendes::Aksjonaerregister => tr!("Aksjonærregisteroppgaven"),
+            Sendes::Aarsregnskap => tr!("Årsregnskapet"),
+            Sendes::Skattemelding => tr!("Skattemeldingen"),
+        }
     }
     fn mottaker(self) -> &'static str {
         if self == Sendes::Aarsregnskap { "Regnskapsregisteret" } else { "Skatteetaten" }

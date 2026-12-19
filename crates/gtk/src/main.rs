@@ -14,7 +14,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use ekorn_core::utseende::{fyll, HANDLINGER};
-use ekorn_core::{i_dag, kjerne, laas, logg, sikre, tr};
+use ekorn_core::{i_dag, kjerne, laas, logg, sikre, sprak, tr};
 use gtk::{gdk, gio, glib};
 
 mod deler;
@@ -222,7 +222,33 @@ impl Ui {
         let boks = &self.sidefelt;
         toem(boks);
         boks.set_spacing(deler::luft(12));
-        boks.append(&sidetekst(&t("side.frister"), &["heading", "dim-label"]));
+        // Frister som har gått ut for et år som ikke er låst, står øverst.
+        let forfalte = kjerne::forfalte(&self.rot, i_dag());
+        if !forfalte.is_empty() {
+            boks.append(&sidetekst(&tr!("Har gått ut"), &["heading", "error"]));
+            for f in &forfalte {
+                for (dato, navn, dager) in &f.frister {
+                    let rad = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+                    let tall = gtk::Label::builder().label(dager.to_string()).width_chars(3).xalign(1.0).valign(gtk::Align::Start).css_classes(["dager", "numeric", "error"]).build();
+                    let (dager, aar) = (dager.to_string(), f.aar.to_string());
+                    tall.set_tooltip_text(Some(&tr!("Gikk ut for {dager} dager siden", dager)));
+                    let tekst = gtk::Box::new(gtk::Orientation::Vertical, 2);
+                    tekst.append(&sidetekst(&sprak::tr(navn), &["heading"]));
+                    tekst.append(&sidetekst(&tr!("Gikk ut {dato}, for {aar}", dato = dato.format("%d.%m.%Y"), aar), &["caption", "dim-label"]));
+                    rad.append(&tall);
+                    rad.append(&tekst);
+                    boks.append(&rad);
+                }
+            }
+            let hva = sidetekst(&tr!("Er det sendt inn et annet sted, er alt i orden. Hvis ikke: lever så snart du kan."), &["caption"]);
+            hva.set_wrap(true);
+            boks.append(&hva);
+        }
+        let kommende = sidetekst(&t("side.frister"), &["heading", "dim-label"]);
+        if !forfalte.is_empty() {
+            kommende.set_margin_top(12);
+        }
+        boks.append(&kommende);
         for f in kjerne::frister(i_dag()) {
             let rad = gtk::Box::new(gtk::Orientation::Horizontal, 12);
             let dager = gtk::Label::builder().label(f.dager.to_string()).width_chars(3).xalign(1.0).valign(gtk::Align::Start).css_classes(["dager", "numeric"]).build();

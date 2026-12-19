@@ -84,9 +84,12 @@ impl Tjener {
         if aarene.is_empty() {
             ut += &format!("{}\n", tr!("Ingen år er påbegynt. Eieren laster ned transaksjonene for året fra nettbanken som CSV og henter dem inn i appen, eller med ekorn foer <år> --bank <fil>."));
         }
+        for f in kjerne::forfalte(&self.rot, i_dag) {
+            ut += &format!("{}\n\n", kjerne::forfalt_linjer(&f).join("\n"));
+        }
         for a in aarene {
             let s = kjerne::status(&self.rot, a);
-            let steg: Vec<String> = s.steg.iter().map(|t| format!("{} {}", if t.ferdig { "✓" } else { "·" }, sprak::tr(t.navn))).collect();
+            let steg: Vec<String> = s.steg.iter().map(|t| format!("{} {}", if t.ferdig { "✓" } else { "○" }, sprak::tr(t.navn))).collect();
             ut += &format!("{a}: {}\n", steg.join("  "));
             if let Some(n) = &s.neste {
                 ut += &format!("  {}\n", tr!("Neste: {neste}", neste = n));
@@ -94,9 +97,6 @@ impl Tjener {
             let mangler = kjerne::bilag(&self.rot, a).map(|r| r.iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count()).unwrap_or(0);
             if mangler > 0 && !s.laast {
                 ut += &format!("  {}\n", tr!("{mangler} (verktøyet bilag viser hvilke).", mangler = kjerne::bilag_mangler(mangler)));
-            }
-            if let Some(f) = kjerne::forfalt(&self.rot, a, i_dag) {
-                ut += &format!("  {}\n", tr!("Merk: {m}", m = f));
             }
         }
         ut += &format!("\n{}\n", tr!("Frister:"));

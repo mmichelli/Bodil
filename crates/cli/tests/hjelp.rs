@@ -77,11 +77,13 @@ fn aa_laase_krever_en_bekreftelse() {
 #[test]
 fn status_sier_fra_om_frister_som_har_gaatt_ut() {
     let t = tempfile::tempdir().unwrap();
-    fs::create_dir(t.path().join("2020")).unwrap();
+    fs::create_dir(t.path().join("2023")).unwrap();
     fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
-    fs::write(t.path().join("2020/bankeksport.csv"), "dato,beskrivelse,belop\n2020-01-15,Gebyr,-50\n").unwrap();
+    fs::write(t.path().join("2023/bankeksport.csv"), "dato,beskrivelse,belop\n2023-01-15,Gebyr,-50\n").unwrap();
     let (_, ut) = kjor(t.path(), &[], "");
-    assert!(ut.contains("Fristene for 2020 har gått ut") && ut.contains("31.07.2021"), "{ut}");
+    assert!(ut.contains("Fristene for 2023 har gått ut") && ut.contains("31.07.2024"), "{ut}");
+    // Fristene står før årene, så de ikke overses.
+    assert!(ut.find("Fristene for 2023 har gått ut").unwrap() < ut.find("2023  ✓").or(ut.find("2023  ○")).unwrap(), "{ut}");
 }
 
 #[test]

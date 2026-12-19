@@ -14,6 +14,12 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 
 ## [1.5.0]
 
+### Sjette runde brukertester
+
+- **Frister som har gått ut står først**, i `ekorn`, i sidefeltet i vinduet og i assistentens status: hver frist med hvor mange dager siden, også for siste avsluttede år når ingen mappe er laget for det. En lås foreslås ikke før noe er sendt. Uten `selskap.yaml` vises ingenting.
+- **Neste steg når året er klart er å sende fra Ekorn**, ett dokument om gangen i fristenes rekkefølge, med `ekorn send`. En usikker innsending sier hva som gjøres, og når alt er sendt, er neste steg å signere og låse.
+- Stegene i statuslinja merkes ✓ eller ○, så de ikke leses som en liste over ting som er gjort.
+
 ### Lov, frister og innsending fra appen
 
 - **`ekorn lov <lov> <paragraf>`** slår opp gjeldende lovtekst fra Lovdatas åpne data (`--sok`, `--liste`, `--oppdater`), og **`ekorn frister [--ics <fil>]`** viser årshjulet og lager en kalenderfil. Begge erstatter Python-skriptene med samme navn.
