@@ -210,6 +210,11 @@ const VALG: [(&str, &[&str]); 25] = [
 /// Sier fra om et valg kommandoen ikke tar, med det nærmeste den tar.
 fn ukjent_valg(kommando: &str, args: &[String]) -> Option<String> {
     let kjente = VALG.iter().find(|(k, _)| *k == kommando)?.1;
+    // På engelsk heter kommandoen det hjelpen kaller den.
+    let kommando = match ENGELSKE_NAVN.iter().find(|(_, nb)| *nb == kommando) {
+        Some((en, _)) if sprak::naa() != Sprak::Nb => en,
+        _ => kommando,
+    };
     let valg = args.iter().skip(1).find(|a| a.starts_with("--") && !kjente.contains(&a.as_str()))?;
     let naermest = kjente.iter().filter(|k| avstand(k, valg) <= 2 || (valg.len() > 3 && k.starts_with(valg.as_str()))).min_by_key(|k| avstand(k, valg));
     let mut hint = match (naermest, kjente) {
@@ -218,7 +223,7 @@ fn ukjent_valg(kommando: &str, args: &[String]) -> Option<String> {
         (None, [en]) => tr!("Valget for ekorn {kommando} er {en}.", kommando, en),
         (None, flere) => tr!("Valgene for ekorn {kommando} er {valgene}.", kommando, valgene = flere.join(", ")),
     };
-    if kommando == "bilag" && naermest.is_none() {
+    if (kommando == "bilag" || kommando == "receipts") && naermest.is_none() {
         let aar = args.get(1).filter(|a| !a.starts_with("--")).cloned().unwrap_or_else(|| sprak::tr(n_!("<år>")));
         hint = format!("{hint} {}", tr!("Lista over bilagene viser du med ekorn bilag {aar}.", aar));
     }
@@ -275,10 +280,12 @@ fn main() {
     }));
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     // Mappa: --mappe, ellers EKORN_MAPPE (som i vinduet), ellers den du står i.
-    let mut rot = match std::env::var_os("EKORN_MAPPE").filter(|m| !m.is_empty()) {
-        Some(m) => PathBuf::from(m),
+    let fra_miljo = std::env::var_os("EKORN_MAPPE").filter(|m| !m.is_empty()).map(PathBuf::from);
+    let mut rot = match &fra_miljo {
+        Some(m) => m.clone(),
         None => std::env::current_dir().unwrap_or_else(|e| avslutt(&tr!("Fant ikke mappa du står i: {e}", e))),
     };
+    let med_mappe = args.iter().any(|a| a == "--mappe");
     if let Some(i) = args.iter().position(|a| a == "--mappe") {
         if i + 1 >= args.len() {
             avslutt(&tr!("--mappe trenger en mappe, for eksempel --mappe ~/regnskap."));
@@ -289,11 +296,24 @@ fn main() {
     let rot = rot.canonicalize().unwrap_or_else(|_| avslutt(&tr!("Fant ikke mappa {sti}.", sti = rot.display())));
     // Mappene med et selskap huskes, så de kan vises når du står i feil mappe.
     mapper::husk(&rot);
+    // EKORN_MAPPE går foran mappa du står i. Er den et annet selskap, sies det, så du vet hvilket du ser på.
+    if fra_miljo.is_some() && !med_mappe {
+        if let Ok(her) = std::env::current_dir().and_then(|h| h.canonicalize()) {
+            if her != rot && mapper::er_selskap(&her) {
+                let (vist, staar) = (kjerne::selskapsnavn(&rot).unwrap_or_default(), kjerne::selskapsnavn(&her).unwrap_or_default());
+                eprintln!("{}\n", tr!("EKORN_MAPPE er satt, så Ekorn viser {vist}, ikke {staar} i mappa du står i. Vil du ha det her: ekorn --mappe . (eller fjern EKORN_MAPPE).", vist, staar));
+            }
+        }
+    }
     // De engelske navnene, for en som ikke leser norsk. Hjelpen på engelsk viser dem.
     if let Some(k) = args.first_mut() {
         if let Some((_, norsk)) = ENGELSKE_NAVN.iter().find(|(en, _)| en == k) {
             *k = (*norsk).into();
         }
+    }
+    // `--help` etter en kommando viser hjelpen, som `ekorn hjelp`.
+    if args.len() > 1 && args.iter().skip(1).any(|a| a == "--help" || a == "-h") {
+        args = vec!["hjelp".into()];
     }
     if let Some(feil) = ukjent_valg(args.first().map_or("status", String::as_str), &args) {
         avslutt(&feil);

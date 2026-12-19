@@ -276,7 +276,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `veiviser.gjenstaar.filer` | Lag tallgrunnlaget og filene til myndighetene. |
 | `veiviser.gjenstaar.laas` | Lås {aar} når alt er sendt inn og bekreftet. |
 | `veiviser.ferdige` | Det som er gjort så langt ({n} steg) |
-| `veiviser.regel` | Avgjort av regelen: {grunn} |
+| `veiviser.regel` | Avgjort av regelen. {grunn} |
 | `bilag.tittel` | Bilag for {aar} |
 | `bilag.undertittel` | Dokumentasjonen bak regnskapet |
 | `bilag.lov` | Det som er bokført skal kunne dokumenteres (bokføringsloven § 10), og bilagene skal oppbevares i 5 år etter regnskapsårets slutt (§ 13). Bankgebyrer og bankrenter er dokumentert av bankens utskrifter, og trenger ikke eget bilag. |

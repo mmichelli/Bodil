@@ -108,7 +108,7 @@ fn status_og_veiviseren_paa_engelsk() {
     fs::write(rot.path().join("bank.csv"), BANK).unwrap();
     let (kode, ut) = kjor(rot.path(), uts.path(), Some("en"), &["foer", "2025", "--bank", "bank.csv"], "q\n");
     assert_eq!(kode, 0, "{ut}");
-    for del in ["lines have been saved in 2025/bankeksport.csv. The file from the bank is untouched.", "The guide has 14 steps:", "(marked ✓)", "Step ", "Answer with a number from 1 to", "(u = undo the last answer, q = quit):", "No answers given yet. Run ekorn guide 2025"] {
+    for del in ["lines have been saved in 2025/bankeksport.csv. The file from the bank is untouched.", "The guide has 14 steps:", "(marked ✓)", "Step ", "Answer with a number from 1 to", "(u = back, q = quit):", "No answers given yet. Run ekorn guide 2025"] {
         assert!(ut.contains(del), "mangler {del}: {ut}");
     }
     // Det terminalen selv skriver, har ingen norske bokstaver på engelsk.
@@ -159,4 +159,13 @@ fn start_paa_engelsk_skriver_malene_paa_engelsk() {
     let ignorer = fs::read_to_string(rot.path().join(".gitignore")).unwrap();
     assert!(ignorer.contains("national identity numbers") && ignorer.contains("selskap.yaml"), "{ignorer}");
     assert!(norske_bokstaver(&ignorer.replace("fødselsnummer", "")).is_empty(), "{ignorer}");
+}
+
+#[test]
+fn et_ukjent_valg_paa_engelsk_bruker_det_engelske_navnet() {
+    let t = tempfile::tempdir().unwrap();
+    let uts = tempfile::tempdir().unwrap();
+    let (kode, ut) = kjor(t.path(), uts.path(), Some("en"), &["guide", "--bnak"], "");
+    assert_ne!(kode, 0);
+    assert!(ut.contains("ekorn guide") && !ut.contains("ekorn foer"), "{ut}");
 }

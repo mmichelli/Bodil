@@ -667,7 +667,7 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("veiviser.gjenstaar.filer", "Lag tallgrunnlaget og filene til myndighetene."),
     ("veiviser.gjenstaar.laas", "Lås {aar} når alt er sendt inn og bekreftet."),
     ("veiviser.ferdige", "Det som er gjort så langt ({n} steg)"),
-    ("veiviser.regel", "Avgjort av regelen: {grunn}"),
+    ("veiviser.regel", "Avgjort av regelen. {grunn}"),
     // Bilag
     ("bilag.tittel", "Bilag for {aar}"),
     ("bilag.undertittel", "Dokumentasjonen bak regnskapet"),

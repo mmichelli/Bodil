@@ -68,7 +68,7 @@ fn frister_og_kalender_paa_engelsk() {
     let i_dag = chrono::NaiveDate::from_ymd_opt(2026, 3, 1).unwrap();
     let frister = sprak::med(Sprak::En, || kjerne::frister(i_dag));
     let navn: Vec<&str> = frister.iter().map(|f| f.navn).collect();
-    assert!(navn.contains(&"Tax return for the AS") && navn.contains(&"Annual general meeting"), "{navn:?}");
+    assert!(navn.contains(&"Company tax return (for the AS)") && navn.contains(&"Annual general meeting"), "{navn:?}");
     navn.iter().for_each(|n| uten_norske_bokstaver(n));
     // Navnet i tabellen er bokmål, så det kan brukes til å finne en frist på alle språk.
     assert!(sprak::med(Sprak::En, || kjerne::frister_for(2025)).iter().any(|(_, n)| n.contains("Skattemeldingen")));

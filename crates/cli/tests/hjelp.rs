@@ -324,6 +324,32 @@ fn ekorn_mappe_virker_i_terminalen_som_i_vinduet() {
 }
 
 #[test]
+fn ekorn_mappe_sier_fra_naar_du_staar_i_et_annet_selskap() {
+    let t = tempfile::tempdir().unwrap();
+    let her = tempfile::tempdir().unwrap();
+    let uts = tempfile::tempdir().unwrap();
+    fs::write(t.path().join("selskap.yaml"), SELSKAP.replacen("Eksempel Holding AS", "Tyttebær Holding AS", 1)).unwrap();
+    fs::write(her.path().join("selskap.yaml"), SELSKAP.replacen("Eksempel Holding AS", "Multe Holding AS", 1)).unwrap();
+    let ut = Command::new(env!("CARGO_BIN_EXE_ekorn")).current_dir(her.path()).env("EKORN_MAPPE", t.path()).env("EKORN_UTSEENDE", uts.path()).output().unwrap();
+    let ut = String::from_utf8_lossy(&ut.stdout).into_owned() + &String::from_utf8_lossy(&ut.stderr);
+    assert!(ut.contains("Tyttebær Holding AS"), "{ut}");
+    assert!(ut.contains("EKORN_MAPPE") && ut.contains("Multe Holding AS") && ut.contains("--mappe ."), "{ut}");
+    // Står du i samme mappe, eller i en uten selskap, sies ingenting.
+    let ut = Command::new(env!("CARGO_BIN_EXE_ekorn")).current_dir(t.path()).env("EKORN_MAPPE", t.path()).env("EKORN_UTSEENDE", uts.path()).output().unwrap();
+    assert!(!String::from_utf8_lossy(&ut.stderr).contains("EKORN_MAPPE"));
+}
+
+#[test]
+fn help_etter_en_kommando_viser_hjelpen() {
+    let t = tempfile::tempdir().unwrap();
+    for args in [&["foer", "--help"][..], &["bilag", "-h"], &["--help"]] {
+        let (kode, ut) = kjor(t.path(), args, "");
+        assert_eq!(kode, 0, "{args:?}: {ut}");
+        assert!(ut.contains("ekorn foer <år>") && ut.contains("Slik går et år") && !ut.contains("er ikke et valg"), "{args:?}: {ut}");
+    }
+}
+
+#[test]
 fn oversikten_sier_fra_om_selskap_yaml_foer_aaret_foeres() {
     let t = tempfile::tempdir().unwrap();
     // Eksempelet som det er: en merknad, ikke en feil.

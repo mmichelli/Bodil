@@ -283,8 +283,8 @@ en: Lock {aar} when everything is submitted and confirmed.
 nb: Det som er gjort så langt ({n} steg)
 en: Done so far ({n} steps)
 
-nb: Avgjort av regelen: {grunn}
-en: Booked by rule: {grunn}
+nb: Avgjort av regelen. {grunn}
+en: Booked by rule. {grunn}
 
 nb: Bilag for {aar}
 en: Supporting documents for {aar}
@@ -1091,10 +1091,19 @@ nb: Hvilket brev har du fått?
 en: Which letter have you had?
 
 nb: Står det «forsinkelsesgebyr» i brevet, er det fra Regnskapsregisteret. Står det «tvangsmulkt», er det fra Skatteetaten.
-en: If the letter says "forsinkelsesgebyr", it's from the Register of Company Accounts. If it says "tvangsmulkt", it's from Skatteetaten.
+en: If the letter says "forsinkelsesgebyr" (late-filing fee), it's from the Register of Company Accounts (Regnskapsregisteret). If it says "tvangsmulkt" (coercive fine), it's from the Norwegian Tax Administration (Skatteetaten).
 
 nb: Forsinkelsesgebyr
 en: Late-filing fee
 
 nb: Tvangsmulkt
 en: Coercive fine
+
+nb: Åpne et annet selskap …
+en: Open another company …
+
+nb: Ctrl+O. Hvert selskap har sin egen mappe.
+en: Ctrl+O. Each company has its own folder.
+
+nb: Nå åpent: {naa}
+en: Open now: {naa}

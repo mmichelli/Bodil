@@ -53,6 +53,9 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 
 - **Brevet i vinduet:** «Brev om gebyr eller tvangsmulkt» i kommandopaletten spør hvilket brev du har fått og viser det samme som `ekorn brev`.
 - **`ekorn brev` sier hvordan du sender** (`ekorn send`, eller «Send inn» i vinduet), at et år sendt inn et annet sted låses når kvitteringen er der, og at en lås ikke kan angres. Gebyret og søknaden om å slippe det står med enklere ord, og et feilskrevet brev gir «Mente du …».
+- **Hvilket selskap er åpent:** vinduet har «Åpne et annet selskap …» nederst i sidefeltet, og dialogen sier hvilket som er åpent nå. Står du i et selskap og `EKORN_MAPPE` peker på et annet, sier terminalen fra og viser hvordan du bruker det du står i.
+- **`--help` etter en kommando** (`ekorn guide --help`) viser hjelpen i stedet for en feil, og et ukjent valg på engelsk nevner kommandoen med det engelske navnet.
+- **Engelsk:** «u = back» overalt i veiviseren (og «press u», ikke «press a»), *forsinkelsesgebyr* og *tvangsmulkt* forklares, skattemeldingen heter «Company tax return», og «Booked by rule.» står som egen setning.
 
 ### Regnskapsførerens funn i veiviseren og dokumentene
 

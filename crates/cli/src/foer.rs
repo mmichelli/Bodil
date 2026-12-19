@@ -113,7 +113,7 @@ fn vis_nye_ferdige(vv: &Veiviser, vist: &mut usize) {
     for f in &vv.ferdige[(*vist).min(vv.ferdige.len())..] {
         println!("  ✓ {} → {}", f.tittel, f.utfall);
         if f.automatisk {
-            println!("{}", brekk(&tr!("Ført etter regel: {grunn}", grunn = f.grunn), "      "));
+            println!("{}", brekk(&tr!("Ført etter regel. {grunn}", grunn = f.grunn), "      "));
         }
         if let Some(flagg) = &f.flagg {
             println!("{}", brekk(&tr!("Merk: {m}", m = flagg), "      "));

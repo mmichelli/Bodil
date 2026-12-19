@@ -580,7 +580,7 @@ nb: Ekorns regel ville ført linja som «{regel}», men eieren svarte «{svar}»
 en: Ekorn's rule would have entered the line as "{regel}", but the owner answered "{svar}".
 
 nb: Teksten i banken sier utbytte, men du svarte nedbetaling av lån, og det er ført slik. Var det utbytte, må generalforsamlingen ha vedtatt det. Ta da tilbake svaret med ekorn foer {aar} --angre {id} og svar på nytt. Er det det siste svaret ditt, kan du også trykke a i veiviseren eller «Angre forrige svar» i appen.
-en: The bank text says dividend, but you answered repayment of a loan, and that is how it is booked. If it was a dividend, the general meeting must have approved it. Then take the answer back with ekorn guide {aar} --angre {id} and answer again. If it is your last answer, you can also press a in the guide or "Undo last answer" in the app.
+en: The bank text says dividend, but you answered repayment of a loan, and that is how it is booked. If it was a dividend, the general meeting must have approved it. Then take the answer back with ekorn guide {aar} --angre {id} and answer again. If it is your last answer, you can also press u in the guide or "Undo last answer" in the app.
 
 nb: {dato} «{tekst}» ({belop}) er besvart med «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.
 en: {dato} "{tekst}" ({belop}) was answered with "{svar}". {forklaring} So Ekorn can't do the books for {aar} for you.

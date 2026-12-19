@@ -26,7 +26,7 @@ nb: Aksjonærregisteroppgaven (RF-1086)
 en: Shareholder register return (RF-1086)
 
 nb: Skattemeldingen for AS
-en: Tax return for the AS
+en: Company tax return (for the AS)
 
 nb: Ordinær generalforsamling
 en: Annual general meeting

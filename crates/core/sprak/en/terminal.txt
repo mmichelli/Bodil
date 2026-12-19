@@ -534,8 +534,8 @@ en: Step {nr} of {i_alt}: {tittel}
 nb: Loven: {lover}. Slå opp teksten med for eksempel ekorn lov {forste}
 en: The law: {lover}. Look up the text with, for example, ekorn law {forste}
 
-nb: Ført etter regel: {grunn}
-en: Booked by rule: {grunn}
+nb: Ført etter regel. {grunn}
+en: Booked by rule. {grunn}
 
 nb: Dette gjenstår for {aar}:
 en: Still to do for {aar}:
@@ -661,7 +661,7 @@ nb: Du fortsetter fra steg {nr} av {i_alt}.
 en: You are continuing from step {nr} of {i_alt}.
 
 nb: Skrive {aar}/regnskap.md og kontrollere det? (j = ja, n = ikke nå, a = angre forrige svar)
-en: Write {aar}/regnskap.md and check it? (y = yes, n = not now, u = undo the last answer)
+en: Write {aar}/regnskap.md and check it? (y = yes, n = not now, u = back)
 
 nb: Ingenting er skrevet. Svarene står i {fil}. Skriv regnskapet senere med: ekorn foer {aar} --skriv
 en: Nothing was written. Your answers are in {fil}. Write the accounts later with: ekorn guide {aar} --skriv
@@ -673,16 +673,16 @@ nb: Svar j, n eller a.
 en: Answer y, n or u.
 
 nb: Svar med et tall fra 1 til {antall} (eller ja/nei) (a = angre forrige svar, q = avslutt):
-en: Answer with a number from 1 to {antall} (or yes/no) (u = undo the last answer, q = quit):
+en: Answer with a number from 1 to {antall} (or yes/no) (u = back, q = quit):
 
 nb: Svar med et tall fra 1 til {antall} (a = angre forrige svar, q = avslutt):
-en: Answer with a number from 1 to {antall} (u = undo the last answer, q = quit):
+en: Answer with a number from 1 to {antall} (u = back, q = quit):
 
 nb: Svar med et tall fra 1 til {antall} (eller ja) (a = angre forrige svar, q = avslutt):
-en: Answer with a number from 1 to {antall} (or yes) (u = undo the last answer, q = quit):
+en: Answer with a number from 1 to {antall} (or yes) (u = back, q = quit):
 
 nb: Svar med et tall fra 1 til {antall} (eller nei) (a = angre forrige svar, q = avslutt):
-en: Answer with a number from 1 to {antall} (or no) (u = undo the last answer, q = quit):
+en: Answer with a number from 1 to {antall} (or no) (u = back, q = quit):
 
 nb: Skriv tallet for valget, fra 1 til {antall}.
 en: Type the number of the choice, from 1 to {antall}.
@@ -809,7 +809,7 @@ nb: Fått brev om forsinkelsesgebyr eller tvangsmulkt? Hva det betyr, og hva du 
 en: Had a letter about a late-filing fee or a coercive fine? What it means, and what to do today.
 
 nb: Kommandoene har også engelske navn: {navn}.
-en: The commands have English names too: {navn}.
+en: The Norwegian names work just as well: {navn}.
 
 nb: Her er det ikke noe selskap. Selskapene du har brukt:
 en: There's no company in this folder. The companies you've used:
@@ -819,3 +819,6 @@ en: (ekorn --mappe {mappe})
 
 nb: Eller lag et nytt selskap her:
 en: Or set up a new company here:
+
+nb: EKORN_MAPPE er satt, så Ekorn viser {vist}, ikke {staar} i mappa du står i. Vil du ha det her: ekorn --mappe . (eller fjern EKORN_MAPPE).
+en: EKORN_MAPPE is set, so Ekorn is showing {vist}, not {staar} in the folder you're in. To work on the one here: ekorn --mappe . (or unset EKORN_MAPPE).

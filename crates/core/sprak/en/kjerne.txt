@@ -1078,7 +1078,7 @@ nb: Når betalingen kommer i fila fra banken, fører veiviseren den som en kostn
 en: When the payment shows up in your bank file, the guide books it as an expense and marks it as a payment to the authorities. Ask your accountant whether it's deductible.
 
 nb: Står det «forsinkelsesgebyr» i brevet, er det det første. Står det «tvangsmulkt», det andre.
-en: If the letter says "forsinkelsesgebyr", it's the first. If it says "tvangsmulkt", the second.
+en: If the letter says "forsinkelsesgebyr" (late-filing fee), it's the first. If it says "tvangsmulkt" (coercive fine), the second.
 
 nb: To slags brev kommer når noe ikke er levert i tide:
 en: Two kinds of letter arrive when something isn't filed on time:

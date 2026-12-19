@@ -281,6 +281,8 @@ impl Ui {
     fn bytt_selskap(self: &Rc<Self>) {
         let andre: Vec<PathBuf> = mapper::siste().into_iter().filter(|m| *m != self.rot).collect();
         let tekst = if andre.is_empty() { tr!("Hvert selskap har sin egen mappe. Velg mappa til det andre selskapet, eller en tom mappe for et nytt.") } else { tr!("Hvert selskap har sin egen mappe. Velg et av selskapene du har brukt, eller en annen mappe.") };
+        let naa = kjerne::selskapsnavn(&self.rot).unwrap_or_else(|| kort_sti(&self.rot));
+        let tekst = format!("{}\n\n{tekst}", tr!("Nå åpent: {naa}", naa));
         let d = adw::AlertDialog::new(Some(&tr!("Åpne et annet selskap")), Some(&tekst));
         for (i, m) in andre.iter().enumerate() {
             let navn = kjerne::selskapsnavn(m).unwrap_or_else(|| m.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
@@ -413,6 +415,16 @@ impl Ui {
             mappe.set_valign(gtk::Align::End);
             boks.append(&mappe);
         }
+        // Bytt selskap rett under mappa, så det synes uten paletten.
+        let bytt = gtk::Button::builder().label(tr!("Åpne et annet selskap …")).halign(gtk::Align::Start).css_classes(["flat"]).build();
+        bytt.set_tooltip_text(Some(&tr!("Ctrl+O. Hvert selskap har sin egen mappe.")));
+        if uts(|u| u.skjult("mappe")) {
+            bytt.set_vexpand(true);
+            bytt.set_valign(gtk::Align::End);
+        }
+        let ui = self.clone();
+        bytt.connect_clicked(move |_| ui.bytt_selskap());
+        boks.append(&bytt);
     }
 
     fn tegn_oversikt(self: &Rc<Self>) {
