@@ -1384,9 +1384,34 @@ pub fn sen_generalforsamling(aar: i32, moetedato: NaiveDate) -> Option<String> {
 /// Skriver `<år>/config.yaml`, tallgrunnlaget for innsendingen. Formuesverdien av aksjene
 /// (i øre) må oppgis. Datoen for vedtaket om utbytte som ble utbetalt i året hentes fra
 /// svaret i veiviseren eller fra fjorårets protokoll, og må ellers oppgis.
+/// Eierpostene selskapet har per 31.12, slik regnskapet viser dem: navnene fra
+/// `selskap.yaml`. Tom når balansen ikke har aksjer: da er formuesverdien 0.
+pub fn aksjeposter_31_12(md: &str, selskap_yaml: &str) -> Result<Vec<String>, String> {
+    let r = spor::les_regnskap(md)?;
+    let sum: i64 = ["aksjer i datterselskap", "investeringer i tilknyttet selskap", "andre aksjer"].iter().filter_map(|l| crate::regnskap::tall(&r.balanse, 1, l)).sum();
+    if sum == 0 {
+        return Ok(Vec::new());
+    }
+    let navn: Vec<String> = spor::Selskap::les(selskap_yaml).map(|s| s.eierposter.into_iter().filter(|p| p.kjopt_aar.is_none_or(|k| k <= r.aar)).map(|p| p.selskap).filter(|n| !n.is_empty()).collect()).unwrap_or_default();
+    Ok(if navn.is_empty() { vec![tr!("aksjene selskapet eier")] } else { navn })
+}
+
+/// Eierpostene i et ført år (se [`aksjeposter_31_12`]).
+pub fn aksjeposter_i_aar(rot: &Path, aar: i32) -> Result<Vec<String>, String> {
+    let (md, selskap) = les_ferdig_aar(rot, aar)?;
+    aksjeposter_31_12(&md, &selskap)
+}
+
 pub fn skriv_config(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato: Option<&str>) -> Result<Kontroll, String> {
     use crate::innsending::config;
     let (md, selskap) = les_ferdig_aar(rot, aar)?;
+    // Uten aksjer per 31.12 er formuesverdien 0, og ingen trenger å spørres.
+    let poster = aksjeposter_31_12(&md, &selskap)?;
+    let formuesverdi = match formuesverdi {
+        Some(f) => Some(f),
+        None if poster.is_empty() => Some(0),
+        None => return Err(tr!("Formuesverdien av aksjene selskapet eier per 31.12.{aar} mangler, og config.yaml er ikke skrevet. Den gjelder {poster}: verdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem, eller du kan spørre selskapet. Finnes tallet ikke ennå, vent med config: bilag, gjennomgang og protokoll kan gjøres først. Oppgi det så med ekorn config {aar} --formuesverdi <kroner>.", aar, poster = poster.join(", "))),
+    };
     let r = spor::les_regnskap(&md)?;
     let u = |post: &str| crate::regnskap::tall(&r.utbytte, 1, post).unwrap_or(0);
     let (mot_avsetning, vedtatt) = (u("utbetalt i året mot den avsetningen"), u("utbytte vedtatt og utbetalt i året"));
@@ -1436,6 +1461,9 @@ pub fn skriv_config(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato
     std::fs::write(&sti, tekst).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/config.yaml"), e))?;
     let mut linjer = vec![if erstatter { tr!("Tallgrunnlaget er skrevet til {aar}/config.yaml, og erstatter det som lå der. Fila inneholder fødselsnummer og skal ikke i git.", aar) } else { tr!("Tallgrunnlaget er skrevet til {aar}/config.yaml. Fila inneholder fødselsnummer og skal ikke i git.", aar) }];
     linjer.extend(std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
+    if poster.is_empty() {
+        linjer.push(tr!("Selskapet eier ingen aksjer per 31.12.{aar}, så formuesverdien av aksjer er 0.", aar));
+    }
     if let Some(d) = dato {
         linjer.push(if kilde.is_empty() { tr!("Vedtaksdato for utbyttet som ble utbetalt i {aar}: {d}.", aar, d) } else { tr!("Vedtaksdato for utbyttet som ble utbetalt i {aar}: {d} (fra {kilde}).", aar, d, kilde) });
     }

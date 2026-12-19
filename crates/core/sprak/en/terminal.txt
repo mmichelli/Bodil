@@ -439,12 +439,12 @@ en: --formuesverdi needs an amount in kroner, 0 or more.
 nb: Tallgrunnlaget for innsendingen lages fra det kontrollerte regnskapet. Ett tall står ikke der:
 en: The figures for the submission are made from the checked accounts. One figure is missing from them:
 
-nb: Formuesverdien av aksjene selskapet eier per 31.12.{a}. Den skal i skattemeldingen, og står i
-  aksjeoppgaven (RF-1088) fra hvert selskap det eier aksjer i. Eier selskapet ingen aksjer, er den 0.
-  Er du usikker, spør regnskapsføreren: ikke gjett.
-en: The wealth tax value of the shares the company owns on 31.12.{a}. It is reported in the tax return, and
-  is shown in the share statement (RF-1088) from each company it owns shares in. If the company owns no
-  shares, it is 0. If you are unsure, ask your accountant: do not guess.
+nb: Formuesverdien av aksjene selskapet eier per 31.12.{a}: {poster}. Den skal i skattemeldingen.
+  Verdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem. Legg sammen verdien for aksjene selskapet eier.
+  Kostprisen er ikke formuesverdien. Vet du den ikke, skriv «vet ikke»: bilag, gjennomgang og protokoll kan gjøres først.
+en: The tax value of the shares the company owns on 31.12.{a}: {poster}. It goes in the tax return.
+  The value per share is on the share statement (RF-1088) from each of them. Add up the value of the company's shares.
+  The cost price isn't the tax value. If you don't know it, type "don't know": the supporting documents, review and minutes can come first.
 
 nb: Formuesverdien av aksjene (kroner):
 en: Wealth tax value of the shares (kroner):
@@ -452,8 +452,8 @@ en: Wealth tax value of the shares (kroner):
 nb: «{v}» er ikke et beløp. Skriv det i kroner, for eksempel 50000. Vet du det ikke ennå, avbryt med Ctrl+C: bilag, gjennomgang og protokoll kan gjøres i mellomtiden.
 en: "{v}" is not an amount. Write it in kroner, for example 50000. If you do not know it yet, stop with Ctrl+C: the supporting documents, the review and the minutes can be done in the meantime.
 
-nb: Ingen formuesverdi oppgitt. config.yaml er ikke skrevet.
-en: No wealth tax value given. config.yaml has not been written.
+nb: Ingen formuesverdi oppgitt. config.yaml er ikke skrevet. Når du har tallet: ekorn config {a} --formuesverdi <kroner>
+en: No tax value given, so config.yaml hasn't been written. When you have the figure: ekorn config {a} --formuesverdi <kroner>
 
 nb: --til trenger et filnavn, for eksempel --til gjennomgang.md.
 en: --til needs a file name, for example --til gjennomgang.md.

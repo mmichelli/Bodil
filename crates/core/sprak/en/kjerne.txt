@@ -1091,3 +1091,12 @@ en: Two kinds of letter arrive when something isn't filed on time:
 
 nb: «{hva}» er ikke et av brevene Ekorn kjenner. Skriv ekorn brev gebyr eller ekorn brev tvangsmulkt.
 en: "{hva}" isn't a letter Ekorn knows. Type ekorn letter gebyr or ekorn letter tvangsmulkt.
+
+nb: Formuesverdien av aksjene selskapet eier per 31.12.{aar} mangler, og config.yaml er ikke skrevet. Den gjelder {poster}: verdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem, eller du kan spørre selskapet. Finnes tallet ikke ennå, vent med config: bilag, gjennomgang og protokoll kan gjøres først. Oppgi det så med ekorn config {aar} --formuesverdi <kroner>.
+en: The tax value of the shares the company owns on 31.12.{aar} is missing, so config.yaml hasn't been written. It covers {poster}: the value per share is on the share statement (RF-1088) from each of them, or you can ask the company. If the figure isn't out yet, leave config for now: the supporting documents, review and minutes can come first. Then give it with ekorn config {aar} --formuesverdi <kroner>.
+
+nb: Selskapet eier ingen aksjer per 31.12.{aar}, så formuesverdien av aksjer er 0.
+en: The company owns no shares on 31.12.{aar}, so the tax value of shares is 0.
+
+nb: aksjene selskapet eier
+en: the shares the company owns

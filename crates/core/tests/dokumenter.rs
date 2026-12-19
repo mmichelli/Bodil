@@ -315,3 +315,19 @@ fn tilknyttet_selskap_er_andre_aksjer_i_aarsregnskapet_og_kode_1332_i_naeringssp
         }
     }
 }
+
+#[test]
+fn formuesverdien_er_0_uten_aksjer_og_spoersmaalet_nevner_eierpostene() {
+    let md = include_str!("../../../tests/fixtures/regnskap/regnskap.2025.md");
+    let y = SELSKAP;
+    assert_eq!(kjerne::aksjeposter_31_12(md, y).unwrap(), ["Fjordheim Teknologi AS"]);
+    let uten = md.replace("| Andre aksjer | 50 000 | 50 000 |", "| Andre aksjer | 0 | 50 000 |");
+    assert!(kjerne::aksjeposter_31_12(&uten, y).unwrap().is_empty(), "solgt i løpet av året: ingen aksjer 31.12");
+}
+
+#[test]
+fn config_uten_formuesverdi_skrives_ikke_naar_selskapet_eier_aksjer() {
+    let t = to_aar();
+    let e = kjerne::skriv_config(t.path(), 2025, None, None).unwrap_err();
+    assert!(e.contains("Fjordheim Teknologi AS"), "sier hvilke eierposter tallet gjelder: {e}");
+}

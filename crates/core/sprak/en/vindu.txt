@@ -364,8 +364,8 @@ en: Write the minutes
 nb: Tallgrunnlag for {aar}
 en: Figures for {aar}
 
-nb: Tallene til innsendingen hentes fra det kontrollerte regnskapet. Ett tall står ikke der: formuesverdien av aksjene selskapet eier per 31.12.{aar}. Den står i aksjeoppgaven (RF-1088) fra hvert selskap det eier aksjer i. Eier selskapet ingen aksjer, er den 0. Er du usikker, spør regnskapsfører: ikke gjett.
-en: The figures for the submission come from the checked accounts. One figure is missing: the wealth tax value of the shares the company owns on 31.12.{aar}. It is on the share statement (RF-1088) from each company it owns shares in. If the company owns no shares, it is 0. If you are unsure, ask your accountant: do not guess.
+nb: Tallene til innsendingen hentes fra det kontrollerte regnskapet. Ett tall står ikke der: formuesverdien av aksjene selskapet eier per 31.12.{aar}, i {poster}. Verdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem. Kostprisen er ikke formuesverdien. Vet du den ikke ennå, vent: bilag, gjennomgang og protokoll kan gjøres først.
+en: The figures for the filings come from the checked accounts. One isn't there: the tax value of the shares the company owns on 31.12.{aar}, in {poster}. The value per share is on the share statement (RF-1088) from each of them. The cost price isn't the tax value. If you don't know it yet, wait: the supporting documents, review and minutes can come first.
 
 nb: Formuesverdi i kroner
 en: Wealth tax value in kroner

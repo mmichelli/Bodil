@@ -46,6 +46,7 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **«Skatten er betalt» uten betalingen i fila** stopper ikke året lenger: veiviseren sier at det er fila fra banken som må rettes, og hvordan. Ingenting lagres.
 - **En negativ skattekostnad forklares:** når skatt for fjoråret ikke kreves inn, sier veiviseren hva skattekostnaden består av.
 - **Linjen i balansen kontrolleres mot `selskap.yaml`:** svarer du tilknyttet selskap for en eierpost som har 15 % i `selskap.yaml`, sier veiviseren fra om begge deler. Nøyaktig 50 % og manglende eierandel gir hver sin beskjed om hva som skal skrives. Kommentaren i `selskap.yaml` om balanselinjen sier 20 %-grensen for tilknyttet selskap.
+- **Formuesverdien av aksjer:** eier selskapet ingen aksjer per 31.12, er den 0, og verken terminalen eller vinduet spør. Ellers nevner spørsmålet eierpostene tallet gjelder, sier at kostprisen ikke er formuesverdien, og tar «vet ikke», som stopper uten å skrive noe.
 - **Ordinært utbytte uten avsetning i åpningsbalansen** sier først hva du ser etter i fjorårets årsregnskap, og at alt er i orden når det ikke står avsatt utbytte der. Før leste det som en feil uansett.
 
 ### Regnskapsførerens funn i veiviseren og dokumentene

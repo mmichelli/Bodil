@@ -48,7 +48,13 @@ pub fn protokoll(ui: &Rc<Ui>, aar: i32) {
 pub fn config(ui: &Rc<Ui>, aar: i32) {
     let u = ui.clone();
     let aar_tekst = aar.to_string();
-    spoer(ui, &tf("tallgrunnlag.tittel", &[("aar", &aar_tekst)]), &tf("tallgrunnlag.tekst", &[("aar", &aar_tekst)]), &t("tallgrunnlag.felt"), &t("tallgrunnlag.knapp"), move |verdi| {
+    // Uten aksjer per 31.12 er formuesverdien 0: ingenting å spørre om.
+    let poster = match kjerne::aksjeposter_i_aar(&ui.rot, aar) {
+        Ok(p) if p.is_empty() => return ui.meld("config", aar, kjerne::skriv_config(&ui.rot, aar, None, None).and_then(tekst_av)),
+        Ok(p) => p.join(", "),
+        Err(e) => return ui.meld("config", aar, Err(e)),
+    };
+    spoer(ui, &tf("tallgrunnlag.tittel", &[("aar", &aar_tekst)]), &tf("tallgrunnlag.tekst", &[("aar", &aar_tekst), ("poster", &poster)]), &t("tallgrunnlag.felt"), &t("tallgrunnlag.knapp"), move |verdi| {
         let r = match ekorn_core::regnskap::til_ore(&verdi).filter(|v| *v >= 0) {
             None => Err(tr!("«{verdi}» er ikke et beløp. Skriv formuesverdien i kroner, for eksempel 50000. config.yaml er ikke skrevet.", verdi)),
             Some(ore) => kjerne::skriv_config(&u.rot, aar, Some(ore), None).and_then(tekst_av),
