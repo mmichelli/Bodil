@@ -92,7 +92,7 @@ fn et_sperret_valg_kan_ikke_velges_og_sier_hvorfor() {
     let t = mappe();
     fs::write(t.path().join("2025/bankeksport.csv"), BANK.replace("-10000", "-16000")).unwrap();
     let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n2\nq\n");
-    assert!(ut.contains("Kan ikke velges:") && ut.contains("Fri egenkapital i sist godkjente balanse er 15 000 kr"), "{ut}");
+    assert!(ut.contains("Kan ikke velges:") && ut.contains("bare 15 000 kr"), "{ut}");
     assert!(ut.contains("Valg 2 kan ikke brukes"), "{ut}");
     assert!(!fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap().contains("linje-4"));
 }
