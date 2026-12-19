@@ -111,7 +111,8 @@ fn hjelp() -> String {
             linje.clear();
             lengde = 0;
         }
-        for ord in t.split_whitespace() {
+        for ord in foer::ord(&t) {
+            let ord = ord.as_str();
             let n = ord.chars().count();
             if lengde > kolonne && lengde + 1 + n > BREDDE {
                 ut += &linje;
@@ -136,6 +137,75 @@ fn hjelp() -> String {
 }
 
 const KOMMANDOER: [&str; 22] = ["folio", "send", "maskinporten", "frister", "lov", "start", "bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp", "sprak"];
+
+/// Valgene (`--…`) hver kommando tar. Et valg som ikke står her, avvises før noe gjøres:
+/// et valg med en skrivefeil skal ikke bare forsvinne.
+const VALG: [(&str, &[&str]); 22] = [
+    ("status", &[]),
+    ("sprak", &[]),
+    ("kontroller", &["--streng"]),
+    ("laas", &["--ja"]),
+    ("ny-nokkel", &[]),
+    ("sikre", &["--til"]),
+    ("sjekk", &[]),
+    ("innsending", &["--til", "--partsnummer"]),
+    ("maskinporten", &[]),
+    ("folio", &["--vis", "--konto"]),
+    ("send", &[]),
+    ("les-kopi", &[]),
+    ("start", &[]),
+    ("bilag", &["--finn", "--fjern"]),
+    ("protokoll", &["--dato"]),
+    ("config", &["--formuesverdi", "--vedtaksdato"]),
+    ("foer", &["--bank", "--angre", "--skriv", "--overskriv", "--neste", "--svar"]),
+    ("gjennomgang", &["--til"]),
+    ("frister", &["--ics"]),
+    ("lov", &["--liste", "--oppdater", "--sok"]),
+    ("logg", &[]),
+    ("hjelp", &[]),
+];
+
+/// Sier fra om et valg kommandoen ikke tar, med det nærmeste den tar.
+fn ukjent_valg(kommando: &str, args: &[String]) -> Option<String> {
+    let kjente = VALG.iter().find(|(k, _)| *k == kommando)?.1;
+    let valg = args.iter().skip(1).find(|a| a.starts_with("--") && !kjente.contains(&a.as_str()))?;
+    let naermest = kjente.iter().filter(|k| avstand(k, valg) <= 2 || (valg.len() > 3 && k.starts_with(valg.as_str()))).min_by_key(|k| avstand(k, valg));
+    let mut hint = match (naermest, kjente) {
+        (Some(k), _) => tr!("Mente du {k}?", k),
+        (None, []) => tr!("ekorn {kommando} tar ingen valg.", kommando),
+        (None, [en]) => tr!("Valget for ekorn {kommando} er {en}.", kommando, en),
+        (None, flere) => tr!("Valgene for ekorn {kommando} er {valgene}.", kommando, valgene = flere.join(", ")),
+    };
+    if kommando == "bilag" && naermest.is_none() {
+        let aar = args.get(1).filter(|a| !a.starts_with("--")).cloned().unwrap_or_else(|| sprak::tr(n_!("<år>")));
+        hint = format!("{hint} {}", tr!("Lista over bilagene viser du med ekorn bilag {aar}.", aar));
+    }
+    Some(tr!("«{valg}» er ikke et valg for ekorn {kommando}. {hint} Ingenting er endret.", valg, kommando, hint))
+}
+
+/// Er språket valgt (med EKORN_SPRAK eller i innstillingene), eller følger det maskinen?
+fn spraaket_er_valgt() -> bool {
+    std::env::var(sprak::MILJO).ok().and_then(|v| Sprak::fra_kode(&v)).is_some() || Sprak::fra_kode(&Utseende::les(&utseende::mappe()).0.language).is_some()
+}
+
+/// Én linje på engelsk til den som ikke leser norsk, når Ekorn snakker bokmål fordi maskinen
+/// ikke er satt til engelsk. Står med vilje ikke i `tr!`: den er engelsk på bokmål.
+fn paa_engelsk() -> Option<&'static str> {
+    (sprak::naa() == Sprak::Nb && !spraaket_er_valgt()).then_some("In English: ekorn sprak en")
+}
+
+/// Språket maskinen er satt til (`LC_ALL`, `LC_MESSAGES`, `LANG`), slik kjernen leser det.
+fn maskinens_spraak() -> Sprak {
+    ["LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(|n| std::env::var(n).ok().filter(|v| !v.is_empty())).map_or(Sprak::Nb, |v| if Sprak::fra_kode(&v) == Some(Sprak::En) { Sprak::En } else { Sprak::Nb })
+}
+
+/// Navnet på språket midt i en setning.
+fn spraaknavn(s: Sprak) -> String {
+    match s {
+        Sprak::Nb => tr!("bokmål"),
+        Sprak::En => tr!("engelsk"),
+    }
+}
 
 /// Antall endringer mellom to ord, for å foreslå kommandoen brukeren mente.
 fn avstand(a: &str, b: &str) -> usize {
@@ -171,8 +241,28 @@ fn main() {
         args.remove(i);
     }
     let rot = rot.canonicalize().unwrap_or_else(|_| avslutt(&tr!("Fant ikke mappa {sti}.", sti = rot.display())));
+    // De engelske navnene på de to kommandoene en som ikke leser norsk leter etter.
+    if let Some(k) = args.first_mut() {
+        match k.as_str() {
+            "help" => *k = "hjelp".into(),
+            "language" => *k = "sprak".into(),
+            _ => {}
+        }
+    }
+    if let Some(feil) = ukjent_valg(args.first().map_or("status", String::as_str), &args) {
+        avslutt(&feil);
+    }
     let dato = i_dag().to_string();
-    let aar = |i: usize| -> i32 { args.get(i).and_then(|a| a.parse().ok()).filter(|a| (1900..3000).contains(a)).unwrap_or_else(|| avslutt(&tr!("Oppgi årstallet, for eksempel 2025."))) };
+    let aar = |i: usize| -> i32 {
+        match args.get(i).filter(|a| !a.starts_with("--")) {
+            None => avslutt(&tr!("Oppgi årstallet, for eksempel 2025.")),
+            Some(a) => match a.parse::<i32>() {
+                Ok(n) if (1900..3000).contains(&n) => n,
+                Ok(_) => avslutt(&tr!("{a} er utenfor årene Ekorn tar: skriv et årstall fra 1900 til 2999, for eksempel 2025. Ingenting er endret.", a)),
+                Err(_) => avslutt(&tr!("«{a}» er ikke et årstall. Skriv året med fire siffer, for eksempel 2025.", a)),
+            },
+        }
+    };
     let kommando = args.first().cloned().unwrap_or_else(|| "status".into());
     let aaret: Option<i32> = args.get(1).and_then(|a| a.parse().ok());
     // Det som skal i loggen: linjene som vises, avvikene og filene som ble skrevet.
@@ -190,6 +280,10 @@ fn main() {
             } else if aarene.is_empty() {
                 println!("{}", tr!("Selskapet er på plass. Neste steg: last ned transaksjonene for året fra nettbanken som CSV, og kjør\n  ekorn foer <år> --bank <fila fra banken>"));
                 println!();
+            }
+            // Til den som ikke leser norsk, så lenge ingen år er påbegynt.
+            if let Some(l) = paa_engelsk().filter(|_| aarene.is_empty()) {
+                println!("{l}\n");
             }
             // Et låst år som er endret skal ikke kunne overses.
             let (funn, _) = laas::kontroller(&rot, false);
@@ -384,6 +478,9 @@ fn main() {
         "start" => kjerne::start(&rot).map(|k| {
             k.linjer.into_iter().for_each(&mut si);
             filer = k.filer;
+            if let Some(l) = paa_engelsk() {
+                println!("{l}");
+            }
             0
         }),
         "bilag" => {
@@ -427,6 +524,8 @@ fn main() {
                         0
                     })
                 }
+                (Some(f), None) if f == "--finn" => Err(tr!("--finn trenger en PDF eller en mappe med PDF-er: ekorn bilag {a} --finn <fil eller mappe>. Ingenting er endret.", a)),
+                (Some(f), None) if f == "--fjern" => Err(tr!("--fjern trenger navnet på bilaget slik det står i lista: ekorn bilag {a} --fjern <navnet i lista>. Ingenting er endret.", a)),
                 (Some(_), None) => Err(tr!("Oppgi både nummeret og fila: ekorn bilag {a} <nr> <fil>", a)),
                 _ => kjerne::bilag(&rot, a).map(|rader| {
                     if rader.is_empty() {
@@ -541,6 +640,28 @@ fn main() {
                 i32::from(!g.funn.is_empty())
             }),
         },
+        "frister" if args.get(1).is_some_and(|a| !a.starts_with("--")) => {
+            // Fristene for ett regnskapsår, også de som har gått ut.
+            let (a, d) = (aar(1), i_dag());
+            println!("{}\n", tr!("Fristene for regnskapsåret {aar}:", aar = a));
+            for (frist, navn) in kjerne::frister_for(a) {
+                let dager = (frist - d).num_days();
+                let naar = match dager {
+                    0 => tr!("i dag"),
+                    1 => tr!("om {n} dag", n = dager),
+                    n if n > 1 => tr!("om {n} dager", n),
+                    -1 => tr!("gikk ut for 1 dag siden"),
+                    n => tr!("gikk ut for {n} dager siden", n = -n),
+                };
+                let (dato, navn) = (frist.format("%d.%m.%Y"), sprak::tr(navn));
+                println!("  {}", tr!("{dato}  {navn} ({naar})", dato, navn, naar));
+            }
+            println!("\n{}", tr!("Faller en frist på en lørdag, søndag eller helligdag, eller er det gitt utsettelse, gjelder myndighetenes egne regler."));
+            if args.iter().any(|x| x == "--ics") {
+                println!("{}", tr!("--ics lager kalenderfila uten årstall: ekorn frister --ics. Fristene i den gjentas hvert år. Ingenting er skrevet."));
+            }
+            Ok(0)
+        }
         "frister" => {
             let d = i_dag();
             println!("{}\n", tr!("Frister fra {dato}:", dato = d.format("%d.%m.%Y")));
@@ -610,6 +731,9 @@ fn main() {
         }
         "hjelp" | "help" | "--help" | "-h" | "--hjelp" => {
             print!("{}", hjelp());
+            if let Some(l) = paa_engelsk() {
+                println!("\n{l}");
+            }
             Ok(0)
         }
         ukjent => {
@@ -644,7 +768,7 @@ fn sprak_kommando(valg: Option<&str>) -> Result<i32, String> {
     let (u, feil) = Utseende::les(&mappe);
     let miljo = std::env::var(sprak::MILJO).ok().filter(|v| Sprak::fra_kode(v).is_some());
     let Some(valg) = valg else {
-        let navn = sprak::naa().navn();
+        let navn = spraaknavn(sprak::naa());
         let hvorfor = if let Some(v) = &miljo {
             tr!("valgt med {miljo}={v}", miljo = sprak::MILJO, v)
         } else if let Some(s) = Sprak::fra_kode(&u.language) {
@@ -657,6 +781,14 @@ fn sprak_kommando(valg: Option<&str>) -> Result<i32, String> {
             println!("{}", tr!("Merk: {m}", m = f));
         }
         println!("{}", tr!("Bytt med ekorn sprak nb, ekorn sprak en, eller ekorn sprak system for å følge maskinen. Det som går til myndighetene og regnskapsføreren er alltid på bokmål."));
+        // Det samme på det andre språket, til den som ikke leser dette. Med vilje utenfor `tr!`.
+        if miljo.is_none() {
+            println!();
+            println!("{}", match sprak::naa() {
+                Sprak::Nb => "In English: Ekorn speaks Norwegian (bokmål) now. Switch to English with: ekorn sprak en",
+                Sprak::En => "På norsk: Ekorn snakker engelsk nå. Bytt til bokmål med: ekorn sprak nb",
+            });
+        }
         return Ok(0);
     };
     let kode = match valg.trim().to_lowercase().as_str() {
@@ -670,24 +802,31 @@ fn sprak_kommando(valg: Option<&str>) -> Result<i32, String> {
         return Err(tr!("{fil} kan ikke leses, så språket lagres ikke der: {f} Ingenting er endret.", fil = fil.display(), f));
     }
     if u.language == kode {
-        println!("{}", tr!("Språket er allerede {kode}. Ingenting er endret.", kode));
+        let navn = Sprak::fra_kode(kode).map(spraaknavn).unwrap_or_else(|| tr!("maskinens språk"));
+        println!("{}", tr!("Språket er allerede {navn}. Ingenting er endret.", navn));
         return Ok(0);
     }
     // Samme fil og samme lagring som innstillingene i vinduet; koden er alt kontrollert.
     let ny = Utseende { language: kode.to_string(), ..u.clone() };
     ny.lagre(&mappe).map_err(|e| tr!("Kunne ikke skrive {fil}: {e} Ingenting er endret.", fil = fil.display(), e))?;
     // Det som står resten av denne kjøringen, på det nye språket.
-    if let Some(s) = Sprak::fra_kode(kode) {
-        sprak::sett(s);
+    let ny_spraak = Sprak::fra_kode(kode).unwrap_or_else(maskinens_spraak);
+    if miljo.is_none() {
+        sprak::sett(ny_spraak);
     }
-    let (fra, til) = (u.language.clone(), kode);
-    println!("{}", tr!("Språket er endret fra {fra} til {til}, og lagret i {fil}.", fra, til, fil = fil.display()));
+    if let Some(v) = miljo {
+        println!("{}", tr!("Valget er lagret i {fil}.", fil = fil.display()));
+        println!("{}", tr!("Merk: {miljo}={v} er satt, og bestemmer språket så lenge den står.", miljo = sprak::MILJO, v));
+        return Ok(0);
+    }
     if kode == "system" {
         println!("{}", tr!("Ekorn følger nå maskinens språk."));
     }
-    if let Some(v) = miljo {
-        println!("{}", tr!("Merk: {miljo}={v} er satt, og bestemmer språket så lenge den står.", miljo = sprak::MILJO, v));
-    }
+    println!("{}", match ny_spraak {
+        Sprak::Nb => tr!("Ekorn snakker nå bokmål."),
+        Sprak::En => tr!("Ekorn snakker nå engelsk."),
+    });
+    println!("{}", tr!("Valget er lagret i {fil}.", fil = fil.display()));
     Ok(0)
 }
 

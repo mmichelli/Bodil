@@ -907,14 +907,18 @@ pub fn kan_lage_dokumenter(rot: &Path, aar: i32) -> Result<(), String> {
     les_ferdig_aar(rot, aar).map(|_| ())
 }
 
-const MAL_SELSKAP: &str = include_str!("../../../selskap.example.yaml");
-const MAL_GITIGNORE: &str = include_str!("../../../.gitignore");
+/// Malene `ekorn start` skriver, med forklaringene på språket Ekorn snakker. Nøklene og
+/// verdiene er de samme på begge språk.
+pub const MAL_SELSKAP: [(crate::sprak::Sprak, &str); 2] = [(crate::sprak::Sprak::Nb, include_str!("../../../selskap.example.yaml")), (crate::sprak::Sprak::En, include_str!("../../../selskap.example.en.yaml"))];
+/// `.gitignore` for regnskapsmappa: bare det brukerens egne filer trenger.
+pub const MAL_GITIGNORE: [(crate::sprak::Sprak, &str); 2] = [(crate::sprak::Sprak::Nb, include_str!("../maler/gitignore.nb")), (crate::sprak::Sprak::En, include_str!("../maler/gitignore.en"))];
 
 /// Lager `selskap.yaml` (malen med forklaring til hvert felt) og `.gitignore` i en ny
 /// mappe. Filer som finnes fra før røres ikke.
 pub fn start(rot: &Path) -> Result<Kontroll, String> {
     let (mut linjer, mut filer) = (Vec::new(), Vec::new());
-    for (navn, innhold, hva) in [("selskap.yaml", MAL_SELSKAP, tr!("malen for selskapets opplysninger. Åpne den i et tekstprogram og bytt ut eksempeldataene med ditt eget selskap. Fila forklarer hvert felt")), (".gitignore", MAL_GITIGNORE, tr!("holder fødselsnummer, nøkler, bilag og bankeksport utenfor git, hvis du legger mappa i git"))] {
+    let paa_spraaket = |maler: [(crate::sprak::Sprak, &'static str); 2]| maler.iter().find(|(s, _)| *s == crate::sprak::naa()).map_or(maler[0].1, |(_, m)| *m);
+    for (navn, innhold, hva) in [("selskap.yaml", paa_spraaket(MAL_SELSKAP), tr!("malen for selskapets opplysninger. Åpne den i et tekstprogram og bytt ut eksempeldataene med ditt eget selskap. Fila forklarer hvert felt")), (".gitignore", paa_spraaket(MAL_GITIGNORE), tr!("holder fødselsnummer, nøkler, bilag og bankeksport utenfor git, hvis du legger mappa i git"))] {
         let sti = rot.join(navn);
         if sti.exists() {
             linjer.push(tr!("{navn} finnes fra før, og er ikke rørt.", navn));

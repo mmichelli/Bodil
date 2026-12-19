@@ -1,4 +1,6 @@
-# Stamdata for selskapet. Kopier denne til selskap.yaml og fyll inn.
+# Stamdata for selskapet (selskap.yaml). Bytt ut eksempeldataene med ditt eget
+# selskap. ekorn start lager fila. Har du bare selskap.example.yaml, kopier den
+# til selskap.yaml først.
 # selskap.yaml skal IKKE i git (inneholder fødselsnummer), se .gitignore.
 #
 # Dette er opplysninger som er like fra år til år. Tallene for det enkelte
@@ -32,9 +34,12 @@ aksjonaerer:
     aksjeklasse: "ordinære"
     innbetalt_kapital_per_aksje: 30  # aksjekapital / antall aksjer = 30000 / 1000
 
-# Åpningsbalanse: utgående balanse fra forrige år. For det aller første
-# regnskapsåret er dette stiftelsesbalansen (typisk bare aksjekapital som
-# bankinnskudd). Fra år to leses dette automatisk fra fjorårets regnskap.md.
+# Åpningsbalanse: balansen 01.01 i det første året Ekorn fører. Det er
+# utgående balanse 31.12 året før, slik den står i det siste innsendte
+# årsregnskapet. Er det første året også selskapets første, er det
+# stiftelsesbalansen (typisk bare aksjekapitalen som bankinnskudd).
+# Brukes bare når mappa ikke har regnskap.md for året før: fra år to leser
+# Ekorn åpningsbalansen fra fjorårets regnskap.md, og tallene her brukes ikke.
 aapningsbalanse:
   bankinnskudd: 45000                # Saldo 01.01
   annen_egenkapital: 15000           # Akkumulert resultat fra tidligere år (negativ = underskudd).

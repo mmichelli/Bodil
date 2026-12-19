@@ -33,20 +33,20 @@ fn sprak_viser_valget_og_lagrer_det_i_look_json() {
     let look = uts.path().join("look.json");
     let (kode, ut) = kjor(rot.path(), uts.path(), None, &["sprak"], "");
     assert_eq!(kode, 0, "{ut}");
-    assert!(ut.contains("Ekorn snakker Norsk (bokmål): følger maskinens språk.") && ut.contains("ekorn sprak en"), "{ut}");
+    assert!(ut.contains("Ekorn snakker bokmål: følger maskinens språk.") && ut.contains("ekorn sprak en"), "{ut}");
     assert!(!look.exists(), "å se på språket skriver ingenting");
 
     // Et nytt valg lagres, og svaret kommer på det nye språket.
     let (kode, ut) = kjor(rot.path(), uts.path(), None, &["sprak", "en"], "");
     assert_eq!(kode, 0, "{ut}");
-    assert!(ut.contains("The language has been changed from system to en") && ut.contains("look.json"), "{ut}");
+    assert!(ut.contains("Ekorn now speaks English.") && ut.contains("look.json"), "{ut}");
     let json: serde_json::Value = serde_json::from_str(&fs::read_to_string(&look).unwrap()).unwrap();
     assert_eq!(json["language"], "en");
     let (_, ut) = kjor(rot.path(), uts.path(), None, &["sprak"], "");
     assert!(ut.contains("Ekorn speaks English: chosen in the settings (en in"), "{ut}");
     let (kode, ut) = kjor(rot.path(), uts.path(), None, &["sprak", "en"], "");
     assert_eq!(kode, 0, "{ut}");
-    assert!(ut.contains("already en. Nothing was changed."), "{ut}");
+    assert!(ut.contains("The language is already English. Nothing was changed."), "{ut}");
     let (kode, ut) = kjor(rot.path(), uts.path(), None, &["sprak", "klingon"], "");
     assert_eq!(kode, 2, "{ut}");
     assert!(ut.contains("\"klingon\" is not a language") && ut.contains("Nothing was changed."), "{ut}");
@@ -54,12 +54,12 @@ fn sprak_viser_valget_og_lagrer_det_i_look_json() {
 
     // EKORN_SPRAK går foran innstillingen, og det sies fra om.
     let (_, ut) = kjor(rot.path(), uts.path(), Some("nb"), &["sprak"], "");
-    assert!(ut.contains("Ekorn snakker Norsk (bokmål): valgt med EKORN_SPRAK=nb."), "{ut}");
+    assert!(ut.contains("Ekorn snakker bokmål: valgt med EKORN_SPRAK=nb."), "{ut}");
 
     // Tilbake til maskinens språk: valget forsvinner fra fila.
     let (kode, ut) = kjor(rot.path(), uts.path(), None, &["sprak", "system"], "");
     assert_eq!(kode, 0, "{ut}");
-    assert!(ut.contains("Språket er endret fra en til system") && ut.contains("Ekorn følger nå maskinens språk."), "{ut}");
+    assert!(ut.contains("Ekorn følger nå maskinens språk.") && ut.contains("Ekorn snakker nå bokmål."), "{ut}");
     assert!(serde_json::from_str::<serde_json::Value>(&fs::read_to_string(&look).unwrap()).unwrap().get("language").is_none());
 
     // En fil som ikke kan leses, skrives ikke over.
@@ -122,4 +122,41 @@ fn status_og_veiviseren_paa_engelsk() {
     let j: serde_json::Value = serde_json::from_str(&ut[ut.find('{').unwrap()..]).unwrap();
     assert!(j["avvist"].as_str().unwrap().starts_with("The answer is for \"finnes-ikke\"."), "{ut}");
     assert!(j.get("neste").is_some() && j.get("slik_svarer_du").is_some(), "{ut}");
+}
+
+#[test]
+fn den_som_ikke_leser_norsk_finner_veien_til_engelsk() {
+    let (rot, uts) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    // Maskinen er på bokmål, og språket er ikke valgt: én linje på engelsk.
+    for args in [&[][..], &["hjelp"][..], &["help"][..], &["start"][..]] {
+        let (kode, ut) = kjor(rot.path(), uts.path(), None, args, "");
+        assert_eq!(kode, 0, "{args:?}: {ut}");
+        assert!(ut.contains("In English: ekorn sprak en"), "{args:?}: {ut}");
+    }
+    // Uten noe valgt sier ekorn sprak det samme på engelsk.
+    let (_, ut) = kjor(rot.path(), uts.path(), None, &["language"], "");
+    assert!(ut.contains("Ekorn snakker bokmål: følger maskinens språk.") && ut.contains("Switch to English with: ekorn sprak en"), "{ut}");
+    // Er bokmål valgt, er linja borte.
+    let (_, ut) = kjor(rot.path(), uts.path(), Some("nb"), &["hjelp"], "");
+    assert!(!ut.contains("In English"), "{ut}");
+    let (_, ut) = kjor(rot.path(), uts.path(), None, &["language", "en"], "");
+    assert!(ut.contains("Ekorn now speaks English.") && !ut.contains("system"), "{ut}");
+    let (_, ut) = kjor(rot.path(), uts.path(), None, &["help"], "");
+    assert!(!ut.contains("In English") && ut.contains("A year goes like this"), "{ut}");
+    let (_, ut) = kjor(rot.path(), uts.path(), None, &["sprak", "nb"], "");
+    assert!(ut.contains("Ekorn snakker nå bokmål.") && !ut.contains("nb til"), "{ut}");
+    let (_, ut) = kjor(rot.path(), uts.path(), Some("en"), &["fore"], "");
+    assert!(ut.contains("ekorn hjelp (or ekorn help) shows all the commands."), "{ut}");
+}
+
+#[test]
+fn start_paa_engelsk_skriver_malene_paa_engelsk() {
+    let (rot, uts) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let (kode, ut) = kjor(rot.path(), uts.path(), Some("en"), &["start"], "");
+    assert_eq!(kode, 0, "{ut}");
+    let selskap = fs::read_to_string(rot.path().join("selskap.yaml")).unwrap();
+    assert_eq!(selskap, include_str!("../../../selskap.example.en.yaml"));
+    let ignorer = fs::read_to_string(rot.path().join(".gitignore")).unwrap();
+    assert!(ignorer.contains("national identity numbers") && ignorer.contains("selskap.yaml"), "{ignorer}");
+    assert!(norske_bokstaver(&ignorer.replace("fødselsnummer", "")).is_empty(), "{ignorer}");
 }
