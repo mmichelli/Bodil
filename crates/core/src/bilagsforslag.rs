@@ -4,20 +4,32 @@
 use chrono::NaiveDate;
 
 /// En banklinje som mangler bilag.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Kandidat {
     /// Nummeret i bilagslista.
     pub nr: usize,
     /// Beløpet uten fortegn, i øre.
     pub ore: i64,
     pub dato: NaiveDate,
+    /// Bankens tekst på linja: der står som regel hvem som fikk pengene.
+    pub tekst: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Styrke {
+    /// Beløpet er dokumentets største, det finnes på bare én linje, datoen passer, og
+    /// navnet i bankens tekst står i dokumentet.
+    Sikkert,
+    /// Beløpet står i dokumentet, men noe av det over mangler.
+    Mulig,
+    /// Beløpet står i dokumentet, men ingen dato i dokumentet ligger før betalingen.
+    DatoPasserIkke,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Forslag {
     pub nr: usize,
-    /// Beløpet finnes på bare én linje, og dokumentet har en dato som passer.
-    pub sikkert: bool,
+    pub styrke: Styrke,
 }
 
 /// Så lenge før betalingen kan dokumentet være datert.
@@ -39,6 +51,12 @@ pub fn tekst_fra_pdf(bytes: &[u8]) -> Result<String, String> {
 /// Beløp med to desimaler (eller «,-»), slik norske fakturaer skriver dem, i øre og i rekkefølge.
 /// Kontonummer, telefonnummer, datoer og tall uten desimaler er ikke beløp.
 pub fn belop_i(tekst: &str) -> Vec<i64> {
+    belop_med_alternativ(tekst).into_iter().map(|(b, _)| b).collect()
+}
+
+/// Som `belop_i`, med lesemåten uten sifrene foran et mellomrom når den finnes:
+/// «1 625,00» kan være 1 625,00, eller 625,00 med et antall foran.
+fn belop_med_alternativ(tekst: &str) -> Vec<(i64, Option<i64>)> {
     let t: Vec<char> = tekst.chars().collect();
     let siffer = |i: usize| t.get(i).is_some_and(char::is_ascii_digit);
     let mut ut = Vec::new();
@@ -61,6 +79,7 @@ pub fn belop_i(tekst: &str) -> Vec<i64> {
         }
         let mut sifre: String = t[start..i].iter().collect();
         let mut gruppe = i - start;
+        let mut uten_mellomrom: Option<String> = None;
         while gruppe == 3 && start >= 2 && matches!(t[start - 1], ' ' | '\u{a0}' | '.') && t[start - 1] != t[i] && siffer(start - 2) {
             let slutt = start - 1;
             let mut s = slutt;
@@ -70,56 +89,115 @@ pub fn belop_i(tekst: &str) -> Vec<i64> {
             if slutt - s > 3 {
                 break;
             }
+            if t[slutt] != '.' && uten_mellomrom.is_none() {
+                uten_mellomrom = Some(sifre.clone());
+            }
             sifre = t[s..slutt].iter().collect::<String>() + &sifre;
             gruppe = slutt - s;
             start = s;
         }
-        // Tallet skal stå for seg selv: ikke midt i et kontonummer eller en dato.
-        if start > 0 && (matches!(t[start - 1], '.' | ',') || t[start - 1].is_alphanumeric()) {
+        // Tallet skal stå for seg selv: ikke midt i et kontonummer eller en dato. Tekst rett
+        // foran er greit: slik kommer en tabell ut av en PDF.
+        if start > 0 && (matches!(t[start - 1], '.' | ',') || t[start - 1].is_ascii_digit()) {
             continue;
         }
         if sifre.len() > 11 {
             continue;
         }
         if let Ok(kr) = sifre.parse::<i64>() {
-            ut.push(kr * 100 + ore);
+            let alternativ = uten_mellomrom.and_then(|s| s.parse::<i64>().ok()).map(|kr| kr * 100 + ore).filter(|b| *b > 0);
+            ut.push((kr * 100 + ore, alternativ));
         }
     }
     ut
 }
 
-/// Datoer skrevet dd.mm.åååå eller åååå-mm-dd, i rekkefølge. Ugyldige datoer hoppes over.
+/// Datoer skrevet dd.mm.åååå, dd.mm.åå, dd/mm/åååå, åååå-mm-dd eller «3. oktober 2025»,
+/// i rekkefølge. Ugyldige datoer hoppes over.
 pub fn datoer_i(tekst: &str) -> Vec<NaiveDate> {
+    const MAANEDER: [&str; 12] = ["januar", "februar", "mars", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"];
     let t: Vec<char> = tekst.chars().collect();
-    let tall = |fra: usize, n: usize| -> Option<u32> { (fra + n <= t.len() && t[fra..fra + n].iter().all(char::is_ascii_digit)).then(|| t[fra..fra + n].iter().collect::<String>().parse().unwrap()) };
-    let fri = |i: Option<usize>| i.and_then(|i| t.get(i)).is_none_or(|c| !c.is_ascii_digit());
+    let siffer = |i: usize| t.get(i).is_some_and(char::is_ascii_digit);
+    // Et tall på 1 til `maks` sifre fra `i`: (verdien, antall sifre).
+    let tall = |i: usize, maks: usize| -> Option<(u32, usize)> {
+        let n = (0..maks).take_while(|k| siffer(i + k)).count();
+        (n > 0 && !siffer(i + n)).then(|| (t[i..i + n].iter().collect::<String>().parse().unwrap(), n))
+    };
     let mut ut = Vec::new();
-    for i in 0..t.len() {
-        if !fri(i.checked_sub(1)) {
+    let mut i = 0;
+    while i < t.len() {
+        if !siffer(i) || (i > 0 && (siffer(i - 1) || matches!(t[i - 1], '.' | '/' | '-'))) {
+            i += 1;
             continue;
         }
-        let funnet = match (tall(i, 2), t.get(i + 2), tall(i + 3, 2), t.get(i + 5), tall(i + 6, 4)) {
-            (Some(d), Some('.'), Some(m), Some('.'), Some(a)) if fri(Some(i + 10)) => NaiveDate::from_ymd_opt(a as i32, m, d),
-            _ => match (tall(i, 4), t.get(i + 4), tall(i + 5, 2), t.get(i + 7), tall(i + 8, 2)) {
-                (Some(a), Some('-'), Some(m), Some('-'), Some(d)) if fri(Some(i + 10)) => NaiveDate::from_ymd_opt(a as i32, m, d),
-                _ => None,
-            },
-        };
-        ut.extend(funnet);
+        let mut funnet: Option<(NaiveDate, usize)> = None;
+        // åååå-mm-dd
+        if let (Some((a, 4)), Some('-'), Some((m, 2)), Some('-'), Some((d, 2))) = (tall(i, 4), t.get(i + 4), tall(i + 5, 2), t.get(i + 7), tall(i + 8, 2)) {
+            funnet = NaiveDate::from_ymd_opt(a as i32, m, d).map(|x| (x, 10));
+        }
+        if funnet.is_none() {
+            if let Some((d, nd)) = tall(i, 2) {
+                let etter = i + nd;
+                // dd.mm.åååå, dd.mm.åå og dd/mm/åååå
+                if let (Some(skille @ ('.' | '/')), Some((m, nm))) = (t.get(etter).copied(), tall(etter + 1, 2)) {
+                    if t.get(etter + 1 + nm) == Some(&skille) {
+                        if let Some((a, na)) = tall(etter + 2 + nm, 4).filter(|(_, n)| *n == 4 || (*n == 2 && skille == '.')) {
+                            let aar = if na == 2 { 2000 + a as i32 } else { a as i32 };
+                            funnet = NaiveDate::from_ymd_opt(aar, m, d).map(|x| (x, etter + 2 + nm + na - i));
+                        }
+                    }
+                }
+                // «3. oktober 2025»
+                if funnet.is_none() && t.get(etter) == Some(&'.') && t.get(etter + 1) == Some(&' ') {
+                    let ord: String = t[etter + 2..].iter().take_while(|c| c.is_alphabetic()).collect();
+                    if let Some(m) = MAANEDER.iter().position(|x| *x == ord.to_lowercase()) {
+                        let aar_fra = etter + 2 + ord.chars().count() + 1;
+                        if t.get(aar_fra - 1) == Some(&' ') {
+                            if let Some((a, 4)) = tall(aar_fra, 4) {
+                                funnet = NaiveDate::from_ymd_opt(a as i32, m as u32 + 1, d).map(|x| (x, aar_fra + 4 - i));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        match funnet {
+            Some((dato, lengde)) => {
+                ut.push(dato);
+                i += lengde;
+            }
+            None => i += 1,
+        }
     }
     ut
 }
 
-/// Linjene dokumentet kan høre til: beløpet må stå i dokumentet, og har dokumentet datoer,
-/// må en av dem ligge inntil 90 dager før betalingen. Nærmeste beløp gjettes aldri.
+/// Ordene i bankens tekst som kan være et navn: minst fire bokstaver, og ikke ord som
+/// står på enhver faktura.
+fn navneord(tekst: &str) -> Vec<String> {
+    const VANLIGE: [&str; 16] = ["faktura", "betaling", "nettbank", "overføring", "overforing", "giro", "avtalegiro", "efaktura", "betalt", "kontor", "regning", "visa", "varekjøp", "varekjop", "norge", "norway"];
+    tekst.split(|c: char| !c.is_alphabetic()).map(str::to_lowercase).filter(|o| o.chars().count() >= 4 && !VANLIGE.contains(&o.as_str())).collect()
+}
+
+/// Linjene dokumentet kan høre til. Beløpet må stå i dokumentet: nærmeste beløp gjettes
+/// aldri. Et treff er bare sikkert når alt peker samme vei (se `Styrke`).
 pub fn foreslaa(tekst: &str, kandidater: &[Kandidat]) -> Vec<Forslag> {
-    let (belop, datoer) = (belop_i(tekst), datoer_i(tekst));
-    let treff: Vec<usize> = kandidater
-        .iter()
-        .filter(|k| belop.contains(&k.ore))
-        .filter(|k| datoer.is_empty() || datoer.iter().any(|d| *d <= k.dato && (k.dato - *d).num_days() <= DAGER_FOER))
-        .map(|k| k.nr)
-        .collect();
-    let sikkert = treff.len() == 1 && !datoer.is_empty();
-    treff.into_iter().map(|nr| Forslag { nr, sikkert }).collect()
+    let (belop, datoer) = (belop_med_alternativ(tekst), datoer_i(tekst));
+    let liten = tekst.to_lowercase();
+    let stoerst = belop.iter().map(|(b, _)| *b).max().unwrap_or(0);
+    let kreditnota = liten.contains("kreditnota") || liten.contains("kredittnota") || liten.contains("credit note");
+    let har_navn = |k: &Kandidat| navneord(&k.tekst).iter().any(|o| liten.contains(o.as_str()));
+    let dato_ok = |k: &Kandidat| datoer.iter().any(|d| *d <= k.dato && (k.dato - *d).num_days() <= DAGER_FOER);
+    let med_belop: Vec<&Kandidat> = kandidater.iter().filter(|k| belop.iter().any(|(b, alt)| *b == k.ore || *alt == Some(k.ore))).collect();
+    // Har dokumentet datoer, vises linjene der datoen passer. Passer ingen, sies det.
+    let passer: Vec<&Kandidat> = if datoer.is_empty() { med_belop.clone() } else { med_belop.iter().copied().filter(|k| dato_ok(k)).collect() };
+    if passer.is_empty() {
+        return med_belop.iter().map(|k| Forslag { nr: k.nr, styrke: Styrke::DatoPasserIkke }).collect();
+    }
+    // Står navnet fra én av linjene i dokumentet, er det den dokumentet gjelder.
+    let med_navn: Vec<&Kandidat> = passer.iter().copied().filter(|k| har_navn(k)).collect();
+    let navnet_peker_et_annet_sted = med_navn.is_empty() && kandidater.iter().any(har_navn);
+    let utvalg = if med_navn.is_empty() { passer } else { med_navn.clone() };
+    let sikkert = utvalg.len() == 1 && !med_navn.is_empty() && !datoer.is_empty() && !kreditnota && !navnet_peker_et_annet_sted && utvalg[0].ore == stoerst && belop.iter().any(|(b, _)| *b == utvalg[0].ore);
+    utvalg.into_iter().map(|k| Forslag { nr: k.nr, styrke: if sikkert { Styrke::Sikkert } else { Styrke::Mulig } }).collect()
 }

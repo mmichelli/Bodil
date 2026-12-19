@@ -167,7 +167,7 @@ fn saldoen_maa_stemme_med_banken() {
     let s = vv.neste.expect("spørsmålet stilles på nytt");
     assert_eq!(s.id, "saldo");
     let feil = s.feil.unwrap();
-    assert!(feil.contains("67 413 kr") && feil.contains("67 000 kr") && feil.contains("413 kr"), "{feil}");
+    assert!(feil.contains("67 000 kr") && feil.contains("stemmer ikke") && !feil.contains("67 413"), "{feil}");
     assert!(vv.regnskap_md.is_none());
 }
 
@@ -419,8 +419,13 @@ fn tilfeldige_aar_gir_alltid_et_kontrollert_regnskap_eller_et_tydelig_stopp() {
                             (v::Feltslag::Tekst, _) => ["Regnskapsfører AS", "A | B", ""][t.kast(3)].to_string(),
                             // Riktig saldo annenhver gang, ellers en kantverdi.
                             (v::Feltslag::Belop, _) if s.id == "saldo" && t.kast(2) == 0 => {
-                                let riktig = s.feil.as_ref().and_then(|f| f.split(" gir ").nth(1)).and_then(|r| r.split(" kr").next()).map(|r| r.replace(' ', ""));
-                                riktig.unwrap_or_else(|| "0".into())
+                                // Meldingen røper ikke lenger svaret: regn det ut som en som leser årsoppgaven.
+                                let aapning = s.feil.as_ref().and_then(|f| f.split("åpningssaldoen (").nth(1)).and_then(|r| r.split(" kr").next()).and_then(|r| r.replace([' ', '\u{a0}'], "").replace('−', "-").parse::<i64>().ok());
+                                let sum: i64 = g.bank.iter().map(|l| l.belop).sum();
+                                match aapning {
+                                    Some(a) => { let ore = a * 100 + sum; format!("{}{},{:02}", if ore < 0 { "-" } else { "" }, ore.abs() / 100, ore.abs() % 100) }
+                                    None => "0".into(),
+                                }
                             }
                             (v::Feltslag::Belop, _) => ["0", "-5", "1", "0,5", "100", "5000", "50000", "abc", ""][t.kast(9)].to_string(),
                         };

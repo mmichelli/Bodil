@@ -203,7 +203,7 @@ pub(crate) fn bearer(token: &str) -> (String, String) {
 /// Forklaringen som er felles for alle kall: tilgang, nettverk, feil hos mottakeren.
 pub(crate) fn vanlig_forklaring(status: Option<u16>, ellers: &str) -> String {
     match status {
-        None => format!("Det er ikke sikkert om forespørselen kom fram. {ellers}"),
+        None => format!("Fikk ikke noe svar: kontroller nettforbindelsen og prøv igjen. Det er ikke sikkert om forespørselen kom fram. {ellers}"),
         Some(401) => format!("Innloggingen ble ikke godtatt. {ellers}"),
         Some(403) => format!("Selskapet eller systembrukeren mangler tilgang til denne tjenesten. {ellers}"),
         Some(s) if s >= 500 => format!("Feilen ligger hos mottakeren. Prøv igjen senere. {ellers}"),

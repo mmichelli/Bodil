@@ -29,6 +29,12 @@ pub fn ny_noekkel(mappe: &Path) -> Result<PathBuf, String> {
     }
     let par = maskinporten::ny_noekkel(2048)?;
     std::fs::create_dir_all(mappe).map_err(|e| format!("{}: {e}", mappe.display()))?;
+    // Mappa er eierens alene.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(mappe, std::fs::Permissions::from_mode(0o700));
+    }
     let mut valg = std::fs::OpenOptions::new();
     valg.write(true).create_new(true);
     #[cfg(unix)]

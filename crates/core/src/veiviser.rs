@@ -77,27 +77,47 @@ pub fn er_xml(tekst: &str) -> bool {
 }
 
 /// Gjør en kontoutskrift i ISO 20022 (camt.053) om til Bodils egen bankeksport:
-/// `dato,beskrivelse,belop`. Bare bokførte poster tas med. Alt som ikke kan leses
-/// sikkert (annen valuta, ukjent retning, ugyldig beløp) stopper importen.
-pub fn camt053_til_csv(xml: &str) -> Result<String, String> {
+/// `dato,beskrivelse,belop`, med årets bokførte poster. Det som utelates (ikke bokført,
+/// utenfor året) sies i merknadene. Alt som ikke kan leses sikkert (annen valuta, ukjent
+/// retning, ugyldig beløp, to kontoer, en utskrift som ikke går opp) stopper importen.
+pub fn camt053_til_csv(xml: &str, aar: i32) -> Result<(String, Vec<String>), String> {
     let dok = roxmltree::Document::parse(xml.trim_start_matches('\u{feff}')).map_err(|e| format!("Fila kan ikke leses som XML ({e})."))?;
     fn barn<'a, 'i>(n: roxmltree::Node<'a, 'i>, navn: &str) -> Option<roxmltree::Node<'a, 'i>> {
         n.children().find(|c| c.tag_name().name() == navn)
+    }
+    fn foerste_tekst<'a>(n: roxmltree::Node<'a, '_>) -> &'a str {
+        n.descendants().filter_map(|c| c.text()).map(str::trim).find(|t| !t.is_empty()).unwrap_or("")
+    }
+    /// Et beløp uten fortegn, i øre.
+    fn ore(belop: &str) -> Option<i64> {
+        let (kr, des) = belop.split_once('.').unwrap_or((belop, ""));
+        if kr.is_empty() || kr.len() > 13 || des.len() > 2 || belop.ends_with('.') || !kr.chars().chain(des.chars()).all(|c| c.is_ascii_digit()) {
+            return None;
+        }
+        Some(kr.parse::<i64>().ok()? * 100 + format!("{des:0<2}").parse::<i64>().ok()?)
     }
     let under = |n: roxmltree::Node, navn: &str| n.descendants().filter(|c| c.tag_name().name() == navn).filter_map(|c| c.text()).map(|t| t.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|t| !t.is_empty()).collect::<Vec<String>>();
     if !dok.descendants().any(|n| n.tag_name().name() == "BkToCstmrStmt") {
         return Err("Fila er XML, men ikke en kontoutskrift i formatet camt.053 (BkToCstmrStmt). Be banken om kontoutskrift i camt.053, eller last ned transaksjonene som CSV.".into());
     }
-    let mut ut = String::from("dato,beskrivelse,belop\n");
-    let mut antall = 0;
+    // Én konto per regnskap: to kontoer i samme fil skal ikke flyte sammen.
+    let utskrifter: Vec<roxmltree::Node> = dok.descendants().filter(|n| n.tag_name().name() == "Stmt").collect();
+    let mut kontoer: Vec<String> = utskrifter.iter().filter_map(|s| barn(*s, "Acct")).filter_map(|a| barn(a, "Id")).map(|i| foerste_tekst(i).to_string()).filter(|k| !k.is_empty()).collect();
+    kontoer.sort();
+    kontoer.dedup();
+    if kontoer.len() > 1 {
+        return Err(format!("Fila har utskrifter for {} kontoer. Bodil fører én bankkonto: hent en utskrift for bare den kontoen. Har selskapet flere kontoer, er det utenfor det Bodil kan føre i dag.", if kontoer.len() == 2 { "to".to_string() } else { kontoer.len().to_string() }));
+    }
+    let mut rader: Vec<(String, String, i64)> = Vec::new();
+    let (mut ikke_bokfoert, mut utenfor, mut sum_alle) = (0, 0, 0i64);
     for (n, post) in dok.descendants().filter(|n| n.tag_name().name() == "Ntry").enumerate() {
         let tekst = |navn: &str| barn(post, navn).and_then(|c| c.text()).map(str::trim).unwrap_or("");
         // Status står som <Sts>BOOK</Sts> i eldre versjoner og <Sts><Cd>BOOK</Cd></Sts> i nyere.
-        let status = barn(post, "Sts").map(|s| s.descendants().filter_map(|c| c.text()).map(str::trim).find(|t| !t.is_empty()).unwrap_or("")).unwrap_or("");
-        if status != "BOOK" {
+        if barn(post, "Sts").map(foerste_tekst).unwrap_or("") != "BOOK" {
+            ikke_bokfoert += 1;
             continue;
         }
-        let dato = barn(post, "BookgDt").or_else(|| barn(post, "ValDt")).and_then(|d| d.descendants().filter_map(|c| c.text()).map(str::trim).find(|t| !t.is_empty())).and_then(|d| d.get(..10)).unwrap_or("");
+        let dato = barn(post, "BookgDt").or_else(|| barn(post, "ValDt")).map(foerste_tekst).and_then(|d| d.get(..10)).unwrap_or("");
         let hvor = format!("Post {} ({dato})", n + 1);
         if chrono::NaiveDate::parse_from_str(dato, "%Y-%m-%d").is_err() {
             return Err(format!("Post {} mangler en gyldig bokføringsdato (BookgDt).", n + 1));
@@ -108,16 +128,22 @@ pub fn camt053_til_csv(xml: &str) -> Result<String, String> {
             return Err(format!("{hvor} er i {}. Bodil fører bare kontoer i norske kroner: en valutakonto er utenfor modellen.", if valuta.is_empty() { "ukjent valuta" } else { valuta }));
         }
         let belop = belop_node.text().map(str::trim).unwrap_or("");
-        let gyldig = !belop.is_empty() && belop.split('.').count() <= 2 && belop.split('.').all(|d| !d.is_empty() && d.chars().all(|c| c.is_ascii_digit())) && belop.split('.').nth(1).is_none_or(|d| d.len() <= 2);
-        if !gyldig {
-            return Err(format!("{hvor} har et beløp Bodil ikke kan lese: «{belop}»."));
-        }
-        let tilbakefoert = tekst("RvslInd") == "true";
+        let Some(oere) = ore(belop) else { return Err(format!("{hvor} har et beløp Bodil ikke kan lese: «{belop}».")) };
+        // CdtDbtInd er retningen pengene faktisk gikk, også for en tilbakeføring (RvslInd).
         let inn = match tekst("CdtDbtInd") {
-            "CRDT" => !tilbakefoert,
-            "DBIT" => tilbakefoert,
+            "CRDT" => true,
+            "DBIT" => false,
             annet => return Err(format!("{hvor} sier ikke om pengene gikk inn eller ut (CdtDbtInd er «{annet}»).")),
         };
+        let med_fortegn = if inn { oere } else { -oere };
+        sum_alle += med_fortegn;
+        if oere == 0 {
+            return Err(format!("{hvor} har beløpet 0. Det er ikke en transaksjon: be banken om en utskrift uten slike poster, eller last ned transaksjonene som CSV."));
+        }
+        if !dato.starts_with(&format!("{aar}-")) {
+            utenfor += 1;
+            continue;
+        }
         // Teksten eieren kjenner igjen: bankens egen tekst, meldingen, og motparten.
         let mut deler = under(post, "AddtlNtryInf");
         deler.extend(under(post, "Ustrd"));
@@ -128,16 +154,39 @@ pub fn camt053_til_csv(xml: &str) -> Result<String, String> {
         if beskrivelse.is_empty() {
             beskrivelse = "Uten tekst fra banken".into();
         }
-        if beskrivelse.contains([',', '"', ';']) {
-            beskrivelse = format!("\"{}\"", beskrivelse.replace('"', "\"\""));
+        rader.push((dato.to_string(), beskrivelse, med_fortegn));
+    }
+    let poster = |n: usize| if n == 1 { "1 post".to_string() } else { format!("{n} poster") };
+    let mut merknader = Vec::new();
+    // Utskriftens egen kontroll: inngående saldo pluss alle bokførte poster skal gi utgående.
+    if utskrifter.len() == 1 {
+        let saldo = |slag: &str| -> Option<i64> {
+            let b = barn(utskrifter[0], "Bal").into_iter().chain(utskrifter[0].children().filter(|c| c.tag_name().name() == "Bal")).find(|b| under(*b, "Cd").first().is_some_and(|c| c == slag))?;
+            let belop = ore(barn(b, "Amt")?.text()?.trim())?;
+            Some(if barn(b, "CdtDbtInd").and_then(|c| c.text()).map(str::trim) == Some("DBIT") { -belop } else { belop })
+        };
+        if let (Some(inn), Some(ut)) = (saldo("OPBD"), saldo("CLBD")) {
+            if inn + sum_alle != ut {
+                return Err("Utskriften henger ikke sammen: inngående saldo pluss de bokførte postene gir ikke utgående saldo. Det mangler poster i fila. Hent utskriften på nytt fra banken.".into());
+            }
+            merknader.push("Utskriften henger sammen: inngående saldo pluss postene gir utgående saldo.".into());
         }
-        ut += &format!("{dato},{beskrivelse},{}{belop}\n", if inn { "" } else { "-" });
-        antall += 1;
     }
-    if antall == 0 {
-        return Err("Kontoutskriften har ingen bokførte poster.".into());
+    if ikke_bokfoert > 0 {
+        merknader.push(format!("{} i utskriften er ikke bokført av banken ennå (reservert eller til orientering), og er ikke tatt med.", poster(ikke_bokfoert)));
     }
-    Ok(ut)
+    if utenfor > 0 {
+        merknader.push(format!("{} er datert utenfor {aar}, og er ikke tatt med.", poster(utenfor)));
+    }
+    if rader.is_empty() {
+        return Err(if utenfor > 0 { format!("Kontoutskriften har ingen bokførte poster i {aar}.") } else { "Kontoutskriften har ingen bokførte poster.".into() });
+    }
+    let mut ut = String::from("dato,beskrivelse,belop\n");
+    for (dato, tekst, oere) in rader {
+        let tekst = if tekst.contains([',', '"', ';']) { format!("\"{}\"", tekst.replace('"', "\"\"")) } else { tekst };
+        ut += &format!("{dato},{tekst},{}{}.{:02}\n", if oere < 0 { "-" } else { "" }, oere.abs() / 100, oere.abs() % 100);
+    }
+    Ok((ut, merknader))
 }
 
 /// Leser `<år>/bankeksport.csv`: kolonnene `dato`, `beskrivelse` og `belop` (eller `beløp`),
@@ -965,13 +1014,8 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     match svar.belop("belop") {
         Some(b) if b == tilstand.bal.bank => {}
         Some(b) => spoer!(Spoersmaal {
-            feil: Some(format!(
-                "Banken sier {}, men åpningssaldoen ({}) pluss linjene i bankeksporten gir {}. Forskjellen er {}. Se etter en linje som mangler eller står dobbelt i bankeksporten, eller feil åpningssaldo. Skriv ikke inn tallet herfra for å komme videre: da blir regnskapet feil.",
-                kr(b),
-                kr(aapning.bank),
-                kr(tilstand.bal.bank),
-                kr((b - tilstand.bal.bank).abs())
-            )),
+            // Tallet som ville gått gjennom oppgis ikke: da kontrollerte svaret ingenting.
+            feil: Some(format!("{} stemmer ikke med åpningssaldoen ({}) pluss linjene i bankeksporten. Les tallet en gang til på årsoppgaven fra banken. Er det riktig, mangler en linje i bankeksporten eller står dobbelt, eller åpningssaldoen er feil: da skal ikke året føres før det er funnet.", kr(b), kr(aapning.bank))),
             ..s
         }),
         None => spoer!(Spoersmaal { feil: Some("Oppgi saldoen som et beløp.".into()), ..s }),

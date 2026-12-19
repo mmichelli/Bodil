@@ -51,7 +51,7 @@ fn et_svar_som_ikke_kan_brukes_avvises_og_lagres_ikke() {
     til_saldo(t.path());
     let foer = fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap();
     match svar(t.path(), "oppgi", &[("belop", "1")]) {
-        Svarutfall::Avvist(f) => assert!(f.contains("67 413"), "{f}"),
+        Svarutfall::Avvist(f) => assert!(f.contains("stemmer ikke") && !f.contains("67 413"), "{f}"),
         Svarutfall::Lagret(_) => panic!("feil saldo ble godtatt"),
     }
     assert_eq!(fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap(), foer);

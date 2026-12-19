@@ -355,7 +355,7 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
         linjer.push(format!("Er feilen i selskap.yaml eller regnskapet: rett den der, lag tallgrunnlaget på nytt (bodil config {aar}), og kjør innsending igjen. config.yaml oppdateres ikke av seg selv."));
     }
     linjer.extend(std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
-    linjer.push("Ingenting er sendt. Bodil sender ikke inn selv ennå: innsendingen gjøres med Wenche (wenche.cloud, der du laster opp config.yaml), eller i Altinn.".into());
+    linjer.push("Ingenting er sendt. Innsendingen gjøres med Wenche (wenche.cloud, der du laster opp config.yaml), eller i Altinn. Sending rett fra Bodil er foreløpig bare åpnet mot myndighetenes testmiljø (bodil send).".into());
     Ok(Kontroll { linjer, avvik, filer: skrevet })
 }
 
@@ -505,10 +505,23 @@ pub fn eksempeldata(selskap: &spor::Selskap) -> Option<String> {
     (!rester.is_empty()).then(|| format!("Merk: selskap.yaml har fortsatt eksempeldata i {}. De kommer med i protokollen og i filene til myndighetene. Bytt dem ut med selskapets egne, hvis de ikke er riktige.", rester.join(", ")))
 }
 
-/// Legger en fil fra banken på plass som `<år>/bankeksport.csv`. Fila leses først: kan den
-/// ikke leses som årets bankeksport, legges ingenting inn. En bankeksport som finnes fra
-/// før overskrives aldri. Gir antall linjer.
+/// Det som ble hentet inn fra banken.
+#[derive(Debug)]
+pub struct Hentet {
+    pub antall: usize,
+    /// Det som ble utelatt eller kontrollert underveis.
+    pub merknader: Vec<String>,
+}
+
+/// Legger en fil fra banken på plass som `<år>/bankeksport.csv`. Gir antall linjer.
 pub fn veiviser_hent_bank(rot: &Path, aar: i32, fil: &Path) -> Result<usize, String> {
+    veiviser_hent_bankfil(rot, aar, fil).map(|h| h.antall)
+}
+
+/// Legger en fil fra banken på plass som `<år>/bankeksport.csv`: en CSV-fil, eller en
+/// kontoutskrift i camt.053. Fila leses først: kan den ikke leses som årets bankeksport,
+/// legges ingenting inn. En bankeksport som finnes fra før overskrives aldri.
+pub fn veiviser_hent_bankfil(rot: &Path, aar: i32, fil: &Path) -> Result<Hentet, String> {
     if laas::er_laast(rot, aar) {
         return Err(format!("{aar} er låst."));
     }
@@ -516,16 +529,28 @@ pub fn veiviser_hent_bank(rot: &Path, aar: i32, fil: &Path) -> Result<usize, Str
     if maal.exists() {
         return Err(format!("{aar}/bankeksport.csv finnes fra før, og overskrives ikke. Slett eller flytt den først hvis den skal byttes."));
     }
-    let fil = if fil.is_absolute() { fil.to_path_buf() } else { rot.join(fil) };
-    let raa = std::fs::read(&fil).map_err(|e| format!("{}: {e}", fil.display()))?;
-    // Norske banker eksporterer ofte i Windows-1252. Det leses som Latin-1 når det ikke er UTF-8.
-    let tekst = String::from_utf8(raa.clone()).unwrap_or_else(|_| raa.iter().map(|b| *b as char).collect());
+    // En sti som finnes der kommandoen kjøres brukes som den er. Ellers leses den fra regnskapsmappa.
+    let fil = if fil.is_absolute() || fil.exists() { fil.to_path_buf() } else { rot.join(fil) };
+    let raa = std::fs::read(&fil).map_err(|e| if e.kind() == std::io::ErrorKind::NotFound { format!("Fant ikke fila {}.", fil.display()) } else { format!("Kunne ikke lese {}.", fil.display()) })?;
+    // UTF-16 med merke først, så UTF-8. Norske banker eksporterer ofte i Windows-1252: det
+    // leses som Latin-1 når det ikke er UTF-8.
+    let utf16 = |stor: bool| String::from_utf16_lossy(&raa[2..].chunks_exact(2).map(|b| if stor { u16::from_be_bytes([b[0], b[1]]) } else { u16::from_le_bytes([b[0], b[1]]) }).collect::<Vec<u16>>());
+    let tekst = if raa.starts_with(&[0xff, 0xfe]) {
+        utf16(false)
+    } else if raa.starts_with(&[0xfe, 0xff]) {
+        utf16(true)
+    } else {
+        String::from_utf8(raa.clone()).unwrap_or_else(|_| raa.iter().map(|b| *b as char).collect())
+    };
     // En kontoutskrift i camt.053 gjøres om til Bodils egen bankeksport. Fila fra banken står urørt.
-    let tekst = if crate::veiviser::er_xml(&tekst) { crate::veiviser::camt053_til_csv(&tekst).map_err(|e| format!("{}: {e}", fil.display()))? } else { tekst };
+    let (tekst, merknader) = if crate::veiviser::er_xml(&tekst) { crate::veiviser::camt053_til_csv(&tekst, aar).map_err(|e| format!("{}: {e}", fil.display()))? } else { (tekst, Vec::new()) };
     let linjer = crate::veiviser::les_bankeksport(&tekst, aar).map_err(|e| format!("{} kan ikke brukes som bankeksport for {aar}. {e}", fil.display()))?;
+    if linjer.is_empty() {
+        return Err(format!("{} har ingen transaksjoner, og legges ikke inn.", fil.display()));
+    }
     std::fs::create_dir_all(rot.join(aar.to_string())).map_err(|e| format!("{aar}/: {e}"))?;
     std::fs::write(&maal, tekst).map_err(|e| format!("{aar}/bankeksport.csv: {e}"))?;
-    Ok(linjer.len())
+    Ok(Hentet { antall: linjer.len(), merknader })
 }
 
 /// Fristene for regnskapsåret `aar`: (dato, hva).
@@ -995,6 +1020,24 @@ pub fn veiviser_svar(rot: &Path, aar: i32, s: &crate::veiviser::Spoersmaal, valg
             }
         }
     }
+    // Svarene skrives til svar.yaml, loggen og gjennomgangen. Tekst som kan ødelegge fila,
+    // forfalske en logglinje eller røpe et fødselsnummer lagres ikke.
+    for (navn, verdi) in felt {
+        if verdi.contains(['\n', '\r']) {
+            return Ok(Svarutfall::Avvist(format!("«{navn}» har et linjeskift. Skriv svaret på én linje.")));
+        }
+        if verdi.chars().any(char::is_control) {
+            return Ok(Svarutfall::Avvist(format!("«{navn}» har tegn som ikke er tekst. Skriv svaret med vanlige tegn.")));
+        }
+        if verdi.chars().count() > 200 {
+            return Ok(Svarutfall::Avvist(format!("«{navn}» er for langt. Hold svaret under 200 tegn.")));
+        }
+        let sifre: Vec<char> = verdi.chars().collect();
+        let har_fnr = sifre.windows(11).enumerate().any(|(i, v)| v.iter().all(char::is_ascii_digit) && (i == 0 || !sifre[i - 1].is_ascii_digit()) && sifre.get(i + 11).is_none_or(|c| !c.is_ascii_digit()) && crate::innsending::aksjonaerregister::fnr_modulus11_ok(&v.iter().collect::<String>()));
+        if har_fnr {
+            return Ok(Svarutfall::Avvist(format!("«{navn}» ser ut til å inneholde et fødselsnummer. Det skal ikke stå i svarene: de havner i loggen og i gjennomgangen. Skriv navnet uten nummeret.")));
+        }
+    }
     g.svar.legg_til(crate::veiviser::Svar::ny(s, valg, felt));
     let etter = crate::veiviser::kjor(&g)?;
     if let Some(feil) = etter.neste.as_ref().filter(|n| n.id == s.id).and_then(|n| n.feil.clone()) {
@@ -1026,6 +1069,9 @@ pub fn veiviser_angre(rot: &Path, aar: i32, id: Option<&str>) -> Result<Option<S
 /// skriver spesifikasjoner og SAF-T. Et regnskap som ikke er ført med veiviseren
 /// overskrives bare når `overskriv` er satt.
 pub fn veiviser_skriv(rot: &Path, aar: i32, overskriv: bool, i_dag: &str) -> Result<Kontroll, String> {
+    if i_dag.get(..4).and_then(|a| a.parse::<i32>().ok()).is_some_and(|i_aar| aar >= i_aar) {
+        return Err(format!("{aar} er ikke over. Et regnskapsår føres når det er slutt, etter 31.12.{aar}."));
+    }
     let g = veiviser_grunnlag(rot, aar)?;
     let vv = crate::veiviser::kjor(&g)?;
     if let Some(grunn) = vv.utenfor {
@@ -1094,7 +1140,7 @@ pub fn send_klar(rot: &Path, aar: i32, hva: Sendes, miljo: crate::sending::Miljo
     if let Some(grunn) = std::fs::read_to_string(aarsmappe.join("regnskap.md")).ok().and_then(|md| veiviser_avvik(rot, aar, &md)).or_else(|| protokoll_avvik(rot, aar)).or_else(|| config_avvik(rot, aar)).or_else(|| innsending_avvik(rot, aar)) {
         return Err(format!("{grunn} Ingenting er sendt."));
     }
-    let yaml = std::fs::read_to_string(aarsmappe.join("config.yaml")).map_err(|_| format!("Fant ikke {aar}/config.yaml. {lag}"))?;
+    let yaml = std::fs::read_to_string(aarsmappe.join("config.yaml")).map_err(|_| format!("Fant ikke {aar}/config.yaml. Lag tallgrunnlaget først (bodil config {aar}), og så filene (bodil innsending {aar})."))?;
     let regnskap = crate::innsending::config::les_aarsregnskap(&yaml).map_err(|e| format!("{aar}/config.yaml: {e}"))?;
     let org = regnskap.selskap.org_nummer.clone();
     let finnes = |navn: &str| mappe.join(navn).is_file();
@@ -1190,7 +1236,7 @@ pub fn maskinporten_test(klient: &crate::sending::maskinporten::Klientdata, milj
 pub struct Bilagsforslag {
     pub nr: usize,
     pub gjelder: String,
-    pub sikkert: bool,
+    pub styrke: crate::bilagsforslag::Styrke,
 }
 
 #[derive(Debug, Clone)]
@@ -1204,10 +1250,10 @@ pub struct Bilagsfunn {
 /// Leser en PDF, eller hver PDF i en mappe, og foreslår hvilken linje uten bilag den
 /// dokumenterer. Legger ikke ved noe: det gjør eieren med `legg_ved_bilag`.
 pub fn foreslaa_bilag(rot: &Path, aar: i32, sti: &Path) -> Result<Vec<Bilagsfunn>, String> {
-    use crate::bilagsforslag::{belop_i, foreslaa, tekst_fra_pdf, Kandidat};
+    use crate::bilagsforslag::{belop_i, foreslaa, tekst_fra_pdf, Kandidat, Styrke};
     let er_pdf = |p: &Path| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
     let mut filer: Vec<std::path::PathBuf> = if sti.is_dir() {
-        std::fs::read_dir(sti).map_err(|e| format!("{}: {e}", sti.display()))?.flatten().map(|f| f.path()).filter(|p| p.is_file() && er_pdf(p)).collect()
+        std::fs::read_dir(sti).map_err(|_| format!("Kunne ikke lese mappa {}.", sti.display()))?.flatten().map(|f| f.path()).filter(|p| p.is_file() && er_pdf(p)).collect()
     } else if sti.is_file() {
         vec![sti.to_path_buf()]
     } else {
@@ -1225,28 +1271,30 @@ pub fn foreslaa_bilag(rot: &Path, aar: i32, sti: &Path) -> Result<Vec<Bilagsfunn
         .filter_map(|r| {
             let n: usize = r.krav.id.strip_prefix("linje-")?.parse().ok()?;
             let l = bank.iter().find(|l| l.nr == n)?;
-            Some(Kandidat { nr: r.nr, ore: l.belop.abs(), dato: NaiveDate::parse_from_str(&l.dato, "%Y-%m-%d").ok()? })
+            Some(Kandidat { nr: r.nr, ore: l.belop.abs(), dato: NaiveDate::parse_from_str(&l.dato, "%Y-%m-%d").ok()?, tekst: l.beskrivelse.clone() })
         })
         .collect();
     let kr = |ore: i64| format!("{},{:02}", ore / 100, ore % 100);
     Ok(filer
         .into_iter()
         .map(|fil| {
-            let tekst = match std::fs::read(&fil).map_err(|e| e.to_string()).and_then(|b| tekst_fra_pdf(&b)) {
+            let tekst = match std::fs::read(&fil).map_err(|_| "Fila kunne ikke leses.".to_string()).and_then(|b| tekst_fra_pdf(&b)) {
                 Ok(t) => t,
                 Err(e) => return Bilagsfunn { fil, forslag: Vec::new(), merknad: Some(e) },
             };
-            let forslag: Vec<Bilagsforslag> = foreslaa(&tekst, &kandidater).into_iter().filter_map(|f| rader.iter().find(|r| r.nr == f.nr).map(|r| Bilagsforslag { nr: f.nr, gjelder: r.krav.gjelder.clone(), sikkert: f.sikkert })).collect();
+            let forslag: Vec<Bilagsforslag> = foreslaa(&tekst, &kandidater).into_iter().filter_map(|f| rader.iter().find(|r| r.nr == f.nr).map(|r| Bilagsforslag { nr: f.nr, gjelder: r.krav.gjelder.clone(), styrke: f.styrke })).collect();
             let merknad = if forslag.is_empty() {
                 let mut funnet: Vec<i64> = belop_i(&tekst);
                 funnet.sort_unstable();
                 funnet.dedup();
                 let vist: Vec<String> = funnet.iter().rev().take(5).map(|b| kr(*b)).collect();
-                Some(if vist.is_empty() { "Fant ingen beløp i dokumentet.".into() } else { format!("Ingen linje uten bilag har et beløp og en dato som passer. Beløp i dokumentet: {}.", vist.join(", ")) })
+                Some(if vist.is_empty() { "Fant ingen beløp i dokumentet.".into() } else { format!("Ingen linje uten bilag har et av beløpene i dokumentet: {}.", vist.join(", ")) })
+            } else if forslag[0].styrke == Styrke::DatoPasserIkke {
+                Some("Beløpet stemmer, men ingen dato i dokumentet ligger inntil 90 dager før betalingen. Et dokument datert etter betalingen dokumenterer den som regel ikke: se selv.".into())
             } else if forslag.len() > 1 {
-                Some("Flere linjer har samme beløp. Se på datoen og teksten, og velg selv.".into())
-            } else if !forslag[0].sikkert {
-                Some("Beløpet stemmer, men dokumentet har ingen dato Bodil kunne lese. Kontroller selv.".into())
+                Some("Beløp i dokumentet passer til flere linjer. Se på datoen og teksten, og velg selv.".into())
+            } else if forslag[0].styrke != Styrke::Sikkert {
+                Some("Beløpet står i dokumentet, men Bodil er ikke sikker: det kan være en varelinje, en kreditnota, et dokument uten lesbar dato, eller fra en annen enn den som fikk pengene. Kontroller selv.".into())
             } else {
                 None
             };

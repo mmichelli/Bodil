@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use bodil_core::bilagsforslag::{belop_i, datoer_i, foreslaa, tekst_fra_pdf, Kandidat};
+use bodil_core::bilagsforslag::{belop_i, datoer_i, foreslaa, tekst_fra_pdf, Kandidat, Styrke};
 use bodil_core::kjerne;
 use chrono::NaiveDate;
 
@@ -44,18 +44,48 @@ fn beloep_og_datoer_leses_slik_norske_fakturaer_skriver_dem() {
     assert!(datoer_i("31.02.2025 og 2025-13-01").is_empty());
 }
 
+fn k(nr: usize, kr: i64, dato: &str, tekst: &str) -> Kandidat {
+    Kandidat { nr, ore: kr * 100, dato: d(dato), tekst: tekst.to_string() }
+}
+
+fn treff(tekst: &str, kandidater: &[Kandidat]) -> Vec<(usize, Styrke)> {
+    foreslaa(tekst, kandidater).iter().map(|f| (f.nr, f.styrke)).collect()
+}
+
 #[test]
-fn ett_treff_paa_beloepet_med_fakturadato_foer_betalingen_er_et_forslag() {
-    let k = [Kandidat { nr: 1, ore: 125_000, dato: d("2025-02-15") }, Kandidat { nr: 2, ore: 5_000, dato: d("2025-01-15") }, Kandidat { nr: 3, ore: 125_000, dato: d("2025-09-15") }];
-    let f = foreslaa("Fakturadato 03.02.2025 Å betale 1 250,00", &k);
-    assert_eq!(f.iter().map(|x| (x.nr, x.sikkert)).collect::<Vec<_>>(), [(1, true)]);
+fn sikkert_krever_beloep_dato_og_navnet_paa_den_som_fikk_pengene() {
+    let kand = [k(1, 1250, "2025-02-15", "Regnskapsbyraa AS faktura 1042"), k(2, 50, "2025-01-15", "Gebyr"), k(3, 1250, "2025-09-15", "Advokat Hansen AS")];
+    assert_eq!(treff("Regnskapsbyraa AS Fakturadato 03.02.2025 Å betale 1 250,00", &kand), [(1, Styrke::Sikkert)]);
+    // Samme beløp, men fakturaen er fra en annen: det er ikke sikkert, og den riktige linja vises først.
+    assert_eq!(treff("Advokat Hansen AS Fakturadato 03.02.2025 Å betale 1 250,00", &kand), [(1, Styrke::Mulig)]);
+    assert_eq!(treff("ADVOKAT HANSEN AS Fakturadato 01.09.2025 Å betale 1 250,00", &kand), [(3, Styrke::Sikkert)]);
     // Uten dato i dokumentet kan to like beløp ikke skilles: begge vises, ingen er sikre.
-    let f = foreslaa("Å betale 1 250,00", &k);
-    assert_eq!(f.iter().map(|x| (x.nr, x.sikkert)).collect::<Vec<_>>(), [(1, false), (3, false)]);
+    assert_eq!(treff("Å betale 1 250,00", &kand), [(1, Styrke::Mulig), (3, Styrke::Mulig)]);
     // Beløpet finnes ikke på noen linje: ingen forslag, og ingen gjetning på nærmeste beløp.
-    assert!(foreslaa("Å betale 1 251,00 03.02.2025", &k).is_empty());
-    // En faktura datert etter betalingen dokumenterer den ikke.
-    assert!(foreslaa("Fakturadato 01.03.2025 Å betale 50,00", &k).is_empty());
+    assert!(treff("Å betale 1 251,00 03.02.2025", &kand).is_empty());
+    // Beløpet stemmer, men fakturaen er datert etter betalingen: det sies, og er ikke et forslag å stole på.
+    assert_eq!(treff("Gebyr Fakturadato 01.03.2025 Å betale 50,00", &kand), [(2, Styrke::DatoPasserIkke)]);
+}
+
+/// Fjerde runde brukertester: sikre treff som var feil.
+#[test]
+fn en_varelinje_en_kreditnota_eller_et_siffer_foran_er_aldri_et_sikkert_treff() {
+    let kand = [k(8, 2400, "2025-05-20", "Revisor Berg AS"), k(9, 625, "2025-05-20", "Storkjop AS")];
+    // 2 400,00 er en varelinje. Fakturaen er på 4 015,00.
+    assert_eq!(treff("Revisor Berg AS 02.05.2025 Vare 2 400,00 Frakt 1 615,00 Å betale 4 015,00", &kand), [(8, Styrke::Mulig)]);
+    assert_eq!(treff("Kreditnota Revisor Berg AS 02.05.2025 Til gode -2 400,00", &kand), [(8, Styrke::Mulig)]);
+    // «antall 1 625,00»: tallet kan være 625,00 med antallet 1 foran. Det er et mulig treff, ikke sikkert.
+    assert_eq!(treff("Storkjop AS 02.05.2025 antall 1 625,00", &kand), [(9, Styrke::Mulig)]);
+    assert_eq!(treff("Storkjop AS 02.05.2025 Å betale 625,00", &kand), [(9, Styrke::Sikkert)]);
+}
+
+#[test]
+fn beloep_rett_etter_tekst_og_datoer_skrevet_paa_andre_maater_leses() {
+    // Slik teksten kommer ut av en tabell i en PDF: uten mellomrom mellom cellene.
+    assert_eq!(belop_i("Å betale1.250,00"), [125_000]);
+    assert_eq!(belop_i("Totalt å betale1 250,00 Sum1250,00"), [125_000, 125_000]);
+    assert_eq!(datoer_i("3. oktober 2025, 03/10/2025 og 03.10.25"), [d("2025-10-03"), d("2025-10-03"), d("2025-10-03")]);
+    assert!(datoer_i("1. etasje 2025 og 12/2025").is_empty());
 }
 
 #[test]
@@ -84,14 +114,14 @@ fn bodil_foreslaar_bilag_for_et_foert_aar_uten_aa_legge_ved_noe() {
     }
     let inn = rot.join("innboks");
     fs::create_dir(&inn).unwrap();
-    fs::write(inn.join("faktura-1042.pdf"), pdf(&["Faktura 1042", "Fakturadato 03.02.2025", "A betale 1 250,00"])).unwrap();
+    fs::write(inn.join("faktura-1042.pdf"), pdf(&["Regnskapsbyraa AS", "Faktura 1042", "Fakturadato 03.02.2025", "A betale 1 250,00"])).unwrap();
     fs::write(inn.join("annet.pdf"), pdf(&["Kvittering 77,00 01.01.2025"])).unwrap();
     fs::write(inn.join("notat.txt"), "1 250,00").unwrap();
     let funn = kjerne::foreslaa_bilag(rot, 2025, &inn).unwrap();
     assert_eq!(funn.len(), 2, "bare PDF-er leses: {funn:?}");
     let f = funn.iter().find(|f| f.fil.ends_with("faktura-1042.pdf")).unwrap();
     assert_eq!(f.forslag.len(), 1, "{f:?}");
-    assert!(f.forslag[0].sikkert && f.forslag[0].gjelder.contains("1042") && f.merknad.is_none(), "{f:?}");
+    assert!(f.forslag[0].styrke == Styrke::Sikkert && f.forslag[0].gjelder.contains("1042") && f.merknad.is_none(), "{f:?}");
     let annet = funn.iter().find(|f| f.fil.ends_with("annet.pdf")).unwrap();
     assert!(annet.forslag.is_empty() && annet.merknad.as_deref().is_some_and(|m| m.contains("77,00")), "{annet:?}");
     // Ingenting er lagt ved: det gjør eieren.

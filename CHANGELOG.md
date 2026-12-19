@@ -26,6 +26,16 @@ Bodil er testet mot. Den versjonen er også pinnet i CI
 - **`bodil folio <år>`** henter årets transaksjoner fra banken Folio (bare lesing), kontrollerer mot saldoen 1.1 og 31.12, og erstatter `scripts/folio_import.py`. `--med-id` er ikke videreført. Et beløp som mangler stopper nå hentingen i stedet for å bli 0.
 - **Python-skriptene appen har erstattet er fjernet** (`bodil.py`, `laas.py`, `sikre.py`, `lov.py`, `frister.py`). Kommandoene heter det samme i appen.
 
+### Fjerde runde brukertester
+
+- **Et linjeskift i et svar ødela `svar.yaml`.** Tekstfelt med linjeskift, styretegn, over 200 tegn eller et fødselsnummer lagres ikke lenger.
+- **Et år som ikke er over kan ikke skrives**, heller ikke gjennom assistenten.
+- **Feil saldo røper ikke lenger tallet som ville gått gjennom.** Meldingen sier at tallet ikke stemmer, og hvor du ser etter feilen.
+- **camt.053:** en tilbakeføring (`RvslInd`) snur ikke lenger fortegnet, to kontoer i samme fil avvises, utskriften kontrolleres mot sin egen inngående og utgående saldo, poster som ikke er bokført eller ligger utenfor året utelates med beskjed, og UTF-16 leses. En fil uten transaksjoner legges ikke inn.
+- **`bodil bilag --finn` er strengere.** «Passer til» krever at beløpet er dokumentets største, at datoen passer, og at navnet fra bankens tekst står i dokumentet. En varelinje, en kreditnota eller et siffer foran beløpet gir «Kan passe til». Beløp rett etter tekst (tabeller) og datoer som «3. oktober 2025», «03/10/2025» og «03.10.25» leses. Stemmer beløpet, men ikke datoen, sies det.
+- **Assistenttjeneren** viser verktøyene som neste steg i stedet for terminalkommandoer, sier fra når regnskapet er skrevet, tar med manglende bilag i status, og avviser ukjente felt.
+- **`bodil send`** navngir mottakeren og minner om at testmiljøet bare skal ha syntetiske personer. Oppsettmappa er bare lesbar for eieren.
+
 ### Tredje runde brukertester
 
 - **Gebyr til det offentlige er ikke et bankgebyr.** «Forsinkelsesgebyr Regnskapsregisteret» og «Gebyr Statens innkrevingssentral» ble ført uten spørsmål fordi teksten inneholder «gebyr». Nå spør veiviseren, og en kostnad merkes.

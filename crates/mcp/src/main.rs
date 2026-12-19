@@ -23,15 +23,15 @@ fn verktoy() -> Value {
         v("neste_spoersmaal", "Veiviserens tilstand for et år: det som er ført automatisk, det eieren har svart, flagg, og spørsmålet som venter med valgene og feltene det tar. Les hver automatiske linje for eieren før du stiller spørsmålet.", json!({"aar": aar}), &["aar"]),
         v("svar", "Send eierens svar på spørsmålet som venter. Svaret skal være eierens eget: still spørsmålet, og vent på svaret. Svar aldri på eierens vegne, og gjett aldri et beløp eller en dato. Et svar som ikke kan stemme blir avvist med en forklaring, og da er ingenting lagret.",
             json!({"aar": aar, "spoersmaal": {"type": "string", "description": "Id-en til spørsmålet, slik neste_spoersmaal ga den"}, "valg": {"type": "string", "description": "Id-en til valget eieren tok"},
-                   "felt": {"type": "object", "description": "Feltene valget ber om, f.eks. {\"belop\": \"1250,50\", \"vedtaksdato\": \"01.06.2025\"}", "additionalProperties": {"type": "string"}}}), &["aar", "spoersmaal", "valg"]),
-        v("angre", "Ta tilbake et svar eieren vil endre. Spørsmålet stilles da på nytt.", json!({"aar": aar, "spoersmaal": {"type": "string", "description": "Id-en til svaret som tas tilbake"}}), &["aar", "spoersmaal"]),
+                   "felt": {"type": "object", "description": "Feltene valget ber om, slik eieren skrev dem, f.eks. {\"belop\": \"1250,50\", \"vedtaksdato\": \"01.06.2025\"}. Datoer kan skrives DD.MM.ÅÅÅÅ eller ÅÅÅÅ-MM-DD.", "additionalProperties": {"type": "string"}}}), &["aar", "spoersmaal", "valg"]),
+        v("angre", "Ta tilbake et svar eieren vil endre. Spørsmålet stilles da på nytt. For «ubetalte» tas alle regningene som er lagt til tilbake samlet.", json!({"aar": aar, "spoersmaal": {"type": "string", "description": "Id-en til svaret som tas tilbake"}}), &["aar", "spoersmaal"]),
         v("skriv_regnskap", "Skriv regnskapet for året når alle spørsmål er besvart, og kontroller det mot bokføringsmodellen. Skriver aldri i et låst år.", json!({"aar": aar}), &["aar"]),
-        v("kontroller", "Kontroller et ført år: hvert tall mot bokføringsmodellen, og at protokoll og filer ikke er utdaterte. Endrer ikke regnskapet.", json!({"aar": aar}), &["aar"]),
+        v("kontroller", "Kontroller et ført år: hvert tall mot bokføringsmodellen, og at protokoll og filer ikke er utdaterte. Endrer ikke regnskapet, men skriver spesifikasjonene og SAF-T-fila på nytt når alt stemmer.", json!({"aar": aar}), &["aar"]),
         v("bilag", "Dokumentene året trenger, hvorfor, og hvilke som er lagt ved. Eieren legger ved bilag selv, i appen eller med bodil bilag.", json!({"aar": aar}), &["aar"]),
         v("lov", "Gjeldende tekst i en paragraf, fra Lovdata. Bruk den før du viser til loven: siter aldri fra hukommelsen. Første oppslag henter lovene og trenger nett.",
             json!({"lov": {"type": "string", "description": "Kortnavn: asl, rskl, bokfl, bokff, sktl eller sktfvl"}, "paragraf": {"type": "string", "description": "F.eks. 8-1"}}), &["lov", "paragraf"]),
         v("lov_sok", "Søk etter et ord i lovene Bodil har, eventuelt bare i én lov.", json!({"ord": {"type": "string"}, "lov": {"type": "string"}}), &["ord"]),
-        v("logg", "Det som er gjort, kontrollert og skrevet i regnskapsmappa, nyeste sist. Også det du selv har gjort.", json!({"aar": aar}), &[]),
+        v("logg", "Det som er gjort, kontrollert og skrevet i regnskapsmappa, nyeste først. Også det du selv har gjort.", json!({"aar": aar}), &[]),
     ])
 }
 
@@ -69,8 +69,12 @@ impl Tjener {
             let s = kjerne::status(&self.rot, a);
             let steg: Vec<String> = s.steg.iter().map(|t| format!("{} {}", if t.ferdig { "✓" } else { "·" }, t.navn)).collect();
             ut += &format!("{a}: {}\n", steg.join("  "));
-            if let Some(n) = s.neste {
+            if let Some(n) = &s.neste {
                 ut += &format!("  Neste: {n}\n");
+            }
+            let mangler = kjerne::bilag(&self.rot, a).map(|r| r.iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count()).unwrap_or(0);
+            if mangler > 0 && !s.laast {
+                ut += &format!("  {} (verktøyet bilag viser hvilke).\n", kjerne::bilag_mangler(mangler));
             }
             if let Some(f) = kjerne::forfalt(&self.rot, a, i_dag) {
                 ut += &format!("  Merk: {f}\n");
@@ -88,15 +92,58 @@ impl Tjener {
         let _ = logg::foer_svar(&self.rot, &format!("assistent: {hva}"), Some(aar), svar);
     }
 
+    /// Veiviserens tilstand slik en assistent trenger den: med verktøyene som neste steg,
+    /// ikke kommandoene i terminalen, og med beskjed når regnskapet alt er skrevet.
+    fn tilstand(&self, aar: i32, vv: &veiviser::Veiviser) -> String {
+        let mut j = veiviser::til_json(vv, None);
+        let s = kjerne::status(&self.rot, aar);
+        let skrevet = s.foert && vv.neste.is_none() && std::fs::read_to_string(self.rot.join(aar.to_string()).join("regnskap.md")).ok().is_some_and(|md| kjerne::veiviser_avvik(&self.rot, aar, &md).is_none());
+        j["regnskapet_er_skrevet"] = json!(skrevet);
+        j["slik_svarer_du"] = json!(if vv.utenfor.is_some() {
+            "Året kan ikke føres med Bodil slik svarene står. Forklar eieren hvorfor (se «utenfor»), og bruk angre hvis et svar var feil.".to_string()
+        } else if let Some(n) = &vv.neste {
+            format!("Still spørsmålet til eieren med valgene slik de står, og send svaret med verktøyet svar (spoersmaal: \"{}\"). Svar aldri på eierens vegne.", n.id)
+        } else if skrevet {
+            format!("Regnskapet for {aar} er skrevet og stemmer med svarene. Neste: verktøyet status viser hva som gjenstår, og bilag viser dokumentene som mangler.")
+        } else {
+            "Alle spørsmål er besvart. Vis nøkkeltallene til eieren. Når eieren sier ja: verktøyet skriv_regnskap. Vil eieren endre et svar: verktøyet angre.".to_string()
+        });
+        format!("{j:#}")
+    }
+
     fn kall(&self, navn: &str, a: &Value) -> Result<String, String> {
         let dato = bodil_core::i_dag().to_string();
+        // Et felt verktøyet ikke har er en feil hos den som kaller, og skal ikke forsvinne i stillhet.
+        let kjente: Vec<String> = verktoy().as_array().into_iter().flatten().find(|v| v["name"] == navn).and_then(|v| v["inputSchema"]["properties"].as_object().map(|p| p.keys().cloned().collect())).unwrap_or_default();
+        match a {
+            Value::Null => {}
+            Value::Object(m) => {
+                if let Some(ukjent) = m.keys().find(|k| !kjente.contains(k)) {
+                    if verktoy().as_array().into_iter().flatten().any(|v| v["name"] == navn) {
+                        return Err(format!("«{ukjent}» er ikke et felt i verktøyet {navn}. Ingenting er endret."));
+                    }
+                }
+            }
+            _ => return Err("Argumentene skal være et objekt. Ingenting er endret.".into()),
+        }
+        // Et år som ikke er over kan ikke føres.
+        if ["neste_spoersmaal", "svar", "angre", "skriv_regnskap"].contains(&navn) {
+            if let Ok(aaret) = aar(a) {
+                if dato.get(..4).and_then(|x| x.parse::<i32>().ok()).is_some_and(|naa| aaret >= naa) {
+                    return Err(format!("{aaret} er ikke over. Et regnskapsår føres når det er slutt, etter 31.12.{aaret}. Ingenting er endret."));
+                }
+            }
+        }
         let kontroll = |k: kjerne::Kontroll| {
             let linjer = k.linjer.join("\n");
             if k.avvik.is_empty() { Ok(linjer) } else { Err(format!("{linjer}\nAvvik:\n{}", k.avvik.iter().map(|x| format!("  - {x}")).collect::<Vec<_>>().join("\n"))) }
         };
         match navn {
             "status" => Ok(self.status()),
-            "neste_spoersmaal" => Ok(format!("{:#}", veiviser::til_json(&kjerne::veiviser_naa(&self.rot, aar(a)?)?, None))),
+            "neste_spoersmaal" => {
+                let aar = aar(a)?;
+                Ok(self.tilstand(aar, &kjerne::veiviser_naa(&self.rot, aar)?))
+            }
             "svar" => {
                 let (aar, id, valg) = (aar(a)?, tekst(a, "spoersmaal")?, tekst(a, "valg")?);
                 let mut felt: Vec<(&str, &str)> = Vec::new();
@@ -116,7 +163,7 @@ impl Tjener {
                 };
                 let ut = match kjerne::veiviser_svar(&self.rot, aar, s, valg, &felt)? {
                     kjerne::Svarutfall::Avvist(grunn) => Err(format!("Svaret ble avvist: {grunn} Ingenting er endret.")),
-                    kjerne::Svarutfall::Lagret(etter) => Ok(format!("{:#}", veiviser::til_json(&etter, None))),
+                    kjerne::Svarutfall::Lagret(etter) => Ok(self.tilstand(aar, &etter)),
                 };
                 let felt_tekst: String = felt.iter().map(|(k, v)| format!(" {k}={v}")).collect();
                 self.logg("svar", aar, &ut.as_ref().map(|_| format!("Svar på {id}: {valg}{felt_tekst}")).map_err(Clone::clone));
@@ -125,7 +172,7 @@ impl Tjener {
             "angre" => {
                 let (aar, id) = (aar(a)?, tekst(a, "spoersmaal")?);
                 let ut = match kjerne::veiviser_angre(&self.rot, aar, Some(id))? {
-                    Some(_) => Ok(format!("Svaret på {id} er tatt tilbake. Spørsmålet stilles på nytt.")),
+                    Some(_) => Ok(format!("Svaret på {id} er tatt tilbake{}. Spørsmålet stilles på nytt.", if id == "ubetalte" { ", med alle regningene som var lagt til" } else { "" })),
                     None => Err(format!("Det finnes ikke noe svar med id «{id}». Ingenting er endret.")),
                 };
                 self.logg("angre", aar, &ut);
@@ -297,6 +344,27 @@ mod tests {
         assert!(alt.contains("assistent: svar") && alt.contains("assistent: skriv regnskapet"), "det assistenten gjorde står i loggen: {alt}");
         assert!(alt.contains("påkrevd") && alt.contains("2025: "), "{alt}");
         assert!(!alt.contains(FNR), "fødselsnummer skal aldri ut til assistenten");
+        // Fjerde runde brukertester: assistenten skal se verktøyene, ikke terminalkommandoene,
+        // og skal kunne se at regnskapet er skrevet.
+        assert!(!alt.contains("--svar") && !alt.contains("--skriv"), "{alt}");
+        let (_, naa) = kall(&t, "neste_spoersmaal", json!({"aar": 2025}));
+        let j: Value = serde_json::from_str(&naa).unwrap();
+        assert_eq!(j["regnskapet_er_skrevet"], true, "{naa}");
+        assert!(alt.contains("bilag mangler") || alt.contains("bilag som mangler") || alt.contains("påkrevde bilag"), "status sier fra om bilag: {alt}");
+    }
+
+    #[test]
+    fn ukjente_felt_og_aar_som_ikke_er_over_avvises() {
+        let (_m, t) = mappe();
+        for (verktoy, a) in [("status", json!({"x": 1})), ("neste_spoersmaal", json!({"aar": 2025, "mappe": "/etc"})), ("angre", json!({"aar": 2025, "spoersmaal": "fremfoert", "ekstra": 1}))] {
+            let (feil, ut) = kall(&t, verktoy, a);
+            assert!(feil && ut.contains("ikke et felt") && ut.contains("Ingenting er endret"), "{verktoy}: {ut}");
+        }
+        let i_aar: i32 = bodil_core::i_dag().to_string()[..4].parse().unwrap();
+        for verktoy in ["neste_spoersmaal", "skriv_regnskap"] {
+            let (feil, ut) = kall(&t, verktoy, json!({"aar": i_aar}));
+            assert!(feil && ut.contains("ikke over"), "{verktoy}: {ut}");
+        }
     }
 
     #[test]

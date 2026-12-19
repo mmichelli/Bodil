@@ -266,8 +266,11 @@ fn main() {
             };
             oppsett::les(&oppsett::mappe()).and_then(|(klient, miljo)| {
                 let (_, sendes) = kjerne::send_klar(&rot, aaret_, hva, miljo)?;
-                si(format!("Dette sendes til myndighetenes testmiljø (ikke på ordentlig), fra {aaret_}/innsending/:"));
+                si(format!("Dette sendes til {} sitt testmiljø (ikke på ordentlig), fra {aaret_}/innsending/:", if hva == kjerne::Sendes::Aksjonaerregister { "Skatteetaten" } else { "Regnskapsregisteret (Altinn)" }));
                 sendes.iter().for_each(|f| si(format!("  {f}")));
+                if hva == kjerne::Sendes::Aksjonaerregister {
+                    si("Merk: filene inneholder fødselsnumrene fra selskap.yaml. Testmiljøet skal bare ha syntetiske personer og selskaper (fra Tenor). Avbryt hvis dette er selskapets ekte opplysninger.".into());
+                }
                 if spoer("Skriv send for å sende, eller noe annet for å avbryte: ").as_deref() != Some("send") {
                     si("Avbrutt. Ingenting er sendt.".into());
                     return Ok(0);
@@ -309,7 +312,7 @@ fn main() {
                         for f in &funn {
                             println!("{}", f.fil.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
                             for x in &f.forslag {
-                                println!("  {} bilag {}: {}", if x.sikkert { "Passer til" } else { "Kan passe til" }, x.nr, x.gjelder);
+                                println!("  {} bilag {}: {}", match x.styrke { bodil_core::bilagsforslag::Styrke::Sikkert => "Passer til", bodil_core::bilagsforslag::Styrke::Mulig => "Kan passe til", bodil_core::bilagsforslag::Styrke::DatoPasserIkke => "Samme beløp som" }, x.nr, x.gjelder);
                                 println!("      bodil bilag {a} {} \"{}\"", x.nr, f.fil.display());
                             }
                             if let Some(m) = &f.merknad {

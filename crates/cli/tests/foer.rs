@@ -116,7 +116,7 @@ fn feil_saldo_stopper_foer_noe_skrives() {
     let t = mappe();
     let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n2\n01.06.2025\n67000\nq\n");
     let flat = ut.split_whitespace().collect::<Vec<_>>().join(" ");
-    assert!(flat.contains("Banken sier 67 000 kr") && flat.contains("Forskjellen er 413 kr"), "{ut}");
+    assert!(flat.contains("67 000 kr stemmer ikke") && !flat.contains("413"), "{ut}");
     assert!(!t.path().join("2025/regnskap.md").exists());
 }
 
@@ -228,7 +228,7 @@ fn svar_paa_feil_spoersmaal_eller_med_feil_verdi_avvises_med_grunn() {
     }
     let (kode, ut) = kjor(t.path(), &["foer", "2025", "--svar", "saldo", "oppgi", "belop=1"], "");
     assert_eq!(kode, 1, "{ut}");
-    assert!(json(&ut)["avvist"].as_str().unwrap().contains("67 413"), "{ut}");
+    assert!(json(&ut)["avvist"].as_str().unwrap().contains("stemmer ikke"), "{ut}");
     let (kode, ut) = kjor(t.path(), &["foer", "2025", "--svar", "saldo", "oppgi", "belop"], "");
     assert_eq!(kode, 1, "{ut}");
     assert!(json(&ut)["avvist"].as_str().unwrap().contains("felt=verdi"), "{ut}");
