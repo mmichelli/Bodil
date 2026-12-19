@@ -983,3 +983,30 @@ en: no holding
 
 nb: Har du fått et brev om gebyr eller tvangsmulkt: lever først, og søk om å slippe etterpå. Mer på mmichelli.github.io/ekorn/fristen-naermer-seg/
 en: If you've had a letter about a late fee or a coercive fine, file first and apply to have it waived afterwards. More at mmichelli.github.io/ekorn/fristen-naermer-seg/ (in Norwegian).
+
+nb: lørdag
+en: Saturday
+
+nb: søndag
+en: Sunday
+
+nb: helligdagen
+en: the public holiday
+
+nb: flyttet fra {dag} {dato}
+en: moved from {dag} {dato}
+
+nb: En frist til Skatteetaten som faller på en lørdag, søndag eller helligdag, flyttes til neste virkedag (skatteforvaltningsloven § 5-5). Fristen til Regnskapsregisteret står på datoen: gebyret løper fra 1. august. Har du fått utsettelse, gjelder den.
+en: A Skatteetaten deadline that falls on a Saturday, Sunday or public holiday moves to the next working day (skatteforvaltningsloven § 5-5). The Regnskapsregisteret deadline stays put: the late fee starts on 1 August. If you've been given an extension, that applies instead.
+
+nb: {navn} for {aar}
+en: {navn} for {aar}
+
+nb: Fristen er {flyttet}, fordi den dagen ikke er en virkedag.
+en: The deadline has been {flyttet}, because that day isn't a working day.
+
+nb: Ekorn: frister
+en: Ekorn: deadlines
+
+nb: Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Den kan ikke leveres i Altinn: siden juni 2026 sendes den bare fra et regnskapsprogram, som Ekorn eller Wenche. Sender du med Wenche, lås året når alt er bekreftet (ekorn laas {aar}).
+en: Submit {dokument} (ekorn send {aar} {navn}). Ekorn shows you what will be sent, and asks before anything is sent. It can't be filed in Altinn: since June 2026 it can only be sent from accounting software, such as Ekorn or Wenche. If you file with Wenche instead, lock the year once everything is confirmed (ekorn laas {aar}).

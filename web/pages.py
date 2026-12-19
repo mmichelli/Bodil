@@ -34,7 +34,7 @@ def deadlines_panel():
         ("Skattemeldingen<small>med næringsspesifikasjon, til Skatteetaten</small>", "31. mai", False),
         ("Ordinær generalforsamling<small>godkjenner regnskapet, vedtar utbytte</small>", "30. juni", False),
         ("Årsregnskapet<small>til Regnskapsregisteret i Brønnøysund</small>", "31. juli", False),
-    ], "Fristene slik {N} viser dem. Faller en dato på en helg, eller endrer myndighetene noe, gjelder det de selv oppgir.")
+    ], "Faller fristen til Skatteetaten på en lørdag, søndag eller helligdag, flyttes den til neste virkedag (skatteforvaltningsloven § 5-5), og {N} viser den flyttede datoen. Fristen til Regnskapsregisteret står: gebyret løper fra 1. august. «Legg til i kalenderen» i {N} legger fristene for ti år i kalenderen din, med varsel før hver.")
 
 
 def where_panel():

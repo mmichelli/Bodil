@@ -143,8 +143,14 @@ const AARSHJUL_HVA: [(&str, &str); 5] = [
     (crate::n_!("Send årsregnskapet. Etter fristen løper det forsinkelsesgebyr."), crate::n_!("Brønnøysundregistrene, regnskapsloven § 8-2")),
 ];
 
-/// En kalenderfil (iCalendar) med årshjulet. Fristene er de samme hvert år, så hver
-/// oppføring gjentas årlig og fila importeres én gang. Varsel 21, 7 og 1 dag før.
+/// Hvor mange år kalenderfila dekker.
+pub const AAR_I_KALENDEREN: usize = 10;
+
+/// En kalenderfil (iCalendar) med fristene for `AAR_I_KALENDEREN` år fra `start_aar`.
+/// Hver frist står med sin egen dato, flyttet fra helg og helligdag der loven sier det,
+/// så fila gjentar ikke en dato hvert år. Id-en er fast for selskapet og fristen: importeres
+/// fila på nytt, oppdaterer kalenderen fristene i stedet for å legge dem til to ganger.
+/// Varsel 21, 7 og 1 dag før.
 pub fn frister_ics(start_aar: i32, selskap: &str, stempel: &str) -> String {
     let t = |s: &str| s.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace('\n', "\\n");
     // RFC 5545: linjer over 75 oktetter brettes med CRLF og et mellomrom.
@@ -164,38 +170,144 @@ pub fn frister_ics(start_aar: i32, selskap: &str, stempel: &str) -> String {
         deler.push(rest.to_string());
         deler.join("\r\n ")
     };
-    let mut linjer = vec!["BEGIN:VCALENDAR".to_string(), "VERSION:2.0".into(), "PRODID:-//Ekorn//Frister//NO".into(), "CALSCALE:GREGORIAN".into(), format!("X-WR-CALNAME:{}", t(&tr!("Ekorn: frister {selskap}", selskap)))];
-    for ((mnd, dag, navn), (hva, hvem)) in AARSHJUL.iter().zip(AARSHJUL_HVA) {
-        let start = NaiveDate::from_ymd_opt(start_aar, *mnd, *dag).unwrap();
-        let (navn, hva, hvem) = (crate::sprak::tr(navn), crate::sprak::tr(hva), crate::sprak::tr(hvem));
-        let tittel = if selskap.is_empty() { navn.clone() } else { format!("{selskap}: {navn}") };
-        linjer.extend([
-            "BEGIN:VEVENT".to_string(),
-            format!("UID:ekorn-frist-{mnd:02}{dag:02}@ekorn"),
-            format!("DTSTAMP:{stempel}"),
-            format!("DTSTART;VALUE=DATE:{}", start.format("%Y%m%d")),
-            format!("DTEND;VALUE=DATE:{}", (start + chrono::Days::new(1)).format("%Y%m%d")),
-            "RRULE:FREQ=YEARLY".into(),
-            format!("SUMMARY:{}", t(&tittel)),
-            format!("DESCRIPTION:{}", t(&tr!("{hva} Gjelder regnskapsåret før. ({hvem})", hva, hvem))),
-            "TRANSP:TRANSPARENT".into(),
-        ]);
-        for dager in [21, 7, 1] {
-            linjer.extend(["BEGIN:VALARM".to_string(), "ACTION:DISPLAY".into(), format!("DESCRIPTION:{}", t(&navn)), format!("TRIGGER:-P{dager}D"), "END:VALARM".into()]);
+    // Fast del av id-en for selskapet: bare a-z og 0-9, så den er lik på alle maskiner.
+    let nokkel: String = selskap
+        .to_lowercase()
+        .replace('æ', "ae")
+        .replace('ø', "o")
+        .replace('å', "a")
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+        .collect::<String>()
+        .split('-')
+        .filter(|d| !d.is_empty())
+        .collect::<Vec<_>>()
+        .join("-");
+    let nokkel = if nokkel.is_empty() { "selskap".to_string() } else { nokkel };
+    let mut linjer = vec!["BEGIN:VCALENDAR".to_string(), "VERSION:2.0".into(), "PRODID:-//Ekorn//Frister//NO".into(), "CALSCALE:GREGORIAN".into(), "METHOD:PUBLISH".into(), format!("X-WR-CALNAME:{}", t(&if selskap.is_empty() { tr!("Ekorn: frister") } else { tr!("Ekorn: frister {selskap}", selskap) }))];
+    for aar in start_aar..start_aar + AAR_I_KALENDEREN as i32 {
+        for ((mnd, dag, navn_nb), (hva, hvem)) in AARSHJUL.iter().zip(AARSHJUL_HVA) {
+            let dato = fristdato(aar, *mnd, *dag);
+            let regnskapsaar = aar - 1;
+            let (navn, hva, hvem) = (crate::sprak::tr(navn_nb), crate::sprak::tr(hva), crate::sprak::tr(hvem));
+            let navn_aar = tr!("{navn} for {aar}", navn, aar = regnskapsaar);
+            let tittel = if selskap.is_empty() { navn_aar.clone() } else { format!("{selskap}: {navn_aar}") };
+            let mut beskrivelse = tr!("{hva} Gjelder regnskapsåret før. ({hvem})", hva, hvem);
+            if let Some(f) = flyttet_fra(dato, navn_nb) {
+                beskrivelse = format!("{beskrivelse} {}", tr!("Fristen er {flyttet}, fordi den dagen ikke er en virkedag.", flyttet = f));
+            }
+            linjer.extend([
+                "BEGIN:VEVENT".to_string(),
+                format!("UID:ekorn-{nokkel}-{aar}{mnd:02}{dag:02}@ekorn"),
+                format!("DTSTAMP:{stempel}"),
+                format!("DTSTART;VALUE=DATE:{}", dato.format("%Y%m%d")),
+                format!("DTEND;VALUE=DATE:{}", (dato + chrono::Days::new(1)).format("%Y%m%d")),
+                format!("SUMMARY:{}", t(&tittel)),
+                format!("DESCRIPTION:{}", t(&beskrivelse)),
+                "TRANSP:TRANSPARENT".into(),
+            ]);
+            for dager in [21, 7, 1] {
+                linjer.extend(["BEGIN:VALARM".to_string(), "ACTION:DISPLAY".into(), format!("DESCRIPTION:{}", t(&navn_aar)), format!("TRIGGER:-P{dager}D"), "END:VALARM".into()]);
+            }
+            linjer.push("END:VEVENT".into());
         }
-        linjer.push("END:VEVENT".into());
     }
     linjer.push("END:VCALENDAR".into());
     linjer.into_iter().map(brett).collect::<Vec<_>>().join("\r\n") + "\r\n"
+}
+
+/// Første påskedag (gregoriansk, Meeus/Jones/Butcher).
+pub fn forste_paaskedag(aar: i32) -> NaiveDate {
+    let (a, b, c) = (aar % 19, aar / 100, aar % 100);
+    let (d, e) = (b / 4, b % 4);
+    let f = (b + 8) / 25;
+    let g = (b - f + 1) / 3;
+    let h = (19 * a + b - d - g + 15) % 30;
+    let (i, k) = (c / 4, c % 4);
+    let l = (32 + 2 * e + 2 * i - h - k) % 7;
+    let m = (a + 11 * h + 22 * l) / 451;
+    let mnd = (h + l - 7 * m + 114) / 31;
+    let dag = (h + l - 7 * m + 114) % 31 + 1;
+    NaiveDate::from_ymd_opt(aar, mnd as u32, dag as u32).unwrap()
+}
+
+/// Ikke lørdag, søndag eller helligdag etter helligdagsloven § 2.
+pub fn er_virkedag(dato: NaiveDate) -> bool {
+    use chrono::Weekday;
+    if matches!(dato.weekday(), Weekday::Sat | Weekday::Sun) {
+        return false;
+    }
+    let p = forste_paaskedag(dato.year());
+    let fra_paaske = (dato - p).num_days();
+    let fast = matches!((dato.month(), dato.day()), (1, 1) | (12, 25) | (12, 26));
+    // Skjærtorsdag, langfredag, annen påskedag, Kristi himmelfartsdag, annen pinsedag.
+    !(fast || matches!(fra_paaske, -3 | -2 | 1 | 39 | 50))
+}
+
+/// En frist etter skatteforvaltningsloven som ender på en lørdag eller helligdag, forlenges
+/// til nærmeste virkedag (sktfvl. § 5-5, jf. domstolloven § 149). Gjelder
+/// aksjonærregisteroppgaven og skattemeldingen. Generalforsamlingen (aksjeloven) og
+/// årsregnskapet (gebyret løper fra 1. august) står på datoen: den tidlige er den trygge.
+fn fristdato(aar: i32, mnd: u32, dag: u32) -> NaiveDate {
+    let mut dato = NaiveDate::from_ymd_opt(aar, mnd, dag).unwrap();
+    if matches!((mnd, dag), (1, 31) | (5, 31)) {
+        while !er_virkedag(dato) {
+            dato = dato.succ_opt().unwrap();
+        }
+    }
+    dato
+}
+
+/// Skriver kalenderfila med fristene til `fil` og gir tilbake linjene som forklarer hvordan
+/// den legges inn. Fila skrives ikke over hvis den finnes og ikke er en kalenderfil.
+pub fn skriv_kalender(rot: &Path, fil: &Path, i_dag: NaiveDate) -> Result<Vec<String>, String> {
+    let vis = fil.display().to_string();
+    if fil.exists() && !std::fs::read_to_string(fil).is_ok_and(|t| t.starts_with("BEGIN:VCALENDAR")) {
+        return Err(tr!("{fil} finnes fra før og er ikke en kalenderfil. Velg et annet filnavn. Ingenting er endret.", fil = vis));
+    }
+    let navn = selskapsnavn(rot).unwrap_or_default();
+    // Er årets siste frist passert, begynner kalenderen neste år.
+    let siste = AARSHJUL.iter().map(|(m, d, _)| fristdato(i_dag.year(), *m, *d)).max().unwrap_or(i_dag);
+    let fra = if siste < i_dag { i_dag.year() + 1 } else { i_dag.year() };
+    let til = fra + AAR_I_KALENDEREN as i32 - 1;
+    std::fs::write(fil, frister_ics(fra, &navn, &tidsstempel_utc())).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = vis, e))?;
+    Ok(vec![
+        tr!("Skrev {fil}, med fristene fra {fra} til {til} og varsel 21, 7 og 1 dag før.", fil = vis, fra, til),
+        tr!("Slik legger du dem inn:"),
+        tr!("  Kalender på Mac, Outlook eller Kalender i Linux: åpne fila, så spør kalenderen hvor den skal legge fristene."),
+        tr!("  Google Kalender: Innstillinger, Importer og eksporter, Importer, og velg fila (calendar.google.com/calendar/r/settings/export)."),
+        tr!("  iPhone: legg fila i Google Kalender eller iCloud først, eller send den til deg selv og trykk på den."),
+        tr!("Lag fila på nytt om noen år, eller når et nytt selskap er med. Hver frist har en fast id, så kalenderen oppdaterer fristene i stedet for å legge dem inn to ganger."),
+    ])
+}
+
+/// «flyttet fra lørdag 31.01.2026» når fristen er forlenget fordi den falt på en
+/// lørdag, søndag eller helligdag.
+pub fn flyttet_fra(frist: NaiveDate, navn: &str) -> Option<String> {
+    let (mnd, dag, _) = AARSHJUL.iter().find(|(_, _, n)| *n == navn)?;
+    let opprinnelig = NaiveDate::from_ymd_opt(frist.year(), *mnd, *dag)?;
+    (opprinnelig != frist).then(|| {
+        let dag = match opprinnelig.weekday() {
+            chrono::Weekday::Sat => tr!("lørdag"),
+            chrono::Weekday::Sun => tr!("søndag"),
+            _ => tr!("helligdagen"),
+        };
+        tr!("flyttet fra {dag} {dato}", dag, dato = opprinnelig.format("%d.%m.%Y"))
+    })
+}
+
+/// Forklaringen som står under fristene.
+pub fn fristregel() -> String {
+    tr!("En frist til Skatteetaten som faller på en lørdag, søndag eller helligdag, flyttes til neste virkedag (skatteforvaltningsloven § 5-5). Fristen til Regnskapsregisteret står på datoen: gebyret løper fra 1. august. Har du fått utsettelse, gjelder den.")
 }
 
 pub fn frister(i_dag: NaiveDate) -> Vec<Frist> {
     let mut ut: Vec<Frist> = AARSHJUL
         .iter()
         .map(|(mnd, dag, navn)| {
-            let mut dato = NaiveDate::from_ymd_opt(i_dag.year(), *mnd, *dag).unwrap();
+            let mut dato = fristdato(i_dag.year(), *mnd, *dag);
             if dato < i_dag {
-                dato = NaiveDate::from_ymd_opt(i_dag.year() + 1, *mnd, *dag).unwrap();
+                dato = fristdato(i_dag.year() + 1, *mnd, *dag);
             }
             Frist { dato, dager: (dato - i_dag).num_days(), navn: statisk(navn), for_aar: dato.year() - 1 }
         })
@@ -404,7 +516,7 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
         linjer.push(tr!("Er feilen i selskap.yaml eller regnskapet, rett den der. Lag så tallgrunnlaget på nytt (ekorn config {aar}) og filene igjen (ekorn innsending {aar}). config.yaml oppdateres ikke av seg selv.", aar));
     }
     linjer.extend(std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
-    linjer.push(tr!("Ingenting er sendt. Send inn med Wenche (last opp config.yaml på wenche.cloud) eller i Altinn. Ekorn kan også sende selv: ekorn send {aar} <dokument> (docs/maskinporten.md).", aar));
+    linjer.push(tr!("Ingenting er sendt. Send inn fra Ekorn (ekorn send {aar} <dokument>, docs/maskinporten.md) eller med Wenche (last opp config.yaml på wenche.cloud). Skattemeldingen og årsregnskapet kan også leveres i Altinn. Aksjonærregisteroppgaven kan ikke: siden juni 2026 sendes den bare fra et regnskapsprogram.", aar));
     Ok(Kontroll { linjer, avvik, filer: skrevet })
 }
 
@@ -669,7 +781,7 @@ pub fn veiviser_hent_bankfil(rot: &Path, aar: i32, fil: &Path) -> Result<Hentet,
 /// Fristene for regnskapsåret `aar`: (dato, hva). Navnet er bokmål, slik det står i
 /// tabellen (det brukes også til å finne en frist): vis det med `sprak::tr`.
 pub fn frister_for(aar: i32) -> Vec<(NaiveDate, &'static str)> {
-    AARSHJUL.iter().skip(1).map(|(mnd, dag, navn)| (NaiveDate::from_ymd_opt(aar + 1, *mnd, *dag).unwrap(), *navn)).collect()
+    AARSHJUL.iter().skip(1).map(|(mnd, dag, navn)| (fristdato(aar + 1, *mnd, *dag), *navn)).collect()
 }
 
 /// Sier fra når alle fristene for et år som ikke er låst har gått ut.
@@ -693,6 +805,7 @@ fn neste_innsending(rot: &Path, aar: i32) -> String {
             Sendestatus::Sender => return tr!("{dokument} sendes nå. Vent til Ekorn sier hvordan det gikk.", dokument),
             Sendestatus::Usikker => return tr!("Ekorn vet ikke om {dokument} kom fram: svaret på siste steg ble borte. Se i Altinn-innboksen, og si fra hva du fant (ekorn send {aar} {navn} --funnet eller --ikke-funnet).", dokument, aar, navn),
             Sendestatus::SendtMenEndret => return tr!("{dokument} er sendt, men filene er endret etter at det ble sendt. Se hva som er endret før du gjør noe mer (ekorn kontroller).", dokument),
+            Sendestatus::IkkeSendt if hva == Sendes::Aksjonaerregister => return tr!("Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Den kan ikke leveres i Altinn: siden juni 2026 sendes den bare fra et regnskapsprogram, som Ekorn eller Wenche. Sender du med Wenche, lås året når alt er bekreftet (ekorn laas {aar}).", dokument, aar, navn),
             Sendestatus::IkkeSendt => return tr!("Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Sender du med Wenche eller selv i Altinn, lås året når alt er bekreftet (ekorn laas {aar}).", dokument, aar, navn),
         }
     }
@@ -1332,7 +1445,10 @@ mod tester {
         let f = frister(NaiveDate::from_ymd_opt(2026, 12, 18).unwrap());
         assert_eq!(f[0].navn, "Påminnelse, ikke en frist: start årsoppgjøret");
         assert_eq!((f[0].dager, f[0].for_aar), (15, 2026));
+        // 31.01.2027 er en søndag: fristen er mandag 1. februar, og står da først.
         let f = frister(NaiveDate::from_ymd_opt(2027, 2, 1).unwrap());
+        assert_eq!((f[0].navn, f[0].dager), ("Aksjonærregisteroppgaven (RF-1086)", 0));
+        let f = frister(NaiveDate::from_ymd_opt(2027, 2, 2).unwrap());
         assert_eq!(f[0].navn, "Skattemeldingen for AS");
         assert_eq!(f.last().unwrap().dato, NaiveDate::from_ymd_opt(2028, 1, 31).unwrap());
     }

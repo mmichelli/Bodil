@@ -1040,3 +1040,18 @@ en: One deadline for {aar} has passed. See the sidebar.
 
 nb: {n} frister for {aar} har gått ut. Se sidefeltet.
 en: {n} deadlines for {aar} have passed. See the sidebar.
+
+nb: Legg til i kalenderen
+en: Add to calendar
+
+nb: Lager en kalenderfil med fristene for de neste ti årene, med varsel før hver frist.
+en: Makes a calendar file with the deadlines for the next ten years, with a reminder before each one.
+
+nb: Fristene er klare for kalenderen
+en: Your deadlines are ready for your calendar
+
+nb: Åpne i kalenderen
+en: Open in calendar
+
+nb: Fant ingen kalender som kan åpne fila. Den ligger i {fil}: importer den i kalenderen din.
+en: Couldn't find a calendar app to open the file. It's in {fil}: import it into your calendar.

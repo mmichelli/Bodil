@@ -14,6 +14,12 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 
 ## [1.5.0]
 
+### Frister i kalenderen, og fristen flyttes fra helgen
+
+- **Legg til i kalenderen:** knappen under Frister i vinduet, og `ekorn frister --ics` i terminalen, lager en kalenderfil med fristene for ti år og varsel 21, 7 og 1 dag før. Vinduet åpner den i kalenderen, og forteller hvordan den legges inn i Google Kalender, på Mac, i Outlook og på iPhone. Hver frist har en fast id, så fila kan importeres på nytt uten at fristene dobles, og to selskaper i samme kalender kolliderer ikke. Fila har ikke lenger årlig gjentakelse: en frist som flyttes fra helgen, flyttes ikke likt hvert år. Har du importert den gamle fila, slett de gamle hendelsene først.
+- **Helg og helligdag:** en frist til Skatteetaten (aksjonærregisteroppgaven, skattemeldingen) som faller på en lørdag, søndag eller helligdag, står på neste virkedag, med «flyttet fra søndag 31.01.2027» ved siden av (skatteforvaltningsloven § 5-5, jf. domstolloven § 149 og helligdagsloven § 2). Aksjonærregisteroppgaven for 2026 har frist mandag 1. februar 2027. Fristen til Regnskapsregisteret står på datoen, fordi gebyret løper fra 1. august.
+- **Aksjonærregisteroppgaven og Altinn:** siden juni 2026 kan den bare sendes fra et regnskapsprogram, ikke i Altinn. Neste steg og teksten etter `ekorn innsending` sier det, i stedet for å foreslå Altinn.
+
 ### Regnskapsførerens funn i veiviseren og dokumentene
 
 - **Utbytte vedtatt i året:** veiviseren spør om det var ordinært utbytte for fjoråret eller tilleggsutbytte, og når fjorårets årsregnskap ble godkjent (aksjeloven § 5-5). Finnes ikke vedtaket, eller er protokollen ikke skrevet, er det et eget svar som stopper uten å gjette. Protokollen sier bare det eieren har svart, og sier at bilaget for utdelingen er protokollen fra møtet som vedtok den.

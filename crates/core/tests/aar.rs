@@ -180,13 +180,58 @@ fn sikring_fra_noekkel_til_kontrollert_kopi() {
 }
 
 #[test]
-fn kalenderfila_har_fire_frister_med_varsler_og_brettede_linjer() {
+fn kalenderfila_har_ti_aar_med_frister_varsler_og_brettede_linjer() {
     let ics = kjerne::frister_ics(2027, "Blåbær & Sønn Holding AS, avd. 1", "20261218T120000Z");
     assert!(ics.starts_with("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n") && ics.ends_with("END:VCALENDAR\r\n"));
-    assert_eq!(ics.matches("BEGIN:VEVENT").count(), 5);
-    assert_eq!(ics.matches("BEGIN:VALARM").count(), 15);
-    assert!(ics.contains("DTSTART;VALUE=DATE:20270731\r\nDTEND;VALUE=DATE:20270801\r\nRRULE:FREQ=YEARLY"));
+    assert_eq!(ics.matches("BEGIN:VEVENT").count(), 5 * kjerne::AAR_I_KALENDEREN);
+    assert_eq!(ics.matches("BEGIN:VALARM").count(), 15 * kjerne::AAR_I_KALENDEREN);
+    // Hver dato står for seg: en frist som faller på en helg, flyttes ikke likt hvert år.
+    assert!(!ics.contains("RRULE"));
+    assert!(ics.contains("DTSTART;VALUE=DATE:20270731\r\nDTEND;VALUE=DATE:20270801"));
+    assert!(ics.contains("DTSTART;VALUE=DATE:20270201\r\n"), "31.01.2027 er en søndag");
+    assert!(!ics.contains("DTSTART;VALUE=DATE:20270131"));
+    assert!(ics.contains("DTSTART;VALUE=DATE:20280131\r\n"), "31.01.2028 er en mandag");
+    let flatt = ics.replace("\r\n ", "");
+    assert!(flatt.contains("flyttet fra søndag 31.01.2027"), "{flatt}");
+    assert!(flatt.contains("Aksjonærregisteroppgaven (RF-1086) for 2026"), "{flatt}");
     assert!(ics.contains("Holding AS\\, avd. 1"), "komma skal være beskyttet");
     assert!(ics.split("\r\n").all(|l| l.len() <= 75), "linjer over 75 oktetter skal brettes");
     assert!(!ics.contains("python") && !ics.contains("/bokforing"));
+}
+
+#[test]
+fn kalenderfila_kan_importeres_paa_nytt_uten_dobbelt_opp() {
+    let uid = |ics: &str| ics.split("\r\n").filter(|l| l.starts_with("UID:")).map(str::to_string).collect::<Vec<_>>();
+    let a = uid(&kjerne::frister_ics(2027, "Blåbær Holding AS", "20261218T120000Z"));
+    let b = uid(&kjerne::frister_ics(2027, "Blåbær Holding AS", "20270301T080000Z"));
+    assert_eq!(a, b, "samme frist, samme id: kalenderen oppdaterer i stedet for å legge til");
+    let mut unike = a.clone();
+    unike.sort();
+    unike.dedup();
+    assert_eq!(unike.len(), a.len());
+    // Et neste års fil overlapper, og de samme fristene har de samme id-ene.
+    let neste = uid(&kjerne::frister_ics(2028, "Blåbær Holding AS", "20261218T120000Z"));
+    assert!(neste.iter().filter(|u| a.contains(u)).count() >= 5 * (kjerne::AAR_I_KALENDEREN - 1));
+    // To selskaper i samme kalender kolliderer ikke.
+    let annet = uid(&kjerne::frister_ics(2027, "Tyttebær Holding AS", "20261218T120000Z"));
+    assert!(annet.iter().all(|u| !a.contains(u)));
+}
+
+#[test]
+fn kalenderfila_begynner_ved_neste_frist_som_kommer() {
+    let t = tempfile::tempdir().unwrap();
+    let fil = t.path().join("frister.ics");
+    let d = |s: &str| chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap();
+    let linjer = kjerne::skriv_kalender(t.path(), &fil, d("2026-12-19")).unwrap();
+    assert!(linjer[0].contains("fra 2027 til 2036"), "{linjer:?}");
+    let ics = std::fs::read_to_string(&fil).unwrap();
+    assert!(!ics.contains("DTSTART;VALUE=DATE:2026"), "alle fristene i 2026 er passert");
+    assert!(ics.contains("X-WR-CALNAME:Ekorn: frister\r\n"), "uten selskap: ingen mellomrom til slutt");
+    kjerne::skriv_kalender(t.path(), &fil, d("2026-03-01")).unwrap();
+    assert!(std::fs::read_to_string(&fil).unwrap().contains("DTSTART;VALUE=DATE:20260601"), "31.05.2026 er en søndag");
+    // En annen fil med samme navn skrives ikke over.
+    let annen = t.path().join("notat.ics");
+    std::fs::write(&annen, "ikke en kalender").unwrap();
+    assert!(kjerne::skriv_kalender(t.path(), &annen, d("2026-03-01")).is_err());
+    assert_eq!(std::fs::read_to_string(&annen).unwrap(), "ikke en kalender");
 }

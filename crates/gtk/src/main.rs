@@ -218,6 +218,35 @@ impl Ui {
         }
     }
 
+    /// Skriver fristene til `frister.ics` i regnskapsmappa, viser hvordan de legges inn, og
+    /// åpner fila i kalenderen hvis eieren vil.
+    fn legg_i_kalenderen(self: &Rc<Self>) {
+        let fil = self.rot.join("frister.ics");
+        match kjerne::skriv_kalender(&self.rot, &fil, i_dag()) {
+            Ok(linjer) => {
+                let tekst = linjer.iter().map(|l| l.trim_start().to_string()).collect::<Vec<_>>().join("\n\n");
+                let d = adw::AlertDialog::new(Some(&tr!("Fristene er klare for kalenderen")), Some(&tekst));
+                d.add_response("lukk", &tr!("Lukk"));
+                d.add_response("aapne", &tr!("Åpne i kalenderen"));
+                d.set_response_appearance("aapne", adw::ResponseAppearance::Suggested);
+                d.set_default_response(Some("aapne"));
+                let ui = self.clone();
+                d.connect_response(None, move |_, svar| {
+                    if svar == "aapne" {
+                        let ui2 = ui.clone();
+                        gtk::FileLauncher::new(Some(&gio::File::for_path(&fil))).launch(Some(&ui.win), gio::Cancellable::NONE, move |r| {
+                            if r.is_err() {
+                                ui2.toast(&tr!("Fant ingen kalender som kan åpne fila. Den ligger i {fil}: importer den i kalenderen din.", fil = "frister.ics"));
+                            }
+                        });
+                    }
+                });
+                d.present(Some(&self.win));
+            }
+            Err(e) => self.toast(&e),
+        }
+    }
+
     /// Fristene og de låste årene, i sidefeltet.
     fn tegn_sidefelt(self: &Rc<Self>) {
         let boks = &self.sidefelt;
@@ -250,6 +279,11 @@ impl Ui {
             kommende.set_margin_top(12);
         }
         boks.append(&kommende);
+        let kalender = gtk::Button::builder().label(tr!("Legg til i kalenderen")).halign(gtk::Align::Start).css_classes(["flat"]).build();
+        kalender.set_tooltip_text(Some(&tr!("Lager en kalenderfil med fristene for de neste ti årene, med varsel før hver frist.")));
+        let ui = self.clone();
+        kalender.connect_clicked(move |_| ui.legg_i_kalenderen());
+        boks.append(&kalender);
         for f in kjerne::frister(i_dag()) {
             let rad = gtk::Box::new(gtk::Orientation::Horizontal, 12);
             let dager = gtk::Label::builder().label(f.dager.to_string()).width_chars(3).xalign(1.0).valign(gtk::Align::Start).css_classes(["dager", "numeric"]).build();
@@ -260,7 +294,11 @@ impl Ui {
             dager.set_tooltip_text(Some(&tf("side.dager_igjen", &[("dager", &dager_tekst)])));
             let tekst = gtk::Box::new(gtk::Orientation::Vertical, 2);
             tekst.append(&sidetekst(f.navn, &["heading"]));
-            tekst.append(&sidetekst(&tf("side.frist", &[("dato", &f.dato.format("%d.%m.%Y").to_string()), ("aar", &aar_tekst), ("dager", &dager_tekst)]), &["caption", "dim-label"]));
+            let mut under = tf("side.frist", &[("dato", &f.dato.format("%d.%m.%Y").to_string()), ("aar", &aar_tekst), ("dager", &dager_tekst)]);
+            if let Some(fl) = kjerne::flyttet_fra(f.dato, f.navn) {
+                under = format!("{under} · {fl}");
+            }
+            tekst.append(&sidetekst(&under, &["caption", "dim-label"]));
             rad.append(&dager);
             rad.append(&tekst);
             boks.append(&rad);

@@ -77,7 +77,7 @@ const HJELP: &[Rad] = &[
     Rad::Kommando("ekorn kontroller", n_!("Kontroller at ingen låste år er endret.")),
     Rad::Kommando("ekorn lager", n_!("Lagringsstedene kopiene ligger i: vis, legg-til, bli-med, test, sikre <år>, kontroller (årskontrollen), hent-tilbake <år>, gjenopprettingsark, regnskapsforer, inviter. Se docs/lagring.md.")),
     Rad::Kommando("ekorn logg [<år>]", n_!("Vis hva som er gjort, kontrollert og skrevet.")),
-    Rad::Kommando("ekorn frister [--ics <fil>]", n_!("Vis fristene. --ics lager en kalenderfil med varsler.")),
+    Rad::Kommando("ekorn frister [--ics <fil>]", n_!("Vis fristene. --ics lager en kalenderfil med varsler, til kalenderen din.")),
     Rad::Kommando("ekorn lov <lov> <paragraf>", n_!("Slå opp gjeldende lovtekst, for eksempel ekorn lov asl 8-1. Henter lovene fra Lovdata første gang (--oppdater henter på nytt, --sok <ord> søker, --liste viser lovene).")),
     Rad::Kommando("ekorn sprak [nb|en|system]", n_!("Vis eller velg språket Ekorn snakker. Det som går til myndighetene og regnskapsføreren er alltid på bokmål.")),
     Rad::Tom,
@@ -758,12 +758,16 @@ fn main() {
                     -1 => tr!("gikk ut for 1 dag siden"),
                     n => tr!("gikk ut for {n} dager siden", n = -n),
                 };
+                let naar = match kjerne::flyttet_fra(frist, navn) {
+                    Some(f) => format!("{naar}, {f}"),
+                    None => naar,
+                };
                 let (dato, navn) = (frist.format("%d.%m.%Y"), sprak::tr(navn));
                 println!("  {}", tr!("{dato}  {navn} ({naar})", dato, navn, naar));
             }
-            println!("\n{}", tr!("Faller en frist på en lørdag, søndag eller helligdag, eller er det gitt utsettelse, gjelder myndighetenes egne regler."));
+            println!("\n{}", kjerne::fristregel());
             if args.iter().any(|x| x == "--ics") {
-                println!("{}", tr!("--ics lager kalenderfila uten årstall: ekorn frister --ics. Fristene i den gjentas hvert år. Ingenting er skrevet."));
+                println!("{}", tr!("--ics lager kalenderfila med fristene for de neste årene: ekorn frister --ics. Ingenting er skrevet."));
             }
             Ok(0)
         }
@@ -776,28 +780,27 @@ fn main() {
                     n @ 1 => tr!("om {n} dag", n),
                     n => tr!("om {n} dager", n),
                 };
+                let naar = match kjerne::flyttet_fra(f.dato, f.navn) {
+                    Some(fl) => format!("{naar}, {fl}"),
+                    None => naar,
+                };
                 let (dato, navn, aar) = (f.dato.format("%d.%m.%Y"), sprak::tr(f.navn), f.for_aar);
                 let neste = if n == 0 { format!("  {}", tr!("<- neste")) } else { String::new() };
                 println!("  {}{neste}", tr!("{dato}  {navn} for {aar} ({naar})", dato, navn, aar, naar));
             }
-            println!("\n{}", tr!("Faller en frist på en lørdag, søndag eller helligdag, eller er det gitt utsettelse, gjelder myndighetenes egne regler."));
+            println!("\n{}", kjerne::fristregel());
             match args.iter().position(|a| a == "--ics") {
                 None => {
-                    println!("{}", tr!("ekorn frister --ics lager en kalenderfil med varsler."));
+                    println!("{}", tr!("Legg fristene i kalenderen din: ekorn frister --ics lager en kalenderfil med varsler."));
                     Ok(0)
                 }
                 Some(i) => {
                     let fil = args.get(i + 1).map(String::as_str).unwrap_or("frister.ics");
-                    let navn = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| ekorn_core::spor::Selskap::les(&t).ok()).map(|s| s.navn).unwrap_or_default();
-                    if Path::new(fil).exists() && !std::fs::read_to_string(fil).is_ok_and(|t| t.starts_with("BEGIN:VCALENDAR")) {
-                        Err(tr!("{fil} finnes fra før og er ikke en kalenderfil. Velg et annet filnavn. Ingenting er endret.", fil))
-                    } else {
-                        let aar: i32 = d.format("%Y").to_string().parse().unwrap_or(2026);
-                        std::fs::write(fil, kjerne::frister_ics(aar, &navn, &kjerne::tidsstempel_utc())).map_err(|e| format!("{fil}: {e}")).map(|()| {
-                            println!("\n{}", tr!("Skrev {fil}. Importer den i kalenderen din én gang: hver frist gjentas årlig, med varsel 21, 7 og 1 dag før.", fil));
-                            0
-                        })
-                    }
+                    kjerne::skriv_kalender(&rot, Path::new(fil), d).map(|linjer| {
+                        println!();
+                        linjer.iter().for_each(|l| println!("{l}"));
+                        0
+                    })
                 }
             }
         }

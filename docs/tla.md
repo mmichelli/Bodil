@@ -171,11 +171,11 @@ Sporsjekken leser kolonnen «Klassifisert som» i transaksjonsloggen. `bokforing
 ## Frister og påminnelser
 
 ```bash
-python3 scripts/frister.py          # hva som står for tur nå
-python3 scripts/frister.py --ics    # lag frister.ics til kalenderen din
+ekorn frister          # hva som står for tur nå
+ekorn frister --ics    # lag frister.ics til kalenderen din
 ```
 
-Kalenderfila har de faste fristene som årlige hendelser med varsel 21, 7 og 1 dag før. Importer den én gang i kalenderen du bruker.
+Kalenderfila har fristene for ti år, hver med sin dato og varsel 21, 7 og 1 dag før. En frist til Skatteetaten som faller på en lørdag, søndag eller helligdag, står på neste virkedag (skatteforvaltningsloven § 5-5, jf. domstolloven § 149). Hver frist har en fast id, så fila kan importeres på nytt uten at fristene dobles. I vinduet: «Legg til i kalenderen» under Frister.
 
 ## Rust-modellen mot TLA+
 

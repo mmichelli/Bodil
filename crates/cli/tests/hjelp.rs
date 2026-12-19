@@ -271,10 +271,12 @@ fn frister_for_et_aar_viser_det_aarets_frister() {
     let (kode, ut) = kjor(t.path(), &["frister", "2025"], "");
     assert_eq!(kode, 0, "{ut}");
     assert!(ut.contains("Fristene for regnskapsåret 2025:"), "{ut}");
-    for dato in ["31.01.2026", "31.05.2026", "30.06.2026", "31.07.2026"] {
+    for dato in ["02.02.2026", "01.06.2026", "30.06.2026", "31.07.2026"] {
         assert!(ut.contains(dato), "{dato}: {ut}");
     }
     assert!(!ut.contains("2027"), "{ut}");
+    // Fristen er flyttet fra helgen, og det står hvorfor.
+    assert!(ut.contains("flyttet fra lørdag 31.01.2026") && ut.contains("flyttet fra søndag 31.05.2026"), "{ut}");
     let (kode, ut) = kjor(t.path(), &["frister", "202x"], "");
     assert_eq!(kode, 2);
     assert!(ut.contains("«202x» er ikke et årstall"), "{ut}");

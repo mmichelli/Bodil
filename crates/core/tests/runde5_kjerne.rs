@@ -227,9 +227,9 @@ fn et_aar_uten_mappe_med_frister_som_har_gaatt_ut_vises() {
     assert_eq!(f[0].aar, 2025);
     assert!(!f[0].paabegynt);
     assert_eq!(f[0].frister.len(), 4);
-    assert_eq!(f[0].frister[0].2, 322);
+    assert_eq!(f[0].frister[0].2, 320);  // 31.01.2026 er en lørdag: fristen var 02.02.2026.
     let linjer = kjerne::forfalt_linjer(&f[0]).join("\n");
-    assert!(linjer.contains("Fristene for 2025 har gått ut") && linjer.contains("for 322 dager siden") && linjer.contains("ekorn foer 2025"), "{linjer}");
+    assert!(linjer.contains("Fristene for 2025 har gått ut") && linjer.contains("for 320 dager siden") && linjer.contains("ekorn foer 2025"), "{linjer}");
     assert!(!linjer.contains("ekorn laas"), "en lås skal ikke foreslås før noe er sendt: {linjer}");
 }
 
@@ -242,7 +242,7 @@ fn bare_fristene_som_har_gaatt_ut_vises() {
     assert!(f[0].paabegynt);
     assert_eq!(f[0].frister.len(), 1, "bare aksjonærregisteroppgaven er forfalt 1. mars");
     let linjer = kjerne::forfalt_linjer(&f[0]).join("\n");
-    assert!(linjer.contains("1 frist for 2025 har gått ut") && linjer.contains("31.01.2026"), "{linjer}");
+    assert!(linjer.contains("1 frist for 2025 har gått ut") && linjer.contains("02.02.2026"), "{linjer}");
     assert!(kjerne::forfalte(t.path(), dato("2026-01-15")).is_empty());
     // Stiftet i 2026: ingenting for 2025.
     let ny = tempfile::tempdir().unwrap();

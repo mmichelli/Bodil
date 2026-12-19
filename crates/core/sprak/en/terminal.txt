@@ -110,8 +110,8 @@ en: Check that no locked year has been changed.
 nb: Vis hva som er gjort, kontrollert og skrevet.
 en: Show what has been done, checked and written.
 
-nb: Vis fristene. --ics lager en kalenderfil med varsler.
-en: Show the deadlines. --ics makes a calendar file with reminders.
+nb: Vis fristene. --ics lager en kalenderfil med varsler, til kalenderen din.
+en: Show the deadlines. --ics makes a calendar file with reminders, for your calendar.
 
 nb: Slå opp gjeldende lovtekst, for eksempel ekorn lov asl 8-1. Henter lovene fra Lovdata første gang (--oppdater henter på nytt, --sok <ord> søker, --liste viser lovene).
 en: Look up the current text of the law, for example ekorn lov asl 8-1. Fetches the laws from Lovdata the first time (--oppdater fetches again, --sok <word> searches, --liste lists the laws).
@@ -255,17 +255,14 @@ en: Deadlines from {dato}:
 nb: <- neste
 en: <- next
 
-nb: Faller en frist på en lørdag, søndag eller helligdag, eller er det gitt utsettelse, gjelder myndighetenes egne regler.
-en: If a deadline falls on a Saturday, Sunday or public holiday, or an extension has been granted, the authorities' own rules apply.
-
-nb: ekorn frister --ics lager en kalenderfil med varsler.
-en: ekorn frister --ics makes a calendar file with reminders.
+nb: Legg fristene i kalenderen din: ekorn frister --ics lager en kalenderfil med varsler.
+en: Put the deadlines in your calendar: ekorn frister --ics makes a calendar file with reminders.
 
 nb: {fil} finnes fra før og er ikke en kalenderfil. Velg et annet filnavn. Ingenting er endret.
 en: {fil} already exists and is not a calendar file. Choose another file name. Nothing was changed.
 
-nb: Skrev {fil}. Importer den i kalenderen din én gang: hver frist gjentas årlig, med varsel 21, 7 og 1 dag før.
-en: Wrote {fil}. Import it into your calendar once: each deadline repeats every year, with reminders 21, 7 and 1 day before.
+nb: Skrev {fil}, med fristene fra {fra} til {til} og varsel 21, 7 og 1 dag før.
+en: Wrote {fil}, with the deadlines from {fra} to {til} and reminders 21, 7 and 1 day before.
 
 # ekorn kontroller, laas, ny-nokkel, sikre, les-kopi
 
@@ -772,8 +769,8 @@ en: passed {n} days ago
 nb: {dato}  {navn} ({naar})
 en: {dato}  {navn} ({naar})
 
-nb: --ics lager kalenderfila uten årstall: ekorn frister --ics. Fristene i den gjentas hvert år. Ingenting er skrevet.
-en: --ics makes the calendar file without a year: ekorn frister --ics. Its deadlines repeat every year. Nothing was written.
+nb: --ics lager kalenderfila med fristene for de neste årene: ekorn frister --ics. Ingenting er skrevet.
+en: --ics makes the calendar file with the deadlines for the coming years: ekorn frister --ics. Nothing was written.
 
 nb: Ingen år er låst ennå, så det er ingenting å kontrollere. Et år låses med ekorn laas <år> når innsendingen er bekreftet.
 en: No year is locked yet, so there is nothing to check. A year is locked with ekorn laas <year> once the submission is confirmed.
@@ -783,3 +780,18 @@ en: Couldn't create the folder {mappe}: {e}. Nothing was created.
 
 nb: Regnskapsmappa er {mappe}. Gå dit før neste kommando: cd {mappe}
 en: Your accounts folder is {mappe}. Go there before the next command: cd {mappe}
+
+nb: Slik legger du dem inn:
+en: To add them:
+
+nb:   Kalender på Mac, Outlook eller Kalender i Linux: åpne fila, så spør kalenderen hvor den skal legge fristene.
+en:   Calendar on a Mac, Outlook or a Linux calendar: open the file, and the calendar asks where to put the deadlines.
+
+nb:   Google Kalender: Innstillinger, Importer og eksporter, Importer, og velg fila (calendar.google.com/calendar/r/settings/export).
+en:   Google Calendar: Settings, Import & export, Import, then choose the file (calendar.google.com/calendar/r/settings/export).
+
+nb:   iPhone: legg fila i Google Kalender eller iCloud først, eller send den til deg selv og trykk på den.
+en:   iPhone: add the file to Google Calendar or iCloud first, or send it to yourself and tap it.
+
+nb: Lag fila på nytt om noen år, eller når et nytt selskap er med. Hver frist har en fast id, så kalenderen oppdaterer fristene i stedet for å legge dem inn to ganger.
+en: Make the file again in a few years, or when you add another company. Each deadline has a fixed id, so your calendar updates the deadlines rather than adding them twice.

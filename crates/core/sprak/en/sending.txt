@@ -605,8 +605,8 @@ en: The receipt has been written to {aar}/innsending/kvittering_{hva}.json, beca
 nb: Merket er fjernet: {hva} for {aar} regnes som ikke sendt, og kan sendes på nytt (ekorn send {aar} {hva}).
 en: The mark has been removed: {hva} for {aar} counts as not sent, and can be sent again (ekorn send {aar} {hva}).
 
-nb: Ingenting er sendt. Send inn med Wenche (last opp config.yaml på wenche.cloud) eller i Altinn. Ekorn kan også sende selv: ekorn send {aar} <dokument> (docs/maskinporten.md).
-en: Nothing was sent. Submit with Wenche (upload config.yaml at wenche.cloud) or in Altinn. Ekorn can also submit them directly: ekorn send {aar} <dokument> (docs/maskinporten.md).
+nb: Ingenting er sendt. Send inn fra Ekorn (ekorn send {aar} <dokument>, docs/maskinporten.md) eller med Wenche (last opp config.yaml på wenche.cloud). Skattemeldingen og årsregnskapet kan også leveres i Altinn. Aksjonærregisteroppgaven kan ikke: siden juni 2026 sendes den bare fra et regnskapsprogram.
+en: Nothing was sent. Submit from Ekorn (ekorn send {aar} <dokument>, docs/maskinporten.md) or with Wenche (upload config.yaml at wenche.cloud). The tax return and the annual accounts can also be filed in Altinn. The shareholder register return can't: since June 2026 it can only be sent from accounting software.
 
 # --- ekorn send (crates/cli) ---
 

@@ -50,6 +50,8 @@ Uansett valg: **bilagene skal oppbevares i fem år**, og de ligger ikke i git. K
 
 Ekorn sender aksjonærregisteroppgaven, årsregnskapet og skattemeldingen selv, med `ekorn send <år> <dokument>` eller «Send inn» i vinduet. Første gang trenger selskapet et oppsett hos Maskinporten. Nøkkelen tar minutter, men resten venter på godkjenninger, så begynn i god tid før fristen. Se [Innsending fra Ekorn: Maskinporten](maskinporten.md). Prøv testmiljøet først. Årsregnskapet signerer du i Altinn med BankID.
 
+Aksjonærregisteroppgaven kan ikke lenger leveres i Altinn: siden juni 2026 sendes den bare fra et regnskapsprogram, som Ekorn eller Wenche.
+
 Du kan også sende med **Wenche**:
 
 - **Hostet ([wenche.cloud](https://wenche.cloud)):** ingenting å installere. Du laster opp `config.yaml` i nettleseren.

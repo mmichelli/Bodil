@@ -460,12 +460,12 @@ fn naar_regnskapet_er_skrevet_staar_det_hva_som_gjenstaar() {
     let t = mappe();
     let (_, ut) = kjor(t.path(), &["foer", "2025"], SVAR);
     assert!(ut.contains("Dette gjenstår for 2025:"), "{ut}");
-    assert!(ut.contains("31.01.2026") && ut.contains("31.05.2026") && ut.contains("31.07.2026"), "{ut}");
+    assert!(ut.contains("02.02.2026") && ut.contains("01.06.2026") && ut.contains("31.07.2026"), "{ut}");
     // Fristene for 2025 har gått ut, og det står der: datoen alene ser ut som en frist som kommer.
     let frist = ekorn_core::kjerne::frister_for(2025).into_iter().find(|(_, n)| n.contains("RF-1086")).unwrap().0;
     let dager = (ekorn_core::i_dag() - frist).num_days();
-    assert!(ut.contains(&format!("Aksjonærregisteroppgaven: frist 31.01.2026, gikk ut for {dager} dager siden")), "{ut}");
-    assert!(ut.contains("Skattemeldingen: frist 31.05.2026, gikk ut for"), "{ut}");
+    assert!(ut.contains(&format!("Aksjonærregisteroppgaven: frist 02.02.2026, gikk ut for {dager} dager siden")), "{ut}");
+    assert!(ut.contains("Skattemeldingen: frist 01.06.2026, gikk ut for"), "{ut}");
     assert!(ut.contains("Betalbar skatt for 2025 er 64 kr"), "{ut}");
 }
 

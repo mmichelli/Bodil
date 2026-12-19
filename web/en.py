@@ -110,7 +110,7 @@ def how():
     ("31 May", "The tax return", "The Norwegian Tax Administration (Skatteetaten)"),
     ("30 June", "The ordinary general meeting", "The company itself"),
     ("31 July", "The annual accounts", "The Register of Company Accounts (Regnskapsregisteret)"),
-])}<p class="fine table-note">The dates as the app shows them. Check the authorities’ own pages for the current year. The Norwegian guide explains each one: {a(u("guide"), "Slik fører du regnskapet for et holdingselskap (in Norwegian)")}.</p></div></section>
+])}<p class="fine table-note">A Skatteetaten deadline that falls on a Saturday, Sunday or public holiday moves to the next working day (skatteforvaltningsloven § 5-5), and the app shows the moved date. The Regnskapsregisteret deadline stays put: the late fee starts on 1 August. “Add to calendar” in the app puts ten years of deadlines in your calendar, with a reminder before each. The Norwegian guide explains each one: {a(u("guide"), "Slik fører du regnskapet for et holdingselskap (in Norwegian)")}.</p></div></section>
 <section class="more"><h2>Get it</h2><div><p>Ready-made downloads are coming with the next release, under Releases on GitHub. Until then, you build it from source. {a(url("en", "download"), "Get started")} shows how.</p></div></section>""" + closing("en")
 
 
