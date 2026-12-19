@@ -6,6 +6,8 @@
 
 **Regnskap for et passivt holdingselskap, på din egen maskin.**
 
+*In English:* Ekorn does the books for a passive Norwegian holding company, on your own machine, and speaks English too. Run `ekorn sprak en` before `ekorn start`, and read [Get started](https://mmichelli.github.io/ekorn/en/get-started/) and [How it works](https://mmichelli.github.io/ekorn/en/how-it-works/).
+
 Et holdingselskap som bare eier aksjer og har en bankkonto, må likevel føre regnskap og levere årsregnskap, skattemelding og aksjonærregisteroppgave hvert år. Ekorn er en gratis, lokal app som tar deg fra bankens CSV-fil til ferdige filer, ett spørsmål om gangen, og sender dem til myndighetene når du har sett hva som sendes og bekreftet. Regnskapet ligger i en mappe på maskinen din, og du trenger verken regnskapssystem, konto eller abonnement.
 
 ![Veiviseren](docs/veiviser.png)

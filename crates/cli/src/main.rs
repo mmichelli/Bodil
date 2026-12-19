@@ -243,7 +243,11 @@ fn main() {
         eprintln!("{info}");
     }));
     let mut args: Vec<String> = std::env::args().skip(1).collect();
-    let mut rot = std::env::current_dir().unwrap_or_else(|e| avslutt(&tr!("Fant ikke mappa du står i: {e}", e)));
+    // Mappa: --mappe, ellers EKORN_MAPPE (som i vinduet), ellers den du står i.
+    let mut rot = match std::env::var_os("EKORN_MAPPE").filter(|m| !m.is_empty()) {
+        Some(m) => PathBuf::from(m),
+        None => std::env::current_dir().unwrap_or_else(|e| avslutt(&tr!("Fant ikke mappa du står i: {e}", e))),
+    };
     if let Some(i) = args.iter().position(|a| a == "--mappe") {
         if i + 1 >= args.len() {
             avslutt(&tr!("--mappe trenger en mappe, for eksempel --mappe ~/regnskap."));
@@ -288,6 +292,21 @@ fn main() {
     let resultat: Result<i32, String> = match args.first().map(String::as_str).unwrap_or("status") {
         "status" => {
             let aarene = laas::aarsmapper(&rot);
+            // Med flere selskaper skal det ikke være tvil om hvilket du ser på.
+            if let Some(navn) = kjerne::selskapsnavn(&rot) {
+                println!("{}\n", tr!("{navn} · {mappe}", navn, mappe = rot.display()));
+            }
+            // Det som må rettes i selskap.yaml, før veiviseren stopper på det.
+            if rot.join("selskap.yaml").exists() {
+                match kjerne::selskap_klart(&rot) {
+                    Err(feil) => println!("{feil}\n"),
+                    Ok(s) => {
+                        if let Some(merk) = kjerne::eksempeldata(&s) {
+                            println!("{merk}\n");
+                        }
+                    }
+                }
+            }
             if !rot.join("selskap.yaml").exists() {
                 println!("{}\n", tr!("Start her:\n  1. Kjør ekorn start\n     Den lager selskap.yaml, en mal med forklaring til hvert felt. Fyll inn selskapet og åpningsbalansen.\n  2. Last ned fjorårets transaksjoner fra nettbanken som CSV.\n  3. Kjør ekorn foer <år> --bank <fila fra banken>\n     Ekorn fører det reglene avgjør, og spør deg om resten, ett spørsmål om gangen."));
                 println!("{}\n", tr!("ekorn hjelp viser alle kommandoene."));

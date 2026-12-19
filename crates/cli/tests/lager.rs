@@ -127,6 +127,9 @@ fn en_ny_bruker_faar_vite_hva_som_er_neste_steg_uten_at_noe_ser_feil_ut() {
     // Minst tre sies med en gang.
     let (_, ut) = kjor(&rot, &konfig, &["lager"], &[]);
     assert!(ut.contains("Du trenger minst 3 lagringssteder"), "{ut}");
+    // «vis», som hjelpen nevner, er det samme.
+    let (kode, vis) = kjor(&rot, &konfig, &["lager", "vis"], &[]);
+    assert_eq!((kode, vis.contains("Du trenger minst 3 lagringssteder")), (0, true), "{vis}");
     // Invitasjonen: verten får vite hva koden er, og hva som følger med.
     let (kode, ut) = kjor(&rot, &konfig, &["lager", "inviter", "--navn", "Hos Ola", "--endpoint", "http://127.0.0.1:9", "--bucket", "kari", "--region", "no-1", "--nokkel-id", "GK-test", "--land", "NO"], &[("EKORN_S3_HEMMELIG", HEMMELIG)]);
     assert_eq!(kode, 0, "{ut}");

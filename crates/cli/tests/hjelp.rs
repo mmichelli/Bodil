@@ -293,3 +293,41 @@ fn start_med_mappe_lager_mappa_og_legger_malen_der() {
     assert!(ut.contains("cd ") && ut.contains("holding"), "{ut}");
 }
 
+
+#[test]
+fn oversikten_sier_hvilket_selskap_og_hvilken_mappe() {
+    let t = tempfile::tempdir().unwrap();
+    fs::write(t.path().join("selskap.yaml"), SELSKAP.replacen("Eksempel Holding AS", "Blåbær Holding AS", 1)).unwrap();
+    let (kode, ut) = kjor(t.path(), &[], "");
+    assert_eq!(kode, 0, "{ut}");
+    let forste = ut.lines().next().unwrap_or_default();
+    assert!(forste.contains("Blåbær Holding AS"), "første linje skal si hvilket selskap: {ut}");
+    assert!(forste.contains(&t.path().canonicalize().unwrap().display().to_string()), "{ut}");
+}
+
+#[test]
+fn ekorn_mappe_virker_i_terminalen_som_i_vinduet() {
+    let t = tempfile::tempdir().unwrap();
+    let annet = tempfile::tempdir().unwrap();
+    fs::write(t.path().join("selskap.yaml"), SELSKAP.replacen("Eksempel Holding AS", "Tyttebær Holding AS", 1)).unwrap();
+    let ut = Command::new(env!("CARGO_BIN_EXE_ekorn")).current_dir(annet.path()).env("EKORN_MAPPE", t.path()).output().unwrap();
+    let ut = String::from_utf8_lossy(&ut.stdout);
+    assert!(ut.contains("Tyttebær Holding AS"), "{ut}");
+    // --mappe går foran.
+    let ut = Command::new(env!("CARGO_BIN_EXE_ekorn")).arg("--mappe").arg(annet.path()).env("EKORN_MAPPE", t.path()).output().unwrap();
+    assert!(!String::from_utf8_lossy(&ut.stdout).contains("Tyttebær"));
+}
+
+#[test]
+fn oversikten_sier_fra_om_selskap_yaml_foer_aaret_foeres() {
+    let t = tempfile::tempdir().unwrap();
+    // Eksempelet som det er: en merknad, ikke en feil.
+    fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
+    let (_, ut) = kjor(t.path(), &[], "");
+    assert!(ut.contains("eksempeldataene"), "{ut}");
+    // Et org.nr. med feil kontrollsiffer sies med en gang.
+    fs::write(t.path().join("selskap.yaml"), SELSKAP.replacen("Eksempel Holding AS", "Blåbær Holding AS", 1).replacen("\"123456789\"", "\"987654321\"", 1)).unwrap();
+    let (kode, ut) = kjor(t.path(), &[], "");
+    assert_eq!(kode, 0, "oversikten virker likevel: {ut}");
+    assert!(ut.contains("987654321") && ut.contains("kontrollsifferet"), "{ut}");
+}

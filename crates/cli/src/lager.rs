@@ -148,7 +148,7 @@ fn kjor_uten_detaljer(rot: &Path, args: &[String], dato: &str) -> Result<Vec<Str
     let oppsett = Oppsett::fra_miljo();
     let frie = frie(args);
     let linjer = match frie.first().map(String::as_str) {
-        None => vis(rot, &oppsett),
+        None | Some("vis") => vis(rot, &oppsett),
         Some("legg-til") => {
             let (plass, hemmelig) = match frie.get(1).map(String::as_str) {
                 Some("mappe") => {

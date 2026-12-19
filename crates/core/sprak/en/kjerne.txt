@@ -435,8 +435,8 @@ en: Decision date for the dividend paid out in {aar}: {d} (from {kilde}).
 nb: Neste: lag filene til myndighetene (ekorn innsending {aar}).
 en: Next: make the files for the authorities (ekorn innsending {aar}).
 
-nb: «{valg}» er ikke et av valgene. Ingenting er lagret.
-en: "{valg}" is not one of the choices. Nothing was saved.
+nb: «{valg}» er ikke et av valgene. Svar med tallet eller id-en: {finnes}. Ingenting er lagret.
+en: "{valg}" isn't one of the choices. Answer with the number or the id: {finnes}. Nothing was saved.
 
 nb: «{ukjent}» er ikke et felt i dette valget. Valget har ingen felt.
 en: "{ukjent}" is not a field in this choice. The choice has no fields.

@@ -72,7 +72,7 @@ fn frister_og_kalender_paa_engelsk() {
     navn.iter().for_each(|n| uten_norske_bokstaver(n));
     // Navnet i tabellen er bokmål, så det kan brukes til å finne en frist på alle språk.
     assert!(sprak::med(Sprak::En, || kjerne::frister_for(2025)).iter().any(|(_, n)| n.contains("Skattemeldingen")));
-    let ics = sprak::med(Sprak::En, || kjerne::frister_ics(2027, "Test Holding AS", "20261218T120000Z"));
+    let ics = sprak::med(Sprak::En, || kjerne::frister_ics(2027, "Test Holding AS", "", "20261218T120000Z"));
     assert!(ics.contains("SUMMARY:Test Holding AS: Annual general meeting") && ics.contains("Applies to the previous financial year."), "{ics}");
     let forfalt = sprak::med(Sprak::En, || kjerne::forfalt(Path::new("/finnes-ikke"), 2020, i_dag)).unwrap();
     assert!(forfalt.starts_with("The deadlines for 2020 have passed") && forfalt.contains("(ekorn laas 2020)"), "{forfalt}");

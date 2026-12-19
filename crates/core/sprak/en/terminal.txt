@@ -795,3 +795,12 @@ en:   iPhone: add the file to Google Calendar or iCloud first, or send it to you
 
 nb: Lag fila på nytt om noen år, eller når et nytt selskap er med. Hver frist har en fast id, så kalenderen oppdaterer fristene i stedet for å legge dem inn to ganger.
 en: Make the file again in a few years, or when you add another company. Each deadline has a fixed id, so your calendar updates the deadlines rather than adding them twice.
+
+nb: Skrev {fil} for {selskap}, med fristene fra {fra} til {til} og varsel 21, 7 og 1 dag før.
+en: Wrote {fil} for {selskap}, with the deadlines from {fra} to {til} and reminders 21, 7 and 1 day before.
+
+nb: Erstattet den forrige fila med samme navn.
+en: Replaced the previous file of the same name.
+
+nb: {navn} · {mappe}
+en: {navn} · {mappe}
