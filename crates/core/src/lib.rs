@@ -20,6 +20,7 @@ pub mod saft;
 pub mod sending;
 pub mod spes;
 pub mod sikre;
+pub mod utseende;
 
 /// Dagens dato på denne maskinen.
 pub fn i_dag() -> chrono::NaiveDate {

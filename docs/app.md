@@ -8,7 +8,7 @@ Bodil har en app som viser hvor hvert regnskapsår står, hva som er neste steg,
 
 | Del | Innhold |
 |---|---|
-| `crates/core` | All logikk: bokføringsmodellen, kontroll av regnskapet, status, frister, låsing og kryptert sikring. Ingen `unsafe`, ingen avhengighet til et grensesnitt |
+| `crates/core` | All logikk: bokføringsmodellen, kontroll av regnskapet, status, frister, låsing og kryptert sikring, og reglene for utseendefila (`utseende.rs`). Ingen `unsafe`, ingen avhengighet til et grensesnitt |
 | `crates/cli` | Programmet `bodil` for terminalen |
 | `crates/gtk` | Programmet `bodil-app` for Linux, med GTK 4 og libadwaita |
 
@@ -27,6 +27,40 @@ cd <mappa med regnskapet>
 ```
 
 Appen leser mappa den startes i. Sett `BODIL_MAPPE` for å peke et annet sted.
+
+## Vinduet
+
+Alt skjer i ett vindu, med én smal kolonne å lese i. Til venstre står fristene. Nederst ligger en linje med det du kan gjøre akkurat her, og knappen for neste steg er alltid den uthevede.
+
+| Skjerm | Innhold |
+|---|---|
+| Alle år | Ett kort per regnskapsår: hvor året står, neste steg, og knappene for resten |
+| Veiviseren | Bankfila, ett spørsmål om gangen, tallene til gjennomsyn, og «Skriv regnskapet» |
+| Bilag | Hva året trenger av dokumentasjon, og «Legg ved …» per bilag |
+| Gjennomgang | Dokumentet til regnskapsfører, med funnene først. Kan kopieres eller lagres som fil |
+| Logg | Hva som er gjort, kontrollert og skrevet, nyeste først |
+
+Protokoll, tallgrunnlag, filer til myndighetene og låsing spør om det de trenger i en liten dialog. Ctrl+Shift+P åpner en liste over alt som kan gjøres, med hurtigtastene.
+
+![Veiviseren spør om en utbetaling til eier](app-veiviser.png)
+
+Utseendet, komponentene og tastene er de samme som i søsterappen Elg: farger, skriftskala, den flytende knappelinja, tipskortet og kommandolista er hentet derfra.
+
+## Utseendet kan endres, også av en AI-assistent
+
+Utseendet ligger i én fil, `~/.local/share/bodil/look.json`, med bare det som avviker fra standarden: skriftstørrelse, linjeavstand, kolonnebredde, skrift, farger, lyst eller mørkt, rekkefølgen på knappene, hurtigtaster og ordlyden på knapper og overskrifter. Appen leser fila på nytt i løpet av et sekund når den endres. Er fila feil, brukes Bodils eget utseende, og appen sier fra.
+
+```bash
+bodil-app utseende                                  # vis gjeldende innstillinger
+bodil-app utseende --sett '{"theme":"dark","text":19}'
+bodil-app utseende --tilbakestill
+```
+
+En endring som ikke kan brukes, avvises i sin helhet med en forklaring. Innstillingene kan ikke endre bokføringen, skjule en advarsel eller et avvik, eller endre det som skrives til disk. [ui-innstillinger.md](ui-innstillinger.md) har hvert felt, lovlige verdier og eksempler, og er skrevet slik at en språkmodell kan redigere fila riktig. «Innstillinger» i appen (Ctrl+,) skriver den samme fila.
+
+![Samme skjerm med mørkt utseende, egen farge og større skrift](app-eget-utseende.png)
+
+For skjermbilder og testing: `BODIL_VEIVISER=<år>` og `BODIL_BILAG=<år>` åpner rett på den skjermen, `BODIL_SKJERM` åpner `logg`, `gjennomgang:<år>`, `innstillinger`, `kommandoer`, `protokoll:<år>`, `tallgrunnlag:<år>`, `laas:<år>` eller `tips:<år>`, og `BODIL_UTSEENDE=<mappe>` leser `look.json` fra en annen mappe.
 
 ## Terminalen
 
@@ -47,7 +81,7 @@ bodil kontroller                regn ut alle låser på nytt
 bodil logg [<år>]               hva som er gjort, kontrollert og skrevet
 ```
 
-Appen har de samme stegene som knapper på årskortet, og veiviseren og bilagene i egne vinduer. [Slik går et år](bruk.md) forklarer hvert steg.
+Appen har de samme stegene som knapper på årskortet. [Slik går et år](bruk.md) forklarer hvert steg.
 
 **For skript og AI-assistenter.** `bodil foer <år> --neste` skriver veiviserens tilstand som JSON: neste spørsmål med valg, forklaringer og felt, det som er ført så langt, og bilagene året trenger. `bodil foer <år> --svar <id> <valg> [felt=verdi …]` svarer. Et svar som ikke kan brukes lagres ikke, og kommer tilbake i `avvist`. `protokoll --dato`, `config --formuesverdi` og `laas --ja` gjør de andre stegene uten spørsmål.
 
