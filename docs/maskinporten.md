@@ -99,8 +99,10 @@ Den sender ikke Ekorn: lever den med Wenche eller i Altinn.
 
 ## Produksjon
 
-`miljo: produksjon` i `~/.config/ekorn/maskinporten.yaml` sender til myndighetene på
-ordentlig. Ekorn sender da bare når alt dette holder:
+Velg **Produksjon** under «Sender til» på Maskinporten-kortet i «Send inn» (eller skriv
+`miljo: produksjon` i `~/.config/ekorn/maskinporten.yaml`), så sender Ekorn til myndighetene
+på ordentlig. Ekorn spør før det bytter. Produksjon trenger en egen klient fra Digdirs vanlige
+selvbetjening: legg inn klient-ID-en og kid under «Endre klient-ID og kid». Ekorn sender da bare når alt dette holder:
 
 - Året har ingen avvik (det samme som `ekorn sjekk` og status viser), og er ikke låst.
 - Protokollen og alle påkrevde bilag finnes (`ekorn bilag 2025`).

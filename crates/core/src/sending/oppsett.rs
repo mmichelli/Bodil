@@ -92,6 +92,31 @@ pub fn lagre_klient(mappe: &Path, klient_id: &str, kid: &str) -> Result<PathBuf,
     Ok(fil)
 }
 
+/// Bytter mellom testmiljøet og produksjon i oppsettet. Resten av fila står som den er.
+/// En klient fra testmiljøets selvbetjening virker ikke i produksjon: den lages for seg.
+pub fn sett_miljo(mappe: &Path, miljo: Miljo) -> Result<PathBuf, String> {
+    let fil = mappe.join(OPPSETTFIL);
+    let foer = std::fs::read_to_string(&fil).map_err(|_| tr!("Fant ikke {fil}. Lagre klient-ID-en og kid først.", fil = fil.display()))?;
+    let verdi = if miljo == Miljo::Prod { "produksjon" } else { "test" };
+    let mut satt = false;
+    let mut linjer: Vec<String> = foer
+        .lines()
+        .map(|linje| match linje.strip_prefix("miljo").and_then(|r| r.strip_prefix(':')) {
+            Some(rest) => {
+                satt = true;
+                let kommentar = rest.find(" #").map(|i| format!("{}{}", " ".repeat(rest[..i].len() - rest[..i].trim_end().len()), &rest[i..]));
+                format!("miljo: {verdi}{}", kommentar.unwrap_or_default())
+            }
+            None => linje.to_string(),
+        })
+        .collect();
+    if !satt {
+        linjer.push(format!("miljo: {verdi}"));
+    }
+    std::fs::write(&fil, linjer.join("\n") + "\n").map_err(|e| format!("{}: {e}", fil.display()))?;
+    Ok(fil)
+}
+
 /// Leser klientopplysningene og nøkkelen. Meldingene sier hva som mangler, uten innhold fra nøkkelfila.
 pub fn les(mappe: &Path) -> Result<(Klientdata, Miljo), String> {
     let oppsett = mappe.join(OPPSETTFIL);
@@ -112,6 +137,26 @@ pub fn les(mappe: &Path) -> Result<(Klientdata, Miljo), String> {
 #[cfg(test)]
 mod tester {
     use super::*;
+
+    #[test]
+    fn miljoet_byttes_uten_aa_roere_resten() {
+        let t = tempfile::tempdir().unwrap();
+        let m = t.path();
+        assert!(sett_miljo(m, Miljo::Prod).is_err(), "uten oppsett er det ingenting å bytte");
+        lagre_klient(m, "abc", "kid-1").unwrap();
+        std::fs::write(m.join(NOEKKELFIL), "nøkkel").unwrap();
+        sett_miljo(m, Miljo::Prod).unwrap();
+        let tekst = std::fs::read_to_string(m.join(OPPSETTFIL)).unwrap();
+        assert!(tekst.contains("miljo: produksjon     # test eller produksjon"), "{tekst}");
+        assert!(tekst.contains("klient_id: \"abc\""));
+        assert_eq!(les(m).unwrap().1, Miljo::Prod);
+        sett_miljo(m, Miljo::Test).unwrap();
+        assert_eq!(les(m).unwrap().1, Miljo::Test);
+        // En fil uten linja får den.
+        std::fs::write(m.join(OPPSETTFIL), "klient_id: \"abc\"\nkid: \"k\"\n").unwrap();
+        sett_miljo(m, Miljo::Prod).unwrap();
+        assert_eq!(les(m).unwrap().1, Miljo::Prod);
+    }
 
     #[test]
     fn klient_id_og_kid_skrives_uten_aa_roere_resten() {

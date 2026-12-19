@@ -589,6 +589,93 @@ fn signer(ui: &Rc<Ui>, url: &str) -> gtk::Box {
     rad
 }
 
+/// Feltene for klient-ID og kid, og knappen som lagrer dem.
+fn klientfelt(ui: &Rc<Ui>, mappe: &Path, opptatt: bool, har_noekkel: bool, kort: &gtk::Box) {
+    let s = ui.sendes.borrow();
+    let klient = gtk::Entry::builder().placeholder_text(t("send.klient_id")).text(s.klient_id.as_str()).build();
+    let kid = gtk::Entry::builder().placeholder_text(t("send.kid")).text(s.kid.as_str()).build();
+    drop(s);
+    for (felt, er_klient) in [(&klient, true), (&kid, false)] {
+        let u = ui.clone();
+        felt.connect_changed(move |e| {
+            let mut s = u.sendes.borrow_mut();
+            *if er_klient { &mut s.klient_id } else { &mut s.kid } = e.text().to_string();
+        });
+        kort.append(felt);
+    }
+    let lagre = gtk::Button::builder().label(t("send.lagre")).halign(gtk::Align::Start).css_classes(["pill"]).sensitive(!opptatt).build();
+    if har_noekkel {
+        lagre.add_css_class("suggested-action");
+    }
+    let (u, m) = (ui.clone(), mappe.to_path_buf());
+    lagre.connect_clicked(move |_| {
+        let (k, kid) = {
+            let s = u.sendes.borrow();
+            (s.klient_id.clone(), s.kid.clone())
+        };
+        let r = oppsett::lagre_klient(&m, &k, &kid).map(|fil| tr!("Lagret i {fil}. Prøv innloggingen.", fil = kort_sti(&fil)));
+        u.sendes.borrow_mut().oppsett_svar = Some(match r {
+            Ok(t) => (t, false),
+            Err(t) => (t, true),
+        });
+        u.oppdater();
+    });
+    kort.append(&lagre);
+}
+
+/// Test eller produksjon. Til produksjon spør Ekorn først: det krever en egen klient, og
+/// porten med organisasjonsnummeret gjelder fortsatt for hver sending.
+fn miljovalg(ui: &Rc<Ui>, mappe: &Path, miljo: Miljo, opptatt: bool) -> gtk::Box {
+    let rad = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+    rad.append(&etikett(&tr!("Sender til:"), &["dim-label"]));
+    let valg = gtk::DropDown::from_strings(&[tr!("Testmiljøet").as_str(), tr!("Produksjon").as_str()]);
+    valg.set_selected(if miljo == Miljo::Prod { 1 } else { 0 });
+    valg.set_sensitive(!opptatt);
+    let (u, m) = (ui.clone(), mappe.to_path_buf());
+    valg.connect_selected_notify(move |v| {
+        let ny = if v.selected() == 1 { Miljo::Prod } else { Miljo::Test };
+        if ny == miljo {
+            return;
+        }
+        let bytt = {
+            let (u, m) = (u.clone(), m.clone());
+            move || {
+                let r = oppsett::sett_miljo(&m, ny).map(|_| tr!("Ekorn sender nå til {miljo}. Prøv innloggingen.", miljo = ny.vist()));
+                let _ = logg::foer_svar(&u.rot, "maskinporten", None, &r);
+                u.sendes.borrow_mut().oppsett_svar = Some(match r {
+                    Ok(t) => (t, false),
+                    Err(t) => (t, true),
+                });
+                u.oppdater();
+            }
+        };
+        if ny == Miljo::Test {
+            bytt();
+            return;
+        }
+        let d = adw::AlertDialog::new(
+            Some(&tr!("Sende til produksjon?")),
+            Some(&tr!("Da går innsendingene til myndighetene på ordentlig. Produksjon trenger en egen klient fra Digdirs vanlige selvbetjening (ikke testmiljøets), med samme offentlige nøkkel. Lagre den klient-ID-en og kid etterpå hvis de er andre. Før hver sending skriver du fortsatt organisasjonsnummeret.")),
+        );
+        d.add_response("nei", &tr!("Avbryt"));
+        d.add_response("ja", &tr!("Bytt til produksjon"));
+        d.set_response_appearance("ja", adw::ResponseAppearance::Destructive);
+        d.set_default_response(Some("nei"));
+        let (v, u2) = (v.clone(), u.clone());
+        d.connect_response(None, move |_, svar| {
+            if svar == "ja" {
+                bytt();
+            } else {
+                v.set_selected(0);
+                u2.oppdater();
+            }
+        });
+        d.present(Some(&u.win));
+    });
+    rad.append(&valg);
+    rad
+}
+
 fn oppsett_kort(ui: &Rc<Ui>, mappe: &Path, oppsatt: &Oppsett, opptatt: bool) -> gtk::Box {
     let kort = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(luft(8)).css_classes(["card", "kort"]).build();
     let hode = gtk::Box::new(gtk::Orientation::Horizontal, 8);
@@ -606,6 +693,12 @@ fn oppsett_kort(ui: &Rc<Ui>, mappe: &Path, oppsatt: &Oppsett, opptatt: bool) -> 
     match oppsatt {
         Oppsett::Klar { klient_id, miljo } => {
             kort.append(&etikett(&tf("send.maskinporten.oppsatt", &[("klient", klient_id), ("miljo", &miljo.vist())]), &[]));
+            kort.append(&miljovalg(ui, mappe, *miljo, opptatt));
+            let endre = gtk::Expander::builder().label(tr!("Endre klient-ID og kid")).build();
+            let indre = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(luft(8)).margin_top(8).build();
+            klientfelt(ui, mappe, opptatt, true, &indre);
+            endre.set_child(Some(&indre));
+            kort.append(&endre);
             kort.append(&etikett(&tf("send.maskinporten.filer", &[("mappe", &kort_sti(mappe))]), &["caption", "dim-label"]));
         }
         _ => {
@@ -634,36 +727,7 @@ fn oppsett_kort(ui: &Rc<Ui>, mappe: &Path, oppsatt: &Oppsett, opptatt: bool) -> 
             kort.append(&etikett(&tf("send.maskinporten.last_opp", &[("fil", &offentlig)]), &["caption", "dim-label"]));
             // Steg 3: klient-ID og kid.
             kort.append(&etikett(&t("send.steg.id"), &[]));
-            let s = ui.sendes.borrow();
-            let klient = gtk::Entry::builder().placeholder_text(t("send.klient_id")).text(s.klient_id.as_str()).build();
-            let kid = gtk::Entry::builder().placeholder_text(t("send.kid")).text(s.kid.as_str()).build();
-            drop(s);
-            for (felt, er_klient) in [(&klient, true), (&kid, false)] {
-                let u = ui.clone();
-                felt.connect_changed(move |e| {
-                    let mut s = u.sendes.borrow_mut();
-                    *if er_klient { &mut s.klient_id } else { &mut s.kid } = e.text().to_string();
-                });
-                kort.append(felt);
-            }
-            let lagre = gtk::Button::builder().label(t("send.lagre")).halign(gtk::Align::Start).css_classes(["pill"]).sensitive(!opptatt).build();
-            if har_noekkel {
-                lagre.add_css_class("suggested-action");
-            }
-            let (u, m) = (ui.clone(), mappe.to_path_buf());
-            lagre.connect_clicked(move |_| {
-                let (k, kid) = {
-                    let s = u.sendes.borrow();
-                    (s.klient_id.clone(), s.kid.clone())
-                };
-                let r = oppsett::lagre_klient(&m, &k, &kid).map(|fil| tr!("Lagret i {fil}. Prøv innloggingen.", fil = kort_sti(&fil)));
-                u.sendes.borrow_mut().oppsett_svar = Some(match r {
-                    Ok(t) => (t, false),
-                    Err(t) => (t, true),
-                });
-                u.oppdater();
-            });
-            kort.append(&lagre);
+            klientfelt(ui, mappe, opptatt, har_noekkel, &kort);
             if let Oppsett::Ufullstendig(grunn) = oppsatt {
                 if har_noekkel && mappe.join(oppsett::OPPSETTFIL).exists() {
                     kort.append(&etikett(grunn, &["caption", "dim-label"]));

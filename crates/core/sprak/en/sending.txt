@@ -636,3 +636,32 @@ en: Altinn's virus scan rejected the note on shares. {ikke_ferdig}
 
 nb: Altinns virusskanning av aksjenoten ble ikke ferdig på {s} sekunder. {ikke_ferdig}
 en: Altinn's virus scan of the note on shares didn't finish within {s} seconds. {ikke_ferdig}
+
+# Test eller produksjon, i vinduet.
+
+nb: Bytt til produksjon
+en: Switch to production
+
+nb: Da går innsendingene til myndighetene på ordentlig. Produksjon trenger en egen klient fra Digdirs vanlige selvbetjening (ikke testmiljøets), med samme offentlige nøkkel. Lagre den klient-ID-en og kid etterpå hvis de er andre. Før hver sending skriver du fortsatt organisasjonsnummeret.
+en: Submissions will then go to the authorities for real. Production needs its own client from Digdir's ordinary self-service (not the test one), with the same public key. Save that client ID and kid afterwards if they're different. You'll still type the organisation number before each submission.
+
+nb: Ekorn sender nå til {miljo}. Prøv innloggingen.
+en: Ekorn now sends to {miljo}. Try the login.
+
+nb: Endre klient-ID og kid
+en: Change the client ID and kid
+
+nb: Fant ikke {fil}. Lagre klient-ID-en og kid først.
+en: Couldn't find {fil}. Save the client ID and kid first.
+
+nb: Produksjon
+en: Production
+
+nb: Sende til produksjon?
+en: Send to production?
+
+nb: Sender til:
+en: Sending to:
+
+nb: Testmiljøet
+en: The test environment

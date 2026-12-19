@@ -73,6 +73,7 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 
 ### Lagringssted for venner
 
+- «Send inn» har et valg mellom testmiljøet og produksjon, og et felt for å endre klient-ID og kid etter oppsettet. Ekorn spør før det bytter til produksjon. Før trengte det å redigere `maskinporten.yaml`.
 - Har du en maskin i Norge, kan du drive et lagringssted for venner fra vinduet: Lagring, «Driv et lagringssted for venner …». Koble til Garage-tjeneren én gang, så lager Ekorn bøtte, nøkkel, kvote og invitasjon per venn, viser hvor mye hver bruker, lager ny kode (den gamle slutter å virke) og stenger en venn ute uten å slette bøtta. Feiler et steg, tas det som ble laget bort.
 - `deploy/lager` har et oppsett for tjeneren: Garage bak Caddy med https, og `sett-opp.sh`, som lager hemmelighetene, tildeler lagringen og skriver det du limer inn i Ekorn.
 - Testet mot en ekte Garage 2.6: vennen blir med, skriver, leser og låser opp en kopi. Admin-tokenet og invitasjonskodene står aldri i loggen.

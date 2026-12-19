@@ -70,7 +70,7 @@ If the tax return has been assessed by discretion (skjønnsfastsatt, because it 
 
 ## Production
 
-`miljo: produksjon` in `~/.config/ekorn/maskinporten.yaml` submits to the authorities for real. Ekorn then sends only when all of this holds:
+Choose **Production** under "Sending to" on the Maskinporten card in Send (or write `miljo: produksjon` in `~/.config/ekorn/maskinporten.yaml`), and Ekorn submits to the authorities for real. It asks before switching. Production needs its own client from Digdir's ordinary self-service: enter its client ID and kid under "Change the client ID and kid". Ekorn then sends only when all of this holds:
 
 - The year has no discrepancies (as `ekorn sjekk` and the status show), and is not locked.
 - The minutes and every required supporting document are there (`ekorn bilag 2025`).
