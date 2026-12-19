@@ -934,11 +934,7 @@ en: Nothing was saved.
 nb: Aksjonærregisteroppgaven
 en: The shareholder register return
 
-nb: Årsregnskapet
-en: The annual accounts
 
-nb: Skattemeldingen
-en: The tax return
 
 nb: {dokument} sendes nå. Vent til Ekorn sier hvordan det gikk.
 en: {dokument} is being sent now. Wait for Ekorn to tell you how it went.

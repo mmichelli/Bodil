@@ -32,6 +32,9 @@ fn verktoy() -> Value {
         v("angre", "Ta tilbake et svar eieren vil endre. Spørsmålet stilles da på nytt. For «ubetalte» tas alle regningene som er lagt til tilbake samlet.", json!({"aar": aar, "spoersmaal": {"type": "string", "description": "Id-en til svaret som tas tilbake"}}), &["aar", "spoersmaal"]),
         v("skriv_regnskap", "Skriv regnskapet for året når alle spørsmål er besvart, og kontroller det mot bokføringsmodellen. Skriver aldri i et låst år.", json!({"aar": aar}), &["aar"]),
         v("kontroller", "Kontroller et ført år: hvert tall mot bokføringsmodellen, og at protokoll og filer ikke er utdaterte. Endrer ikke regnskapet, men skriver spesifikasjonene og SAF-T-fila på nytt når alt stemmer.", json!({"aar": aar}), &["aar"]),
+        v("protokoll", "Skriv protokollen fra den ordinære generalforsamlingen når regnskapet er ført. Datoen er dagen møtet faktisk ble holdt, og den skal komme fra eieren: spør, og gjett aldri. En protokoll tilbakedateres aldri. Skriver aldri i et låst år.",
+            json!({"aar": aar, "moetedato": {"type": "string", "description": "Dagen generalforsamlingen ble holdt, slik eieren sa den: DD.MM.ÅÅÅÅ"}}), &["aar", "moetedato"]),
+        v("kvitteringer", "Hvor innsendingen til myndighetene står for et år: hvert dokument (aksjonærregisteroppgaven, skattemeldingen, årsregnskapet) som sendt, ikke sendt, sendes nå, usikkert eller endret etter sending. Leser bare: eieren sender selv, i appen eller med ekorn send, og bekrefter med organisasjonsnummeret.", json!({"aar": aar}), &["aar"]),
         v("bilag", "Dokumentene året trenger, hvorfor, og hvilke som er lagt ved. Eieren legger ved bilag selv, i appen eller med ekorn bilag.", json!({"aar": aar}), &["aar"]),
         v("lov", "Gjeldende tekst i en paragraf, fra Lovdata. Bruk den før du viser til loven: siter aldri fra hukommelsen. Første oppslag henter lovene og trenger nett.",
             json!({"lov": {"type": "string", "description": "Kortnavn: asl, rskl, bokfl, bokff, sktl eller sktfvl"}, "paragraf": {"type": "string", "description": "F.eks. 8-1"}}), &["lov", "paragraf"]),
@@ -266,6 +269,21 @@ impl Tjener {
                 self.logg("kontroller", aar, &ut);
                 ut
             }
+            "protokoll" => {
+                let (aar, moetedato) = (aar(a)?, tekst(a, "moetedato")?);
+                let ut = kjerne::skriv_protokoll(&self.rot, aar, moetedato).and_then(kontroll);
+                self.logg("protokoll", aar, &ut);
+                ut
+            }
+            "kvitteringer" => {
+                let aar = aar(a)?;
+                let linjer: Vec<String> = [kjerne::Sendes::Aksjonaerregister, kjerne::Sendes::Skattemelding, kjerne::Sendes::Aarsregnskap]
+                    .into_iter()
+                    .map(|hva| format!("{}: {}", hva.vist(), kjerne::sendestatus(&self.rot, aar, hva).vist()))
+                    .collect();
+                let neste = kjerne::status(&self.rot, aar).neste.map(|n| tr!("Neste: {neste}", neste = n)).unwrap_or_default();
+                Ok(format!("{}\n{neste}\n{}", linjer.join("\n"), tr!("Eieren sender selv. Du sender ingenting.")))
+            }
             "bilag" => {
                 let aar = aar(a)?;
                 let rader = kjerne::bilag(&self.rot, aar)?;
@@ -383,7 +401,7 @@ mod tests {
         let (_m, t) = mappe();
         let liste = t.svar(&json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})).unwrap()["result"]["tools"].clone();
         let navn: Vec<&str> = liste.as_array().unwrap().iter().map(|v| v["name"].as_str().unwrap()).collect();
-        assert_eq!(navn, ["status", "neste_spoersmaal", "svar", "angre", "skriv_regnskap", "kontroller", "bilag", "lov", "lov_sok", "les_utseende", "endre_utseende", "logg"]);
+        assert_eq!(navn, ["status", "neste_spoersmaal", "svar", "angre", "skriv_regnskap", "kontroller", "protokoll", "kvitteringer", "bilag", "lov", "lov_sok", "les_utseende", "endre_utseende", "logg"]);
         for forbudt in ["laas", "send", "innsending", "config", "nokkel", "sikre"] {
             assert!(!navn.iter().any(|n| n.contains(forbudt)), "{forbudt}");
         }
@@ -421,6 +439,15 @@ mod tests {
         assert!(!feil, "{ut}");
         alt += &ut;
         assert!(t.rot.join("2025/regnskap.md").exists());
+        // Protokollen tar datoen eieren oppga, og ingen dato er ingen protokoll.
+        let (feil, ut) = kall(&t, "protokoll", json!({"aar": 2025}));
+        assert!(feil && ut.contains("moetedato") && ut.contains("Ingenting er endret"), "{ut}");
+        assert!(!t.rot.join("2025/protokoll.md").exists());
+        let (feil, ut) = kall(&t, "protokoll", json!({"aar": 2025, "moetedato": "20.05.2026"}));
+        assert!(!feil, "{ut}");
+        assert!(fs::read_to_string(t.rot.join("2025/protokoll.md")).unwrap().contains("20.05.2026"));
+        let (feil, ut) = kall(&t, "kvitteringer", json!({"aar": 2025}));
+        assert!(!feil && ut.contains("Aksjonærregisteroppgaven: ikke sendt") && ut.contains("Du sender ingenting"), "{ut}");
         for (verktoy, a) in [("kontroller", json!({"aar": 2025})), ("bilag", json!({"aar": 2025})), ("status", json!({})), ("logg", json!({}))] {
             let (feil, ut) = kall(&t, verktoy, a);
             assert!(!feil, "{verktoy}: {ut}");
@@ -458,7 +485,7 @@ mod tests {
         let (_m, t) = mappe();
         sprak::med(Sprak::En, || {
             let liste = t.svar(&json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})).unwrap()["result"]["tools"].clone();
-            assert_eq!(liste.as_array().unwrap().len(), 12);
+            assert_eq!(liste.as_array().unwrap().len(), 14);
             let (feil, ut) = kall(&t, "laas", json!({"aar": 2025}));
             assert!(feil && ut == "There is no tool called \"laas\". Nothing was changed.", "{ut}");
             let (feil, ut) = kall(&t, "neste_spoersmaal", json!({"aar": "2025"}));

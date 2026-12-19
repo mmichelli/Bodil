@@ -110,3 +110,6 @@ en: {fil} could not be written: {e}. Nothing was changed.
 
 nb: Lagret i {fil}. Vinduet følger etter i løpet av et par sekunder. Endret:
 en: Saved in {fil}. The window follows within a couple of seconds. Changed:
+
+nb: Eieren sender selv. Du sender ingenting.
+en: The owner sends it themselves. You send nothing.
