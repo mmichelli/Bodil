@@ -22,6 +22,7 @@ Det som går til myndighetene og regnskapsføreren er norsk av lov og av formål
 - Teksten i koden er bokmål, og er selv nøkkelen: `tr!("{aar} er låst.", aar)` eller `tr!("{n} linjer", n = antall)`. Bare navngitte plassholdere: regn ut formatering (beløp, datoer, `{:02}`) til en variabel først.
 - En tekst i en fast tabell merkes med `n_!("…")` og vises med `sprak::tr(tekst)`.
 - Engelsk står i `crates/core/sprak/en/<område>.txt`: oppføringer skilt med en tom linje, `nb: ` og `en: ` først på linja, fortsettelseslinjer med to mellomrom foran.
+- En oppføring i katalogen kan ikke ha en tom linje inni seg: del en slik tekst i to `tr!`.
 - `cargo test -p ekorn-core --test sprak` sier fra om en tekst uten engelsk, en oversettelse med andre plassholdere enn bokmålsteksten, og en oppføring som ikke lenger brukes.
 - Test på bokmål som før. En test som skal se engelsk, bruker `sprak::med(Sprak::En, || …)`.
 - Står en kommando i parentes til slutt i en tekst, `(ekorn foer 2025)`, skal den stå på samme måte i engelsk: vinduet fjerner den.
@@ -86,5 +87,6 @@ Ett ord for én ting, overalt.
 | fødselsnummer | national identity number (fødselsnummer) |
 | utenfor modellen | outside what Ekorn can do |
 | flagge og spørre | flag and ask |
+| avvik | discrepancy, discrepancies |
 | logg | log |
 | innstillinger | settings |
