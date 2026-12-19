@@ -73,6 +73,7 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 
 ### Ellevte runde brukertester
 
+- Eier selskapet «andre aksjer», lager Ekorn aksjenoten (som PDF, slik Wenche gjør) og sender den som vedlegg til årsregnskapet. Altinn virusskanner vedlegget, og Ekorn venter på at det er godkjent før innsendingen fullføres. Årsregnskapet for slike selskaper må ikke lenger sendes med Wenche.
 - Selskapsskjemaet sier hva som er galt med et nummer: tomt, andre tegn enn siffer, eller hvor mange siffer du har skrevet («…men du har skrevet 8 siffer»). Mellomrom i org.nr. og fødselsnummer godtas.
 - Feilene i skjemaet sjekkes på nytt mens du skriver: et felt som rettes mister den røde merkingen med en gang, og meldingen forsvinner når alt er rett.
 - Går åpningsbalansen ikke opp og selskapet eier aksjer, viser meldingen til kjøpsåret under «Aksjer selskapet eier». Kjøpsåret forklares: tomt når aksjene ble kjøpt før det første året i Ekorn.

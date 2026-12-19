@@ -82,7 +82,7 @@ STATUS = [
     ("Ferdige nedlastinger", "Kommer med neste utgivelse, under Releases på GitHub: Linux med vinduet, og terminalprogrammet for Mac og Windows. Til da bygger du fra kildekoden"),
     ("Innsending fra appen", "Ferdig: aksjonærregisteroppgaven, årsregnskapet og skattemeldingen, fra terminalen (<code>ekorn send</code>) og vinduet («Send inn»). Prøv testmiljøet først. Produksjon er åpen når du har sett hva som sendes og skrevet selskapets organisasjonsnummer. Krever et engangsoppsett hos Maskinporten. Årsregnskapet og skattemeldingen fullfører du i Altinn med BankID"),
     ("Lagring", "Ferdig: krypterte kopier av hvert låst år på minst tre lagringssteder du velger (mapper, S3-lagring i Norge eller en venns lagringssted), med årskontroll og gjenopprettingsark"),
-    ("Aksjenoten i årsregnskapet", "Lages ikke ennå. Eier selskapet «andre aksjer», sendes årsregnskapet med Wenche, som lager notene"),
+    ("Aksjenoten i årsregnskapet", "Lages og sendes med årsregnskapet når selskapet eier «andre aksjer», som hos Wenche"),
     ("Driftsselskaper: ansatte, salg, mva", "Utenfor det {N} gjør, og blir ikke bygget"),
 ]
 
@@ -518,7 +518,7 @@ def send():
     ("Lag kopiene", f"<code>ekorn lager sikre</code>, eller «Lag kopien» under «Lagring», legger en kryptert kopi av hele året, også bilag og bankfil, på lagringsstedene dine. {g('sikkerhetskopi', 'Om kopiene')}."),
 ])}</section>
 <section class="more"><h2>Det du bør vite</h2><div>
-<p>Dette er ikke med ennå: klage på en skjønnsfastsatt skattemelding, aksjenoten når selskapet eier «andre aksjer», og oppsettet av systembrukeren i Altinn. Signeringen av årsregnskapet og «Send inn» for skattemeldingen gjør du alltid selv i Altinn med BankID: et program kan ikke gjøre det for deg.</p>
+<p>Dette er ikke med ennå: klage på en skjønnsfastsatt skattemelding og oppsettet av systembrukeren i Altinn. Signeringen av årsregnskapet og «Send inn» for skattemeldingen gjør du alltid selv i Altinn med BankID: et program kan ikke gjøre det for deg.</p>
 {limits_line()}</div></section>""" + closing()
 
 
@@ -582,7 +582,7 @@ def limits():
 <section class="more"><h2>Det appen ikke gjør ennå</h2><div>{status_table()}
 <ul style="margin-top:1.4rem">
 <li>Den sender ikke klage på en skjønnsfastsatt skattemelding. Bruk Wenche eller Altinn.</li>
-<li>Den lager ikke aksjenoten som kreves når selskapet eier «andre aksjer». Da sendes årsregnskapet med Wenche, som lager notene.</li>
+<li>Aksjenoten som kreves når selskapet eier «andre aksjer», er en kort standardnote (kostpris og bokført verdi), som Wenches. Vil du ha mer i noten, send med Wenche.</li>
 <li>Den setter ikke opp systembrukeren i Altinn som skattemeldingen trenger. Wenche har kommandoer for det.</li>
 <li>Innsendingen er prøvd mot opptak av svar fra tjenestene. Prøv den mot testmiljøet før den ekte innsendingen.</li>
 <li>Knappene i vinduet er ikke dekket av automatiske tester. Logikken bak dem er det.</li>
@@ -703,7 +703,7 @@ def accountant():
 <li><strong>Betalinger til det offentlige.</strong> Verktøyet trekker fra alle driftskostnader, og merker skatt, gebyr og mulkt for deg fordi de ikke alltid gir fradrag.</li>
 <li><strong>Eierandelene.</strong> De styrer klassifiseringen i balansen og om treprosentregelen gjelder.</li>
 <li><strong>Formuesverdien av aksjene.</strong> Den er oppgitt av eieren fra RF-1088.</li>
-<li><strong>Notene.</strong> Sendes årsregnskapet fra {NAME}, fylles det skjemaet har felt for, som antall årsverk. Aksjenoten for «andre aksjer» lager ikke verktøyet: da sendes årsregnskapet med Wenche, som lager notene.</li>
+<li><strong>Notene.</strong> Sendes årsregnskapet fra {NAME}, fylles det skjemaet har felt for, som antall årsverk. Eier selskapet «andre aksjer», lages aksjenoten og sendes som vedlegg, som hos Wenche.</li>
 </ul></div></section>
 <section class="more"><h2>Finner du en feil</h2><div><p>Eieren retter grunnlaget, altså bankfila eller svaret, og kjører veiviseren på nytt. Regnskapet redigeres ikke for hånd: kontrollen oppdager det. Er året utenfor modellen, stopper verktøyet, og da er fila ment som grunnlag for at du fører året selv.</p>
 <p>Verktøyet skriver også hovedboken som SAF-T Financial, hvis du vil lese den inn i ditt eget system.</p></div></section>""" + closing()

@@ -38,10 +38,10 @@ fn skriver_alle_filene_og_sender_ingenting() {
     let (kode, ut) = kjor(t.path(), &[]);
     assert_eq!(kode, 0, "{ut}");
     let ut_mappe = t.path().join("2025/innsending");
-    assert_eq!(filer(&ut_mappe), ["aarsregnskap_2025_123456789_hovedskjema.xml", "aarsregnskap_2025_123456789_underskjema.xml", "aksjonaerregister_2025_123456789_hovedskjema.xml", "aksjonaerregister_2025_123456789_underskjema_1.xml", "grunnlag.txt"]);
+    assert_eq!(filer(&ut_mappe), ["aarsregnskap_2025_123456789_aksjenote.pdf", "aarsregnskap_2025_123456789_hovedskjema.xml", "aarsregnskap_2025_123456789_underskjema.xml", "aksjonaerregister_2025_123456789_hovedskjema.xml", "aksjonaerregister_2025_123456789_underskjema_1.xml", "grunnlag.txt"]);
     assert_eq!(fs::read_to_string(ut_mappe.join("aksjonaerregister_2025_123456789_hovedskjema.xml")).unwrap(), HOVED);
     assert_eq!(fs::read_to_string(ut_mappe.join("aksjonaerregister_2025_123456789_underskjema_1.xml")).unwrap(), UNDER);
-    assert!(ut.contains("Årsregnskap: 2 filer skrevet til 2025/innsending."), "{ut}");
+    assert!(ut.contains("Årsregnskap: 3 filer skrevet til 2025/innsending."), "{ut}");
     assert!(ut.contains("Aksjonærregisteroppgave: 2 filer skrevet til 2025/innsending."), "{ut}");
     assert!(ut.contains("Ingenting er sendt."), "{ut}");
     assert!(!ut.contains("24847799354"), "fødselsnummer skal ikke skrives til skjermen: {ut}");
@@ -52,7 +52,7 @@ fn feil_i_ett_dokument_stopper_bare_det() {
     let t = mappe(Some(&GOLDEN.replace("24847799354", "24847799355")));
     let (kode, ut) = kjor(t.path(), &[]);
     assert_eq!(kode, 1, "{ut}");
-    assert_eq!(filer(&t.path().join("2025/innsending")), ["aarsregnskap_2025_123456789_hovedskjema.xml", "aarsregnskap_2025_123456789_underskjema.xml", "grunnlag.txt"]);
+    assert_eq!(filer(&t.path().join("2025/innsending")), ["aarsregnskap_2025_123456789_aksjenote.pdf", "aarsregnskap_2025_123456789_hovedskjema.xml", "aarsregnskap_2025_123456789_underskjema.xml", "grunnlag.txt"]);
     assert!(ut.contains("Aksjonærregisteroppgave: 1 feil, ingen filer skrevet:"), "{ut}");
     assert!(ut.contains("  - Fødselsnummeret for Kari Nordmann har ugyldige kontrollsifre."), "{ut}");
     assert!(!ut.contains("24847799355"), "{ut}");
@@ -99,7 +99,7 @@ fn uleselig_del_av_config_stopper_bare_det_dokumentet() {
     let (kode, ut) = kjor(t.path(), &[]);
     assert_eq!(kode, 1, "{ut}");
     assert!(ut.contains("  - config.yaml kan ikke leses: aksjonaerer[1].antall_aksjer må være et heltall (fikk «mange»)."), "{ut}");
-    assert!(ut.contains("Årsregnskap: 2 filer skrevet"), "{ut}");
+    assert!(ut.contains("Årsregnskap: 3 filer skrevet"), "{ut}");
 }
 
 #[test]
@@ -115,7 +115,7 @@ fn et_laast_aar_faar_ingen_nye_filer() {
     let ute = tempfile::tempdir().unwrap();
     let (kode, ut) = kjor(t.path(), &["--til", ute.path().to_str().unwrap()]);
     assert_eq!(kode, 0, "{ut}");
-    assert_eq!(filer(ute.path()).len(), 4);
+    assert_eq!(filer(ute.path()).len(), 5);
     assert_eq!(filer(&t.path().join("2025")), ["config.yaml", "laast.json"]);
 }
 
@@ -174,5 +174,5 @@ fn feil_i_skattevalgene_stopper_skattemeldingen() {
     assert_eq!(kode, 1, "{ut}");
     assert!(ut.contains("Skattemelding: 1 feil, ingen filer skrevet:"), "{ut}");
     assert!(ut.contains("skattemelding.anvend_fritaksmetoden må være true eller false (fikk «kanskje»)."), "{ut}");
-    assert!(ut.contains("Årsregnskap: 2 filer skrevet"), "{ut}");
+    assert!(ut.contains("Årsregnskap: 3 filer skrevet"), "{ut}");
 }

@@ -136,8 +136,6 @@ I testmiljøet bekrefter du med `send`.
 ## Det som ikke er med ennå
 
 - **Klage på skjønnsfastsatt skattemelding.**
-- **Årsregnskap når selskapet eier «andre aksjer».** Da kreves en note som vedlegg, og
-  den lager ikke Ekorn ennå.
 - **Oppsett av systembrukeren i Altinn** for skattemeldingen. Wenche har kommandoer for det.
 - **Signeringen av årsregnskapet og «Send inn» for skattemeldingen.** Det gjør du selv i
   Altinn med BankID. Et program kan ikke gjøre det for deg.

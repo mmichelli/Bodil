@@ -119,12 +119,27 @@ fn feil_fra_skatteetaten_blir_et_avvik_med_journal_og_ingen_kvittering() {
 /// Eksempelselskapet eier 25 % av et annet selskap. Årsregnskapet trenger da en note om
 /// aksjene som vedlegg, og den lager ikke Ekorn ennå.
 #[test]
-fn aarsregnskap_med_andre_aksjer_sendes_ikke_foer_noten_finnes() {
+fn aarsregnskap_med_andre_aksjer_sender_aksjenoten_som_vedlegg() {
     let t = klart_aar();
+    let rot = t.path();
+    let note = rot.join("2025/innsending/aarsregnskap_2025_123456789_aksjenote.pdf");
+    assert!(note.exists(), "skriv_innsending lager aksjenoten");
+    // Mangler noten, sendes ingenting.
+    let flyttet = rot.join("note.pdf");
+    fs::rename(&note, &flyttet).unwrap();
     let mut o = Opptak(Vec::new(), Vec::new());
-    let e = kjerne::send(t.path(), 2025, Sendes::Aarsregnskap, "send", &klient(), Miljo::Test, &mut o).err().expect("skal nektes");
-    assert!(e.contains("note") && e.contains("Wenche"), "{e}");
+    let e = kjerne::send(rot, 2025, Sendes::Aarsregnskap, "send", &klient(), Miljo::Test, &mut o).err().expect("skal nektes");
+    assert!(e.contains("aksjenote"), "{e}");
     assert!(o.1.is_empty());
+    fs::rename(&flyttet, &note).unwrap();
+    let instans = r#"{"id":"50012345/abcd-1","data":[{"id":"d-hoved","dataType":"Hovedskjema"},{"id":"d-under","dataType":"Underskjema"}]}"#;
+    let skannet = r#"{"id":"50012345/abcd-1","data":[{"id":"d-v","dataType":"Vedlegg","fileScanResult":"Clean"}]}"#;
+    let mut o = Opptak(vec![TOKEN, (200, "\"altinn-token\""), (201, instans), (200, "{}"), (200, "{}"), (201, r#"{"id":"d-v"}"#), (200, skannet), (200, "{}")], Vec::new());
+    let k = kjerne::send(rot, 2025, Sendes::Aarsregnskap, "send", &klient(), Miljo::Test, &mut o).unwrap();
+    assert!(k.avvik.is_empty(), "{:?}", k.avvik);
+    assert_eq!(o.1[5].kropp, fs::read(&note).unwrap());
+    assert!(o.1[5].url.ends_with("/data?dataType=Vedlegg"), "{}", o.1[5].url);
+    assert!(k.linjer.join("\n").contains("venter på signering"), "{:?}", k.linjer);
 }
 
 /// På engelsk sendes de samme filene, og kvitteringen har de samme nøklene og verdiene.

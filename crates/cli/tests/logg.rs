@@ -39,7 +39,7 @@ fn en_kommando_etterlater_en_linje_med_utfall_og_filer() {
     assert!(l["versjon"].as_str().is_some_and(|v| !v.is_empty()));
     assert!(l["linjer"].as_array().unwrap().iter().any(|m| m.as_str().is_some_and(|t| t.starts_with("Ingenting er sendt."))));
     let filer = l["filer"].as_array().unwrap();
-    assert_eq!(filer.len(), 4);
+    assert_eq!(filer.len(), 5);
     assert_eq!(filer[0]["sti"], "2025/innsending/aarsregnskap_2025_123456789_hovedskjema.xml");
     assert_eq!(filer[0]["sha256"].as_str().unwrap().len(), 64);
     assert!(filer[0]["bytes"].as_u64().unwrap() > 100);

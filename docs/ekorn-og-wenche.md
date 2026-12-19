@@ -5,7 +5,7 @@ Ekorn og Wenche er to verktøy med hver sin jobb:
 - **Ekorn fører bøkene.** Den gjør en bankeksport om til et regnskap, en protokoll og en `config.yaml`.
 - **Wenche sender inn.** Den tar tallene og rapporterer årsregnskap, skattemelding og aksjonærregisteroppgave til myndighetene.
 
-Ekorn kan nå også sende inn selv (`ekorn send`, se [Maskinporten](maskinporten.md)), med en flyt portet fra Wenche. Wenche er fortsatt et alternativ, og veien når selskapet eier «andre aksjer» (Wenche lager notene) eller skattemeldingen er skjønnsfastsatt og skal klages på.
+Ekorn kan nå også sende inn selv (`ekorn send`, se [Maskinporten](maskinporten.md)), med en flyt portet fra Wenche. Wenche er fortsatt et alternativ, og veien når du vil skrive mer i notene enn standardnoten Ekorn lager, eller skattemeldingen er skjønnsfastsatt og skal klages på.
 
 Wenche kan brukes alene hvis du allerede har tallene. Trenger du å føre regnskapet først, kobler du på Ekorn.
 

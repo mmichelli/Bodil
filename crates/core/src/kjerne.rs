@@ -1697,14 +1697,19 @@ pub fn send_klar(rot: &Path, aar: i32, hva: Sendes, _miljo: crate::sending::Milj
     }
     let mut filer = vec![hoved];
     if hva == Sendes::Aarsregnskap {
-        if regnskap.balanse.andre_aksjer > 0.0 {
-            return Err(tr!("Selskapet eier «andre aksjer», og da skal årsregnskapet ha en note om aksjene som vedlegg. Den noten lager ikke Ekorn ennå, så årsregnskapet sendes ikke herfra. Ingenting er sendt. Send med Wenche, som lager notene."));
-        }
         let navn = format!("aarsregnskap_{aar}_{org}_underskjema.xml");
         if !finnes(&navn) {
             return Err(tr!("Fant ikke {aar}/innsending/{fil}. {lag}", aar, fil = navn, lag));
         }
         filer.push(navn);
+        // Med andre aksjer krever Regnskapsregisteret aksjenoten som vedlegg.
+        if regnskap.balanse.andre_aksjer > 0.0 {
+            let note = format!("aarsregnskap_{aar}_{org}{}", crate::innsending::aarsregnskap::AKSJENOTE);
+            if !finnes(&note) {
+                return Err(tr!("Fant ikke {aar}/innsending/{fil}. Selskapet eier andre aksjer, og da sendes aksjenoten med årsregnskapet. {lag}", aar, fil = note, lag));
+            }
+            filer.push(note);
+        }
     } else {
         filer.extend((1..).map(|n| format!("aksjonaerregister_{aar}_{org}_underskjema_{n}.xml")).take_while(|n| finnes(n)));
         if filer.len() == 1 {
@@ -1893,7 +1898,7 @@ fn send_uten_logg(rot: &Path, aar: i32, hva: Sendes, bekreftelse: &str, klient: 
             Sendes::Aarsregnskap => {
                 let token = maskinporten::hent_token(&mut k, klient, maskinporten::SCOPE_ALTINN, None).map_err(|f| vec![f.melding()])?;
                 let altinn_token = maskinporten::veksle_til_altinn(&mut k, &token).map_err(|f| vec![f.melding()])?;
-                let innboks = altinn::send_aarsregnskap(&mut k, &altinn_token, &org, &tekster[0], &tekster[1]).map_err(|f| vec![f.melding()])?;
+                let innboks = altinn::send_aarsregnskap(&mut k, &altinn_token, &org, &tekster[0], &tekster[1], sendt_filer.get(2).zip(tekster.get(2)).map(|(n, t)| (n.as_str(), t.as_str()))).map_err(|f| vec![f.melding()])?;
                 Ok(vec![begge(&|| tr!("Årsregnskapet er lastet opp og venter på signering. Det er ikke levert før du har signert i Altinn: {innboks}", innboks))])
             }
             Sendes::Skattemelding => {

@@ -624,3 +624,15 @@ en: Choose one: --funnet or --ikke-funnet. Nothing was changed.
 
 nb: Fikk ikke svar på siste steg. Innsendingen kan ha kommet fram. Se i Altinn-innboksen før du gjør noe mer, og si så fra til Ekorn om den ligger der.
 en: No response to the last step. The submission may have arrived. Check the Altinn inbox before you do anything else, then tell Ekorn whether it is there.
+
+nb: opplasting av aksjenoten
+en: uploading the note on shares
+
+nb: virusskanning av aksjenoten i Altinn
+en: Altinn's virus scan of the note on shares
+
+nb: Altinns virusskanning avviste aksjenoten. {ikke_ferdig}
+en: Altinn's virus scan rejected the note on shares. {ikke_ferdig}
+
+nb: Altinns virusskanning av aksjenoten ble ikke ferdig på {s} sekunder. {ikke_ferdig}
+en: Altinn's virus scan of the note on shares didn't finish within {s} seconds. {ikke_ferdig}

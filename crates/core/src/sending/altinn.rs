@@ -12,8 +12,13 @@ fn kall(klient: &mut Klient, token: &str, steg: &str, metode: &str, url: String,
     klient.kall("Altinn", steg, f, &|status, _| vanlig_forklaring(status, ellers))
 }
 
-/// Returnerer adressen til Altinn-innboksen, der eieren signerer.
-pub fn send_aarsregnskap(klient: &mut Klient, altinn_token: &str, org_nummer: &str, hovedskjema: &str, underskjema: &str) -> Result<String, Feil> {
+/// Hvor mange ganger Ekorn spør om virusskanningen av vedlegget er ferdig, med et sekund
+/// mellom hver gang.
+const SKANNING_FORSOK: usize = 60;
+
+/// Returnerer adressen til Altinn-innboksen, der eieren signerer. `vedlegg` er aksjenoten
+/// (filnavn og PDF), som Regnskapsregisteret krever når selskapet har andre aksjer.
+pub fn send_aarsregnskap(klient: &mut Klient, altinn_token: &str, org_nummer: &str, hovedskjema: &str, underskjema: &str, vedlegg: Option<(&str, &str)>) -> Result<String, Feil> {
     let base = format!("{}/instances", klient.miljo.altinn_app(APP_AARSREGNSKAP.0, APP_AARSREGNSKAP.1));
     let eier = serde_json::json!({ "instanceOwner": { "organisationNumber": org_nummer } }).to_string();
     let opprett = tr!("oppretting av innsendingen");
@@ -29,6 +34,42 @@ pub fn send_aarsregnskap(klient: &mut Klient, altinn_token: &str, org_nummer: &s
     let ikke_ferdig = tr!("Innsendingen ligger uferdig i Altinn, og årsregnskapet er ikke signert eller levert. Prøv igjen, eller fullfør i Altinn.");
     kall(klient, altinn_token, &tr!("opplasting av hovedskjemaet"), "PUT", format!("{base}/{id}/data/{hoved}"), "application/xml", hovedskjema.as_bytes(), &ikke_ferdig)?;
     kall(klient, altinn_token, &tr!("opplasting av underskjemaet"), "PUT", format!("{base}/{id}/data/{under}"), "application/xml", underskjema.as_bytes(), &ikke_ferdig)?;
+    if let Some((filnavn, pdf)) = vedlegg {
+        // Altinn lager ikke et Vedlegg-element selv: det legges til med POST, og skal være
+        // virusskannet før instansen går videre.
+        let steg = tr!("opplasting av aksjenoten");
+        let filnavn: String = filnavn.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.')).collect();
+        let f = Foresporsel {
+            metode: "POST".into(),
+            url: format!("{base}/{id}/data?dataType=Vedlegg"),
+            hoder: vec![bearer(altinn_token), ("Accept".into(), "application/json".into()), ("Content-Type".into(), "application/pdf".into()), ("Content-Disposition".into(), format!("attachment; filename=\"{filnavn}\""))],
+            kropp: pdf.as_bytes().to_vec(),
+        };
+        let svar = klient.kall("Altinn", &steg, f, &|status, _| vanlig_forklaring(status, &ikke_ferdig))?;
+        let element = svar.json()["id"].as_str().filter(|i| trygg(i)).map(str::to_string);
+        let skanning = tr!("virusskanning av aksjenoten i Altinn");
+        let feil = |svar_status: Option<u16>, forklaring: String| Feil { tjeneste: "Altinn", miljo, steg: skanning.clone(), status: svar_status, kode: None, korrelasjon: None, forklaring };
+        let mut ferdig = false;
+        for forsok in 0..SKANNING_FORSOK {
+            if forsok > 0 {
+                std::thread::sleep(std::time::Duration::from_secs(1));
+            }
+            let svar = kall(klient, altinn_token, &skanning, "GET", format!("{base}/{id}"), "application/json", b"", &ikke_ferdig)?;
+            let data = svar.json();
+            let resultat = data["data"].as_array().and_then(|d| d.iter().find(|e| element.as_deref().map_or(e["dataType"] == "Vedlegg", |i| e["id"] == i))).and_then(|e| e["fileScanResult"].as_str()).map(str::to_string);
+            match resultat.as_deref() {
+                Some("Clean") => {
+                    ferdig = true;
+                    break;
+                }
+                Some("Infected") => return Err(feil(Some(svar.status), tr!("Altinns virusskanning avviste aksjenoten. {ikke_ferdig}", ikke_ferdig))),
+                _ => {}
+            }
+        }
+        if !ferdig {
+            return Err(feil(None, tr!("Altinns virusskanning av aksjenoten ble ikke ferdig på {s} sekunder. {ikke_ferdig}", s = SKANNING_FORSOK, ikke_ferdig)));
+        }
+    }
     kall(klient, altinn_token, &tr!("klargjøring for signering"), "PUT", format!("{base}/{id}/process/next"), "application/json", b"", &ikke_ferdig)?;
     Ok(klient.miljo.altinn_innboks().to_string())
 }

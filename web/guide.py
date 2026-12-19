@@ -396,14 +396,14 @@ chapter("arsregnskapet", "Årsregnskapet",
 <h2>Balansen</h2>
 <p>På den ene siden: aksjer i datterselskap, investeringer i tilknyttet selskap, andre aksjer og bankinnskudd. På den andre: aksjekapital, overkurs og annen egenkapital, og gjeld som lån fra aksjonær, avsatt utbytte, betalbar skatt og leverandørgjeld. De to sidene skal være like. Er de ikke det, er noe feil, og det skal finnes før noe sendes.</p>
 <h2>Notene</h2>
-<p>Notene er en del av årsregnskapet. Sender du med {NAME}, fylles det skjemaet har felt for, som antall årsverk (null). Eier selskapet «andre aksjer», skal årsregnskapet ha en note om aksjene som vedlegg. Den lager ikke {NAME} ennå, og da sendes årsregnskapet med Wenche, som lager notene og der du fyller inn det de trenger. Vi har ikke gått gjennom notekravene for små foretak paragraf for paragraf.</p>
+<p>Notene er en del av årsregnskapet. Sender du med {NAME}, fylles det skjemaet har felt for, som antall årsverk (null). Eier selskapet «andre aksjer», skal årsregnskapet ha en note om aksjene som vedlegg. {NAME} lager den som Wenche gjør (bokført verdi og at aksjene er vurdert til kostpris), og sender den med årsregnskapet. Vi har ikke gått gjennom notekravene for små foretak paragraf for paragraf.</p>
 <h2>Signering og fastsetting</h2>
 <p>Årsregnskapet skal signeres av samtlige styremedlemmer, og av daglig leder hvis selskapet har en (§ 3-5). Det fastsettes av generalforsamlingen innen seks måneder etter årets slutt, og sendes til Regnskapsregisteret senest én måned etter fastsettingen (§§ 3-1 og 8-2).</p>""",
         ["Lager årsregnskapet til Brønnøysund (RR-0002) som fil, fra det kontrollerte regnskapet.",
          "Henter fastsettelsesdatoen fra møtedatoen i protokollen, og sier fra når protokollen mangler.",
          "Lager ikke filene når regnskapet ikke lenger følger av grunnlaget.",
          "Sender årsregnskapet når du ber om det (<code>ekorn send &lt;år&gt; aarsregnskap</code>). Det er levert når du har signert i Altinn med BankID.",
-         "<strong>Lager ikke aksjenoten.</strong> Eier selskapet «andre aksjer», sendes ikke årsregnskapet fra {N}."],
+         "Lager aksjenoten når selskapet eier «andre aksjer», og sender den som vedlegg."],
         ["Notene, og hva et holdingselskap må opplyse om.", "Om selskapet trenger årsberetning. Vi har ikke slått opp reglene."],
         [("rskl", "1-5", "mikroforetak og små foretak"), ("rskl", "3-1", "plikt til å utarbeide årsregnskap"), ("rskl", "3-2", "årsregnskapets innhold"), ("rskl", "3-5", "signering"),
          ("rskl", "6-1", "oppstillingsplanen"), ("rskl", "8-2", "innsending")])

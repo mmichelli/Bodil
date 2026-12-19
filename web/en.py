@@ -15,7 +15,7 @@ STATUS = [
     ("The guide, supporting documents, the review, the minutes, the files for the authorities, locking", "Done, in the terminal (<code>ekorn</code>) and the Linux app (<code>ekorn-app</code>)"),
     ("Submitting from the app", "Built, and tried against recorded replies from the services. Not yet tried against the authorities’ test environment or for real, so try the test environment first. It covers the shareholder register return, the annual accounts and the tax return, from the terminal (<code>ekorn send</code>) and the window (“Submit”). The real submission opens only once you have seen exactly what will be sent and typed the organisation number. Needs a one-off set-up with Maskinporten. You finish the annual accounts and the tax return yourself in Altinn with BankID"),
     ("Storage", "Done: encrypted copies of every locked year in at least three storage places you choose (folders, S3-compatible storage in Norway, or a friend’s storage place), with a yearly check and a recovery sheet"),
-    ("The note on shares in the annual accounts", "Not built. If the company owns “other shares”, submit the annual accounts with Wenche, which writes the notes"),
+    ("The note on shares in the annual accounts", "Written and sent with the annual accounts when the company owns “other shares”, as Wenche does"),
     ("Mac and Windows app", "Not built. The terminal program can be built there"),
     ("Ready-made downloads", "Coming with the next release, under Releases on GitHub: Linux with the window, and the terminal program for Mac and Windows. Until then, you build from source"),
 ]

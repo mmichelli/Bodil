@@ -489,8 +489,6 @@ en: {aar}/config.yaml cannot be read: {e}. Nothing was sent.
 nb: Fant ikke {aar}/innsending/{fil}. {lag}
 en: Could not find {aar}/innsending/{fil}. {lag}
 
-nb: Selskapet eier «andre aksjer», og da skal årsregnskapet ha en note om aksjene som vedlegg. Den noten lager ikke Ekorn ennå, så årsregnskapet sendes ikke herfra. Ingenting er sendt. Send med Wenche, som lager notene.
-en: The company owns "andre aksjer" (other shares), so the annual accounts need a note on the shares. Ekorn does not make that note yet, so the annual accounts cannot be sent from here. Nothing was sent. Submit them with Wenche, which makes the notes.
 
 nb: Fant ingen underskjema for aksjonærene i {aar}/innsending. {lag}
 en: Found no sub-forms for the shareholders in {aar}/innsending. {lag}
@@ -1115,3 +1113,6 @@ en: The guide stops at your answer to "{tittel}": with that answer the year is o
 
 nb: Veiviseren stopper: året er utenfor det Ekorn fører, så regnskapet skrives ikke på nytt. Ta tilbake svaret som stopper det (ekorn foer {aar}), eller la en regnskapsfører føre året.
 en: The guide stops: the year is outside what Ekorn keeps, so the accounts aren't rewritten. Take back the answer that stops it (ekorn guide {aar}), or have an accountant keep the year.
+
+nb: Fant ikke {aar}/innsending/{fil}. Selskapet eier andre aksjer, og da sendes aksjenoten med årsregnskapet. {lag}
+en: Couldn't find {aar}/innsending/{fil}. The company owns other shares, so the note on them goes with the annual accounts. {lag}

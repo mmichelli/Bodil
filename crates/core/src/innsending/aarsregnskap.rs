@@ -354,10 +354,89 @@ pub fn underskjema(r: &Aarsregnskap, rad_id: &mut dyn FnMut() -> String) -> Stri
 }
 
 /// Dokumentene årsregnskapet består av, med filnavn. Ren bygging: ingen validering, nettverk eller disk.
-/// `i_dag` er fastsettelsesdatoen (ÅÅÅÅ-MM-DD).
+/// `i_dag` er fastsettelsesdatoen (ÅÅÅÅ-MM-DD). Med andre aksjer i balansen kommer aksjenoten
+/// som et tredje dokument: Regnskapsregisteret krever den som vedlegg (som hos Wenche).
 pub fn bygg_filer(r: &Aarsregnskap, i_dag: &str, rad_id: &mut dyn FnMut() -> String) -> Vec<(String, String)> {
     let base = format!("aarsregnskap_{}_{}", r.regnskapsaar, r.selskap.org_nummer);
-    vec![(format!("{base}_hovedskjema.xml"), hovedskjema(r, i_dag)), (format!("{base}_underskjema.xml"), underskjema(r, rad_id))]
+    let mut ut = vec![(format!("{base}_hovedskjema.xml"), hovedskjema(r, i_dag)), (format!("{base}_underskjema.xml"), underskjema(r, rad_id))];
+    if r.balanse.andre_aksjer > 0.0 {
+        ut.push((format!("{base}{AKSJENOTE}"), aksjenote(r)));
+    }
+    ut
+}
+
+/// Slutten på filnavnet til aksjenoten.
+pub const AKSJENOTE: &str = "_aksjenote.pdf";
+
+/// Noten om andre aksjer og andeler (regnskapsloven § 7-36), som Wenche lager den. Alltid på
+/// bokmål: den sendes til Regnskapsregisteret.
+pub fn aksjenote(r: &Aarsregnskap) -> String {
+    let s = &r.selskap;
+    let aar = r.regnskapsaar;
+    let beloep = crate::regnskap::kr((r.balanse.andre_aksjer * 100.0).round() as i64);
+    let linjer = [
+        format!("Note til årsregnskap, {}", s.navn),
+        format!("Organisasjonsnummer: {}", s.org_nummer),
+        format!("Regnskapsår: {aar}"),
+        String::new(),
+        "Note: Andre aksjer og andeler (rskl. § 7-36)".to_string(),
+        String::new(),
+        "Selskapet eier aksjer og andeler i andre foretak.".to_string(),
+        format!("Bokført verdi per 31.12.{aar}: {beloep}"),
+        String::new(),
+        "Investeringene er vurdert til kostpris.".to_string(),
+        "Fritaksmetoden (sktl. § 2-38) vurderes for mottatt utbytte.".to_string(),
+    ];
+    pdf(&linjer)
+}
+
+/// En PDF-streng med WinAnsi-tegn: æ, ø, å og § som oktale koder, så hele fila er ASCII.
+fn pdf_tekst(t: &str) -> String {
+    let mut ut = String::from("(");
+    for c in t.chars() {
+        match c {
+            '\\' | '(' | ')' => {
+                ut.push('\\');
+                ut.push(c);
+            }
+            ' '..='~' => ut.push(c),
+            // Latin-1-tegnene har samme kode i WinAnsi. Hardt mellomrom blir vanlig mellomrom.
+            '\u{a0}' | '\u{202f}' => ut.push(' '),
+            c if (c as u32) < 0x100 => ut.push_str(&format!("\\{:03o}", c as u32)),
+            _ => ut.push('?'),
+        }
+    }
+    ut.push(')');
+    ut
+}
+
+/// En minimal, gyldig PDF med én side tekst i Helvetica (som Wenches `_lag_pdf`).
+fn pdf(linjer: &[String]) -> String {
+    let mut strom = String::from("BT\n/F1 11 Tf\n50 790 Td\n16 TL");
+    for l in linjer {
+        strom.push_str(&format!("\n{} Tj T*", pdf_tekst(l)));
+    }
+    strom.push_str("\nET");
+    let objekter = [
+        "<</Type /Catalog /Pages 2 0 R>>".to_string(),
+        "<</Type /Pages /Kids [3 0 R] /Count 1>>".to_string(),
+        "<</Type /Page /Parent 2 0 R /Resources <</Font <</F1 4 0 R>>>> /MediaBox [0 0 595 842] /Contents 5 0 R>>".to_string(),
+        "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding>>".to_string(),
+        format!("<</Length {}>>\nstream\n{strom}\nendstream", strom.len()),
+    ];
+    let mut ut = String::from("%PDF-1.4\n");
+    let mut plasser = Vec::new();
+    for (i, o) in objekter.iter().enumerate() {
+        plasser.push(ut.len());
+        ut.push_str(&format!("{} 0 obj\n{o}\nendobj\n", i + 1));
+    }
+    let xref = ut.len();
+    ut.push_str(&format!("xref\n0 {}\n0000000000 65535 f \n", objekter.len() + 1));
+    for p in plasser {
+        ut.push_str(&format!("{p:010} 00000 n \n"));
+    }
+    ut.push_str(&format!("trailer\n<</Size {} /Root 1 0 R>>\nstartxref\n{xref}\n%%EOF\n", objekter.len() + 1));
+    ut
 }
 
 /// Setter de to svarene om autorisert regnskapsfører i hovedskjemaet: (årsregnskapet er

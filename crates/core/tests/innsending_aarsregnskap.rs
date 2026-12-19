@@ -37,7 +37,9 @@ fn alle_tilfellene_gir_de_samme_filene_som_wenche() {
         let r = config::les_aarsregnskap(yaml).unwrap_or_else(|e| panic!("{navn}: {e}"));
         assert_eq!(aarsregnskap::valider(&r), Vec::<String>::new(), "{navn}");
         let f = filer(yaml);
-        assert_eq!(f.len(), 2, "{navn}");
+        // Med «andre aksjer» kommer aksjenoten som et tredje dokument, som hos Wenche.
+        let med_note = config::les_aarsregnskap(yaml).unwrap().balanse.andre_aksjer > 0.0;
+        assert_eq!(f.len(), if med_note { 3 } else { 2 }, "{navn}");
         like(navn, &f[0].1, hoved);
         like(navn, &f[1].1, under);
     }
@@ -160,4 +162,36 @@ fn foedselsnummer_leses_ikke_inn_for_aarsregnskapet() {
     let fnr = GOLDEN.lines().find(|l| l.contains("fodselsnummer")).unwrap().split('"').nth(1).unwrap();
     assert!(!format!("{r:?}").contains(fnr));
     assert!(filer(GOLDEN).iter().all(|(_, innhold)| !innhold.contains(fnr)));
+}
+
+/// Regnskapsregisteret krever en note som vedlegg når selskapet har andre aksjer (Wenche lager
+/// den som PDF). Ekorn lager den samme, i ren ASCII så den kan ligge som tekst.
+#[test]
+fn andre_aksjer_gir_en_aksjenote_som_pdf() {
+    let yaml = TILFELLER.iter().find(|t| t.0 == "andre-aksjer").unwrap().1;
+    let f = filer(yaml);
+    let (navn, pdf) = f.iter().find(|(n, _)| n.ends_with("_aksjenote.pdf")).expect("aksjenoten");
+    assert!(navn.starts_with("aarsregnskap_"), "{navn}");
+    assert!(pdf.starts_with("%PDF-1.4\n") && pdf.trim_end().ends_with("%%EOF"), "{pdf}");
+    assert!(pdf.is_ascii(), "PDF-en skal være ASCII");
+    assert!(pdf.contains("Andre aksjer og andeler") && pdf.contains("Bokf\\370rt verdi"), "{pdf}");
+    // xref-tabellen peker på objektene.
+    let start: usize = pdf.rsplit("startxref\n").next().unwrap().lines().next().unwrap().parse().unwrap();
+    assert!(pdf[start..].starts_with("xref"), "startxref peker feil");
+    for l in pdf[start..].lines().skip(3).take(5) {
+        let off: usize = l[..10].parse().unwrap();
+        assert!(pdf[off..].split_once(" 0 obj").is_some(), "{l}");
+    }
+    // Uten andre aksjer: ingen note.
+    let uten = TILFELLER.iter().find(|t| t.0 == "datterselskap").unwrap().1;
+    assert!(!filer(uten).iter().any(|(n, _)| n.ends_with(".pdf")));
+}
+
+/// Skriver aksjenoten til en fil når EKORN_PDF_UT er satt, så den kan sjekkes med en PDF-leser.
+#[test]
+fn aksjenoten_kan_skrives_ut_for_kontroll() {
+    let Ok(ut) = std::env::var("EKORN_PDF_UT") else { return };
+    let yaml = TILFELLER.iter().find(|t| t.0 == "andre-aksjer").unwrap().1;
+    let f = filer(yaml);
+    std::fs::write(ut, &f.iter().find(|(n, _)| n.ends_with(".pdf")).unwrap().1).unwrap();
 }

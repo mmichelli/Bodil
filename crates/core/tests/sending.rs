@@ -176,7 +176,7 @@ fn aarsregnskapet_legges_i_altinn_og_venter_paa_signering() {
     let instans = r#"{"id":"50012345/abcd-1","data":[{"id":"d-hoved","dataType":"Hovedskjema"},{"id":"d-under","dataType":"Underskjema"}]}"#;
     let mut t = Opptak::ny(vec![(201, instans), (200, "{}"), (200, "{}"), (200, "{}")]);
     let mut k = Klient::ny(&mut t, Miljo::Test);
-    let lenke = altinn::send_aarsregnskap(&mut k, "altinn", "123456789", "<melding>H</melding>", "<melding>U</melding>").unwrap();
+    let lenke = altinn::send_aarsregnskap(&mut k, "altinn", "123456789", "<melding>H</melding>", "<melding>U</melding>", None).unwrap();
     assert_eq!(lenke, "https://af.tt02.altinn.no/inbox");
     let base = "https://brg.apps.tt02.altinn.no/brg/aarsregnskap-vanlig-202406/instances";
     assert_eq!((t.sendt[0].metode.as_str(), t.sendt[0].url.as_str()), ("POST", base));
@@ -189,13 +189,13 @@ fn aarsregnskapet_legges_i_altinn_og_venter_paa_signering() {
     // Mangler instansen et dataelement, lastes ingenting opp.
     let mut t = Opptak::ny(vec![(201, r#"{"id":"1/2","data":[{"id":"x","dataType":"Hovedskjema"}]}"#), (200, "{}")]);
     let mut k = Klient::ny(&mut t, Miljo::Test);
-    let e = altinn::send_aarsregnskap(&mut k, "a", "123456789", "<h/>", "<u/>").unwrap_err();
+    let e = altinn::send_aarsregnskap(&mut k, "a", "123456789", "<h/>", "<u/>", None).unwrap_err();
     assert!(e.melding().contains("Underskjema") && e.melding().contains("ikke signert"), "{}", e.melding());
 
     // 403: systembrukeren mangler rettigheten.
     let mut t = Opptak::ny(vec![(403, r#"{"title":"Forbidden","detail":"AUTH-00001"}"#)]);
     let mut k = Klient::ny(&mut t, Miljo::Prod);
-    let e = altinn::send_aarsregnskap(&mut k, "a", "123456789", "<h/>", "<u/>").unwrap_err();
+    let e = altinn::send_aarsregnskap(&mut k, "a", "123456789", "<h/>", "<u/>", None).unwrap_err();
     assert!(e.melding().contains("Altinn") && e.melding().contains("HTTP 403") && e.melding().contains("tilgang"), "{}", e.melding());
     let _ = sending::NETTVERK;
 }
@@ -246,4 +246,33 @@ fn noekkel_og_oppsett_lages_en_gang_og_leses_med_tydelige_mangler() {
     assert!(maskinporten::lag_jwt(&k, miljo, "x", None, 1, "j").is_ok());
     std::fs::write(m.join(oppsett::OPPSETTFIL), "klient_id: abc\nkid: k1\nmiljo: live\n").unwrap();
     assert!(oppsett::les(&m).unwrap_err().contains("test eller produksjon"));
+}
+
+/// Med andre aksjer følger aksjenoten med som vedlegg (POST, dataType=Vedlegg), og Altinn må
+/// ha virusskannet den før innsendingen går videre til signering. Som hos Wenche.
+#[test]
+fn aksjenoten_lastes_opp_som_vedlegg_og_venter_paa_virusskanning() {
+    let instans = r#"{"id":"50012345/abcd-1","data":[{"id":"d-hoved","dataType":"Hovedskjema"},{"id":"d-under","dataType":"Underskjema"}]}"#;
+    let skannet = |r: &str| format!(r#"{{"id":"50012345/abcd-1","data":[{{"id":"d-vedlegg","dataType":"Vedlegg","fileScanResult":"{r}"}}]}}"#);
+    let (venter, ren) = (skannet("Pending"), skannet("Clean"));
+    let mut t = Opptak::ny(vec![(201, instans), (200, "{}"), (200, "{}"), (201, r#"{"id":"d-vedlegg"}"#), (200, &venter), (200, &ren), (200, "{}")]);
+    let mut k = Klient::ny(&mut t, Miljo::Test);
+    altinn::send_aarsregnskap(&mut k, "altinn", "123456789", "<h/>", "<u/>", Some(("aarsregnskap_2025_123456789_aksjenote.pdf", "%PDF-1.4"))).unwrap();
+    let base = "https://brg.apps.tt02.altinn.no/brg/aarsregnskap-vanlig-202406/instances/50012345/abcd-1";
+    let v = &t.sendt[3];
+    assert_eq!((v.metode.as_str(), v.url.as_str()), ("POST", format!("{base}/data?dataType=Vedlegg").as_str()));
+    assert_eq!(hode(v, "content-type"), Some("application/pdf"));
+    assert_eq!(hode(v, "content-disposition"), Some("attachment; filename=\"aarsregnskap_2025_123456789_aksjenote.pdf\""));
+    assert_eq!(v.kropp, b"%PDF-1.4");
+    assert_eq!((t.sendt[4].metode.as_str(), t.sendt[4].url.as_str()), ("GET", base));
+    assert_eq!((t.sendt[5].metode.as_str(), t.sendt[5].url.as_str()), ("GET", base));
+    assert_eq!((t.sendt[6].metode.as_str(), t.sendt[6].url.clone()), ("PUT", format!("{base}/process/next")));
+
+    // Avvist av virusskanningen: ingenting går videre til signering.
+    let infisert = skannet("Infected");
+    let mut t = Opptak::ny(vec![(201, instans), (200, "{}"), (200, "{}"), (201, r#"{"id":"d-vedlegg"}"#), (200, &infisert)]);
+    let mut k = Klient::ny(&mut t, Miljo::Test);
+    let e = altinn::send_aarsregnskap(&mut k, "a", "123456789", "<h/>", "<u/>", Some(("n.pdf", "%PDF"))).unwrap_err();
+    assert!(e.melding().contains("virusskanning") && e.melding().contains("ikke signert"), "{}", e.melding());
+    assert_eq!(t.sendt.len(), 5);
 }

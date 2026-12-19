@@ -986,7 +986,8 @@ mod tester {
     fn en_sperret_sending_sier_hvorfor_og_sender_ingenting() {
         let t = klart_aar();
         let rot = t.path();
-        // Eksempelselskapet eier andre aksjer: årsregnskapet trenger en note Ekorn ikke lager ennå.
+        // Eksempelselskapet eier andre aksjer: uten aksjenoten sendes ikke årsregnskapet.
+        fs::remove_file(rot.join("2025/innsending/aarsregnskap_2025_123456789_aksjenote.pdf")).unwrap();
         let Klar::Sperret(grunn) = klar(rot, 2025, Hva::Aarsregnskap, Miljo::Test) else { panic!("skal være sperret") };
         assert!(grunn.contains("Ingenting er sendt"), "{grunn}");
         let mut falsk = Falsk::default();

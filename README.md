@@ -73,7 +73,7 @@ Når et år er låst, legger Ekorn krypterte kopier ([age](https://age-encryptio
 | Linux-app (GTK 4 / libadwaita) | Ferdig |
 | Mac- og Windows-app | Ikke bygget. Terminalprogrammet kan bygges der |
 | Ferdige nedlastinger | Kommer med neste utgivelse, under Releases på GitHub. Til da: bygg fra kildekoden |
-| Aksjenoten i årsregnskapet | Lages ikke ennå. Eier selskapet «andre aksjer», sendes årsregnskapet med Wenche, som lager notene |
+| Aksjenoten i årsregnskapet | Lages og sendes med årsregnskapet når selskapet eier «andre aksjer», som hos Wenche |
 | Klage på skjønnsfastsatt skattemelding | Sendes ikke fra Ekorn. Bruk Wenche eller Altinn |
 | Driftsselskaper | Utenfor det Ekorn gjør, og blir ikke bygget |
 

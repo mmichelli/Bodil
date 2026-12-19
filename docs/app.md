@@ -94,7 +94,7 @@ Appen har de samme stegene som knapper på årskortet. [Slik går et år](bruk.m
 ## Hva appen ikke gjør ennå
 
 - Innsendingen (`ekorn send`, «Send inn») er prøvd mot opptak av svar, ikke mot de ekte tjenestene. Prøv testmiljøet først. Klage på skjønnsfastsatt skattemelding og oppsett av systembrukeren i Altinn er ikke med: se [maskinporten.md](maskinporten.md).
-- Aksjenoten, som årsregnskapet skal ha når selskapet eier «andre aksjer», lages ikke. Da sendes årsregnskapet med Wenche, som lager notene.
+- Aksjenoten, som årsregnskapet skal ha når selskapet eier «andre aksjer», lages som en kort standardnote (som Wenches) og sendes som vedlegg.
 - Den validerer ikke SAF-T-fila mot Skatteetatens XSD selv. Det gjør `scripts/tla_sjekk.py`, og CI validerer filene Rust skriver med `xmllint`.
 - Mac- og Windows-app. Ferdige nedlastinger kommer med neste utgivelse, under Releases på GitHub: Linux med vinduet, og terminalprogrammet for Mac og Windows.
 - Knappene i vinduet er ikke dekket av automatiske tester. Logikken bak dem er det: vinduet tegner bare det kjernen gir.
