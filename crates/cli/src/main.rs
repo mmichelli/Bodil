@@ -11,6 +11,7 @@
 //! Alt som kontrollerer eller skriver noe, føres i loggen (`logg/ekorn.jsonl`).
 
 mod foer;
+mod lager;
 
 use ekorn_core::logg::{self, Utfall};
 use ekorn_core::sprak::{self, Sprak};
@@ -68,6 +69,7 @@ const HJELP: &[Rad] = &[
     Rad::Kommando("ekorn ny-nokkel", n_!("Lag nøkkelen (én gang). Mister du den, kan ingen kopier leses.")),
     Rad::Kommando("ekorn les-kopi <fil>", n_!("Kontroller at en kryptert kopi kan leses.")),
     Rad::Kommando("ekorn kontroller", n_!("Kontroller at ingen låste år er endret.")),
+    Rad::Kommando("ekorn lager", n_!("Lagringsstedene kopiene ligger i: vis, legg-til, bli-med, test, sikre <år>, kontroller (årskontrollen), hent-tilbake <år>, gjenopprettingsark, regnskapsforer, inviter. Se docs/lagring.md.")),
     Rad::Kommando("ekorn logg [<år>]", n_!("Vis hva som er gjort, kontrollert og skrevet.")),
     Rad::Kommando("ekorn frister [--ics <fil>]", n_!("Vis fristene. --ics lager en kalenderfil med varsler.")),
     Rad::Kommando("ekorn lov <lov> <paragraf>", n_!("Slå opp gjeldende lovtekst, for eksempel ekorn lov asl 8-1. Henter lovene fra Lovdata første gang (--oppdater henter på nytt, --sok <ord> søker, --liste viser lovene).")),
@@ -137,11 +139,12 @@ fn hjelp() -> String {
     ut
 }
 
-const KOMMANDOER: [&str; 22] = ["folio", "send", "maskinporten", "frister", "lov", "start", "bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp", "sprak"];
+const KOMMANDOER: [&str; 23] = ["lager", "folio", "send", "maskinporten", "frister", "lov", "start", "bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp", "sprak"];
 
 /// Valgene (`--…`) hver kommando tar. Et valg som ikke står her, avvises før noe gjøres:
 /// et valg med en skrivefeil skal ikke bare forsvinne.
-const VALG: [(&str, &[&str]); 22] = [
+const VALG: [(&str, &[&str]); 23] = [
+    ("lager", &["--land", "--navn", "--region", "--nokkel-id", "--endpoint", "--bucket", "--kontakt", "--fjern", "--eldre"]),
     ("status", &[]),
     ("sprak", &[]),
     ("kontroller", &["--streng"]),
@@ -319,6 +322,9 @@ fn main() {
                 println!("{}", tr!("{aar} er over og kan føres: last ned transaksjonene fra nettbanken som CSV, og kjør\n  ekorn foer {aar} --bank <fila fra banken>", aar));
                 println!();
             }
+            if let Some(l) = ekorn_core::lager::statuslinje(&rot, &ekorn_core::lager::Oppsett::fra_miljo(), i_dag()) {
+                println!("{l}\n");
+            }
             println!("{}", tr!("Frister:"));
             for f in kjerne::frister(i_dag()).iter().take(3) {
                 let dato = f.dato.format("%d.%m.%Y");
@@ -330,6 +336,10 @@ fn main() {
             Ok(0)
         }
         "sprak" => sprak_kommando(args.get(1).map(String::as_str)),
+        "lager" => lager::kjor(&rot, &args[1..], &dato).map(|linjer| {
+            linjer.into_iter().for_each(&mut si);
+            0
+        }),
         "kontroller" => {
             let (funn, merknader) = laas::kontroller(&rot, args.iter().any(|a| a == "--streng"));
             merknader.iter().for_each(|m| si(tr!("Merk: {m}", m)));
@@ -757,7 +767,7 @@ fn main() {
         }
     };
     // Å se på status, loggen eller hjelpen er ikke en hendelse.
-    if !logget && ["foer", "start", "bilag", "protokoll", "config", "sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel", "send", "folio"].contains(&kommando.as_str()) {
+    if !logget && (["foer", "start", "bilag", "protokoll", "config", "sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel", "send", "folio"].contains(&kommando.as_str()) || (kommando == "lager" && args.len() > 1)) {
         let utfall = match &resultat {
             Err(e) => Utfall::Feil(e),
             Ok(_) if !avvik.is_empty() => Utfall::Avvik(&avvik),

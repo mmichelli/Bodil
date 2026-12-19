@@ -21,6 +21,7 @@ mod deler;
 mod farger;
 mod flyt;
 mod kommandoer;
+mod lager;
 mod markdown;
 mod oppsett;
 mod sende;
@@ -606,6 +607,7 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
     let hode = adw::HeaderBar::new();
     let sideknapp = gtk::Button::builder().icon_name("sidebar-show-symbolic").action_name("win.frister").build();
     hode.pack_start(&sideknapp);
+    hode.pack_end(&gtk::Button::builder().icon_name("drive-harddisk-symbolic").action_name("win.lagring").tooltip_text(tr!("Lagring")).build());
     hode.set_title_widget(Some(&gtk::Label::new(None)));
     hode.add_css_class("flat");
 
@@ -695,6 +697,7 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
     legg("oversikt", |u| u.vis(Skjerm::Oversikt, 0));
     legg("logg", |u| u.vis(Skjerm::Logg, 0));
     legg("innstillinger", oppsett::aapne);
+    legg("lagring", lager::aapne);
     legg("oppdater", |u| u.oppdater());
     legg("frister", |u| u.split.set_show_sidebar(!u.split.shows_sidebar()));
     legg("svar", |u| trykk(&u.svarknapp));
@@ -726,6 +729,7 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
             }
             "gjennomgang" => ui.vis(Skjerm::Gjennomgang, aar),
             "innstillinger" => oppsett::aapne(&ui),
+            "lagring" => lager::aapne(&ui),
             "kommandoer" => kommandoer::palett(&ui),
             "protokoll" | "tallgrunnlag" | "laas" => ui.kjoer(navn, aar),
             "tips" => veiviser::tips_skrevet(&ui, aar),

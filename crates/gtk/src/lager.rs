@@ -1,0 +1,395 @@
+//! «Lagring»: hvor kopiene av regnskapet ligger, om de er i orden, og hva eieren gjør nå.
+//! Første gang i høyst tre steg (velg hvor, prøv det, lag den første kopien). Alt som tar tid
+//! (prøve, kopiere, kontrollere, hente tilbake) kjører i en egen tråd, så vinduet svarer.
+//! All logikk bor i `ekorn_core::lager`.
+
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::rc::Rc;
+
+use adw::prelude::*;
+use ekorn_core::lager::{self, Farge, Hemmelig, Oppsett, Plass, Slag, Steg};
+use ekorn_core::{i_dag, sikre, tr};
+use gtk::{gio, glib};
+
+use crate::deler::{etikett, melding, overskrift};
+use crate::Ui;
+
+/// Landene i lista, Norge først. Ekorn foreslår bare Norge.
+const LAND: [&str; 6] = ["NO", "SE", "DK", "FI", "IS", "DE"];
+
+struct Lagring {
+    ui: Rc<Ui>,
+    rot: PathBuf,
+    oppsett: Oppsett,
+    dialog: adw::Dialog,
+    innhold: gtk::Box,
+    spinner: gtk::Spinner,
+    melding: RefCell<Option<(String, bool)>>,
+    /// Hvilken måte å legge til på som er åpen: "kode", "s3" eller ingen.
+    skjema: RefCell<Option<&'static str>>,
+}
+
+/// Åpner «Lagring».
+pub fn aapne(ui: &Rc<Ui>) {
+    let innhold = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(14).margin_top(18).margin_bottom(24).margin_start(24).margin_end(24).build();
+    let rull = gtk::ScrolledWindow::builder().child(&innhold).hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).build();
+    let hode = adw::HeaderBar::new();
+    let spinner = gtk::Spinner::new();
+    hode.pack_end(&spinner);
+    let visning = adw::ToolbarView::new();
+    visning.add_top_bar(&hode);
+    visning.set_content(Some(&rull));
+    let dialog = adw::Dialog::builder().title(tr!("Lagring")).content_width(620).content_height(720).child(&visning).build();
+    let side = Rc::new(Lagring { ui: ui.clone(), rot: ui.rot.clone(), oppsett: Oppsett::fra_miljo(), dialog, innhold, spinner, melding: RefCell::default(), skjema: RefCell::default() });
+    side.tegn();
+    side.dialog.present(Some(&ui.win));
+}
+
+fn knapp(tekst: &str, framhevet: bool) -> gtk::Button {
+    let b = gtk::Button::builder().label(tekst).css_classes(["pill"]).halign(gtk::Align::Start).build();
+    if framhevet {
+        b.add_css_class("suggested-action");
+    }
+    b
+}
+
+fn rad() -> gtk::Box {
+    gtk::Box::builder().spacing(8).build()
+}
+
+fn landvalg() -> gtk::DropDown {
+    let navn: Vec<String> = LAND.iter().map(|k| lager::landnavn(k)).collect();
+    let navn: Vec<&str> = navn.iter().map(String::as_str).collect();
+    gtk::DropDown::from_strings(&navn)
+}
+
+impl Lagring {
+    fn meld(self: &Rc<Self>, tekst: String, feil: bool) {
+        *self.melding.borrow_mut() = Some((tekst, feil));
+        self.tegn();
+    }
+
+    fn meld_resultat(self: &Rc<Self>, r: Result<Vec<String>, String>) {
+        let _ = ekorn_core::logg::foer_svar(&self.rot, "lager", None, &r.clone().map(|l| l.join("\n")));
+        match r {
+            Ok(l) => self.meld(l.join("\n"), false),
+            Err(e) => self.meld(e, true),
+        }
+    }
+
+    /// Kjører arbeid i en egen tråd, og `ferdig` i vinduet etterpå.
+    fn bak<T: Send + 'static>(self: &Rc<Self>, arbeid: impl FnOnce() -> T + Send + 'static, ferdig: impl FnOnce(&Rc<Self>, T) + 'static) {
+        self.spinner.start();
+        self.innhold.set_sensitive(false);
+        let s = self.clone();
+        glib::spawn_future_local(async move {
+            let r = gio::spawn_blocking(arbeid).await;
+            s.spinner.stop();
+            s.innhold.set_sensitive(true);
+            match r {
+                Ok(v) => ferdig(&s, v),
+                Err(_) => s.meld(tr!("Arbeidet stoppet uventet. Ingenting er tapt: originalen ligger på maskinen din. Prøv igjen."), true),
+            }
+        });
+    }
+
+    fn proev(self: &Rc<Self>, navn: String) {
+        let (rot, oppsett) = (self.rot.clone(), self.oppsett.clone());
+        self.bak(
+            move || {
+                // Uten nøkkel kan ingenting prøves: den lages først, én gang.
+                if !oppsett.nokkel.exists() {
+                    sikre::ny_nokkel(&rot, &i_dag().to_string())?;
+                }
+                lager::proev_navn(&rot, &oppsett, &navn, &i_dag().to_string()).map(|l| vec![l])
+            },
+            |s, r| s.meld_resultat(r),
+        );
+    }
+
+    fn sikre(self: &Rc<Self>, aar: i32) {
+        let (rot, oppsett) = (self.rot.clone(), self.oppsett.clone());
+        self.bak(move || lager::sikre(&rot, &oppsett, aar, &i_dag().to_string()), |s, r| {
+            s.meld_resultat(r);
+            s.ui.oppdater();
+        });
+    }
+
+    fn kontroller(self: &Rc<Self>) {
+        let (rot, oppsett) = (self.rot.clone(), self.oppsett.clone());
+        self.bak(
+            move || {
+                lager::kontroller(&rot, &oppsett, &i_dag().to_string()).map(|r| {
+                    let mut l = Vec::new();
+                    if r.funn.is_empty() {
+                        l.push(tr!("Årskontrollen fant ingenting galt."));
+                    } else {
+                        l.extend(r.funn.iter().map(|f| format!("• {f}")));
+                    }
+                    l.extend(r.linjer);
+                    l
+                })
+            },
+            |s, r| s.meld_resultat(r),
+        );
+    }
+
+    fn hent_tilbake(self: &Rc<Self>, aar: i32) {
+        let (rot, oppsett) = (self.rot.clone(), self.oppsett.clone());
+        self.bak(move || lager::hent_tilbake(&rot, &oppsett, aar), move |s, r| match r {
+            Ok((mappe, filer, fra)) => {
+                let tittel = tr!("{aar} kan hentes tilbake", aar);
+                let tekst = format!(
+                    "{}\n\n{}",
+                    tr!("Ekorn hentet kopien fra {fra}, låste den opp og la filene i {mappe}. Ingenting i regnskapsmappa er endret.", fra, mappe = crate::kort_sti(&mappe)),
+                    filer.join("\n")
+                );
+                let d = adw::AlertDialog::new(Some(&tittel), Some(&tekst));
+                d.add_response("ok", &tr!("Lukk"));
+                d.present(Some(&s.dialog));
+            }
+            Err(e) => s.meld(e, true),
+        });
+    }
+
+    fn legg_til(self: &Rc<Self>, plass: Plass, hemmelig: Option<Hemmelig>) {
+        let (rot, oppsett, navn) = (self.rot.clone(), self.oppsett.clone(), plass.navn.clone());
+        let r = lager::legg_til(&rot, &oppsett, plass, hemmelig, &i_dag().to_string());
+        *self.skjema.borrow_mut() = None;
+        match r {
+            Ok(l) => {
+                self.meld(l.join("\n"), false);
+                // Prøv det med en gang.
+                self.proev(navn);
+            }
+            Err(e) => self.meld(e, true),
+        }
+    }
+
+    fn velg_mappe(self: &Rc<Self>, land: &'static str) {
+        let dialog = gtk::FileDialog::builder().title(tr!("Velg mappa kopiene skal ligge i")).modal(true).build();
+        let s = self.clone();
+        dialog.select_folder(Some(&self.ui.win), gio::Cancellable::NONE, move |valgt| {
+            if let Some(sti) = valgt.ok().and_then(|f| f.path()) {
+                let navn = lager::foreslaa_navn(&sti.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
+                s.legg_til(Plass { navn, slag: Slag::Mappe { sti }, land: land.into(), drift: String::new() }, None);
+            }
+        });
+    }
+
+    /// De tre måtene å legge til et lagringssted på.
+    fn valg_for_sted(self: &Rc<Self>) -> gtk::Box {
+        let boks = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(10).build();
+        let knapper = rad();
+        let kode = knapp(&tr!("Lim inn en invitasjon"), true);
+        let s = self.clone();
+        kode.connect_clicked(move |_| {
+            *s.skjema.borrow_mut() = Some("kode");
+            s.tegn();
+        });
+        let land = landvalg();
+        let mappe = knapp(&tr!("Velg en mappe"), false);
+        let (s, l) = (self.clone(), land.clone());
+        mappe.connect_clicked(move |_| s.velg_mappe(LAND[l.selected() as usize % LAND.len()]));
+        let s3 = knapp(&tr!("S3-lagring"), false);
+        let s = self.clone();
+        s3.connect_clicked(move |_| {
+            *s.skjema.borrow_mut() = Some("s3");
+            s.tegn();
+        });
+        knapper.append(&kode);
+        knapper.append(&mappe);
+        knapper.append(&s3);
+        boks.append(&knapper);
+        let landrad = rad();
+        landrad.append(&etikett(&tr!("Landet en mappe ligger i:"), &["dim-label"]));
+        landrad.append(&land);
+        boks.append(&landrad);
+
+        match *self.skjema.borrow() {
+            Some("kode") => {
+                let felt = gtk::PasswordEntry::builder().placeholder_text("ekorn-lager:…").show_peek_icon(false).hexpand(true).build();
+                let legg = knapp(&tr!("Legg til"), true);
+                let (s, f) = (self.clone(), felt.clone());
+                legg.connect_clicked(move |_| {
+                    let kode = f.text().to_string();
+                    f.set_text("");
+                    let r = lager::bli_med(&s.rot, &s.oppsett, &kode, &i_dag().to_string());
+                    *s.skjema.borrow_mut() = None;
+                    match r {
+                        Ok(l) => {
+                            s.meld(l.join("\n"), false);
+                            if let Some(navn) = lager::Konfig::les(&s.oppsett).ok().and_then(|k| k.plasser.last().map(|p| p.navn.clone())) {
+                                s.proev(navn);
+                            }
+                        }
+                        Err(e) => s.meld(e, true),
+                    }
+                });
+                boks.append(&etikett(&tr!("Lim inn koden du har fått fra den som driver lagringsstedet. Koden er et passord, og vises ikke."), &["dim-label"]));
+                let r = rad();
+                r.append(&felt);
+                r.append(&legg);
+                boks.append(&r);
+            }
+            Some("s3") => {
+                let gruppe = adw::PreferencesGroup::builder().title(tr!("S3-lagring")).description(tr!("Feltene står hos leverandøren. Den hemmelige nøkkelen lagres bare på denne maskinen, og vises ikke igjen.")).build();
+                let felt = |navn: String| {
+                    let r = adw::EntryRow::builder().title(navn).build();
+                    gruppe.add(&r);
+                    r
+                };
+                let navn = felt(tr!("Navn i Ekorn"));
+                let adresse = felt(tr!("Adresse (https://…)"));
+                let omraade = felt(tr!("Lagringsområde"));
+                let region = felt(tr!("Region"));
+                let id = felt(tr!("Nøkkel-id"));
+                let hemmelig = adw::PasswordEntryRow::builder().title(tr!("Hemmelig nøkkel")).build();
+                gruppe.add(&hemmelig);
+                let landrad = adw::ComboRow::builder().title(tr!("Land")).model(&gtk::StringList::new(&LAND.iter().map(|k| lager::landnavn(k)).collect::<Vec<_>>().iter().map(String::as_str).collect::<Vec<_>>())).build();
+                gruppe.add(&landrad);
+                boks.append(&gruppe);
+                let legg = knapp(&tr!("Legg til og prøv"), true);
+                let s = self.clone();
+                legg.connect_clicked(move |_| {
+                    let bucket = omraade.text().trim().to_string();
+                    let n = navn.text().trim().to_string();
+                    let plass = Plass {
+                        navn: if n.is_empty() { lager::foreslaa_navn(&bucket) } else { n },
+                        slag: Slag::S3 { endpoint: adresse.text().trim().into(), bucket, region: region.text().trim().into(), nokkel_id: id.text().trim().into() },
+                        land: LAND[landrad.selected() as usize % LAND.len()].into(),
+                        drift: String::new(),
+                    };
+                    let h = hemmelig.text().trim().to_string();
+                    hemmelig.set_text("");
+                    s.legg_til(plass, (!h.is_empty()).then(|| Hemmelig::ny(h)));
+                });
+                boks.append(&legg);
+            }
+            _ => {}
+        }
+        boks
+    }
+
+    fn tegn(self: &Rc<Self>) {
+        let b = &self.innhold;
+        while let Some(c) = b.first_child() {
+            b.remove(&c);
+        }
+        let idag = i_dag();
+        // Det viktigste først, alltid: hvor trygt det er.
+        b.append(&etikett(&lager::sammendrag(&self.rot, &self.oppsett, idag), &["title-3"]));
+        if let Some((tekst, feil)) = &*self.melding.borrow() {
+            b.append(&melding(tekst, *feil));
+        }
+
+        let steg = lager::steg(&self.rot, &self.oppsett, idag);
+        if steg != Steg::Ferdig {
+            let (nr, tittel, setning) = lager::stegtekst(&steg);
+            b.append(&overskrift(&tr!("Steg {nr} av 3", nr)));
+            b.append(&etikett(&tittel, &["heading"]));
+            b.append(&etikett(&setning, &[]));
+            match &steg {
+                Steg::VelgSted { .. } => b.append(&self.valg_for_sted()),
+                Steg::Proev { navn } => {
+                    let k = knapp(&tr!("Prøv {navn}", navn), true);
+                    let (s, n) = (self.clone(), navn.clone());
+                    k.connect_clicked(move |_| s.proev(n.clone()));
+                    b.append(&k);
+                }
+                Steg::ForsteKopi { aar } => {
+                    let k = knapp(&tr!("Lag kopien"), true);
+                    let (s, a) = (self.clone(), *aar);
+                    k.connect_clicked(move |_| s.sikre(a));
+                    b.append(&k);
+                }
+                Steg::Ferdig => {}
+            }
+            // Det eieren må ta vare på, sagt én gang mens lagringen settes opp.
+            b.append(&overskrift(&tr!("Ta vare på nøkkelen")));
+            b.append(&etikett(&tr!("Kopiene kan bare låses opp med nøkkelen din. Mister du både maskinen og nøkkelen, kan ingen lese dem: heller ikke Ekorn. Skriv ut gjenopprettingsarket og legg det et trygt sted."), &[]));
+            b.append(&self.ark_knapp());
+        }
+
+        let konfig = lager::Konfig::les(&self.oppsett).unwrap_or_default();
+        if !konfig.plasser.is_empty() {
+            let gruppe = adw::PreferencesGroup::builder().title(tr!("Lagringssteder")).build();
+            for (p, st) in konfig.plasser.iter().zip(lager::plasstatus(&self.rot, &self.oppsett, idag)) {
+                let undertekst = match &st.gjor {
+                    Some(g) => format!("{}, {}\n{} {g}", p.hvor(), lager::landnavn(&p.land), st.tekst),
+                    None => format!("{}, {}\n{}", p.hvor(), lager::landnavn(&p.land), st.tekst),
+                };
+                let rad = adw::ActionRow::builder().title(&p.navn).subtitle(glib::markup_escape_text(&undertekst).as_str()).build();
+                let (merke, klasse, hjelp) = match st.farge {
+                    Farge::Gronn => ("●", "success", tr!("I orden")),
+                    Farge::Gul => ("●", "warning", tr!("Trenger en kontroll")),
+                    Farge::Rod => ("●", "error", tr!("Virker ikke")),
+                };
+                let prikk = gtk::Label::builder().label(merke).css_classes([klasse]).tooltip_text(hjelp).build();
+                rad.add_prefix(&prikk);
+                let proev = gtk::Button::builder().label(tr!("Prøv")).valign(gtk::Align::Center).css_classes(["flat"]).build();
+                let (s, n) = (self.clone(), p.navn.clone());
+                proev.connect_clicked(move |_| s.proev(n.clone()));
+                rad.add_suffix(&proev);
+                let fjern = gtk::Button::builder().icon_name("user-trash-symbolic").tooltip_text(tr!("Fjern fra lista. Kopiene der slettes ikke.")).valign(gtk::Align::Center).css_classes(["flat"]).build();
+                let (s, n) = (self.clone(), p.navn.clone());
+                fjern.connect_clicked(move |_| {
+                    let r = lager::fjern(&s.rot, &s.oppsett, &n, &i_dag().to_string());
+                    s.meld_resultat(r);
+                });
+                rad.add_suffix(&fjern);
+                gruppe.add(&rad);
+            }
+            b.append(&gruppe);
+            let knapper = rad();
+            let k = knapp(&tr!("Kontroller nå"), steg == Steg::Ferdig);
+            let s = self.clone();
+            k.connect_clicked(move |_| s.kontroller());
+            knapper.append(&k);
+            if steg == Steg::Ferdig {
+                knapper.append(&self.ark_knapp());
+            }
+            b.append(&knapper);
+        }
+
+        let o = lager::oversikt(&self.rot, &self.oppsett, idag);
+        if o.aar.iter().any(|(_, t)| *t != lager::Tilstand::IkkeSikret) {
+            let gruppe = adw::PreferencesGroup::builder().title(tr!("År")).build();
+            for (a, t) in &o.aar {
+                let rad = adw::ActionRow::builder().title(a.to_string()).subtitle(glib::markup_escape_text(&lager::tilstandstekst(*a, t)).as_str()).build();
+                if *t != lager::Tilstand::IkkeSikret {
+                    let k = gtk::Button::builder().label(tr!("Prøv å hente tilbake")).valign(gtk::Align::Center).css_classes(["flat"]).build();
+                    let (s, a) = (self.clone(), *a);
+                    k.connect_clicked(move |_| s.hent_tilbake(a));
+                    rad.add_suffix(&k);
+                }
+                gruppe.add(&rad);
+            }
+            b.append(&gruppe);
+        }
+        if !o.advarsler.is_empty() {
+            b.append(&overskrift(&tr!("Merk")));
+            for a in &o.advarsler {
+                b.append(&etikett(a, &["warning"]));
+            }
+        }
+        if steg == Steg::Ferdig {
+            b.append(&overskrift(&tr!("Legg til et lagringssted")));
+            b.append(&self.valg_for_sted());
+        }
+    }
+
+    fn ark_knapp(self: &Rc<Self>) -> gtk::Button {
+        let k = knapp(&tr!("Skriv ut gjenopprettingsark"), false);
+        let s = self.clone();
+        k.connect_clicked(move |_| match lager::gjenopprettingsark(&s.rot, &s.oppsett, &i_dag().to_string()) {
+            Ok(fil) => {
+                s.meld(tr!("Gjenopprettingsarket er åpnet fra {fil}. Skriv det ut, legg det et trygt sted, og slett fila: den inneholder nøkkelen din.", fil = crate::kort_sti(&fil)), false);
+                gtk::FileLauncher::new(Some(&gio::File::for_path(&fil))).launch(Some(&s.ui.win), gio::Cancellable::NONE, |_| {});
+            }
+            Err(e) => s.meld(e, true),
+        });
+        k
+    }
+}
