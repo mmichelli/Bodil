@@ -92,10 +92,10 @@ fn flagget_for_nedbetaling_sier_hvordan_svaret_tas_tilbake() {
     let mut g = grunnlag(SELSKAP, BANK);
     let vv = kjor(&mut g, &[FJOR[0], FJOR[1], FJOR[2], FJOR[3], ("linje-4", "nedbetaling", &[])]);
     let flagg = vv.ferdige.iter().find(|f| f.id == lid("linje-4")).unwrap().flagg.clone().unwrap();
-    assert!(flagg.contains("du svarte") && !flagg.contains("eieren") && flagg.contains(&format!("ekorn foer 2025 --angre {}", lid("linje-4"))) && flagg.contains("«Angre forrige svar»"), "{flagg}");
+    assert!(flagg.contains("du svarte") && !flagg.contains("eieren") && flagg.contains(&format!("ekorn foer 2025 --angre {}", lid("linje-4"))) && flagg.contains("«Ta tilbake svaret»"), "{flagg}");
     let en = sprak::med(Sprak::En, || v::kjor(&g)).unwrap();
     let flagg = en.ferdige.iter().find(|f| f.id == lid("linje-4")).unwrap().flagg.clone().unwrap();
-    assert!(flagg.contains("you answered") && !flagg.contains("owner") && flagg.contains(&format!("ekorn guide 2025 --angre {}", lid("linje-4"))) && flagg.contains("\"Undo last answer\""), "{flagg}");
+    assert!(flagg.contains("you answered") && !flagg.contains("owner") && flagg.contains(&format!("ekorn guide 2025 --angre {}", lid("linje-4"))) && flagg.contains("\"Take back the answer\""), "{flagg}");
 }
 
 #[test]

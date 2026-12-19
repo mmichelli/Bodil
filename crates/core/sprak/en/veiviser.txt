@@ -273,11 +273,11 @@ en: If it was a repayment of the loan you gave the company, choose that. Otherwi
 nb: Snakk med en regnskapsfører om hva utbetalingen var.
 en: Talk to your accountant about what the payment was.
 
-nb: Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Forskuddsskatt og skatt utover det som er avsatt er utenfor modellen.
-en: Tax payable in the balance sheet is {skatt}, and the amount is {belop}. Advance tax and tax beyond what was set aside are outside what Ekorn can do.
+nb: Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Forskuddsskatt og skatt utover det som er avsatt er utenfor modellen. Var skatten for i fjor ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som betalbar_skatt i selskap.yaml, med annen_egenkapital like mye lavere.
+en: Tax payable on the balance sheet is {skatt}, and the amount is {belop}. Advance tax, and tax beyond what was provided for, is outside the model. If last year's tax was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as betalbar_skatt in selskap.yaml, with annen_egenkapital lower by the same amount.
 
-nb: Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt.
-en: Accounts payable from last year is {lev}, and the amount is {belop}. The payment can't be larger than what was unpaid.
+nb: Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.
+en: Accounts payable from last year are {lev}, and the amount is {belop}. The payment can't be more than what was unpaid. If the bill was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as leverandoergjeld in selskap.yaml, with annen_egenkapital lower by the same amount.
 
 nb: Selskapet har i år både utbytte som er helt fritatt (eierandel over 90 %) og utbytte med 3 %-sjablon fra en eierpost på 20 % eller mer. Den kombinasjonen avgjør ikke Ekorn: avklar med regnskapsfører.
 en: This year the company has both a fully exempt dividend (holding over 90 %) and a dividend with the 3 % taxable portion from a holding of 20 % or more. Ekorn doesn't decide that combination: check with your accountant.
@@ -579,8 +579,8 @@ en: The bank text suggests {hva}, but the owner answered "{svar}".
 nb: Ekorns regel ville ført linja som «{regel}», men eieren svarte «{svar}».
 en: Ekorn's rule would have entered the line as "{regel}", but the owner answered "{svar}".
 
-nb: Teksten i banken sier utbytte, men du svarte nedbetaling av lån, og det er ført slik. Var det utbytte, må generalforsamlingen ha vedtatt det. Ta da tilbake svaret med ekorn foer {aar} --angre {id} og svar på nytt. Er det det siste svaret ditt, kan du også trykke a i veiviseren eller «Angre forrige svar» i appen.
-en: The bank text says dividend, but you answered repayment of a loan, and that is how it is booked. If it was a dividend, the general meeting must have approved it. Then take the answer back with ekorn guide {aar} --angre {id} and answer again. If it is your last answer, you can also press u in the guide or "Undo last answer" in the app.
+nb: Teksten i banken sier utbytte, men du svarte nedbetaling av lån, og det er ført slik. Var det utbytte, må generalforsamlingen ha vedtatt det. Ta da tilbake svaret og svar på nytt (ekorn foer {aar} --angre {id}). I vinduet er det «Ta tilbake svaret» ved svaret, under «Det som er gjort så langt».
+en: The bank text says dividend, but you answered repayment of a loan, and that is how it is booked. If it was a dividend, the general meeting must have approved it. Then take the answer back and answer again (ekorn guide {aar} --angre {id}). In the window, it's "Take back the answer" by the answer, under "Done so far".
 
 nb: {dato} «{tekst}» ({belop}) er besvart med «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.
 en: {dato} "{tekst}" ({belop}) was answered with "{svar}". {forklaring} So Ekorn can't do the books for {aar} for you.

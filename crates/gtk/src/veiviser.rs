@@ -324,7 +324,7 @@ fn tegn_ferdig(ui: &Rc<Ui>, vv: &Veiviser) {
     if !flagg.is_empty() {
         side.legg(&overskrift(&tr!("Merk særlig")));
         for f in flagg {
-            side.legg(&etikett(&format!("•  {f}"), &["warning"]));
+            side.legg(&etikett(&format!("•  {}", crate::uten_kommandoer(f)), &["warning"]));
         }
     }
     if !vv.merknader.is_empty() {
@@ -413,7 +413,13 @@ fn tegn_ferdige_steg(ui: &Rc<Ui>, vv: &Veiviser) {
         rad.append(&etikett(&f.utfall, &[]));
         rad.append(&etikett(&if f.automatisk { tf("veiviser.regel", &[("grunn", &f.grunn)]) } else { f.grunn.clone() }, &["caption", "dim-label"]));
         if let Some(fl) = &f.flagg {
-            rad.append(&etikett(fl, &["caption", "warning"]));
+            rad.append(&etikett(&crate::uten_kommandoer(fl), &["caption", "warning"]));
+            // Et svar med et flagg kan tas tilbake herfra, ikke bare det siste.
+            if !f.automatisk {
+                let k = angreknapp(ui, Some(f.id.clone()), &t("veiviser.ta_tilbake"));
+                k.set_halign(gtk::Align::Start);
+                rad.append(&k);
+            }
         }
         boks.append(&rad);
     }

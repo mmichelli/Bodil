@@ -65,6 +65,8 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **Runden tilbake er forklart:** et spørsmål fra regnskapsføreren besvares direkte, og `--merknader` sier at en ny pakke lages når noe er rettet, og hvordan fila med `status: ok` legges inn. «1 merknad er avklart», ikke «1 merknader».
 - **README i pakken** sier hvor mange punkter gjennomgangen ber regnskapsføreren se særlig på, i stedet for «ingen funn», og advarselen om eksempeldata står én gang og alltid på bokmål.
 - **En åpningsbalanse som ikke går opp** sier hvor stor forskjellen er, og hvilket felt det trolig gjelder: er den like stor som `betalbar_skatt`, `avsatt_utbytte`, `leverandoergjeld` eller lånet, er gjelden trolig lagt inn uten at `annen_egenkapital` er satt ned. Kommentaren i `selskap.yaml` sier at `annen_egenkapital` er etter fjorårets skatt og utbytte.
+- **Valg som ikke kan velges** for skatt og leverandørgjeld sier at det som var ubetalt 01.01 skal stå i åpningsbalansen, og hvor.
+- **Et svar med et flagg kan tas tilbake i vinduet** med «Ta tilbake svaret» ved svaret under «Det som er gjort så langt», og flagget viser ikke kommandoer fra terminalen i vinduet.
 
 ### Regnskapsførerens funn i veiviseren og dokumentene
 
