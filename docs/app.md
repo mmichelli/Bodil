@@ -60,7 +60,7 @@ En endring som ikke kan brukes, avvises i sin helhet med en forklaring. Innstill
 
 ![Samme skjerm med mørkt utseende, egen farge og større skrift](app-eget-utseende.png)
 
-For skjermbilder og testing: `EKORN_VEIVISER=<år>` og `EKORN_BILAG=<år>` åpner rett på den skjermen, `EKORN_SKJERM` åpner `logg`, `gjennomgang:<år>`, `innstillinger`, `kommandoer`, `protokoll:<år>`, `tallgrunnlag:<år>`, `laas:<år>` eller `tips:<år>`, og `EKORN_UTSEENDE=<mappe>` leser `look.json` fra en annen mappe.
+For skjermbilder og testing: `EKORN_VEIVISER=<år>` og `EKORN_BILAG=<år>` åpner rett på den skjermen, `EKORN_SKJERM` åpner `logg`, `gjennomgang:<år>`, `send:<år>`, `innstillinger`, `kommandoer`, `protokoll:<år>`, `tallgrunnlag:<år>`, `laas:<år>` eller `tips:<år>`, og `EKORN_UTSEENDE=<mappe>` leser `look.json` fra en annen mappe.
 
 ## Terminalen
 

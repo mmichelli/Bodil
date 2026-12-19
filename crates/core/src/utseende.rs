@@ -72,7 +72,7 @@ pub struct Utseende {
 }
 
 /// Knappene på årskortet, i den rekkefølgen et år går.
-pub const KNAPPER: [&str; 8] = ["veiviser", "bilag", "gjennomgang", "protokoll", "tallgrunnlag", "filer", "kontroller", "laas"];
+pub const KNAPPER: [&str; 9] = ["veiviser", "bilag", "gjennomgang", "protokoll", "tallgrunnlag", "filer", "send", "kontroller", "laas"];
 /// Det som kan skjules. Stegene året må gjennom står ikke her, og kan ikke skjules.
 pub const SKJULBARE: [&str; 3] = ["gjennomgang", "kontroller", "mappe"];
 /// Knappene i linja nederst i oversikten. Knappen for neste steg står alltid sist.
@@ -546,6 +546,72 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("kort.sikre", "Sikre kryptert kopi"),
     ("kort.sikre.velg", "Mappe for sikkerhetskopier"),
     ("kort.sikre.legges", "Kopien legges i {sti}"),
+    // Siden «Send inn»
+    ("kort.send", "Send inn"),
+    ("kort.send.hjelp", "Send filene til myndighetene fra appen, med Maskinporten"),
+    ("send.tittel", "Send inn {aar}"),
+    ("send.undertittel", "Ekorn sender filene i {aar}/innsending slik de ligger. Hvert kall vises her mens det skjer, og føres i loggen."),
+    ("send.maskinporten", "Maskinporten"),
+    ("send.maskinporten.klar", "Satt opp"),
+    ("send.maskinporten.mangler", "Ikke satt opp"),
+    ("send.maskinporten.hva", "Myndighetene slipper bare inn et program som selskapet har gitt en nøkkel. Ordningen heter Maskinporten og drives av Digdir. Dette gjøres én gang."),
+    ("send.steg.noekkel", "1. Lag nøkkelen. Den hemmelige delen blir liggende på denne maskinen, i {mappe}, og vises aldri."),
+    ("send.maskinporten.noekkel_finnes", "Nøkkelen er laget. Den offentlige delen: {fil}"),
+    ("send.lag_noekkel", "Lag nøkkelen"),
+    ("send.steg.klient", "2. Lag en klient i Digdirs selvbetjening for Maskinporten (sjolvbetjening.samarbeid.digdir.no), med tilgang til aksjonærregisteroppgaven og Altinn."),
+    ("send.maskinporten.last_opp", "Last opp den offentlige nøkkelen på klienten: {fil}"),
+    ("send.steg.id", "3. Skriv inn klient-ID-en og nøkkel-ID-en (kid) du fikk der, og lagre."),
+    ("send.klient_id", "Klient-ID"),
+    ("send.kid", "Nøkkel-ID (kid)"),
+    ("send.lagre", "Lagre"),
+    ("send.steg.proev", "4. Prøv innloggingen. Ingenting sendes til myndighetene."),
+    ("send.maskinporten.les_mer", "Veiledningen står i docs/maskinporten.md."),
+    ("send.maskinporten.oppsatt", "Klient {klient}, mot {miljo}."),
+    ("send.maskinporten.filer", "Nøkkelen og oppsettet ligger i {mappe}."),
+    ("send.proev", "Prøv innloggingen"),
+    ("send.proev.hjelp", "Logg inn i Maskinporten uten å sende noe til myndighetene"),
+    ("send.hva", "Det som sendes"),
+    ("send.aksjonaerregister", "Aksjonærregisteroppgaven (RF-1086)"),
+    ("send.aksjonaerregister.til", "Til Skatteetaten."),
+    ("send.aarsregnskap", "Årsregnskapet"),
+    ("send.aarsregnskap.til", "Til Regnskapsregisteret, gjennom Altinn. Du signerer selv i Altinn etterpå."),
+    ("send.skattemelding", "Skattemeldingen"),
+    ("send.skattemelding.til", "Til Skatteetaten, med næringsspesifikasjonen."),
+    ("send.kommer", "Kommer"),
+    ("send.kommer.tekst", "Ekorn kan ikke sende skattemeldingen ennå. Send den med Wenche, eller selv i Altinn."),
+    ("send.ikke_sendt", "Ikke sendt"),
+    ("send.ikke_klar", "Kan ikke sendes nå"),
+    ("send.proevd", "Prøvd mot testmiljøet"),
+    ("send.sendt", "Sendt"),
+    ("send.endret", "Endret etter sending"),
+    ("send.sendt_da", "Sendt til {miljo} {tid}."),
+    ("send.lastet_opp", "Lastet opp til {miljo} {tid}, og venter på signering i Altinn."),
+    ("send.referanse", "Referanse: {referanse}."),
+    ("send.filer", "Filene i {aar}/innsending som sendes:"),
+    ("send.miljo.test", "Mottaker: testmiljøet. En prøve, ikke levert på ordentlig."),
+    ("send.miljo.prod", "Mottaker: produksjon. Dette er den ekte innsendingen."),
+    ("send.sett_opp_foerst", "Sett opp Maskinporten over før du sender."),
+    ("send.knapp", "Send"),
+    ("send.knapp.igjen", "Send på nytt"),
+    ("send.sender", "Sender …"),
+    ("send.logg", "Det som skjer"),
+    ("send.kopier.hjelp", "Kopier linjene, uten fødselsnummer"),
+    ("send.signer", "Signer i Altinn"),
+    ("send.signer.tekst", "Årsregnskapet er ikke levert før du har signert det i Altinn med BankID."),
+    ("send.signer.aapnet_ikke", "Altinn kunne ikke åpnes. Gå til Altinn-innboksen i nettleseren."),
+    ("send.bekreft.tittel", "Send inn: {hva}"),
+    ("send.bekreft.test", "Dette sendes til testmiljøet til {mottaker}, ikke på ordentlig. Skriv send for å sende."),
+    ("send.bekreft.felt", "Skriv send"),
+    ("send.bekreft.felt.prod", "Skriv organisasjonsnummeret"),
+    ("send.sendes_naa", "Sendes nå"),
+    ("send.usikker", "Usikker"),
+    ("send.usikker.tekst", "Svaret kom ikke fram, så innsendingen kan ha kommet fram likevel. Se etter den i Altinn-innboksen før du sender på nytt, og si hva du fant."),
+    ("send.aapne_innboks", "Åpne Altinn-innboksen"),
+    ("send.ligger_der", "Den ligger der"),
+    ("send.ligger_ikke_der", "Den ligger ikke der"),
+    ("send.sett_i_altinn", "Du har sett at den ligger i Altinn."),
+    ("send.rettes_i_altinn", "Årsregnskapet sendes ikke på nytt herfra. Må noe rettes, gjør du det i Altinn."),
+    ("send.annet_sted", "Sendes fra et annet vindu eller terminalen. Vent til den sendingen er ferdig."),
     // Sidefeltet
     ("side.frister", "Frister"),
     ("side.frist", "{dato} · for {aar} · om {dager} dager"),
@@ -716,7 +782,7 @@ mod tester {
             (json!({"keys": "nei"}), "«keys» er true eller false."),
             (json!({"theme": "rosa"}), "«theme» kan være system, light, dark."),
             (json!({"width": 10}), "«width» kan være fra 720 til 4000; 10 ville blitt vanskelig å lese."),
-            (json!({"buttons": ["fly"]}), "«buttons» kjenner ikke «fly». Mulige: veiviser, bilag, gjennomgang, protokoll, tallgrunnlag, filer, kontroller, laas."),
+            (json!({"buttons": ["fly"]}), "«buttons» kjenner ikke «fly». Mulige: veiviser, bilag, gjennomgang, protokoll, tallgrunnlag, filer, send, kontroller, laas."),
             (json!({"hide": "alt"}), "«hide» er en liste, som [\"gjennomgang\"]. Mulige: gjennomgang, kontroller, mappe."),
         ] {
             assert_eq!(eget.med(&endringer(galt)).unwrap_err(), sier);
@@ -754,7 +820,7 @@ mod tester {
                 "shortcuts": {"logg": "alt+l", "oppdater": "-"}, "words": {"oversikt.logg": "Historikk", "veiviser.tittel": "Regnskapet for {aar}"}})))
             .unwrap();
         assert_eq!((u.theme.as_str(), u.colours.as_str(), u.density.as_str(), u.luft(), u.width, u.height, u.sidebar, u.done_open), ("dark", "computer", "compact", 0.7, 900.0, 700.0, false, true));
-        assert_eq!(u.buttons, ["bilag", "veiviser", "gjennomgang", "protokoll", "tallgrunnlag", "filer", "kontroller", "laas"], "ingen knapp faller ut");
+        assert_eq!(u.buttons, ["bilag", "veiviser", "gjennomgang", "protokoll", "tallgrunnlag", "filer", "send", "kontroller", "laas"], "ingen knapp faller ut");
         assert_eq!(u.bar, ["kommandoer", "logg", "innstillinger"], "innstillingene kan alltid nås");
         assert!(u.skjult("gjennomgang") && u.skjult("mappe") && !u.skjult("kontroller"));
         assert_eq!(u.tast("logg").unwrap().vist(), "Alt L");

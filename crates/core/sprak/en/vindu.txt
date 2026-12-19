@@ -802,3 +802,226 @@ nb: VIKTIG: Mister du nøkkelfila, kan ingen sikrede år leses igjen.
 en: IMPORTANT: If you lose the key file, no backed-up year can be read again.
   Print it, and store it in a password manager.
   Never put it in git or next to the backups.
+
+# Siden «Send inn» (crates/gtk/src/sende.rs).
+nb: Send inn
+en: Submit
+
+nb: Send filene til myndighetene fra appen, med Maskinporten
+en: Send the files to the authorities from the app, with Maskinporten
+
+nb: Send inn {aar}
+en: Submit {aar}
+
+nb: Ekorn sender filene i {aar}/innsending slik de ligger. Hvert kall vises her mens det skjer, og føres i loggen.
+en: Ekorn sends the files in {aar}/innsending as they are. Each call is shown here as it happens, and is written to the log.
+
+nb: Maskinporten
+en: Maskinporten
+
+nb: Satt opp
+en: Set up
+
+nb: Ikke satt opp
+en: Not set up
+
+nb: Myndighetene slipper bare inn et program som selskapet har gitt en nøkkel. Ordningen heter Maskinporten og drives av Digdir. Dette gjøres én gang.
+en: The authorities only let in a program that the company has given a key. The scheme is called Maskinporten and is run by Digdir (the Norwegian Digitalisation Agency). You do this once.
+
+nb: 1. Lag nøkkelen. Den hemmelige delen blir liggende på denne maskinen, i {mappe}, og vises aldri.
+en: 1. Create the key. The secret part stays on this computer, in {mappe}, and is never shown.
+
+nb: Nøkkelen er laget. Den offentlige delen: {fil}
+en: The key has been created. The public part: {fil}
+
+nb: Lag nøkkelen
+en: Create the key
+
+nb: 2. Lag en klient i Digdirs selvbetjening for Maskinporten (sjolvbetjening.samarbeid.digdir.no), med tilgang til aksjonærregisteroppgaven og Altinn.
+en: 2. Create a client in Digdir's self-service portal for Maskinporten (sjolvbetjening.samarbeid.digdir.no), with access to the shareholder register return and Altinn.
+
+nb: Last opp den offentlige nøkkelen på klienten: {fil}
+en: Upload the public key to the client: {fil}
+
+nb: 3. Skriv inn klient-ID-en og nøkkel-ID-en (kid) du fikk der, og lagre.
+en: 3. Enter the client ID and the key ID (kid) you got there, and save.
+
+nb: Klient-ID
+en: Client ID
+
+nb: Nøkkel-ID (kid)
+en: Key ID (kid)
+
+nb: Lagre
+en: Save
+
+nb: 4. Prøv innloggingen. Ingenting sendes til myndighetene.
+en: 4. Test the login. Nothing is sent to the authorities.
+
+nb: Klient {klient}, mot {miljo}.
+en: Client {klient}, against {miljo}.
+
+nb: Nøkkelen og oppsettet ligger i {mappe}.
+en: The key and the settings are in {mappe}.
+
+nb: Prøv innloggingen
+en: Test the login
+
+nb: Logg inn i Maskinporten uten å sende noe til myndighetene
+en: Log in to Maskinporten without sending anything to the authorities
+
+nb: Det som sendes
+en: What is sent
+
+nb: Til Skatteetaten.
+en: To the Norwegian Tax Administration (Skatteetaten).
+
+nb: Årsregnskapet
+en: The annual accounts
+
+nb: Til Regnskapsregisteret, gjennom Altinn. Du signerer selv i Altinn etterpå.
+en: To the Register of Company Accounts, through Altinn. You sign them yourself in Altinn afterwards.
+
+nb: Skattemeldingen
+en: The tax return
+
+nb: Til Skatteetaten, med næringsspesifikasjonen.
+en: To the Norwegian Tax Administration (Skatteetaten), with the business specification.
+
+nb: Kommer
+en: Coming
+
+nb: Ekorn kan ikke sende skattemeldingen ennå. Send den med Wenche, eller selv i Altinn.
+en: Ekorn cannot send the tax return yet. Send it with Wenche, or yourself in Altinn.
+
+nb: Ikke sendt
+en: Not sent
+
+nb: Kan ikke sendes nå
+en: Cannot be sent now
+
+nb: Prøvd mot testmiljøet
+en: Tried against the test environment
+
+nb: Sendt
+en: Sent
+
+nb: Endret etter sending
+en: Changed since sending
+
+nb: Sendt til {miljo} {tid}.
+en: Sent to {miljo} {tid}.
+
+nb: Lastet opp til {miljo} {tid}, og venter på signering i Altinn.
+en: Uploaded to {miljo} {tid}, and waiting to be signed in Altinn.
+
+nb: Referanse: {referanse}.
+en: Reference: {referanse}.
+
+nb: Filene i {aar}/innsending som sendes:
+en: The files in {aar}/innsending that are sent:
+
+nb: Mottaker: testmiljøet. En prøve, ikke levert på ordentlig.
+en: Recipient: the test environment. A trial, not actually submitted.
+
+nb: Mottaker: produksjon. Dette er den ekte innsendingen.
+en: Recipient: production. This is the real submission.
+
+nb: Sett opp Maskinporten over før du sender.
+en: Set up Maskinporten above before you send.
+
+nb: Send
+en: Send
+
+nb: Send på nytt
+en: Send again
+
+nb: Sender …
+en: Sending …
+
+nb: Det som skjer
+en: What is happening
+
+nb: Kopier linjene, uten fødselsnummer
+en: Copy the lines, without national identity numbers
+
+nb: Signer i Altinn
+en: Sign in Altinn
+
+nb: Årsregnskapet er ikke levert før du har signert det i Altinn med BankID.
+en: The annual accounts are not submitted until you have signed them in Altinn with BankID.
+
+nb: Altinn kunne ikke åpnes. Gå til Altinn-innboksen i nettleseren.
+en: Altinn could not be opened. Go to the Altinn inbox in your browser.
+
+nb: Send inn: {hva}
+en: Submit: {hva}
+
+nb: Dette sendes til testmiljøet til {mottaker}, ikke på ordentlig. Skriv send for å sende.
+en: This goes to the test environment of {mottaker}, not for real. Type send to send.
+
+nb: Skriv send
+en: Type send
+
+nb: Skriv organisasjonsnummeret
+en: Type the organisation number
+
+nb: Regnskapsregisteret
+en: the Register of Company Accounts
+
+nb: Skatteetaten
+en: the Norwegian Tax Administration (Skatteetaten)
+
+nb: Skattemeldingen kan ikke sendes fra Ekorn ennå. Ingenting er sendt.
+en: The tax return cannot be sent from Ekorn yet. Nothing was sent.
+
+nb: {dato} kl. {klokka}
+en: {dato} at {klokka}
+
+nb: {tjeneste}: {metode} {url}: HTTP {status}
+en: {tjeneste}: {metode} {url}: HTTP {status}
+
+nb: {tjeneste}: {metode} {url}: ikke noe svar
+en: {tjeneste}: {metode} {url}: no response
+
+nb: Sender til {mottaker} ({miljo}) …
+en: Sending to {mottaker} ({miljo}) …
+
+nb: Prøver innloggingen i Maskinporten ({miljo}) …
+en: Testing the login to Maskinporten ({miljo}) …
+
+nb: Nøkkelen er laget. Last opp den offentlige delen i Digdirs selvbetjening: {fil}. Den private delen blir liggende i {mappe}, og skal aldri deles eller legges i regnskapsmappa.
+en: The key has been created. Upload the public part in Digdir's self-service portal: {fil}. The private part stays in {mappe}, and must never be shared or put in the accounts folder.
+
+nb: Lagret i {fil}. Prøv innloggingen.
+en: Saved in {fil}. Test the login.
+
+nb: Dette er den ekte innsendingen til {mottaker}. Den kan ikke angres. Skriv organisasjonsnummeret {org} for å sende.
+en: This is the real submission to {mottaker}. It cannot be undone. Type the organisation number {org} to send.
+
+nb: Sendes nå
+en: Being sent now
+
+nb: Usikker
+en: Uncertain
+
+nb: Svaret kom ikke fram, så innsendingen kan ha kommet fram likevel. Se etter den i Altinn-innboksen før du sender på nytt, og si hva du fant.
+en: The response was lost, so the submission may have arrived anyway. Look for it in the Altinn inbox before you send again, and say what you found.
+
+nb: Åpne Altinn-innboksen
+en: Open the Altinn inbox
+
+nb: Den ligger der
+en: It is there
+
+nb: Den ligger ikke der
+en: It is not there
+
+nb: Du har sett at den ligger i Altinn.
+en: You have seen that it is in Altinn.
+
+nb: Årsregnskapet sendes ikke på nytt herfra. Må noe rettes, gjør du det i Altinn.
+en: The annual accounts are not sent again from here. If something must be corrected, do it in Altinn.
+
+nb: Sendes fra et annet vindu eller terminalen. Vent til den sendingen er ferdig.
+en: Being sent from another window or the terminal. Wait until that sending has finished.

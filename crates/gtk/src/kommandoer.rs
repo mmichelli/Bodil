@@ -84,7 +84,7 @@ fn kommandoer(ui: &Rc<Ui>) -> Vec<Kommando> {
     }
     for a in laas::aarsmapper(&ui.rot).into_iter().rev().map(|a| kjerne::status(&ui.rot, a)).filter(|a| !a.laast) {
         for id in KNAPPER {
-            if id != "veiviser" && !a.foert {
+            if id != "veiviser" && !a.foert || id == "send" && !crate::sende::har_filer(&ui.rot, a.aar) {
                 continue;
             }
             let navn = if id == "veiviser" && !a.foert { t("kort.veiviser.ny") } else { t(&format!("kort.{id}")) };

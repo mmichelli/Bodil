@@ -23,6 +23,7 @@ mod flyt;
 mod kommandoer;
 mod markdown;
 mod oppsett;
+mod sende;
 mod steg;
 mod utseende;
 mod veiviser;
@@ -59,6 +60,7 @@ pub enum Skjerm {
     Bilag,
     Gjennomgang,
     Logg,
+    Send,
 }
 
 impl Skjerm {
@@ -69,6 +71,7 @@ impl Skjerm {
             Self::Bilag => "bilag",
             Self::Gjennomgang => "gjennomgang",
             Self::Logg => "logg",
+            Self::Send => "send",
         }
     }
 }
@@ -86,6 +89,9 @@ pub struct Ui {
     pub bilag: Side,
     pub gjennomgang: Side,
     logg: Side,
+    pub send: Side,
+    /// Det siden «Send inn» husker: loggen, og om noe sendes nå.
+    pub sendes: RefCell<sende::Tilstand>,
     skjerm: Cell<Skjerm>,
     /// Året skjermen gjelder.
     pub aar: Cell<i32>,
@@ -173,6 +179,7 @@ impl Ui {
             Skjerm::Bilag => &self.bilag,
             Skjerm::Gjennomgang => &self.gjennomgang,
             Skjerm::Logg => &self.logg,
+            Skjerm::Send => &self.send,
         }
         .til_toppen();
         self.stabel.set_visible_child_name(skjerm.navn());
@@ -205,6 +212,7 @@ impl Ui {
             Skjerm::Bilag => steg::tegn_bilag(self),
             Skjerm::Gjennomgang => steg::tegn_gjennomgang(self),
             Skjerm::Logg => self.tegn_logg(),
+            Skjerm::Send => sende::tegn(self),
         }
     }
 
@@ -342,6 +350,7 @@ impl Ui {
             "filer" => steg::innsending(self, aar),
             "kontroller" => self.meld("sjekk", aar, kontroller_regnskap(&self.rot, aar)),
             "laas" => self.spor_om_laas(aar),
+            "send" => self.vis(Skjerm::Send, aar),
             _ => {}
         }
     }
@@ -421,7 +430,7 @@ impl Ui {
             // De andre stegene kommer når året er ført. Rekkefølgen er eierens.
             for id in uts(|u| u.buttons.clone()) {
                 let Some(id) = ekorn_core::utseende::KNAPPER.into_iter().find(|k| *k == id) else { continue };
-                if id == neste_knapp || id != "veiviser" && !a.foert || uts(|u| u.skjult(id)) {
+                if id == neste_knapp || id != "veiviser" && !a.foert || uts(|u| u.skjult(id)) || id == "send" && !sende::har_filer(&self.rot, aar) {
                     continue;
                 }
                 knapper.legg(&self.kortknapp(id, a));
@@ -546,8 +555,15 @@ fn neste_knapp(rot: &std::path::Path, a: &kjerne::Aar) -> &'static str {
         Some(3) => "protokoll",
         Some(4) if rot.join(a.aar.to_string()).join("config.yaml").exists() => "filer",
         Some(4) => "tallgrunnlag",
+        // Filene er laget: send dem, så lås året når det er sendt på ordentlig.
+        _ if sende::har_filer(rot, a.aar) && !sendt_paa_ordentlig(rot, a.aar) => "send",
         _ => "laas",
     }
+}
+
+/// Om aksjonærregisteroppgaven og årsregnskapet er sendt til produksjon, med filene slik de er nå.
+fn sendt_paa_ordentlig(rot: &std::path::Path, aar: i32) -> bool {
+    [sende::Hva::Aksjonaerregister, sende::Hva::Aarsregnskap].iter().all(|h| sende::kvittering(rot, aar, *h).is_some_and(|k| k.miljo == ekorn_core::sending::Miljo::Prod && !k.endret))
 }
 
 /// Teksten for neste steg uten kommandoene fra terminalen: i appen er det knapper.
@@ -593,9 +609,9 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
     hode.set_title_widget(Some(&gtk::Label::new(None)));
     hode.add_css_class("flat");
 
-    let (oversikt, veiviser, bilag, gjennomgang, loggside) = (Side::ny(), Side::ny(), Side::ny(), Side::ny(), Side::ny());
+    let (oversikt, veiviser, bilag, gjennomgang, loggside, sendside) = (Side::ny(), Side::ny(), Side::ny(), Side::ny(), Side::ny(), Side::ny());
     let stabel = gtk::Stack::new();
-    for (s, navn) in [(&oversikt, Skjerm::Oversikt), (&veiviser, Skjerm::Veiviser), (&bilag, Skjerm::Bilag), (&gjennomgang, Skjerm::Gjennomgang), (&loggside, Skjerm::Logg)] {
+    for (s, navn) in [(&oversikt, Skjerm::Oversikt), (&veiviser, Skjerm::Veiviser), (&bilag, Skjerm::Bilag), (&gjennomgang, Skjerm::Gjennomgang), (&loggside, Skjerm::Logg), (&sendside, Skjerm::Send)] {
         stabel.add_named(&s.rot, Some(navn.navn()));
     }
 
@@ -638,6 +654,8 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
         bilag,
         gjennomgang,
         logg: loggside,
+        send: sendside,
+        sendes: RefCell::default(),
         skjerm: Cell::new(Skjerm::Oversikt),
         aar: Cell::new(0),
         meldinger: RefCell::default(),
@@ -701,6 +719,11 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
         let (navn, aar) = skjerm.split_once(':').map_or((skjerm.as_str(), 0), |(n, a)| (n, a.parse().unwrap_or(0)));
         match navn {
             "logg" => ui.vis(Skjerm::Logg, 0),
+            "send" => ui.vis(Skjerm::Send, aar),
+            "send-prove" | "send-usikker" => {
+                ui.vis(Skjerm::Send, aar);
+                sende::proevesend(&ui, aar, navn == "send-usikker");
+            }
             "gjennomgang" => ui.vis(Skjerm::Gjennomgang, aar),
             "innstillinger" => oppsett::aapne(&ui),
             "kommandoer" => kommandoer::palett(&ui),
@@ -800,7 +823,7 @@ mod tester {
     /// Koden kan ikke be om en tekst som ikke finnes, og ingen tekst står ubrukt.
     #[test]
     fn koden_bruker_bare_tekster_som_finnes() {
-        let kilder = [include_str!("main.rs"), include_str!("veiviser.rs"), include_str!("steg.rs"), include_str!("oppsett.rs"), include_str!("kommandoer.rs"), include_str!("deler.rs")];
+        let kilder = [include_str!("main.rs"), include_str!("veiviser.rs"), include_str!("steg.rs"), include_str!("oppsett.rs"), include_str!("kommandoer.rs"), include_str!("deler.rs"), include_str!("sende.rs")];
         let mut brukt: Vec<&str> = Vec::new();
         for kilde in kilder {
             for kall in ["t(\"", "tf(\""] {
