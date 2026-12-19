@@ -5,6 +5,7 @@
 //!     ekorn innsending <år> [--til <mappe>] [--partsnummer <n>]
 //!     ekorn logg [<år>]
 //!     ekorn gjennomgang <år> [--til <fil>]
+//!     ekorn regnskapsforer <år> [--til <mappe>|--zip <fil>] [--med-fodselsnummer] [--merknader] [--legg-inn <fil>]
 //!     ekorn foer <år> [--skriv] [--overskriv] [--angre <id>]
 //!     ekorn sprak [nb|en|system]
 //!
@@ -16,7 +17,7 @@ mod lager;
 use ekorn_core::logg::{self, Utfall};
 use ekorn_core::sprak::{self, Sprak};
 use ekorn_core::utseende::{self, Utseende};
-use ekorn_core::{gjennomgang, i_dag, kjerne, laas, n_, sikre, tr, veiviser};
+use ekorn_core::{gjennomgang, i_dag, kjerne, laas, n_, regnskapsforer, sikre, tr, veiviser};
 use std::path::{Path, PathBuf};
 
 /// Én rad i hjelpen.
@@ -46,6 +47,11 @@ const HJELP: &[Rad] = &[
     Rad::Kommando("ekorn sjekk <år>", n_!("Kontroller regnskapet på nytt, og skriv spesifikasjoner og SAF-T.")),
     Rad::Kommando("ekorn gjennomgang <år>", n_!("Lag en samlet oversikt til regnskapsføreren (eller en språkmodell).")),
     Rad::Valg("--til <fil>", n_!("Skriv den til en fil i stedet for skjermen.")),
+    Rad::Kommando("ekorn regnskapsforer <år>", n_!("Lag en pakke til regnskapsføreren: regnskapet, SAF-T, saldobalanse, hovedbok, bilag, protokoll, innsendingsstatus og et utkast til uttalelse fra styret. Se docs/regnskapsforer.md.")),
+    Rad::Valg("--til <mappe> | --zip <fil>", n_!("Hvor pakken skal. Uten valg: mappa regnskapsforer-<år> her.")),
+    Rad::Valg("--med-fodselsnummer", n_!("Ta med filene med fødselsnummer, i en egen mappe.")),
+    Rad::Valg("--merknader", n_!("Vis merknadene fra regnskapsføreren, og hva du kan gjøre med dem.")),
+    Rad::Valg("--legg-inn <fil>", n_!("Legg inn svaret fra regnskapsføreren (regnskapsforer.yaml).")),
     Rad::Kommando("ekorn bilag <år>", n_!("Vis hvilke bilag året trenger, og hva som er lagt ved.")),
     Rad::Kommando("ekorn bilag <år> <nr> <fil>", n_!("Legg ved et bilag. Fila kopieres til <år>/bilag/.")),
     Rad::Kommando("ekorn bilag <år> --finn <sti>", n_!("Les PDF-er (en fil eller en mappe) og foreslå hvilket bilag hver hører til. Legger ikke ved noe.")),
@@ -139,12 +145,13 @@ fn hjelp() -> String {
     ut
 }
 
-const KOMMANDOER: [&str; 23] = ["lager", "folio", "send", "maskinporten", "frister", "lov", "start", "bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp", "sprak"];
+const KOMMANDOER: [&str; 24] = ["lager", "regnskapsforer", "folio", "send", "maskinporten", "frister", "lov", "start", "bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp", "sprak"];
 
 /// Valgene (`--…`) hver kommando tar. Et valg som ikke står her, avvises før noe gjøres:
 /// et valg med en skrivefeil skal ikke bare forsvinne.
-const VALG: [(&str, &[&str]); 23] = [
+const VALG: [(&str, &[&str]); 24] = [
     ("lager", &["--land", "--navn", "--region", "--nokkel-id", "--endpoint", "--bucket", "--kontakt", "--fjern", "--eldre"]),
+    ("regnskapsforer", &["--til", "--zip", "--med-fodselsnummer", "--merknader", "--legg-inn"]),
     ("status", &[]),
     ("sprak", &[]),
     ("kontroller", &["--streng"]),
@@ -250,6 +257,7 @@ fn main() {
         match k.as_str() {
             "help" => *k = "hjelp".into(),
             "language" => *k = "sprak".into(),
+            "accountant" => *k = "regnskapsforer".into(),
             _ => {}
         }
     }
@@ -305,7 +313,9 @@ fn main() {
                 println!();
             }
             let siste = aarene.last().copied();
-            for a in aarene {
+            // `ekorn status <år>` viser bare det året.
+            let bare: Option<i32> = args.get(1).and_then(|a| a.parse().ok());
+            for a in aarene.into_iter().filter(|a| bare.is_none_or(|b| b == *a)) {
                 let s = kjerne::status(&rot, a);
                 let steg: Vec<String> = s.steg.iter().map(|x| format!("{} {}", if x.ferdig { "✓" } else { "○" }, sprak::tr(x.navn))).collect();
                 let neste = s.neste.map(|neste| tr!("Neste: {neste}", neste)).unwrap_or_else(|| tr!("Ferdig."));
@@ -316,6 +326,7 @@ fn main() {
                         println!("      {} (ekorn bilag {a}).", kjerne::bilag_mangler(mangler));
                     }
                 }
+                regnskapsforer::statuslinjer(&rot, a).iter().for_each(|l| println!("      {l}"));
                 println!();
             }
             // Siste år er låst, og et nytt år er over: da er det neste som skal føres.
@@ -592,6 +603,67 @@ fn main() {
                 }),
             }
         }
+        "regnskapsforer" => {
+            let a = aar(1);
+            let verdi = |flagg: &str, mangler: String| args.iter().position(|x| x == flagg).map(|i| args.get(i + 1).filter(|v| !v.starts_with("--")).cloned().unwrap_or_else(|| avslutt(&mangler)));
+            let til = verdi("--til", tr!("--til trenger en mappe."));
+            let zip = verdi("--zip", tr!("--zip trenger et filnavn, for eksempel --zip regnskapsforer-{a}.zip.", a));
+            let legg_inn = verdi("--legg-inn", tr!("--legg-inn trenger fila fra regnskapsføreren, for eksempel --legg-inn regnskapsforer.yaml."));
+            let sti = |s: &str| {
+                let p = PathBuf::from(s);
+                if p.is_absolute() { p } else { std::env::current_dir().map(|d| d.join(&p)).unwrap_or(p) }
+            };
+            if til.is_some() && zip.is_some() {
+                avslutt(&tr!("Velg én: --til <mappe> eller --zip <fil>. Ingenting er skrevet."));
+            }
+            if let Some(fil) = legg_inn {
+                regnskapsforer::legg_inn(&rot, a, &sti(&fil)).map(|k| {
+                    k.linjer.into_iter().for_each(&mut si);
+                    filer = k.filer;
+                    0
+                })
+            } else if args.iter().any(|x| x == "--merknader") {
+                // Å se på merknadene er ikke en hendelse.
+                logget = true;
+                regnskapsforer::les(&rot, a).map(|t| {
+                    let Some(t) = t else {
+                        println!("{}", tr!("Ingen merknader fra regnskapsføreren for {a}: {a}/{fil} finnes ikke. Lag en pakke med ekorn regnskapsforer {a}.", a, fil = regnskapsforer::MERKNADSFIL));
+                        return 0;
+                    };
+                    let aapne: Vec<_> = t.merknader.iter().filter(|m| m.aapen()).collect();
+                    if aapne.is_empty() {
+                        println!("{}", tr!("Ingen merknader står åpne for {a}.", a));
+                    } else {
+                        println!("{}
+", if aapne.len() == 1 { tr!("1 åpen merknad fra regnskapsføreren for {a}:", a) } else { tr!("{n} åpne merknader fra regnskapsføreren for {a}:", n = aapne.len(), a) });
+                        for m in &aapne {
+                            let mut l = regnskapsforer::utfyllende(m, a).into_iter();
+                            println!("{:>3}. {}", m.nr, l.next().unwrap_or_default());
+                            l.for_each(|x| println!("     {x}"));
+                            println!();
+                        }
+                        println!("{}", tr!("Ekorn lager ikke filene til myndighetene og sender ingenting før regnskapsføreren har satt status: ok på hver merknad."));
+                    }
+                    let ferdige = t.merknader.len() - aapne.len();
+                    if ferdige > 0 {
+                        println!("{}", tr!("{n} merknader er avklart (status: ok).", n = ferdige));
+                    }
+                    if t.gjennomgatt.is_some() {
+                        regnskapsforer::statuslinjer(&rot, a).into_iter().filter(|l| !l.starts_with("  ")).last().into_iter().for_each(|l| println!("{l}"));
+                    }
+                    i32::from(!aapne.is_empty())
+                })
+            } else {
+                let med_fnr = args.iter().any(|x| x == "--med-fodselsnummer");
+                let maal_sti = zip.as_deref().or(til.as_deref()).map(sti).unwrap_or_else(|| regnskapsforer::standardmappe(&rot, a));
+                let maal = if zip.is_some() { regnskapsforer::Maal::Zip(&maal_sti) } else { regnskapsforer::Maal::Mappe(&maal_sti) };
+                regnskapsforer::skriv_pakke(&rot, a, maal, &dato, med_fnr).map(|k| {
+                    k.linjer.into_iter().for_each(&mut si);
+                    filer = k.filer;
+                    0
+                })
+            }
+        }
         "protokoll" => {
             let a = aar(1);
             if let Err(e) = kjerne::kan_lage_dokumenter(&rot, a) {
@@ -777,7 +849,7 @@ fn main() {
         }
     };
     // Å se på status, loggen eller hjelpen er ikke en hendelse.
-    if !logget && (["foer", "start", "bilag", "protokoll", "config", "sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel", "send", "folio"].contains(&kommando.as_str()) || (kommando == "lager" && args.len() > 1)) {
+    if !logget && (["foer", "start", "bilag", "regnskapsforer", "protokoll", "config", "sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel", "send", "folio"].contains(&kommando.as_str()) || (kommando == "lager" && args.len() > 1)) {
         let utfall = match &resultat {
             Err(e) => Utfall::Feil(e),
             Ok(_) if !avvik.is_empty() => Utfall::Avvik(&avvik),

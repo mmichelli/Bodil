@@ -16,6 +16,7 @@ liten tjener som snakker Model Context Protocol, og som følger med Ekorn.
 | Slå opp gjeldende lovtekst | Røre nøkler eller sikkerhetskopier |
 | Skrive protokollen, med datoen du sier møtet ble holdt | Velge eller gjette datoen for deg |
 | Se hva som er sendt inn, og om noe er usikkert | Svare for deg på om en usikker innsending kom fram |
+| Lese regnskapsførerens åpne merknader og gå gjennom dem med deg | Sette en merknad til ok, eller lage pakken til regnskapsføreren |
 
 Assistenten er bedt om aldri å svare på dine vegne, men det er en instruks og ikke en sperre: les svarene den sender. Alt assistenten gjør står i loggen, merket «assistent:». Se den med `ekorn logg`.
 

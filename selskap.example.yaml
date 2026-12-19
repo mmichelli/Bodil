@@ -74,3 +74,10 @@ eierposter:
     # datterselskap: true            # Valgfri. Overstyrer eierandelen når stemmeandelen
                                      # avviker fra den, eller kontrollen følger av avtale
                                      # (f.eks. rett til å velge flertallet av styret)
+
+# Regnskapsfører (valgfri). Har en autorisert regnskapsfører laget eller hjulpet med
+# årsregnskapet, skal det stå i årsregnskapet til Regnskapsregisteret. Se docs/regnskapsforer.md.
+# regnskapsforer:
+#   navn: "Regnskap AS"
+#   bistand: bistand                 # utarbeidet: regnskapsføreren har laget årsregnskapet.
+#                                    # bistand: regnskapsføreren har hjulpet
