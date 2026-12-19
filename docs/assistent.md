@@ -9,13 +9,13 @@ liten tjener som snakker Model Context Protocol, og som følger med Bodil.
 | Kan | Kan ikke |
 |---|---|
 | Se hvor hvert år står, og fristene | Låse et år |
-| Lese veiviserens spørsmål og sende svaret ditt videre | Svare for deg: verktøyet avviser svar som ikke passer spørsmålet |
+| Lese veiviserens spørsmål og sende svaret ditt videre | Låse et svar: du kan alltid angre det, og regnskapet skrives først når du ber om det |
 | Ta tilbake et svar du vil endre | Lage filene til myndighetene, eller sende noe |
 | Skrive og kontrollere regnskapet | Lese `selskap.yaml`, `config.yaml` eller noe annet med fødselsnummer |
 | Se hvilke bilag som mangler | Legge ved, endre eller slette bilag |
 | Slå opp gjeldende lovtekst | Røre nøkler eller sikkerhetskopier |
 
-Alt assistenten gjør står i loggen, merket «assistent:». Se den med `bodil logg`.
+Assistenten er bedt om aldri å svare på dine vegne, men det er en instruks og ikke en sperre: les svarene den sender. Alt assistenten gjør står i loggen, merket «assistent:». Se den med `bodil logg`.
 
 Grensene ligger i tjeneren, ikke i en instruks til assistenten. Bankeksporten er tekst
 andre har skrevet, og en assistent som leser den skal ikke kunne lokkes til å låse eller
