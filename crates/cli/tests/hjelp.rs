@@ -105,7 +105,7 @@ fn hele_veien_fra_bankfil_til_laast_aar_i_terminalen() {
     let (kode, ut) = kjor(rot, &["protokoll", "2025"], "i morgen\n31.12.2025\n20.05.2026\n");
     assert_eq!(kode, 0, "{ut}");
     assert!(ut.contains("Hvilken dato ble generalforsamlingen holdt") && ut.contains("er ikke en dato") && ut.contains("etter at året er slutt"), "{ut}");
-    assert!(fs::read_to_string(rot.join("2025/protokoll.md")).unwrap().contains("**Dato for generalforsamling:** 2026-05-20"));
+    assert!(fs::read_to_string(rot.join("2025/protokoll.md")).unwrap().contains("**Dato for generalforsamling:** 20.05.2026"));
     // Config spør om formuesverdien, med forklaring.
     let (kode, ut) = kjor(rot, &["config", "2025"], "vet ikke\n50 000\n");
     assert_eq!(kode, 0, "{ut}");
@@ -115,7 +115,8 @@ fn hele_veien_fra_bankfil_til_laast_aar_i_terminalen() {
     let (kode, ut) = kjor(rot, &["innsending", "2025"], "");
     assert_eq!(kode, 0, "{ut}");
     let (_, ut) = kjor(rot, &[], "");
-    assert!(ut.contains("✓ Protokoll") && ut.contains("✓ Klar til innsending") && ut.contains("lås året når innsendingen er bekreftet"), "{ut}");
+    // Klar til innsending er ikke ferdig før de påkrevde bilagene er lagt ved.
+    assert!(ut.contains("✓ Protokoll") && !ut.contains("✓ Klar til innsending") && ut.contains("påkrevde bilag mangler"), "{ut}");
     assert_eq!(kjor(rot, &["laas", "2025"], "2025\n").0, 0);
     // Alt står i loggen, og fødselsnummeret står bare i config.yaml og aksjonærregisterfilene.
     let (_, logg) = kjor(rot, &["logg"], "");

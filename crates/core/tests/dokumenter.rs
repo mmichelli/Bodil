@@ -88,10 +88,10 @@ fn protokollen_for_eksempelaaret() {
     for del in [
         "# Protokoll fra ordinær generalforsamling, Eksempel Holding AS",
         "**Org.nr.:** 123456789",
-        "**Dato for generalforsamling:** 2026-05-20",
+        "**Dato for generalforsamling:** 20.05.2026",
         "- Kari Nordmann, 1000 aksjer",
         "**årsresultat på 12 349 kr**",
-        "Det ble i løpet av regnskapsåret utdelt et utbytte på 10 000 kr, vedtatt 2025-06-01 på grunnlag av det godkjente årsregnskapet for 2024.",
+        "Det ble i løpet av regnskapsåret utdelt et utbytte på 10 000 kr, vedtatt 01.06.2025 på grunnlag av det godkjente årsregnskapet for 2024.",
         "Denne protokollen er ikke bilaget for det vedtaket.",
         "årets overskudd på 12 349 kr overføres til annen egenkapital. Det avsettes ikke utbytte.",
         "fritatt for revisjonsplikt",
@@ -155,7 +155,7 @@ fn protokoll_og_config_skrives_fra_veiviserens_aar() {
     assert!(k.avvik.is_empty());
     let p = fs::read_to_string(rot.join("2025/protokoll.md")).unwrap();
     assert!(p.contains("vedtok styrets forslag om et utbytte på **5 000 kr**"), "{p}");
-    assert!(p.contains("vedtatt 2025-06-01"), "datoen kommer fra svaret i veiviseren: {p}");
+    assert!(p.contains("vedtatt 01.06.2025"), "datoen kommer fra svaret i veiviseren: {p}");
     // Config: datoen for vedtaket om det som ble UTBETALT i 2025 er også svaret i veiviseren.
     let e = kjerne::skriv_config(rot, 2025, None, None).unwrap_err();
     assert!(e.contains("formuesverdi"), "{e}");
@@ -165,9 +165,9 @@ fn protokoll_og_config_skrives_fra_veiviserens_aar() {
     assert!(c.contains("utbytte_vedtaksdato: 2025-06-01") && c.contains("avsatt_utbytte: 5000") && c.contains("leverandoergjeld: 1000") && c.contains("formuesverdi_aksjer: 50000"), "{c}");
     let k = kjerne::skriv_innsending(rot, 2025, None, None, "2026-12-18").unwrap();
     assert!(k.avvik.is_empty(), "{:?}\n{c}", k.avvik);
-    // Status: alle steg fram til låsing er gjort.
+    // Status: alle steg fram til innsending er gjort, men de påkrevde bilagene mangler.
     let s = kjerne::status(rot, 2025);
-    assert!(s.neste.unwrap().contains("lås året når innsendingen er bekreftet"), "status");
+    assert!(s.neste.unwrap().contains("påkrevde bilag mangler"), "status");
 }
 
 #[test]

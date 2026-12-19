@@ -68,3 +68,38 @@ fn ekte_lovfiler_gir_samme_tekst_som_fasiten() {
     assert_eq!(lov::sok(Path::new(&rot), "mellombalanse", None).unwrap(), std::fs::read_to_string(Path::new(&fasit).join("lov_sok.txt")).unwrap());
     assert_eq!(lov::liste(), std::fs::read_to_string(Path::new(&fasit).join("lov_liste.txt")).unwrap());
 }
+
+/// Størrelsen ble skrevet én gang per datasett, altså to ganger. Nå én gang, før nedlastingen.
+#[test]
+fn stoerrelsen_sies_en_gang_foer_nedlastingen() {
+    let t = tempfile::tempdir().unwrap();
+    let mut meldinger: Vec<String> = Vec::new();
+    let mut hentet = Vec::new();
+    let arkiv = |filer: &[&str]| {
+        let mut tarfil = tar::Builder::new(Vec::new());
+        for sti in filer {
+            let mut h = tar::Header::new_gnu();
+            h.set_size(HTML.len() as u64);
+            h.set_mode(0o644);
+            h.set_path(sti).unwrap();
+            h.set_cksum();
+            tarfil.append(&h, HTML.as_bytes()).unwrap();
+        }
+        let mut bz = bzip2::write::BzEncoder::new(Vec::new(), bzip2::Compression::fast());
+        std::io::Write::write_all(&mut bz, &tarfil.into_inner().unwrap()).unwrap();
+        bz.finish().unwrap()
+    };
+    lov::hent_med(t.path(), false, "2026-12-19", |m| meldinger.push(m.to_string()), |url| {
+        hentet.push(url.to_string());
+        let filer: Vec<&str> = lov::LOVER.iter().filter(|l| url.contains(l.2)).map(|l| l.3).collect();
+        Ok(arkiv(&filer))
+    })
+    .unwrap();
+    assert_eq!(hentet.len(), 2);
+    assert_eq!(meldinger.iter().filter(|m| m.contains("100 MB")).count(), 1, "{meldinger:?}");
+    assert!(meldinger[0].contains("100 MB"), "{meldinger:?}");
+    // Når alt er hentet, lastes ingenting ned og ingenting sies.
+    meldinger.clear();
+    lov::hent_med(t.path(), false, "2026-12-19", |m| meldinger.push(m.to_string()), |_| panic!("skal ikke lastes ned")).unwrap();
+    assert!(meldinger.is_empty());
+}

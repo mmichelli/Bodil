@@ -37,8 +37,11 @@ en: Make the files for the authorities (ekorn innsending {aar}).
 nb: Filene til skattemeldingen er ikke laget (ekorn innsending {aar} --partsnummer <nummer>). Er skattemeldingen levert på annen måte: lås året når innsendingen er bekreftet.
 en: The tax return files have not been made (ekorn innsending {aar} --partsnummer <number>). If the tax return was filed another way: lock the year once the submission is confirmed.
 
-nb: Lås året når innsendingen er bekreftet (ekorn laas {aar}).
-en: Lock the year once the submission is confirmed (ekorn laas {aar}).
+nb: Send inn filene i {aar}/innsending: med Wenche, en gratis tjeneste som sender filene til Altinn for deg (last opp config.yaml på wenche.cloud), eller selv i Altinn. Lås året når innsendingen er bekreftet (ekorn laas {aar}).
+en: Submit the files in {aar}/innsending: with Wenche, a free service that submits the files to Altinn for you (upload config.yaml at wenche.cloud), or yourself in Altinn. Lock the year once the submission is confirmed (ekorn laas {aar}).
+
+nb: {mangler}. Legg dem ved før du sender inn: de kan ikke legges ved etter at året er låst (ekorn bilag {aar}).
+en: {mangler}. Attach them before you submit: they can't be attached after the year is locked (ekorn bilag {aar}).
 
 nb: Last ned fjorårets transaksjoner fra nettbanken og før året: ekorn foer <år> --bank <fil>.
 en: Download last year's transactions from your online bank and do the books: ekorn foer <year> --bank <file>.
@@ -91,11 +94,11 @@ en: SAF-T: not written, because selskap.yaml is missing. Create it with ekorn st
 nb: SAF-T {versjon}: skrevet til {aar}/saf-t.xml.
 en: SAF-T {versjon}: written to {aar}/saf-t.xml.
 
-nb: OK: 1 hendelse i {aar} er ført etter modellen, og tallene i regnskap.md stemmer.
-en: OK: 1 event in {aar} is booked according to the model, and the figures in regnskap.md match.
+nb: OK: Posteringen for {aar} er kontrollert, og tallene i regnskap.md stemmer.
+en: OK: The entry for {aar} has been checked, and the figures in regnskap.md match.
 
-nb: OK: {n} hendelser i {aar} er ført etter modellen, og tallene i regnskap.md stemmer.
-en: OK: {n} events in {aar} are booked according to the model, and the figures in regnskap.md match.
+nb: OK: Alle {n} posteringene for {aar} er kontrollert, og tallene i regnskap.md stemmer.
+en: OK: All {n} entries for {aar} have been checked, and the figures in regnskap.md match.
 
 nb: Fant ikke {aar}/config.yaml, tallgrunnlaget for innsendingen. Lag det fra det ferdige regnskapet (ekorn config {aar}). Ingen filer er skrevet.
 en: Could not find {aar}/config.yaml, the figures for submission. Make it from the finished accounts (ekorn config {aar}). No files were written.
@@ -157,7 +160,7 @@ nb: Ingenting er sendt. Send inn med Wenche (last opp config.yaml på wenche.clo
 en: Nothing was sent. Submit with Wenche (upload config.yaml at wenche.cloud) or in Altinn. Sending directly from Ekorn is so far only open to the authorities' test environment (ekorn send).
 
 nb: {aar} er låst og kan ikke føres på nytt. En feil i et låst år rettes med et bilag i det åpne året.
-en: {aar} is locked and cannot be booked again. An error in a locked year is corrected with a receipt in the open year.
+en: {aar} is locked and cannot be booked again. An error in a locked year is corrected with a supporting document in the open year.
 
 nb: aksjonær {nr}
 en: shareholder {nr}
@@ -217,8 +220,26 @@ en: {hva} The guide now stops because the year is outside what Ekorn can do. {gj
 nb: {aar}/regnskap.md kan ikke kontrolleres mot grunnlaget: {e}
 en: {aar}/regnskap.md cannot be checked against what it is built from: {e}
 
-nb: Merk: selskap.yaml har fortsatt eksempeldataene (Eksempel Holding AS, org.nr. 123456789). Fyll inn ditt eget selskap og åpningsbalansen før du fører året på ordentlig.
-en: Note: selskap.yaml still has the example data (Eksempel Holding AS, organisation number 123456789). Fill in your own company and the opening balance before you do the books for real.
+nb: Merk: selskap.yaml har fortsatt eksempeldataene i {felt}. Fyll inn ditt eget selskap og åpningsbalansen før du fører året på ordentlig.
+en: Note: selskap.yaml still has the example data in {felt}. Fill in your own company and the opening balance before you do the books for real.
+
+nb: navnet (Eksempel Holding AS)
+en: the name (Eksempel Holding AS)
+
+nb: org.nr. ({orgnr})
+en: the organisation number ({orgnr})
+
+nb: selskap.org_nummer {orgnr} er ikke et gyldig organisasjonsnummer: kontrollsifferet stemmer ikke. Se etter en skrivefeil, eller slå opp selskapet på brreg.no.
+en: selskap.org_nummer {orgnr} is not a valid organisation number: the check digit does not match. Look for a typo, or look up the company at brreg.no.
+
+nb: Selskapet ble stiftet i {stiftet} (stiftelsesaar i selskap.yaml), så det finnes ikke noe regnskapsår {aar}. Ingenting er endret.
+en: The company was founded in {stiftet} (stiftelsesaar in selskap.yaml), so there is no financial year {aar}. Nothing was changed.
+
+nb: Svarene i veiviseren er endret etter at regnskapet ble skrevet. Fortsett veiviseren for å skrive regnskapet på nytt (ekorn foer {aar}).
+en: The answers in the guide have changed since the accounts were written. Continue the guide to write the accounts again (ekorn foer {aar}).
+
+nb: Merk: generalforsamlingen ble holdt {dato}, etter fristen {frist} (aksjeloven § 5-5). Protokollen er likevel skrevet med den faktiske datoen. Si fra til regnskapsføreren at den ordinære generalforsamlingen ble holdt for sent.
+en: Note: the general meeting was held on {dato}, after the deadline {frist} (aksjeloven, the Limited Liability Companies Act, § 5-5). The minutes are still written with the actual date. Tell your accountant that the annual general meeting was held late.
 
 nb: daglig_leder og styreleder (Kari Nordmann)
 en: daglig_leder and styreleder (Kari Nordmann)
@@ -248,7 +269,7 @@ nb: Fristene for {aar} har gått ut ({frister}). Er alt sendt inn, lås året (e
 en: The deadlines for {aar} have passed ({frister}). If everything is submitted, lock the year (ekorn laas {aar}). If not, submit as soon as possible: late annual accounts lead to a late filing fee.
 
 nb: {aar} er allerede låst. En lås skrives ikke på nytt: rett feil med et bilag i det åpne året.
-en: {aar} is already locked. A lock is never written again: correct errors with a receipt in the open year.
+en: {aar} is already locked. A lock is never written again: correct errors with a supporting document in the open year.
 
 nb: {aar} har avvik og kan ikke låses. Rett dette først:
     - {avvik}
@@ -276,46 +297,46 @@ nb: {aar}/bilag/{fil} er endret etter at det ble lagt ved
 en: {aar}/bilag/{fil} has changed since it was attached
 
 nb: Et bilag stemmer ikke med lista i {aar}/{fil}: {feil}. Dokumentasjonen skal ikke endres (bokføringsloven § 10). Legg tilbake originalen, eller ta bilaget ut av lista og legg det ved på nytt (ekorn bilag {aar} --fjern <navnet i lista>).
-en: A receipt does not match the list in {aar}/{fil}: {feil}. The documentation must not be changed (bokføringsloven, the Bookkeeping Act, § 10). Put the original back, or take the receipt out of the list and attach it again (ekorn bilag {aar} --fjern <name in the list>).
+en: A supporting document does not match the list in {aar}/{fil}: {feil}. The documentation must not be changed (bokføringsloven, the Bookkeeping Act, § 10). Put the original back, or take the document out of the list and attach it again (ekorn bilag {aar} --fjern <name in the list>).
 
 nb: {aar} er låst, og bilagene endres ikke. Ingenting er tatt ut.
-en: {aar} is locked, and its receipts are not changed. Nothing was removed.
+en: {aar} is locked, and its supporting documents are not changed. Nothing was removed.
 
 nb: Flere bilag heter «{filnavn}»: {treff}. Oppgi navnet med nummeret foran, i anførselstegn. Ingenting er tatt ut.
-en: Several receipts are called "{filnavn}": {treff}. Give the name with the number in front, in quotes. Nothing was removed.
+en: Several documents are called "{filnavn}": {treff}. Give the name with the number in front, in quotes. Nothing was removed.
 
 nb: «{filnavn}» står ikke i lista over bilag for {aar}. Ingenting er tatt ut. Navnene vises med: ekorn bilag {aar}
-en: "{filnavn}" is not in the list of receipts for {aar}. Nothing was removed. See the names with: ekorn bilag {aar}
+en: "{filnavn}" is not in the list of supporting documents for {aar}. Nothing was removed. See the names with: ekorn bilag {aar}
 
 nb: Tatt ut: {aar}/bilag/{filnavn}. Kopien er slettet. Originalen du la ved ligger der den lå.
 en: Removed: {aar}/bilag/{filnavn}. The copy is deleted. The original you attached is where it was.
 
 nb: {aar} er låst, og får ikke nye bilag.
-en: {aar} is locked, and gets no new receipts.
+en: {aar} is locked, and gets no new supporting documents.
 
 nb: «{nr}» er ikke et av bilagene for {aar}. Se lista med numrene: ekorn bilag {aar}
-en: "{nr}" is not one of the receipts for {aar}. See the list with the numbers: ekorn bilag {aar}
+en: "{nr}" is not one of the supporting documents for {aar}. See the list with the numbers: ekorn bilag {aar}
 
 nb: {fil} er en mappe. Oppgi fila som er bilaget.
-en: {fil} is a folder. Give the file that is the receipt.
+en: {fil} is a folder. Give the file that is the supporting document.
 
 nb: Fant ikke fila {fil}. Ingenting er lagt ved.
 en: Could not find the file {fil}. Nothing was attached.
 
 nb: {fil} er tom, og kan ikke være et bilag. Ingenting er lagt ved.
-en: {fil} is empty, and cannot be a receipt. Nothing was attached.
+en: {fil} is empty, and cannot be a supporting document. Nothing was attached.
 
 nb: {fil} er en av Ekorns egne filer eller en nøkkel, og kan inneholde fødselsnummer. Den legges ikke ved som bilag.
-en: {fil} is one of Ekorn's own files or a key, and may contain national identity numbers. It is not attached as a receipt.
+en: {fil} is one of Ekorn's own files or a key, and may contain national identity numbers. It is not attached as a supporting document.
 
 nb: {fil} er Ekorns logg, ikke et bilag. Ingenting er lagt ved.
-en: {fil} is Ekorn's log, not a receipt. Nothing was attached.
+en: {fil} is Ekorn's log, not a supporting document. Nothing was attached.
 
 nb: {fil} inneholder et fødselsnummer fra selskap.yaml, og legges ikke ved som bilag. Bilagene følger med til regnskapsfører og i sikkerhetskopien.
-en: {fil} contains a national identity number from selskap.yaml, and is not attached as a receipt. Receipts go to the accountant and into the backup.
+en: {fil} contains a national identity number from selskap.yaml, and is not attached as a supporting document. Supporting documents go to the accountant and into the backup.
 
 nb: Dette bilaget er lagt ved fra før: {aar}/bilag/{navn}. Ingenting er endret.
-en: This receipt is already attached: {aar}/bilag/{navn}. Nothing was changed.
+en: This document is already attached: {aar}/bilag/{navn}. Nothing was changed.
 
 nb: Merk: nøyaktig samme fil er også lagt ved «{gjelder}». Er det riktig at ett dokument dekker begge?
 en: Note: exactly the same file is also attached to "{gjelder}". Is it right that one document covers both?
@@ -348,7 +369,7 @@ nb: malen for selskapets opplysninger. Åpne den i et tekstprogram og bytt ut ek
 en: the template for the company's details. Open it in a text editor and replace the example data with your own company. The file explains each field
 
 nb: holder fødselsnummer, nøkler, bilag og bankeksport utenfor git, hvis du legger mappa i git
-en: keeps national identity numbers, keys, receipts and the bank export out of git, if you put the folder in git
+en: keeps national identity numbers, keys, supporting documents and the bank export out of git, if you put the folder in git
 
 nb: {navn} finnes fra før, og er ikke rørt.
 en: {navn} already exists, and was not touched.
@@ -520,7 +541,7 @@ nb: Fant ingen beløp i dokumentet.
 en: Found no amounts in the document.
 
 nb: Ingen linje uten bilag har et av beløpene i dokumentet: {belop}.
-en: No line without a receipt has any of the amounts in the document: {belop}.
+en: No line without a supporting document has any of the amounts in the document: {belop}.
 
 nb: Beløpet stemmer, men ingen dato i dokumentet ligger inntil 90 dager før betalingen. Et dokument datert etter betalingen dokumenterer den som regel ikke: se selv.
 en: The amount matches, but no date in the document is within 90 days before the payment. A document dated after the payment usually does not document it: check for yourself.
@@ -682,8 +703,11 @@ en: {datasett}: the archive cannot be read ({e}).
 nb: {datasett}: fant ingen av lovene i arkivet. Ingenting er oppdatert.
 en: {datasett}: found none of the laws in the archive. Nothing was updated.
 
-nb: Henter {datasett} fra Lovdata (åpne data, ca. 100 MB i alt første gang) ...
-en: Fetching {datasett} from Lovdata (open data, about 100 MB in total the first time) ...
+nb: Lovteksten hentes fra Lovdata (åpne data). Det er ca. 100 MB i alt, og kan ta litt tid.
+en: The law texts are fetched from Lovdata (open data). It is about 100 MB in total, and can take a while.
+
+nb: Henter {datasett} ...
+en: Fetching {datasett} ...
 
 nb: Fikk ikke hentet {datasett} fra api.lovdata.no: {e}. Lovteksten kan også leses på lovdata.no.
 en: Could not fetch {datasett} from api.lovdata.no: {e}. The law texts can also be read at lovdata.no.

@@ -327,13 +327,25 @@ pub fn mangler(rot: &Path, tving: bool) -> Vec<&'static str> {
 
 /// Henter datasettene som mangler (alle når `tving`) fra Lovdatas åpne API. Det eneste som
 /// sendes er forespørselen om de offentlige arkivene: ingenting om selskapet.
-pub fn hent(rot: &Path, tving: bool, i_dag: &str, mut si_fra: impl FnMut(&str)) -> Result<(), String> {
-    for datasett in mangler(rot, tving) {
+pub fn hent(rot: &Path, tving: bool, i_dag: &str, si_fra: impl FnMut(&str)) -> Result<(), String> {
+    hent_med(rot, tving, i_dag, si_fra, |url| {
+        let mut svar = ureq::get(url).call().map_err(|e| e.to_string())?;
+        svar.body_mut().with_config().limit(1 << 30).read_to_vec().map_err(|e| e.to_string())
+    })
+}
+
+/// Som [`hent`], med nedlastingen som et argument (for testene).
+pub fn hent_med(rot: &Path, tving: bool, i_dag: &str, mut si_fra: impl FnMut(&str), mut last_ned: impl FnMut(&str) -> Result<Vec<u8>, String>) -> Result<(), String> {
+    let mangler = mangler(rot, tving);
+    if mangler.is_empty() {
+        return Ok(());
+    }
+    // Størrelsen sies én gang, før noe lastes ned.
+    si_fra(&tr!("Lovteksten hentes fra Lovdata (åpne data). Det er ca. 100 MB i alt, og kan ta litt tid."));
+    for datasett in mangler {
         let url = format!("{API}{datasett}.tar.bz2");
-        si_fra(&tr!("Henter {datasett} fra Lovdata (åpne data, ca. 100 MB i alt første gang) ...", datasett));
-        let feil = |e: String| tr!("Fikk ikke hentet {datasett} fra api.lovdata.no: {e}. Lovteksten kan også leses på lovdata.no.", datasett, e);
-        let mut svar = ureq::get(&url).call().map_err(|e| feil(e.to_string()))?;
-        let arkiv = svar.body_mut().with_config().limit(1 << 30).read_to_vec().map_err(|e| feil(e.to_string()))?;
+        si_fra(&tr!("Henter {datasett} ...", datasett));
+        let arkiv = last_ned(&url).map_err(|e| tr!("Fikk ikke hentet {datasett} fra api.lovdata.no: {e}. Lovteksten kan også leses på lovdata.no.", datasett, e))?;
         pakk_ut(rot, datasett, &arkiv, i_dag)?;
     }
     Ok(())

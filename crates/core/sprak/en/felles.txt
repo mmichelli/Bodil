@@ -19,8 +19,8 @@ en: Ready to submit
 nb: Sikret
 en: Backed up
 
-nb: Start årsoppgjøret
-en: Start the year-end work
+nb: Påminnelse, ikke en frist: start årsoppgjøret
+en: Reminder, not a deadline: start the year-end work
 
 nb: Aksjonærregisteroppgaven (RF-1086)
 en: Shareholder register return (RF-1086)
@@ -50,10 +50,10 @@ nb: Kunne ikke lage mappa {fil}: {e}
 en: Could not create the folder {fil}: {e}
 
 nb: 1 påkrevd bilag mangler
-en: 1 required receipt is missing
+en: 1 required supporting document is missing
 
 nb: {antall} påkrevde bilag mangler
-en: {antall} required receipts are missing
+en: {antall} required supporting documents are missing
 
 nb: Kunne ikke slette {fil}: {e}
 en: Could not delete {fil}: {e}

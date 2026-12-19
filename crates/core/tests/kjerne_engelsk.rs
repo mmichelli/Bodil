@@ -73,7 +73,7 @@ fn frister_og_kalender_paa_engelsk() {
     let forfalt = sprak::med(Sprak::En, || kjerne::forfalt(Path::new("/finnes-ikke"), 2020, i_dag)).unwrap();
     assert!(forfalt.starts_with("The deadlines for 2020 have passed") && forfalt.contains("(ekorn laas 2020)"), "{forfalt}");
     uten_norske_bokstaver(&forfalt);
-    assert_eq!(sprak::med(Sprak::En, || kjerne::bilag_mangler(3)), "3 required receipts are missing");
+    assert_eq!(sprak::med(Sprak::En, || kjerne::bilag_mangler(3)), "3 required supporting documents are missing");
 }
 
 #[test]
@@ -82,7 +82,7 @@ fn kontroll_og_neste_steg_etter_foert_aar_paa_engelsk() {
     let rot = t.path();
     let k = sprak::med(Sprak::En, || kjerne::kontroller_aar(rot, 2025, "2026-02-01")).unwrap();
     assert!(k.avvik.is_empty(), "{:?}", k.avvik);
-    assert!(k.linjer.iter().any(|l| l.starts_with("OK: ") && l.contains("events in 2025 are booked according to the model")), "{:?}", k.linjer);
+    assert!(k.linjer.iter().any(|l| l.starts_with("OK: ") && l.contains("entries for 2025 have been checked")), "{:?}", k.linjer);
     assert!(k.linjer.iter().any(|l| l == "Specifications: written to 2025/spesifikasjoner.md."), "{:?}", k.linjer);
     k.linjer.iter().for_each(|l| uten_norske_bokstaver(l));
     let neste = sprak::med(Sprak::En, || kjerne::status(rot, 2025)).neste.unwrap();
@@ -108,9 +108,9 @@ fn bilag_lov_og_logg_paa_engelsk() {
     let t = foert();
     let rot = t.path();
     let e = sprak::med(Sprak::En, || kjerne::legg_ved_bilag(rot, 2025, "1", rot)).unwrap_err();
-    assert!(e.ends_with("is a folder. Give the file that is the receipt."), "{e}");
+    assert!(e.ends_with("is a folder. Give the file that is the supporting document."), "{e}");
     let e = sprak::med(Sprak::En, || kjerne::legg_ved_bilag(rot, 2025, "99", &rot.join("x.pdf"))).unwrap_err();
-    assert_eq!(e, "\"99\" is not one of the receipts for 2025. See the list with the numbers: ekorn bilag 2025");
+    assert_eq!(e, "\"99\" is not one of the supporting documents for 2025. See the list with the numbers: ekorn bilag 2025");
     let e = sprak::med(Sprak::En, || lov::finn_lov(rot, "tulleloven")).unwrap_err();
     assert!(e.starts_with("Ekorn does not know the law \"tulleloven\". Choose from: "), "{e}");
     let e = sprak::med(Sprak::En, || lov::vis(rot, "asl", "8-1")).unwrap_err();

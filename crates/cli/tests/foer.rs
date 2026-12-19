@@ -36,7 +36,7 @@ fn et_helt_aar_fra_bankeksport_til_kontrollert_regnskap() {
     let (kode, ut) = kjor(t.path(), &["foer", "2025"], SVAR);
     assert_eq!(kode, 0, "{ut}");
     assert!(ut.contains("Regnskapet er skrevet til 2025/regnskap.md."), "{ut}");
-    assert!(ut.contains("OK: 8 hendelser i 2025 er ført etter modellen"), "{ut}");
+    assert!(ut.contains("OK: Alle 8 posteringene for 2025 er kontrollert"), "{ut}");
     let md = fs::read_to_string(t.path().join("2025/regnskap.md")).unwrap();
     assert!(md.contains("| **Årsresultat** | 12 349 | -100 |"), "{md}");
     assert!(t.path().join("2025/spesifikasjoner.md").exists() && t.path().join("2025/saf-t.xml").exists());

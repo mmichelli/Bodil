@@ -130,6 +130,8 @@ pub fn protokoll(md: &str, selskap_yaml: &str, moetedato: &str, vedtak_i_aaret: 
     }
     if vedtatt > 0 {
         let naar = vedtak_i_aaret.filter(|d| !d.trim().is_empty()).ok_or_else(|| tr!("Det ble utbetalt {belop} i utbytte som ble vedtatt i løpet av {aar}. Protokollen må si når det ble vedtatt: oppgi datoen i vedtaket. Ekorn lager ikke det vedtaket i ettertid.", belop = kr(vedtatt), aar))?;
+        // Datoene står som DD.MM.ÅÅÅÅ, slik resten av protokollen.
+        let naar = naar.split(" og ").map(|d| iso(d).map(|d| d.format("%d.%m.%Y").to_string()).unwrap_or_else(|| d.to_string())).collect::<Vec<_>>().join(" og ");
         punkt3.push(format!("Det ble i løpet av regnskapsåret utdelt et utbytte på {}, vedtatt {naar} på grunnlag av det godkjente årsregnskapet for {}. Utdelingen framgår av årsregnskapet som nå godkjennes. Denne protokollen er ikke bilaget for det vedtaket.", kr(vedtatt), aar - 1));
     }
     if avsetning == 0 {
@@ -163,7 +165,7 @@ ___________________________\n\
 *{PROTOKOLLMERKE} {versjon} fra det kontrollerte regnskapet for {aar}. Les gjennom, rett det som ikke stemmer med møtet, og signer. Har selskapet revisor, stemmer ikke punkt 4.*\n",
         navn = g.sjekk.navn,
         org = g.selskap.org_nummer,
-        dato = dato.format("%Y-%m-%d"),
+        dato = dato.format("%d.%m.%Y"),
         sted = g.selskapsfelt("forretningsadresse"),
         aksjonaerer = aksjonaerer.join("\n"),
         resultat = kr(resultat),
