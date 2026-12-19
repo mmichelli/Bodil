@@ -67,6 +67,8 @@ pub struct Utseende {
     pub shortcuts: BTreeMap<String, String>,
     /// Egen ordlyd: tekst-id → tekst.
     pub words: BTreeMap<String, String>,
+    /// `system` (maskinens), `nb` eller `en`.
+    pub language: String,
 }
 
 /// Knappene på årskortet, i den rekkefølgen et år går.
@@ -101,6 +103,7 @@ impl Default for Utseende {
             hide: Vec::new(),
             shortcuts: BTreeMap::new(),
             words: BTreeMap::new(),
+            language: "system".into(),
         }
     }
 }
@@ -144,6 +147,7 @@ pub const FELT: &[(&str, &str, Slag)] = &[
     ("bar", "Knappene i linja nederst i oversikten, i rekkefølge; innstillinger er alltid med", Slag::Liste(&LINJE)),
     ("hide", "Det som skjules; stegene året må gjennom, advarsler og avvik kan ikke skjules", Slag::Liste(&SKJULBARE)),
     ("shortcuts", "Egne taster: handling og tast, som {\"logg\": \"ctrl+l\"}; \"-\" for ingen tast, tom for Ekorns egen", Slag::Ord),
+    ("language", "Språket appen snakker: system følger maskinen, nb er bokmål, en er engelsk. Det som går til myndighetene og regnskapsføreren er alltid på bokmål", Slag::Valg(&["system", "nb", "en"])),
     ("words", "Egen ordlyd på knapper, overskrifter og hjelpetekster: tekst-id og tekst; tom for Ekorns egen", Slag::Ord),
 ];
 
@@ -189,7 +193,7 @@ impl Utseende {
     pub fn til_json(&self) -> Value {
         json!({"text": self.text, "line": self.line, "scale": self.scale, "column": self.column, "font": self.font, "accent": self.accent, "keys": self.keys, "tips": self.tips,
             "theme": self.theme, "colours": self.colours, "density": self.density, "width": self.width, "height": self.height, "sidebar": self.sidebar, "done_open": self.done_open,
-            "buttons": self.buttons, "bar": self.bar, "hide": self.hide, "shortcuts": self.shortcuts, "words": self.words})
+            "buttons": self.buttons, "bar": self.bar, "hide": self.hide, "shortcuts": self.shortcuts, "language": self.language, "words": self.words})
     }
 
     /// Dette utseendet med `endringer` gjort, eller hva som er galt med dem, med vanlige
@@ -245,6 +249,7 @@ impl Utseende {
                     *match navn.as_str() {
                         "theme" => &mut u.theme,
                         "colours" => &mut u.colours,
+                        "language" => &mut u.language,
                         _ => &mut u.density,
                     } = valgt.to_string();
                 }
@@ -405,6 +410,14 @@ impl Utseende {
         match self.words.get(id) {
             Some(t) => t,
             None => TEKSTER.iter().find(|(i, _)| *i == id).map_or("(mangler tekst)", |(_, t)| t),
+        }
+    }
+
+    /// Som [`Utseende::tekst`], på språket som brukes nå: egen ordlyd fra fila står som den er.
+    pub fn tekst_paa_spraaket(&self, id: &str) -> String {
+        match self.words.get(id) {
+            Some(t) => t.clone(),
+            None => TEKSTER.iter().find(|(i, _)| *i == id).map_or_else(|| "(mangler tekst)".to_string(), |(_, t)| crate::sprak::tr(t)),
         }
     }
 }

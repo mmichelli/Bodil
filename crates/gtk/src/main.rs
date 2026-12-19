@@ -33,12 +33,12 @@ use utseende::uts;
 
 /// Teksten med denne id-en: Ekorns egen, eller den eieren har satt i `look.json`.
 pub fn t(id: &str) -> String {
-    uts(|u| u.tekst(id).to_string())
+    uts(|u| u.tekst_paa_spraaket(id))
 }
 
 /// Som [`t`], med `{navn}` byttet ut.
 pub fn tf(id: &str, verdier: &[(&str, &str)]) -> String {
-    uts(|u| fyll(u.tekst(id), verdier))
+    uts(|u| fyll(&u.tekst_paa_spraaket(id), verdier))
 }
 
 /// Skjermene i vinduet. Alle utenom oversikten gjelder ett år.

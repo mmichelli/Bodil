@@ -1,0 +1,1 @@
+# Engelsk for Ekorn: terminal. Se docs/sprak.md.
