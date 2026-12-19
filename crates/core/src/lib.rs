@@ -15,6 +15,7 @@ pub mod lov;
 pub mod logg;
 pub mod regnskap;
 pub mod saft;
+pub mod sending;
 pub mod spes;
 pub mod sikre;
 

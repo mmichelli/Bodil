@@ -20,6 +20,8 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 base64 = "0.21"
 bzip2 = "0.6"
 ureq = "3"
+rsa = { version = "0.9", features = ["sha2", "pem"] }
+rand = "0.8"
 
 [dev-dependencies]
 tempfile = "3"
