@@ -39,7 +39,7 @@ MODEL = [
     ("Renter på lån i banken, til eier eller til Skatteetaten", "Flagges, og du blir spurt. Et lån i banken er utenfor modellen"),
     ("Alle andre utbetalinger", "Driftskostnad. Går betalingen til det offentlige (skatt, gebyr, mulkt), merkes den: den gir ikke alltid fradrag"),
     ("Kontoen står i minus 31.12", "Flagges, og året stopper. Gjeld til banken er utenfor modellen"),
-    ("Kjøp av eierpost", "Finansielt anleggsmiddel til kostpris: aksjer i datterselskap ved kontroll (over 50 % av stemmene), ellers andre aksjer"),
+    ("Kjøp av eierpost", "Finansielt anleggsmiddel til kostpris: aksjer i datterselskap ved kontroll (over 50 % av stemmene), investeringer i tilknyttet selskap ved betydelig innflytelse (normalt 20 % av stemmene eller mer), ellers andre aksjer"),
     ("Salg av eierpost", "Kostprisen ut av balansen. Forskjellen mot salgssummen er gevinst eller tap ved realisasjon av aksjer, en finanspost"),
     ("Betaling av skatt til Skatteetaten", "Reduserer betalbar skatt (gjeld). Ikke en kostnad"),
     ("Fjorårets skatt som ikke kreves inn, fordi skatteoppgjøret viser under 100 kr (ikke en banklinje)", "Betalbar skatt går ut mot årets skattekostnad, som blir like mye lavere. Var skatten 100 kr eller mer, eller krevde Skatteetaten et annet beløp, flagges det"),
@@ -197,23 +197,27 @@ chapter("datterselskap-eller-andre-aksjer", "Datterselskap eller andre aksjer",
         f"""<h2>Kostpris</h2>
 <p>En aksjepost føres som finansielt anleggsmiddel til det selskapet betalte for den. Den skrives ikke opp når selskapet du eier i, går bra. Det er ett av stedene regnskapet og «hva er selskapet verdt» skiller lag.</p>
 {table(["Grense", "Avgjør", "Hvor"], [
-    ("Over 50 % av stemmene", "Om posten er aksjer i datterselskap eller andre aksjer i balansen", "Regnskapsloven § 1-3, aksjeloven § 1-3"),
-    ("20 % eller mer", f"Hvilken linje utbyttet vises på i resultatet: fra datterselskap og tilknyttet selskap, eller fra andre investeringer. Slik {NAME} fører det", "Oppstillingsplanen i regnskapsloven § 6-1"),
+    ("Over 50 % av stemmene", "Om posten er aksjer i datterselskap i balansen", "Regnskapsloven § 1-3, aksjeloven § 1-3"),
+    ("20 % eller mer", f"Om posten er investeringer i tilknyttet selskap i balansen, og hvilken linje utbyttet vises på i resultatet: fra datterselskap og tilknyttet selskap, eller fra andre investeringer. Slik {NAME} fører det", "Regnskapsloven § 1-4, oppstillingsplanene i §§ 6-1 og 6-2"),
     ("Mer enn 90 % av aksjene og stemmene", "Om mottatt utbytte er helt skattefritt, eller om tre prosent er skattepliktig", "Skatteloven § 2-38 sjette ledd, jf. § 10-4"),
 ])}
 <h2>Kontroll</h2>
 <p>Et selskap er morselskap når det har bestemmende innflytelse over et annet. Det har det alltid når det eier så mange aksjer at de representerer flertallet av stemmene, eller har rett til å velge eller avsette flertallet av styret (aksjeloven § 1-3). Kontroll kan også følge av avtale.</p>
 <p>Linjen er ikke kosmetikk: et selskap med aksjer i datterselskap oppgis som morselskap i årsregnskapet. Morselskap i små konsern kan likevel unnlate å utarbeide konsernregnskap (regnskapsloven § 3-2 tredje ledd).</p>
+<h2>Betydelig innflytelse</h2>
+<p>Under kontroll kan selskapet likevel ha betydelig innflytelse. Da er det et tilknyttet selskap, og posten står på sin egen linje i balansen, «Investeringer i tilknyttet selskap». Betydelig innflytelse «skal normalt anses å foreligge når den regnskapspliktige eier så mange aksjer eller andeler at de representerer minst 20 prosent av stemmene i foretaket» (regnskapsloven § 1-4). Ellers er posten andre aksjer.</p>
+<p>Årsregnskapet slik det sendes med Wenche har ingen egen linje for tilknyttet selskap, så der står posten under andre aksjer. I næringsspesifikasjonen til skattemeldingen får den egen kode, 1332.</p>
 <h2>90 prosent hører til skatten</h2>
 <p>Grensen er <em>mer enn</em> ni tideler, og kravet må være oppfylt ved utgangen av inntektsåret (skatteloven § 10-4). Nøyaktig 90 % er altså ikke nok. {c("fritaksmetoden", "Fritaksmetoden og tre prosent")}.</p>
 <h2>Kjøp og salg</h2>
 <p>Ved kjøp går kostprisen inn i balansen. Ved salg går den ut, og forskjellen mot salgssummen er gevinst eller tap. Gevinsten er skattefri og tapet gir ikke fradrag under fritaksmetoden, så de står i resultatet, men holdes utenfor skatteberegningen.</p>""",
-        ["Leser eierandelen fra <code>selskap.yaml</code>: over 50 % føres som datterselskap, under som andre aksjer. Ved nøyaktig 50 % spør den.",
+        ["Leser eierandelen fra <code>selskap.yaml</code>: over 50 % føres som datterselskap, 20 % eller mer som tilknyttet selskap, ellers som andre aksjer. Ved nøyaktig 50 %, eller uten eierandel, spør den.",
+         "Flytter et tilknyttet selskap fra andre aksjer i et fjorår ført før linjen fantes, også i sammenligningstallene.",
          "Lar deg overstyre når stemmene avviker fra eierandelen, eller kontrollen følger av en avtale.",
          "Flagger når en solgt eierpost er utenlandsk.",
          "Ber om avtale eller sluttseddel som bilag for kjøp og salg."],
-        ["Kontroll som følger av avtale eller stemmerett som avviker fra eierandelen.", "Nedskrivning av en aksjepost som har falt varig i verdi: det fører ikke appen.", "Utenlandske aksjeposter."],
-        [("asl", "1-3", "konsern og bestemmende innflytelse"), ("rskl", "1-3", "konsern etter regnskapsloven"), ("rskl", "3-2", "små konsern kan unnlate konsernregnskap"),
+        ["Kontroll eller betydelig innflytelse som følger av avtale eller stemmerett som avviker fra eierandelen.", "Nedskrivning av en aksjepost som har falt varig i verdi: det fører ikke appen.", "Utenlandske aksjeposter."],
+        [("asl", "1-3", "konsern og bestemmende innflytelse"), ("rskl", "1-3", "konsern etter regnskapsloven"), ("rskl", "1-4", "tilknyttet selskap"), ("rskl", "3-2", "små konsern kan unnlate konsernregnskap"),
          ("rskl", "6-1", "linjene i resultatregnskapet"), ("sktl", "10-4", "mer enn ni tideler"), ("sktl", "2-38", "fritaksmetoden")])
 
 chapter("bilag", "Bilag og dokumentasjon",
@@ -390,7 +394,7 @@ chapter("arsregnskapet", "Årsregnskapet",
 ])}
 <p class="fine">Hvilken linje i oppstillingsplanen gevinst og tap havner på i fila til Brønnøysund, har vi ikke kontrollert: se på det i gjennomgangen hvis du har solgt en eierpost.</p>
 <h2>Balansen</h2>
-<p>På den ene siden: aksjer i datterselskap, andre aksjer og bankinnskudd. På den andre: aksjekapital, overkurs og annen egenkapital, og gjeld som lån fra aksjonær, avsatt utbytte, betalbar skatt og leverandørgjeld. De to sidene skal være like. Er de ikke det, er noe feil, og det skal finnes før noe sendes.</p>
+<p>På den ene siden: aksjer i datterselskap, investeringer i tilknyttet selskap, andre aksjer og bankinnskudd. På den andre: aksjekapital, overkurs og annen egenkapital, og gjeld som lån fra aksjonær, avsatt utbytte, betalbar skatt og leverandørgjeld. De to sidene skal være like. Er de ikke det, er noe feil, og det skal finnes før noe sendes.</p>
 <h2>Notene</h2>
 <p>Notene er en del av årsregnskapet. Sender du med {NAME}, fylles det skjemaet har felt for, som antall årsverk (null). Eier selskapet «andre aksjer», skal årsregnskapet ha en note om aksjene som vedlegg. Den lager ikke {NAME} ennå, og da sendes årsregnskapet med Wenche, som lager notene og der du fyller inn det de trenger. Vi har ikke gått gjennom notekravene for små foretak paragraf for paragraf.</p>
 <h2>Signering og fastsetting</h2>
@@ -564,7 +568,7 @@ chapter("sporsmal-til-regnskapsforer", "Hva du spør regnskapsføreren om",
 <h2>Årsregnskapet</h2>
 <ul>
 <li>Hvilke noter må selskapet ha, og hva skal stå i dem?</li>
-<li>Er datterselskap og andre aksjer riktig plassert?</li>
+<li>Er datterselskap, tilknyttet selskap og andre aksjer riktig plassert?</li>
 </ul>
 <h2>Framover</h2>
 <ul>

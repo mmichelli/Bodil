@@ -44,7 +44,9 @@ vars == <<bal, res, fremfoert, friEKSist, skattIB, fjor, aarNr, saldo, ub>>
 \* Kontoplanen (NS 4102-nummer). Grupperingskodene for SAF-T ligger i
 \* scripts/tla_sjekk.py.
 \*   1300 Aksjer i datterselskap        2400 Leverandørgjeld
-\*   1350 Andre aksjer                  2500 Betalbar skatt
+\*   1330 Investeringer i tilknyttet    2500 Betalbar skatt
+\*        selskap
+\*   1350 Andre aksjer
 \*   1920 Bankinnskudd                  2800 Avsatt utbytte
 \*   2000 Aksjekapital                  7790 Andre driftskostnader
 \*   2020 Overkurs                      8000 Utbytte, eierpost 20 % eller mer
@@ -53,8 +55,13 @@ vars == <<bal, res, fremfoert, friEKSist, skattIB, fjor, aarNr, saldo, ub>>
 \*   8078 Gevinst ved salg av aksjer    8150 Rentekostnad
 \*   8178 Tap ved salg av aksjer        8300 Skattekostnad
 \*   8920 Avsatt utbytte (disponering)  8960 Overført annen egenkapital
-Kontoer == {1300, 1350, 1920, 2000, 2020, 2050, 2250, 2400, 2500, 2800,
+Kontoer == {1300, 1330, 1350, 1920, 2000, 2020, 2050, 2250, 2400, 2500, 2800,
             7790, 8000, 8050, 8071, 8078, 8150, 8178, 8300, 8920, 8960}
+
+\* Eierpostene i balansen, etter rskl. § 1-3 og § 1-4: datterselskap ved kontroll
+\* (over 50 % av stemmene), tilknyttet selskap ved betydelig innflytelse (normalt
+\* 20 % av stemmene eller mer), ellers andre aksjer. Navnet er feltet i bal.
+Kategorier == {"datter", "tilknyttet", "andre"}
 
 Resultatkontoer == {k \in Kontoer : k >= 3000}
 
@@ -80,7 +87,7 @@ RundNed(n, d) == Krone * (n \div (d * Krone))
 -----------------------------------------------------------------------------
 (* Avledede størrelser *)
 
-Eiendeler == bal.bank + bal.datter + bal.andre
+Eiendeler == bal.bank + bal.datter + bal.tilknyttet + bal.andre
 
 \* Løpende resultat før skatt og før ubetalte regninger per 31.12.
 ResultatHittil ==
@@ -134,7 +141,9 @@ RECURSIVE PosterAlle(_, _)
 PosterAlle(s, bilag) ==
     IF bilag = <<>> THEN s ELSE PosterAlle(Poster(s, Head(bilag)), Tail(bilag))
 
-Aksjekonto(h) == IF h.datter THEN 1300 ELSE 1350
+Aksjekonto(h) == CASE h.kategori = "datter"     -> 1300
+                     [] h.kategori = "tilknyttet" -> 1330
+                     [] OTHER                     -> 1350
 
 \* Bilagene en hendelse gir. Årsavslutningen gir fire: ubetalte regninger,
 \* skattekostnad, avsetning av utbytte, og overføring av resten av
@@ -182,7 +191,8 @@ Bilag(h) ==
 (* Init *)
 
 Init ==
-    /\ bal = [bank |-> Aapning.bank, datter |-> Aapning.datter, andre |-> Aapning.andre,
+    /\ bal = [bank |-> Aapning.bank, datter |-> Aapning.datter,
+              tilknyttet |-> Aapning.tilknyttet, andre |-> Aapning.andre,
               aksjekapital |-> Aapning.aksjekapital, overkurs |-> Aapning.overkurs,
               annenEK |-> Aapning.annenEK, laan |-> Aapning.laan, lev |-> Aapning.lev,
               skatt |-> Aapning.skatt, avsatt |-> Aapning.avsatt]
@@ -195,6 +205,7 @@ Init ==
     /\ saldo = [k \in Kontoer |->
                  CASE k = 1920 -> Aapning.bank
                    [] k = 1300 -> Aapning.datter
+                   [] k = 1330 -> Aapning.tilknyttet
                    [] k = 1350 -> Aapning.andre
                    [] k = 2000 -> -Aapning.aksjekapital
                    [] k = 2020 -> -Aapning.overkurs
@@ -288,13 +299,13 @@ Driftskostnad(h) ==
     /\ res' = [res EXCEPT !.drift = @ + h.belop]
     /\ Uendret
 
-\* Kjøp av eierpost til kostpris. h.datter: kontroll (rskl. § 1-3).
+\* Kjøp av eierpost til kostpris. h.kategori: datterselskap, tilknyttet selskap
+\* eller andre aksjer (Kategorier).
 Kjop(h) ==
     /\ h.type = "kjop"
     /\ h.belop > 0
-    /\ bal' = IF h.datter
-              THEN [bal EXCEPT !.bank = @ - h.belop, !.datter = @ + h.belop]
-              ELSE [bal EXCEPT !.bank = @ - h.belop, !.andre = @ + h.belop]
+    /\ h.kategori \in Kategorier
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop, ![h.kategori] = @ + h.belop]
     /\ UNCHANGED res /\ Uendret
 
 \* Salg av eierpost. h.belop er salgssummen, h.kost kostprisen som går ut.
@@ -302,10 +313,9 @@ Salg(h) ==
     /\ h.type = "salg"
     /\ h.belop > 0
     /\ h.kost > 0
-    /\ h.kost <= (IF h.datter THEN bal.datter ELSE bal.andre)
-    /\ bal' = IF h.datter
-              THEN [bal EXCEPT !.bank = @ + h.belop, !.datter = @ - h.kost]
-              ELSE [bal EXCEPT !.bank = @ + h.belop, !.andre = @ - h.kost]
+    /\ h.kategori \in Kategorier
+    /\ h.kost <= bal[h.kategori]
+    /\ bal' = [bal EXCEPT !.bank = @ + h.belop, ![h.kategori] = @ - h.kost]
     /\ res' = IF h.belop >= h.kost
               THEN [res EXCEPT !.gevinst = @ + (h.belop - h.kost)]
               ELSE [res EXCEPT !.tap = @ + (h.kost - h.belop)]
@@ -424,6 +434,7 @@ Proevebalanse == SumOver(saldo, Kontoer) = 0
 HovedbokStemmer ==
     /\ saldo[1920] = bal.bank
     /\ saldo[1300] = bal.datter
+    /\ saldo[1330] = bal.tilknyttet
     /\ saldo[1350] = bal.andre
     /\ -saldo[2000] = bal.aksjekapital
     /\ -saldo[2020] = bal.overkurs
@@ -455,7 +466,7 @@ AvsluttetAarErDisponert ==
 \* Ingen gjeldspost, eierpost eller fremført underskudd blir negativ.
 IngenNegativePoster ==
     /\ bal.laan >= 0 /\ bal.lev >= 0 /\ bal.skatt >= 0 /\ bal.avsatt >= 0
-    /\ bal.datter >= 0 /\ bal.andre >= 0
+    /\ bal.datter >= 0 /\ bal.tilknyttet >= 0 /\ bal.andre >= 0
     /\ fremfoert >= 0
 
 \* Utbytte vedtatt i året overstiger aldri fri EK i sist godkjente balanse.

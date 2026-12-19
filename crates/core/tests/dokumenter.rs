@@ -285,3 +285,33 @@ fn skatt_som_ikke_kreves_inn_gir_lavere_skattekostnad_i_tallgrunnlaget_men_samme
     let naering = fs::read_to_string(t.path().join("2025/innsending/skattemelding_2025_123456789_naeringsspesifikasjon.xml")).unwrap();
     assert!(naering.contains("<skattemessigResultat><beloep><beloep>288.00</beloep></beloep></skattemessigResultat>"), "{naering}");
 }
+
+#[test]
+fn tilknyttet_selskap_er_andre_aksjer_i_aarsregnskapet_og_kode_1332_i_naeringsspesifikasjonen() {
+    let selskap = SELSKAP.replace("01010112345", "24847799354");
+    let md = MD.replace("| Andre aksjer | 50 000 | 50 000 |", "| Investeringer i tilknyttet selskap | 50 000 | 50 000 |\n| Andre aksjer | 0 | 0 |");
+    assert_ne!(md, MD);
+    let config = d::config(&md, &selskap, &inn(0, Some("2025-05-20"))).unwrap();
+    // Wenches config har ingen linje for tilknyttet selskap: den står under andre_aksjer, begge år.
+    assert_eq!(config.matches("andre_aksjer: 50000\n").count(), 2, "{config}");
+    assert!(config.contains("naeringsspesifikasjon:\n  poster:\n") && config.contains("kode: \"1332\"\n      beloep: 50000\n"), "{config}");
+    assert!(!config.contains("kode: \"1350\""), "{config}");
+    let (foer, fjor) = GOLDEN.split_once("foregaaende_aar:").unwrap();
+    let golden = format!("{foer}foregaaende_aar:{}", fjor.replacen("andre_driftskostnader: 0", "andre_driftskostnader: 100", 1));
+    let (med, uten) = (innsending(&config), innsending(&golden));
+    assert_eq!(med.iter().map(|f| &f.0).collect::<Vec<_>>(), uten.iter().map(|f| &f.0).collect::<Vec<_>>());
+    for ((navn, a), (_, b)) in med.iter().zip(&uten) {
+        if navn.contains("naeringsspesifikasjon") {
+            assert!(a.contains("<id>1332</id>") && !a.contains("<id>1350</id>"), "{a}");
+            // Bare koden skiller. Egne poster kommer sortert etter kode, så rekkefølgen kan være en annen.
+            let deler = |x: &str| {
+                let mut d: Vec<String> = x.split('<').map(str::to_string).collect();
+                d.sort();
+                d
+            };
+            assert_eq!(deler(&a.replace("1332", "1350")), deler(b));
+        } else if !navn.contains("konvolutt") {
+            assert_eq!(a, b, "{navn}");
+        }
+    }
+}

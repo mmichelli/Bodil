@@ -1,7 +1,7 @@
 //! Bokføringsmodellen i Rust. Forventningene er de samme som tla/Ekorn.tla gir.
 //! Ingen av testene trenger Java: TLC kjøres for seg (se docs/tla.md).
 
-use ekorn_core::modell::{Aapning, Hendelse as H, Tilstand};
+use ekorn_core::modell::{Aapning, Hendelse as H, Kategori, Tilstand};
 use ekorn_core::spor::{self, klassifiser, sjekk, Selskap};
 
 const FIXTURE: &str = include_str!("../../../tests/fixtures/regnskap/regnskap.2025.md");
@@ -103,8 +103,8 @@ fn vaktene_nekter() {
     assert!(t.utfoer(&H::UtbytteVedtatt { belop: 1_500_000 }).is_some());
     nektes(&t, H::SkattBetalt { belop: 1 });
     nektes(&t, H::LeverandorBetalt { belop: 1 });
-    nektes(&t, H::Salg { belop: 100, kost: 100, datter: true });
-    nektes(&t, H::Salg { belop: 100, kost: 5_000_001, datter: false });
+    nektes(&t, H::Salg { belop: 100, kost: 100, kategori: Kategori::Datter });
+    nektes(&t, H::Salg { belop: 100, kost: 5_000_001, kategori: Kategori::Andre });
     nektes(&t, H::Driftskostnad { belop: 0 });
     nektes(&t, H::Renteinntekt { belop: -5 });
     nektes(&t, H::UtbytteMottatt { belop: 100, andel: 0 });
@@ -174,13 +174,55 @@ fn underskudd_fremfoeres_og_brukes() {
 
 #[test]
 fn salg_gir_gevinst_eller_tap_utenfor_skatten() {
-    let t = kjor(&[H::Salg { belop: 6_000_000, kost: 5_000_000, datter: false }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
+    let t = kjor(&[H::Salg { belop: 6_000_000, kost: 5_000_000, kategori: Kategori::Andre }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
     assert_eq!(tall(&t, "gevinst_ved_realisasjon_av_aksjer"), 1_000_000);
     assert_eq!(tall(&t, "andre_aksjer"), 0);
     assert_eq!(tall(&t, "skattekostnad"), 0);
-    let t = kjor(&[H::Salg { belop: 2_000_000, kost: 2_500_000, datter: false }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
+    let t = kjor(&[H::Salg { belop: 2_000_000, kost: 2_500_000, kategori: Kategori::Andre }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
     assert_eq!(tall(&t, "tap_ved_realisasjon_av_aksjer"), 500_000);
     assert_eq!(tall(&t, "andre_aksjer"), 2_500_000);
+}
+
+#[test]
+fn tilknyttet_selskap_har_egen_konto_og_linje_i_balansen() {
+    let t = kjor(&[H::Kjop { belop: 1_000_000, kategori: Kategori::Tilknyttet }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
+    assert_eq!(tall(&t, "investeringer_i_tilknyttet_selskap"), 1_000_000);
+    assert_eq!(tall(&t, "andre_aksjer"), 5_000_000);
+    assert_eq!(tall(&t, "sum_eiendeler"), 4_500_000 - 1_000_000 + 5_000_000 + 1_000_000);
+    assert_eq!(t.saldo[&1330], 1_000_000);
+    assert_eq!(t.saldo[&1350], 5_000_000);
+    // Salget tar kostprisen ut av linjen eierposten står på.
+    assert!(t.utfoer(&H::Salg { belop: 100, kost: 1_000_001, kategori: Kategori::Tilknyttet }).is_none());
+    let (etter, bilag) = t.utfoer(&H::Salg { belop: 1_200_000, kost: 1_000_000, kategori: Kategori::Tilknyttet }).unwrap();
+    assert_eq!(etter.bal.tilknyttet, 0);
+    assert_eq!(etter.bal.andre, 5_000_000);
+    assert!(bilag[0].contains(&(1330, -1_000_000)) && bilag[0].contains(&(8078, -200_000)), "{bilag:?}");
+    assert_eq!(etter.brutt_invariant(), None);
+}
+
+#[test]
+fn eierandelen_avgjoer_linjen_i_balansen() {
+    let aapning = |yaml: &str| Selskap::les(yaml).unwrap().aapning;
+    // Fjordheim Teknologi AS, 25 %: betydelig innflytelse (rskl. § 1-4).
+    let a = aapning(SELSKAP);
+    assert_eq!((a.datter, a.tilknyttet, a.andre), (0, 5_000_000, 0));
+    let a = aapning(&SELSKAP.replace("eierandel_prosent: 25", "eierandel_prosent: 19.99"));
+    assert_eq!((a.datter, a.tilknyttet, a.andre), (0, 0, 5_000_000));
+    let a = aapning(&SELSKAP.replace("eierandel_prosent: 25", "eierandel_prosent: 20"));
+    assert_eq!((a.datter, a.tilknyttet, a.andre), (0, 5_000_000, 0));
+    let a = aapning(&SELSKAP.replace("eierandel_prosent: 25", "eierandel_prosent: 50.01"));
+    assert_eq!((a.datter, a.tilknyttet, a.andre), (5_000_000, 0, 0));
+    let a = aapning(&SELSKAP.replace("eierandel_prosent: 25", "eierandel_prosent: 25\n    datterselskap: true"));
+    assert_eq!((a.datter, a.tilknyttet, a.andre), (5_000_000, 0, 0));
+    // Kontroll uten flertall (rskl. § 1-3) er ikke betydelig innflytelse alene, men 60 % uten kontroll er det.
+    let a = aapning(&SELSKAP.replace("eierandel_prosent: 25", "eierandel_prosent: 60\n    datterselskap: false"));
+    assert_eq!((a.datter, a.tilknyttet, a.andre), (0, 5_000_000, 0));
+    // Ekorn gjetter ikke: 50 % uten oppgitt kontroll, eller ingen eierandel, kan ikke plasseres.
+    for yaml in [SELSKAP.replace("eierandel_prosent: 25", "eierandel_prosent: 50"), SELSKAP.replace("eierandel_prosent: 25", "datterselskap: false")] {
+        let s = Selskap::les(&yaml).unwrap();
+        let feil = s.eierposter[0].kategori().unwrap_err();
+        assert!(feil.contains("Fjordheim Teknologi AS") && feil.contains("selskap.yaml"), "{feil}");
+    }
 }
 
 #[test]
@@ -278,8 +320,10 @@ fn klassifisering() {
     assert_eq!(k(-100, "Betalbar skatt"), H::SkattBetalt { belop: 100 });
     assert_eq!(k(-100, "Reduserer leverandørgjeld"), H::LeverandorBetalt { belop: 100 });
     assert_eq!(k(100, "Utbytte fra andre aksjer (12,5 %)"), H::UtbytteMottatt { belop: 100, andel: 1250 });
-    assert_eq!(k(6_000_000, "Salg av eierpost (andre aksjer, kostpris 50 000)"), H::Salg { belop: 6_000_000, kost: 5_000_000, datter: false });
-    assert_eq!(k(-100, "Kjøp av eierpost (datterselskap)"), H::Kjop { belop: 100, datter: true });
+    assert_eq!(k(6_000_000, "Salg av eierpost (andre aksjer, kostpris 50 000)"), H::Salg { belop: 6_000_000, kost: 5_000_000, kategori: Kategori::Andre });
+    assert_eq!(k(-100, "Kjøp av eierpost (datterselskap)"), H::Kjop { belop: 100, kategori: Kategori::Datter });
+    assert_eq!(k(-100, "Kjøp av eierpost (tilknyttet selskap)"), H::Kjop { belop: 100, kategori: Kategori::Tilknyttet });
+    assert_eq!(k(100, "Salg av eierpost (tilknyttet selskap, kostpris 1)"), H::Salg { belop: 100, kost: 100, kategori: Kategori::Tilknyttet });
     assert_eq!(k(-100, "Rentekostnader"), H::Debetrente { belop: 100 });
     assert_eq!(k(100, "Andre finansinntekter"), H::Renteinntekt { belop: 100 });
 }

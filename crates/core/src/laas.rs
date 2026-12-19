@@ -205,9 +205,13 @@ pub fn kontroller(rot: &Path, streng: bool) -> (Vec<String>, Vec<String>) {
                 Err(e) => funn.push(tr!("{neste}/regnskap.md kan ikke leses: {e}", neste = aar + 1, e)),
                 Ok(None) => merknader.push(tr!("{neste}/regnskap.md har ingen fjorårstall å sammenligne med utgående balanse {aar}.", neste = aar + 1, aar)),
                 Ok(Some(inn)) => {
+                    let inngaaende = |post: &str| inn.iter().find(|(k, _)| *k == post).map(|(_, v)| *v).unwrap_or(0);
+                    // En lås fra før linjen for tilknyttet selskap fantes, har slike eierposter
+                    // under andre aksjer. Året etter kan ha flyttet dem (rskl. § 6-6 første ledd).
+                    let gammel_laas = data["utgaaende_balanse"]["investeringer_i_tilknyttet_selskap"].is_null();
                     for (post, etikett) in BALANSELINJER {
                         let Some(ut) = data["utgaaende_balanse"][post].as_i64() else { continue };
-                        let i = inn.iter().find(|(k, _)| *k == post).map(|(_, v)| *v).unwrap_or(0);
+                        let i = if gammel_laas && post == "andre_aksjer" { inngaaende(post) + inngaaende("investeringer_i_tilknyttet_selskap") } else { inngaaende(post) };
                         if i != ut {
                             funn.push(tr!("{neste}: inngående «{etikett}» er {inn}, men {aar} ble låst med {ut}.", neste = aar + 1, etikett, inn = kr(i), aar, ut = kr(ut)));
                         }

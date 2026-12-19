@@ -29,7 +29,7 @@ Kun passive holdingselskaper: selskaper som eier aksjer i andre selskaper og ell
 | Renter på lån i banken, til eier eller til Skatteetaten | Flagg og spør. Et lån i banken er utenfor modellen |
 | Alle andre utbetalinger | Driftskostnad. Går betalingen til det offentlige (skatt, gebyr, mulkt), merkes den: den gir ikke alltid fradrag |
 | Kontoen står i minus 31.12 | Flagg og stopp. Gjeld til banken (kassekreditt, overtrekk) er utenfor modellen |
-| Kjøp av eierpost | Finansielle anleggsmidler til kostpris (fra `selskap.yaml`): aksjer i datterselskap ved kontroll (> 50 % av stemmene, rskl. § 1-3), ellers andre aksjer |
+| Kjøp av eierpost | Finansielle anleggsmidler til kostpris (fra `selskap.yaml`): aksjer i datterselskap ved kontroll (> 50 % av stemmene, rskl. § 1-3), investeringer i tilknyttet selskap ved betydelig innflytelse (normalt 20 % av stemmene eller mer, rskl. § 1-4), ellers andre aksjer |
 | Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst/tap ved realisasjon av aksjer (finanspost, skattefri/ikke fradrag etter fritaksmetoden) |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), ikke en kostnad |
 | Betalbar skatt for fjoråret som ikke kreves inn (skatteoppgjøret viser under 100 kr, ikke en banktransaksjon) | Reduserer betalbar skatt mot årets skattekostnad, som kan bli negativ (skattebetalingsforskriften §§ 10-4-1 og 10-4-3). Bare når skatten 01.01 var under 100 kr; ellers flagg og spør. Skatteoppgjøret er påkrevd bilag |

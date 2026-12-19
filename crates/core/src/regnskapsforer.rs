@@ -731,7 +731,7 @@ fn uttalelse(rot: &Path, aar: i32, s: Option<&spor::Sjekk>, i_dag: chrono::Naive
     if laan != 0 {
         punkter.push(format!("Lån fra aksjonær er {} per 31.12.{aar}. Vilkår (rente, forfall, om lånet kan kreves tilbakebetalt når som helst): ______________.", kr(laan)));
     }
-    let aksjer = ub(1300) + ub(1350);
+    let aksjer = ub(1300) + ub(1330) + ub(1350);
     if aksjer != 0 {
         punkter.push(format!("Aksjene selskapet eier er ført til kostpris, {}. Vi kjenner ikke til noe verdifall som gjør at de må skrives ned.", kr(aksjer)));
     }

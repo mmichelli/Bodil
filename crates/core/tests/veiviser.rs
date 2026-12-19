@@ -84,10 +84,13 @@ fn eksempelaaret_gir_samme_tall_som_fasiten() {
     let (vv, g) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
     assert!(vv.neste.is_none() && vv.utenfor.is_none(), "{:?}", vv.neste.map(|s| s.id));
     let md = vv.regnskap_md.expect("regnskapet skal være ferdig");
-    assert_eq!(tall(&md), tall(FASIT));
+    // Fasiten har Fjordheim Teknologi AS (25 %) under andre aksjer. Veiviseren fører den
+    // på linjen for tilknyttet selskap (rskl. § 1-4).
+    let fasit = FASIT.replace("| Andre aksjer | 50 000 | 50 000 |", "| Investeringer i tilknyttet selskap | 50 000 | 50 000 |\n| Andre aksjer | 0 | 0 |");
+    assert_eq!(tall(&md), tall(&fasit));
     // Fjorårskolonnen også: resultat fra svaret, balanse fra selskap.yaml.
     let fjor = |t: &str| spor::les_regnskap(t).unwrap();
-    assert_eq!(fjor(&md).balanse.iter().map(|r| r.get(2).cloned()).collect::<Vec<_>>(), fjor(FASIT).balanse.iter().map(|r| r.get(2).cloned()).collect::<Vec<_>>());
+    assert_eq!(fjor(&md).balanse.iter().map(|r| r.get(2).cloned()).collect::<Vec<_>>(), fjor(&fasit).balanse.iter().map(|r| r.get(2).cloned()).collect::<Vec<_>>());
     assert!(md.contains("| Andre driftskostnader | 125 | 100 |"), "{md}");
     assert!(md.contains("| **Årsresultat** | 12 350 | -100 |"), "{md}");
     // Det ferdige regnskapet går gjennom den samme kontrollen som `ekorn sjekk`.
@@ -250,6 +253,35 @@ fn aar_to_bygger_paa_aar_en() {
 }
 
 #[test]
+fn aar_to_flytter_tilknyttet_selskap_fra_andre_aksjer_i_et_fjoraar_uten_linjen() {
+    let (vv, _g) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
+    let ny = vv.regnskap_md.unwrap();
+    let rader = "| Investeringer i tilknyttet selskap | 50 000 | 50 000 |\n| Andre aksjer | 0 | 0 |";
+    assert!(ny.contains(rader), "{ny}");
+    // Et fjorår ført før linjen fantes: Fjordheim Teknologi AS (25 %) står under andre aksjer.
+    let gammel = ny.replace(rader, "| Andre aksjer | 50 000 | 50 000 |");
+    let bank = "dato,beskrivelse,belop\n2026-01-15,Gebyr kontohold,-50\n2026-05-20,Skatteetaten skatt 2025,-63\n2026-12-31,Renter,12.50\n";
+    let svar: &[Svarsett] = &[("saldo", "oppgi", &[("belop", "67312,50")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])];
+    let (vv, g) = kjor(grunnlag(2026, SELSKAP, bank, Some(&gammel)), svar);
+    assert!(vv.merknader.iter().any(|m| m.contains("50 000 kr") && m.contains("§ 6-6") && m.contains("2025")), "{:?}", vv.merknader);
+    let md = vv.regnskap_md.unwrap();
+    // Sammenligningstallene er omarbeidet (rskl. § 6-6 første ledd), og summen er den samme.
+    assert!(md.contains("| Investeringer i tilknyttet selskap | 50 000 | 50 000 |\n| Andre aksjer | 0 | 0 |"), "{md}");
+    assert!(md.contains("| **Sum eiendeler** | 117 312,50 | 117 413 |"), "{md}");
+    assert!(md.contains("§ 6-6"), "merknaden står i regnskapet");
+    assert!(spor::sjekk(&md, Some(&g.selskap)).unwrap().avvik.is_empty());
+    // Et fjorår med linjen flyttes ikke på nytt.
+    let (vv, _) = kjor(grunnlag(2026, SELSKAP, bank, Some(&ny)), svar);
+    assert!(!vv.merknader.iter().any(|m| m.contains("§ 6-6")), "{:?}", vv.merknader);
+    let uten = vv.regnskap_md.unwrap();
+    assert_eq!(tall(&uten), tall(&md));
+    assert!(uten.contains("| Investeringer i tilknyttet selskap | 50 000 | 50 000 |"));
+    // Ekorn gjetter ikke: er kostprisen i selskap.yaml høyere enn andre aksjer i fjoråret, stopper det.
+    let feil = v::kjor(&grunnlag(2026, &SELSKAP.replace("kostpris: 50000", "kostpris: 60000"), bank, Some(&gammel))).unwrap_err();
+    assert!(feil.contains("60 000") && feil.contains("50 000") && feil.contains("regnskapsfører"), "{feil}");
+}
+
+#[test]
 fn skatt_under_100_kr_som_ikke_kreves_inn_gaar_ut_mot_skattekostnaden() {
     let (vv, _g) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
     // Året gir 63 kr i skatt: en merknad sier at Skatteetaten ikke krever inn under 100 kr.
@@ -362,13 +394,19 @@ fn stor_utbetaling_foeres_ikke_som_kostnad_uten_aa_spoerre() {
 fn salg_av_eierpost_gir_gevinst() {
     let bank = BANK.replace("2025-09-30,Gebyr betaling,-25", "2025-09-30,Oppgjør salg aksjer Fjordheim,80000");
     let mut svar = EKSEMPEL[..3].to_vec();
-    svar.push(("linje-5", "salg", &[("slag", "andre"), ("kostpris", "50000")]));
+    // Fjordheim Teknologi AS (25 %) står på linjen for tilknyttet selskap, ikke under andre aksjer.
+    let mut feil = svar.clone();
+    feil.push(("linje-5", "salg", &[("slag", "andre"), ("kostpris", "50000")]));
+    let (vv, _) = kjor(grunnlag(2025, SELSKAP, &bank, None), &feil);
+    let f = vv.neste.unwrap().feil.unwrap_or_default();
+    assert!(f.contains("50 000") && f.contains("(0 kr)"), "{f}");
+    svar.push(("linje-5", "salg", &[("slag", "tilknyttet"), ("kostpris", "50000")]));
     svar.extend_from_slice(&[("saldo", "oppgi", &[("belop", "147438")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
     let (vv, g) = kjor(grunnlag(2025, SELSKAP, &bank, None), &svar);
     let md = vv.regnskap_md.unwrap();
     assert!(md.contains("| Gevinst ved realisasjon av aksjer | 30 000 | 0 |"), "{md}");
-    assert!(md.contains("| Andre aksjer | 0 | 50 000 |"));
-    assert!(md.contains("Salg av eierpost (andre aksjer, kostpris 50000)"));
+    assert!(md.contains("| Investeringer i tilknyttet selskap | 0 | 50 000 |"));
+    assert!(md.contains("Salg av eierpost (tilknyttet selskap, kostpris 50000)"));
     assert!(vv.merknader.iter().any(|m| m.contains("selskap.yaml")), "{:?}", vv.merknader);
     assert!(spor::sjekk(&md, Some(&g.selskap)).unwrap().avvik.is_empty());
 }
@@ -631,10 +669,30 @@ fn en_eierpost_kjoept_i_aaret_er_ikke_med_i_aapningsbalansen() {
     let g = grunnlag(2025, &selskap, bank, None);
     let (vv, _) = kjor(g, &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("linje-1", "kjop", &[("slag", "andre")]), ("saldo", "oppgi", &[("belop", "30000")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
     let md = vv.regnskap_md.expect("ferdig");
-    assert!(tall(&md).contains(&("andre_aksjer", 6_500_000)), "{md}");
+    assert!(tall(&md).contains(&("andre_aksjer", 1_500_000)) && tall(&md).contains(&("investeringer_i_tilknyttet_selskap", 5_000_000)), "{md}");
     // Uten eierposten i selskap.yaml sier veiviseren nøyaktig hva som skal inn.
     let (vv, _) = kjor(grunnlag(2025, SELSKAP, bank, None), &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("linje-1", "kjop", &[("slag", "andre")]), ("saldo", "oppgi", &[("belop", "30000")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
     assert!(vv.merknader.iter().any(|m| m.contains("kjopt_aar: 2025") && m.contains("kostpris: 15000")), "{:?}", vv.merknader);
+}
+
+#[test]
+fn kjoep_av_tilknyttet_selskap_faar_egen_linje() {
+    let selskap = format!("{SELSKAP}  - selskap: \"Nordlys Invest AS\"\n    org_nummer: \"999999999\"\n    eierandel_prosent: 30\n    kostpris: 15000\n    kjopt_aar: 2025\n");
+    let bank = "dato,beskrivelse,belop\n2025-06-17,Kjøp aksjer Nordlys Invest AS,-15000\n";
+    let g = grunnlag(2025, &selskap, bank, None);
+    let (vv, _) = kjor(g.clone(), &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[])]);
+    let s = vv.neste.unwrap();
+    let slag = s.valg.iter().find(|x| x.id == "kjop").unwrap().felt.iter().find(|f| f.id == "slag").unwrap().clone();
+    let v::Feltslag::Valg(valg) = slag.slag else { panic!("{slag:?}") };
+    assert_eq!(valg.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>(), ["datter", "tilknyttet", "andre"]);
+    let (vv, g) = kjor(g, &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("linje-1", "kjop", &[("slag", "tilknyttet")]), ("saldo", "oppgi", &[("belop", "30000")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
+    let md = vv.regnskap_md.expect("ferdig");
+    assert!(md.contains("| Investeringer i tilknyttet selskap | 65 000 | 50 000 |"), "{md}");
+    assert!(md.contains("Kjøp av eierpost (tilknyttet selskap)"), "{md}");
+    assert!(md.contains("Nordlys Invest AS: eierandel 30 %, kostpris 15 000 kr, tilknyttet selskap (regnskapsloven § 1-4)."), "{md}");
+    let s = spor::sjekk(&md, Some(&g.selskap)).unwrap();
+    assert!(s.avvik.is_empty(), "{:?}", s.avvik);
+    assert!(s.journal.iter().flat_map(|(_, b)| b).any(|(konto, belop)| *konto == 1330 && *belop == 1_500_000), "{:?}", s.journal);
 }
 
 #[test]
@@ -673,7 +731,7 @@ fn utbytte_fra_tilknyttet_selskap_forklarer_linjen() {
     let f = vv.ferdige.iter().find(|f| f.id == id(&_g, 2)).unwrap();
     assert!(f.grunn.contains("20 %") && f.grunn.contains("Utbytte fra datterselskap"), "{}", f.grunn);
     let mer = f.forklaring.as_deref().unwrap();
-    assert!(mer.contains("20 %") && mer.contains("Andre aksjer"), "{mer}");
+    assert!(mer.contains("20 %") && mer.contains("«Investeringer i tilknyttet selskap» i balansen"), "{mer}");
 }
 
 // --- Engelsk --------------------------------------------------------------------------
@@ -1033,7 +1091,7 @@ fn notene_staar_i_regnskapet_og_kan_limes_inn() {
         "**Note 2 Ansatte og godtgjørelser**",
         "Selskapet har ikke hatt ansatte i 2025",
         "Selskapet skylder aksjonær 70 000 kr per 31.12.2025. Lånet er rentefritt, skal ikke betales tilbake innen ett år",
-        "- Fjordheim Teknologi AS: eierandel 25 %, kostpris 50 000 kr, tilknyttet selskap (regnskapsloven § 1-4), ført under andre aksjer.",
+        "- Fjordheim Teknologi AS: eierandel 25 %, kostpris 50 000 kr, tilknyttet selskap (regnskapsloven § 1-4).",
         "Aksjekapitalen er 30 000 kr. Egenkapitalen var 45 000 kr ved inngangen til året. Årsresultatet er 12 350 kr",
     ] {
         assert!(md.contains(del), "mangler «{del}»:\n{md}");

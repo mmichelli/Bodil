@@ -68,9 +68,24 @@ def test_klassifisering() -> None:
     h = k(100, "Utbytte fra andre aksjer (12,5 %)", "x", None)
     assert h["type"] == "utbytte_mottatt" and h["andel"] == 1250
     h = k(6000000, "Salg av eierpost (andre aksjer, kostpris 50 000)", "x", None)
-    assert (h["type"], h["kost"], h["datter"]) == ("salg", 5000000, False)
+    assert (h["type"], h["kost"], h["kategori"]) == ("salg", 5000000, "andre")
     assert k(-100, "Kjøp av eierpost (datterselskap)", "x", None) == {
-        "type": "kjop", "belop": 100, "datter": True}
+        "type": "kjop", "belop": 100, "kategori": "datter"}
+    assert k(-100, "Kjøp av eierpost (tilknyttet selskap)", "x", None) == {
+        "type": "kjop", "belop": 100, "kategori": "tilknyttet"}
+
+
+def test_eierandelen_avgjoer_linjen_i_balansen() -> None:
+    assert t.kategori({"selskap": "A", "eierandel_prosent": 25}) == "tilknyttet"
+    assert t.kategori({"selskap": "A", "eierandel_prosent": 19.99}) == "andre"
+    assert t.kategori({"selskap": "A", "eierandel_prosent": 60}) == "datter"
+    assert t.kategori({"selskap": "A", "eierandel_prosent": 25, "datterselskap": True}) == "datter"
+    for post in ({"selskap": "A", "eierandel_prosent": 50}, {"selskap": "A", "datterselskap": False}):
+        try:
+            t.kategori(post)
+        except t.Feil:
+            continue
+        raise AssertionError(f"skulle vært avvist: {post}")
 
 
 def test_feil_fortegn_og_ukjent_avvises() -> None:
@@ -222,6 +237,29 @@ def test_skatt_som_ikke_kreves_inn() -> None:
     assert any("skatt_ikke_krevd" in a and "100 kr" in a for a in ut["avvik"]), ut["avvik"]
 
 
+TILKNYTTET = [("| Andre aksjer | 50 000 | 50 000 |",
+               "| Investeringer i tilknyttet selskap | 50 000 | 50 000 |\n| Andre aksjer | 0 | 0 |")]
+
+
+def test_tilknyttet_selskap() -> None:
+    """Eierposten på 25 % står på linjen for tilknyttet selskap (konto 1330, kode 1332)."""
+    ut = _kjor(TILKNYTTET)
+    assert ut["avvik"] == [], ut["avvik"]
+    assert ut["res"]["beregnet"]["investeringer_i_tilknyttet_selskap"] == 5000000
+    assert ut["res"]["beregnet"]["andre_aksjer"] == 0
+    with tempfile.TemporaryDirectory() as tmp:
+        for versjon in ("1.30", "1.40"):
+            sti = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(sti, 2025) == [], t.kontroller_saft(sti, 2025)
+            gyldig, melding = t.valider_xsd(sti, versjon)
+            assert gyldig in (None, True), melding
+            xml = sti.read_text(encoding="utf-8")
+            konto = xml.split("<AccountID>1330</AccountID>")[1].split("</Account>")[0]
+            assert "<GroupingCode>1332</GroupingCode>" in konto, konto
+    # Et regnskap uten linjen stemmer fortsatt, med eierposten under andre aksjer.
+    assert _kjor()["avvik"] == []
+
+
 def _saft(ut: dict, versjon: str, mappe: str) -> Path:
     sti = Path(mappe) / f"saf-t.{versjon}.xml"
     sti.write_text(t.bygg_saft(ut["regnskap"], ut["selskap"], ut["spor"], ut["res"], versjon),
@@ -309,7 +347,7 @@ def main() -> int:
                test_ubalansert_aapningsbalanse_fanges, test_saft_er_gyldig_og_feil_fanges,
                test_spesifikasjoner, test_saft_innhold_henger_sammen,
                test_saft_med_leverandorgjeld, test_skatteetatens_eksempelfiler,
-               test_skatt_som_ikke_kreves_inn]
+               test_skatt_som_ikke_kreves_inn, test_tilknyttet_selskap]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 /// Øre per krone. Avrunding til hel krone i skatteberegningen bruker denne.
 pub const KRONE: i64 = 100;
 
-pub const KONTOER: [u16; 20] = [1300, 1350, 1920, 2000, 2020, 2050, 2250, 2400, 2500, 2800, 7790, 8000, 8050, 8071, 8078, 8150, 8178, 8300, 8920, 8960];
+pub const KONTOER: [u16; 21] = [1300, 1330, 1350, 1920, 2000, 2020, 2050, 2250, 2400, 2500, 2800, 7790, 8000, 8050, 8071, 8078, 8150, 8178, 8300, 8920, 8960];
 
 /// Konto -> saldo, debet positiv og kredit negativ.
 pub type Saldo = BTreeMap<u16, i64>;
@@ -21,6 +21,7 @@ pub type Bilag = Vec<(u16, i64)>;
 pub struct Aapning {
     pub bank: i64,
     pub datter: i64,
+    pub tilknyttet: i64,
     pub andre: i64,
     pub aksjekapital: i64,
     pub overkurs: i64,
@@ -36,6 +37,7 @@ pub struct Aapning {
 pub struct Balanse {
     pub bank: i64,
     pub datter: i64,
+    pub tilknyttet: i64,
     pub andre: i64,
     pub aksjekapital: i64,
     pub overkurs: i64,
@@ -86,6 +88,65 @@ pub struct Fjor {
     pub avsetning: i64,
 }
 
+/// Linjen en eierpost står på i balansen (`Kategorier` i `tla/Ekorn.tla`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kategori {
+    /// Kontroll: over 50 % av stemmene (rskl. § 1-3). Konto 1300.
+    Datter,
+    /// Betydelig innflytelse, normalt 20 % av stemmene eller mer (rskl. § 1-4). Konto 1330.
+    Tilknyttet,
+    /// Andre aksjer. Konto 1350.
+    Andre,
+}
+
+impl Kategori {
+    /// Navnet i `tla/Ekorn.tla`, som også er feltet i `bal`.
+    pub fn navn(self) -> &'static str {
+        match self {
+            Self::Datter => "datter",
+            Self::Tilknyttet => "tilknyttet",
+            Self::Andre => "andre",
+        }
+    }
+
+    pub fn konto(self) -> u16 {
+        match self {
+            Self::Datter => 1300,
+            Self::Tilknyttet => 1330,
+            Self::Andre => 1350,
+        }
+    }
+}
+
+impl Aapning {
+    pub fn eierpost(&mut self, k: Kategori) -> &mut i64 {
+        match k {
+            Kategori::Datter => &mut self.datter,
+            Kategori::Tilknyttet => &mut self.tilknyttet,
+            Kategori::Andre => &mut self.andre,
+        }
+    }
+}
+
+impl Balanse {
+    /// Verdien på linjen eierposter av kategorien står på.
+    pub fn eierposter(&self, k: Kategori) -> i64 {
+        match k {
+            Kategori::Datter => self.datter,
+            Kategori::Tilknyttet => self.tilknyttet,
+            Kategori::Andre => self.andre,
+        }
+    }
+
+    fn eierpost(&mut self, k: Kategori) -> &mut i64 {
+        match k {
+            Kategori::Datter => &mut self.datter,
+            Kategori::Tilknyttet => &mut self.tilknyttet,
+            Kategori::Andre => &mut self.andre,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Hendelse {
     InnskuddEier { belop: i64 },
@@ -97,8 +158,8 @@ pub enum Hendelse {
     Renteinntekt { belop: i64 },
     Debetrente { belop: i64 },
     Driftskostnad { belop: i64 },
-    Kjop { belop: i64, datter: bool },
-    Salg { belop: i64, kost: i64, datter: bool },
+    Kjop { belop: i64, kategori: Kategori },
+    Salg { belop: i64, kost: i64, kategori: Kategori },
     SkattBetalt { belop: i64 },
     /// Betalbar skatt fra fjoråret som Skatteetaten ikke krever inn, fordi kravet er under
     /// 100 kr (skattebetalingsforskriften § 10-4-1). Ingen banktransaksjon: skatteoppgjøret
@@ -190,11 +251,11 @@ fn rund_ned(n: i64, d: i64) -> i64 {
 impl Tilstand {
     pub fn ny(a: &Aapning) -> Self {
         let mut saldo: Saldo = KONTOER.iter().map(|k| (*k, 0)).collect();
-        for (konto, v) in [(1920, a.bank), (1300, a.datter), (1350, a.andre), (2000, -a.aksjekapital), (2020, -a.overkurs), (2050, -a.annen_ek), (2250, -a.laan), (2400, -a.lev), (2500, -a.skatt), (2800, -a.avsatt)] {
+        for (konto, v) in [(1920, a.bank), (1300, a.datter), (1330, a.tilknyttet), (1350, a.andre), (2000, -a.aksjekapital), (2020, -a.overkurs), (2050, -a.annen_ek), (2250, -a.laan), (2400, -a.lev), (2500, -a.skatt), (2800, -a.avsatt)] {
             saldo.insert(konto, v);
         }
         Self {
-            bal: Balanse { bank: a.bank, datter: a.datter, andre: a.andre, aksjekapital: a.aksjekapital, overkurs: a.overkurs, annen_ek: a.annen_ek, laan: a.laan, lev: a.lev, skatt: a.skatt, avsatt: a.avsatt },
+            bal: Balanse { bank: a.bank, datter: a.datter, tilknyttet: a.tilknyttet, andre: a.andre, aksjekapital: a.aksjekapital, overkurs: a.overkurs, annen_ek: a.annen_ek, laan: a.laan, lev: a.lev, skatt: a.skatt, avsatt: a.avsatt },
             res: Lopende::default(),
             fremfoert: a.fremfoert,
             fri_ek_sist: a.overkurs + a.annen_ek,
@@ -207,7 +268,7 @@ impl Tilstand {
     }
 
     pub fn eiendeler(&self) -> i64 {
-        self.bal.bank + self.bal.datter + self.bal.andre
+        self.bal.bank + self.bal.datter + self.bal.tilknyttet + self.bal.andre
     }
 
     /// Løpende resultat før skatt og før ubetalte regninger per 31.12.
@@ -260,7 +321,6 @@ impl Tilstand {
     /// Bilagene hendelsen gir i hovedboken.
     fn bilag(&self, h: &Hendelse) -> Vec<Bilag> {
         use Hendelse::*;
-        let aksjekonto = |datter: bool| if datter { 1300 } else { 1350 };
         match *h {
             InnskuddEier { belop } => vec![vec![(1920, belop), (2250, -belop)]],
             NedbetalingLaan { belop } => vec![vec![(2250, belop), (1920, -belop)]],
@@ -270,9 +330,9 @@ impl Tilstand {
             Renteinntekt { belop } => vec![vec![(1920, belop), (8050, -belop)]],
             Debetrente { belop } => vec![vec![(8150, belop), (1920, -belop)]],
             Driftskostnad { belop } => vec![vec![(7790, belop), (1920, -belop)]],
-            Kjop { belop, datter } => vec![vec![(aksjekonto(datter), belop), (1920, -belop)]],
-            Salg { belop, kost, datter } => {
-                vec![vec![(1920, belop), (aksjekonto(datter), -kost), if belop >= kost { (8078, -(belop - kost)) } else { (8178, kost - belop) }]]
+            Kjop { belop, kategori } => vec![vec![(kategori.konto(), belop), (1920, -belop)]],
+            Salg { belop, kost, kategori } => {
+                vec![vec![(1920, belop), (kategori.konto(), -kost), if belop >= kost { (8078, -(belop - kost)) } else { (8178, kost - belop) }]]
             }
             SkattBetalt { belop } => vec![vec![(2500, belop), (1920, -belop)]],
             SkattIkkeKrevd { belop } => vec![vec![(2500, belop), (8300, -belop)]],
@@ -352,12 +412,12 @@ impl Tilstand {
                 bal.bank -= belop;
                 res.drift += belop;
             }
-            Kjop { belop, datter } => {
+            Kjop { belop, kategori } => {
                 bal.bank -= belop;
-                *(if datter { &mut bal.datter } else { &mut bal.andre }) += belop;
+                *bal.eierpost(kategori) += belop;
             }
-            Salg { belop, kost, datter } => {
-                let post = if datter { &mut bal.datter } else { &mut bal.andre };
+            Salg { belop, kost, kategori } => {
+                let post = bal.eierpost(kategori);
                 if kost <= 0 || kost > *post {
                     return None;
                 }
@@ -458,6 +518,7 @@ impl Tilstand {
         let sum = |m: &Saldo, fra: u16| m.iter().filter(|(k, _)| **k >= fra).map(|(_, v)| v).sum::<i64>();
         let hovedbok = s[&1920] == b.bank
             && s[&1300] == b.datter
+            && s[&1330] == b.tilknyttet
             && s[&1350] == b.andre
             && -s[&2000] == b.aksjekapital
             && -s[&2020] == b.overkurs
@@ -481,7 +542,7 @@ impl Tilstand {
             ("Proevebalanse", sum(s, 0) == 0),
             ("BalansenGaarOpp", self.eiendeler() == self.egenkapital() + self.gjeld()),
             ("HovedbokStemmer", hovedbok),
-            ("IngenNegativePoster", b.laan >= 0 && b.lev >= 0 && b.skatt >= 0 && b.avsatt >= 0 && b.datter >= 0 && b.andre >= 0 && self.fremfoert >= 0),
+            ("IngenNegativePoster", b.laan >= 0 && b.lev >= 0 && b.skatt >= 0 && b.avsatt >= 0 && b.datter >= 0 && b.tilknyttet >= 0 && b.andre >= 0 && self.fremfoert >= 0),
             ("VedtattHarDekning", r.vedtatt <= 0 || r.vedtatt <= self.fri_ek_sist),
             ("UtdelingHarDekning", !(f.avsetning > 0 || f.vedtatt > 0) || self.fri_ek_sist >= 0),
             ("IngenSkattMedUnderskudd", f.skattekostnad <= 0 || self.fremfoert == 0),
@@ -500,6 +561,7 @@ impl Tilstand {
         vec![
             ("bankinnskudd", b.bank),
             ("aksjer_i_datterselskap", b.datter),
+            ("investeringer_i_tilknyttet_selskap", b.tilknyttet),
             ("andre_aksjer", b.andre),
             ("sum_eiendeler", self.eiendeler()),
             ("aksjekapital", b.aksjekapital),

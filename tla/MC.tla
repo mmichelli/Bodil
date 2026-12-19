@@ -22,12 +22,12 @@ MCHendelser ==
                   "skatt_betalt", "skatt_ikke_krevd", "leverandor_betalt"},
           belop : Belop]
     \cup [type : {"utbytte_mottatt"}, belop : {40}, andel : {1000, 2000, 9000, 9001}]
-    \cup [type : {"kjop"}, belop : {10}, datter : BOOLEAN]
-    \cup [type : {"salg"}, belop : {1, 10}, kost : {10}, datter : BOOLEAN]
+    \cup [type : {"kjop"}, belop : {10}, kategori : Kategorier]
+    \cup [type : {"salg"}, belop : {1, 10}, kost : {10}, kategori : Kategorier]
     \cup [type : {"aarsslutt"}, ubetalt : {0, 1}, avsetning : {0, 10}]
 
 \* Nystiftet selskap: aksjekapitalen står i banken.
-MCAapning == [bank |-> 30, datter |-> 0, andre |-> 0, aksjekapital |-> 30,
+MCAapning == [bank |-> 30, datter |-> 0, tilknyttet |-> 0, andre |-> 0, aksjekapital |-> 30,
               overkurs |-> 0, annenEK |-> 0, laan |-> 0, lev |-> 0, skatt |-> 0,
               avsatt |-> 0, fremfoert |-> 0]
 

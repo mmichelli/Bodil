@@ -48,6 +48,7 @@ SporSpec == SporInit /\ [][SporNext]_SporVars
 Beregnet ==
     {<<"bankinnskudd", bal.bank>>,
      <<"aksjer_i_datterselskap", bal.datter>>,
+     <<"investeringer_i_tilknyttet_selskap", bal.tilknyttet>>,
      <<"andre_aksjer", bal.andre>>,
      <<"sum_eiendeler", Eiendeler>>,
      <<"aksjekapital", bal.aksjekapital>>,

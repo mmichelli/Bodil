@@ -1019,3 +1019,6 @@ en: "Beregnet skatt" ({beregnet}) minus the tax that won't be collected ({ikke_k
 
 nb: Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}: årets skatt minus {ikke_krevd} i skatt for fjoråret som ikke kreves inn.
 en: Tax return: checked. Calculated tax {beregnet}, recorded tax expense {foert}: this year's tax minus {ikke_krevd} of last year's tax that won't be collected.
+
+nb: Eierposten «{selskap}»: Ekorn kan ikke avgjøre om selskapet er et tilknyttet selskap eller andre aksjer uten eierandelen. Skriv eierandel_prosent for eierposten i selskap.yaml.
+en: Shareholding "{selskap}": Ekorn cannot tell whether the company is an associate or other shares without the ownership share. Write eierandel_prosent for the shareholding in selskap.yaml.

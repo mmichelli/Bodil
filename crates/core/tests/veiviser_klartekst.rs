@@ -67,7 +67,7 @@ fn utbytte_ført_etter_regel_vises_med_navnet_på_selskapet() {
     assert_eq!(f.utfall, "Utbytte fra Fjordheim Teknologi AS (du eier 25 %)");
     assert!(f.grunn.contains("«Utbytte fra datterselskap og tilknyttet selskap»") && f.grunn.chars().count() < 160, "{}", f.grunn);
     let mer = f.forklaring.as_deref().expect("den lange forklaringen skal finnes");
-    assert!(mer.contains("Andre aksjer") && mer.contains("tilknyttet selskap"), "{mer}");
+    assert!(mer.contains("Investeringer i tilknyttet selskap") && !mer.contains("Andre aksjer"), "{mer}");
     let en = sprak::med(Sprak::En, || v::kjor(&g)).unwrap();
     let f = en.ferdige.iter().find(|f| f.id == lid("linje-2")).unwrap();
     assert_eq!(f.utfall, "Dividend from Fjordheim Teknologi AS (you own 25 %)");

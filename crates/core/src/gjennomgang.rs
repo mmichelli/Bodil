@@ -133,7 +133,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
     );
     ut += &tabell(
         "| Post | 01.01 |",
-        [("Bankinnskudd", a.bank), ("Aksjer i datterselskap", a.datter), ("Andre aksjer", a.andre), ("Aksjekapital", a.aksjekapital), ("Overkursfond", a.overkurs), ("Annen egenkapital", a.annen_ek), ("Lån fra aksjonær", a.laan), ("Leverandørgjeld", a.lev), ("Betalbar skatt", a.skatt), ("Avsatt utbytte", a.avsatt), ("Fremførbart underskudd", a.fremfoert)].into_iter().map(|(n, v)| format!("| {n} | {} |", kr(v))),
+        [("Bankinnskudd", a.bank), ("Aksjer i datterselskap", a.datter), ("Investeringer i tilknyttet selskap", a.tilknyttet), ("Andre aksjer", a.andre), ("Aksjekapital", a.aksjekapital), ("Overkursfond", a.overkurs), ("Annen egenkapital", a.annen_ek), ("Lån fra aksjonær", a.laan), ("Leverandørgjeld", a.lev), ("Betalbar skatt", a.skatt), ("Avsatt utbytte", a.avsatt), ("Fremførbart underskudd", a.fremfoert)].into_iter().map(|(n, v)| format!("| {n} | {} |", kr(v))),
     );
 
     let tall = |k: &str| sjekk.beregnet.iter().find(|(n, _)| *n == k).map(|(_, v)| *v).unwrap_or(0);
@@ -155,6 +155,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 ("Årsresultat", "aarsresultat"),
                 ("Bankinnskudd", "bankinnskudd"),
                 ("Aksjer i datterselskap", "aksjer_i_datterselskap"),
+                ("Investeringer i tilknyttet selskap", "investeringer_i_tilknyttet_selskap"),
                 ("Andre aksjer", "andre_aksjer"),
                 ("Sum eiendeler", "sum_eiendeler"),
                 ("Aksjekapital", "aksjekapital"),
@@ -280,7 +281,7 @@ fn uferdig(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
     ut += &tabell("| Dato | Tekst i banken | Beløp | Ført som |", g.bank.iter().map(|l| format!("| {} | {} | {} | {} |", l.dato, l.beskrivelse, kr(l.belop).trim_end_matches(" kr"), vv.ferdige.iter().find(|f| f.linje.as_ref().is_some_and(|x| x.nr == l.nr)).map(|f| f.utfall.as_str()).unwrap_or("ikke ført"))));
     let a = &g.selskap.aapning_for(g.aar);
     if g.fjor_md.is_none() {
-        ut += &format!("\nÅpningsbalansen i selskap.yaml: bankinnskudd {}, aksjer {}, aksjekapital {}, annen egenkapital {}, lån fra aksjonær {}, avsatt utbytte {}.\n", kr(a.bank), kr(a.datter + a.andre), kr(a.aksjekapital), kr(a.annen_ek), kr(a.laan), kr(a.avsatt));
+        ut += &format!("\nÅpningsbalansen i selskap.yaml: bankinnskudd {}, aksjer {}, aksjekapital {}, annen egenkapital {}, lån fra aksjonær {}, avsatt utbytte {}.\n", kr(a.bank), kr(a.datter + a.tilknyttet + a.andre), kr(a.aksjekapital), kr(a.annen_ek), kr(a.laan), kr(a.avsatt));
     } else {
         ut += &format!("\nÅpningsbalansen er utgående balanse i {}/regnskap.md.\n", aar - 1);
     }

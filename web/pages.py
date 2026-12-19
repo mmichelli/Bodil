@@ -226,7 +226,7 @@ def check():
          "Lån fra selskapet til en aksjonær har egne regler både i aksjeloven og i skatteloven. Veiviseren stopper på det. Lån den andre veien, fra deg til selskapet, går fint.",
          "Ja: bruk regnskapsfører. Nei: gå videre."),
         ("Eier selskapet annet enn aksjeposter og bankinnskudd?",
-         "Eiendom, utlån til andre, fondsandeler eller andre plasseringer har ingen plass i modellen. Den har bare aksjer i datterselskap, andre aksjer og bank.",
+         "Eiendom, utlån til andre, fondsandeler eller andre plasseringer har ingen plass i modellen. Den har bare aksjer i datterselskap, investeringer i tilknyttet selskap, andre aksjer og bank.",
          "Ja: bruk regnskapsfører. Nei: gå videre."),
         ("Skjedde det noe med kapitalen i år, eller er aksjene utenlandske?",
          "Kapitalforhøyelse, tilbakebetaling av innbetalt kapital, fusjon og fisjon krever egne vedtak. Utenlandske aksjer kan falle utenfor fritaksmetoden. {N} flagger det og stopper.",

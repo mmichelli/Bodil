@@ -48,6 +48,7 @@ ORE = 100  # modellen regner i øre
 # næringsspesifikasjonen, som SAF-T 1.30 og nyere krever på hver konto.
 KONTOER: dict[int, tuple[str, str, str]] = {
     1300: ("Aksjer i datterselskap", "balanseverdiForAnleggsmiddel", "1313"),
+    1330: ("Investeringer i tilknyttet selskap", "balanseverdiForAnleggsmiddel", "1332"),
     1350: ("Andre aksjer", "balanseverdiForAnleggsmiddel", "1350"),
     1920: ("Bankinnskudd", "balanseverdiForOmloepsmiddel", "1920"),
     2000: ("Aksjekapital", "egenkapital", "2000"),
@@ -184,6 +185,7 @@ RESULTATLINJER = {
 }
 BALANSELINJER = {
     "aksjer_i_datterselskap": "aksjer i datterselskap",
+    "investeringer_i_tilknyttet_selskap": "investeringer i tilknyttet selskap",
     "andre_aksjer": "andre aksjer",
     "bankinnskudd": "bankinnskudd",
     "sum_eiendeler": "sum eiendeler",
@@ -250,6 +252,18 @@ def er_datter(post: dict) -> bool:
     return float(andel) > 50
 
 
+def kategori(post: dict) -> str:
+    """Linjen i balansen (Kategorier i tla/Ekorn.tla): datterselskap ved kontroll
+    (rskl. § 1-3), tilknyttet selskap ved 20 % eller mer (rskl. § 1-4), ellers andre."""
+    if er_datter(post):
+        return "datter"
+    andel = post.get("eierandel_prosent")
+    if andel is None:
+        raise Feil(f"Eierposten {post.get('selskap')!r}: tilknyttet selskap eller andre "
+                   "aksjer kan ikke avgjøres. Sett eierandel_prosent i selskap.yaml.")
+    return "tilknyttet" if float(andel) >= 20 else "andre"
+
+
 def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
     """Åpningsbalansen 01.01, i øre. Fjorårskolonnen i regnskap.md hvis den har
     tall, ellers aapningsbalanse og eierposter i selskap.yaml."""
@@ -264,6 +278,7 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
                 raise Feil(f"Åpningsbalansen har «{navn}» ulik 0. Det er utenfor modellen.")
         aap = {
             "bank": fjor["bankinnskudd"], "datter": fjor["aksjer_i_datterselskap"] or 0,
+            "tilknyttet": fjor["investeringer_i_tilknyttet_selskap"] or 0,
             "andre": fjor["andre_aksjer"] or 0, "aksjekapital": fjor["aksjekapital"],
             "overkurs": fjor["overkursfond"] or 0, "annenEK": fjor["annen_egenkapital"] or 0,
             "laan": fjor["laan_fra_aksjonaer"] or 0, "lev": fjor["leverandoergjeld"] or 0,
@@ -280,13 +295,17 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
         poster = selskap.get("eierposter") or []
         aap = {
             "bank": kr(a.get("bankinnskudd")),
-            "datter": sum(kr(p.get("kostpris")) for p in poster if er_datter(p)),
-            "andre": sum(kr(p.get("kostpris")) for p in poster if not er_datter(p)),
+            **{k: sum(kr(p.get("kostpris")) for p in poster if kategori(p) == k)
+               for k in ("datter", "tilknyttet", "andre")},
             "aksjekapital": kr((selskap.get("selskap") or {}).get("aksjekapital")),
             "overkurs": kr(a.get("overkursfond")), "annenEK": kr(a.get("annen_egenkapital")),
             "laan": kr(a.get("laan_fra_aksjonaer")), "lev": kr(a.get("leverandoergjeld")),
             "skatt": kr(a.get("betalbar_skatt")), "avsatt": kr(a.get("avsatt_utbytte")),
         }
+        # Et regnskap uten linjen for tilknyttet selskap har slike eierposter under andre aksjer.
+        if tall(b, 1, BALANSELINJER["investeringer_i_tilknyttet_selskap"]) is None:
+            aap["andre"] += aap.pop("tilknyttet")
+            aap["tilknyttet"] = 0
     fremfoert = tall(r["skatt"], 1, "fremførbart underskudd 01.01")
     if fremfoert is None:
         merknader.append("Fant ikke «Fremførbart underskudd 01.01» under Skattemessig. "
@@ -343,15 +362,15 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
     if "betalbar skatt" in k:
         return krev(False, "skatt_betalt")
     if "eierpost" in k or "aksjer" in k:
-        datter = "datter" in k
+        slag = "datter" if "datter" in k else "tilknyttet" if "tilknyttet" in k else "andre"
         if not inn:
-            return {"type": "kjop", "belop": b, "datter": datter}
+            return {"type": "kjop", "belop": b, "kategori": slag}
         m = re.search(r"kostpris\s*:?\s*(-?[\d\s\u00a0.,]*\d)", klass, re.IGNORECASE)
         kost = til_ore(m.group(1)) if m else None
         if not kost:
             raise Feil(f"Salget «{beskrivelse}» mangler kostpris. Skriv den i «Klassifisert "
                        "som», f.eks. «Salg av eierpost (andre aksjer, kostpris 50000)».")
-        return {"type": "salg", "belop": b, "kost": kost, "datter": datter}
+        return {"type": "salg", "belop": b, "kost": kost, "kategori": slag}
     if "finansinntekt" in k or "renteinntekt" in k:
         return krev(True, "renteinntekt")
     if "rentekostnad" in k:
@@ -468,7 +487,7 @@ def tla_verdi(v) -> str:
     return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-MODELLFELT = ("type", "belop", "andel", "kost", "datter", "ubetalt", "avsetning")
+MODELLFELT = ("type", "belop", "andel", "kost", "kategori", "ubetalt", "avsetning")
 
 
 def tla_record(d: dict, felt=None) -> str:
@@ -947,7 +966,9 @@ WENCHE_FELT = [
      ["tap_ved_realisasjon_av_aksjer"]),
     ("resultatregnskap.skattekostnad", ["skattekostnad"]),
     ("balanse.eiendeler.anleggsmidler.aksjer_i_datterselskap", ["aksjer_i_datterselskap"]),
-    ("balanse.eiendeler.anleggsmidler.andre_aksjer", ["andre_aksjer"]),
+    # Wenches config har ingen linje for tilknyttet selskap: den står under andre_aksjer.
+    ("balanse.eiendeler.anleggsmidler.andre_aksjer",
+     ["andre_aksjer", "investeringer_i_tilknyttet_selskap"]),
     ("balanse.eiendeler.omloepmidler.bankinnskudd", ["bankinnskudd"]),
     ("balanse.egenkapital_og_gjeld.egenkapital.aksjekapital", ["aksjekapital"]),
     ("balanse.egenkapital_og_gjeld.egenkapital.overkursfond", ["overkursfond"]),

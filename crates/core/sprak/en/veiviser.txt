@@ -162,8 +162,11 @@ en: Which line of the balance sheet are the shares on?
 nb: Aksjer i datterselskap (selskapet har kontroll, over 50 % av stemmene)
 en: Shares in subsidiary (the company has control, more than 50 % of the votes)
 
-nb: Andre aksjer (50 % av stemmene eller mindre)
-en: Other shares (50 % of the votes or less)
+nb: Investeringer i tilknyttet selskap (betydelig innflytelse, normalt 20 % av stemmene eller mer, uten kontroll)
+en: Investments in associates (significant influence, normally 20 % of the votes or more, without control)
+
+nb: Andre aksjer (under 20 % av stemmene)
+en: Other shares (under 20 % of the votes)
 
 nb: Lån fra aksjonær (innskudd)
 en: Shareholder loan (paid in)
@@ -195,11 +198,17 @@ en: Purchase of shareholding (subsidiary)
 nb: Kjøp av eierpost (andre aksjer)
 en: Purchase of shareholding (other shares)
 
+nb: Kjøp av eierpost (tilknyttet selskap)
+en: Purchase of shareholding (associate)
+
 nb: Salg av eierpost (datterselskap, kostpris {kost})
 en: Sale of shareholding (subsidiary, cost price {kost})
 
 nb: Salg av eierpost (andre aksjer, kostpris {kost})
 en: Sale of shareholding (other shares, cost price {kost})
+
+nb: Salg av eierpost (tilknyttet selskap, kostpris {kost})
+en: Sale of shareholding (associate, cost price {kost})
 
 nb: Betalbar skatt
 en: Tax payable
@@ -210,8 +219,8 @@ en: Accounts payable
 nb: Årsavslutning
 en: Year-end closing
 
-nb: Velg om aksjene står som aksjer i datterselskap eller andre aksjer.
-en: Choose whether the shares are shares in a subsidiary or other shares.
+nb: Velg om aksjene står som aksjer i datterselskap, investeringer i tilknyttet selskap eller andre aksjer.
+en: Choose whether the shares are shares in a subsidiary, investments in associates, or other shares.
 
 nb: Eierposten finnes ikke lenger i selskap.yaml. Velg et annet svar, eller legg eierposten inn igjen.
 en: The shareholding is no longer in selskap.yaml. Choose another answer, or add the shareholding back.
@@ -952,8 +961,8 @@ en: The answer was given before Ekorn asked whether the dividend was the ordinar
 nb: Teksten sier lån, og penger inn fra eier som lån føres som lån fra aksjonær.
 en: The text says loan, and money in from the owner as a loan is recorded as a loan from a shareholder.
 
-nb: Teksten sier utbytte og navngir eierposten {selskap}. Utbytte fra en eierpost er finansinntekt. Eierandelen er 20 % eller mer, så selskapet er et tilknyttet selskap (regnskapsloven § 1-4), og utbyttet står på linjen «Utbytte fra datterselskap og tilknyttet selskap» i resultatet, selv om aksjene står under «Andre aksjer» i balansen.
-en: The text says dividend and names the holding {selskap}. A dividend from a holding is financial income. The holding is 20 % or more, so the company is an associate (regnskapsloven § 1-4), and the dividend goes on the line "Utbytte fra datterselskap og tilknyttet selskap" in the income statement, even though the shares are under "Andre aksjer" in the balance sheet.
+nb: Teksten sier utbytte og navngir eierposten {selskap}. Utbytte fra en eierpost er finansinntekt. Eierandelen er 20 % eller mer, så selskapet er et tilknyttet selskap (regnskapsloven § 1-4), og utbyttet står på linjen «Utbytte fra datterselskap og tilknyttet selskap» i resultatet. Aksjene står på linjen «Investeringer i tilknyttet selskap» i balansen.
+en: The text says dividend and names the holding {selskap}. A dividend from a holding is financial income. The holding is 20 % or more, so the company is an associate (regnskapsloven § 1-4), and the dividend goes on the line "Utbytte fra datterselskap og tilknyttet selskap" in the income statement. The shares go on the line "Investeringer i tilknyttet selskap" in the balance sheet.
 
 nb: Tilleggsutbytte, vedtatt senere på grunnlag av årsregnskapet for {fjoraar}
 en: Additional dividend, declared later on the basis of the annual accounts for {fjoraar}
@@ -1068,3 +1077,9 @@ en: last year's tax assessment, other bank accounts, your loan to the company, t
 
 nb: skatteoppgjøret for fjoråret, andre bankkontoer, saldoen 31.12, ubetalte regninger og utbytte
 en: last year's tax assessment, other bank accounts, the balance at 31.12, unpaid bills, and dividend
+
+nb: Eierpostene i selskap.yaml som er tilknyttet selskap (20 % eller mer), har kostpris {tilknyttet}, men andre aksjer i {fjoraar}/regnskap.md er {andre}. Ekorn kan ikke avgjøre hva som skal flyttes til linjen «Investeringer i tilknyttet selskap». Sjekk eierpostene og kostprisene i selskap.yaml, og avklar med regnskapsfører.
+en: The shareholdings in selskap.yaml that are associates (20 % or more) have a cost price of {tilknyttet}, but other shares in {fjoraar}/regnskap.md are {andre}. Ekorn cannot tell what to move to the line "Investeringer i tilknyttet selskap". Check the shareholdings and cost prices in selskap.yaml, and confirm with your accountant.
+
+nb: Eierposter med eierandel 20 % eller mer står nå på linjen «Investeringer i tilknyttet selskap» (regnskapsloven § 1-4), ikke under andre aksjer. Kostprisen {belop} er flyttet i åpningsbalansen og i sammenligningstallene for {fjoraar} (regnskapsloven § 6-6 første ledd). Summen av eiendelene er den samme.
+en: Shareholdings of 20 % or more now go on the line "Investeringer i tilknyttet selskap" (regnskapsloven § 1-4), not under other shares. The cost price of {belop} has been moved in the opening balance and in the comparative figures for {fjoraar} (regnskapsloven § 6-6, first paragraph). Total assets are unchanged.

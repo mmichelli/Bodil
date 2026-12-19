@@ -28,7 +28,7 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Renter på lån i banken, renter betalt til eier (f.eks. på aksjonærlån) eller til Skatteetaten (rentetillegg, forsinkelsesrenter) | **Flagg og spør.** Et lån i banken er utenfor den låste modellen, renter til eier forutsetter en låneavtale, og renter til Skatteetaten kan blandes med skattebetalingen og har egne fradragsregler |
 | Betaling av en regning som sto som leverandørgjeld 01.01 | Reduserer leverandørgjeld (gjeld), er ikke en ny kostnad. Se «Ubetalte regninger» under |
 | Alle andre utbetalinger | Andre driftskostnader |
-| Kjøp av eierpost | Aksjer i datterselskap eller andre aksjer (finansielt anleggsmiddel) til kostpris. Se «Datterselskap eller andre aksjer» under |
+| Kjøp av eierpost | Aksjer i datterselskap, investeringer i tilknyttet selskap eller andre aksjer (finansielt anleggsmiddel) til kostpris. Se «Datterselskap, tilknyttet selskap eller andre aksjer» under |
 | Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst eller tap ved realisasjon av aksjer. Se «Salg av eierpost» under |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), er ikke en kostnad |
 | Betalbar skatt for fjoråret som ikke kreves inn (ikke en banktransaksjon) | Reduserer betalbar skatt mot årets skattekostnad. Se «Skatt som ikke kreves inn» under |
@@ -66,15 +66,20 @@ Går det penger til eier uten at det står en avsetning fra i fjor å dekke dem 
 
 Dette er den vanligste situasjonen det året et selskap går over fra utbetalingsmodellen (Ekorn ≤ 0.6.0) til avsetningsmodellen, siden det ikke finnes noen inngående avsetning å dekke utbetalingen med.
 
-### Datterselskap eller andre aksjer
+### Datterselskap, tilknyttet selskap eller andre aksjer
 
-Hver eierpost i `selskap.yaml` står på én av to balanselinjer, og skillet er **kontroll**, ikke skattens 90 %-grense. Et selskap er datterselskap når holdingselskapet har bestemmende innflytelse over det, og det har det alltid med flertallet av stemmene eller rett til å velge eller avsette flertallet av styret (regnskapsloven § 1-3, aksjeloven § 1-3 andre ledd).
+Hver eierpost i `selskap.yaml` står på én av tre balanselinjer (rskl. § 6-2 A III nr. 1, 4 og 6), og skillet er **kontroll** og **betydelig innflytelse**, ikke skattens 90 %-grense. Et selskap er datterselskap når holdingselskapet har bestemmende innflytelse over det, og det har det alltid med flertallet av stemmene eller rett til å velge eller avsette flertallet av styret (regnskapsloven § 1-3, aksjeloven § 1-3 andre ledd).
 
 - Har eierposten `datterselskap: true` eller `false`, bruk det. Feltet er valgfritt og overstyrer eierandelen, for tilfeller der stemmeandelen avviker fra eierandelen eller kontrollen følger av avtale.
-- Ellers: `eierandel_prosent` over 50 gir `aksjer_i_datterselskap`, under 50 gir `andre_aksjer`.
-- **Flagg og spør** når kontroll ikke kan avgjøres: eierandel på nøyaktig 50 %, manglende `eierandel_prosent`, eller flere aksjeklasser med ulik stemmerett. Spør om selskapet har flertallet av stemmene eller rett til å velge flertallet av styret, og be brukeren sette `datterselskap` på eierposten.
+- Ellers: `eierandel_prosent` over 50 gir `aksjer_i_datterselskap`.
+- Er det ikke datterselskap, er det **tilknyttet selskap** ved betydelig innflytelse. Den «skal normalt anses å foreligge når den regnskapspliktige eier så mange aksjer eller andeler at de representerer minst 20 prosent av stemmene i foretaket» (rskl. § 1-4). `eierandel_prosent` på 20 eller mer gir `investeringer_i_tilknyttet_selskap` (konto 1330, linjen «Investeringer i tilknyttet selskap»), under 20 gir `andre_aksjer`.
+- **Flagg og spør** når linjen ikke kan avgjøres: eierandel på nøyaktig 50 % uten `datterselskap`, manglende `eierandel_prosent`, eller flere aksjeklasser med ulik stemmerett. Spør om selskapet har flertallet av stemmene eller rett til å velge flertallet av styret, og be brukeren sette `datterselskap` og `eierandel_prosent` på eierposten. Tyder noe på at innflytelsen avviker fra stemmeandelen (avtale, styreplass), flagg det også: «normalt» i § 1-4 er en presumsjon, ikke en regel.
+
+I årsregnskapet til Brønnøysund (Wenches `config.yaml`) finnes ingen egen linje for tilknyttet selskap: Wenche har bare `aksjer_i_datterselskap`, `andre_aksjer` og `langsiktige_fordringer`, og avviser ukjente felt. Investeringer i tilknyttet selskap føres derfor under `andre_aksjer` der, og med egen kode 1332 i næringsspesifikasjonen (`naeringsspesifikasjon.poster`, se wenche-config).
 
 Linjen styrer mer enn plasseringen: Wenche oppgir selskapet som morselskap i årsregnskapet når `aksjer_i_datterselskap` er over 0. Et heleid datterselskap under `andre_aksjer` rapporterer derfor holdingselskapet som «ikke morselskap».
+
+**Overgang fra Ekorn 1.4.x og eldre:** da sto tilknyttede selskap under `andre_aksjer`. Står en eierpost på 20 % eller mer (uten kontroll) under «Andre aksjer» i fjorårets `regnskap.md`, flytt kostprisen fra `selskap.yaml` til «Investeringer i tilknyttet selskap», både i åpningsbalansen og i sammenligningskolonnen (rskl. § 6-6 første ledd). Summen eiendeler endres ikke. Er kostprisen høyere enn andre aksjer i fjoråret, flagg og spør. Skriv flyttingen under Merknader, og ikke endre fjorårets `regnskap.md`. Veiviseren gjør dette selv.
 
 **Overgang fra Ekorn 1.0.0 og eldre:** da sto alle eierposter under `andre_aksjer`. Er en eierpost datterselskap etter reglene over, og står den under «Andre aksjer» i fjorårets `regnskap.md`, skal du omklassifisere fjorårets beløp til «Aksjer i datterselskap» i sammenligningskolonnen. Da er linjene sammenlignbare (rskl. § 6-6). Summen eiendeler endres ikke. Skriv omklassifiseringen under Merknader, og ikke endre fjorårets `regnskap.md`.
 
@@ -87,7 +92,7 @@ Utbyttet føres på én av to linjer, etter eierposten det kom fra:
 
 Knytt hver utbyttebetaling til en eierpost ut fra beskrivelsen i bankeksporten. Kan den ikke knyttes entydig, eller tyder noe på at innflytelsen avviker fra eierandelen (for eksempel en avtale), flagg og spør. Skatten er den samme for begge linjene, se «Skattekostnad» under.
 
-Merk at feltnavnet `utbytte_fra_datterselskap` også dekker tilknyttet selskap, slik linjen i årsregnskapet gjør. Balanselinjen følger en annen grense: over 50 % er `aksjer_i_datterselskap` (se «Datterselskap eller andre aksjer»). En eierpost på 30 % står derfor under `andre_aksjer` i balansen, mens utbyttet derfra står som `utbytte_fra_datterselskap`. Det er riktig.
+Merk at feltnavnet `utbytte_fra_datterselskap` også dekker tilknyttet selskap, slik linjen i årsregnskapet gjør. Balanselinjen skiller i tillegg datterselskap fra tilknyttet selskap (se «Datterselskap, tilknyttet selskap eller andre aksjer»). En eierpost på 30 % står derfor under `investeringer_i_tilknyttet_selskap` i balansen, og utbyttet derfra står som `utbytte_fra_datterselskap`. Det er riktig.
 
 **Overgang fra Ekorn 1.1.0 og eldre:** da sto alt utbytte som utbytte fra datterselskap. Står utbytte fra en eierpost under 20 % på den linjen i fjorårets `regnskap.md`, skal du omklassifisere fjorårets beløp til «Utbytte fra andre aksjer» i sammenligningskolonnen. Årsresultatet endres ikke. Skriv omklassifiseringen under Merknader, og ikke endre fjorårets `regnskap.md`.
 
@@ -102,7 +107,7 @@ Bankeksporten viser bare det som er betalt. En kostnad som gjelder regnskapsåre
 
 ### Salg av eierpost
 
-Eierposten står til kostpris. Ved salg fjernes kostprisen fra balansen (`andre_aksjer`, eller `aksjer_i_datterselskap` hvis posten står der), og salgssummen kommer inn på bankkontoen. Differansen er et regnskapsmessig resultat:
+Eierposten står til kostpris. Ved salg fjernes kostprisen fra balanselinjen posten står på (`aksjer_i_datterselskap`, `investeringer_i_tilknyttet_selskap` eller `andre_aksjer`), og salgssummen kommer inn på bankkontoen. Differansen er et regnskapsmessig resultat:
 
 - `gevinst_ved_realisasjon_av_aksjer` = salgssum − kostpris, når positiv
 - `tap_ved_realisasjon_av_aksjer` = kostpris − salgssum, når positiv
@@ -138,7 +143,8 @@ Uten denne linjen går ikke balansen opp når salgssummen avviker fra kostprisen
    - Generalforsamlingen vedtar avsetningen når den godkjenner årsregnskapet, altså i `protokoll`-skillen. Ekorn foregriper ikke vedtaket, den fører styrets forslag.
 6. **Balanse per 31.12:**
    - `bankinnskudd` = åpningssaldo + sum alle transaksjoner (skal stemme med faktisk saldo 31.12, sjekk mot bankutskrift)
-   - `aksjer_i_datterselskap` = sum kostpris for eierposter som er datterselskap (se «Datterselskap eller andre aksjer») per 31.12, etter eventuelle kjøp og salg i året (se «Salg av eierpost»)
+   - `aksjer_i_datterselskap` = sum kostpris for eierposter som er datterselskap (se «Datterselskap, tilknyttet selskap eller andre aksjer») per 31.12, etter eventuelle kjøp og salg i året (se «Salg av eierpost»)
+   - `investeringer_i_tilknyttet_selskap` = sum kostpris for eierposter som er tilknyttet selskap per 31.12
    - `andre_aksjer` = sum kostpris for øvrige eierposter per 31.12
    - `aksjekapital` = fra `selskap.yaml`
    - `annen_egenkapital` = inngående annen egenkapital + årsresultat − `avsatt_utbytte_i_aar` − eventuelt utbytte vedtatt og utbetalt i året (steget «Utbetaling uten avsetning»). Merk at et utbytte utbetalt i år som gjør opp fjorårets avsetning **ikke** står her: det traff egenkapitalen i fjor.
@@ -179,6 +185,7 @@ Skriv en lesbar markdown-fil med disse seksjonene (ikke skriv fødselsnummer i d
 | Post | <år> | <år-1> |
 |---|--:|--:|
 | Aksjer i datterselskap | <x> | ... |
+| Investeringer i tilknyttet selskap | <x> | ... |
 | Andre aksjer | <x> | ... |
 | Langsiktige fordringer | 0 | ... |
 | Kortsiktige fordringer | 0 | ... |
@@ -270,8 +277,8 @@ Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start c
 | `Andre finansinntekter` | Renteinntekt fra banken |
 | `Rentekostnader` | Renter belastet av banken på kontoen |
 | `Andre driftskostnader` | Alle andre utbetalinger |
-| `Kjøp av eierpost (datterselskap)` eller `(andre aksjer)` | Kjøp av eierpost |
-| `Salg av eierpost (datterselskap, kostpris N)` eller `(andre aksjer, kostpris N)` | Salg. N er kostprisen som går ut av balansen |
+| `Kjøp av eierpost (datterselskap)`, `(tilknyttet selskap)` eller `(andre aksjer)` | Kjøp av eierpost |
+| `Salg av eierpost (datterselskap, kostpris N)`, `(tilknyttet selskap, kostpris N)` eller `(andre aksjer, kostpris N)` | Salg. N er kostprisen som går ut av balansen |
 | `Betalbar skatt` | Betaling av skatt til Skatteetaten |
 | `Leverandørgjeld` | Betaling av en regning som sto som leverandørgjeld 01.01 |
 

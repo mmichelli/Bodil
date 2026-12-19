@@ -70,7 +70,8 @@ balanse:
       aksjer_i_datterselskap: <fra regnskap.md>   # eierposter selskapet har kontroll over (flertall
                                        # av stemmene, rskl. § 1-3). Over 0 gjør at Wenche oppgir
                                        # selskapet som morselskap i årsregnskapet
-      andre_aksjer: <fra regnskap.md>  # øvrige eierposter
+      andre_aksjer: <fra regnskap.md>  # «Investeringer i tilknyttet selskap» + «Andre aksjer»:
+                                       # Wenche har ingen linje for tilknyttet selskap
       langsiktige_fordringer: 0
     omloepmidler:
       kortsiktige_fordringer: 0
@@ -178,7 +179,7 @@ Skriv ut en kort sjekkliste over det du IKKE kunne utlede fra bankeksporten og s
 - [ ] `leverandoergjeld` stemmer med «Ubetalte regninger per 31.12» i `regnskap.md`, og fjorårets regninger som er betalt i år, er ikke ført som kostnad på nytt.
 - [ ] Utbyttet står på riktig linje: fra eierposter på 20 % eller mer under `utbytte_fra_datterselskap`, under 20 % under `utbytte_fra_andre_aksjer`. Er `utbytte_fra_andre_aksjer` over 0, sendes configen med Wenche 1.8.0 eller nyere.
 - [ ] `eierandel_for_fritaksmetoden` riktig (avgjør om utbytte er fullt skattefritt eller 3 %-beskattet).
-- [ ] Eierpostene står på riktig linje: datterselskap (kontroll, normalt over 50 % av stemmene) under `aksjer_i_datterselskap`, resten under `andre_aksjer`. 90 %-grensen gjelder bare fritaksmetoden, ikke denne linjen.
+- [ ] Eierpostene står på riktig linje: datterselskap (kontroll, normalt over 50 % av stemmene) under `aksjer_i_datterselskap`, resten under `andre_aksjer`, også investeringer i tilknyttet selskap. Har `regnskap.md` investeringer i tilknyttet selskap, skal `naeringsspesifikasjon.poster` ha dem med kode 1332 og resten av `andre_aksjer` med kode 1350 (`ekorn config` skriver dette). 90 %-grensen gjelder bare fritaksmetoden, ikke denne linjen.
 - [ ] Noter fylles i Wenches **Dokumenter-fane**: antall ansatte (normalt 0) og eventuelt lån fra aksjonær som lån til/fra nærstående. Wenche genererer selve notene, Ekorn gjør det ikke.
 - [ ] Balansen går opp (bekreftes også av valideringen under).
 - [ ] Skatteberegningen sett over av regnskapsfører år 1.

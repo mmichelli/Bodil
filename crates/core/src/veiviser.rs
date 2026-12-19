@@ -18,7 +18,7 @@ use std::collections::BTreeMap;
 
 use yaml_rust2::{Yaml, YamlLoader};
 
-use crate::modell::{Hendelse, Tilstand};
+use crate::modell::{Hendelse, Kategori, Tilstand};
 use crate::regnskap::{kr, norm, til_ore};
 use crate::spor::{self, Selskap};
 use crate::sprak::{self, Sprak};
@@ -621,7 +621,11 @@ fn aksjeslag() -> Felt {
     Felt {
         id: "slag".into(),
         ledetekst: tr!("Hvilken linje i balansen står aksjene på?"),
-        slag: Feltslag::Valg(vec![("datter".into(), tr!("Aksjer i datterselskap (selskapet har kontroll, over 50 % av stemmene)")), ("andre".into(), tr!("Andre aksjer (50 % av stemmene eller mindre)"))]),
+        slag: Feltslag::Valg(vec![
+            ("datter".into(), tr!("Aksjer i datterselskap (selskapet har kontroll, over 50 % av stemmene)")),
+            ("tilknyttet".into(), tr!("Investeringer i tilknyttet selskap (betydelig innflytelse, normalt 20 % av stemmene eller mer, uten kontroll)")),
+            ("andre".into(), tr!("Andre aksjer (under 20 % av stemmene)")),
+        ]),
         valgfritt: false,
     }
 }
@@ -646,10 +650,12 @@ fn betegnelse(h: &Hendelse) -> String {
         Renteinntekt { .. } => tr!("Andre finansinntekter"),
         Debetrente { .. } => tr!("Rentekostnader"),
         Driftskostnad { .. } => tr!("Andre driftskostnader"),
-        Kjop { datter: true, .. } => tr!("Kjøp av eierpost (datterselskap)"),
-        Kjop { datter: false, .. } => tr!("Kjøp av eierpost (andre aksjer)"),
-        Salg { kost, datter: true, .. } => tr!("Salg av eierpost (datterselskap, kostpris {kost})", kost = t(kost).replace(' ', "")),
-        Salg { kost, datter: false, .. } => tr!("Salg av eierpost (andre aksjer, kostpris {kost})", kost = t(kost).replace(' ', "")),
+        Kjop { kategori: Kategori::Datter, .. } => tr!("Kjøp av eierpost (datterselskap)"),
+        Kjop { kategori: Kategori::Tilknyttet, .. } => tr!("Kjøp av eierpost (tilknyttet selskap)"),
+        Kjop { kategori: Kategori::Andre, .. } => tr!("Kjøp av eierpost (andre aksjer)"),
+        Salg { kost, kategori: Kategori::Datter, .. } => tr!("Salg av eierpost (datterselskap, kostpris {kost})", kost = t(kost).replace(' ', "")),
+        Salg { kost, kategori: Kategori::Tilknyttet, .. } => tr!("Salg av eierpost (tilknyttet selskap, kostpris {kost})", kost = t(kost).replace(' ', "")),
+        Salg { kost, kategori: Kategori::Andre, .. } => tr!("Salg av eierpost (andre aksjer, kostpris {kost})", kost = t(kost).replace(' ', "")),
         SkattBetalt { .. } => tr!("Betalbar skatt"),
         SkattIkkeKrevd { .. } => tr!("Betalbar skatt som ikke kreves inn"),
         LeverandorBetalt { .. } => tr!("Leverandørgjeld"),
@@ -709,10 +715,11 @@ impl Regler<'_> {
     fn hendelser(&self, l: &Banklinje, valgt: &str, svar: Option<&Svar>) -> Result<Vec<Hendelse>, String> {
         use Hendelse::*;
         let belop = l.belop.abs();
-        let datter = || match svar.and_then(|s| s.felt.get("slag")).map(String::as_str) {
-            Some("datter") => Ok(true),
-            Some("andre") => Ok(false),
-            _ => Err(tr!("Velg om aksjene står som aksjer i datterselskap eller andre aksjer.")),
+        let kategori = || match svar.and_then(|s| s.felt.get("slag")).map(String::as_str) {
+            Some("datter") => Ok(Kategori::Datter),
+            Some("tilknyttet") => Ok(Kategori::Tilknyttet),
+            Some("andre") => Ok(Kategori::Andre),
+            _ => Err(tr!("Velg om aksjene står som aksjer i datterselskap, investeringer i tilknyttet selskap eller andre aksjer.")),
         };
         if let Some(i) = valgt.strip_prefix("utbytte:").and_then(|i| i.parse::<usize>().ok()) {
             let post = self.selskap.eierposter.get(i).ok_or_else(|| tr!("Eierposten finnes ikke lenger i selskap.yaml. Velg et annet svar, eller legg eierposten inn igjen."))?;
@@ -724,13 +731,13 @@ impl Regler<'_> {
             "rente_inn" => vec![Renteinntekt { belop }],
             "salg" => {
                 let kost = svar.and_then(|s| s.belop("kostpris")).filter(|k| *k > 0).ok_or_else(|| tr!("Oppgi kostprisen for aksjene som ble solgt. Den står i kjøpsavtalen eller i selskap.yaml."))?;
-                vec![Salg { belop, kost, datter: datter()? }]
+                vec![Salg { belop, kost, kategori: kategori()? }]
             }
             "kostnad" => vec![Driftskostnad { belop }],
             "debetrente" => vec![Debetrente { belop }],
             "skatt" => vec![SkattBetalt { belop }],
             "leverandor" => vec![LeverandorBetalt { belop }],
-            "kjop" => vec![Kjop { belop, datter: datter()? }],
+            "kjop" => vec![Kjop { belop, kategori: kategori()? }],
             "avsetning" => vec![UtbetalingAvsetning { belop }],
             "nedbetaling" => vec![NedbetalingLaan { belop }],
             "vedtatt" => {
@@ -762,7 +769,7 @@ impl Regler<'_> {
             }
         }
         match valgt {
-            "salg" if b.datter + b.andre == 0 => return Some(tr!("Selskapet har ingen aksjer i balansen å selge.")),
+            "salg" if b.datter + b.tilknyttet + b.andre == 0 => return Some(tr!("Selskapet har ingen aksjer i balansen å selge.")),
             "salg" | "kjop" | "delt" => return None, // avhenger av feltene, kontrolleres når svaret kommer
             _ => {}
         }
@@ -868,7 +875,7 @@ impl Regler<'_> {
                 let andel = p.eierandel.unwrap_or(0);
                 let grunn = if andel >= 2000 { tr!("Står i resultatet på linjen «Utbytte fra datterselskap og tilknyttet selskap», fordi du eier 20 % eller mer.") } else { tr!("Står i resultatet på linjen «Utbytte fra andre aksjer», fordi du eier under 20 %.") };
                 mer = Some(if andel >= 2000 && !p.er_datter().unwrap_or(false) {
-                    tr!("Teksten sier utbytte og navngir eierposten {selskap}. Utbytte fra en eierpost er finansinntekt. Eierandelen er 20 % eller mer, så selskapet er et tilknyttet selskap (regnskapsloven § 1-4), og utbyttet står på linjen «Utbytte fra datterselskap og tilknyttet selskap» i resultatet, selv om aksjene står under «Andre aksjer» i balansen.", selskap = p.selskap)
+                    tr!("Teksten sier utbytte og navngir eierposten {selskap}. Utbytte fra en eierpost er finansinntekt. Eierandelen er 20 % eller mer, så selskapet er et tilknyttet selskap (regnskapsloven § 1-4), og utbyttet står på linjen «Utbytte fra datterselskap og tilknyttet selskap» i resultatet. Aksjene står på linjen «Investeringer i tilknyttet selskap» i balansen.", selskap = p.selskap)
                 } else {
                     tr!("Teksten sier utbytte og navngir eierposten {selskap}. Utbytte fra en eierpost er finansinntekt.", selskap = p.selskap)
                 });
@@ -1001,22 +1008,46 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     if let Some(f) = fjor.as_ref().filter(|f| f.aar != fjoraar) {
         return Err(tr!("{fjoraar}/regnskap.md gjelder {gjelder}, ikke {fjoraar}. Legg riktig års regnskap i mappa {fjoraar}.", fjoraar, gjelder = f.aar));
     }
-    let fjortall: BTreeMap<&str, i64> = fjor.as_ref().map(|f| spor::rapportert(f).into_iter().collect()).unwrap_or_default();
+    let mut fjortall: BTreeMap<&str, i64> = fjor.as_ref().map(|f| spor::rapportert(f).into_iter().collect()).unwrap_or_default();
+    // Et fjorår ført før linjen for tilknyttet selskap fantes, har slike eierposter under
+    // andre aksjer. Kostprisen flyttes til linjen sin, også i sammenligningstallene
+    // (rskl. § 6-6 første ledd).
+    let mut omarbeidet = 0;
+    if fjor.is_some() && !fjortall.contains_key("investeringer_i_tilknyttet_selskap") {
+        let andre = fjortall.get("andre_aksjer").copied().unwrap_or(0);
+        let mut tilknyttet = 0;
+        for p in g.selskap.eierposter.iter().filter(|p| p.kjopt_aar.is_none_or(|k| k < aar)) {
+            match p.kategori() {
+                Ok(Kategori::Tilknyttet) => tilknyttet += p.kostpris,
+                Ok(_) => {}
+                Err(feil) if andre > 0 => return Err(feil),
+                Err(_) => {}
+            }
+        }
+        if tilknyttet > andre {
+            return Err(tr!("Eierpostene i selskap.yaml som er tilknyttet selskap (20 % eller mer), har kostpris {tilknyttet}, men andre aksjer i {fjoraar}/regnskap.md er {andre}. Ekorn kan ikke avgjøre hva som skal flyttes til linjen «Investeringer i tilknyttet selskap». Sjekk eierpostene og kostprisene i selskap.yaml, og avklar med regnskapsfører.", tilknyttet = kr(tilknyttet), andre = kr(andre), fjoraar));
+        }
+        if tilknyttet > 0 {
+            fjortall.insert("investeringer_i_tilknyttet_selskap", tilknyttet);
+            fjortall.insert("andre_aksjer", andre - tilknyttet);
+            omarbeidet = tilknyttet;
+        }
+    }
 
     // Åpningsbalansen: fjorårets utgående balanse, ellers selskap.yaml.
     let mut aapning = match &fjor {
         Some(_) => {
             let f = |k: &str| fjortall.get(k).copied().unwrap_or(0);
-            crate::modell::Aapning { bank: f("bankinnskudd"), datter: f("aksjer_i_datterselskap"), andre: f("andre_aksjer"), aksjekapital: f("aksjekapital"), overkurs: f("overkursfond"), annen_ek: f("annen_egenkapital"), laan: f("laan_fra_aksjonaer"), lev: f("leverandoergjeld"), skatt: f("betalbar_skatt"), avsatt: f("avsatt_utbytte"), fremfoert: f("underskudd_til_fremfoering_neste_aar") }
+            crate::modell::Aapning { bank: f("bankinnskudd"), datter: f("aksjer_i_datterselskap"), tilknyttet: f("investeringer_i_tilknyttet_selskap"), andre: f("andre_aksjer"), aksjekapital: f("aksjekapital"), overkurs: f("overkursfond"), annen_ek: f("annen_egenkapital"), laan: f("laan_fra_aksjonaer"), lev: f("leverandoergjeld"), skatt: f("betalbar_skatt"), avsatt: f("avsatt_utbytte"), fremfoert: f("underskudd_til_fremfoering_neste_aar") }
         }
         None => {
             for p in &g.selskap.eierposter {
-                p.er_datter()?;
+                p.kategori()?;
             }
             g.selskap.aapning_for(aar)
         }
     };
-    let (eiendeler, ek_gjeld) = (aapning.bank + aapning.datter + aapning.andre, aapning.aksjekapital + aapning.overkurs + aapning.annen_ek + aapning.laan + aapning.lev + aapning.skatt + aapning.avsatt);
+    let (eiendeler, ek_gjeld) = (aapning.bank + aapning.datter + aapning.tilknyttet + aapning.andre, aapning.aksjekapital + aapning.overkurs + aapning.annen_ek + aapning.laan + aapning.lev + aapning.skatt + aapning.avsatt);
     if eiendeler != ek_gjeld {
         let (eiendeler, ek_gjeld) = (kr(eiendeler), kr(ek_gjeld));
         return Err(if fjor.is_some() {
@@ -1034,6 +1065,9 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
 
     // Et svar brukes bare når det er gitt på nøyaktig dette spørsmålet og valget fortsatt finnes.
     let mut merknader = Merknader::default();
+    if omarbeidet > 0 {
+        merknader.legg(|| tr!("Eierposter med eierandel 20 % eller mer står nå på linjen «Investeringer i tilknyttet selskap» (regnskapsloven § 1-4), ikke under andre aksjer. Kostprisen {belop} er flyttet i åpningsbalansen og i sammenligningstallene for {fjoraar} (regnskapsloven § 6-6 første ledd). Summen av eiendelene er den samme.", belop = kr(omarbeidet), fjoraar));
+    }
     let gyldig_med = |s: &Spoersmaal, linje: Option<&Banklinje>, merknader: &mut Merknader| -> Option<Svar> {
         // Et svar på en banklinje gjelder den linja, også når beløpet er skrevet i øre, slik
         // Ekorn gjorde før.
@@ -1213,7 +1247,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                 Some((neste, _)) => ny = neste,
                 None => {
                     let feil = match h {
-                        Hendelse::Salg { kost, datter, .. } => tr!("Kostprisen {kost} er større enn det som står på linjen ({linja}). Sjekk kostprisen i kjøpsavtalen.", kost = kr(*kost), linja = kr(if *datter { tilstand.bal.datter } else { tilstand.bal.andre })),
+                        Hendelse::Salg { kost, kategori, .. } => tr!("Kostprisen {kost} er større enn det som står på linjen ({linja}). Sjekk kostprisen i kjøpsavtalen.", kost = kr(*kost), linja = kr(tilstand.bal.eierposter(*kategori))),
                         Hendelse::UtbetalingAvsetning { belop } => tr!("Utbyttedelen {del} er større enn utestående avsatt utbytte ({avsatt}).", del = kr(*belop), avsatt = kr(tilstand.bal.avsatt)),
                         Hendelse::NedbetalingLaan { belop } => tr!("Nedbetalingsdelen {del} er større enn utestående lån fra aksjonær ({laan}).", del = kr(*belop), laan = kr(tilstand.bal.laan)),
                         _ => tr!("Ekorn kan ikke føre dette valget slik regnskapet står nå."),
@@ -1589,8 +1623,9 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         match k {
             "bankinnskudd" => aap.bank,
             "aksjer_i_datterselskap" => aap.datter,
+            "investeringer_i_tilknyttet_selskap" => aap.tilknyttet,
             "andre_aksjer" => aap.andre,
-            "sum_eiendeler" => aap.bank + aap.datter + aap.andre,
+            "sum_eiendeler" => aap.bank + aap.datter + aap.tilknyttet + aap.andre,
             "aksjekapital" => aap.aksjekapital,
             "overkursfond" => aap.overkurs,
             "annen_egenkapital" => aap.annen_ek,
@@ -1630,7 +1665,7 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         ut += &rad(navn, k);
     }
     ut += &format!("\n## Balanse per 31.12\n### Eiendeler\n{hode}");
-    for (navn, k) in [("Aksjer i datterselskap", Some("aksjer_i_datterselskap")), ("Andre aksjer", Some("andre_aksjer")), ("Langsiktige fordringer", None), ("Kortsiktige fordringer", None), ("Bankinnskudd", Some("bankinnskudd")), ("**Sum eiendeler**", Some("sum_eiendeler"))] {
+    for (navn, k) in [("Aksjer i datterselskap", Some("aksjer_i_datterselskap")), ("Investeringer i tilknyttet selskap", Some("investeringer_i_tilknyttet_selskap")), ("Andre aksjer", Some("andre_aksjer")), ("Langsiktige fordringer", None), ("Kortsiktige fordringer", None), ("Bankinnskudd", Some("bankinnskudd")), ("**Sum eiendeler**", Some("sum_eiendeler"))] {
         ut += &rad(navn, k);
     }
     ut += &format!("\n### Egenkapital og gjeld\n{hode}");
@@ -1726,7 +1761,7 @@ fn noter(g: &Grunnlag, slutt: &Tilstand, laan_kortsiktig: bool) -> String {
     };
     note(
         "Regnskapsprinsipper",
-        "Årsregnskapet er satt opp etter regnskapsloven og god regnskapsskikk for små foretak, under forutsetning om fortsatt drift. Aksjer i datterselskap og andre aksjer er vurdert til kostpris. Utbytte fra aksjene er inntektsført når det er mottatt. Gjeld er ført til pålydende. Skattekostnaden er betalbar skatt for året. Utsatt skatt og utsatt skattefordel er ikke regnskapsført.".into(),
+        "Årsregnskapet er satt opp etter regnskapsloven og god regnskapsskikk for små foretak, under forutsetning om fortsatt drift. Aksjer i datterselskap, investeringer i tilknyttet selskap og andre aksjer er vurdert til kostpris. Utbytte fra aksjene er inntektsført når det er mottatt. Gjeld er ført til pålydende. Skattekostnaden er betalbar skatt for året. Utsatt skatt og utsatt skattefordel er ikke regnskapsført.".into(),
     );
     note("Ansatte og godtgjørelser", format!("Selskapet har ikke hatt ansatte i {aar}, og har ikke betalt lønn eller annen godtgjørelse til daglig leder eller styret."));
     let mut laan = String::from("Selskapet har ikke gitt lån til eller stilt sikkerhet for daglig leder, styremedlemmer eller aksjonærer.");
@@ -1742,10 +1777,10 @@ fn noter(g: &Grunnlag, slutt: &Tilstand, laan_kortsiktig: bool) -> String {
         .filter(|p| p.kjopt_aar.is_none_or(|k| k <= aar))
         .map(|p| {
             let andel = p.eierandel.unwrap_or(0);
-            let slag = match p.er_datter() {
-                Ok(true) => "datterselskap".to_string(),
-                _ if andel >= 2000 => "tilknyttet selskap (regnskapsloven § 1-4), ført under andre aksjer".to_string(),
-                _ => "andre aksjer".to_string(),
+            let slag = match p.kategori() {
+                Ok(Kategori::Datter) => "datterselskap",
+                Ok(Kategori::Tilknyttet) => "tilknyttet selskap (regnskapsloven § 1-4)",
+                _ => "andre aksjer",
             };
             format!("- {}: eierandel {} %, kostpris {}, {slag}.", p.selskap, prosent(andel), kr(p.kostpris))
         })

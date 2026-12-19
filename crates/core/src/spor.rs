@@ -3,7 +3,7 @@
 
 use yaml_rust2::{Yaml, YamlLoader};
 
-use crate::modell::{Aapning, Bilag, Hendelse, Tilstand};
+use crate::modell::{Aapning, Bilag, Hendelse, Kategori, Tilstand};
 use crate::regnskap::{finn_seksjon, kr, les_tabeller, norm, tall, til_ore, Rader, BALANSELINJER};
 use crate::tr;
 
@@ -21,6 +21,9 @@ pub(crate) const RESULTATLINJER: [(&str, &str); 9] = [
 
 /// Linjer som finnes i oppstillingen, men ligger utenfor den låste modellen.
 const UTENFOR_RESULTAT: [&str; 5] = ["salgsinntekter", "andre driftsinntekter", "lønnskostnader", "avskrivninger", "andre finanskostnader"];
+/// Linjen for tilknyttet selskap (rskl. § 6-2 A III nr. 4). Et regnskap uten den har slike
+/// eierposter under andre aksjer.
+pub const TILKNYTTET_RAD: &str = "investeringer i tilknyttet selskap";
 const UTENFOR_BALANSE: [&str; 5] = ["langsiktige fordringer", "kortsiktige fordringer", "andre langsiktige lån", "skyldige offentlige avgifter", "annen kortsiktig gjeld"];
 
 fn stor_forbokstav(s: &str) -> String {
@@ -80,6 +83,20 @@ impl Eierpost {
             _ => Err(tr!("Eierposten «{selskap}»: Ekorn kan ikke avgjøre om selskapet er et datterselskap. Skriv datterselskap: true eller datterselskap: false for eierposten i selskap.yaml.", selskap = self.selskap)),
         }
     }
+
+    /// Linjen i balansen: datterselskap ved kontroll (rskl. § 1-3), ellers tilknyttet selskap
+    /// ved betydelig innflytelse, som normalt foreligger ved 20 % av stemmene eller mer
+    /// (rskl. § 1-4), ellers andre aksjer. Uten eierandel kan det ikke avgjøres.
+    pub fn kategori(&self) -> Result<Kategori, String> {
+        if self.er_datter()? {
+            return Ok(Kategori::Datter);
+        }
+        match self.eierandel {
+            Some(a) if a >= 2000 => Ok(Kategori::Tilknyttet),
+            Some(_) => Ok(Kategori::Andre),
+            None => Err(tr!("Eierposten «{selskap}»: Ekorn kan ikke avgjøre om selskapet er et tilknyttet selskap eller andre aksjer uten eierandelen. Skriv eierandel_prosent for eierposten i selskap.yaml.", selskap = self.selskap)),
+        }
+    }
 }
 
 /// Det modellen trenger fra `selskap.yaml`. Fødselsnummer leses aldri inn her.
@@ -105,10 +122,8 @@ impl Selskap {
     pub fn aapning_for(&self, aar: i32) -> Aapning {
         let mut a = self.aapning.clone();
         for p in self.eierposter.iter().filter(|p| p.kjopt_aar.is_some_and(|k| k < aar)) {
-            match p.er_datter() {
-                Ok(true) => a.datter += p.kostpris,
-                Ok(false) => a.andre += p.kostpris,
-                Err(_) => {}
+            if let Ok(k) = p.kategori() {
+                *a.eierpost(k) += p.kostpris;
             }
         }
         a
@@ -153,15 +168,14 @@ impl Selskap {
             .as_vec()
             .map(|v| v.iter().map(|p| Eierpost { selskap: tekst(&p["selskap"]), eierandel: hundredeler(&p["eierandel_prosent"]), kostpris: kr(&p["kostpris"]), datterselskap: p["datterselskap"].as_bool(), kjopt_aar: p["kjopt_aar"].as_i64().and_then(|a| i32::try_from(a).ok()) }).collect())
             .unwrap_or_default();
-        let (mut datter, mut andre) = (0, 0);
+        let mut aapning = Aapning::default();
         for p in eierposter.iter().filter(|p| p.kjopt_aar.is_none()) {
-            // Uavklart kontroll stopper først når åpningsbalansen faktisk må bygges herfra.
-            match p.er_datter() {
-                Ok(true) => datter += p.kostpris,
-                Ok(false) => andre += p.kostpris,
-                Err(_) => {}
+            // Uavklart kategori stopper først når åpningsbalansen faktisk må bygges herfra.
+            if let Ok(k) = p.kategori() {
+                *aapning.eierpost(k) += p.kostpris;
             }
         }
+        let (datter, tilknyttet, andre) = (aapning.datter, aapning.tilknyttet, aapning.andre);
         let aksjekapital = kr(&s["aksjekapital"]);
         Ok(Self {
             navn: tekst(&s["navn"]),
@@ -171,7 +185,7 @@ impl Selskap {
             forretningsadresse: tekst(&s["forretningsadresse"]),
             kontaktperson: [tekst(&s["daglig_leder"]), tekst(&s["styreleder"])].into_iter().find(|t| !t.trim().is_empty()).unwrap_or_default(),
             eiere: rot["aksjonaerer"].as_vec().map(|v| v.iter().map(|e| (tekst(&e["navn"]), tekst(&e["org_nummer"]))).filter(|(n, _)| !n.is_empty()).collect()).unwrap_or_default(),
-            aapning: Aapning { bank: kr(&a["bankinnskudd"]), datter, andre, aksjekapital, overkurs: kr(&a["overkursfond"]), annen_ek: kr(&a["annen_egenkapital"]), laan: kr(&a["laan_fra_aksjonaer"]), lev: kr(&a["leverandoergjeld"]), skatt: kr(&a["betalbar_skatt"]), avsatt: kr(&a["avsatt_utbytte"]), fremfoert: 0 },
+            aapning: Aapning { bank: kr(&a["bankinnskudd"]), datter, tilknyttet, andre, aksjekapital, overkurs: kr(&a["overkursfond"]), annen_ek: kr(&a["annen_egenkapital"]), laan: kr(&a["laan_fra_aksjonaer"]), lev: kr(&a["leverandoergjeld"]), skatt: kr(&a["betalbar_skatt"]), avsatt: kr(&a["avsatt_utbytte"]), fremfoert: 0 },
             eierposter,
         })
     }
@@ -227,15 +241,20 @@ pub fn aapningsbalanse(r: &Regnskap, selskap: Option<&Selskap>) -> Result<(Aapni
                 return Err(tr!("Åpningsbalansen har «{linje}» ulik 0. Det er utenfor det Ekorn kan føre.", linje = navn));
             }
             let f = |p: &str| fjor(p).unwrap_or(0);
-            Aapning { bank, datter: f("aksjer i datterselskap"), andre: f("andre aksjer"), aksjekapital, overkurs: f("overkursfond"), annen_ek: f("annen egenkapital"), laan: f("lån fra aksjonær"), lev: f("leverandørgjeld"), skatt: f("betalbar skatt"), avsatt: f("avsatt utbytte"), fremfoert: 0 }
+            Aapning { bank, datter: f("aksjer i datterselskap"), tilknyttet: f(TILKNYTTET_RAD), andre: f("andre aksjer"), aksjekapital, overkurs: f("overkursfond"), annen_ek: f("annen egenkapital"), laan: f("lån fra aksjonær"), lev: f("leverandørgjeld"), skatt: f("betalbar skatt"), avsatt: f("avsatt utbytte"), fremfoert: 0 }
         }
         _ => {
             let Some(s) = selskap else { return Err(tr!("regnskap.md har ingen fjorårstall i balansen, og selskap.yaml finnes ikke. Åpningsbalansen kan ikke fastslås.")) };
             for p in &s.eierposter {
-                p.er_datter()?;
+                p.kategori()?;
             }
             merknader.push(tr!("Åpningsbalansen er hentet fra selskap.yaml (ingen fjorårstall i regnskap.md)."));
-            s.aapning_for(r.aar)
+            let mut a = s.aapning_for(r.aar);
+            // Et regnskap uten linjen for tilknyttet selskap har slike eierposter under andre aksjer.
+            if tall(&r.balanse, 1, TILKNYTTET_RAD).is_none() {
+                a.andre += std::mem::take(&mut a.tilknyttet);
+            }
+            a
         }
     };
     aap.fremfoert = tall(&r.skatt, 1, "fremførbart underskudd 01.01").unwrap_or_else(|| {
@@ -307,9 +326,15 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
         return krev(false, SkattBetalt { belop: b });
     }
     if k.contains("eierpost") || k.contains("aksjer") {
-        let datter = k.contains("datter");
+        let kategori = if k.contains("datter") {
+            Kategori::Datter
+        } else if k.contains("tilknyttet") {
+            Kategori::Tilknyttet
+        } else {
+            Kategori::Andre
+        };
         if !inn {
-            return Ok(Kjop { belop: b, datter });
+            return Ok(Kjop { belop: b, kategori });
         }
         let kost = k.find("kostpris").and_then(|i| {
             let rest = k[i + "kostpris".len()..].trim_start().trim_start_matches(':');
@@ -317,7 +342,7 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
             til_ore(rest[..slutt].trim_end_matches(|c: char| !c.is_ascii_digit()))
         });
         return match kost {
-            Some(kost) if kost != 0 => Ok(Salg { belop: b, kost, datter }),
+            Some(kost) if kost != 0 => Ok(Salg { belop: b, kost, kategori }),
             _ => Err(tr!("Salget «{beskrivelse}» mangler kostpris. Skriv den i «Klassifisert som», for eksempel «Salg av eierpost (andre aksjer, kostpris 50000)».", beskrivelse)),
         };
     }

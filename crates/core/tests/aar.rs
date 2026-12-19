@@ -107,6 +107,51 @@ fn aar_laases_i_rekkefoelge_og_kjedes() {
     assert!(laas::laas(rot, 2026, "2027-06-01").unwrap_err().contains("Et tidligere låst år er endret"));
 }
 
+/// Et år ført i Ekorn med fjorårets utgående balanse som inngående: fjorårskolonnen i
+/// balansen er utgående i `fjor`.
+fn med_fjorkolonne(fjor: &str) -> String {
+    let mut i_balansen = false;
+    fjor.lines()
+        .map(|l| {
+            if l.starts_with("## ") {
+                i_balansen = l.starts_with("## Balanse");
+            }
+            let celler: Vec<&str> = l.split('|').collect();
+            if i_balansen && celler.len() == 5 && !l.starts_with("|---") && !l.starts_with("| Post") {
+                format!("|{}|{}|{}|", celler[1], celler[2], celler[2])
+            } else {
+                l.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[test]
+fn laasen_fra_foer_linjen_for_tilknyttet_selskap_godtar_at_aksjene_er_flyttet() {
+    let t = selskap();
+    let rot = t.path();
+    foert_aar(rot, 2025);
+    laas::laas(rot, 2025, "2026-06-01").unwrap();
+    // En lås skrevet før linjen for tilknyttet selskap fantes, har ikke den nøkkelen.
+    let sti = rot.join("2025/laast.json");
+    let mut l: serde_json::Value = serde_json::from_str(&fs::read_to_string(&sti).unwrap()).unwrap();
+    l["utgaaende_balanse"].as_object_mut().unwrap().remove("investeringer_i_tilknyttet_selskap");
+    fs::write(&sti, serde_json::to_string_pretty(&l).unwrap()).unwrap();
+    let neste = med_fjorkolonne(REGNSKAP);
+    skriv(rot, "2026/bankeksport.csv", "dato,beskrivelse,belop\n");
+    skriv(rot, "2026/regnskap.md", &neste);
+    assert!(laas::kontroller(rot, false).0.is_empty(), "{:?}", laas::kontroller(rot, false).0);
+    // 2026 har aksjene på linjen for tilknyttet selskap, også i sammenligningstallene.
+    let flyttet = neste.replace("| Andre aksjer | 50 000 | 50 000 |", "| Investeringer i tilknyttet selskap | 50 000 | 50 000 |\n| Andre aksjer | 0 | 0 |");
+    assert_ne!(flyttet, neste);
+    skriv(rot, "2026/regnskap.md", &flyttet);
+    assert!(laas::kontroller(rot, false).0.is_empty(), "{:?}", laas::kontroller(rot, false).0);
+    // Men summen må fortsatt stemme.
+    skriv(rot, "2026/regnskap.md", &flyttet.replace("| Investeringer i tilknyttet selskap | 50 000 | 50 000 |", "| Investeringer i tilknyttet selskap | 40 000 | 40 000 |"));
+    assert!(laas::kontroller(rot, false).0.iter().any(|f| f.starts_with("2026: inngående «andre aksjer»")), "{:?}", laas::kontroller(rot, false).0);
+}
+
 #[test]
 fn laasen_inneholder_utgaaende_balanse_i_oere() {
     let t = selskap();
@@ -114,7 +159,8 @@ fn laasen_inneholder_utgaaende_balanse_i_oere() {
     laas::laas(t.path(), 2025, "2026-06-01").unwrap();
     let l: serde_json::Value = serde_json::from_str(&fs::read_to_string(t.path().join("2025/laast.json")).unwrap()).unwrap();
     let b = l["utgaaende_balanse"].as_object().unwrap();
-    assert_eq!(b.len(), 12);
+    assert_eq!(b.len(), 13);
+    assert_eq!(b["investeringer_i_tilknyttet_selskap"], 0);
     assert!(b.values().all(|v| v.is_i64()));
     assert!(l["forrige"].is_null());
     assert_eq!(l["filer"]["regnskap.md"]["sha256"].as_str().unwrap().len(), 64);
