@@ -23,7 +23,7 @@ Ekorn kontakter et lagringssted bare når du ber om det: når du legger det til,
 
 Kopiene låses opp med nøkkelen fra `ekorn ny-nokkel` (`~/.config/ekorn/nokkel.txt`). Mister du både maskinen og nøkkelen, kan ingen lese kopiene: heller ikke Ekorn.
 
-`ekorn lager gjenopprettingsark [--til <mappe>]`, eller «Skriv ut gjenopprettingsark», lager en side med nøkkelen, signeringsnøkkelen, hvor kopiene ligger, og hvordan et år hentes tilbake uten Ekorn. Fila legges i mappa du velger med `--til`, ellers i maskinens midlertidige mappe, og bare du kan lese den. Ekorn skriver den aldri i regnskapsmappa, og nekter en mappe der: den kan havne i git. Ekorn viser hvor fila ligger. Skriv den ut, legg arket et trygt sted, og slett fila.
+`ekorn lager gjenopprettingsark [--til <mappe>]`, eller «Skriv ut gjenopprettingsark», lager en side med nøkkelen, signeringsnøkkelen, hvor kopiene ligger, og hvordan et år hentes tilbake uten Ekorn. Fila legges i mappa du velger med `--til`, ellers i hjemmemappa di, og bare du kan lese den. Ekorn skriver den aldri i regnskapsmappa, og nekter en mappe der: den kan havne i git. Ekorn viser hvor fila ligger. Skriv den ut, legg arket et trygt sted, og slett fila.
 
 ## Det du ser
 

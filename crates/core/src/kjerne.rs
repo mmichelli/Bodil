@@ -742,6 +742,7 @@ pub fn forfalt_linjer(f: &Forfalt) -> Vec<String> {
     } else {
         tr!("Er {aar} sendt inn et annet sted, er alt i orden. Hvis ikke: lever så snart du kan, og begynn med å føre året (ekorn foer {aar} --bank <fila fra banken>). Gebyret for et årsregnskap som kommer for sent løper til det er levert.", aar)
     });
+    ut.push(tr!("Har du fått et brev om gebyr eller tvangsmulkt: lever først, og søk om å slippe etterpå. Mer på mmichelli.github.io/ekorn/fristen-naermer-seg/"));
     ut
 }
 

@@ -26,6 +26,7 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **Ferdige nedlastinger til hver utgivelse** (`.github/workflows/nedlasting.yml`): Linux med vinduet, og terminalprogrammet for Mac og Windows, med sjekksum. Testene kjøres på hver plattform før noe legges ved.
 - **`ekorn start <mappe>`** lager mappa og legger malen der, og sier hvor du skal gå. Før ble mappenavnet oversett og malen lagt i mappa du sto i.
 - **Pakken til regnskapsføreren, etter en regnskapsfører prøvde den:** åpne merknader sies før Ekorn ber om tallgrunnlaget; en merknad på en linje ført etter regel sier hva eieren kan rette (selskap.yaml eller bankeksporten); eksempeldata står øverst i README; uttalelsen lar styret krysse av for årsoppgaven i stedet for å påstå at saldoen stemmer; og «gjennomgått» med åpne merknader sier at året ikke er godkjent ennå.
+- **Etter andre gjennomgang med brukertestere:** gjenopprettingsarket legges i hjemmemappa når ingen mappe er valgt (ikke i den midlertidige mappa, som kan tømmes); «hent tilbake» for et år som aldri er kopiert sier hvorfor i stedet for å sende eieren til årskontrollen; årskortet i vinduet sier fra om frister som har gått ut, og tallet i sidefeltet har enhet; og fristmeldingen sier hva du gjør med et brev om gebyr eller tvangsmulkt.
 - Stegene i statuslinja merkes ✓ eller ○, så de ikke leses som en liste over ting som er gjort.
 
 ### Til regnskapsføreren og tilbake

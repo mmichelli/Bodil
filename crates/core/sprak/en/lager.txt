@@ -700,3 +700,9 @@ en: The annual check copies it there.
 
 nb: Ekorn fikk ikke kontakt med {vert}.
 en: Ekorn could not reach {vert}.
+
+nb: {aar} er ikke kopiert ennå. Lag kopiene nå (ekorn lager sikre {aar}). Originalen ligger fortsatt på maskinen din.
+en: {aar} hasn't been copied yet. Make the copies now (ekorn lager sikre {aar}). The original is still on your computer.
+
+nb: {aar} er ikke kopiert ennå: et år kopieres når det er sendt inn og låst. Originalen ligger på maskinen din, og ingenting er endret.
+en: {aar} hasn't been copied yet: a year is copied once it has been submitted and locked. The original is on your computer, and nothing has changed.

@@ -148,9 +148,29 @@ fn en_ny_bruker_faar_vite_hva_som_er_neste_steg_uten_at_noe_ser_feil_ut() {
     // Et år som ikke er låst, sikres ikke, og ingen blir bedt om å låse det.
     let (_, ut) = kjor(&rot, &konfig, &["lager", "sikre", "2025"], &[]);
     assert!(ut.contains("sendt inn og låst") && !ut.contains("ekorn laas"), "{ut}");
-    // Hent tilbake uten kopi: kommandoen, ikke knappen.
+    // Hent tilbake uten kopi: sier hvorfor det ikke finnes noen, og sender ikke eieren
+    // videre til årskontrollen, som heller ikke har noe å kontrollere.
     let (_, ut) = kjor(&rot, &konfig, &["lager", "hent-tilbake", "2025"], &[]);
-    assert!(ut.contains("ekorn lager kontroller") && !ut.contains("Trykk"), "{ut}");
+    assert!(ut.contains("2025 er ikke kopiert ennå") && ut.contains("sendt inn og låst") && !ut.contains("ekorn lager kontroller") && !ut.contains("Trykk"), "{ut}");
+}
+
+/// Hege: arket havnet i den midlertidige mappa, som kan tømmes. Uten --til legges det i
+/// hjemmemappa.
+#[test]
+fn gjenopprettingsarket_legges_i_hjemmemappa_uten_til() {
+    let t = tempfile::tempdir().unwrap();
+    let (rot, konfig, hjem) = (t.path().join("regnskap"), t.path().join("konfig"), t.path().join("hjem"));
+    for m in [&rot, &konfig, &hjem] {
+        std::fs::create_dir_all(m).unwrap();
+    }
+    std::fs::write(rot.join("selskap.yaml"), include_str!("../../../selskap.example.yaml")).unwrap();
+    let (kode, ut) = kjor(&rot, &konfig, &["ny-nokkel"], &[]);
+    assert_eq!(kode, 0, "{ut}");
+    let (kode, ut) = kjor(&rot, &konfig, &["lager", "gjenopprettingsark"], &[("HOME", hjem.to_str().unwrap())]);
+    assert_eq!(kode, 0, "{ut}");
+    let ark: Vec<_> = std::fs::read_dir(&hjem).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+    assert!(ark.iter().any(|n| n.starts_with("ekorn-gjenopprettingsark-")), "{ark:?} {ut}");
+    assert!(ut.contains(hjem.to_str().unwrap()), "{ut}");
 }
 
 #[test]

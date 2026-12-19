@@ -742,7 +742,7 @@ fn hent_tilbake_pakker_ut_i_en_egen_mappe_og_endrer_ingenting() {
     assert_eq!(fs::read(m.rot.join("2025/regnskap.md")).unwrap(), foer);
     fs::remove_dir_all(mappe).unwrap();
     let feil = lager::hent_tilbake_med(&m.rot, &m.oppsett, &lagre, 2019).unwrap_err();
-    assert!(feil.terminal().contains("originalen ligger fortsatt på maskinen din"), "{feil:?}");
+    assert!(feil.terminal().contains("2019 er ikke kopiert ennå") && feil.terminal().contains("Originalen ligger"), "{feil:?}");
 }
 
 #[test]
@@ -875,7 +875,11 @@ fn hva_du_gjoer_sies_med_knappen_i_vinduet_og_kommandoen_i_terminalen() {
     let konfig = med_mapper(&m, &["usb", "nas", "jotta"]);
     sikre(&m, 2025);
     let lagre = lager::aapne(&m.oppsett, &konfig);
-    let stopp = lager::hent_tilbake_med(&m.rot, &m.oppsett, &lagre, 2019).unwrap_err();
+    // Året er kopiert, men ingen hel kopi finnes lenger: da er årskontrollen neste steg.
+    for sted in ["usb", "nas", "jotta"] {
+        fs::remove_file(kopi(&m, sted, 2025)).unwrap();
+    }
+    let stopp = lager::hent_tilbake_med(&m.rot, &m.oppsett, &lagre, 2025).unwrap_err();
     assert!(stopp.vindu().contains("Trykk Kontroller nå"), "{}", stopp.vindu());
     assert!(stopp.terminal().contains("ekorn lager kontroller") && !stopp.terminal().contains("Trykk"), "{}", stopp.terminal());
     let s = lager::plasstatus(&m.rot, &m.oppsett, dag("2027-07-01"));

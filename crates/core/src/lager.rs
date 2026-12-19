@@ -1779,8 +1779,17 @@ pub fn sammendrag(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> String {
 /// midlertidig mappe. Skriver ingenting i regnskapsmappa. Gir (mappa, filene, lagringsstedet).
 pub fn hent_tilbake_med(rot: &Path, oppsett: &Oppsett, lagre: &[Aapnet], aar: i32) -> Result<(PathBuf, Vec<String>, String), Stopp> {
     let ingen = || Stopp { tekst: tr!("Fant ingen hel kopi av {aar} å hente. Ingenting er endret, og originalen ligger fortsatt på maskinen din.", aar), handling: Some(Handling::Kontroller) };
-    let Some((liste, true)) = les_liste(rot, oppsett) else { return Err(ingen()) };
-    let o = liste.finn(aar).ok_or_else(ingen)?;
+    // Er året aldri kopiert, er det ingenting å kontrollere heller: si hvorfor i stedet.
+    let aldri = || Stopp {
+        tekst: if crate::laas::er_laast(rot, aar) {
+            tr!("{aar} er ikke kopiert ennå. Lag kopiene nå (ekorn lager sikre {aar}). Originalen ligger fortsatt på maskinen din.", aar)
+        } else {
+            tr!("{aar} er ikke kopiert ennå: et år kopieres når det er sendt inn og låst. Originalen ligger på maskinen din, og ingenting er endret.", aar)
+        },
+        handling: None,
+    };
+    let Some((liste, true)) = les_liste(rot, oppsett) else { return Err(aldri()) };
+    let o = liste.finn(aar).ok_or_else(aldri)?;
     let fil = format!("{}/{}", konto(rot), o.fil);
     for l in lagre {
         let Ok(Some(b)) = l.lager.hent(&fil) else { continue };
@@ -1805,8 +1814,14 @@ pub fn hent_tilbake(rot: &Path, oppsett: &Oppsett, aar: i32) -> Result<(PathBuf,
     hent_tilbake_med(rot, oppsett, &aapne(oppsett, &konfig), aar)
 }
 
+/// Mappa gjenopprettingsarket legges i når eieren ikke velger: hjemmemappa, der eieren finner
+/// det igjen. Den midlertidige mappa kan tømmes når som helst.
+pub fn standardmappe_for_ark() -> Option<PathBuf> {
+    std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from).filter(|h| h.is_dir())
+}
+
 /// Skriver gjenopprettingsarket: nøkkelen og hvordan et år hentes tilbake uten Ekorn. Det
-/// legges i `til`, ellers i maskinens midlertidige mappe, aldri i regnskapsmappa (den kan
+/// legges i `til` (appen sender hjemmemappa når eieren ikke velger), ellers i maskinens midlertidige mappe, aldri i regnskapsmappa (den kan
 /// ligge i git), og bare eieren kan lese det. Gir stien. Selve nøkkelen vises aldri på skjermen.
 pub fn gjenopprettingsark(rot: &Path, oppsett: &Oppsett, i_dag: &str, til: Option<&Path>) -> Result<PathBuf, String> {
     let r = rot.canonicalize().unwrap_or_else(|_| rot.to_path_buf());

@@ -402,7 +402,7 @@ impl Lagring {
     fn ark_knapp(self: &Rc<Self>) -> gtk::Button {
         let k = knapp(&tr!("Skriv ut gjenopprettingsark"), false);
         let s = self.clone();
-        k.connect_clicked(move |_| match lager::gjenopprettingsark(&s.rot, &s.oppsett, &i_dag().to_string(), None) {
+        k.connect_clicked(move |_| match lager::gjenopprettingsark(&s.rot, &s.oppsett, &i_dag().to_string(), lager::standardmappe_for_ark().as_deref()) {
             Ok(fil) => {
                 s.meld(tr!("Gjenopprettingsarket er åpnet fra {fil}. Skriv det ut, legg det et trygt sted, og slett fila: den inneholder nøkkelen din.", fil = crate::kort_sti(&fil)), false);
                 gtk::FileLauncher::new(Some(&gio::File::for_path(&fil))).launch(Some(&s.ui.win), gio::Cancellable::NONE, |_| {});

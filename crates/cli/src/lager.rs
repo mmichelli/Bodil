@@ -206,7 +206,8 @@ fn kjor_uten_detaljer(rot: &Path, args: &[String], dato: &str) -> Result<Vec<Str
             ut
         }
         Some("gjenopprettingsark") => {
-            let til = valg(args, "--til").map(PathBuf::from);
+            // Uten --til: hjemmemappa, der eieren finner arket igjen.
+            let til = valg(args, "--til").map(PathBuf::from).or_else(lager::standardmappe_for_ark);
             let fil = lager::gjenopprettingsark(rot, &oppsett, dato, til.as_deref())?;
             vec![
                 tr!("Gjenopprettingsarket er skrevet. Det har den hemmelige nøkkelen din, og bare du kan lese fila:"),
