@@ -529,6 +529,7 @@ dependencies = [
  "gtk4",
  "libadwaita",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]

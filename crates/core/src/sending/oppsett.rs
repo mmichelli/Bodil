@@ -53,6 +53,45 @@ pub fn ny_noekkel(mappe: &Path) -> Result<PathBuf, String> {
     Ok(offentlig)
 }
 
+/// Skriver klient-ID-en og nøkkel-ID-en (kid) inn i `maskinporten.yaml`. Bare de to
+/// linjene byttes: kommentarer, miljøet og alt annet står som før, og nøkkelfila røres
+/// ikke. Finnes ikke fila, lages den for testmiljøet. Returnerer stien til fila.
+pub fn lagre_klient(mappe: &Path, klient_id: &str, kid: &str) -> Result<PathBuf, String> {
+    let fil = mappe.join(OPPSETTFIL);
+    let gyldig = |navn: &str, v: &str| -> Result<String, String> {
+        let v = v.trim();
+        if v.is_empty() || v.len() > 200 || !v.chars().all(|c| c.is_ascii_alphanumeric() || "-_.:".contains(c)) {
+            return Err(tr!("{felt} ser ikke ut som en id fra Digdirs selvbetjening: den har bare bokstaver, tall, bindestrek, punktum og kolon. Ingenting er endret.", felt = navn));
+        }
+        Ok(v.to_string())
+    };
+    let (klient_id, kid) = (gyldig("klient_id", klient_id)?, gyldig("kid", kid)?);
+    let foer = std::fs::read_to_string(&fil).unwrap_or_else(|_| "# Klienten du har laget i Digdirs selvbetjening for Maskinporten.\nmiljo: test     # test eller produksjon\n".into());
+    let mut satt = [false, false];
+    let mut linjer: Vec<String> = Vec::new();
+    for linje in foer.lines() {
+        let mut ny = linje.to_string();
+        for (n, (navn, verdi)) in [("klient_id", &klient_id), ("kid", &kid)].into_iter().enumerate() {
+            if let Some(rest) = linje.strip_prefix(navn).and_then(|r| r.strip_prefix(':')) {
+                // Kommentaren bak verdien står igjen, med samme avstand.
+                let kommentar = rest.find(" #").map(|i| format!("{}{}", " ".repeat(rest[..i].len() - rest[..i].trim_end().len()), &rest[i..]));
+                ny = format!("{navn}: \"{verdi}\"{}", kommentar.unwrap_or_default());
+                satt[n] = true;
+            }
+        }
+        linjer.push(ny);
+    }
+    if !satt[1] {
+        linjer.insert(0, format!("kid: \"{kid}\""));
+    }
+    if !satt[0] {
+        linjer.insert(0, format!("klient_id: \"{klient_id}\""));
+    }
+    std::fs::create_dir_all(mappe).map_err(|e| format!("{}: {e}", mappe.display()))?;
+    std::fs::write(&fil, linjer.join("\n") + "\n").map_err(|e| format!("{}: {e}", fil.display()))?;
+    Ok(fil)
+}
+
 /// Leser klientopplysningene og nøkkelen. Meldingene sier hva som mangler, uten innhold fra nøkkelfila.
 pub fn les(mappe: &Path) -> Result<(Klientdata, Miljo), String> {
     let oppsett = mappe.join(OPPSETTFIL);
@@ -68,4 +107,31 @@ pub fn les(mappe: &Path) -> Result<(Klientdata, Miljo), String> {
     let privat = mappe.join(NOEKKELFIL);
     let privat_pem = std::fs::read_to_string(&privat).map_err(|_| tr!("Fant ikke nøkkelen {fil}. Lag den først (ekorn maskinporten nokkel)", fil = privat.display()))?;
     Ok((Klientdata { klient_id, kid, privat_pem }, miljo))
+}
+
+#[cfg(test)]
+mod tester {
+    use super::*;
+
+    #[test]
+    fn klient_id_og_kid_skrives_uten_aa_roere_resten() {
+        let t = tempfile::tempdir().unwrap();
+        let m = t.path();
+        // Uten fil: en ny fil med de to feltene og testmiljøet.
+        lagre_klient(m, " abc-123 ", "kid-1").unwrap();
+        let tekst = std::fs::read_to_string(m.join(OPPSETTFIL)).unwrap();
+        assert!(tekst.contains("klient_id: \"abc-123\"") && tekst.contains("kid: \"kid-1\"") && tekst.contains("miljo: test"), "{tekst}");
+        // Malen fra ny_noekkel: kommentarene og miljøet står igjen, og feltene byttes.
+        std::fs::write(m.join(OPPSETTFIL), "# Klienten\nklient_id: \"\"   # Klient-ID\nkid: \"\"         # ID-en\nmiljo: produksjon     # test eller produksjon\n").unwrap();
+        lagre_klient(m, "ny-klient", "ny:kid").unwrap();
+        let tekst = std::fs::read_to_string(m.join(OPPSETTFIL)).unwrap();
+        assert_eq!(tekst, "# Klienten\nklient_id: \"ny-klient\"   # Klient-ID\nkid: \"ny:kid\"         # ID-en\nmiljo: produksjon     # test eller produksjon\n");
+        // Nøkkelfila røres aldri, og den finnes ikke her.
+        assert!(!m.join(NOEKKELFIL).exists());
+        // Det som ikke kan være en id, skrives ikke.
+        for (k, kid) in [("", "x"), ("x", " "), ("a\"b", "x"), ("a\nb", "x"), ("a b", "x"), ("x", &"k".repeat(201))] {
+            assert!(lagre_klient(m, k, kid).is_err(), "{k:?} {kid:?}");
+        }
+        assert_eq!(std::fs::read_to_string(m.join(OPPSETTFIL)).unwrap(), tekst, "ingenting er endret");
+    }
 }

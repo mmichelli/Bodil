@@ -385,3 +385,6 @@ en: Unknown business specification category: {kategori}
 
 nb: Næringsspesifikasjonens {kategori} summerer til {faktisk}, men regnskapet viser {forventet}.
 en: The business specification's {kategori} adds up to {faktisk}, but the accounts show {forventet}.
+
+nb: {felt} ser ikke ut som en id fra Digdirs selvbetjening: den har bare bokstaver, tall, bindestrek, punktum og kolon. Ingenting er endret.
+en: {felt} does not look like an ID from Digdir's self-service portal: it has only letters, digits, hyphens, full stops and colons. Nothing was changed.
