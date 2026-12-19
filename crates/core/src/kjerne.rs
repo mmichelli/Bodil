@@ -1184,3 +1184,73 @@ pub fn maskinporten_test(klient: &crate::sending::maskinporten::Klientdata, milj
     }
     Kontroll { linjer, avvik, filer: Vec::new() }
 }
+
+/// Et forslag til hvor en fil hører hjemme i bilagslista.
+#[derive(Debug, Clone)]
+pub struct Bilagsforslag {
+    pub nr: usize,
+    pub gjelder: String,
+    pub sikkert: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct Bilagsfunn {
+    pub fil: std::path::PathBuf,
+    pub forslag: Vec<Bilagsforslag>,
+    /// Hvorfor det ikke er noe forslag, eller hva eieren bør se etter.
+    pub merknad: Option<String>,
+}
+
+/// Leser en PDF, eller hver PDF i en mappe, og foreslår hvilken linje uten bilag den
+/// dokumenterer. Legger ikke ved noe: det gjør eieren med `legg_ved_bilag`.
+pub fn foreslaa_bilag(rot: &Path, aar: i32, sti: &Path) -> Result<Vec<Bilagsfunn>, String> {
+    use crate::bilagsforslag::{belop_i, foreslaa, tekst_fra_pdf, Kandidat};
+    let er_pdf = |p: &Path| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+    let mut filer: Vec<std::path::PathBuf> = if sti.is_dir() {
+        std::fs::read_dir(sti).map_err(|e| format!("{}: {e}", sti.display()))?.flatten().map(|f| f.path()).filter(|p| p.is_file() && er_pdf(p)).collect()
+    } else if sti.is_file() {
+        vec![sti.to_path_buf()]
+    } else {
+        return Err(format!("Fant ikke {}.", sti.display()));
+    };
+    filer.sort();
+    if filer.is_empty() {
+        return Err(format!("Fant ingen PDF-er i {}.", sti.display()));
+    }
+    let bank = veiviser_les(rot, aar)?.bank;
+    let rader = bilag(rot, aar)?;
+    let kandidater: Vec<Kandidat> = rader
+        .iter()
+        .filter(|r| r.filer.is_empty())
+        .filter_map(|r| {
+            let n: usize = r.krav.id.strip_prefix("linje-")?.parse().ok()?;
+            let l = bank.iter().find(|l| l.nr == n)?;
+            Some(Kandidat { nr: r.nr, ore: l.belop.abs(), dato: NaiveDate::parse_from_str(&l.dato, "%Y-%m-%d").ok()? })
+        })
+        .collect();
+    let kr = |ore: i64| format!("{},{:02}", ore / 100, ore % 100);
+    Ok(filer
+        .into_iter()
+        .map(|fil| {
+            let tekst = match std::fs::read(&fil).map_err(|e| e.to_string()).and_then(|b| tekst_fra_pdf(&b)) {
+                Ok(t) => t,
+                Err(e) => return Bilagsfunn { fil, forslag: Vec::new(), merknad: Some(e) },
+            };
+            let forslag: Vec<Bilagsforslag> = foreslaa(&tekst, &kandidater).into_iter().filter_map(|f| rader.iter().find(|r| r.nr == f.nr).map(|r| Bilagsforslag { nr: f.nr, gjelder: r.krav.gjelder.clone(), sikkert: f.sikkert })).collect();
+            let merknad = if forslag.is_empty() {
+                let mut funnet: Vec<i64> = belop_i(&tekst);
+                funnet.sort_unstable();
+                funnet.dedup();
+                let vist: Vec<String> = funnet.iter().rev().take(5).map(|b| kr(*b)).collect();
+                Some(if vist.is_empty() { "Fant ingen beløp i dokumentet.".into() } else { format!("Ingen linje uten bilag har et beløp og en dato som passer. Beløp i dokumentet: {}.", vist.join(", ")) })
+            } else if forslag.len() > 1 {
+                Some("Flere linjer har samme beløp. Se på datoen og teksten, og velg selv.".into())
+            } else if !forslag[0].sikkert {
+                Some("Beløpet stemmer, men dokumentet har ingen dato Bodil kunne lese. Kontroller selv.".into())
+            } else {
+                None
+            };
+            Bilagsfunn { fil, forslag, merknad }
+        })
+        .collect())
+}

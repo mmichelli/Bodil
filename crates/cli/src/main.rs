@@ -34,6 +34,7 @@ Slik går et år, i denne rekkefølgen:
       --til <fil>               Skriv den til en fil i stedet for skjermen.
   bodil bilag <år>              Vis hvilke bilag året trenger, og hva som er lagt ved.
   bodil bilag <år> <nr> <fil>   Legg ved et bilag. Fila kopieres til <år>/bilag/.
+  bodil bilag <år> --finn <sti> Les PDF-er (en fil eller en mappe) og foreslå hvilket bilag hver hører til. Legger ikke ved noe.
   bodil bilag <år> --fjern <navn>  Ta ut et bilag som ble lagt ved ved en feil (før året er låst).
   bodil protokoll <år>          Lag protokollen for generalforsamlingen. Spør om møtedatoen.
       --dato <dato>             Møtedatoen, i stedet for å bli spurt.
@@ -286,6 +287,24 @@ fn main() {
         "bilag" => {
             let a = aar(1);
             match (args.get(2), args.get(3)) {
+                (Some(f), Some(sti)) if f == "--finn" => {
+                    let sti = PathBuf::from(sti);
+                    let sti = if sti.is_absolute() || sti.exists() { sti } else { rot.join(sti) };
+                    kjerne::foreslaa_bilag(&rot, a, &sti).map(|funn| {
+                        println!("Bodil har lest {} og sammenlignet beløp og dato med linjene som mangler bilag.\nIngenting er lagt ved: se over forslagene, og legg ved selv.\n", if funn.len() == 1 { "1 PDF".to_string() } else { format!("{} PDF-er", funn.len()) });
+                        for f in &funn {
+                            println!("{}", f.fil.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
+                            for x in &f.forslag {
+                                println!("  {} bilag {}: {}", if x.sikkert { "Passer til" } else { "Kan passe til" }, x.nr, x.gjelder);
+                                println!("      bodil bilag {a} {} \"{}\"", x.nr, f.fil.display());
+                            }
+                            if let Some(m) = &f.merknad {
+                                println!("  {m}");
+                            }
+                        }
+                        0
+                    })
+                }
                 (Some(f), Some(navn)) if f == "--fjern" => kjerne::fjern_bilag(&rot, a, navn).map(|k| {
                     k.linjer.into_iter().for_each(&mut si);
                     filer = k.filer;
@@ -320,7 +339,7 @@ fn main() {
                         }
                     }
                     let mangler = rader.iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count();
-                    println!("\n{}\nLegg ved et bilag: bodil bilag {a} <nr> <fil>\nLa du ved feil fil: bodil bilag {a} --fjern <navnet i lista>\nFila kopieres til {a}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien.", if mangler == 0 { "Alle påkrevde bilag er lagt ved.".to_string() } else { format!("{}.", kjerne::bilag_mangler(mangler)) });
+                    println!("\n{}\nLegg ved et bilag: bodil bilag {a} <nr> <fil>\nLa Bodil foreslå hvor PDF-ene dine hører hjemme: bodil bilag {a} --finn <fil eller mappe>\nLa du ved feil fil: bodil bilag {a} --fjern <navnet i lista>\nFila kopieres til {a}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien.", if mangler == 0 { "Alle påkrevde bilag er lagt ved.".to_string() } else { format!("{}.", kjerne::bilag_mangler(mangler)) });
                     0
                 }),
             }
