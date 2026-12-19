@@ -16,9 +16,6 @@ en: Minutes
 nb: Klar til innsending
 en: Ready to submit
 
-nb: Låst
-en: Locked
-
 nb: Sikret
 en: Backed up
 
@@ -36,9 +33,6 @@ en: Annual general meeting
 
 nb: Årsregnskapet til Regnskapsregisteret
 en: Annual accounts to the Register of Company Accounts
-
-nb: Merk: {m}
-en: Note: {m}
 
 nb: Årsregnskap
 en: Annual accounts
