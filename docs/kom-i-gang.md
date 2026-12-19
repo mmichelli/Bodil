@@ -4,7 +4,7 @@ Engangsoppsett. Etterpå fører du ett år av gangen, se [Slik går et år](bruk
 
 ## 1. Bygg appen
 
-Det finnes ikke ferdige nedlastinger ennå, så du bygger fra kildekoden. Du trenger [Rust](https://rustup.rs), og for vinduet GTK 4 og libadwaita (Linux).
+Ferdige nedlastinger kommer med neste utgivelse, under Releases på GitHub. Til da bygger du fra kildekoden. Du trenger [Rust](https://rustup.rs), og for vinduet GTK 4 og libadwaita (Linux).
 
 ```bash
 sudo apt install libgtk-4-dev libadwaita-1-dev     # Ubuntu 24.04 eller nyere, bare for appen
@@ -44,11 +44,13 @@ Ekorn trenger ikke git. Men legger du mappa i et **privat** git-repo, får du hi
 
 Det er trygt fordi det sensitive holdes utenfor fra start. Kopier `.gitignore` fra Ekorn-repoet til mappa di, og behold den som den er: den holder `selskap.yaml`, `<år>/config.yaml`, aksjonærregisterfilene, nøkler, bilag og bankeksporten ute. Sjekk med `git status` før første push. Repoet må være privat: også uten fødselsnummer er regnskapstall private.
 
-Uansett valg: **bilagene skal oppbevares i fem år**, og de ligger ikke i git. Den krypterte kopien (`ekorn sikre`) tar med alt, også bilag og bankeksport.
+Uansett valg: **bilagene skal oppbevares i fem år**, og de ligger ikke i git. Kopiene på lagringsstedene (`ekorn lager`) tar med alt, også bilag og bankeksport. Se [Lagring](lagring.md).
 
 ## Sende inn
 
-Ekorn lager filene, men sender dem ikke selv ennå. Innsendingen gjør du med **Wenche**:
+Ekorn sender aksjonærregisteroppgaven, årsregnskapet og skattemeldingen selv, med `ekorn send <år> <dokument>` eller «Send inn» i vinduet. Første gang trenger selskapet et oppsett hos Maskinporten. Nøkkelen tar minutter, men resten venter på godkjenninger, så begynn i god tid før fristen. Se [Innsending fra Ekorn: Maskinporten](maskinporten.md). Prøv testmiljøet først. Årsregnskapet signerer du i Altinn med BankID.
+
+Du kan også sende med **Wenche**:
 
 - **Hostet ([wenche.cloud](https://wenche.cloud)):** ingenting å installere. Du laster opp `config.yaml` i nettleseren.
 - **Lokalt:** `pipx install wenche` og oppsett av Maskinporten, se [Wenche-dokumentasjonen](https://olefredrik.github.io/Wenche/).

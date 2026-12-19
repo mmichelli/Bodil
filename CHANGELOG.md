@@ -14,6 +14,10 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 
 ## [1.5.0]
 
+### Nettsted og dokumentasjon
+
+- **Nettstedet, README og dokumentasjonen sier det appen gjør nå:** Ekorn sender inn selv (testmiljøet først, produksjon bak porten, signering i Altinn, usikkert svar), har lagring på minst tre lagringssteder, og kontakter ingen før du ber om det (i stedet for «kobler seg ikke til noe»). Statustabellene er oppdatert, siden om fristen forklarer brev om forsinkelsesgebyr og tvangsmulkt (lever først), det engelske nettstedet er skrevet om og har fått en egen kom-i-gang-side, og `docs/maskinporten.en.md` er ny. Ferdige nedlastinger står som noe som kommer med neste utgivelse.
+
 ### Sjette runde brukertester
 
 - **Frister som har gått ut står først**, i `ekorn`, i sidefeltet i vinduet og i assistentens status: hver frist med hvor mange dager siden, også for siste avsluttede år når ingen mappe er laget for det. En lås foreslås ikke før noe er sendt. Uten `selskap.yaml` vises ingenting.

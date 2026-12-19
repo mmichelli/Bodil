@@ -74,8 +74,10 @@ ekorn gjennomgang <år>          alt en regnskapsfører trenger for å se over
 ekorn protokoll <år>            protokollen for generalforsamlingen
 ekorn config <år>               tallgrunnlaget for innsendingen
 ekorn innsending <år>           filene til myndighetene (ingenting sendes)
+ekorn send <år> <dokument>      send aksjonaerregister, aarsregnskap eller skattemelding
 ekorn laas <år>                 lås et innsendt år
-ekorn sikre <år> --til <mappe>  kryptert kopi av et låst år
+ekorn lager                     lagringsstedene: legg til, lag kopiene, årskontroll
+ekorn sikre <år> --til <mappe>  kryptert kopi av et låst år i én mappe
 ekorn sjekk <år>                kontroller regnskapet, skriv spesifikasjoner og SAF-T
 ekorn kontroller                regn ut alle låser på nytt
 ekorn logg [<år>]               hva som er gjort, kontrollert og skrevet
@@ -91,11 +93,10 @@ Appen har de samme stegene som knapper på årskortet. [Slik går et år](bruk.m
 
 ## Hva appen ikke gjør ennå
 
-- Den sender ikke inn. Årsregnskap, aksjonærregisteroppgave og skattemelding skrives som filer, men selve sendingen (Maskinporten, Altinn, Skatteetaten) og henting av den forhåndsutfylte skattemeldingen er ikke bygget. Til da sendes det med Wenche.
-- Notene til årsregnskapet og tekstsammendraget av skattemeldingen lages av Wenche.
+- Innsendingen (`ekorn send`, «Send inn») er prøvd mot opptak av svar, ikke mot de ekte tjenestene. Prøv testmiljøet først. Klage på skjønnsfastsatt skattemelding og oppsett av systembrukeren i Altinn er ikke med: se [maskinporten.md](maskinporten.md).
+- Aksjenoten, som årsregnskapet skal ha når selskapet eier «andre aksjer», lages ikke. Da sendes årsregnskapet med Wenche, som lager notene.
 - Den validerer ikke SAF-T-fila mot Skatteetatens XSD selv. Det gjør `scripts/tla_sjekk.py`, og CI validerer filene Rust skriver med `xmllint`.
-- Lovoppslag (`scripts/lov.py`), kalenderfil med frister og import fra Folio er fortsatt skript.
-- Mac- og Windows-app, og ferdige nedlastinger.
+- Mac- og Windows-app. Ferdige nedlastinger kommer med neste utgivelse, under Releases på GitHub: Linux med vinduet, og terminalprogrammet for Mac og Windows.
 - Knappene i vinduet er ikke dekket av automatiske tester. Logikken bak dem er det: vinduet tegner bare det kjernen gir.
 
 ## Tester
