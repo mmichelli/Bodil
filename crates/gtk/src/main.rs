@@ -25,6 +25,7 @@ mod lager;
 mod markdown;
 mod oppsett;
 mod regnskapsforer;
+mod skjema;
 mod sende;
 mod steg;
 mod utseende;
@@ -449,6 +450,15 @@ impl Ui {
             let rad = tilbud(&etikett(&t("oversikt.start"), &[]));
             rad.append(&self.lag_selskap_knapp(false));
             side.legg(&rad);
+        } else if ekorn_core::skjema::kan_fylles(rot) {
+            // Malen står med eksempeldataene: skjemaet fyller den ut.
+            let rad = tilbud(&etikett(&tr!("selskap.yaml har fortsatt eksempeldataene fra malen. Fyll inn ditt eget selskap i skjemaet, eller i fila."), &[]));
+            let k = framhev(pille(&tr!("Fyll inn selskapet"), ""));
+            k.set_valign(gtk::Align::Center);
+            let ui = self.clone();
+            k.connect_clicked(move |_| skjema::aapne(&ui));
+            rad.append(&k);
+            side.legg(&rad);
         }
         if let Some((tekst, feil)) = &*self.startmelding.borrow() {
             side.legg(&melding(tekst, *feil));
@@ -521,7 +531,7 @@ impl Ui {
     /// Knappen «neste steg»: det første åpne året som har et neste steg, nyeste først.
     fn neste(self: &Rc<Self>) {
         if !self.rot.join("selskap.yaml").exists() {
-            return self.lag_selskap();
+            return skjema::aapne(self);
         }
         // Ingen år ennå: veiviseren begynner med fila fra banken for det første året.
         if laas::aarsmapper(&self.rot).is_empty() {

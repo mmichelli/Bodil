@@ -119,8 +119,8 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `oversikt.undertittel` | Regnskap for passivt holdingselskap. |
 | `oversikt.aar` | Regnskapsår |
 | `oversikt.ingen_aar` | Ingen regnskapsår ennå. Neste steg begynner på {aar}: velg fila fra banken, så tar veiviseren det derfra. |
-| `oversikt.start` | Start her: knappen «Lag selskap.yaml» lager en mal med forklaring til hvert felt. Åpne den i et tekstprogram og fyll inn selskapet ditt. |
-| `oversikt.lag_selskap` | Lag selskap.yaml |
+| `oversikt.start` | Start her: fyll inn selskapet, eieren og åpningsbalansen. Ekorn lager selskap.yaml av det, med en forklaring til hvert felt. |
+| `oversikt.lag_selskap` | Fyll inn selskapet |
 | `oversikt.neste_steg` | Neste steg |
 | `oversikt.status` | Status |
 | `oversikt.ferdig` | Ferdig. Året er låst og sikret. |

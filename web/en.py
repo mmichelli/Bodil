@@ -168,7 +168,8 @@ cargo build --release</code></pre>
 <h2>3. Make the folder for the books</h2>
 <pre {PRE}><code>mkdir ~/holding && cd ~/holding
 ekorn start          # writes selskap.yaml (a template) and .gitignore</code></pre>
-<p>Fill in <code>selskap.yaml</code>: the name, organisation number, share capital, shareholders, shareholdings, and the opening balance, which is the balance sheet on 31.12 of the year before the first year you do. The file explains each field. It holds national identity numbers, so never share it or put it in git.</p>
+<p>In the window, you fill in the company in a form (“Fill in the company”), and Ekorn makes <code>selskap.yaml</code> from it. The form checks the organisation number, the national identity number and that the opening balance adds up before anything is saved. If the company has more than one shareholder, add the others to the file afterwards.</p>
+<p>In the terminal, you fill in <code>selskap.yaml</code> yourself: the name, organisation number, share capital, shareholders, shareholdings, and the opening balance, which is the balance sheet on 31.12 of the year before the first year you do. The file explains each field. It holds national identity numbers, so never share it or put it in git.</p>
 <h2>4. Do the first year</h2>
 <pre {PRE}><code>ekorn-app                                   # the window
 ekorn guide 2025 --bank statement.csv       # or the terminal</code></pre>

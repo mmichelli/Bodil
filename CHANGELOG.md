@@ -67,6 +67,7 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **En åpningsbalanse som ikke går opp** sier hvor stor forskjellen er, og hvilket felt det trolig gjelder: er den like stor som `betalbar_skatt`, `avsatt_utbytte`, `leverandoergjeld` eller lånet, er gjelden trolig lagt inn uten at `annen_egenkapital` er satt ned. Kommentaren i `selskap.yaml` sier at `annen_egenkapital` er etter fjorårets skatt og utbytte.
 - **Valg som ikke kan velges** for skatt og leverandørgjeld sier at det som var ubetalt 01.01 skal stå i åpningsbalansen, og hvor.
 - **Et svar med et flagg kan tas tilbake i vinduet** med «Ta tilbake svaret» ved svaret under «Det som er gjort så langt», og flagget viser ikke kommandoer fra terminalen i vinduet.
+- **Selskapet fylles inn i et skjema i vinduet:** navn, org.nr., stiftelsesdato, aksjekapital, leder, eieren med fødselsnummer, åpningsbalansen og aksjene selskapet eier. Skjemaet sjekker kontrollsifrene og at åpningsbalansen går opp før noe lagres, viser summen mens du skriver, og lager `selskap.yaml` fra malen med forklaringene og `.gitignore`. Det brukes bare når fila mangler eller fortsatt har eksempeldataene, og skriver aldri over selskapets egne opplysninger. Malen alene kan fortsatt lages.
 
 ### Regnskapsførerens funn i veiviseren og dokumentene
 

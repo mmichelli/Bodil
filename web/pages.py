@@ -451,7 +451,8 @@ cargo build --release</code></pre>
 <h2>2. Lag mappa for regnskapet</h2>
 <pre><code>mkdir ~/holding && cd ~/holding
 ekorn start          # lager selskap.yaml (en mal) og .gitignore</code></pre>
-<p>Fyll inn <code>selskap.yaml</code>: navn, organisasjonsnummer, aksjekapital, aksjonærer, eierposter og åpningsbalansen, altså det som sto i balansen 31.12 året før det første året du fører. Fila forklarer hvert felt. Den inneholder fødselsnummer, og skal aldri deles eller legges i git.</p>
+<p>I vinduet fyller du inn selskapet i et skjema («Fyll inn selskapet»), og Ekorn lager <code>selskap.yaml</code> av det. Skjemaet sjekker organisasjonsnummer, fødselsnummer og at åpningsbalansen går opp før noe lagres. Har selskapet flere aksjonærer, legges de til i fila etterpå.</p>
+<p>I terminalen fyller du inn <code>selskap.yaml</code> selv: navn, organisasjonsnummer, aksjekapital, aksjonærer, eierposter og åpningsbalansen, altså det som sto i balansen 31.12 året før det første året du fører. Fila forklarer hvert felt. Den inneholder fødselsnummer, og skal aldri deles eller legges i git.</p>
 <h2>3. Før det første året</h2>
 <pre><code>ekorn-app                                   # vindu
 ekorn foer 2025 --bank kontoutskrift.csv    # eller terminal</code></pre>

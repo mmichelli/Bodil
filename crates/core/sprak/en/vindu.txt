@@ -10,12 +10,6 @@ en: Financial years
 nb: Ingen regnskapsår ennå. Neste steg begynner på {aar}: velg fila fra banken, så tar veiviseren det derfra.
 en: No financial years yet. The next step starts on {aar}: choose the file from your bank, and the guide takes it from there.
 
-nb: Start her: knappen «Lag selskap.yaml» lager en mal med forklaring til hvert felt. Åpne den i et tekstprogram og fyll inn selskapet ditt.
-en: Start here: the button "Create selskap.yaml" makes a template that explains every field. Open it in a text editor and fill in your company.
-
-nb: Lag selskap.yaml
-en: Create selskap.yaml
-
 nb: Neste steg
 en: Next step
 

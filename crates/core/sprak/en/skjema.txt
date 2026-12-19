@@ -1,0 +1,184 @@
+# Selskapsskjemaet i vinduet (crates/core/src/skjema.rs og crates/gtk/src/skjema.rs).
+
+nb: Aksjekapital i kroner
+en: Share capital in kroner
+
+nb: Aksjekapitalen i et aksjeselskap er minst 30 000 kr (aksjeloven § 3-1). Tallet står i stiftelsesdokumentene.
+en: A limited company's share capital is at least 30,000 kr (aksjeloven § 3-1). You'll find the figure in the founding documents.
+
+nb: Aksjer i andre selskaper, til det de kostet. Kjøpt i et år du fører i Ekorn? Skriv kjøpsåret: da kommer kjøpet fra fila fra banken.
+en: Shares in other companies, at what they cost. Bought in a year you keep in Ekorn? Give the year of purchase: the purchase then comes from the bank file.
+
+nb: Aksjer selskapet eier
+en: Shares the company owns
+
+nb: Aksjer {nr}
+en: Shares {nr}
+
+nb: Annen egenkapital (minus ved underskudd)
+en: Other equity (minus for a deficit)
+
+nb: Antall aksjer
+en: Number of shares
+
+nb: Avsatt utbytte, ikke utbetalt
+en: Dividend provided for, not yet paid
+
+nb: Balansen 01.01 i det første året du fører i Ekorn, slik den står i siste innsendte årsregnskap. Stiftet selskapet i det året, er det bare aksjekapitalen som bankinnskudd. Tomt er 0.
+en: The balance sheet at 01.01 in the first year you keep in Ekorn, as it stands in the last annual accounts filed. If the company was founded that year, it's just the share capital, held in the bank. Blank means 0.
+
+nb: Bankinnskudd
+en: Bank balance
+
+nb: Betalbar skatt for året før
+en: Tax payable for the year before
+
+nb: Daglig leder og styreleder
+en: Managing director and chair of the board
+
+nb: Den som eier aksjene i selskapet. Fødselsnummeret står bare i selskap.yaml, som ikke kommer i git, og brukes i aksjonærregisteroppgaven.
+en: Whoever owns the company's shares. The national identity number is kept only in selskap.yaml, which stays out of git, and is used for the shareholder register return.
+
+nb: E-post
+en: Email
+
+nb: Eiendeler {e} = egenkapital og gjeld {g}. Balansen går opp.
+en: Assets {e} = equity and liabilities {g}. The balance sheet adds up.
+
+nb: Eiendeler {e}, egenkapital og gjeld {g}. Balansen går ikke opp ennå.
+en: Assets {e}, equity and liabilities {g}. The balance sheet doesn't add up yet.
+
+nb: Eierandel i prosent
+en: Ownership in per cent
+
+nb: Eieren
+en: The owner
+
+nb: Fyll inn selskapet
+en: Fill in the company
+
+nb: Fødselsnummer (11 siffer)
+en: National identity number (11 digits)
+
+nb: Fødselsnummeret har 11 siffer, og kontrollsifrene stemmer ikke. Se etter en skrivefeil.
+en: The national identity number has 11 digits, and the check digits don't match. Look for a typo.
+
+nb: Heller fylle inn fila selv? Lag bare malen
+en: Rather fill in the file yourself? Just make the template
+
+nb: Ingenting er lagret ennå. Rett feltene som er merket:
+en: Nothing has been saved yet. Correct the fields that are marked:
+
+nb: Kjøpsår, hvis kjøpt i et år du fører i Ekorn
+en: Year of purchase, if bought in a year you keep in Ekorn
+
+nb: Kjøpsåret skal være et årstall, for eksempel 2025, eller tomt.
+en: The year of purchase should be a year, such as 2025, or left blank.
+
+nb: Kostpris i kroner
+en: Cost in kroner
+
+nb: Kunne ikke lage mappa {mappe}: {e}
+en: Couldn't create the folder {mappe}: {e}
+
+nb: Legg til aksjer …
+en: Add shares …
+
+nb: Lån fra deg til selskapet
+en: Your loan to the company
+
+nb: Navn
+en: Name
+
+nb: Navn, for eksempel Fjellbekk Invest AS
+en: Name, such as Fjellbekk Invest AS
+
+nb: Organisasjonsnummer (9 siffer)
+en: Organisation number (9 digits)
+
+nb: Organisasjonsnummeret har 9 siffer, og kontrollsifferet stemmer ikke. Se etter en skrivefeil, eller slå opp selskapet på brreg.no.
+en: The organisation number has 9 digits, and the check digit doesn't match. Look for a typo, or look the company up on brreg.no.
+
+nb: Organisasjonsnummeret til selskapet
+en: The company's organisation number
+
+nb: Organisasjonsnummeret til {selskap} stemmer ikke: 9 siffer med riktig kontrollsiffer.
+en: The organisation number for {selskap} isn't right: it needs 9 digits with the right check digit.
+
+nb: Selskapet
+en: The company
+
+nb: Selskapet aksjene er i
+en: Company the shares are in
+
+nb: Skrev selskap.yaml for {navn}. Fila forklarer hvert felt. Har selskapet flere aksjonærer, legges de til der.
+en: Wrote selskap.yaml for {navn}. The file explains every field. If the company has more shareholders, add them there.
+
+nb: Skriv eierandelen i {selskap} i prosent, et tall over 0 og høyst 100.
+en: Give the ownership of {selskap} in per cent, a number above 0 and no more than 100.
+
+nb: Skriv en e-postadresse. Skatteetaten sender tilbakemelding på aksjonærregisteroppgaven dit.
+en: Give an email address. Skatteetaten sends its feedback on the shareholder register return there.
+
+nb: Skriv forretningsadressen, slik den står i Enhetsregisteret.
+en: Give the business address, as it stands in the Central Coordinating Register (Enhetsregisteret).
+
+nb: Skriv hva aksjene i {selskap} kostet.
+en: Give what the shares in {selskap} cost.
+
+nb: Skriv hvor mange aksjer eieren har, for eksempel 300.
+en: Give the number of shares the owner holds, such as 300.
+
+nb: Skriv navnet på daglig leder og styreleder.
+en: Give the name of the managing director and chair.
+
+nb: Skriv navnet på den som eier aksjene.
+en: Give the name of whoever owns the shares.
+
+nb: Skriv navnet på selskapet aksjene er i.
+en: Give the name of the company the shares are in.
+
+nb: Skriv selskapets navn, slik det står i Brønnøysundregistrene.
+en: Give the company's name, as it stands in the Brønnøysund Register Centre.
+
+nb: Skriv stiftelsesdatoen som DD.MM.ÅÅÅÅ, for eksempel 14.03.2025. Den står i Enhetsregisteret.
+en: Give the founding date as DD.MM.YYYY, such as 14.03.2025. You'll find it in Enhetsregisteret.
+
+nb: Slik det står i Brønnøysundregistrene (brreg.no). Ekorn lager selskap.yaml av dette, med en forklaring til hvert felt.
+en: As it stands in the Brønnøysund Register Centre (brreg.no). Ekorn makes selskap.yaml from this, with an explanation of every field.
+
+nb: Start her: fyll inn selskapet, eieren og åpningsbalansen. Ekorn lager selskap.yaml av det, med en forklaring til hvert felt.
+en: Start here: fill in the company, the owner and the opening balance. Ekorn makes selskap.yaml from them, with an explanation of every field.
+
+nb: Stiftelsesdato (DD.MM.ÅÅÅÅ)
+en: Founding date (DD.MM.YYYY)
+
+nb: Ubetalte regninger fra året før
+en: Unpaid bills from the year before
+
+nb: selskap.yaml ble ikke riktig ({e}). Ingenting er endret.
+en: selskap.yaml didn't come out right ({e}). Nothing has changed.
+
+nb: selskap.yaml ble ikke riktig. Ingenting er endret.
+en: selskap.yaml didn't come out right. Nothing has changed.
+
+nb: selskap.yaml er ikke skrevet. Rett dette først:
+en: selskap.yaml hasn't been written. Correct this first:
+
+nb: selskap.yaml har allerede selskapets egne opplysninger, og skjemaet skriver ikke over dem. Rett dem i fila. Ingenting er endret.
+en: selskap.yaml already holds the company's own details, and the form won't overwrite them. Correct them in the file. Nothing has changed.
+
+nb: selskap.yaml har allerede selskapets egne opplysninger. Rett dem i fila.
+en: selskap.yaml already holds the company's own details. Correct them in the file.
+
+nb: selskap.yaml har fortsatt eksempeldataene fra malen. Fyll inn ditt eget selskap i skjemaet, eller i fila.
+en: selskap.yaml still has the template's example data. Fill in your own company in the form, or in the file.
+
+nb: «{tekst}» er ikke et tall. Skriv beløpet i hele kroner, for eksempel 30 000.
+en: "{tekst}" isn't a number. Give the amount in whole kroner, such as 30 000.
+
+nb: Åpningsbalansen
+en: Opening balance
+
+nb: Åpningsbalansen går ikke opp: eiendeler er {e}, egenkapital og gjeld er {g}. Forskjellen er {f}. Eiendelene er bankinnskuddet og eierpostene som ikke er kjøpt i et år du fører i Ekorn. Er det gjeld fra i fjor, er annen egenkapital lavere med like mye.
+en: The opening balance doesn't add up: assets are {e}, equity and liabilities are {g}. The difference is {f}. The assets are the bank balance and the shareholdings not bought in a year you keep in Ekorn. If there's debt from last year, other equity is lower by the same amount.
