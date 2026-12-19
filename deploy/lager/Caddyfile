@@ -1,0 +1,9 @@
+# To adresser, begge med https. Vennene bruker S3-adressen. Admin-adressen bruker bare du,
+# fra Ekorn, med admin-tokenet.
+{$S3_VERT} {
+	reverse_proxy garage:3900
+}
+
+{$ADMIN_VERT} {
+	reverse_proxy garage:3903
+}

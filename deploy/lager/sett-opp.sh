@@ -1,0 +1,75 @@
+#!/bin/sh
+# Setter opp et lagringssted for venner på denne maskinen (docs/lager-drift.md).
+#
+#   ./sett-opp.sh s3.dittdomene.no admin.dittdomene.no 100G
+#
+# Begge navnene må peke på maskinen (DNS) før Caddy kan hente sertifikater. Kapasiteten er
+# hvor mye av disken Garage kan bruke. Skriptet lager garage.toml med nye hemmeligheter
+# (én gang: en fil som finnes, skrives aldri over), starter tjenesten og tildeler lagringen.
+# Til slutt skriver det admin-tokenet, som du limer inn i Ekorn. Ingenting sendes noe sted.
+set -eu
+
+S3_VERT=${1:?Oppgi S3-adressen, for eksempel s3.dittdomene.no}
+ADMIN_VERT=${2:?Oppgi admin-adressen, for eksempel admin.dittdomene.no}
+KAPASITET=${3:-100G}
+# Hvordan garage-kommandoen kjøres. Testene setter den til et lokalt program.
+GARAGE=${GARAGE:-docker compose exec -T garage /garage}
+cd "$(dirname "$0")"
+
+if [ ! -f garage.toml ]; then
+	umask 077
+	cat > garage.toml <<TOML
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "sqlite"
+replication_factor = 1
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+rpc_secret = "$(openssl rand -hex 32)"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "[::]:3900"
+
+[admin]
+api_bind_addr = "[::]:3903"
+admin_token = "$(openssl rand -base64 32 | tr -d '\n=+/')"
+TOML
+	echo "Laget garage.toml med nye hemmeligheter. Ta vare på fila: den er nøkkelen til tjeneren."
+fi
+
+if [ -z "${UTEN_DOCKER:-}" ]; then
+	printf 'S3_VERT=%s\nADMIN_VERT=%s\n' "$S3_VERT" "$ADMIN_VERT" > .env
+	mkdir -p data/meta data/data data/caddy
+	docker compose up -d
+fi
+
+# Vent til Garage svarer (status krever en tjener som kjører), og tildel lagringen hvis det
+# ikke er gjort.
+i=0
+until $GARAGE status >/dev/null 2>&1; do
+	i=$((i + 1))
+	[ "$i" -lt 60 ] || { echo "Garage svarte ikke. Se docker compose logs garage."; exit 1; }
+	sleep 1
+done
+NODE=$($GARAGE node id -q)
+NODE=${NODE%%@*}
+LAYOUT=$($GARAGE layout show)
+if echo "$LAYOUT" | grep -q "No nodes currently have a role"; then
+	$GARAGE layout assign -z hjemme -c "$KAPASITET" "$NODE" >/dev/null
+	$GARAGE layout apply --version 1 >/dev/null
+	echo "Tildelte $KAPASITET til lagringen."
+fi
+
+TOKEN=$(sed -n 's/^admin_token = "\(.*\)"$/\1/p' garage.toml)
+cat <<TEKST
+
+Ferdig. I Ekorn: Lagring, «Driv et lagringssted for venner …», og fyll inn:
+
+  S3-adressen:    https://$S3_VERT
+  Admin-adressen: https://$ADMIN_VERT
+  Region:         garage
+  Admin-token:    $TOKEN
+
+Tokenet gir full tilgang til tjeneren. Lim det inn i Ekorn, og ikke send det til noen.
+TEKST

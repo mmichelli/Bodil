@@ -18,6 +18,7 @@ use ekorn_core::{i_dag, kjerne, laas, logg, mapper, sikre, sprak, tr};
 use gtk::{gdk, gio, glib};
 
 mod deler;
+mod drift;
 mod farger;
 mod flyt;
 mod kommandoer;

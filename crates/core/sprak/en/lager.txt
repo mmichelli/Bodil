@@ -748,3 +748,265 @@ en: Run `age -d -i nokkel.txt 2025.tar.gz.age | tar xz`. You can get the age pro
 
 nb: Med Ekorn: legg nøkkelen i `~/.config/ekorn/nokkel.txt` og kjør `ekorn les-kopi 2025.tar.gz.age`.
 en: With Ekorn: put the key in `~/.config/ekorn/nokkel.txt` and run `ekorn les-kopi 2025.tar.gz.age`.
+
+# Å drive et lagringssted for venner (lager/drift.rs).
+
+nb: # Lagringsstedet du driver for venner (docs/lager-drift.md). Admin-tokenet ligger i drift.hemmelig, ikke her.
+en: # The storage place you run for friends (docs/lager-drift.md). The admin token lives in drift.hemmelig, not here.
+
+nb: Admin-adressen
+en: The admin address
+
+nb: S3-adressen
+en: The S3 address
+
+nb: Bøtta {boette} med kopiene står. Slett den først når vennen sier at kopiene ligger andre steder, og tidligst fem år etter siste regnskapsår i den. Ekorn sletter den ikke.
+en: The bucket {boette} and its copies stay put. Delete it only once your friend says the copies are kept elsewhere, and no sooner than five years after the last financial year in it. Ekorn won't delete it.
+
+nb: Den nye koden er laget, men den gamle nøkkelen kunne ikke tas bort: {e} Prøv igjen før du gir vennen den nye koden.
+en: The new code is made, but the old key couldn't be removed: {e} Try again before you give your friend the new code.
+
+nb: Det finnes alt en bøtte {alias} for denne vennen. Har vennen mistet koden, lag en ny kode. Ingenting er endret.
+en: There's already a bucket {alias} for this friend. If they've lost the code, make a new one. Nothing has changed.
+
+nb: Du driver ikke et lagringssted ennå. Koble til tjeneren først.
+en: You don't run a storage place yet. Connect to your server first.
+
+nb: Et lagringssted for venner bør stå i Norge. Da slipper vennene å skrive til skattekontoret om hvor kopien ligger (bokføringsforskriften § 7-5). Ingenting er lagret.
+en: A storage place for friends should be in Norway. That way your friends needn't write to the tax office about where their copy is kept (Bookkeeping Regulations § 7-5). Nothing has been saved.
+
+nb: Fant ikke admin-tokenet. Koble til tjeneren på nytt.
+en: Couldn't find the admin token. Connect to the server again.
+
+nb: Fant ingen venn som heter «{venn}» på tjeneren. Navnet står i lista over vennene.
+en: There's no friend called "{venn}" on the server. You'll find the name in the list of friends.
+
+nb: Fikk ikke kontakt med tjeneren på {adresse} under {steg}. Er adressen rett, og er tjeneren oppe?
+en: Couldn't reach the server at {adresse} during {steg}. Is the address right, and is the server up?
+
+nb: Gi lagringsstedet et navn vennene kjenner igjen, for eksempel «Hos Ola». Ingenting er lagret.
+en: Give the storage place a name your friends will recognise, such as "Ola's". Nothing has been saved.
+
+nb: Ingen invitasjon er laget, og det som ble laget underveis er tatt bort.
+en: No invitation has been made, and anything created along the way has been removed.
+
+nb: Ingen invitasjon er laget.
+en: No invitation has been made.
+
+nb: Klyngen er svekket: en node svarer ikke. Vennene kan bruke lagringsstedet, men se på det snart.
+en: The cluster is degraded: a node isn't answering. Your friends can still use the storage place, but do look at it soon.
+
+nb: Koblet til «{navn}» på {adresse}. Tjeneren svarer ({status}).
+en: Connected to "{navn}" at {adresse}. The server is answering ({status}).
+
+nb: Neste steg: inviter en venn.
+en: Next: invite a friend.
+
+nb: Oppgi regionen tjeneren er satt opp med (Garage: s3_region, ofte garage). Ingenting er lagret.
+en: Give the region the server is set up with (Garage: s3_region, often garage). Nothing has been saved.
+
+nb: Stengt: bøtta står, men ingen nøkkel har tilgang.
+en: Closed: the bucket stays, but no key has access.
+
+nb: Tjeneren er frisk: {oppe} av {alle} lagringsnoder svarer.
+en: The server is healthy: {oppe} of {alle} storage nodes are answering.
+
+nb: Tjeneren er svekket: {oppe} av {alle} lagringsnoder svarer. Vennene kan bruke den, men se på det snart.
+en: The server is degraded: {oppe} of {alle} storage nodes are answering. Your friends can still use it, but do look at it soon.
+
+nb: Tjeneren godtar ikke admin-tokenet (HTTP {status}). Sjekk admin_token i oppsettet til Garage, og koble til på nytt.
+en: The server won't accept the admin token (HTTP {status}). Check admin_token in Garage's configuration, and connect again.
+
+nb: Tjeneren laget nøkkelen, men ga den ikke tilbake.
+en: The server made the key but didn't hand it back.
+
+nb: Tjeneren svarer, men klyngen er ikke klar (status unavailable). Er lagringen tildelt noder (garage layout)? Ingenting er lagret.
+en: The server is answering, but the cluster isn't ready (status unavailable). Has storage been assigned to nodes (garage layout)? Nothing has been saved.
+
+nb: Tjeneren svarer, men lagringen er ikke tilgjengelig: {oppe} av {alle} lagringsnoder svarer.
+en: The server is answering, but storage isn't available: {oppe} of {alle} storage nodes are answering.
+
+nb: Tjeneren svarte HTTP {status} under {steg}: {hva}
+en: The server replied HTTP {status} during {steg}: {hva}
+
+nb: bøtta
+en: the bucket
+
+nb: den gamle nøkkelen
+en: the old key
+
+nb: helsesjekken
+en: the health check
+
+nb: kvoten
+en: the quota
+
+nb: lista over bøttene
+en: the list of buckets
+
+nb: nøkkelen
+en: the key
+
+nb: oppryddingen
+en: the clean-up
+
+nb: oppslaget
+en: the look-up
+
+nb: tilgangen
+en: the access
+
+nb: {fil} kan ikke leses som YAML. Rett fila, eller flytt den bort og koble til på nytt.
+en: {fil} cannot be read as YAML. Correct the file, or move it aside and connect again.
+
+nb: {hva} må begynne med https://. Bare en adresse på samme maskin kan bruke http://, til testing. Ingenting er lagret.
+en: {hva} must start with https://. Only an address on the same machine may use http://, for testing. Nothing has been saved.
+
+nb: {navn} er stengt ute: koden virker ikke lenger.
+en: {navn} is shut out: their code no longer works.
+
+nb: {brukt} av {kvote}, {n} filer
+en: {brukt} of {kvote}, {n} files
+
+nb: {brukt}, {n} filer, ingen kvote
+en: {brukt}, {n} files, no quota
+
+# Vinduet: lagringssted for venner (gtk/src/drift.rs).
+
+nb: Admin-adressen (https://…)
+en: Admin address (https://…)
+
+nb: Admin-token
+en: Admin token
+
+nb: Arbeidet stoppet uventet. Prøv igjen.
+en: The work stopped unexpectedly. Try again.
+
+nb: Den gamle koden virker ikke lenger. Vennen fjerner det gamle lagringsstedet og limer inn den nye koden.
+en: The old code no longer works. Your friend removes the old storage place and pastes in the new code.
+
+nb: Driv et lagringssted for venner
+en: Run a storage place for friends
+
+nb: Driv et lagringssted for venner …
+en: Run a storage place for friends…
+
+nb: Du driver «{navn}»
+en: You run "{navn}"
+
+nb: Du lover å holde maskinen i gang, ikke slette noe før vennen ber om det, og si fra i god tid hvis du slutter. Oppsettet av tjeneren står i docs/lager-drift.md.
+en: You promise to keep the machine running, delete nothing until your friend asks, and give fair warning if you stop. Setting up the server is covered in docs/lager-drift.md.
+
+nb: Ekorn viser koden bare nå. Kopier den og gi den til vennen.
+en: Ekorn shows the code only now. Copy it and give it to your friend.
+
+nb: Endre oppsettet eller koble til på nytt
+en: Change the set-up or connect again
+
+nb: Ferdig
+en: Done
+
+nb: Fikk ikke lista
+en: Couldn't fetch the list
+
+nb: For venner
+en: For friends
+
+nb: Garage, versjon 2 eller nyere, på en maskin i Norge. Adressene og tokenet står i oppsettet til Garage. Tokenet lagres bare på denne maskinen, og vises ikke igjen.
+en: Garage, version 2 or later, on a machine in Norway. The addresses and the token are in Garage's configuration. The token is stored only on this machine and won't be shown again.
+
+nb: Har du en maskin i Norge med Garage, kan venner legge kopiene av regnskapet sitt hos deg. Hver venn får sin egen bøtte, nøkkel og kvote, og en kode å lime inn. Kopiene er kryptert før de forlater vennens maskin, så du kan ikke lese dem.
+en: If you have a machine in Norway running Garage, friends can keep copies of their accounts with you. Each friend gets their own bucket, key and quota, and a code to paste in. The copies are encrypted before they leave your friend's machine, so you can't read them.
+
+nb: Hent lista på nytt fra tjeneren
+en: Fetch the list from the server again
+
+nb: Henter lista fra tjeneren …
+en: Fetching the list from the server…
+
+nb: Hvordan vennene når deg
+en: How your friends can reach you
+
+nb: Ingen venner ennå. Inviter den første over.
+en: No friends yet. Invite the first one above.
+
+nb: Invitasjonen til {venn}
+en: The invitation for {venn}
+
+nb: Inviter en venn
+en: Invite a friend
+
+nb: Koble til og sjekk
+en: Connect and check
+
+nb: Koden er et passord: den som har den, kan legge filer i vennens bøtte, hente dem og slette dem (men ikke lese dem). Send den som et passord, i en passordbehandler, en melding som slettes etterpå, eller ansikt til ansikt. Ikke i en vanlig e-post eller en gruppechat.
+en: The code is a password: whoever has it can put files in your friend's bucket, fetch them and delete them (but not read them). Send it as you would a password: in a password manager, a message you delete afterwards, or face to face. Not in an ordinary email or a group chat.
+
+nb: Koden til {venn} slutter å virke. Bøtta med kopiene står: Ekorn sletter den ikke. Vennen trenger et annet lagringssted.
+en: {venn}'s code stops working. The bucket and its copies stay: Ekorn won't delete it. Your friend will need another storage place.
+
+nb: Kopier koden
+en: Copy the code
+
+nb: Kopiert
+en: Copied
+
+nb: Kvote per venn, i MB
+en: Quota per friend, in MB
+
+nb: Lag invitasjon
+en: Make an invitation
+
+nb: Lagringssted for venner
+en: Storage place for friends
+
+nb: Navnet vennene ser, for eksempel «Hos Ola»
+en: The name your friends see, such as "Ola's"
+
+nb: Ny kode
+en: New code
+
+nb: Ny kode laget til {venn}.
+en: New code made for {venn}.
+
+nb: Ny kode til {venn}
+en: New code for {venn}
+
+nb: Når vennen har mistet koden, eller den kan ha kommet på avveie. Den gamle slutter å virke.
+en: For when your friend has lost the code, or it may have gone astray. The old one stops working.
+
+nb: S3-adressen vennene bruker (https://…)
+en: S3 address your friends use (https://…)
+
+nb: Sjekk tjeneren
+en: Check the server
+
+nb: Skriv inn admin-tokenet fra oppsettet til Garage (admin_token).
+en: Enter the admin token from Garage's configuration (admin_token).
+
+nb: Skriv vennens navn først. Det blir navnet på bøtta.
+en: Write your friend's name first. It becomes the bucket's name.
+
+nb: Steng ute
+en: Shut out
+
+nb: Stenge {venn} ute?
+en: Shut {venn} out?
+
+nb: Tjeneren
+en: The server
+
+nb: Vennen limer den inn under Lagring i Ekorn («Lim inn en invitasjon»). Dette blir ett av minst tre lagringssteder vennen trenger.
+en: Your friend pastes it in under Storage in Ekorn ("Paste an invitation"). This becomes one of the three or more storage places they need.
+
+nb: Vennens navn
+en: Your friend's name
+
+nb: Venner
+en: Friends
+
+nb: {s3}, i {land}. Kvote per venn: {kvote}.
+en: {s3}, in {land}. Quota per friend: {kvote}.
+
+nb: {venn} er invitert.
+en: {venn} has been invited.

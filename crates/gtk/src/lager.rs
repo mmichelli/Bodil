@@ -397,6 +397,12 @@ impl Lagring {
             b.append(&overskrift(&tr!("Legg til et lagringssted")));
             b.append(&self.valg_for_sted());
         }
+        // For den som har en maskin i Norge og vil gi venner et sted å legge kopiene.
+        b.append(&overskrift(&tr!("For venner")));
+        let k = gtk::Button::builder().label(tr!("Driv et lagringssted for venner …")).css_classes(["flat"]).halign(gtk::Align::Start).build();
+        let s = self.clone();
+        k.connect_clicked(move |_| crate::drift::aapne(&s.ui, &s.dialog));
+        b.append(&k);
     }
 
     fn ark_knapp(self: &Rc<Self>) -> gtk::Button {

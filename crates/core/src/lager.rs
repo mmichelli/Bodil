@@ -14,6 +14,7 @@
 //! - «Sikret» vises bare når Ekorn så to hele kopier ved siste kontroll, og ingen av dem har
 //!   sviktet siden (`SikretErSant`).
 
+pub mod drift;
 pub mod invitasjon;
 pub mod s3;
 

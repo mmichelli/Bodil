@@ -1,0 +1,24 @@
+# Et lagringssted for venner: Garage bak Caddy, som henter sertifikater fra Let's Encrypt.
+# Se docs/lager-drift.md. Start med ./sett-opp.sh, ikke direkte.
+services:
+  garage:
+    # Samme versjon som Ekorns tester kjører mot.
+    image: dxflrs/garage:v2.6.0
+    restart: unless-stopped
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - ./data/meta:/var/lib/garage/meta
+      - ./data/data:/var/lib/garage/data
+    # Bare Caddy når Garage. RPC-porten er for flere noder, og er stengt her.
+    expose: ["3900", "3903"]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      S3_VERT: ${S3_VERT}
+      ADMIN_VERT: ${ADMIN_VERT}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy:/data
