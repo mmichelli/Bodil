@@ -6,7 +6,7 @@
 use std::rc::Rc;
 
 use adw::prelude::*;
-use bodil_core::utseende::{mappe, Utseende, FIL};
+use ekorn_core::utseende::{mappe, Utseende, FIL};
 use gtk::gio;
 use serde_json::{json, Value};
 
@@ -17,7 +17,7 @@ use crate::{t, Ui};
 fn endre(ui: &Rc<Ui>, endring: Value) {
     let mappe = mappe();
     let endring = endring.as_object().cloned().unwrap_or_default();
-    // En fil som er gal bygges det ikke på: endringen starter fra Bodils eget utseende.
+    // En fil som er gal bygges det ikke på: endringen starter fra Ekorns eget utseende.
     match Utseende::les(&mappe).0.med(&endring) {
         Ok(u) => match u.lagre(&mappe) {
             Ok(()) => crate::utseende::les(ui),
@@ -76,7 +76,7 @@ pub fn aapne(ui: &Rc<Ui>) {
     let side = adw::PreferencesPage::new();
 
     let g = adw::PreferencesGroup::builder().title(t("oppsett.utseende")).build();
-    valg(ui, &g, "colours", &t("oppsett.farger"), &t("oppsett.farger.hjelp"), &["bodil", "computer"], &[t("oppsett.farger.bodil"), t("oppsett.farger.maskinen")], &naa.colours);
+    valg(ui, &g, "colours", &t("oppsett.farger"), &t("oppsett.farger.hjelp"), &["ekorn", "computer"], &[t("oppsett.farger.ekorn"), t("oppsett.farger.maskinen")], &naa.colours);
     valg(ui, &g, "theme", &t("oppsett.tema"), "", &["system", "light", "dark"], &[t("oppsett.tema.system"), t("oppsett.tema.lys"), t("oppsett.tema.mork")], &naa.theme);
     tekstfelt(ui, &g, "accent", &t("oppsett.aksent"), &naa.accent);
     side.add(&g);

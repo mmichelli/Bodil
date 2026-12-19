@@ -1,11 +1,11 @@
 ---
 name: release
-description: Publiser en ny versjon av Bodil-verktøyet. Verifiserer kompatibilitet mot Wenche, henter release-noten automatisk fra CHANGELOG-seksjonen som allerede er navngitt i PR-ene, og tagger + oppretter GitHub Release etter én bekreftelse. Ingen PyPI. Bruk etter at en PR er merget til main.
+description: Publiser en ny versjon av Ekorn-verktøyet. Verifiserer kompatibilitet mot Wenche, henter release-noten automatisk fra CHANGELOG-seksjonen som allerede er navngitt i PR-ene, og tagger + oppretter GitHub Release etter én bekreftelse. Ingen PyPI. Bruk etter at en PR er merget til main.
 ---
 
-# /release — Publiser ny versjon av Bodil
+# /release — Publiser ny versjon av Ekorn
 
-Bodil distribueres ikke som en pakke; en release er en **git-tag + GitHub Release**
+Ekorn distribueres ikke som en pakke; en release er en **git-tag + GitHub Release**
 som markerer en verifisert tilstand av verktøyet (skills + kompatibilitet med en
 gitt Wenche-versjon). Taggen *er* versjonen, det finnes ingen versjonsfil.
 
@@ -42,7 +42,7 @@ Til kontroll av at nivået er riktig (SemVer, tilpasset template-prosjektet):
 
 ## 3. Verifiser Wenche-kompatibilitet
 
-Kjernen i en Bodil-release. En release uten grønn kompatibilitetstest er ikke gyldig.
+Kjernen i en Ekorn-release. En release uten grønn kompatibilitetstest er ikke gyldig.
 
 - Les `env.WENCHE_PINNET` i `.github/workflows/wenche-kompatibilitet.yml` og
   «Testet mot Wenche ≥ …»-linjen i `[X.Y.Z]`-seksjonen. **De må matche**, ellers stopp.
@@ -89,7 +89,7 @@ release-en ble opprettet (lenken `gh` returnerer).
 
 ## 6. Oppdater minnet
 
-Oppdater `bodil-versjon`-minnet med ny utgitt versjon og hvilken Wenche-versjon
+Oppdater `ekorn-versjon`-minnet med ny utgitt versjon og hvilken Wenche-versjon
 den er testet mot.
 
 ## Viktige prinsipper

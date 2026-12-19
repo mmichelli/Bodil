@@ -1,6 +1,6 @@
 //! Én samlet oversikt over et regnskapsår, for den som skal se over: regnskapsfører eller
 //! en språkmodell. Den skiller det som er maskinelt kontrollert fra det som bygger på
-//! eierens svar, og sier hva Bodil ikke kan kontrollere. Bare lesing: ingenting skrives.
+//! eierens svar, og sier hva Ekorn ikke kan kontrollere. Bare lesing: ingenting skrives.
 
 use std::path::Path;
 
@@ -69,14 +69,14 @@ pub fn bygg(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
     let sjekk = spor::sjekk(&md, selskap.as_ref())?;
     let mut funn: Vec<String> = sjekk.avvik.clone();
     let laast = laas::er_laast(rot, aar);
-    let mut ut = format!("# Gjennomgang {aar}, {}\n\nLaget {i_dag} av Bodil {}. Org.nr. {}.{}\n\n", sjekk.navn, env!("CARGO_PKG_VERSION"), selskap.as_ref().map(|s| s.org_nummer.as_str()).unwrap_or("ukjent"), if laast { format!(" {aar} er låst: året er sendt inn, og filene kan ikke endres.") } else { String::new() });
+    let mut ut = format!("# Gjennomgang {aar}, {}\n\nLaget {i_dag} av Ekorn {}. Org.nr. {}.{}\n\n", sjekk.navn, env!("CARGO_PKG_VERSION"), selskap.as_ref().map(|s| s.org_nummer.as_str()).unwrap_or("ukjent"), if laast { format!(" {aar} er låst: året er sendt inn, og filene kan ikke endres.") } else { String::new() });
 
     ut += "## Til deg som ser over\n\n\
-Dette er regnskapet for et passivt holdingselskap, ført etter en låst modell: selskapet eier aksjer, og har ellers bare bankgebyrer, bankrenter, mottatt utbytte og transaksjoner med eieren. Alt annet stopper Bodil på.\n\n\
-- **Maskinelt kontrollert:** at hver transaksjon er ført etter modellen, at tallene i regnskapet er de modellen gir, at balansen går opp, og at utbytte har dekning i fri egenkapital (aksjeloven § 8-1). Se «Kontroller Bodil har kjørt».\n\
-- **Bygger på eierens svar:** alt under «Det som bygger på eierens svar». Det er her feil kan ligge: Bodil vet ikke om en utbetaling til eier var utbytte eller nedbetaling av lån, bare hva eieren svarte.\n\
-- **Ikke kontrollert:** se «Det Bodil ikke kan kontrollere».\n\n\
-Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedtak for utbytte, skatteberegningen, og at åpningsbalansen er lik fjorårets godkjente årsregnskap. Lovtekst står på lovdata.no (med Bodil: `bodil lov <lov> <paragraf>`). Endre ingenting i et låst år.\n\n";
+Dette er regnskapet for et passivt holdingselskap, ført etter en låst modell: selskapet eier aksjer, og har ellers bare bankgebyrer, bankrenter, mottatt utbytte og transaksjoner med eieren. Alt annet stopper Ekorn på.\n\n\
+- **Maskinelt kontrollert:** at hver transaksjon er ført etter modellen, at tallene i regnskapet er de modellen gir, at balansen går opp, og at utbytte har dekning i fri egenkapital (aksjeloven § 8-1). Se «Kontroller Ekorn har kjørt».\n\
+- **Bygger på eierens svar:** alt under «Det som bygger på eierens svar». Det er her feil kan ligge: Ekorn vet ikke om en utbetaling til eier var utbytte eller nedbetaling av lån, bare hva eieren svarte.\n\
+- **Ikke kontrollert:** se «Det Ekorn ikke kan kontrollere».\n\n\
+Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedtak for utbytte, skatteberegningen, og at åpningsbalansen er lik fjorårets godkjente årsregnskap. Lovtekst står på lovdata.no (med Ekorn: `ekorn lov <lov> <paragraf>`). Endre ingenting i et låst år.\n\n";
 
     // Veiviserens spor, når året er ført med den.
     let vv = kjerne::veiviser_les(rot, aar).and_then(|g| veiviser::kjor(&g));
@@ -106,14 +106,14 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
 
     let bilag = crate::kjerne::bilag(rot, aar).unwrap_or_default();
     if !bilag.is_empty() {
-        ut += "\n## Bilag\n\nDet Bodil mener året trenger av dokumentasjon, og det eieren har lagt ved. Bodil har ikke lest bilagene: at en fil er lagt ved, sier ikke at den er riktig eller fullstendig. Bankgebyrer og bankrenter er dokumentert av bankens utskrifter og står ikke her.\n\n";
+        ut += "\n## Bilag\n\nDet Ekorn mener året trenger av dokumentasjon, og det eieren har lagt ved. Ekorn har ikke lest bilagene: at en fil er lagt ved, sier ikke at den er riktig eller fullstendig. Bankgebyrer og bankrenter er dokumentert av bankens utskrifter og står ikke her.\n\n";
         ut += &tabell("| Gjelder | Dokument | Krav | Lagt ved |", bilag.iter().map(|b| format!("| {} | {} | {} | {} |", b.krav.gjelder, b.krav.dokument, if b.krav.paakrevd { "påkrevd" } else { "anbefalt" }, if b.filer.is_empty() { "**mangler**".to_string() } else { b.filer.join(", ") })));
     }
 
     let a = &sjekk.aapning;
     ut += &format!(
         "\n## Åpningsbalansen\n\nHentet fra {}. Den skal være lik utgående balanse i fjorårets godkjente årsregnskap.\n\n",
-        if sjekk.merknader.iter().any(|m| m.contains("selskap.yaml")) { "selskap.yaml (første år i Bodil)" } else { "fjorårskolonnen i regnskap.md" }
+        if sjekk.merknader.iter().any(|m| m.contains("selskap.yaml")) { "selskap.yaml (første år i Ekorn)" } else { "fjorårskolonnen i regnskap.md" }
     );
     ut += &tabell(
         "| Post | 01.01 |",
@@ -174,8 +174,8 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
         ut += "\nGevinst og tap på aksjer er holdt utenfor (fritaksmetoden, skatteloven § 2-38). Beregningen dekker ikke utsatt skatt, utenlandske aksjer eller aksjer utenfor fritaksmetoden.\n";
     }
 
-    ut += "\n## Kontroller Bodil har kjørt\n\n";
-    ut += &format!("- {} hendelser er kjørt gjennom bokføringsmodellen, den samme som er modellsjekket formelt (TLA+) i Bodils kildekode.\n", sjekk.spor.len());
+    ut += "\n## Kontroller Ekorn har kjørt\n\n";
+    ut += &format!("- {} hendelser er kjørt gjennom bokføringsmodellen, den samme som er modellsjekket formelt (TLA+) i Ekorns kildekode.\n", sjekk.spor.len());
     ut += "- Etter hver hendelse: balansen går opp, hovedboken stemmer med balansen, ingen gjeldspost er negativ, utbytte har dekning.\n";
     ut += "- Hvert tall i regnskap.md er sammenlignet med det modellen gir.\n";
     for m in &sjekk.merknader {
@@ -200,7 +200,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
     Ok(Gjennomgang { tekst: ut, funn })
 }
 
-const IKKE_KONTROLLERT: &str = "\n## Det Bodil ikke kan kontrollere\n\n\
+const IKKE_KONTROLLERT: &str = "\n## Det Ekorn ikke kan kontrollere\n\n\
 - At bankeksporten er fullstendig. Saldoen 31.12 er oppgitt av eieren og sammenlignet med bankeksporten, men selve kontoutskriften er ikke lest.\n\
 - At åpningsbalansen er lik fjorårets godkjente årsregnskap, når den kommer fra selskap.yaml.\n\
 - At det finnes bilag: protokoll for utbytte datert før utbetalingen, låneavtale for lån fra aksjonær, fakturaer for ubetalte regninger, avtale for kjøp og salg av aksjer.\n\
@@ -211,20 +211,20 @@ const IKKE_KONTROLLERT: &str = "\n## Det Bodil ikke kan kontrollere\n\n\
 
 /// Oversikten for et år som ikke er ferdig ført: det veiviseren har kommet fram til så
 /// langt, og hvorfor den ikke er i mål. Det er dette en regnskapsfører får når året er
-/// utenfor det Bodil fører.
+/// utenfor det Ekorn fører.
 fn uferdig(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
-    let mangler = || format!("Fant ikke {aar}/regnskap.md. Før året først (bodil foer {aar}).");
+    let mangler = || format!("Fant ikke {aar}/regnskap.md. Før året først (ekorn foer {aar}).");
     let g = kjerne::veiviser_les(rot, aar).map_err(|e| format!("{} {e}", mangler()))?;
     let vv = veiviser::kjor(&g)?;
     let grunn = match (&vv.utenfor, &vv.neste) {
         (Some(grunn), _) => grunn.clone(),
-        (None, Some(s)) if vv.ferdige.iter().any(|f| !f.automatisk) => format!("Veiviseren er ikke ferdig: «{}» venter på svar ({} av {} steg er ferdige). Fortsett med bodil foer {aar}.", s.tittel, vv.ferdige.len(), vv.steg_i_alt.max(vv.ferdige.len() + 1)),
+        (None, Some(s)) if vv.ferdige.iter().any(|f| !f.automatisk) => format!("Veiviseren er ikke ferdig: «{}» venter på svar ({} av {} steg er ferdige). Fortsett med ekorn foer {aar}.", s.tittel, vv.ferdige.len(), vv.steg_i_alt.max(vv.ferdige.len() + 1)),
         (None, Some(_)) => return Err(mangler()),
-        (None, None) => format!("Alle spørsmål er besvart, men regnskapet er ikke skrevet. Skriv det med bodil foer {aar} --skriv."),
+        (None, None) => format!("Alle spørsmål er besvart, men regnskapet er ikke skrevet. Skriv det med ekorn foer {aar} --skriv."),
     };
-    let mut ut = format!("# Gjennomgang {aar}, {}: året er ikke ferdig ført\n\nLaget {i_dag} av Bodil {}. Org.nr. {}.\n\n", g.selskap.navn, env!("CARGO_PKG_VERSION"), g.selskap.org_nummer);
+    let mut ut = format!("# Gjennomgang {aar}, {}: året er ikke ferdig ført\n\nLaget {i_dag} av Ekorn {}. Org.nr. {}.\n\n", g.selskap.navn, env!("CARGO_PKG_VERSION"), g.selskap.org_nummer);
     ut += &format!("## Hvorfor året ikke er ferdig\n\n{grunn}\n\n");
-    ut += "## Til deg som ser over\n\nBodil fører bare passive holdingselskaper etter en låst modell, og stopper på alt annet. Det som står under er det Bodil har kommet fram til så langt: eierens svar, det reglene avgjorde, og hele bankeksporten. Det finnes ikke noe regnskap, ingen balanse og ingen skatteberegning for året fra Bodil.\n\n";
+    ut += "## Til deg som ser over\n\nEkorn fører bare passive holdingselskaper etter en låst modell, og stopper på alt annet. Det som står under er det Ekorn har kommet fram til så langt: eierens svar, det reglene avgjorde, og hele bankeksporten. Det finnes ikke noe regnskap, ingen balanse og ingen skatteberegning for året fra Ekorn.\n\n";
     ut += &veiviserdel(&vv);
     ut += "\n## Bankeksporten\n\n";
     ut += &tabell("| Dato | Tekst i banken | Beløp | Ført som |", g.bank.iter().map(|l| format!("| {} | {} | {} | {} |", l.dato, l.beskrivelse, kr(l.belop).trim_end_matches(" kr"), vv.ferdige.iter().find(|f| f.linje.as_ref().is_some_and(|x| x.nr == l.nr)).map(|f| f.utfall.as_str()).unwrap_or("ikke ført"))));

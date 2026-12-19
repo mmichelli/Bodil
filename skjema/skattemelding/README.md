@@ -12,13 +12,13 @@ Skatteetatens skjemaer og kodelister for skattemeldingen til et AS, fra
 `skattemeldingognaeringsspesifikasjonrequest_v2.xsd` er konvolutten de to sendes i, lik for
 begge år. Skjemafilene er ikke endret.
 
-`kodelister/` har kodene Bodil bruker, trukket ut av Skatteetatens kodelister med
+`kodelister/` har kodene Ekorn bruker, trukket ut av Skatteetatens kodelister med
 `scripts/hent_kodelister.py`: én kode per linje, med norsk tekst. Appen bruker dem til å
 avvise en kode som ikke finnes, før noe sendes.
 
-Skatteetaten legger ut nye versjoner hvert år. Bodil stopper for et inntektsår den ikke har
+Skatteetaten legger ut nye versjoner hvert år. Ekorn stopper for et inntektsår den ikke har
 skjemaene for, i stedet for å gjette. Testene i
-`crates/core/tests/innsending_skattemelding.rs` validerer alt Bodil skriver mot skjemaene
+`crates/core/tests/innsending_skattemelding.rs` validerer alt Ekorn skriver mot skjemaene
 (med `xmllint`, når det er installert; alltid i CI).
 
 ## Det skjemaet ikke kan si
@@ -26,7 +26,7 @@ skjemaene for, i stedet for å gjette. Testene i
 Skjemaet kontrollerer form, ikke regning. Testen
 `kanttilfeller_er_enten_avvist_eller_gyldige_etter_skjemaet` bygger 400 configer med
 kantverdier (null, øre som runder hver vei, negative tall, beløp over 32 bit) og krever at
-alt Bodil går med på å bygge er gyldig etter skjemaet for begge år, bare bruker koder som
+alt Ekorn går med på å bygge er gyldig etter skjemaet for begge år, bare bruker koder som
 finnes, og går opp i regnestykkene Skatteetaten kontrollerer: eiendeler = egenkapital og
 gjeld, hver sum = postene den består av, egenkapitalavstemmingen, og årsresultat + tillegg
 - fradrag = skattemessig resultat.

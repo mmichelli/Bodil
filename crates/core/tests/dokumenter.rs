@@ -4,8 +4,8 @@
 
 use std::fs;
 
-use bodil_core::dokumenter::{self as d, ConfigInn};
-use bodil_core::kjerne;
+use ekorn_core::dokumenter::{self as d, ConfigInn};
+use ekorn_core::kjerne;
 
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const MD: &str = include_str!("../../../tests/fixtures/regnskap/regnskap.2025.md");
@@ -15,7 +15,7 @@ fn inn(formue: i64, dato: Option<&str>) -> ConfigInn {
     ConfigInn { formuesverdi_aksjer: Some(formue), utbytte_vedtaksdato: dato.map(str::to_string) }
 }
 
-/// Filene `bodil innsending` lager fra en config, som (navn, innhold).
+/// Filene `ekorn innsending` lager fra en config, som (navn, innhold).
 fn innsending(config: &str) -> Vec<(String, String)> {
     let t = tempfile::tempdir().unwrap();
     fs::create_dir(t.path().join("2025")).unwrap();
@@ -62,7 +62,7 @@ fn det_som_ikke_staar_i_regnskapet_maa_oppgis() {
 fn et_regnskap_med_avvik_gir_ingen_config() {
     let md = MD.replace("| Andre driftskostnader | 125 |", "| Andre driftskostnader | 225 |");
     let e = d::config(&md, SELSKAP, &inn(0, Some("2025-05-20"))).unwrap_err();
-    assert!(e.contains("avvik") && e.contains("bodil sjekk"), "{e}");
+    assert!(e.contains("avvik") && e.contains("ekorn sjekk"), "{e}");
 }
 
 #[test]

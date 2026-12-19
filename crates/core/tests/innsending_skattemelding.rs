@@ -1,7 +1,7 @@
 //! Skattemeldingen for AS: skatteberegning, næringsspesifikasjon (RF-1167), skattemelding
 //! (RF-1028) og konvolutten de sendes i. Fasiten i tests/fixtures/innsending/skattemelding/
 //! er skrevet av Wenche 1.19.0 (MIT), som har fått hver post rundet til hele kroner slik
-//! Bodil gjør før noe regnes (se scripts-notatet i skjema/skattemelding/README.md): for hver `<navn>.yaml` står feilmeldingene i
+//! Ekorn gjør før noe regnes (se scripts-notatet i skjema/skattemelding/README.md): for hver `<navn>.yaml` står feilmeldingene i
 //! `<navn>.feil.txt` og, når det ikke er feil, de tre dokumentene og tallene fra
 //! skatteberegningen i `<navn>.skatt.txt`. Rust skal gi det samme, og dokumentene skal være
 //! gyldige etter Skatteetatens skjema i skjema/skattemelding/.
@@ -9,10 +9,10 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use bodil_core::innsending::config::{Resultatregnskap, SkattemeldingKonfig};
-use bodil_core::innsending::kodelister::{self, Liste};
-use bodil_core::innsending::skattemelding::Skjema;
-use bodil_core::innsending::{skatt, skattemelding as sm};
+use ekorn_core::innsending::config::{Resultatregnskap, SkattemeldingKonfig};
+use ekorn_core::innsending::kodelister::{self, Liste};
+use ekorn_core::innsending::skattemelding::Skjema;
+use ekorn_core::innsending::{skatt, skattemelding as sm};
 
 const PARTSNUMMER: u64 = 123456;
 
@@ -100,12 +100,12 @@ fn alle_tilfellene_gir_det_samme_som_wenche() {
 }
 
 /// Validerer med xmllint mot Skatteetatens skjema. Uten xmllint hoppes testen over, med
-/// mindre BODIL_XSD=1 (som CI setter), da er manglende xmllint en feil.
+/// mindre EKORN_XSD=1 (som CI setter), da er manglende xmllint en feil.
 #[test]
 fn dokumentene_er_gyldige_etter_skatteetatens_skjema() {
-    let paakrevd = std::env::var("BODIL_XSD").is_ok_and(|v| v == "1");
+    let paakrevd = std::env::var("EKORN_XSD").is_ok_and(|v| v == "1");
     if Command::new("xmllint").arg("--version").output().is_err() {
-        assert!(!paakrevd, "BODIL_XSD=1, men xmllint er ikke installert");
+        assert!(!paakrevd, "EKORN_XSD=1, men xmllint er ikke installert");
         eprintln!("xmllint mangler, hopper over XSD-valideringen");
         return;
     }
@@ -150,7 +150,7 @@ fn inntektsaaret_velger_skjema() {
 fn et_aar_uten_skjema_stoppes_i_stedet_for_aa_gjette() {
     for aar in [2024, 2027] {
         let feil = for_aar(aar).err().unwrap();
-        assert_eq!(feil, vec![format!("Bodil har ikke Skatteetatens skjemaer for inntektsår {aar} (bare 2025 og 2026). Oppdater Bodil, eller lever skattemeldingen i Altinn.")]);
+        assert_eq!(feil, vec![format!("Ekorn har ikke Skatteetatens skjemaer for inntektsår {aar} (bare 2025 og 2026). Oppdater Ekorn, eller lever skattemeldingen i Altinn.")]);
     }
 }
 
@@ -246,7 +246,7 @@ fn kanttilfelle(t: &mut Terning) -> String {
     ut.replace("PLUGG", &format!("{}", eiendeler - ek_og_gjeld))
 }
 
-/// Første beløp under `<tagg>`, 0 når taggen mangler (Bodil utelater summer som er null).
+/// Første beløp under `<tagg>`, 0 når taggen mangler (Ekorn utelater summer som er null).
 fn sum(xml: &str, tagg: &str) -> i64 {
     let Some(start) = xml.find(&format!("<{tagg}><beloep><beloep>")) else { return 0 };
     let rest = &xml[start + tagg.len() + 2 + "<beloep><beloep>".len()..];
@@ -272,14 +272,14 @@ fn regnefeil(ns: &str) -> Vec<String> {
     feil
 }
 
-/// Egenskapen: alt Bodil går med på å bygge, er gyldig etter Skatteetatens skjema for begge
+/// Egenskapen: alt Ekorn går med på å bygge, er gyldig etter Skatteetatens skjema for begge
 /// år, bruker bare koder som finnes, og går opp i regnestykkene Skatteetaten kontrollerer. Det som ikke kan bli gyldig, skal avvises med en
 /// melding, aldri bygges.
 #[test]
 fn kanttilfeller_er_enten_avvist_eller_gyldige_etter_skjemaet() {
-    let paakrevd = std::env::var("BODIL_XSD").is_ok_and(|v| v == "1");
+    let paakrevd = std::env::var("EKORN_XSD").is_ok_and(|v| v == "1");
     let har_xmllint = Command::new("xmllint").arg("--version").output().is_ok();
-    assert!(har_xmllint || !paakrevd, "BODIL_XSD=1, men xmllint er ikke installert");
+    assert!(har_xmllint || !paakrevd, "EKORN_XSD=1, men xmllint er ikke installert");
     let tmp = tempfile::tempdir().unwrap();
     let mut t = Terning(20261218);
     let (mut bygget, mut avvist) = (0, 0);
@@ -337,7 +337,7 @@ fn koder<'a>(xml: &'a str, tagg: &str) -> Vec<&'a str> {
 }
 
 #[test]
-fn hver_kode_bodil_skriver_finnes_i_skatteetatens_kodeliste() {
+fn hver_kode_ekorn_skriver_finnes_i_skatteetatens_kodeliste() {
     let mut antall = 0;
     for skjema in [Skjema::Aar2025, Skjema::Aar2026] {
         for navn in tilfeller() {

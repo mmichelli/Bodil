@@ -1,13 +1,13 @@
 //! Tastene og kommandolista. Hvilken tast som gjør hva står i utseendet
-//! (`bodil_core::utseende::HANDLINGER`, med eierens egne i `look.json`), og vinduets
+//! (`ekorn_core::utseende::HANDLINGER`, med eierens egne i `look.json`), og vinduets
 //! handlinger har de samme navnene. Hentet fra Elg (crates/gtk/src/commands.rs).
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use bodil_core::utseende::{Tast, HANDLINGER, KNAPPER};
-use bodil_core::{kjerne, laas};
+use ekorn_core::utseende::{Tast, HANDLINGER, KNAPPER};
+use ekorn_core::{kjerne, laas};
 use gtk::{gdk, glib, pango};
 
 use crate::utseende::uts;

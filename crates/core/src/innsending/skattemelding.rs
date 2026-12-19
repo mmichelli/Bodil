@@ -16,7 +16,7 @@ use super::skatt::{beregn_skatt, Skatteberegning};
 use super::xml::El;
 
 
-/// Skatteetaten gir ut nye skjemaer for hvert inntektsår. Bodil har dem for 2025
+/// Skatteetaten gir ut nye skjemaer for hvert inntektsår. Ekorn har dem for 2025
 /// (skattemelding v5, næringsspesifikasjon v6) og 2026 (v6 og v7), se `skjema/skattemelding/`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Skjema {
@@ -25,13 +25,13 @@ pub enum Skjema {
 }
 
 impl Skjema {
-    /// Skjemaene for inntektsåret. Et år Bodil ikke har skjemaene for stoppes, i stedet for
+    /// Skjemaene for inntektsåret. Et år Ekorn ikke har skjemaene for stoppes, i stedet for
     /// å sende på et skjema som kanskje ikke gjelder.
     pub fn for_aar(aar: i32) -> Result<Skjema, String> {
         match aar {
             2025 => Ok(Skjema::Aar2025),
             2026 => Ok(Skjema::Aar2026),
-            _ => Err(format!("Bodil har ikke Skatteetatens skjemaer for inntektsår {aar} (bare 2025 og 2026). Oppdater Bodil, eller lever skattemeldingen i Altinn.")),
+            _ => Err(format!("Ekorn har ikke Skatteetatens skjemaer for inntektsår {aar} (bare 2025 og 2026). Oppdater Ekorn, eller lever skattemeldingen i Altinn.")),
         }
     }
 
@@ -59,7 +59,7 @@ impl Skjema {
 const NS_KONVOLUTT: &str = "no:skatteetaten:fastsetting:formueinntekt:skattemeldingognaeringsspesifikasjon:request:v2";
 
 /// Navnet systemet oppgir til Skatteetaten.
-const SYSTEMNAVN: &str = "Bodil";
+const SYSTEMNAVN: &str = "Ekorn";
 
 /// Alt som hører til én skattemelding.
 #[derive(Debug, Clone)]

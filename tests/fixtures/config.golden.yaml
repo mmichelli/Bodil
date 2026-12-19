@@ -1,11 +1,11 @@
-# Golden fixture for Bodils kompatibilitetstest mot Wenche.
+# Golden fixture for Ekorns kompatibilitetstest mot Wenche.
 #
 # Dette er en komplett, balansert config.yaml som representerer det
 # wenche-config-skillen produserer, bygget fra eksempeldataene
 # (bankeksport.example.csv + selskap.example.yaml).
 #
 # CI kjører `wenche valider-aarsregnskap --config` mot denne fila. Går den
-# gjennom, aksepterer Wenche fortsatt en Bodil-formet config. Feiler den, har
+# gjennom, aksepterer Wenche fortsatt en Ekorn-formet config. Feiler den, har
 # Wenches skjema eller valideringsregler endret seg og wenche-config må følge etter.
 #
 # Fixturet dekker et år med mottatt utbytte og eierandel på 90 % eller lavere, altså
@@ -19,7 +19,7 @@
 # annen egenkapital 15 000 per 31.12 i fjor (aksjeloven § 8-1).
 #
 # KUN syntetiske data. Aldri ekte fødselsnummer her (fila versjoneres).
-# Oppdater den bare når Bodils output-modell endres bevisst.
+# Oppdater den bare når Ekorns output-modell endres bevisst.
 
 selskap:
   navn: "Eksempel Holding AS"

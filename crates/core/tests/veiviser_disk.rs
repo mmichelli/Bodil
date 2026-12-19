@@ -3,8 +3,8 @@
 
 use std::fs;
 
-use bodil_core::kjerne::{self, Svarutfall};
-use bodil_core::veiviser as v;
+use ekorn_core::kjerne::{self, Svarutfall};
+use ekorn_core::veiviser as v;
 
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");
@@ -123,7 +123,7 @@ fn kontrollen_oppdager_at_bankeksporten_er_endret_etter_at_regnskapet_ble_skreve
     assert!(kjerne::kontroller_aar(t.path(), 2025, "2026-01-10").unwrap().avvik.is_empty());
     fs::write(t.path().join("2025/bankeksport.csv"), BANK.replace("Gebyr kontohold,-50", "Gebyr kontohold,-150")).unwrap();
     let k = kjerne::kontroller_aar(t.path(), 2025, "2026-01-10").unwrap();
-    assert!(k.avvik.iter().any(|a| a.contains("bankeksporten") && a.contains("bodil foer 2025")), "{:?}", k.avvik);
+    assert!(k.avvik.iter().any(|a| a.contains("bankeksporten") && a.contains("ekorn foer 2025")), "{:?}", k.avvik);
     // Status viser ikke lenger året som kontrollert.
     let s = kjerne::status(t.path(), 2025);
     assert!(s.neste.unwrap().contains("stemmer ikke lenger"), "status");
@@ -150,7 +150,7 @@ fn kontrollen_oppdager_at_fjoraaret_er_endret() {
 #[test]
 fn status_viser_hvor_langt_veiviseren_er_kommet() {
     let t = mappe();
-    assert!(kjerne::status(t.path(), 2025).neste.unwrap().contains("bodil foer 2025"));
+    assert!(kjerne::status(t.path(), 2025).neste.unwrap().contains("ekorn foer 2025"));
     lagret(svar(t.path(), "ingen", &[]));
     let n = kjerne::status(t.path(), 2025).neste.unwrap();
     assert!(n.contains("1 av 12") && n.contains("Fjorårets resultat"), "{n}");
@@ -163,11 +163,11 @@ fn status_viser_hvor_langt_veiviseren_er_kommet() {
 #[test]
 fn et_haandfoert_regnskap_med_kontoen_i_minus_er_et_avvik() {
     let md = include_str!("../../../tests/fixtures/regnskap/regnskap.2025.md");
-    let sel = bodil_core::spor::Selskap::les(SELSKAP).unwrap();
-    assert!(bodil_core::spor::sjekk(md, Some(&sel)).unwrap().avvik.is_empty());
+    let sel = ekorn_core::spor::Selskap::les(SELSKAP).unwrap();
+    assert!(ekorn_core::spor::sjekk(md, Some(&sel)).unwrap().avvik.is_empty());
     // Samme år med en stor kostnad som tømmer kontoen: tallene i fila stemmer ikke
     // lenger, men avviket om kontoen i minus skal komme i tillegg.
     let md = md.replace("| 2025-01-15 | Gebyr kontohold | -50 |", "| 2025-01-15 | Gebyr kontohold | -90 050 |");
-    let avvik = bodil_core::spor::sjekk(&md, Some(&sel)).unwrap().avvik;
+    let avvik = ekorn_core::spor::sjekk(&md, Some(&sel)).unwrap().avvik;
     assert!(avvik.iter().any(|a| a.contains("i minus")), "{avvik:?}");
 }

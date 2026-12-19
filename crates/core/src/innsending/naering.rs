@@ -14,7 +14,7 @@ use super::xml::El;
 
 type Poster = Vec<(String, Vec<(f64, String)>)>;
 
-/// Kodefordelingen Bodil bruker når configen ikke har sin egen.
+/// Kodefordelingen Ekorn bruker når configen ikke har sin egen.
 fn standardposter(r: &Aarsregnskap) -> Vec<NaeringsPost> {
     let (res, b) = (&r.resultat, &r.balanse);
     let post = |kategori: &str, kode: &str, beloep: f64| NaeringsPost { kategori: kategori.to_string(), kode: kode.to_string(), beloep };
@@ -405,7 +405,7 @@ pub fn generer(r: &Aarsregnskap, partsnummer: u64, konfig: &SkattemeldingKonfig,
     virksomhet(&mut rot, r);
     egenkapitalavstemming_element(&mut rot, r);
     andre_forhold(&mut rot, &r.balanse);
-    // Bodil fører selskaper uten revisor.
+    // Ekorn fører selskaper uten revisor.
     rot.tekst("skalBekreftesAvRevisor", "false");
     Ok(rot.skriv())
 }

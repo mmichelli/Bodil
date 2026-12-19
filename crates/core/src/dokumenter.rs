@@ -3,7 +3,7 @@
 //! regnskapet. Det som ikke står der (møtedato, formuesverdi, vedtaksdato) må oppgis:
 //! ingenting gjettes.
 //!
-//! `config.yaml` er den eneste fila Bodil skriver fødselsnummer i. Den er unntatt fra git.
+//! `config.yaml` er den eneste fila Ekorn skriver fødselsnummer i. Den er unntatt fra git.
 
 use yaml_rust2::{Yaml, YamlLoader};
 
@@ -11,8 +11,8 @@ use crate::modell::Hendelse;
 use crate::regnskap::{kr, tall, BALANSELINJER};
 use crate::spor::{self, RESULTATLINJER};
 
-/// Merket som viser at en protokoll er laget av Bodil, og derfor kan lages på nytt.
-pub const PROTOKOLLMERKE: &str = "Laget med Bodil";
+/// Merket som viser at en protokoll er laget av Ekorn, og derfor kan lages på nytt.
+pub const PROTOKOLLMERKE: &str = "Laget med Ekorn";
 
 /// Det brukeren må oppgi til `config.yaml`.
 #[derive(Debug, Clone, Default)]
@@ -67,7 +67,7 @@ impl Grunnlag {
         let selskap = spor::Selskap::les(selskap_yaml)?;
         let sjekk = spor::sjekk(md, Some(&selskap))?;
         if !sjekk.avvik.is_empty() || sjekk.beregnet.is_empty() {
-            return Err(format!("Regnskapet for {} har avvik, og dokumentene lages ikke fra et regnskap som ikke stemmer. Kjør bodil sjekk {} og rett det først.", sjekk.aar, sjekk.aar));
+            return Err(format!("Regnskapet for {} har avvik, og dokumentene lages ikke fra et regnskap som ikke stemmer. Kjør ekorn sjekk {} og rett det først.", sjekk.aar, sjekk.aar));
         }
         let yaml = YamlLoader::load_from_str(selskap_yaml).map_err(|e| format!("selskap.yaml kan ikke leses: {e}"))?.into_iter().next().unwrap_or(Yaml::Null);
         Ok(Self { aar: sjekk.aar, regnskap: spor::les_regnskap(md)?, sjekk, selskap, yaml })
@@ -128,7 +128,7 @@ pub fn protokoll(md: &str, selskap_yaml: &str, moetedato: &str, vedtak_i_aaret: 
         ));
     }
     if vedtatt > 0 {
-        let naar = vedtak_i_aaret.filter(|d| !d.trim().is_empty()).ok_or_else(|| format!("Det ble utbetalt {} i utbytte som ble vedtatt i løpet av {aar}. Protokollen må si når det ble vedtatt: oppgi datoen i vedtaket. Bodil lager ikke det vedtaket i ettertid.", kr(vedtatt)))?;
+        let naar = vedtak_i_aaret.filter(|d| !d.trim().is_empty()).ok_or_else(|| format!("Det ble utbetalt {} i utbytte som ble vedtatt i løpet av {aar}. Protokollen må si når det ble vedtatt: oppgi datoen i vedtaket. Ekorn lager ikke det vedtaket i ettertid.", kr(vedtatt)))?;
         punkt3.push(format!("Det ble i løpet av regnskapsåret utdelt et utbytte på {}, vedtatt {naar} på grunnlag av det godkjente årsregnskapet for {}. Utdelingen framgår av årsregnskapet som nå godkjennes. Denne protokollen er ikke bilaget for det vedtaket.", kr(vedtatt), aar - 1));
     }
     if avsetning == 0 {
@@ -172,7 +172,7 @@ ___________________________\n\
     Ok(med_kontrollkode(&tekst))
 }
 
-/// Kontrollkoden står i siste linje av en protokoll Bodil har laget, og er et avtrykk av
+/// Kontrollkoden står i siste linje av en protokoll Ekorn har laget, og er et avtrykk av
 /// teksten over. Stemmer den, er protokollen urørt og kan trygt lages på nytt.
 fn kontrollkode(over: &str) -> String {
     use sha2::Digest;
@@ -186,8 +186,8 @@ fn med_kontrollkode(tekst: &str) -> String {
     format!("{over}\n{KODELINJE}{}*\n", kontrollkode(over))
 }
 
-/// `Some(true)` når protokollen er nøyaktig slik Bodil skrev den, `Some(false)` når den er
-/// rettet etterpå, og `None` når den ikke har kontrollkode (laget av en eldre Bodil).
+/// `Some(true)` når protokollen er nøyaktig slik Ekorn skrev den, `Some(false)` når den er
+/// rettet etterpå, og `None` når den ikke har kontrollkode (laget av en eldre Ekorn).
 pub fn protokoll_uroert(tekst: &str) -> Option<bool> {
     let (over, kode) = tekst.rsplit_once(KODELINJE)?;
     Some(over.contains(PROTOKOLLMERKE) && kode == format!("{}*\n", kontrollkode(over.trim_end())))
@@ -250,7 +250,7 @@ fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64) -> String {
     linjer.iter().map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
 
-/// `config.yaml` for året: Wenches feltnavn, som også `bodil innsending` leser.
+/// `config.yaml` for året: Wenches feltnavn, som også `ekorn innsending` leser.
 pub fn config(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, String> {
     let g = Grunnlag::les(md, selskap_yaml)?;
     let aar = g.aar;
@@ -270,9 +270,9 @@ pub fn config(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, S
     let stiftelsesdato = g.selskapsfelt("stiftelsesdato");
 
     let mut ut = format!(
-        "# Tallgrunnlaget for innsendingen av {aar}, laget av Bodil {} fra det kontrollerte regnskapet.\n\
+        "# Tallgrunnlaget for innsendingen av {aar}, laget av Ekorn {} fra det kontrollerte regnskapet.\n\
 # Fila inneholder fødselsnummer og skal ikke i git (den er unntatt i .gitignore).\n\
-# Lag den på nytt med bodil config {aar} i stedet for å rette tall her: tallene skal komme fra regnskapet.\n\
+# Lag den på nytt med ekorn config {aar} i stedet for å rette tall her: tallene skal komme fra regnskapet.\n\
 #\n\
 # Se over før innsending:\n\
 #   - formuesverdi_aksjer er tallet du oppga, fra aksjeoppgaven (RF-1088).\n\

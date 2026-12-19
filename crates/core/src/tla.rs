@@ -1,5 +1,5 @@
 //! Skriver et hendelsesforløp fra Rust-modellen som en TLA+-modul, så TLC kan
-//! kontrollere at `modell.rs` og `tla/Bodil.tla` er samme modell (`tla/Rust.tla`).
+//! kontrollere at `modell.rs` og `tla/Ekorn.tla` er samme modell (`tla/Rust.tla`).
 //! Brukes bare under utvikling. Ingenting her kjører Java.
 
 use crate::modell::{Aapning, Hendelse, Saldo, Tilstand, KRONE};
@@ -158,7 +158,7 @@ mod tester {
     }
 
     #[test]
-    fn hendelser_skrives_som_i_bodil_tla() {
+    fn hendelser_skrives_som_i_ekorn_tla() {
         assert_eq!(hendelse(&Hendelse::Salg { belop: 5, kost: 3, datter: true }), "[type |-> \"salg\", belop |-> 5, kost |-> 3, datter |-> TRUE]");
         assert_eq!(hendelse(&Hendelse::Aarsslutt { ubetalt: 0, avsetning: 7 }), "[type |-> \"aarsslutt\", ubetalt |-> 0, avsetning |-> 7]");
     }

@@ -1,4 +1,4 @@
-//! `bodil gjennomgang <år>`: én samlet oversikt for den som skal se over regnskapet,
+//! `ekorn gjennomgang <år>`: én samlet oversikt for den som skal se over regnskapet,
 //! regnskapsfører eller en språkmodell. Den skiller det som er maskinelt kontrollert fra
 //! det som bygger på brukerens svar, og skriver ingenting til årsmappa.
 
@@ -12,7 +12,7 @@ const BANK: &str = include_str!("../../../bankeksport.example.csv");
 const SVAR: &str = "1\n2\n100\n\n\n\n\n\n\n\n2\n01.06.2025\n67413\n1\n1\nj\n";
 
 fn kjor(rot: &Path, args: &[&str], inn: &str) -> (i32, String) {
-    let mut barn = Command::new(env!("CARGO_BIN_EXE_bodil")).arg("--mappe").arg(rot).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let mut barn = Command::new(env!("CARGO_BIN_EXE_ekorn")).arg("--mappe").arg(rot).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     // Avslutter programmet før det leser, er det ikke en feil i testen.
     let _ = barn.stdin.take().unwrap().write_all(inn.as_bytes());
     let ut = barn.wait_with_output().unwrap();
@@ -48,8 +48,8 @@ fn oversikten_har_alt_en_som_ser_over_trenger() {
         "## Åpningsbalansen",
         "## Årets tall",
         "## Skatteberegningen",
-        "## Kontroller Bodil har kjørt",
-        "## Det Bodil ikke kan kontrollere",
+        "## Kontroller Ekorn har kjørt",
+        "## Det Ekorn ikke kan kontrollere",
         "## Logg",
     ] {
         assert!(ut.contains(del), "mangler «{del}»:\n{ut}");

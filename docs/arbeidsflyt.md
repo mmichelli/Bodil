@@ -70,7 +70,7 @@ Låsen er bare så sterk som stedet taggen ligger. Gjør dette én gang i det pr
 ## Hvor står jeg?
 
 ```bash
-python3 scripts/bodil.py
+python3 scripts/ekorn.py
 ```
 
 viser hvert år med hva som er gjort, hva som er neste steg, og de nærmeste fristene. Kommandoen endrer ingenting.
@@ -95,7 +95,7 @@ python3 scripts/sikre.py --gjenopprett <fil> --til <mappe>                    # 
 ```
 
 !!! danger "Nøkkelen"
-    Nøkkelen ligger i `~/.config/bodil/nokkel.txt`. Mister du den, kan ingen sikrede år leses igjen, og det er i seg selv et brudd på oppbevaringsplikten. Skriv den ut, og lagre den i en passordbehandler. Legg den aldri i git eller sammen med kopiene.
+    Nøkkelen ligger i `~/.config/ekorn/nokkel.txt`. Mister du den, kan ingen sikrede år leses igjen, og det er i seg selv et brudd på oppbevaringsplikten. Skriv den ut, og lagre den i en passordbehandler. Legg den aldri i git eller sammen med kopiene.
 
 ## Det som ikke ligger i git
 

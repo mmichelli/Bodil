@@ -323,7 +323,7 @@ fn valider_utbytte(o: &Aksjonaerregisteroppgave) -> Vec<String> {
         // Én krone slingringsmonn for avrunding til hele kroner per aksjonær.
         if (a.utbytte_utbetalt - forventet).abs() > 1.0 {
             feil.push(format!(
-                "Utbyttet til {} ({} kr) stemmer ikke med aksjene. Med {} kr per aksje og {} aksjer skulle det vært {} kr. Bodil støtter én aksjeklasse, så alle aksjonærer må ha fått like mye per aksje.",
+                "Utbyttet til {} ({} kr) stemmer ikke med aksjene. Med {} kr per aksje og {} aksjer skulle det vært {} kr. Ekorn støtter én aksjeklasse, så alle aksjonærer må ha fått like mye per aksje.",
                 a.navn,
                 med_tusenskille(a.utbytte_utbetalt, 2),
                 med_tusenskille(per, 6),

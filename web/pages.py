@@ -48,7 +48,7 @@ def where_panel():
 
 
 def status_panel():
-    return term("bodil", """<span class="cmd">$ bodil</span>
+    return term("ekorn", """<span class="cmd">$ ekorn</span>
 2025  <span class="ok">✓</span> Bankeksport  <span class="ok">✓</span> Ført  <span class="ok">✓</span> Kontrollert  <span class="ok">✓</span> Protokoll
       <span class="ok">✓</span> Klar til innsending  <span class="ok">✓</span> Låst  <span class="dim">· Sikret</span>
       Neste: Sikre en kryptert kopi i en mappe utenfor
@@ -56,7 +56,7 @@ def status_panel():
 
 2026  <span class="ok">✓</span> Bankeksport  <span class="dim">· Ført  · Kontrollert  · Protokoll</span>
       <span class="dim">· Klar til innsending  · Låst  · Sikret</span>
-      Neste: Før regnskapet for 2026 (bodil foer 2026,
+      Neste: Før regnskapet for 2026 (ekorn foer 2026,
       eller knappen i appen).
 
 Frister:
@@ -74,7 +74,7 @@ def review_panel():
 
 
 STATUS = [
-    ("Veiviser, bilag, gjennomgang, protokoll, tallgrunnlag, filer til myndighetene, låsing og kryptert kopi", "Ferdig, i terminalen (<code>bodil</code>) og i Linux-appen (<code>bodil-app</code>)"),
+    ("Veiviser, bilag, gjennomgang, protokoll, tallgrunnlag, filer til myndighetene, låsing og kryptert kopi", "Ferdig, i terminalen (<code>ekorn</code>) og i Linux-appen (<code>ekorn-app</code>)"),
     ("Linux-app (GTK 4 og libadwaita)", "Ferdig"),
     ("Mac- og Windows-app", "Ikke bygget. Terminalprogrammet kan bygges der"),
     ("Ferdige nedlastinger", "Finnes ikke ennå. Du bygger fra kildekoden"),
@@ -155,7 +155,7 @@ def home():
 <section class="entry flip">
   <div class="entry-text">
     <h2>Hvor står jeg nå?</h2>
-    <p>Skriv <code>bodil</code>, eller åpne appen. Du ser hvert år, hva som er gjort, hva som er neste steg, og hvor mange dager det er til hver frist.</p>
+    <p>Skriv <code>ekorn</code>, eller åpne appen. Du ser hvert år, hva som er gjort, hva som er neste steg, og hvor mange dager det er til hver frist.</p>
     {more("app", "Appen i bilder")}
   </div>
   {status_panel()}
@@ -234,7 +234,7 @@ def check():
 <ol class="check">{items}</ol>
 <div class="verdict">
   <div><h3>Bare «nei» fra spørsmål to og ut</h3><p>Da er selskapet et passivt holdingselskap, og {NAME} kan føre det. Utbytte inn, utbytte ut, kjøp og salg av norske aksjeposter og lån fra deg til selskapet er alt sammen innenfor.</p><p>{a(u("download"), "Kom i gang")} · {a(u("how"), "Se hvordan et år går")}</p></div>
-  <div><h3>Ett «ja» eller flere</h3><p>Da er det beste rådet å bruke en regnskapsfører i år. {NAME} sier det samme selv: den stopper heller enn å gjette. Har du allerede begynt, lager <code>bodil gjennomgang</code> det regnskapsføreren trenger for å ta over.</p><p>{a(u("needacc"), "Når du bør bruke regnskapsfører")}</p></div>
+  <div><h3>Ett «ja» eller flere</h3><p>Da er det beste rådet å bruke en regnskapsfører i år. {NAME} sier det samme selv: den stopper heller enn å gjette. Har du allerede begynt, lager <code>ekorn gjennomgang</code> det regnskapsføreren trenger for å ta over.</p><p>{a(u("needacc"), "Når du bør bruke regnskapsfører")}</p></div>
 </div>
 <section class="more">
   <h2>Hvorfor så strengt?</h2>
@@ -274,7 +274,7 @@ def how():
 <section class="entry flip">
   <div class="entry-text">
     <h2>Appen vet hvor du står</h2>
-    <p>Hvert år har et kort med stegene, og knappen for neste steg er framhevet. Fristene står ved siden av, med antall dager igjen. I terminalen gir <code>bodil</code> det samme.</p>
+    <p>Hvert år har et kort med stegene, og knappen for neste steg er framhevet. Fristene står ved siden av, med antall dager igjen. I terminalen gir <code>ekorn</code> det samme.</p>
     {more("app", "Appen i bilder")}
   </div>
   <figure class="panel">{shot("app", "Årskortet i appen: 2025 er ført og kontrollert, neste steg er protokollen, og fristene står til høyre")}</figure>
@@ -302,34 +302,34 @@ def app():
         return (f'<li id="{name}"><div class="guide-text"><h2><span>{n}</span>{title}</h2>{"".join(f"<p>{x}</p>" for x in text)}</div>{shot(pic, alt)}</li>')
     steps = [
         ("arskortet", "Årskortet viser hvor du står", ["Hvert regnskapsår har et kort. De grønne punktene er gjort, og knappen for neste steg er blå. Til høyre står fristene, med dager igjen.",
-                                                   "I terminalen: <code>bodil</code>."], "app", "Appens hovedvindu med årskortet for 2025, knapper for hvert steg og fristene til høyre"),
+                                                   "I terminalen: <code>ekorn</code>."], "app", "Appens hovedvindu med årskortet for 2025, knapper for hvert steg og fristene til høyre"),
         ("veiviseren", "Veiviseren spør om én ting", ["<b>Åpne veiviseren</b> går gjennom året linje for linje. Den spør bare om det den ikke kan avgjøre selv, og hvert valg sier hva det gjør med regnskapet. Valg som stopper året, er merket.",
-                                                  "I terminalen: <code>bodil foer 2025 --bank kontoutskrift.csv</code>."], "veiviser", "Veiviseren spør hva en utbetaling på 10 000 kr til eier var"),
+                                                  "I terminalen: <code>ekorn foer 2025 --bank kontoutskrift.csv</code>."], "veiviser", "Veiviseren spør hva en utbetaling på 10 000 kr til eier var"),
         ("ferdig", "Nøkkeltallene før noe skrives", ["Når alle spørsmål er besvart, ser du resultatet, balansen og skatten. Først når du bekrefter, skrives regnskapet, og det kontrolleres mot modellen.",
-                                                 "Angrer du et svar: <code>a</code> i terminalen, eller <code>bodil foer 2025 --angre &lt;id&gt;</code>."], "veiviser-ferdig", "Veiviseren når alle spørsmål er besvart, med nøkkeltallene for året"),
+                                                 "Angrer du et svar: <code>a</code> i terminalen, eller <code>ekorn foer 2025 --angre &lt;id&gt;</code>."], "veiviser-ferdig", "Veiviseren når alle spørsmål er besvart, med nøkkeltallene for året"),
         ("bilagene", "Bilagene året trenger", ["<b>Bilag</b> viser hva som må dokumenteres, utledet av det som er ført, og hva som er påkrevd og anbefalt. Fila du legger ved, kopieres inn og får en sjekksum.",
-                                            "I terminalen: <code>bodil bilag 2025</code>, og <code>bodil bilag 2025 3 protokoll.pdf</code>."], "bilag", "Listen over bilagene året trenger, med hva som er lagt ved og hva som mangler"),
+                                            "I terminalen: <code>ekorn bilag 2025</code>, og <code>ekorn bilag 2025 3 protokoll.pdf</code>."], "bilag", "Listen over bilagene året trenger, med hva som er lagt ved og hva som mangler"),
     ]
     index = "".join(f'<li><a href="#{n}">{t}</a></li>' for n, t, *_ in steps)
     cmds = [
-        ("<code>bodil</code>", "Hvor hvert år står, neste steg og fristene"),
-        ("<code>bodil start</code>", "Lager <code>selskap.yaml</code> (en mal) i en ny mappe"),
-        ("<code>bodil foer &lt;år&gt; --bank &lt;fil&gt;</code>", "Veiviseren: fra bankfil til regnskap"),
-        ("<code>bodil sjekk &lt;år&gt;</code>", "Kontrollerer regnskapet på nytt, skriver spesifikasjoner og SAF-T"),
-        ("<code>bodil bilag &lt;år&gt;</code>", "Hvilke bilag året trenger, og hva som er lagt ved"),
-        ("<code>bodil gjennomgang &lt;år&gt; --til &lt;fil&gt;</code>", "Samlet oversikt til regnskapsfører"),
-        ("<code>bodil protokoll &lt;år&gt;</code>", "Protokollen for generalforsamlingen"),
-        ("<code>bodil config &lt;år&gt;</code>", "Tallgrunnlaget for innsendingen. Spør om formuesverdien av aksjene"),
-        ("<code>bodil innsending &lt;år&gt;</code>", "Filene til myndighetene. Sender ingenting"),
-        ("<code>bodil laas &lt;år&gt;</code>", "Låser året når alt er sendt inn. Kan ikke angres"),
-        ("<code>bodil ny-nokkel</code> · <code>bodil sikre &lt;år&gt; --til &lt;mappe&gt;</code>", "Krypteringsnøkkel (én gang), og kryptert kopi av det låste året"),
-        ("<code>bodil les-kopi &lt;fil&gt;</code> · <code>bodil kontroller</code>", "Prøv at en kopi kan leses, og at ingen låste år er endret"),
-        ("<code>bodil logg [&lt;år&gt;]</code>", "Hva som er gjort, kontrollert og skrevet"),
+        ("<code>ekorn</code>", "Hvor hvert år står, neste steg og fristene"),
+        ("<code>ekorn start</code>", "Lager <code>selskap.yaml</code> (en mal) i en ny mappe"),
+        ("<code>ekorn foer &lt;år&gt; --bank &lt;fil&gt;</code>", "Veiviseren: fra bankfil til regnskap"),
+        ("<code>ekorn sjekk &lt;år&gt;</code>", "Kontrollerer regnskapet på nytt, skriver spesifikasjoner og SAF-T"),
+        ("<code>ekorn bilag &lt;år&gt;</code>", "Hvilke bilag året trenger, og hva som er lagt ved"),
+        ("<code>ekorn gjennomgang &lt;år&gt; --til &lt;fil&gt;</code>", "Samlet oversikt til regnskapsfører"),
+        ("<code>ekorn protokoll &lt;år&gt;</code>", "Protokollen for generalforsamlingen"),
+        ("<code>ekorn config &lt;år&gt;</code>", "Tallgrunnlaget for innsendingen. Spør om formuesverdien av aksjene"),
+        ("<code>ekorn innsending &lt;år&gt;</code>", "Filene til myndighetene. Sender ingenting"),
+        ("<code>ekorn laas &lt;år&gt;</code>", "Låser året når alt er sendt inn. Kan ikke angres"),
+        ("<code>ekorn ny-nokkel</code> · <code>ekorn sikre &lt;år&gt; --til &lt;mappe&gt;</code>", "Krypteringsnøkkel (én gang), og kryptert kopi av det låste året"),
+        ("<code>ekorn les-kopi &lt;fil&gt;</code> · <code>ekorn kontroller</code>", "Prøv at en kopi kan leses, og at ingen låste år er endret"),
+        ("<code>ekorn logg [&lt;år&gt;]</code>", "Hva som er gjort, kontrollert og skrevet"),
     ]
     return page_head(f"Slik bruker du {NAME}", "Fire bilder av appen, og kommandoene som gjør det samme i terminalen. Appen og terminalen leser de samme filene, så du kan bytte fritt.", "download", "Beveren ved en bærbar med en pil ned på skjermen og en eske ved siden av") + f"""
 <section class="guide-index"><ol>{index}</ol><p class="fine guide-note">Bildene er fra Linux-appen, med eksempelselskapet som følger med. Mac- og Windows-app finnes ikke ennå.</p></section>
 <ol class="guide">{"".join(step(i + 1, *s) for i, s in enumerate(steps))}</ol>
-<section class="more"><h2>Alle kommandoene</h2><div>{table(["Kommando", "Hva den gjør"], cmds)}<p class="fine table-note"><code>bodil hjelp</code> viser alt, med valgene. <code>--mappe &lt;mappe&gt;</code> bruker en annen mappe enn den du står i.</p></div></section>""" + closing()
+<section class="more"><h2>Alle kommandoene</h2><div>{table(["Kommando", "Hva den gjør"], cmds)}<p class="fine table-note"><code>ekorn hjelp</code> viser alt, med valgene. <code>--mappe &lt;mappe&gt;</code> bruker en annen mappe enn den du står i.</p></div></section>""" + closing()
 
 
 # ---- Situasjoner (use cases) ------------------------------------------------
@@ -408,7 +408,7 @@ def faq():
         ("Hvor ligger tallene mine?", f"I en mappe på maskinen din. Appen kobler seg ikke til noe. {a(u('private'), 'Personvern')}."),
         ("Hvilke banker virker det med?", "Alle som lar deg laste ned transaksjonene som CSV. Appen leser komma og semikolon, norske datoer og beløp, og både én beløpskolonne og egne kolonner for inn og ut. Kjenner den ikke igjen kolonnene, sier den hvilke den fant."),
         ("Hvordan vet jeg at det er riktig?", f"Bokføringsmodellen er liten og låst, og hvert tall kontrolleres mot den før noe skrives. Filene til myndighetene valideres mot Skatteetatens og Brønnøysundregistrenes skjemaer, og sammenlignes med det Wenche lager for de samme tallene. Det erstatter ikke at et menneske som kan regnskap, ser over."),
-        ("Hva om noe i året ikke passer?", f"Da stopper veiviseren og sier hvorfor. Svarene dine er lagret, og <code>bodil gjennomgang</code> lager det en regnskapsfører trenger for å føre året."),
+        ("Hva om noe i året ikke passer?", f"Da stopper veiviseren og sier hvorfor. Svarene dine er lagret, og <code>ekorn gjennomgang</code> lager det en regnskapsfører trenger for å føre året."),
         ("Hva om jeg oppdager en feil etter at året er låst?", f"Et låst år endres aldri. Feilen rettes med et bilag i det åpne året. Påvirker den det som er sendt inn, er det en sak for regnskapsfører. {g('lasing-og-oppbevaring', 'Låsing og oppbevaring')}."),
         ("Hva om prosjektet stopper?", "Året ditt er en mappe med lesbare filer: regnskapet og protokollen som tekst, bilagene som de er, og hovedboken som SAF-T, et standardformat andre systemer kan lese. Ingenting er låst inne i appen."),
         ("Hvem lager det?", f"Et åpent prosjekt fra Norge, laget åpent på {a(REPO, 'GitHub')}. Det bygger på ideer og kode fra {a(UPSTREAM, 'olefredrik/Bodil')} og {a(WENCHE, 'Wenche')}. Feil og ideer tas imot med takk der. {a(u('credits'), 'Takk til')}."),
@@ -429,8 +429,8 @@ def download():
   <h2>Hva som finnes nå</h2>
   <ul class="platforms">
     <li class="yours"><a class="button" href="{REPO}">Linux</a><span class="fine">App med vindu (GTK 4 og libadwaita) og terminalprogram. Bygges fra kildekoden. Ubuntu 24.04 eller nyere.</span></li>
-    <li><a class="button" href="{REPO}">Mac</a><span class="fine">Ingen app ennå. Terminalprogrammet <code>bodil</code> kan bygges med Rust.</span></li>
-    <li><a class="button" href="{REPO}">Windows</a><span class="fine">Ingen app ennå. Terminalprogrammet <code>bodil</code> kan bygges med Rust.</span></li>
+    <li><a class="button" href="{REPO}">Mac</a><span class="fine">Ingen app ennå. Terminalprogrammet <code>ekorn</code> kan bygges med Rust.</span></li>
+    <li><a class="button" href="{REPO}">Windows</a><span class="fine">Ingen app ennå. Terminalprogrammet <code>ekorn</code> kan bygges med Rust.</span></li>
   </ul>
   <p class="fine">Knappene går til kildekoden på GitHub. Er du usikker på om selskapet passer, {a(u("check"), "ta sjekken først")}.</p>
 </section>
@@ -438,16 +438,16 @@ def download():
 <h2>1. Bygg</h2>
 <p>Du trenger <a href="https://rustup.rs">Rust</a>. For vinduet trenger du i tillegg GTK 4 og libadwaita.</p>
 <pre><code>sudo apt install libgtk-4-dev libadwaita-1-dev     # bare for appen med vindu
-git clone {REPO} bodil && cd bodil
+git clone {REPO} ekorn && cd ekorn
 cargo build --release</code></pre>
-<p>Du får to programmer i <code>target/release/</code>: <code>bodil-app</code> (vinduet) og <code>bodil</code> (terminalen). De gjør det samme og leser de samme filene. Legg dem gjerne et sted som ligger i <code>PATH</code>.</p>
+<p>Du får to programmer i <code>target/release/</code>: <code>ekorn-app</code> (vinduet) og <code>ekorn</code> (terminalen). De gjør det samme og leser de samme filene. Legg dem gjerne et sted som ligger i <code>PATH</code>.</p>
 <h2>2. Lag mappa for regnskapet</h2>
 <pre><code>mkdir ~/holding && cd ~/holding
-bodil start          # lager selskap.yaml (en mal) og .gitignore</code></pre>
+ekorn start          # lager selskap.yaml (en mal) og .gitignore</code></pre>
 <p>Fyll inn <code>selskap.yaml</code>: navn, organisasjonsnummer, aksjekapital, aksjonærer, eierposter og åpningsbalansen, altså det som sto i balansen 31.12 året før det første året du fører. Fila forklarer hvert felt. Den inneholder fødselsnummer, og skal aldri deles eller legges i git.</p>
 <h2>3. Før det første året</h2>
-<pre><code>bodil-app                                   # vindu
-bodil foer 2025 --bank kontoutskrift.csv    # eller terminal</code></pre>
+<pre><code>ekorn-app                                   # vindu
+ekorn foer 2025 --bank kontoutskrift.csv    # eller terminal</code></pre>
 <p>Last ned fjorårets transaksjoner som CSV fra nettbanken først. {a(u("how"), "Slik går resten av året")}.</p>
 <h2>Vil du prøve uten ditt eget selskap?</h2>
 <p>Kildekoden har et eksempelselskap (<code>selskap.example.yaml</code>) og en eksempelfil fra banken (<code>bankeksport.example.csv</code>) med sju linjer. Kopier dem til en tom mappe, og før et år med oppdiktede tall.</p>
@@ -478,8 +478,8 @@ def send():
 ])}<p class="card-foot">Wenche er et eget prosjekt med egne vilkår. Hvordan den hostede tjenesten behandler det du laster opp, står i {a("https://olefredrik.github.io/Wenche/", "Wenches dokumentasjon")}.</p></section>
 <section class="more"><h2>Etter at du har sendt</h2>{facts([
     ("Ta vare på kvitteringene", "Legg bekreftelsene fra Altinn og Skatteetaten sammen med årets filer før du låser."),
-    ("Lås året", f"<code>bodil laas</code> låser året med sjekksummer. Det kan ikke angres, så appen spør først. {g('lasing-og-oppbevaring', 'Om låsing')}."),
-    ("Sikre det", f"<code>bodil sikre</code> lager en kryptert kopi av hele året, også bilag og bankfil. {g('sikkerhetskopi', 'Om sikkerhetskopi')}."),
+    ("Lås året", f"<code>ekorn laas</code> låser året med sjekksummer. Det kan ikke angres, så appen spør først. {g('lasing-og-oppbevaring', 'Om låsing')}."),
+    ("Sikre det", f"<code>ekorn sikre</code> lager en kryptert kopi av hele året, også bilag og bankfil. {g('sikkerhetskopi', 'Om sikkerhetskopi')}."),
 ])}</section>
 <section class="more"><h2>Det du bør vite</h2><div>
 <p>{NAME} er avhengig av Wenche for at filene skal komme fram. Stopper det prosjektet, finnes filene fortsatt, men du må finne en annen vei til myndighetene. Hvilke veier som er åpne uten et sluttbrukersystem, endrer seg: sjekk hos Skatteetaten og Brønnøysundregistrene hva som gjelder i år.</p>
@@ -506,7 +506,7 @@ def private():
 <section class="more"><h2>Fødselsnummeret</h2>{facts([
     ("Bare der det må stå", "Fødselsnummer står i <code>selskap.yaml</code>, i tallgrunnlaget <code>&lt;år&gt;/config.yaml</code> og i filene til aksjonærregisteret. Aksjonærregisteroppgaven krever det."),
     ("Aldri i resten", "Det skrives ikke i regnskapet, protokollen, loggen eller gjennomgangen til regnskapsføreren."),
-    ("Holdt utenfor git", "Bruker du git, holder <code>.gitignore</code> fra <code>bodil start</code> de sensitive filene, bilagene og bankfila ute."),
+    ("Holdt utenfor git", "Bruker du git, holder <code>.gitignore</code> fra <code>ekorn start</code> de sensitive filene, bilagene og bankfila ute."),
     ("Bilag sjekkes", "En fil som inneholder et fødselsnummer fra <code>selskap.yaml</code>, legges ikke ved som bilag."),
 ])}</section>
 <section class="more"><h2>Når noe forlater maskinen</h2>{facts([
@@ -515,7 +515,7 @@ def private():
     ("Når du sikrer året", f"Kopien er kryptert med {a('https://age-encryption.org', 'age')} og en nøkkel bare du har. Den som har fila uten nøkkelen, kan ikke lese noe."),
     ("Hvis du bruker en AI-assistent", "Da leser assistenten det du lar den lese, og det går til leverandøren av den. Appen trenger ingen assistent."),
 ])}</section>
-<section class="more"><h2>Nøkkelen er ditt ansvar</h2><div><p>Den krypterte kopien kan bare leses med nøkkelen fra <code>bodil ny-nokkel</code>. Mister du den, kan ingen lese kopien, heller ikke vi. Skriv den ut, og legg den i en passordbehandler. Legg den aldri sammen med kopiene.</p>
+<section class="more"><h2>Nøkkelen er ditt ansvar</h2><div><p>Den krypterte kopien kan bare leses med nøkkelen fra <code>ekorn ny-nokkel</code>. Mister du den, kan ingen lese kopien, heller ikke vi. Skriv den ut, og legg den i en passordbehandler. Legg den aldri sammen med kopiene.</p>
 <p>Dette nettstedet setter ingen informasjonskapsler og har ingen sporing.</p></div></section>""" + closing()
 
 
@@ -711,7 +711,7 @@ first = entry(
         ("Formuesverdien kommer senere", "Skattemeldingen trenger formuesverdien av aksjene, som står i RF-1088 fra selskapene du eier i. Regnskapet kan føres før den kommer."),
         ("La noen se over", f"Det første året er året for en regnskapsfører. {a(u('review'), 'Slik gjør du det med én fil')}."),
      ])],
-    ["<code>bodil start</code> lager <code>selskap.yaml</code>, og fila forklarer hvert felt, også innskudd av aksjer ved stiftelsen.",
+    ["<code>ekorn start</code> lager <code>selskap.yaml</code>, og fila forklarer hvert felt, også innskudd av aksjer ved stiftelsen.",
      "Veiviseren spør om fremførbart underskudd og fjorårets tall det første året, og kontrollerer at aksjene summerer til aksjekapitalen.",
      "Den viser de fire datoene med dager igjen, hver gang du åpner den."],
     ["Åpningsbalansen når selskapet har historikk du ikke selv har ført.",
@@ -752,7 +752,7 @@ needacc = entry(
 
 deadline = entry(
     "deadline", "Fristen nærmer seg: årsregnskap, skattemelding, aksjonærregisteroppgave",
-    "Frist om få uker for holdingselskapet, eller allerede forsinket? Hva som må gjøres først, hva forsinkelsesgebyr og tvangsmulkt er, og når du bør velge en annen vei enn Bodil.",
+    "Frist om få uker for holdingselskapet, eller allerede forsinket? Hva som må gjøres først, hva forsinkelsesgebyr og tvangsmulkt er, og når du bør velge en annen vei enn Ekorn.",
     "Fristen nærmer seg",
     "Fristen nærmer seg", "Lever først. Alt annet kan vente. Løper det allerede et gebyr, bruk den veien som faktisk leverer i dag.",
     "deadline", "Beveren peker på en kalender der én dag er ringet inn, med et timeglass på skrivebordet",
@@ -862,12 +862,12 @@ payout = entry(
 
 review = entry(
     "review", "Regnskapsføreren skal se over: én fil med alt de trenger",
-    "Du har ført holdingselskapet selv og vil at en regnskapsfører ser over. Bodil samler svarene dine, reglene, skatteberegningen og bilagene i én fil uten fødselsnummer.",
+    "Du har ført holdingselskapet selv og vil at en regnskapsfører ser over. Ekorn samler svarene dine, reglene, skatteberegningen og bilagene i én fil uten fødselsnummer.",
     "Regnskapsføreren skal se over",
     "Regnskapsføreren skal se over", "Gi dem én fil. Den viser hva du svarte, hva reglene avgjorde, hvordan skatten er regnet, og hva som er dokumentert.",
     "accountant", "En ugle med briller holder en sjekkliste, beveren sitter ved skrivebordet ved siden av",
     "«Jeg vil at noen som kan dette, ser over én gang. Jeg vil betale for en time, ikke for et år.»",
-    [("Slik gjør du det", f"""<pre style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace">bodil gjennomgang 2025 --til gjennomgang-2025.md</pre>
+    [("Slik gjør du det", f"""<pre style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace">ekorn gjennomgang 2025 --til gjennomgang-2025.md</pre>
 <p>Eller knappen <strong>Gjennomgang</strong> på årskortet i appen. Send fila, og gjerne lenken til {a(u("accountant"), "siden for regnskapsføreren")}, som forklarer hva de har fått.</p>"""),
      ("Hva fila inneholder", f"<div>{review_panel()}</div>"),
      ("Når i året", [

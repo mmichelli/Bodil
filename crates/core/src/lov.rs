@@ -237,7 +237,7 @@ pub fn les(raa: &str) -> Lov {
 }
 
 fn les_fil(rot: &Path, sti: &Path) -> Result<Lov, String> {
-    let raa = std::fs::read_to_string(sti).map_err(|_| format!("Fant ikke {}. Hent lovteksten med: bodil lov --oppdater", sti.strip_prefix(rot).unwrap_or(sti).display()))?;
+    let raa = std::fs::read_to_string(sti).map_err(|_| format!("Fant ikke {}. Hent lovteksten med: ekorn lov --oppdater", sti.strip_prefix(rot).unwrap_or(sti).display()))?;
     Ok(les(&raa))
 }
 
@@ -290,7 +290,7 @@ pub fn liste() -> String {
     LOVER.iter().map(|(navn, kort, _, fil)| format!("  {navn:26} {kort:8} {fil}\n")).collect()
 }
 
-/// Pakker ut de lovene Bodil bruker fra et nedlastet arkiv (`.tar.bz2`) til lageret.
+/// Pakker ut de lovene Ekorn bruker fra et nedlastet arkiv (`.tar.bz2`) til lageret.
 /// Bare filene i `LOVER` skrives, så et arkiv kan ikke legge filer andre steder.
 pub fn pakk_ut(rot: &Path, datasett: &str, arkiv: &[u8], i_dag: &str) -> Result<usize, String> {
     let mappe = lager(rot).join(datasett);

@@ -1,8 +1,8 @@
-//! Bokføringsmodellen i Rust. Forventningene er de samme som tla/Bodil.tla gir.
+//! Bokføringsmodellen i Rust. Forventningene er de samme som tla/Ekorn.tla gir.
 //! Ingen av testene trenger Java: TLC kjøres for seg (se docs/tla.md).
 
-use bodil_core::modell::{Aapning, Hendelse as H, Tilstand};
-use bodil_core::spor::{self, klassifiser, sjekk, Selskap};
+use ekorn_core::modell::{Aapning, Hendelse as H, Tilstand};
+use ekorn_core::spor::{self, klassifiser, sjekk, Selskap};
 
 const FIXTURE: &str = include_str!("../../../tests/fixtures/regnskap/regnskap.2025.md");
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");

@@ -3,8 +3,8 @@
 use std::fs;
 use std::path::Path;
 
-use bodil_core::kjerne::{self, Sendes, Svarutfall};
-use bodil_core::sending::{maskinporten, Foresporsel, Miljo, Svar, Transport};
+use ekorn_core::kjerne::{self, Sendes, Svarutfall};
+use ekorn_core::sending::{maskinporten, Foresporsel, Miljo, Svar, Transport};
 
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");
@@ -92,10 +92,10 @@ fn utdaterte_filer_og_laast_aar_sendes_ikke() {
     kjerne::skriv_protokoll(rot, 2025, "21.05.2026").unwrap();
     let mut o = Opptak(Vec::new(), Vec::new());
     let e = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, &klient(), Miljo::Test, &mut o).err().expect("utdatert");
-    assert!(e.contains("bodil innsending 2025"), "{e}");
+    assert!(e.contains("ekorn innsending 2025"), "{e}");
     fs::remove_dir_all(rot.join("2025/innsending")).unwrap();
     let e = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, &klient(), Miljo::Test, &mut o).err().expect("ingen filer");
-    assert!(e.contains("bodil innsending 2025"), "{e}");
+    assert!(e.contains("ekorn innsending 2025"), "{e}");
     assert!(o.1.is_empty());
 }
 
@@ -112,7 +112,7 @@ fn feil_fra_skatteetaten_blir_et_avvik_med_journal_og_ingen_kvittering() {
 }
 
 /// Eksempelselskapet eier 25 % av et annet selskap. Årsregnskapet trenger da en note om
-/// aksjene som vedlegg, og den lager ikke Bodil ennå.
+/// aksjene som vedlegg, og den lager ikke Ekorn ennå.
 #[test]
 fn aarsregnskap_med_andre_aksjer_sendes_ikke_foer_noten_finnes() {
     let t = klart_aar();

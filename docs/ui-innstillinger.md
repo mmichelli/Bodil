@@ -1,6 +1,6 @@
 # Utseendet til appen (`look.json`)
 
-Hvordan Bodil-appen ser ut står i én liten fil, `look.json`. Du kan endre den selv, eller be en AI-assistent gjøre det: «gjør teksten større», «mørkt tema», «kall knappen Bilag for Kvitteringer», «skjul tastene på knappene». Appen følger fila mens den kjører, i løpet av et sekund eller to. Det er samme fil, samme felt og samme regler som i søsterappen Elg, med noen felt som er Bodils egne.
+Hvordan Ekorn-appen ser ut står i én liten fil, `look.json`. Du kan endre den selv, eller be en AI-assistent gjøre det: «gjør teksten større», «mørkt tema», «kall knappen Bilag for Kvitteringer», «skjul tastene på knappene». Appen følger fila mens den kjører, i løpet av et sekund eller to. Det er samme fil, samme felt og samme regler som i søsterappen Elg, med noen felt som er Ekorns egne.
 
 Denne siden er skrevet slik at en språkmodell kan endre fila riktig: hvert felt, hva det kan være, og eksempler.
 
@@ -13,24 +13,24 @@ Denne siden er skrevet slik at en språkmodell kan endre fila riktig: hvert felt
 
 ## Hvor fila ligger
 
-`~/.local/share/bodil/look.json` (eller `$XDG_DATA_HOME/bodil/look.json`). Miljøvariabelen `BODIL_UTSEENDE` peker på en annen mappe, til tester og skjermbilder. Fila finnes ikke før noe er endret, og den inneholder bare det som er annerledes enn Bodils eget utseende. En tom fil, `{}`, er Bodils eget.
+`~/.local/share/ekorn/look.json` (eller `$XDG_DATA_HOME/ekorn/look.json`). Miljøvariabelen `EKORN_UTSEENDE` peker på en annen mappe, til tester og skjermbilder. Fila finnes ikke før noe er endret, og den inneholder bare det som er annerledes enn Ekorns eget utseende. En tom fil, `{}`, er Ekorns eget.
 
 ## Reglene
 
 1. Fila er ett JSON-objekt. Ingen kommentarer.
 2. **Alt eller ingenting.** Er én verdi gal, brukes ingenting fra fila: appen sier hva som er galt, med vanlige ord, og har på seg sitt eget utseende til fila er rettet. Utseendet blir aldri stående halvt endret.
 3. Hvert tall har et område der appen fortsatt kan leses. Utenfor området avvises endringen.
-4. Vil du tilbake til Bodils eget for ett felt, ta feltet ut av fila (eller sett `font` og `accent` til `""`).
+4. Vil du tilbake til Ekorns eget for ett felt, ta feltet ut av fila (eller sett `font` og `accent` til `""`).
 
 Den tryggeste måten å endre på er fra terminalen, fordi endringen kontrolleres før den skrives:
 
 ```
-bodil-app utseende                         vis utseendet som gjelder, og hva hvert felt kan være
-bodil-app utseende --sett '{"text": 19}'   endre; det som ikke nevnes står som det var
-bodil-app utseende --tilbakestill          Bodils eget utseende igjen
+ekorn-app utseende                         vis utseendet som gjelder, og hva hvert felt kan være
+ekorn-app utseende --sett '{"text": 19}'   endre; det som ikke nevnes står som det var
+ekorn-app utseende --tilbakestill          Ekorns eget utseende igjen
 ```
 
-`--sett` gjør hele endringen eller ingenting, og skriver da hva som var galt. I `shortcuts` og `words` endres bare det som nevnes, og en tom tekst setter Bodils egen tilbake. Skriver du fila direkte, står hele innholdet der: da må du ta med det som allerede står i den.
+`--sett` gjør hele endringen eller ingenting, og skriver da hva som var galt. I `shortcuts` og `words` endres bare det som nevnes, og en tom tekst setter Ekorns egen tilbake. Skriver du fila direkte, står hele innholdet der: da må du ta med det som allerede står i den.
 
 Innstillingene i appen (Ctrl+,) endrer den samme fila.
 
@@ -38,18 +38,18 @@ Innstillingene i appen (Ctrl+,) endrer den samme fila.
 
 De åtte første er de samme som i Elg, med de samme områdene.
 
-| Felt | Hva det er | Kan være | Bodils eget |
+| Felt | Hva det er | Kan være | Ekorns eget |
 |---|---|---|---|
 | `text` | Størrelsen på teksten du leser, i punkter | 13 til 26 | 17 |
 | `line` | Linjeavstanden, som et multiplum av tekststørrelsen | 1,2 til 2 | 1,5 |
 | `scale` | Hvor mye større hver overskrift er enn den under | 1,1 til 1,5 | 1,2 |
 | `column` | Bredden teksten er satt i, i punkter | 420 til 1100 | 640 |
 | `font` | Skriften, ved navnet den har på maskinen. Bare bokstaver, tall, mellomrom og bindestrek | et navn, eller `""` | systemets |
-| `accent` | Fargen på knapper, lenker og merker | `"#rrggbb"`, eller `""` | Bodils blå |
+| `accent` | Fargen på knapper, lenker og merker | `"#rrggbb"`, eller `""` | Ekorns blå |
 | `keys` | Om knappene viser tastene sine ved siden av navnet | `true` eller `false` | `true` |
-| `tips` | Om Bodil gir tips (små tilbud i hjørnet; aldri advarsler) | `true` eller `false` | `true` |
+| `tips` | Om Ekorn gir tips (små tilbud i hjørnet; aldri advarsler) | `true` eller `false` | `true` |
 | `theme` | Lyst eller mørkt | `system` (følger maskinen), `light`, `dark` | `system` |
-| `colours` | Bodils egne farger, eller maskinens (på Omarchy: temaet som gjelder) | `bodil`, `computer` | `bodil` |
+| `colours` | Ekorns egne farger, eller maskinens (på Omarchy: temaet som gjelder) | `ekorn`, `computer` | `ekorn` |
 | `density` | Hvor mye luft det er mellom delene | `compact`, `normal`, `airy` | `normal` |
 | `width` | Vinduets bredde når det åpnes, i punkter | 720 til 4000 | 1100 |
 | `height` | Vinduets høyde når det åpnes, i punkter | 520 til 3000 | 760 |
@@ -86,7 +86,7 @@ Bilag først på årskortet, uten knappen for kontroll, med egne ord og en egen 
 
 Et objekt med handling og tast. En tast skrives som `ctrl+l`, `ctrl+shift+p`, `alt+b`, `f5` eller `escape`: null eller flere av `ctrl`, `alt` og `shift`, og så én tast (en bokstav, et tegn, eller `enter`, `space`, `tab`, `escape`, `backspace`, `delete`, `up`, `down`, `left`, `right`, `home`, `end`, `pageup`, `pagedown`, `f1` til `f12`). `"-"` gir handlingen ingen tast. En tast som skriver i tekstfeltene (en bokstav alene, `enter`, `space`) kan ikke brukes uten `ctrl` eller `alt`, og to handlinger kan ikke ha samme tast.
 
-| Handling | Hva den gjør | Bodils egen tast |
+| Handling | Hva den gjør | Ekorns egen tast |
 |---|---|---|
 | `kommandoer` | Vis alle kommandoer | `ctrl+shift+p` |
 | `neste` | Gå til neste steg | `ctrl+n` |
@@ -104,12 +104,12 @@ Et objekt med tekst-id og ny tekst. Reglene:
 
 - Bare id-ene i tabellen under kan brukes. En ukjent id avviser hele endringen.
 - Teksten er én linje, høyst 400 tegn, og ikke tom.
-- Står det plassholdere i Bodils egen tekst, som `{aar}`, må den nye teksten ha nøyaktig de samme.
+- Står det plassholdere i Ekorns egen tekst, som `{aar}`, må den nye teksten ha nøyaktig de samme.
 - Behold meningen. Teksten skal fortsatt si hva knappen gjør: appen er for en som ikke er regnskapsfører, og skal være klar og udramatisk.
 
-Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene og forklaringene i veiviseren, alle advarsler («Kan ikke velges», «Merk særlig», advarselen før et år låses, «Et låst år er endret»), avvik og funn, hvor mange bilag som mangler, setningen om at Bodil er et hjelpeverktøy og ikke en regnskapsfører, og alt som føres i loggen.
+Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene og forklaringene i veiviseren, alle advarsler («Kan ikke velges», «Merk særlig», advarselen før et år låses, «Et låst år er endret»), avvik og funn, hvor mange bilag som mangler, setningen om at Ekorn er et hjelpeverktøy og ikke en regnskapsfører, og alt som føres i loggen.
 
-| Id | Bodils egen tekst |
+| Id | Ekorns egen tekst |
 |---|---|
 | `oversikt.undertittel` | Regnskap for passivt holdingselskap. |
 | `oversikt.aar` | Regnskapsår |
@@ -176,8 +176,8 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `veiviser.laast.tekst` | Året er sendt inn og låst, og endres ikke. En feil rettes med et bilag i det åpne året. |
 | `veiviser.kan_ikke_starte` | Veiviseren kan ikke starte |
 | `veiviser.bank.tittel` | Hent transaksjonene fra banken |
-| `veiviser.bank.tekst` | Logg inn i nettbanken og last ned alle transaksjonene på selskapets konto fra 01.01.{aar} til 31.12.{aar} som CSV-fil. Velg så fila her. Bodil kopierer den inn i mappa for {aar}, og fila fra banken blir stående urørt. |
-| `veiviser.bank.lokalt` | Bodil leser fila på denne maskinen. Ingenting sendes noe sted. |
+| `veiviser.bank.tekst` | Logg inn i nettbanken og last ned alle transaksjonene på selskapets konto fra 01.01.{aar} til 31.12.{aar} som CSV-fil. Velg så fila her. Ekorn kopierer den inn i mappa for {aar}, og fila fra banken blir stående urørt. |
+| `veiviser.bank.lokalt` | Ekorn leser fila på denne maskinen. Ingenting sendes noe sted. |
 | `veiviser.bank.velg` | Velg fila fra banken … |
 | `veiviser.bank.dialog` | Fila fra banken |
 | `veiviser.bank.filter` | CSV-filer |
@@ -193,7 +193,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `veiviser.felt.dato` | {ledetekst} (DD.MM.ÅÅÅÅ) |
 | `veiviser.felt.valgfritt` | {ledetekst} (kan stå tomt) |
 | `veiviser.besvart.tittel` | Alle spørsmål er besvart |
-| `veiviser.besvart.tekst` | Se over tallene. Stemmer de, skriver Bodil {aar}/regnskap.md og kontrollerer det mot bokføringsmodellen. |
+| `veiviser.besvart.tekst` | Se over tallene. Stemmer de, skriver Ekorn {aar}/regnskap.md og kontrollerer det mot bokføringsmodellen. |
 | `veiviser.skrevet.tittel` | Regnskapet er skrevet |
 | `veiviser.skrevet.tekst` | {aar}/regnskap.md er skrevet fra disse svarene og kontrollert mot bokføringsmodellen. |
 | `veiviser.skriv` | Skriv regnskapet |
@@ -210,7 +210,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `bilag.tittel` | Bilag for {aar} |
 | `bilag.undertittel` | Dokumentasjonen bak regnskapet |
 | `bilag.lov` | Det som er bokført skal kunne dokumenteres (bokføringsloven § 10), og bilagene skal oppbevares i 5 år etter regnskapsårets slutt (§ 13). Bankgebyrer og bankrenter er dokumentert av bankens utskrifter, og trenger ikke eget bilag. |
-| `bilag.kopieres` | Bodil kopierer fila til {aar}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien. Originalen røres ikke. |
+| `bilag.kopieres` | Ekorn kopierer fila til {aar}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien. Originalen røres ikke. |
 | `bilag.ingen` | Ingen bilag å vise: året er ikke ført med veiviseren ennå. |
 | `bilag.alle` | Alle påkrevde bilag er lagt ved. |
 | `bilag.paakrevd` | Påkrevd |
@@ -230,7 +230,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `logg.undertittel` | Hva som er gjort, kontrollert og skrevet, nyeste først. Hele loggen ligger i {fil}. |
 | `logg.kopier.hjelp` | Kopier loggen som tekst |
 | `protokoll.tittel` | Protokoll for {aar} |
-| `protokoll.tekst` | Protokollen godkjenner årsregnskapet for {aar} og vedtar hva som skjer med resultatet. Den bygger på det kontrollerte regnskapet. Det eneste Bodil ikke vet, er når generalforsamlingen ble holdt. Fristen er 30.06.{neste}. |
+| `protokoll.tekst` | Protokollen godkjenner årsregnskapet for {aar} og vedtar hva som skjer med resultatet. Den bygger på det kontrollerte regnskapet. Det eneste Ekorn ikke vet, er når generalforsamlingen ble holdt. Fristen er 30.06.{neste}. |
 | `protokoll.felt` | Møtedato (DD.MM.ÅÅÅÅ) |
 | `protokoll.knapp` | Lag protokollen |
 | `tallgrunnlag.tittel` | Tallgrunnlag for {aar} |
@@ -246,24 +246,24 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `oppsett.tittel` | Innstillinger |
 | `oppsett.utseende` | Farger |
 | `oppsett.farger` | Farger |
-| `oppsett.farger.hjelp` | Bodils egne, som på nettsiden, eller maskinens. |
-| `oppsett.farger.bodil` | Bodil |
+| `oppsett.farger.hjelp` | Ekorns egne, som på nettsiden, eller maskinens. |
+| `oppsett.farger.ekorn` | Ekorn |
 | `oppsett.farger.maskinen` | Denne maskinen |
 | `oppsett.tema` | Lyst eller mørkt |
 | `oppsett.tema.system` | Følger maskinen |
 | `oppsett.tema.lys` | Lyst |
 | `oppsett.tema.mork` | Mørkt |
-| `oppsett.aksent` | Aksentfarge, f.eks. #2F63B0 (tom for Bodils egen) |
+| `oppsett.aksent` | Aksentfarge, f.eks. #2F63B0 (tom for Ekorns egen) |
 | `oppsett.tekst` | Tekst |
 | `oppsett.tekst.hjelp` | Appen er mest tekst, så hvordan teksten er satt er det meste av hvordan den ser ut. |
 | `oppsett.storrelse` | Tekststørrelse |
-| `oppsett.storrelse.hjelp` | I punkter. Bodils egen er 17. |
+| `oppsett.storrelse.hjelp` | I punkter. Ekorns egen er 17. |
 | `oppsett.linje` | Linjeavstand |
-| `oppsett.linje.hjelp` | Som et multiplum av tekststørrelsen. Bodils egen er 1,5. |
+| `oppsett.linje.hjelp` | Som et multiplum av tekststørrelsen. Ekorns egen er 1,5. |
 | `oppsett.skala` | Overskrifter |
-| `oppsett.skala.hjelp` | Hvor mye større hver overskrift er enn den under. Bodils egen er 1,2. |
+| `oppsett.skala.hjelp` | Hvor mye større hver overskrift er enn den under. Ekorns egen er 1,2. |
 | `oppsett.kolonne` | Bredde på teksten |
-| `oppsett.kolonne.hjelp` | I punkter. Bodils egen er 640. |
+| `oppsett.kolonne.hjelp` | I punkter. Ekorns egen er 640. |
 | `oppsett.skrift` | Skrift, ved navnet den har på maskinen (tom for systemets egen) |
 | `oppsett.tetthet` | Tetthet |
 | `oppsett.tetthet.hjelp` | Hvor mye luft det er mellom delene. |
@@ -288,4 +288,4 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `oppsett.fil.rad` | Utseendefila |
 | `oppsett.fil.aapne` | Åpne … |
 | `oppsett.fil.forklaring` | Hvert felt er forklart i docs/ui-innstillinger.md |
-| `oppsett.fil.terminal` | Fra terminalen: bodil-app utseende viser feltene, og --sett endrer dem. |
+| `oppsett.fil.terminal` | Fra terminalen: ekorn-app utseende viser feltene, og --sett endrer dem. |

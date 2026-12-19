@@ -1,13 +1,13 @@
-//! Veiviseren som skjerm: de samme spørsmålene som `bodil foer`, ett om gangen. Skjermen
+//! Veiviseren som skjerm: de samme spørsmålene som `ekorn foer`, ett om gangen. Skjermen
 //! tegner bare det kjernen gir, og lagrer ingenting selv.
 
 use std::rc::Rc;
 
 use adw::prelude::*;
-use bodil_core::kjerne::{self, Svarutfall};
-use bodil_core::regnskap::kr;
-use bodil_core::veiviser::{Felt, Feltslag, Spoersmaal, Veiviser};
-use bodil_core::{i_dag, laas, logg};
+use ekorn_core::kjerne::{self, Svarutfall};
+use ekorn_core::regnskap::kr;
+use ekorn_core::veiviser::{Felt, Feltslag, Spoersmaal, Veiviser};
+use ekorn_core::{i_dag, laas, logg};
 use gtk::gio;
 
 use crate::deler::{alle_aar, etikett, framhev, luft, med_tast, melding, overskrift, pille, tittel};
@@ -153,7 +153,7 @@ fn tegn_bank(ui: &Rc<Ui>) {
 
 fn tegn_utenfor(ui: &Rc<Ui>, vv: &Veiviser, grunn: &str) {
     let side = &ui.veiviser;
-    side.legg(&etikett(&format!("{} kan ikke føres med Bodil slik det står", ui.aar.get()), &["section", "warning"]));
+    side.legg(&etikett(&format!("{} kan ikke føres med Ekorn slik det står", ui.aar.get()), &["section", "warning"]));
     side.legg(&etikett(grunn, &[]));
     let mut knapper = vec![alle_aar()];
     if let Some(id) = &vv.utenfor_svar {
@@ -202,9 +202,9 @@ fn tegn_spoersmaal(ui: &Rc<Ui>, vv: &Veiviser, s: &Spoersmaal) {
         let forklaring = etikett(&valg.forklaring, &["dim-label"]);
         forklaring.set_margin_start(28);
         kort.append(&forklaring);
-        // Advarslene på et valg er Bodils egne, og står alltid.
+        // Advarslene på et valg er Ekorns egne, og står alltid.
         if valg.utenfor {
-            let l = etikett("Velger du dette, stopper veiviseren: det er utenfor det Bodil kan føre, og en regnskapsfører må føre året.", &["caption", "warning"]);
+            let l = etikett("Velger du dette, stopper veiviseren: det er utenfor det Ekorn kan føre, og en regnskapsfører må føre året.", &["caption", "warning"]);
             l.set_margin_start(28);
             kort.append(&l);
         }
@@ -268,7 +268,7 @@ fn tegn_spoersmaal(ui: &Rc<Ui>, vv: &Veiviser, s: &Spoersmaal) {
         // Hvert felt kontrolleres før noe sendes, så en skrivefeil vises ved feltet.
         let verdier: Vec<(String, String)> = rad.felt.iter().map(|(f, w)| (f.id.clone(), w.verdi())).collect();
         for ((f, _), (_, verdi)) in rad.felt.iter().zip(&verdier) {
-            if let Err(e) = bodil_core::veiviser::kontroller_felt(f, verdi) {
+            if let Err(e) = ekorn_core::veiviser::kontroller_felt(f, verdi) {
                 feil.set_label(&format!("{}: {e}", f.ledetekst));
                 feil.set_visible(true);
                 return;
@@ -318,7 +318,7 @@ fn tegn_ferdig(ui: &Rc<Ui>, vv: &Veiviser) {
     }
     side.legg(&tall);
 
-    // Flagg og merknader er Bodils egne, og står alltid.
+    // Flagg og merknader er Ekorns egne, og står alltid.
     let flagg: Vec<&String> = vv.ferdige.iter().filter_map(|f| f.flagg.as_ref()).collect();
     if !flagg.is_empty() {
         side.legg(&overskrift("Merk særlig"));
@@ -335,7 +335,7 @@ fn tegn_ferdig(ui: &Rc<Ui>, vv: &Veiviser) {
 
     let mut knapper = vec![alle_aar(), angre_forrige(ui)];
     if !i_takt {
-        let fremmed = skrevet.as_deref().is_some_and(|md| !md.contains("Ført med Bodils veiviser"));
+        let fremmed = skrevet.as_deref().is_some_and(|md| !md.contains("Ført med Ekorns veiviser"));
         let skriv = if fremmed {
             let k = pille("Erstatt regnskapet som ligger der", "");
             k.remove_css_class("flat");

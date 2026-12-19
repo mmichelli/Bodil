@@ -7,7 +7,7 @@ use chrono::Datelike;
 use super::config::{Aarsregnskap, Balanse, Resultatregnskap};
 
 /// Navnet systemet oppgir til Brønnøysund.
-const SYSTEMNAVN: &str = "Bodil";
+const SYSTEMNAVN: &str = "Ekorn";
 
 /// Beløp i hele kroner. Halve rundes til nærmeste partall, som i Wenche (Pythons `round`).
 pub fn heltall(verdi: f64) -> i64 {
@@ -382,10 +382,10 @@ pub fn valider_periode(r: &Aarsregnskap) -> Vec<String> {
     }
     let mut feil = Vec::new();
     if start.year() != slutt.year() {
-        feil.push(format!("Regnskapsperioden går over to kalenderår ({start} til {slutt}). Bodil støtter ikke forlenget første regnskapsår, fordi skattemeldingen skal leveres for hvert kalenderår. Bruk et kort første regnskapsår fra stiftelsesdatoen til 31. desember samme år."));
+        feil.push(format!("Regnskapsperioden går over to kalenderår ({start} til {slutt}). Ekorn støtter ikke forlenget første regnskapsår, fordi skattemeldingen skal leveres for hvert kalenderår. Bruk et kort første regnskapsår fra stiftelsesdatoen til 31. desember samme år."));
     }
     if (slutt.month(), slutt.day()) != (12, 31) {
-        feil.push(format!("Regnskapsperioden slutter {slutt}, ikke 31. desember. Bodil støtter bare regnskapsår som avsluttes ved kalenderårets slutt."));
+        feil.push(format!("Regnskapsperioden slutter {slutt}, ikke 31. desember. Ekorn støtter bare regnskapsår som avsluttes ved kalenderårets slutt."));
     }
     if slutt.year() != r.regnskapsaar {
         feil.push(format!("Regnskapsåret er oppgitt som {}, men perioden avsluttes i {}. Regnskapsåret skal være året perioden avsluttes.", r.regnskapsaar, slutt.year()));

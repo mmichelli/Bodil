@@ -1,9 +1,9 @@
-//! Forslag til hvilket bilag en PDF hører til. Bodil foreslår, eieren bestemmer.
+//! Forslag til hvilket bilag en PDF hører til. Ekorn foreslår, eieren bestemmer.
 
 use std::fs;
 
-use bodil_core::bilagsforslag::{belop_i, datoer_i, foreslaa, tekst_fra_pdf, Kandidat, Styrke};
-use bodil_core::kjerne;
+use ekorn_core::bilagsforslag::{belop_i, datoer_i, foreslaa, tekst_fra_pdf, Kandidat, Styrke};
+use ekorn_core::kjerne;
 use chrono::NaiveDate;
 
 fn d(s: &str) -> NaiveDate {
@@ -98,7 +98,7 @@ fn tekst_hentes_ut_av_en_pdf_og_en_fil_som_ikke_er_pdf_gir_en_forklaring() {
 }
 
 #[test]
-fn bodil_foreslaar_bilag_for_et_foert_aar_uten_aa_legge_ved_noe() {
+fn ekorn_foreslaar_bilag_for_et_foert_aar_uten_aa_legge_ved_noe() {
     let t = tempfile::tempdir().unwrap();
     let rot = t.path();
     fs::create_dir(rot.join("2025")).unwrap();

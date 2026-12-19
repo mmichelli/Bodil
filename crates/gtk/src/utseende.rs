@@ -1,11 +1,11 @@
-//! Utseendet eieren, eller eierens assistent, har satt (`bodil_core::utseende`), båret av
+//! Utseendet eieren, eller eierens assistent, har satt (`ekorn_core::utseende`), båret av
 //! vinduet og fulgt mens appen kjører. Hentet fra Elg (crates/gtk/src/look.rs).
 
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::SystemTime;
 
-use bodil_core::utseende::{mappe, Utseende, FIL};
+use ekorn_core::utseende::{mappe, Utseende, FIL};
 use gtk::glib;
 
 use crate::farger::{kjenner_variabler, kontrast};
@@ -120,7 +120,7 @@ mod tester {
 
     #[test]
     fn utseendet_baeres_som_stiler_og_ingenting_legges_til_som_ikke_er_bedt_om() {
-        // Bodils eget utseende, der systemets tekst er 16 punkter: størrelsene appen kommer med.
+        // Ekorns eget utseende, der systemets tekst er 16 punkter: størrelsene appen kommer med.
         assert_eq!(
             css(&Utseende::default(), 16.0, true),
             ".side { font-size: 1.0625em; }\n.les, .notepad { line-height: 1.500; }\n.doc-title { font-size: 1.728em; }\n.aarstall { font-size: 1.440em; }\n.section { font-size: 1.200em; }\n.kort { padding: 18px; }\n.valg { padding: 12px 14px; }\n.melding { padding: 12px 16px; }\n"

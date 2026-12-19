@@ -1,5 +1,5 @@
 //! Leser teksten i en PDF og foreslår hvilken banklinje dokumentet hører til: samme beløp,
-//! og en dato i dokumentet som ligger før betalingen. Bodil foreslår bare. Eieren legger ved.
+//! og en dato i dokumentet som ligger før betalingen. Ekorn foreslår bare. Eieren legger ved.
 
 use chrono::NaiveDate;
 
@@ -43,7 +43,7 @@ pub fn tekst_fra_pdf(bytes: &[u8]) -> Result<String, String> {
     // Biblioteket kan få panikk på uvanlige filer. Det skal ikke velte appen.
     let tekst = std::panic::catch_unwind(|| pdf_extract::extract_text_from_mem(bytes)).map_err(|_| "PDF-en kunne ikke leses.".to_string())?.map_err(|_| "PDF-en kunne ikke leses.".to_string())?;
     if tekst.split_whitespace().next().is_none() {
-        return Err("PDF-en har ingen tekst Bodil kan lese. Den er trolig skannet som bilde: da må du selv se hvilken linje den hører til.".into());
+        return Err("PDF-en har ingen tekst Ekorn kan lese. Den er trolig skannet som bilde: da må du selv se hvilken linje den hører til.".into());
     }
     Ok(tekst)
 }

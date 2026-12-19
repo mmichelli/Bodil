@@ -39,7 +39,7 @@ fn etikett(felt: &str) -> String {
     }
 }
 
-/// Hvorfor modellen kan nekte en hendelse (vaktene i `modell.rs` og `tla/Bodil.tla`).
+/// Hvorfor modellen kan nekte en hendelse (vaktene i `modell.rs` og `tla/Ekorn.tla`).
 fn hvorfor(h: &Hendelse) -> &'static str {
     match h {
         Hendelse::NedbetalingLaan { .. } => "Nedbetalingen er større enn utestående lån fra aksjonær.",
@@ -96,7 +96,7 @@ pub struct Selskap {
 }
 
 impl Selskap {
-    /// Åpningsbalansen for det første året som føres i Bodil. Eierposter kjøpt i året
+    /// Åpningsbalansen for det første året som føres i Ekorn. Eierposter kjøpt i året
     /// eller senere regnes ikke med: de kommer inn når kjøpet føres. Poster kjøpt
     /// tidligere sto i balansen ved inngangen til året.
     pub fn aapning_for(&self, aar: i32) -> Aapning {

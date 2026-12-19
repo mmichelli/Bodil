@@ -2,7 +2,7 @@
 
 Reviewed 18 December 2026. Companion to `competitors.md` and `entry-points.md`.
 
-**How far to trust this.** I found no forum threads, reviews or surveys of holding-company owners that I could open; the search returned vendor pages and authority pages. The jobs below are therefore inferred from three things: what the law forces the owner to do (looked up with `scripts/lov.py` on 18 December 2026), how the competing products pitch themselves (see `competitors.md`), and what Bodil's own documentation says its user tests showed. The quotes are written in the customer's voice as hypotheses, not recorded statements. Test them in interviews before building copy on them. Amounts marked unverified come from secondary sources.
+**How far to trust this.** I found no forum threads, reviews or surveys of holding-company owners that I could open; the search returned vendor pages and authority pages. The jobs below are therefore inferred from three things: what the law forces the owner to do (looked up with `scripts/lov.py` on 18 December 2026), how the competing products pitch themselves (see `competitors.md`), and what Ekorn's own documentation says its user tests showed. The quotes are written in the customer's voice as hypotheses, not recorded statements. Test them in interviews before building copy on them. Amounts marked unverified come from secondary sources.
 
 ## 1. Who this is
 
@@ -94,17 +94,17 @@ The emotional curve: nothing from August to December, a small spike in late Janu
 | The accountant | "Someone else is responsible"; came with the operating company | The invoice arrives and is larger than the company's whole cost base; the accountant is slow before a deadline; the owner realises they still had to explain every transfer themselves |
 | A general accounting system (Fiken and similar) | Already used it for the operating company; it files | The yearly renewal for a company with no activity; a price increase; a year-end assistant that asks questions the owner cannot answer |
 | Altinn by hand plus a spreadsheet | Free; "it's only a few numbers" | The manual forms are withdrawn (2026); a number does not reconcile; the owner cannot remember how they did it last year |
-| The original Bodil with Claude | Free tool, the AI does the posting | Does not want to pay for or depend on an AI subscription; uneasy that a language model produced the numbers |
+| The original Ekorn with Claude | Free tool, the AI does the posting | Does not want to pay for or depend on an AI subscription; uneasy that a language model produced the numbers |
 | Nothing, until the letter | The company is "sleeping" | The first fee |
 
-## 5. Hiring triggers for Bodil
+## 5. Hiring triggers for Ekorn
 
 - The accountant's yearly invoice, or a notice that the price is going up.
 - Setting up the holding company for the first time and searching for what it requires.
 - The first January after the Altinn form for aksjonærregisteroppgaven disappeared.
 - A late fee last year and the resolve not to repeat it.
 - A general distrust of putting personal finances in a hosted service.
-- Reading about the project from a developer community (the original Bodil and Wenche have that audience).
+- Reading about the project from a developer community (the original Ekorn and Wenche have that audience).
 - The operating company was sold or wound down, and the holding company is all that is left; the accounting system subscription is now pure overhead.
 
 ## 6. What blocks switching
@@ -128,9 +128,9 @@ The emotional curve: nothing from August to December, a small spike in late Janu
 
 **What reduces the anxiety (and should be on the site)**
 
-- A scope check before anything is installed: seven yes/no questions, ending in "Bodil fits" or "use an accountant this year".
+- A scope check before anything is installed: seven yes/no questions, ending in "Ekorn fits" or "use an accountant this year".
 - A complete example year for a made-up company: the bank file, every question, every output file.
-- The list of what Bodil refuses to do, stated as a feature.
+- The list of what Ekorn refuses to do, stated as a feature.
 - The review document shown in full.
 - A plain page on what happens if the project stops: the year is a folder of readable files, and the SAF-T file can be read by other systems.
 - Starting in the quiet months. A guide that says "do this in February, not in July".

@@ -34,7 +34,7 @@ pub fn send_aksjonaerregister(klient: &mut Klient, maskinporten_token: &str, aar
     let svar = post(klient, maskinporten_token, "bekreftelse av aksjonærregisteroppgaven", format!("{base}/{id}/bekreft?antall_underskjema={}", underskjema.len()), None, "Skjemaene er mottatt, men oppgaven er ikke bekreftet og regnes ikke som levert. Send på nytt.")?;
     let j = svar.json();
     let Some(forsendelse) = j["forsendelseId"].as_str() else {
-        return Err(Feil { tjeneste: "Skatteetaten", steg: "bekreftelse av aksjonærregisteroppgaven".into(), status: Some(svar.status), kode: None, korrelasjon: None, forklaring: "Svaret manglet forsendelses-id, så Bodil kan ikke si at oppgaven er levert. Kontroller i Altinn-innboksen.".into() });
+        return Err(Feil { tjeneste: "Skatteetaten", steg: "bekreftelse av aksjonærregisteroppgaven".into(), status: Some(svar.status), kode: None, korrelasjon: None, forklaring: "Svaret manglet forsendelses-id, så Ekorn kan ikke si at oppgaven er levert. Kontroller i Altinn-innboksen.".into() });
     };
     Ok(Kvittering { forsendelse_id: forsendelse.to_string(), dialog_id: j["dialogId"].as_str().map(str::to_string) })
 }

@@ -23,10 +23,10 @@ pub struct Aar {
 /// (navn, fila som viser at steget er gjort, hva du gjør for å komme dit)
 const STEG: [(&str, &str, &str); 5] = [
     ("Bankeksport", "bankeksport.csv", "Last ned årets transaksjoner fra banken til {aar}/bankeksport.csv."),
-    ("Ført", "regnskap.md", "Før regnskapet for {aar} (bodil foer {aar}, eller knappen i appen)."),
-    ("Kontrollert", "spesifikasjoner.md", "Kontroller regnskapet mot bokføringsmodellen (bodil sjekk {aar}, eller knappen i appen)."),
-    ("Protokoll", "protokoll.md", "Lag protokollen for generalforsamlingen (bodil protokoll {aar})."),
-    ("Klar til innsending", "config.yaml", "Lag tallgrunnlaget for innsendingen (bodil config {aar}), og deretter filene til myndighetene (bodil innsending {aar})."),
+    ("Ført", "regnskap.md", "Før regnskapet for {aar} (ekorn foer {aar}, eller knappen i appen)."),
+    ("Kontrollert", "spesifikasjoner.md", "Kontroller regnskapet mot bokføringsmodellen (ekorn sjekk {aar}, eller knappen i appen)."),
+    ("Protokoll", "protokoll.md", "Lag protokollen for generalforsamlingen (ekorn protokoll {aar})."),
+    ("Klar til innsending", "config.yaml", "Lag tallgrunnlaget for innsendingen (ekorn config {aar}), og deretter filene til myndighetene (ekorn innsending {aar})."),
 ];
 
 pub fn status(rot: &Path, aar: i32) -> Aar {
@@ -56,10 +56,10 @@ pub fn status(rot: &Path, aar: i32) -> Aar {
         Some(match steg.iter().position(|s| !s.ferdig) {
             // Midt i veiviseren: si hvor langt den er kommet, eller at den er stoppet.
             Some(1) => match veiviser_naa(rot, aar) {
-                Ok(vv) if vv.utenfor.is_some() => format!("Veiviseren er stoppet: {aar} kan ikke føres i Bodil slik det står. Kjør bodil foer {aar} for å se hvorfor. Må en regnskapsfører føre året, lager bodil gjennomgang {aar} det de trenger."),
+                Ok(vv) if vv.utenfor.is_some() => format!("Veiviseren er stoppet: {aar} kan ikke føres i Ekorn slik det står. Kjør ekorn foer {aar} for å se hvorfor. Må en regnskapsfører føre året, lager ekorn gjennomgang {aar} det de trenger."),
                 Ok(vv) if vv.ferdige.iter().any(|f| !f.automatisk) => match &vv.neste {
-                    Some(s) => format!("Fortsett veiviseren (bodil foer {aar}): {} av {} steg er ferdige, og neste er «{}».", vv.ferdige.len(), vv.steg_i_alt.max(vv.ferdige.len() + 1), s.tittel),
-                    None => format!("Alle spørsmål er besvart. Skriv regnskapet: bodil foer {aar} --skriv."),
+                    Some(s) => format!("Fortsett veiviseren (ekorn foer {aar}): {} av {} steg er ferdige, og neste er «{}».", vv.ferdige.len(), vv.steg_i_alt.max(vv.ferdige.len() + 1), s.tittel),
+                    None => format!("Alle spørsmål er besvart. Skriv regnskapet: ekorn foer {aar} --skriv."),
                 },
                 _ => STEG[1].2.replace("{aar}", &aar.to_string()),
             },
@@ -67,9 +67,9 @@ pub fn status(rot: &Path, aar: i32) -> Aar {
             None => {
                 let filer = laas::filer_i_aar(&mappe);
                 if !filer.iter().any(|f| f.starts_with("innsending/")) {
-                    format!("Lag filene til myndighetene (bodil innsending {aar}).")
+                    format!("Lag filene til myndighetene (ekorn innsending {aar}).")
                 } else if !filer.iter().any(|f| f.starts_with("innsending/") && f.contains("skattemelding")) {
-                    format!("Skattemeldingens filer er ikke laget (bodil innsending {aar} --partsnummer <nummer>). Er skattemeldingen levert på annen måte: lås året når innsendingen er bekreftet.")
+                    format!("Skattemeldingens filer er ikke laget (ekorn innsending {aar} --partsnummer <nummer>). Er skattemeldingen levert på annen måte: lås året når innsendingen er bekreftet.")
                 } else {
                     "Lås året når innsendingen er bekreftet.".to_string()
                 }
@@ -104,10 +104,10 @@ pub fn tidsstempel_utc() -> String {
 
 /// Hva som gjøres ved hver frist, og hvem som er mottaker eller hjemmel.
 const AARSHJUL_HVA: [(&str, &str); 5] = [
-    ("Last ned fjorårets transaksjoner fra banken og før året: bodil foer <år> --bank <fil>.", "Anbefalt start, ingen lovfrist"),
-    ("Lag tallgrunnlaget og filene (bodil config, bodil innsending) og send aksjonærregisteroppgaven.", "Skatteetaten"),
+    ("Last ned fjorårets transaksjoner fra banken og før året: ekorn foer <år> --bank <fil>.", "Anbefalt start, ingen lovfrist"),
+    ("Lag tallgrunnlaget og filene (ekorn config, ekorn innsending) og send aksjonærregisteroppgaven.", "Skatteetaten"),
     ("Send skattemeldingen med næringsspesifikasjon. Regnskapet må være ført og kontrollert først.", "Skatteetaten"),
-    ("Hold generalforsamling, godkjenn årsregnskapet og vedta eventuelt utbytte. Lag protokollen med den faktiske møtedatoen: bodil protokoll.", "Aksjeloven § 5-5: innen seks måneder etter regnskapsårets slutt"),
+    ("Hold generalforsamling, godkjenn årsregnskapet og vedta eventuelt utbytte. Lag protokollen med den faktiske møtedatoen: ekorn protokoll.", "Aksjeloven § 5-5: innen seks måneder etter regnskapsårets slutt"),
     ("Send årsregnskapet. Forsinkelsesgebyr løper etter fristen.", "Brønnøysundregistrene, regnskapsloven § 8-2"),
 ];
 
@@ -132,13 +132,13 @@ pub fn frister_ics(start_aar: i32, selskap: &str, stempel: &str) -> String {
         deler.push(rest.to_string());
         deler.join("\r\n ")
     };
-    let mut linjer = vec!["BEGIN:VCALENDAR".to_string(), "VERSION:2.0".into(), "PRODID:-//Bodil//Frister//NO".into(), "CALSCALE:GREGORIAN".into(), format!("X-WR-CALNAME:{}", t(&format!("Bodil: frister {selskap}")))];
+    let mut linjer = vec!["BEGIN:VCALENDAR".to_string(), "VERSION:2.0".into(), "PRODID:-//Ekorn//Frister//NO".into(), "CALSCALE:GREGORIAN".into(), format!("X-WR-CALNAME:{}", t(&format!("Ekorn: frister {selskap}")))];
     for ((mnd, dag, navn), (hva, hvem)) in AARSHJUL.iter().zip(AARSHJUL_HVA) {
         let start = NaiveDate::from_ymd_opt(start_aar, *mnd, *dag).unwrap();
         let tittel = if selskap.is_empty() { navn.to_string() } else { format!("{selskap}: {navn}") };
         linjer.extend([
             "BEGIN:VEVENT".to_string(),
-            format!("UID:bodil-frist-{mnd:02}{dag:02}@bodil"),
+            format!("UID:ekorn-frist-{mnd:02}{dag:02}@ekorn"),
             format!("DTSTAMP:{stempel}"),
             format!("DTSTART;VALUE=DATE:{}", start.format("%Y%m%d")),
             format!("DTEND;VALUE=DATE:{}", (start + chrono::Days::new(1)).format("%Y%m%d")),
@@ -254,7 +254,7 @@ pub fn kontroller_aar(rot: &Path, aar: i32, i_dag: &str) -> Result<Kontroll, Str
 /// skattemeldingen.
 pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: Option<u64>, i_dag: &str) -> Result<Kontroll, String> {
     use crate::innsending::{aarsregnskap, aksjonaerregister, config, skattemelding};
-    let yaml = std::fs::read_to_string(rot.join(aar.to_string()).join("config.yaml")).map_err(|_| format!("Fant ikke {aar}/config.yaml. Det er tallgrunnlaget for innsendingen, og lages fra det ferdige regnskapet med: bodil config {aar}"))?;
+    let yaml = std::fs::read_to_string(rot.join(aar.to_string()).join("config.yaml")).map_err(|_| format!("Fant ikke {aar}/config.yaml. Det er tallgrunnlaget for innsendingen, og lages fra det ferdige regnskapet med: ekorn config {aar}"))?;
     if !laas::er_laast(rot, aar) {
         if let Some(grunn) = std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).ok().and_then(|md| veiviser_avvik(rot, aar, &md)) {
             return Err(format!("Regnskapet stemmer ikke lenger med grunnlaget, så filene lages ikke. {grunn}"));
@@ -328,7 +328,7 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
     // Årsregnskapet fastsettes av generalforsamlingen, så datoen er møtedatoen i protokollen.
     let fastsatt = std::fs::read_to_string(rot.join(aar.to_string()).join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p));
     if fastsatt.is_none() {
-        merknader.push(format!("Merk: {aar}/protokoll.md finnes ikke eller mangler møtedato, så fastsettelsesdatoen i årsregnskapet er satt til i dag ({i_dag}). Lag protokollen først (bodil protokoll {aar}) og kjør innsending på nytt, så datoen blir riktig."));
+        merknader.push(format!("Merk: {aar}/protokoll.md finnes ikke eller mangler møtedato, så fastsettelsesdatoen i årsregnskapet er satt til i dag ({i_dag}). Lag protokollen først (ekorn protokoll {aar}) og kjør innsending på nytt, så datoen blir riktig."));
     }
     let fastsatt = fastsatt.unwrap_or_else(|| i_dag.to_string());
     let uleselig = |e: config::KonfigFeil| vec![format!("config.yaml kan ikke leses: {e}")];
@@ -349,19 +349,19 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
     }
     linjer.extend(merknader);
     if partsnummer.is_none() && avvik.is_empty() {
-        linjer.push(format!("Skattemeldingens filer er ikke skrevet: de trenger partsnummeret, som er Skatteetatens nummer for selskapet og står i den forhåndsutfylte skattemeldingen. Kjør da: bodil innsending {aar} --partsnummer <nummer>"));
+        linjer.push(format!("Skattemeldingens filer er ikke skrevet: de trenger partsnummeret, som er Skatteetatens nummer for selskapet og står i den forhåndsutfylte skattemeldingen. Kjør da: ekorn innsending {aar} --partsnummer <nummer>"));
     }
     if !avvik.is_empty() {
-        linjer.push(format!("Er feilen i selskap.yaml eller regnskapet: rett den der, lag tallgrunnlaget på nytt (bodil config {aar}), og kjør innsending igjen. config.yaml oppdateres ikke av seg selv."));
+        linjer.push(format!("Er feilen i selskap.yaml eller regnskapet: rett den der, lag tallgrunnlaget på nytt (ekorn config {aar}), og kjør innsending igjen. config.yaml oppdateres ikke av seg selv."));
     }
     linjer.extend(std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
-    linjer.push("Ingenting er sendt. Innsendingen gjøres med Wenche (wenche.cloud, der du laster opp config.yaml), eller i Altinn. Sending rett fra Bodil er foreløpig bare åpnet mot myndighetenes testmiljø (bodil send).".into());
+    linjer.push("Ingenting er sendt. Innsendingen gjøres med Wenche (wenche.cloud, der du laster opp config.yaml), eller i Altinn. Sending rett fra Ekorn er foreløpig bare åpnet mot myndighetenes testmiljø (ekorn send).".into());
     Ok(Kontroll { linjer, avvik, filer: skrevet })
 }
 
 /// Fila med svarene i veiviseren.
 pub const SVARFIL: &str = "svar.yaml";
-const VEIVISERMERKE: &str = "Ført med Bodils veiviser";
+const VEIVISERMERKE: &str = "Ført med Ekorns veiviser";
 
 /// Leser det veiviseren trenger for året: `selskap.yaml`, `<år>/bankeksport.csv`,
 /// fjorårets `regnskap.md` når det finnes, og svarene som er gitt så langt.
@@ -429,7 +429,7 @@ pub fn veiviser_les(rot: &Path, aar: i32) -> Result<crate::veiviser::Grunnlag, S
         return Err(format!("selskap.yaml må rettes før året føres:\n  - {}", feil.join("\n  - ")));
     }
     if !mangler.is_empty() {
-        return Err(format!("selskap.yaml er ikke fylt ut. Dette mangler: {}. bodil start lager en mal med forklaring til hvert felt.", mangler.join(", ")));
+        return Err(format!("selskap.yaml er ikke fylt ut. Dette mangler: {}. ekorn start lager en mal med forklaring til hvert felt.", mangler.join(", ")));
     }
     let mappe = rot.join(aar.to_string());
     let bank = std::fs::read_to_string(mappe.join("bankeksport.csv")).map_err(|_| {
@@ -444,8 +444,8 @@ pub fn veiviser_les(rot: &Path, aar: i32) -> Result<crate::veiviser::Grunnlag, S
             .collect();
         funnet.sort();
         let hint = match funnet.first() {
-            Some(n) => format!(" Det ligger en fil «{n}» her. Er det årets transaksjoner fra banken, legger denne den på plass:\n  bodil foer {aar} --bank \"{n}\""),
-            None => format!(" Har du fila et annet sted: bodil foer {aar} --bank <fila fra banken>"),
+            Some(n) => format!(" Det ligger en fil «{n}» her. Er det årets transaksjoner fra banken, legger denne den på plass:\n  ekorn foer {aar} --bank \"{n}\""),
+            None => format!(" Har du fila et annet sted: ekorn foer {aar} --bank <fila fra banken>"),
         };
         format!("Fant ikke {aar}/bankeksport.csv. Last ned årets transaksjoner fra banken som CSV med kolonnene dato, beskrivelse og belop, og legg fila der.{hint}")
     })?;
@@ -474,12 +474,12 @@ pub fn veiviser_avvik(rot: &Path, aar: i32, md: &str) -> Option<String> {
         return None;
     }
     let hva = format!("{aar}/regnskap.md er ikke lenger det veiviseren gir: bankeksporten, svarene eller {}/regnskap.md er endret etter at regnskapet ble skrevet, eller fila er endret for hånd.", aar - 1);
-    let gjoer = format!("Kjør bodil foer {aar} for å se hva som er endret, og skriv regnskapet på nytt.");
+    let gjoer = format!("Kjør ekorn foer {aar} for å se hva som er endret, og skriv regnskapet på nytt.");
     match veiviser_les(rot, aar).and_then(|g| crate::veiviser::kjor(&g)) {
         Ok(vv) if vv.regnskap_md.as_deref() == Some(md) => None,
         Ok(vv) => Some(match (&vv.neste, &vv.utenfor) {
             (Some(s), _) => format!("{hva} Veiviseren venter nå på svar på «{}». {gjoer}", s.tittel),
-            (None, Some(_)) => format!("{hva} Veiviseren stopper nå fordi året er utenfor det Bodil fører. {gjoer}"),
+            (None, Some(_)) => format!("{hva} Veiviseren stopper nå fordi året er utenfor det Ekorn fører. {gjoer}"),
             _ => format!("{hva} {gjoer}"),
         }),
         Err(e) => Some(format!("{aar}/regnskap.md kan ikke kontrolleres mot grunnlaget: {e}")),
@@ -542,7 +542,7 @@ pub fn veiviser_hent_bankfil(rot: &Path, aar: i32, fil: &Path) -> Result<Hentet,
     } else {
         String::from_utf8(raa.clone()).unwrap_or_else(|_| raa.iter().map(|b| *b as char).collect())
     };
-    // En kontoutskrift i camt.053 gjøres om til Bodils egen bankeksport. Fila fra banken står urørt.
+    // En kontoutskrift i camt.053 gjøres om til Ekorns egen bankeksport. Fila fra banken står urørt.
     let (tekst, merknader) = if crate::veiviser::er_xml(&tekst) { crate::veiviser::camt053_til_csv(&tekst, aar).map_err(|e| format!("{}: {e}", fil.display()))? } else { (tekst, Vec::new()) };
     let linjer = crate::veiviser::les_bankeksport(&tekst, aar).map_err(|e| format!("{} kan ikke brukes som bankeksport for {aar}. {e}", fil.display()))?;
     if linjer.is_empty() {
@@ -583,14 +583,14 @@ pub fn foer_laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, Strin
     let mut ut: Vec<String> = ["protokoll.md", "config.yaml"].iter().filter(|n| !mappe.join(n).exists()).map(|n| format!("{aar}/{n} finnes ikke og blir ikke med i låsen.")).collect();
     let innsending = crate::laas::filer_i_aar(&mappe).into_iter().filter(|f| f.starts_with("innsending/")).collect::<Vec<_>>();
     if innsending.is_empty() {
-        ut.push(format!("Filene til myndighetene er ikke laget for {aar} (bodil innsending {aar})."));
+        ut.push(format!("Filene til myndighetene er ikke laget for {aar} (ekorn innsending {aar})."));
     } else if !innsending.iter().any(|f| f.contains("skattemelding")) {
-        ut.push(format!("Skattemeldingens filer er ikke laget for {aar} (bodil innsending {aar} --partsnummer <nummer>). Er skattemeldingen levert på annen måte, er det i orden."));
+        ut.push(format!("Skattemeldingens filer er ikke laget for {aar} (ekorn innsending {aar} --partsnummer <nummer>). Er skattemeldingen levert på annen måte, er det i orden."));
     }
     ut.extend(std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
     let uten: Vec<String> = bilag(rot, aar).unwrap_or_default().into_iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).map(|r| format!("{} ({})", r.krav.dokument, r.krav.gjelder)).collect();
     if !uten.is_empty() {
-        ut.push(format!("{}, og kan ikke legges ved etter at året er låst (bodil bilag {aar}):\n      - {}", bilag_mangler(uten.len()), uten.join("\n      - ")));
+        ut.push(format!("{}, og kan ikke legges ved etter at året er låst (ekorn bilag {aar}):\n      - {}", bilag_mangler(uten.len()), uten.join("\n      - ")));
     }
     Ok(ut)
 }
@@ -607,7 +607,7 @@ pub fn bilag_mangler(antall: usize) -> String {
 /// Et bilagskrav med filene som er lagt ved.
 #[derive(Debug, Clone)]
 pub struct Bilagsrad {
-    /// Nummeret eieren bruker (`bodil bilag <år> <nr> <fil>`).
+    /// Nummeret eieren bruker (`ekorn bilag <år> <nr> <fil>`).
     pub nr: usize,
     pub krav: crate::veiviser::Bilagskrav,
     /// Filnavn i `<år>/bilag/`.
@@ -662,7 +662,7 @@ pub fn fjern_bilag(rot: &Path, aar: i32, filnavn: &str) -> Result<Kontroll, Stri
         return Err(format!("{aar} er låst, og bilagene endres ikke."));
     }
     let liste = les_bilagsliste(rot, aar)?;
-    // Eieren kjenner fila under navnet de la den ved med, uten nummeret Bodil satte foran.
+    // Eieren kjenner fila under navnet de la den ved med, uten nummeret Ekorn satte foran.
     let uten_nr = |fil: &str| fil.split_once(' ').filter(|(nr, _)| nr.bytes().all(|b| b.is_ascii_digit())).map(|(_, r)| r.to_string());
     let treff: Vec<String> = liste.iter().map(|(_, _, fil, _)| fil.clone()).filter(|fil| fil == filnavn || uten_nr(fil).as_deref() == Some(filnavn)).collect();
     if treff.len() > 1 {
@@ -670,7 +670,7 @@ pub fn fjern_bilag(rot: &Path, aar: i32, filnavn: &str) -> Result<Kontroll, Stri
     }
     let filnavn = treff.first().map(String::as_str).unwrap_or(filnavn);
     if !liste.iter().any(|(_, _, fil, _)| fil == filnavn) {
-        return Err(format!("«{filnavn}» står ikke i lista over bilag for {aar}. Navnene vises med: bodil bilag {aar}"));
+        return Err(format!("«{filnavn}» står ikke i lista over bilag for {aar}. Navnene vises med: ekorn bilag {aar}"));
     }
     let igjen: Vec<_> = liste.into_iter().filter(|(_, _, fil, _)| fil != filnavn).collect();
     let sti = rot.join(aar.to_string()).join("bilag").join(filnavn);
@@ -684,7 +684,7 @@ pub fn fjern_bilag(rot: &Path, aar: i32, filnavn: &str) -> Result<Kontroll, Stri
 
 fn bilagsliste_yaml(aar: i32, liste: &[(String, String, String, String)]) -> String {
     let sitat = |s: &str| serde_json::to_string(s).unwrap_or_default();
-    let mut ut = format!("# Bilagene for {aar}. Bodil skriver denne fila. Selve bilagene ligger i {aar}/bilag/, som ikke\n# versjoneres i git. Sjekksummen viser at et bilag ikke er endret etter at det ble lagt ved.\nbilag:\n");
+    let mut ut = format!("# Bilagene for {aar}. Ekorn skriver denne fila. Selve bilagene ligger i {aar}/bilag/, som ikke\n# versjoneres i git. Sjekksummen viser at et bilag ikke er endret etter at det ble lagt ved.\nbilag:\n");
     for (id, gjelder, fil, sha) in liste {
         ut += &format!("  - id: {}\n    gjelder: {}\n    fil: {}\n    sha256: {}\n", sitat(id), sitat(gjelder), sitat(fil), sitat(sha));
     }
@@ -702,7 +702,7 @@ pub fn legg_ved_bilag(rot: &Path, aar: i32, nr: &str, fil: &Path) -> Result<Kont
     }
     let rader = bilag(rot, aar)?;
     let Some(rad) = rader.iter().find(|r| r.nr.to_string() == nr.trim() || r.krav.id == nr.trim()) else {
-        return Err(format!("«{nr}» er ikke et av bilagene for {aar}. Se lista med numrene: bodil bilag {aar}"));
+        return Err(format!("«{nr}» er ikke et av bilagene for {aar}. Se lista med numrene: ekorn bilag {aar}"));
     };
     if fil.is_dir() {
         return Err(format!("{} er en mappe. Oppgi fila som er bilaget.", fil.display()));
@@ -718,10 +718,10 @@ pub fn legg_ved_bilag(rot: &Path, aar: i32, nr: &str, fil: &Path) -> Result<Kont
     // Filer som holder fødselsnummer eller nøkler er aldri bilag.
     let filnavn = fil.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
     if ["selskap.yaml", "config.yaml", ".env", laas::LAASFIL, BILAGSLISTE].contains(&filnavn.as_str()) || filnavn.ends_with(".pem") || filnavn.starts_with("aksjonaerregister_") || filnavn.contains("nokkel") {
-        return Err(format!("{} er en av Bodils egne filer eller en nøkkel, og kan inneholde fødselsnummer. Den legges ikke ved som bilag.", fil.display()));
+        return Err(format!("{} er en av Ekorns egne filer eller en nøkkel, og kan inneholde fødselsnummer. Den legges ikke ved som bilag.", fil.display()));
     }
     if filnavn.ends_with(".jsonl") || fil.canonicalize().ok().zip(rot.join("logg").canonicalize().ok()).is_some_and(|(f, l)| f.starts_with(l)) {
-        return Err(format!("{} er Bodils logg, ikke et bilag.", fil.display()));
+        return Err(format!("{} er Ekorns logg, ikke et bilag.", fil.display()));
     }
     let tekst = String::from_utf8_lossy(&innhold);
     if foedselsnumre(rot).iter().any(|f| tekst.contains(f.as_str())) {
@@ -749,7 +749,7 @@ pub fn legg_ved_bilag(rot: &Path, aar: i32, nr: &str, fil: &Path) -> Result<Kont
     Ok(Kontroll { linjer: std::iter::once(format!("Lagt ved: {} → {aar}/bilag/{navn} ({}). Originalen ligger der den lå.", fil.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), rad.krav.dokument)).chain(ogsaa).collect(), avvik: Vec::new(), filer: vec![mappe.join(&navn), listesti] })
 }
 
-/// Fødselsnumrene i `selskap.yaml`. Brukes bare til å holde dem ute av det Bodil skriver.
+/// Fødselsnumrene i `selskap.yaml`. Brukes bare til å holde dem ute av det Ekorn skriver.
 fn foedselsnumre(rot: &Path) -> Vec<String> {
     let Some(y) = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| yaml_rust2::YamlLoader::load_from_str(&t).ok()).and_then(|d| d.into_iter().next()) else { return Vec::new() };
     y["aksjonaerer"]
@@ -795,7 +795,7 @@ fn les_ferdig_aar(rot: &Path, aar: i32) -> Result<(String, String), String> {
     if laas::er_laast(rot, aar) {
         return Err(format!("{aar} er låst, og får ikke nye filer."));
     }
-    let md = std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).map_err(|_| format!("Fant ikke {aar}/regnskap.md. Før året først (bodil foer {aar})."))?;
+    let md = std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).map_err(|_| format!("Fant ikke {aar}/regnskap.md. Før året først (ekorn foer {aar})."))?;
     if let Some(grunn) = veiviser_avvik(rot, aar, &md) {
         return Err(grunn);
     }
@@ -807,7 +807,7 @@ fn uten_kode(protokoll: &str) -> &str {
     protokoll.rsplit_once("\n*Kontrollkode ").map(|(o, _)| o).unwrap_or(protokoll).trim_end()
 }
 
-/// Sier fra når en urørt protokoll fra Bodil ikke lenger er den Bodil ville laget: regnskapet
+/// Sier fra når en urørt protokoll fra Ekorn ikke lenger er den Ekorn ville laget: regnskapet
 /// eller `selskap.yaml` er endret etterpå. En protokoll eieren har rettet er eierens.
 pub fn protokoll_avvik(rot: &Path, aar: i32) -> Option<String> {
     let mappe = rot.join(aar.to_string());
@@ -820,7 +820,7 @@ pub fn protokoll_avvik(rot: &Path, aar: i32) -> Option<String> {
     let dato = crate::dokumenter::moetedato_i(&gammel)?;
     let vedtak = vedtaksdatoer(rot, aar);
     let ny = crate::dokumenter::protokoll(&md, &selskap, &dato, (!vedtak.is_empty()).then(|| vedtak.join(" og ")).as_deref()).ok()?;
-    (ny != gammel).then(|| format!("{aar}/protokoll.md er laget før regnskapet eller selskap.yaml ble endret, og stemmer ikke lenger. Lag den på nytt: bodil protokoll {aar} --dato {}", chrono::NaiveDate::parse_from_str(&dato, "%Y-%m-%d").map(|d| d.format("%d.%m.%Y").to_string()).unwrap_or(dato.clone())))
+    (ny != gammel).then(|| format!("{aar}/protokoll.md er laget før regnskapet eller selskap.yaml ble endret, og stemmer ikke lenger. Lag den på nytt: ekorn protokoll {aar} --dato {}", chrono::NaiveDate::parse_from_str(&dato, "%Y-%m-%d").map(|d| d.format("%d.%m.%Y").to_string()).unwrap_or(dato.clone())))
 }
 
 pub const INNSENDINGSGRUNNLAG: &str = "grunnlag.txt";
@@ -829,7 +829,7 @@ fn innsendingsgrunnlag(rot: &Path, aar: i32) -> Option<String> {
     let mappe = rot.join(aar.to_string());
     let config = laas::sha256(&mappe.join("config.yaml")).ok()?;
     let moete = std::fs::read_to_string(mappe.join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p)).unwrap_or_else(|| "ikke oppgitt".into());
-    Some(format!("# Bodil skriver denne fila. Den viser hva filene i denne mappa er laget fra.\nconfig.yaml sha256: {config}\ngeneralforsamling: {moete}\n"))
+    Some(format!("# Ekorn skriver denne fila. Den viser hva filene i denne mappa er laget fra.\nconfig.yaml sha256: {config}\ngeneralforsamling: {moete}\n"))
 }
 
 /// Sier fra når filene til myndighetene er laget fra en annen `config.yaml` eller en annen
@@ -841,16 +841,16 @@ pub fn innsending_avvik(rot: &Path, aar: i32) -> Option<String> {
     }
     let naa = innsendingsgrunnlag(rot, aar)?;
     let da = std::fs::read_to_string(mappe.join(INNSENDINGSGRUNNLAG)).unwrap_or_default();
-    (da != naa).then(|| format!("Filene i {aar}/innsending er laget før tallgrunnlaget eller protokollen ble endret, og stemmer ikke lenger. Lag dem på nytt: bodil innsending {aar}"))
+    (da != naa).then(|| format!("Filene i {aar}/innsending er laget før tallgrunnlaget eller protokollen ble endret, og stemmer ikke lenger. Lag dem på nytt: ekorn innsending {aar}"))
 }
 
-/// Sier fra når `<år>/config.yaml` ikke lenger er det Bodil ville laget av regnskapet og
+/// Sier fra når `<år>/config.yaml` ikke lenger er det Ekorn ville laget av regnskapet og
 /// `selskap.yaml`: fordi et tall er rettet for hånd, eller fordi grunnlaget er endret
-/// etterpå. En config som ikke er laget av Bodil vurderes ikke.
+/// etterpå. En config som ikke er laget av Ekorn vurderes ikke.
 pub fn config_avvik(rot: &Path, aar: i32) -> Option<String> {
     let mappe = rot.join(aar.to_string());
     let gammel = std::fs::read_to_string(mappe.join("config.yaml")).ok()?;
-    if !gammel.contains("laget av Bodil") {
+    if !gammel.contains("laget av Ekorn") {
         return None;
     }
     let md = std::fs::read_to_string(mappe.join("regnskap.md")).ok()?;
@@ -865,7 +865,7 @@ pub fn config_avvik(rot: &Path, aar: i32) -> Option<String> {
         let inn = crate::dokumenter::ConfigInn { formuesverdi_aksjer: tekst(&y["skattemelding"]["formuesverdi_aksjer"]).and_then(|v| crate::regnskap::til_ore(&v)), utbytte_vedtaksdato: tekst(&y["utbytte_vedtaksdato"]) };
         crate::dokumenter::config(&md, &selskap, &inn).is_ok_and(|ny| uten_kommentarer(&ny) == uten_kommentarer(&gammel))
     });
-    (!samme).then(|| format!("{aar}/config.yaml stemmer ikke lenger med regnskapet og selskap.yaml: et tall er rettet for hånd, eller grunnlaget er endret etter at fila ble laget. Lag den på nytt: bodil config {aar}"))
+    (!samme).then(|| format!("{aar}/config.yaml stemmer ikke lenger med regnskapet og selskap.yaml: et tall er rettet for hånd, eller grunnlaget er endret etter at fila ble laget. Lag den på nytt: ekorn config {aar}"))
 }
 
 /// Kan protokoll og tallgrunnlag lages for året? Spørres før brukeren bes om noe.
@@ -890,38 +890,38 @@ pub fn start(rot: &Path) -> Result<Kontroll, String> {
             filer.push(sti);
         }
     }
-    linjer.push("Neste: fyll inn selskap.yaml, last ned fjorårets transaksjoner fra nettbanken som CSV, og kjør bodil foer <år> --bank <fila>.".into());
+    linjer.push("Neste: fyll inn selskap.yaml, last ned fjorårets transaksjoner fra nettbanken som CSV, og kjør ekorn foer <år> --bank <fila>.".into());
     Ok(Kontroll { linjer, avvik: Vec::new(), filer })
 }
 
 /// Skriver `<år>/protokoll.md` fra det kontrollerte regnskapet. `moetedato` er datoen
-/// generalforsamlingen faktisk ble holdt. En protokoll som ikke er laget av Bodil
+/// generalforsamlingen faktisk ble holdt. En protokoll som ikke er laget av Ekorn
 /// overskrives aldri.
 pub fn skriv_protokoll(rot: &Path, aar: i32, moetedato: &str) -> Result<Kontroll, String> {
     let (md, selskap) = les_ferdig_aar(rot, aar)?;
     let sti = rot.join(aar.to_string()).join("protokoll.md");
     if std::fs::read_to_string(&sti).is_ok_and(|gammel| !gammel.contains(crate::dokumenter::PROTOKOLLMERKE)) {
-        return Err(format!("{aar}/protokoll.md finnes fra før og er ikke laget av Bodil. Den overskrives ikke: flytt eller slett den hvis Bodil skal lage en ny."));
+        return Err(format!("{aar}/protokoll.md finnes fra før og er ikke laget av Ekorn. Den overskrives ikke: flytt eller slett den hvis Ekorn skal lage en ny."));
     }
     if let Some(d) = crate::dokumenter::les_dato(moetedato).filter(|d| *d > crate::i_dag()) {
         return Err(format!("{} er fram i tid. Protokollen skrives etter at generalforsamlingen er holdt, med datoen møtet faktisk ble holdt.", d.format("%d.%m.%Y")));
     }
     let erstatter = sti.exists();
     let vedtak = vedtaksdatoer(rot, aar);
-    // En protokoll som er rettet for hånd etter at Bodil laget den, skrives ikke over.
+    // En protokoll som er rettet for hånd etter at Ekorn laget den, skrives ikke over.
     if let Ok(gammel) = std::fs::read_to_string(&sti) {
         let urørt = match crate::dokumenter::protokoll_uroert(&gammel) {
             Some(u) => u,
-            // Uten kontrollkode (eldre Bodil): urørt hvis den er lik det Bodil ville laget nå.
+            // Uten kontrollkode (eldre Ekorn): urørt hvis den er lik det Ekorn ville laget nå.
             None => crate::dokumenter::moetedato_i(&gammel).and_then(|d| crate::dokumenter::protokoll(&md, &selskap, &d, (!vedtak.is_empty()).then(|| vedtak.join(" og ")).as_deref()).ok()).is_some_and(|ny| uten_kode(&ny) == uten_kode(&gammel)),
         };
         if !urørt {
-            return Err(format!("{aar}/protokoll.md er rettet for hånd etter at Bodil laget den, og skrives ikke over. Skal Bodil lage en ny, flytt eller slett fila først."));
+            return Err(format!("{aar}/protokoll.md er rettet for hånd etter at Ekorn laget den, og skrives ikke over. Skal Ekorn lage en ny, flytt eller slett fila først."));
         }
     }
     let tekst = crate::dokumenter::protokoll(&md, &selskap, moetedato, (!vedtak.is_empty()).then(|| vedtak.join(" og ")).as_deref())?;
     std::fs::write(&sti, tekst).map_err(|e| format!("{aar}/protokoll.md: {e}"))?;
-    Ok(Kontroll { linjer: vec![format!("Protokollen er skrevet til {aar}/protokoll.md, med møtedato {moetedato}.{}", if erstatter { " Den erstatter protokollen Bodil laget tidligere." } else { "" }), "Les gjennom, rett det som ikke stemmer med møtet, og signer den.".into()], avvik: Vec::new(), filer: vec![sti] })
+    Ok(Kontroll { linjer: vec![format!("Protokollen er skrevet til {aar}/protokoll.md, med møtedato {moetedato}.{}", if erstatter { " Den erstatter protokollen Ekorn laget tidligere." } else { "" }), "Les gjennom, rett det som ikke stemmer med møtet, og signer den.".into()], avvik: Vec::new(), filer: vec![sti] })
 }
 
 /// Skriver `<år>/config.yaml`, tallgrunnlaget for innsendingen. Formuesverdien av aksjene
@@ -937,7 +937,7 @@ pub fn skriv_config(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato
     let fra_veiviseren = vedtaksdatoer(rot, aar);
     if let (Some(oppgitt), [svart]) = (vedtaksdato.and_then(crate::veiviser::iso_dato), fra_veiviseren.as_slice()) {
         if oppgitt != *svart {
-            return Err(format!("I veiviseren svarte du at utbyttet ble vedtatt {svart}. Det er den datoen som er ført. Er den feil, rett svaret der (bodil foer {aar} --angre), ikke her."));
+            return Err(format!("I veiviseren svarte du at utbyttet ble vedtatt {svart}. Det er den datoen som er ført. Er den feil, rett svaret der (ekorn foer {aar} --angre), ikke her."));
         }
     }
     let dato = match vedtaksdato.map(str::to_string) {
@@ -949,13 +949,13 @@ pub fn skriv_config(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato
             let mut kandidater: Vec<String> = Vec::new();
             if vedtatt > 0 {
                 if i_aaret.len() != 1 {
-                    return Err(format!("Det er utbetalt utbytte vedtatt i løpet av {aar}, og Bodil finner ikke én dato for vedtaket i svarene. Oppgi den: bodil config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>"));
+                    return Err(format!("Det er utbetalt utbytte vedtatt i løpet av {aar}, og Ekorn finner ikke én dato for vedtaket i svarene. Oppgi den: ekorn config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>"));
                 }
                 kilde = "svaret i veiviseren".into();
                 kandidater.push(i_aaret[0].clone());
             }
             if mot_avsetning > 0 {
-                let d = fjor.ok_or_else(|| format!("Utbyttet som ble utbetalt i {aar} ble vedtatt på generalforsamlingen som godkjente {}-regnskapet, men {}/protokoll.md finnes ikke eller mangler møtedato. Oppgi datoen: bodil config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>", aar - 1, aar - 1))?;
+                let d = fjor.ok_or_else(|| format!("Utbyttet som ble utbetalt i {aar} ble vedtatt på generalforsamlingen som godkjente {}-regnskapet, men {}/protokoll.md finnes ikke eller mangler møtedato. Oppgi datoen: ekorn config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>", aar - 1, aar - 1))?;
                 kilde = format!("{}/protokoll.md", aar - 1);
                 kandidater.push(d);
             }
@@ -972,7 +972,7 @@ pub fn skriv_config(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato
     let oppgave = config::les_aksjonaerregisteroppgave(&tekst).map_err(|e| format!("Aksjonærene i selskap.yaml kan ikke brukes i aksjonærregisteroppgaven: {e}"))?;
     // Det innsendingen ville avvist, avvises her, mens feilen er lett å rette.
     if let Err(feil) = crate::innsending::aksjonaerregister::bygg_filer(&oppgave) {
-        return Err(format!("config.yaml er ikke skrevet, fordi aksjonærregisteroppgaven ikke kan lages av opplysningene i selskap.yaml:\n  - {}\nRett selskap.yaml og kjør bodil config {aar} på nytt.", feil.join("\n  - ")));
+        return Err(format!("config.yaml er ikke skrevet, fordi aksjonærregisteroppgaven ikke kan lages av opplysningene i selskap.yaml:\n  - {}\nRett selskap.yaml og kjør ekorn config {aar} på nytt.", feil.join("\n  - ")));
     }
     let sti = rot.join(aar.to_string()).join("config.yaml");
     let erstatter = sti.exists();
@@ -982,7 +982,7 @@ pub fn skriv_config(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato
     if let Some(d) = dato {
         linjer.push(format!("Vedtaksdato for utbyttet som ble utbetalt i {aar}: {d}{}.", if kilde.is_empty() { String::new() } else { format!(" (fra {kilde})") }));
     }
-    linjer.push(format!("Neste: bodil innsending {aar} lager filene til myndighetene."));
+    linjer.push(format!("Neste: ekorn innsending {aar} lager filene til myndighetene."));
     Ok(Kontroll { linjer, avvik: Vec::new(), filer: vec![sti] })
 }
 
@@ -1109,7 +1109,7 @@ mod tester {
     }
 }
 
-/// Det Bodil kan sende selv.
+/// Det Ekorn kan sende selv.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Sendes {
     Aksjonaerregister,
@@ -1129,18 +1129,18 @@ impl Sendes {
 /// finnes. Returnerer organisasjonsnummeret og navnene på filene som sendes, hovedskjemaet først.
 pub fn send_klar(rot: &Path, aar: i32, hva: Sendes, miljo: crate::sending::Miljo) -> Result<(String, Vec<String>), String> {
     if miljo == crate::sending::Miljo::Prod {
-        return Err("Sending til produksjon er ikke åpnet i denne versjonen av Bodil: den er bare prøvd mot opptak og myndighetenes testmiljø. Ingenting er sendt. Send med Wenche (docs/arbeidsflyt.md), eller prøv mot testmiljøet.".into());
+        return Err("Sending til produksjon er ikke åpnet i denne versjonen av Ekorn: den er bare prøvd mot opptak og myndighetenes testmiljø. Ingenting er sendt. Send med Wenche (docs/arbeidsflyt.md), eller prøv mot testmiljøet.".into());
     }
     if laas::er_laast(rot, aar) {
         return Err(format!("{aar} er låst: året er allerede sendt inn og bekreftet. Ingenting er sendt."));
     }
     let aarsmappe = rot.join(aar.to_string());
     let mappe = aarsmappe.join("innsending");
-    let lag = format!("Lag filene først: bodil innsending {aar}");
+    let lag = format!("Lag filene først: ekorn innsending {aar}");
     if let Some(grunn) = std::fs::read_to_string(aarsmappe.join("regnskap.md")).ok().and_then(|md| veiviser_avvik(rot, aar, &md)).or_else(|| protokoll_avvik(rot, aar)).or_else(|| config_avvik(rot, aar)).or_else(|| innsending_avvik(rot, aar)) {
         return Err(format!("{grunn} Ingenting er sendt."));
     }
-    let yaml = std::fs::read_to_string(aarsmappe.join("config.yaml")).map_err(|_| format!("Fant ikke {aar}/config.yaml. Lag tallgrunnlaget først (bodil config {aar}), og så filene (bodil innsending {aar})."))?;
+    let yaml = std::fs::read_to_string(aarsmappe.join("config.yaml")).map_err(|_| format!("Fant ikke {aar}/config.yaml. Lag tallgrunnlaget først (ekorn config {aar}), og så filene (ekorn innsending {aar})."))?;
     let regnskap = crate::innsending::config::les_aarsregnskap(&yaml).map_err(|e| format!("{aar}/config.yaml: {e}"))?;
     let org = regnskap.selskap.org_nummer.clone();
     let finnes = |navn: &str| mappe.join(navn).is_file();
@@ -1151,7 +1151,7 @@ pub fn send_klar(rot: &Path, aar: i32, hva: Sendes, miljo: crate::sending::Miljo
     let mut filer = vec![hoved];
     if hva == Sendes::Aarsregnskap {
         if regnskap.balanse.andre_aksjer > 0.0 {
-            return Err("Selskapet eier «andre aksjer», og da skal årsregnskapet ha en note om aksjene som vedlegg. Den lager ikke Bodil ennå, så årsregnskapet sendes ikke herfra. Ingenting er sendt. Send med Wenche, som lager notene.".into());
+            return Err("Selskapet eier «andre aksjer», og da skal årsregnskapet ha en note om aksjene som vedlegg. Den lager ikke Ekorn ennå, så årsregnskapet sendes ikke herfra. Ingenting er sendt. Send med Wenche, som lager notene.".into());
         }
         let navn = format!("aarsregnskap_{aar}_{org}_underskjema.xml");
         if !finnes(&navn) {
@@ -1294,7 +1294,7 @@ pub fn foreslaa_bilag(rot: &Path, aar: i32, sti: &Path) -> Result<Vec<Bilagsfunn
             } else if forslag.len() > 1 {
                 Some("Beløp i dokumentet passer til flere linjer. Se på datoen og teksten, og velg selv.".into())
             } else if forslag[0].styrke != Styrke::Sikkert {
-                Some("Beløpet står i dokumentet, men Bodil er ikke sikker: det kan være en varelinje, en kreditnota, et dokument uten lesbar dato, eller fra en annen enn den som fikk pengene. Kontroller selv.".into())
+                Some("Beløpet står i dokumentet, men Ekorn er ikke sikker: det kan være en varelinje, en kreditnota, et dokument uten lesbar dato, eller fra en annen enn den som fikk pengene. Kontroller selv.".into())
             } else {
                 None
             };
@@ -1324,7 +1324,7 @@ pub fn folio_hent(rot: &Path, aar: i32, konto: Option<&str>, vis: bool, noekkel:
     } else {
         std::fs::create_dir_all(rot.join(aar.to_string())).map_err(|e| format!("{aar}/: {e}"))?;
         std::fs::write(&maal, &f.csv).map_err(|e| format!("{aar}/bankeksport.csv: {e}"))?;
-        linjer.push(format!("Lagt i {aar}/bankeksport.csv. Neste steg: bodil foer {aar}"));
+        linjer.push(format!("Lagt i {aar}/bankeksport.csv. Neste steg: ekorn foer {aar}"));
         filer.push(maal);
     }
     // Et avvik mot saldoen skal ikke kunne overses.

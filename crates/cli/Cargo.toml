@@ -1,6 +1,6 @@
 [package]
-name = "bodil"
-description = "Bodil på kommandolinja."
+name = "ekorn"
+description = "Ekorn på kommandolinja."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,7 +9,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-bodil-core = { path = "../core" }
+ekorn-core = { path = "../core" }
 
 [dev-dependencies]
 tempfile = "3"

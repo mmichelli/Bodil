@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Trekker ut kodene Bodil trenger fra Skatteetatens kodelister.
+"""Trekker ut kodene Ekorn trenger fra Skatteetatens kodelister.
 
 Kilden er github.com/Skatteetaten/skattemeldingen (Apache 2.0), mappa
 src/resources/kodeliste/<år>/. Hver liste blir til en tekstfil i

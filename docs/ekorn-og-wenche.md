@@ -1,11 +1,11 @@
-# Bodil og Wenche
+# Ekorn og Wenche
 
-Bodil og Wenche er to verktøy med hver sin jobb:
+Ekorn og Wenche er to verktøy med hver sin jobb:
 
-- **Bodil fører bøkene.** Den gjør en bankeksport om til et regnskap, en protokoll og en `config.yaml`.
+- **Ekorn fører bøkene.** Den gjør en bankeksport om til et regnskap, en protokoll og en `config.yaml`.
 - **Wenche sender inn.** Den tar tallene og rapporterer årsregnskap, skattemelding og aksjonærregisteroppgave til myndighetene.
 
-Wenche kan brukes alene hvis du allerede har tallene. Trenger du å føre regnskapet først, kobler du på Bodil. Sammen dekker de hele løpet fra bankeksport til innsendt årsregnskap.
+Wenche kan brukes alene hvis du allerede har tallene. Trenger du å føre regnskapet først, kobler du på Ekorn. Sammen dekker de hele løpet fra bankeksport til innsendt årsregnskap.
 
 ## `config.yaml` er broen
 
@@ -36,12 +36,12 @@ wenche           # åpner http://localhost:8080 og laster config.yaml herfra
 Resten er likt: gå gjennom fanene, fyll noter i **Dokumenter**-fanen, kontroller, og send inn. Her forlater fødselsnummer aldri maskinen.
 
 !!! note "Nøkler følger Wenche, ikke regnskapet"
-    For self-hosted ligger Maskinporten-nøkkelen og `.env` i `~/.wenche/`, altså utenfor Bodil-repoet.
+    For self-hosted ligger Maskinporten-nøkkelen og `.env` i `~/.wenche/`, altså utenfor Ekorn-repoet.
 
 ## Wenche-kompatibilitet
 
-Siden `config.yaml` er broen, må Bodil holde tritt med Wenches feltnavn. Hver Bodil-versjon er verifisert mot en bestemt Wenche-versjon, oppgitt i [CHANGELOG](https://github.com/olefredrik/Bodil/blob/main/CHANGELOG.md).
+Siden `config.yaml` er broen, må Ekorn holde tritt med Wenches feltnavn. Hver Ekorn-versjon er verifisert mot en bestemt Wenche-versjon, oppgitt i [CHANGELOG](https://github.com/olefredrik/Bodil/blob/main/CHANGELOG.md).
 
-Kompatibiliteten håndheves automatisk: en GitHub Action validerer fixturene i `tests/fixtures/` mot den pinnede Wenche-versjonen på hver PR, både med Wenches egen validering og mot config-skjemaet fra `wenche skjema`, og kjører ukentlig mot nyeste Wenche for å varsle om kommende endringer. Bruker du en eldre Bodil-kopi mot en mye nyere Wenche, sjekk CHANGELOG.
+Kompatibiliteten håndheves automatisk: en GitHub Action validerer fixturene i `tests/fixtures/` mot den pinnede Wenche-versjonen på hver PR, både med Wenches egen validering og mot config-skjemaet fra `wenche skjema`, og kjører ukentlig mot nyeste Wenche for å varsle om kommende endringer. Bruker du en eldre Ekorn-kopi mot en mye nyere Wenche, sjekk CHANGELOG.
 
 Se [Wenche-dokumentasjonen](https://olefredrik.github.io/Wenche/) for installasjon, Maskinporten-oppsett og innsending.

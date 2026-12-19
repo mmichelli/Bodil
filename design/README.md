@@ -120,7 +120,7 @@ file name and folder name on the site.
 | `web/build.py`: `REPO`, `SITE` | The repository and the site's address |
 | `node design/render.js` | Run again: the share pictures have the name written on them |
 | Alt texts | Say "Beveren", not the name: nothing to change |
-| Commands in the texts (`bodil`, `bodil-app`), the status panel on the front page | Follow the program. Change when the binaries are renamed (search `web/*.py` for `bodil`) |
+| Commands in the texts (`ekorn`, `ekorn-app`), the status panel on the front page | Follow the program. Change when the binaries are renamed (search `web/*.py` for `ekorn`) |
 | `site/img/guide/*.webp` | Real screenshots of the app; its window title shows the name. Take new ones after a rename |
 | `README.md`, `DEVELOPERS.md`, `docs/` | Plain text |
 | Credits | `olefredrik/Bodil` is the name of the original project and stays |

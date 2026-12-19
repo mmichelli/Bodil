@@ -1,6 +1,6 @@
 //! Lovoppslaget skal gi samme tekst som det tidligere Python-skriptet ga for de samme filene.
 
-use bodil_core::lov;
+use ekorn_core::lov;
 use std::path::Path;
 
 const HTML: &str = r##"<!DOCTYPE html><html><head><title>Lov om test (testloven)</title></head><body>
@@ -27,7 +27,7 @@ fn ukjent_lov_og_paragraf_gir_hjelp() {
     let e = lov::finn_lov(t.path(), "grunnloven").unwrap_err();
     assert!(e.contains("aksjeloven") && e.contains("asl"), "{e}");
     let e = lov::vis(t.path(), "asl", "8-1").unwrap_err();
-    assert!(e.contains("bodil lov --oppdater"), "{e}");
+    assert!(e.contains("ekorn lov --oppdater"), "{e}");
     assert_eq!(lov::mangler(t.path(), false).len(), 2);
 }
 
@@ -56,11 +56,11 @@ fn arkivet_pakkes_ut_uten_at_andre_filer_skrives() {
     assert!(s.contains("aksjeloven § 1-2. Annet") && s.ends_with("1 paragrafer nevner «TILLEGGSUTBYTTE».\n"), "{s}");
 }
 
-/// Når de ekte filene er hentet (BODIL_LOVDATA peker på mappa over `.lovdata`), skal
+/// Når de ekte filene er hentet (EKORN_LOVDATA peker på mappa over `.lovdata`), skal
 /// utskriften være lik fasiten fra det tidligere skriptet.
 #[test]
 fn ekte_lovfiler_gir_samme_tekst_som_fasiten() {
-    let (Ok(rot), Ok(fasit)) = (std::env::var("BODIL_LOVDATA"), std::env::var("BODIL_LOVFASIT")) else { return };
+    let (Ok(rot), Ok(fasit)) = (std::env::var("EKORN_LOVDATA"), std::env::var("EKORN_LOVFASIT")) else { return };
     for (l, p) in [("asl", "8-1"), ("asl", "5-16"), ("bokfl", "13"), ("bokff", "5-5-1"), ("bokff", "7-8"), ("sktl", "6-22"), ("sktl", "2-38"), ("rskl", "6-1"), ("sktfvl", "8-2")] {
         let vent = std::fs::read_to_string(Path::new(&fasit).join(format!("lov_{l}_{p}.txt"))).unwrap();
         assert_eq!(lov::vis(Path::new(&rot), l, p).unwrap(), vent, "{l} {p}");

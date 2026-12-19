@@ -1,6 +1,6 @@
 name: Låste år
 
-# Stopper enhver endring i et regnskapsår som er låst med bodil laas.
+# Stopper enhver endring i et regnskapsår som er låst med ekorn laas.
 # Kjøres på hver push og PR. Uten låste år er den ferdig på noen sekunder.
 
 on:
@@ -20,4 +20,4 @@ jobs:
         with:
           fetch-depth: 0   # taggene innsendt/<år> trengs for å kontrollere låsene
       - name: Kontroller låste år
-        run: cargo run --release -p bodil -- kontroller
+        run: cargo run --release -p ekorn -- kontroller

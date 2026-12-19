@@ -1,7 +1,7 @@
 //! Innsendingen mot opptak av svarene fra Maskinporten, Skatteetaten og Altinn.
 //! Ingen test går ut på nettet.
 
-use bodil_core::sending::{self, altinn, maskinporten, skd, Foresporsel, Klient, Miljo, Svar, Transport};
+use ekorn_core::sending::{self, altinn, maskinporten, skd, Foresporsel, Klient, Miljo, Svar, Transport};
 
 /// Spiller av svar i rekkefølge og husker hva som ble sendt.
 #[derive(Default)]
@@ -200,10 +200,10 @@ fn aarsregnskapet_legges_i_altinn_og_venter_paa_signering() {
     let _ = sending::NETTVERK;
 }
 
-/// Uavhengig kontroll: OpenSSL skal godta signaturen (kjøres når BODIL_OPENSSL=1).
+/// Uavhengig kontroll: OpenSSL skal godta signaturen (kjøres når EKORN_OPENSSL=1).
 #[test]
 fn openssl_godtar_signaturen() {
-    if std::env::var("BODIL_OPENSSL").is_err() {
+    if std::env::var("EKORN_OPENSSL").is_err() {
         return;
     }
     let n = noekkel();
@@ -216,17 +216,17 @@ fn openssl_godtar_signaturen() {
     std::fs::write(t.path().join("sig"), b64(signatur)).unwrap();
     let ut = std::process::Command::new("openssl").current_dir(t.path()).args(["dgst", "-sha256", "-verify", "pub.pem", "-signature", "sig", "data"]).output().unwrap();
     assert!(String::from_utf8_lossy(&ut.stdout).contains("Verified OK"), "{:?}", ut);
-    // Og OpenSSL kan lese den private nøkkelen Bodil lager.
+    // Og OpenSSL kan lese den private nøkkelen Ekorn lager.
     std::fs::write(t.path().join("priv.pem"), &n.privat_pem).unwrap();
     assert!(std::process::Command::new("openssl").current_dir(t.path()).args(["pkey", "-in", "priv.pem", "-noout", "-check"]).status().unwrap().success());
 }
 
 #[test]
 fn noekkel_og_oppsett_lages_en_gang_og_leses_med_tydelige_mangler() {
-    use bodil_core::sending::oppsett;
+    use ekorn_core::sending::oppsett;
     let t = tempfile::tempdir().unwrap();
-    let m = t.path().join("bodil");
-    assert!(oppsett::les(&m).unwrap_err().contains("bodil maskinporten nokkel"));
+    let m = t.path().join("ekorn");
+    assert!(oppsett::les(&m).unwrap_err().contains("ekorn maskinporten nokkel"));
     let offentlig = oppsett::ny_noekkel(&m).unwrap();
     assert!(std::fs::read_to_string(&offentlig).unwrap().starts_with("-----BEGIN PUBLIC KEY-----"));
     #[cfg(unix)]

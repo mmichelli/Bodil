@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use bodil_core::innsending::{aksjonaerregister as ar, config};
+use ekorn_core::innsending::{aksjonaerregister as ar, config};
 
 fn rot() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -77,12 +77,12 @@ fn alle_tilfellene_gir_det_samme_som_wenche() {
 }
 
 /// Validerer med xmllint mot Skatteetatens skjema. Uten xmllint hoppes testen over, med
-/// mindre BODIL_XSD=1 (som CI setter), da er manglende xmllint en feil.
+/// mindre EKORN_XSD=1 (som CI setter), da er manglende xmllint en feil.
 #[test]
 fn filene_er_gyldige_etter_skatteetatens_skjema() {
-    let paakrevd = std::env::var("BODIL_XSD").is_ok_and(|v| v == "1");
+    let paakrevd = std::env::var("EKORN_XSD").is_ok_and(|v| v == "1");
     if Command::new("xmllint").arg("--version").output().is_err() {
-        assert!(!paakrevd, "BODIL_XSD=1, men xmllint er ikke installert");
+        assert!(!paakrevd, "EKORN_XSD=1, men xmllint er ikke installert");
         eprintln!("xmllint mangler, hopper over XSD-valideringen");
         return;
     }

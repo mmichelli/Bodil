@@ -11,13 +11,13 @@ pub const NOEKKELFIL: &str = "maskinporten_privat.pem";
 pub const OFFENTLIGFIL: &str = "maskinporten_offentlig.pem";
 pub const OPPSETTFIL: &str = "maskinporten.yaml";
 
-/// Mappa oppsettet ligger i: `BODIL_OPPSETT`, ellers `~/.config/bodil`.
+/// Mappa oppsettet ligger i: `EKORN_OPPSETT`, ellers `~/.config/ekorn`.
 pub fn mappe() -> PathBuf {
-    if let Some(s) = std::env::var_os("BODIL_OPPSETT") {
+    if let Some(s) = std::env::var_os("EKORN_OPPSETT") {
         return PathBuf::from(s);
     }
     let hjem = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from).unwrap_or_default();
-    hjem.join(".config").join("bodil")
+    hjem.join(".config").join("ekorn")
 }
 
 /// Lager nøkkelparet og en mal for klientopplysningene. En nøkkel overskrives aldri.
@@ -55,7 +55,7 @@ pub fn ny_noekkel(mappe: &Path) -> Result<PathBuf, String> {
 /// Leser klientopplysningene og nøkkelen. Meldingene sier hva som mangler, uten innhold fra nøkkelfila.
 pub fn les(mappe: &Path) -> Result<(Klientdata, Miljo), String> {
     let oppsett = mappe.join(OPPSETTFIL);
-    let tekst = std::fs::read_to_string(&oppsett).map_err(|_| format!("Fant ikke {}. Lag nøkkel og oppsett først: bodil maskinporten nokkel", oppsett.display()))?;
+    let tekst = std::fs::read_to_string(&oppsett).map_err(|_| format!("Fant ikke {}. Lag nøkkel og oppsett først: ekorn maskinporten nokkel", oppsett.display()))?;
     let y = yaml_rust2::YamlLoader::load_from_str(&tekst).ok().and_then(|d| d.into_iter().next()).ok_or_else(|| format!("{} kan ikke leses som YAML.", oppsett.display()))?;
     let felt = |navn: &str| y[navn].as_str().map(str::trim).filter(|v| !v.is_empty()).map(str::to_string).ok_or_else(|| format!("{} mangler {navn}. Verdien står i Digdirs selvbetjening, på klienten du har laget.", oppsett.display()));
     let (klient_id, kid) = (felt("klient_id")?, felt("kid")?);
@@ -65,6 +65,6 @@ pub fn les(mappe: &Path) -> Result<(Klientdata, Miljo), String> {
         annet => return Err(format!("{}: miljo er «{annet}». Skriv test eller produksjon.", oppsett.display())),
     };
     let privat = mappe.join(NOEKKELFIL);
-    let privat_pem = std::fs::read_to_string(&privat).map_err(|_| format!("Fant ikke nøkkelen {}. Den lages med: bodil maskinporten nokkel", privat.display()))?;
+    let privat_pem = std::fs::read_to_string(&privat).map_err(|_| format!("Fant ikke nøkkelen {}. Den lages med: ekorn maskinporten nokkel", privat.display()))?;
     Ok((Klientdata { klient_id, kid, privat_pem }, miljo))
 }

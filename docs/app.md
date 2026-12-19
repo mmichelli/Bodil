@@ -1,6 +1,6 @@
 # Appen
 
-Bodil har en app som viser hvor hvert regnskapsår står, hva som er neste steg, og når fristene er. Veiviseren fører året, og resten av stegene (bilag, gjennomgang, protokoll, tallgrunnlag, filer, låsing og kryptert kopi) er knapper på årskortet. Appen er skrevet i Rust og bruker plattformens eget grensesnitt. Den er ikke en nettside i et vindu, og den sender ingenting ut av maskinen.
+Ekorn har en app som viser hvor hvert regnskapsår står, hva som er neste steg, og når fristene er. Veiviseren fører året, og resten av stegene (bilag, gjennomgang, protokoll, tallgrunnlag, filer, låsing og kryptert kopi) er knapper på årskortet. Appen er skrevet i Rust og bruker plattformens eget grensesnitt. Den er ikke en nettside i et vindu, og den sender ingenting ut av maskinen.
 
 ![Appen på Linux](app.png)
 
@@ -9,8 +9,8 @@ Bodil har en app som viser hvor hvert regnskapsår står, hva som er neste steg,
 | Del | Innhold |
 |---|---|
 | `crates/core` | All logikk: bokføringsmodellen, kontroll av regnskapet, status, frister, låsing og kryptert sikring, og reglene for utseendefila (`utseende.rs`). Ingen `unsafe`, ingen avhengighet til et grensesnitt |
-| `crates/cli` | Programmet `bodil` for terminalen |
-| `crates/gtk` | Programmet `bodil-app` for Linux, med GTK 4 og libadwaita |
+| `crates/cli` | Programmet `ekorn` for terminalen |
+| `crates/gtk` | Programmet `ekorn-app` for Linux, med GTK 4 og libadwaita |
 
 Kjernen skriver de samme filene som Python-skriptene: `laast.json` fra appen godtas av `scripts/laas.py --kontroller`, og en kopi kryptert av appen kan leses med `scripts/sikre.py` eller `age`, og omvendt.
 
@@ -22,11 +22,11 @@ Mac og Windows er ikke bygget ennå. Planen er et eget grensesnitt per plattform
 sudo apt install libgtk-4-dev libadwaita-1-dev   # Ubuntu 24.04 eller nyere
 cargo build --release
 cd <mappa med regnskapet>
-/sti/til/bodil/target/release/bodil-app          # vindu
-/sti/til/bodil/target/release/bodil              # terminal
+/sti/til/ekorn/target/release/ekorn-app          # vindu
+/sti/til/ekorn/target/release/ekorn              # terminal
 ```
 
-Appen leser mappa den startes i. Sett `BODIL_MAPPE` for å peke et annet sted.
+Appen leser mappa den startes i. Sett `EKORN_MAPPE` for å peke et annet sted.
 
 ## Vinduet
 
@@ -48,46 +48,46 @@ Utseendet, komponentene og tastene er de samme som i søsterappen Elg: farger, s
 
 ## Utseendet kan endres, også av en AI-assistent
 
-Utseendet ligger i én fil, `~/.local/share/bodil/look.json`, med bare det som avviker fra standarden: skriftstørrelse, linjeavstand, kolonnebredde, skrift, farger, lyst eller mørkt, rekkefølgen på knappene, hurtigtaster og ordlyden på knapper og overskrifter. Appen leser fila på nytt i løpet av et sekund når den endres. Er fila feil, brukes Bodils eget utseende, og appen sier fra.
+Utseendet ligger i én fil, `~/.local/share/ekorn/look.json`, med bare det som avviker fra standarden: skriftstørrelse, linjeavstand, kolonnebredde, skrift, farger, lyst eller mørkt, rekkefølgen på knappene, hurtigtaster og ordlyden på knapper og overskrifter. Appen leser fila på nytt i løpet av et sekund når den endres. Er fila feil, brukes Ekorns eget utseende, og appen sier fra.
 
 ```bash
-bodil-app utseende                                  # vis gjeldende innstillinger
-bodil-app utseende --sett '{"theme":"dark","text":19}'
-bodil-app utseende --tilbakestill
+ekorn-app utseende                                  # vis gjeldende innstillinger
+ekorn-app utseende --sett '{"theme":"dark","text":19}'
+ekorn-app utseende --tilbakestill
 ```
 
 En endring som ikke kan brukes, avvises i sin helhet med en forklaring. Innstillingene kan ikke endre bokføringen, skjule en advarsel eller et avvik, eller endre det som skrives til disk. [ui-innstillinger.md](ui-innstillinger.md) har hvert felt, lovlige verdier og eksempler, og er skrevet slik at en språkmodell kan redigere fila riktig. «Innstillinger» i appen (Ctrl+,) skriver den samme fila.
 
 ![Samme skjerm med mørkt utseende, egen farge og større skrift](app-eget-utseende.png)
 
-For skjermbilder og testing: `BODIL_VEIVISER=<år>` og `BODIL_BILAG=<år>` åpner rett på den skjermen, `BODIL_SKJERM` åpner `logg`, `gjennomgang:<år>`, `innstillinger`, `kommandoer`, `protokoll:<år>`, `tallgrunnlag:<år>`, `laas:<år>` eller `tips:<år>`, og `BODIL_UTSEENDE=<mappe>` leser `look.json` fra en annen mappe.
+For skjermbilder og testing: `EKORN_VEIVISER=<år>` og `EKORN_BILAG=<år>` åpner rett på den skjermen, `EKORN_SKJERM` åpner `logg`, `gjennomgang:<år>`, `innstillinger`, `kommandoer`, `protokoll:<år>`, `tallgrunnlag:<år>`, `laas:<år>` eller `tips:<år>`, og `EKORN_UTSEENDE=<mappe>` leser `look.json` fra en annen mappe.
 
 ## Terminalen
 
-`bodil hjelp` viser alle kommandoene. De viktigste, i den rekkefølgen et år går:
+`ekorn hjelp` viser alle kommandoene. De viktigste, i den rekkefølgen et år går:
 
 ```
-bodil                           status for alle år, neste steg og frister
-bodil foer <år> [--bank <fil>]  veiviseren: fra bankfil til regnskap.md
-bodil bilag <år> [<nr> <fil>]   hva året trenger av bilag, og legg ved
-bodil gjennomgang <år>          alt en regnskapsfører trenger for å se over
-bodil protokoll <år>            protokollen for generalforsamlingen
-bodil config <år>               tallgrunnlaget for innsendingen
-bodil innsending <år>           filene til myndighetene (ingenting sendes)
-bodil laas <år>                 lås et innsendt år
-bodil sikre <år> --til <mappe>  kryptert kopi av et låst år
-bodil sjekk <år>                kontroller regnskapet, skriv spesifikasjoner og SAF-T
-bodil kontroller                regn ut alle låser på nytt
-bodil logg [<år>]               hva som er gjort, kontrollert og skrevet
+ekorn                           status for alle år, neste steg og frister
+ekorn foer <år> [--bank <fil>]  veiviseren: fra bankfil til regnskap.md
+ekorn bilag <år> [<nr> <fil>]   hva året trenger av bilag, og legg ved
+ekorn gjennomgang <år>          alt en regnskapsfører trenger for å se over
+ekorn protokoll <år>            protokollen for generalforsamlingen
+ekorn config <år>               tallgrunnlaget for innsendingen
+ekorn innsending <år>           filene til myndighetene (ingenting sendes)
+ekorn laas <år>                 lås et innsendt år
+ekorn sikre <år> --til <mappe>  kryptert kopi av et låst år
+ekorn sjekk <år>                kontroller regnskapet, skriv spesifikasjoner og SAF-T
+ekorn kontroller                regn ut alle låser på nytt
+ekorn logg [<år>]               hva som er gjort, kontrollert og skrevet
 ```
 
 Appen har de samme stegene som knapper på årskortet. [Slik går et år](bruk.md) forklarer hvert steg.
 
-**For skript og AI-assistenter.** `bodil foer <år> --neste` skriver veiviserens tilstand som JSON: neste spørsmål med valg, forklaringer og felt, det som er ført så langt, og bilagene året trenger. `bodil foer <år> --svar <id> <valg> [felt=verdi …]` svarer. Et svar som ikke kan brukes lagres ikke, og kommer tilbake i `avvist`. `protokoll --dato`, `config --formuesverdi` og `laas --ja` gjør de andre stegene uten spørsmål.
+**For skript og AI-assistenter.** `ekorn foer <år> --neste` skriver veiviserens tilstand som JSON: neste spørsmål med valg, forklaringer og felt, det som er ført så langt, og bilagene året trenger. `ekorn foer <år> --svar <id> <valg> [felt=verdi …]` svarer. Et svar som ikke kan brukes lagres ikke, og kommer tilbake i `avvist`. `protokoll --dato`, `config --formuesverdi` og `laas --ja` gjør de andre stegene uten spørsmål.
 
-**Loggen.** Hver kommando som kontrollerer eller skriver noe, hvert svar i veiviseren og hver knapp i appen fører én linje i `logg/bodil.jsonl`: tidspunkt, Bodil-versjon, kommando, år, utfall (ok, avvik eller kunne ikke kjøres), meldingene som ble vist, og filene som ble skrevet med størrelse og SHA-256. Linjer legges bare til. Loggen inneholder aldri fødselsnummer, og kan ligge i git sammen med regnskapet.
+**Loggen.** Hver kommando som kontrollerer eller skriver noe, hvert svar i veiviseren og hver knapp i appen fører én linje i `logg/ekorn.jsonl`: tidspunkt, Ekorn-versjon, kommando, år, utfall (ok, avvik eller kunne ikke kjøres), meldingene som ble vist, og filene som ble skrevet med størrelse og SHA-256. Linjer legges bare til. Loggen inneholder aldri fødselsnummer, og kan ligge i git sammen med regnskapet.
 
-**Innsendingsfilene.** `bodil innsending <år>` skriver årsregnskapet til Brønnøysund (RR-0002) og aksjonærregisteroppgaven til Skatteetaten (RF-1086, ett underskjema per aksjonær) til `<år>/innsending/`, eller til `--til <mappe>`. Skattemeldingen kontrolleres alltid, og beregnet skatt vises ved siden av ført skattekostnad. Filene til skattemeldingen (RF-1028, næringsspesifikasjonen RF-1167 og konvolutten) skrives når `--partsnummer` er oppgitt: det er Skatteetatens nummer for selskapet, og står i den forhåndsutfylte skattemeldingen. Hvert dokument kontrolleres for seg, og et dokument med feil skrives ikke. Aksjonærregisterfilene inneholder fødselsnummer og er unntatt fra git.
+**Innsendingsfilene.** `ekorn innsending <år>` skriver årsregnskapet til Brønnøysund (RR-0002) og aksjonærregisteroppgaven til Skatteetaten (RF-1086, ett underskjema per aksjonær) til `<år>/innsending/`, eller til `--til <mappe>`. Skattemeldingen kontrolleres alltid, og beregnet skatt vises ved siden av ført skattekostnad. Filene til skattemeldingen (RF-1028, næringsspesifikasjonen RF-1167 og konvolutten) skrives når `--partsnummer` er oppgitt: det er Skatteetatens nummer for selskapet, og står i den forhåndsutfylte skattemeldingen. Hvert dokument kontrolleres for seg, og et dokument med feil skrives ikke. Aksjonærregisterfilene inneholder fødselsnummer og er unntatt fra git.
 
 ## Hva appen ikke gjør ennå
 
@@ -102,4 +102,4 @@ Appen har de samme stegene som knapper på årskortet. [Slik går et år](bruk.m
 
 `cargo test --workspace` trenger verken Java eller Python. Testene dekker modellen regel for regel (vakter, avrunding, fremført underskudd, årsavslutning), lesingen av `regnskap.md`, hele kontrollen med feil lagt inn, SAF-T og spesifikasjoner mot fasit skrevet av Python-utgaven, årsregnskap, aksjonærregisteroppgave og skattemelding mot fasit skrevet av Wenche (46 tilfeller for aksjonærregisteret og 60 for skattemeldingen, med feilmeldingene), skatteberegningen regel for regel, filene til Skatteetaten mot skjemaene i `skjema/rf-1086/` og `skjema/skattemelding/` (med `xmllint` når det finnes, alltid i CI), veiviseren spørsmål for spørsmål (også 1500 tilfeldige år der balansen alltid skal gå opp), bilagene, protokollen og tallgrunnlaget, og et år fra tom mappe til sikret kopi.
 
-At Rust-modellen er den samme som `tla/Bodil.tla`, kontrolleres for seg med `scripts/rust_mot_tla.sh` (`tla.md`). Det er en kontroll av koden, og ingenting en bruker trenger.
+At Rust-modellen er den samme som `tla/Ekorn.tla`, kontrolleres for seg med `scripts/rust_mot_tla.sh` (`tla.md`). Det er en kontroll av koden, og ingenting en bruker trenger.

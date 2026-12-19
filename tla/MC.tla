@@ -1,6 +1,6 @@
 --------------------------------- MODULE MC ---------------------------------
 (***************************************************************************)
-(* Modellsjekk av Bodil.tla innenfor små grenser. Kjør:                    *)
+(* Modellsjekk av Ekorn.tla innenfor små grenser. Kjør:                    *)
 (*   java -cp tla2tools.jar tlc2.TLC -config MC.cfg MC.tla                 *)
 (*                                                                         *)
 (* Beløpene er små og valgt slik at avrundingen i skatteberegningen, taket *)
@@ -8,7 +8,7 @@
 (* Vranglås er forventet og sjekkes ikke: et år der utdelingen mangler     *)
 (* dekning kan ikke avsluttes, og det er meningen.                         *)
 (***************************************************************************)
-EXTENDS Bodil
+EXTENDS Ekorn
 
 CONSTANTS MaksAar, MaksSteg
 

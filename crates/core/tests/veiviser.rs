@@ -3,8 +3,8 @@
 //! «flagg og spør». Svarene er en liste som kan lagres, så samme grunnlag og samme svar
 //! alltid gir samme regnskap.
 
-use bodil_core::spor::{self, Selskap};
-use bodil_core::veiviser::{self as v, Grunnlag, Svar, Svarliste, Veiviser};
+use ekorn_core::spor::{self, Selskap};
+use ekorn_core::veiviser::{self as v, Grunnlag, Svar, Svarliste, Veiviser};
 
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");
@@ -30,7 +30,7 @@ fn kjor(mut g: Grunnlag, svar: &[Svarsett]) -> (Veiviser, Grunnlag) {
     (v::kjor(&g).unwrap(), g)
 }
 
-/// Svarene som gir eksempelåret: selskapet er eldre enn Bodil, så fjoråret må oppgis.
+/// Svarene som gir eksempelåret: selskapet er eldre enn Ekorn, så fjoråret må oppgis.
 const EKSEMPEL: &[Svarsett] = &[
     ("fremfoert", "ingen", &[]),
     ("fjor", "tall", &[("andre_driftskostnader", "100")]),
@@ -55,7 +55,7 @@ fn eksempelaaret_gir_samme_tall_som_fasiten() {
     assert_eq!(fjor(&md).balanse.iter().map(|r| r.get(2).cloned()).collect::<Vec<_>>(), fjor(FASIT).balanse.iter().map(|r| r.get(2).cloned()).collect::<Vec<_>>());
     assert!(md.contains("| Andre driftskostnader | 125 | 100 |"), "{md}");
     assert!(md.contains("| **Årsresultat** | 12 349 | -100 |"), "{md}");
-    // Det ferdige regnskapet går gjennom den samme kontrollen som `bodil sjekk`.
+    // Det ferdige regnskapet går gjennom den samme kontrollen som `ekorn sjekk`.
     let sjekk = spor::sjekk(&md, Some(&g.selskap)).unwrap();
     assert!(sjekk.avvik.is_empty(), "{:?}", sjekk.avvik);
     assert!(!md.contains("01010112345"), "fødselsnummer skal aldri i regnskap.md");
@@ -533,7 +533,7 @@ fn et_stopp_utenfor_modellen_sier_hva_som_skjer_videre() {
     let bank = "dato,beskrivelse,belop\n2025-10-03,Innbetaling emisjon kapitalforhøyelse,40000\n";
     let (vv, _) = kjor(grunnlag(2025, SELSKAP, bank, None), &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("linje-1", "kapitalforhoyelse", &[])]);
     let grunn = vv.utenfor.unwrap();
-    assert!(grunn.contains("Svarene dine er lagret") && grunn.contains("regnskapsfører") && grunn.contains("bodil gjennomgang 2025"), "{grunn}");
+    assert!(grunn.contains("Svarene dine er lagret") && grunn.contains("regnskapsfører") && grunn.contains("ekorn gjennomgang 2025"), "{grunn}");
     assert_eq!(vv.utenfor_svar.as_deref(), Some("linje-1"));
 }
 

@@ -1,4 +1,4 @@
-//! `bodil maskinporten` og `bodil send`: oppsettet og sperrene. Ingen test går ut på nettet.
+//! `ekorn maskinporten` og `ekorn send`: oppsettet og sperrene. Ingen test går ut på nettet.
 
 use std::fs;
 use std::io::Write;
@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 const GOLDEN: &str = include_str!("../../../tests/fixtures/config.golden.yaml");
 
 fn kjor(rot: &Path, oppsett: &Path, args: &[&str], inn: &str) -> (i32, String) {
-    let mut barn = Command::new(env!("CARGO_BIN_EXE_bodil")).args(["--mappe", rot.to_str().unwrap()]).args(args).env("BODIL_OPPSETT", oppsett).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let mut barn = Command::new(env!("CARGO_BIN_EXE_ekorn")).args(["--mappe", rot.to_str().unwrap()]).args(args).env("EKORN_OPPSETT", oppsett).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     let _ = barn.stdin.take().unwrap().write_all(inn.as_bytes());
     let ut = barn.wait_with_output().unwrap();
     (ut.status.code().unwrap(), String::from_utf8_lossy(&ut.stdout).into_owned() + &String::from_utf8_lossy(&ut.stderr))
@@ -57,7 +57,7 @@ fn uten_oppsett_sies_det_hva_som_mangler() {
     for args in [&["send", "2025", "aksjonaerregister"][..], &["maskinporten", "test"][..]] {
         let (kode, ut) = kjor(t.path(), o.path(), args, "send\n");
         assert_ne!(kode, 0, "{ut}");
-        assert!(ut.contains("bodil maskinporten nokkel"), "{ut}");
+        assert!(ut.contains("ekorn maskinporten nokkel"), "{ut}");
     }
 }
 
@@ -94,5 +94,5 @@ fn ukjent_dokument_og_manglende_filer_forklares() {
     fs::remove_dir_all(t.path().join("2025/innsending")).unwrap();
     let (kode, ut) = kjor(t.path(), o.path(), &["send", "2025", "aksjonaerregister"], "send\n");
     assert_ne!(kode, 0);
-    assert!(ut.contains("bodil innsending 2025"), "{ut}");
+    assert!(ut.contains("ekorn innsending 2025"), "{ut}");
 }

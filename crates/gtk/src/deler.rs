@@ -11,7 +11,7 @@ use crate::t;
 // teksten leses i (17 punkter der systemets er 16): 0,833 for det som står ved siden av
 // (taster, tidspunkt), 1 for lesing, 1,2 / 1,44 / 1,728 for de tre overskriftene. Sidens
 // tittel er den største. Lesetekst er satt åpent (1,5), overskrifter tett.
-/// Elgs stilark, med Bodils egne deler nederst. Størrelsene som følger utseendet står i
+/// Elgs stilark, med Ekorns egne deler nederst. Størrelsene som følger utseendet står i
 /// `utseende::css`.
 pub const CSS: &str = "
 .doc-title { font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }

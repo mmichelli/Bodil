@@ -2,8 +2,8 @@
 
 use std::fs;
 
-use bodil_core::folio;
-use bodil_core::sending::{Foresporsel, Svar, Transport};
+use ekorn_core::folio;
+use ekorn_core::sending::{Foresporsel, Svar, Transport};
 
 struct Opptak(Vec<(u16, String)>, Vec<Foresporsel>);
 
@@ -36,7 +36,7 @@ fn aarets_transaksjoner_blir_en_bankeksport_og_saldoen_krysskontrolleres() {
     // Bare lesing, mot Folio, med nøkkelen i hodet og aldri i adressen.
     assert!(o.1.iter().all(|k| k.metode == "GET" && k.url.starts_with("https://api.folio.no/v2/accounts") && !k.url.contains("hemmelig") && k.kropp.is_empty()));
     assert!(o.1[1].url.ends_with("/accounts/36061234567/transactions?startDate=2025-01-01&endDate=2025-12-31"), "{}", o.1[1].url);
-    assert!(bodil_core::veiviser::les_bankeksport(&f.csv, 2025).is_ok());
+    assert!(ekorn_core::veiviser::les_bankeksport(&f.csv, 2025).is_ok());
 }
 
 #[test]

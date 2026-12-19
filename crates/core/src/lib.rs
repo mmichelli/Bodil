@@ -1,4 +1,4 @@
-//! Bodils kjerne. All logikk bor her, uten `unsafe`, og er den samme på alle
+//! Ekorns kjerne. All logikk bor her, uten `unsafe`, og er den samme på alle
 //! plattformer. Appene (`crates/gtk` på Linux) og kommandolinja (`crates/cli`)
 //! er tynne skall rundt den.
 

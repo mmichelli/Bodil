@@ -1,7 +1,7 @@
-//! Bodil-appen for Linux: GTK 4 og libadwaita. Et tynt skall, all logikk bor i
-//! `bodil-core`. Ingenting sendes ut av maskinen.
+//! Ekorn-appen for Linux: GTK 4 og libadwaita. Et tynt skall, all logikk bor i
+//! `ekorn-core`. Ingenting sendes ut av maskinen.
 //!
-//! Start i mappa der regnskapet ligger, eller sett `BODIL_MAPPE`.
+//! Start i mappa der regnskapet ligger, eller sett `EKORN_MAPPE`.
 //!
 //! Skjermene er bygget av de samme delene som søsterappen Elg (`deler.rs`, `farger.rs`,
 //! `markdown.rs`, `kommandoer.rs`), og utseendet følger `look.json` mens appen kjører
@@ -13,8 +13,8 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use bodil_core::utseende::{fyll, HANDLINGER};
-use bodil_core::{i_dag, kjerne, laas, logg, sikre};
+use ekorn_core::utseende::{fyll, HANDLINGER};
+use ekorn_core::{i_dag, kjerne, laas, logg, sikre};
 use gtk::{gdk, gio, glib};
 
 mod deler;
@@ -31,7 +31,7 @@ use deler::{brikke, etikett, framhev, med_tast, melding, overskrift, pille, side
 use flyt::Flyt;
 use utseende::uts;
 
-/// Teksten med denne id-en: Bodils egen, eller den eieren har satt i `look.json`.
+/// Teksten med denne id-en: Ekorns egen, eller den eieren har satt i `look.json`.
 pub fn t(id: &str) -> String {
     uts(|u| u.tekst(id).to_string())
 }
@@ -185,7 +185,7 @@ impl Ui {
     pub fn tegn(self: &Rc<Self>) {
         self.svarknapp.borrow_mut().take();
         self.angreknapp.borrow_mut().take();
-        self.win.set_title(Some(kjerne::selskapsnavn(&self.rot).as_deref().unwrap_or("Bodil")));
+        self.win.set_title(Some(kjerne::selskapsnavn(&self.rot).as_deref().unwrap_or("Ekorn")));
         self.sideknapp.set_tooltip_text(Some(&med_tastenavn(&t("oversikt.frister.hjelp"), "frister")));
         self.tegn_sidefelt();
         match self.skjerm.get() {
@@ -252,9 +252,9 @@ impl Ui {
         let rot = &self.rot;
         let side = &self.oversikt;
         side.toem();
-        side.legg(&tittel(kjerne::selskapsnavn(rot).as_deref().unwrap_or("Bodil")));
+        side.legg(&tittel(kjerne::selskapsnavn(rot).as_deref().unwrap_or("Ekorn")));
         // Siste setning står alltid: appen er et hjelpeverktøy, og ingenting sendes.
-        side.legg(&etikett(&format!("{} Kjører bare på denne maskinen. Ingenting sendes ut. Bodil er et hjelpeverktøy, ikke en regnskapsfører.", t("oversikt.undertittel")), &["dim-label"]));
+        side.legg(&etikett(&format!("{} Kjører bare på denne maskinen. Ingenting sendes ut. Ekorn er et hjelpeverktøy, ikke en regnskapsfører.", t("oversikt.undertittel")), &["dim-label"]));
 
         let (funn, _) = laas::kontroller(rot, false);
         if !funn.is_empty() {
@@ -393,7 +393,7 @@ impl Ui {
         neste.append(&overskrift(&if a.neste.is_some() { t("oversikt.neste_steg") } else { t("oversikt.status") }));
         neste.append(&etikett(&a.neste.as_deref().map(uten_kommandoer).unwrap_or_else(|| t("oversikt.ferdig")), &[]));
         let rad = tilbud(&neste);
-        if let Some(id) = bodil_core::utseende::KNAPPER.into_iter().find(|k| *k == neste_knapp) {
+        if let Some(id) = ekorn_core::utseende::KNAPPER.into_iter().find(|k| *k == neste_knapp) {
             rad.append(&framhev(self.kortknapp(id, a)));
         }
         kort.append(&rad);
@@ -409,7 +409,7 @@ impl Ui {
             // Veiviseren er hovedveien inn til et åpent år, enten det er ført eller ikke.
             // De andre stegene kommer når året er ført. Rekkefølgen er eierens.
             for id in uts(|u| u.buttons.clone()) {
-                let Some(id) = bodil_core::utseende::KNAPPER.into_iter().find(|k| *k == id) else { continue };
+                let Some(id) = ekorn_core::utseende::KNAPPER.into_iter().find(|k| *k == id) else { continue };
                 if id == neste_knapp || id != "veiviser" && !a.foert || uts(|u| u.skjult(id)) {
                     continue;
                 }
@@ -470,7 +470,7 @@ impl Ui {
             Ok(m) => m,
             Err(e) => return self.meld("laas", aar, Err(e)),
         };
-        // Advarselen er Bodils egen, og kan ikke byttes ut i look.json.
+        // Advarselen er Ekorns egen, og kan ikke byttes ut i look.json.
         let mut tekst = "Gjør dette først når året er sendt inn og bekreftet. En lås kan ikke skrives på nytt: feil rettes etterpå med bilag i det åpne året.".to_string();
         if !mangler.is_empty() {
             tekst += &format!("\n\nMerk:\n{}", mangler.iter().map(|m| format!("•  {m}")).collect::<Vec<_>>().join("\n"));
@@ -542,7 +542,7 @@ fn neste_knapp(rot: &std::path::Path, a: &kjerne::Aar) -> &'static str {
 /// Teksten for neste steg uten kommandoene fra terminalen: i appen er det knapper.
 fn uten_kommandoer(tekst: &str) -> String {
     let mut ut = tekst.replace(", eller knappen i appen", "");
-    while let Some(start) = ut.find(" (bodil ") {
+    while let Some(start) = ut.find(" (ekorn ") {
         match ut[start..].find(')') {
             Some(slutt) => ut.replace_range(start..start + slutt + 1, ""),
             None => break,
@@ -608,7 +608,7 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
     visning.set_content(Some(&toasts));
     let (bredde, hoyde, vis_side) = uts(|u| (u.width as i32, u.height as i32, u.sidebar));
     let split = adw::OverlaySplitView::builder().sidebar(&side).content(&visning).show_sidebar(vis_side).min_sidebar_width(280.0).max_sidebar_width(320.0).build();
-    let win = adw::ApplicationWindow::builder().application(app).title("Bodil").default_width(bredde).default_height(hoyde).width_request(360).height_request(420).content(&split).build();
+    let win = adw::ApplicationWindow::builder().application(app).title("Ekorn").default_width(bredde).default_height(hoyde).width_request(360).height_request(420).content(&split).build();
     // Når det ikke er plass til sidefeltet ved siden av kolonnen, glir det over siden i stedet.
     let trangt = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MaxWidth, 900.0, adw::LengthUnit::Px));
     trangt.add_setter(&split, "collapsed", Some(&true.to_value()));
@@ -677,16 +677,16 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
     utseende::foelg(&ui);
     ui.win.present();
 
-    // BODIL_VEIVISER=<år> og BODIL_BILAG=<år> åpner de skjermene med en gang, og
-    // BODIL_SKJERM=<navn>[:<år>] de andre (brukes til skjermbilder).
+    // EKORN_VEIVISER=<år> og EKORN_BILAG=<år> åpner de skjermene med en gang, og
+    // EKORN_SKJERM=<navn>[:<år>] de andre (brukes til skjermbilder).
     let aar_fra = |navn: &str| std::env::var(navn).ok().and_then(|a| a.parse::<i32>().ok());
-    if let Some(aar) = aar_fra("BODIL_BILAG") {
+    if let Some(aar) = aar_fra("EKORN_BILAG") {
         ui.vis(Skjerm::Bilag, aar);
     }
-    if let Some(aar) = aar_fra("BODIL_VEIVISER") {
+    if let Some(aar) = aar_fra("EKORN_VEIVISER") {
         ui.vis(Skjerm::Veiviser, aar);
     }
-    if let Ok(skjerm) = std::env::var("BODIL_SKJERM") {
+    if let Ok(skjerm) = std::env::var("EKORN_SKJERM") {
         let (navn, aar) = skjerm.split_once(':').map_or((skjerm.as_str(), 0), |(n, a)| (n, a.parse().unwrap_or(0)));
         match navn {
             "logg" => ui.vis(Skjerm::Logg, 0),
@@ -708,10 +708,10 @@ fn trykk(knapp: &RefCell<Option<gtk::Button>>) {
     }
 }
 
-/// `bodil-app utseende`: les og endre utseendet uten vindu, for en AI-assistent eller et
+/// `ekorn-app utseende`: les og endre utseendet uten vindu, for en AI-assistent eller et
 /// skript. Samme regler som fila: alt i en endring gjøres, eller ingenting.
 fn utseende_fra_terminalen(argumenter: &[String]) -> glib::ExitCode {
-    use bodil_core::utseende::{mappe, Slag, Utseende, FELT, FIL};
+    use ekorn_core::utseende::{mappe, Slag, Utseende, FELT, FIL};
     let mappe = mappe();
     let (naa, galt) = Utseende::les(&mappe);
     let vis = |u: &Utseende| println!("{}", serde_json::to_string_pretty(&u.til_json()).expect("JSON kan alltid skrives"));
@@ -732,7 +732,7 @@ fn utseende_fra_terminalen(argumenter: &[String]) -> glib::ExitCode {
             glib::ExitCode::SUCCESS
         }
         [flagg, resten @ ..] if flagg == "--sett" || flagg == "--tilbakestill" => {
-            // En fil som er gal bygges det ikke på: endringen starter fra Bodils eget utseende.
+            // En fil som er gal bygges det ikke på: endringen starter fra Ekorns eget utseende.
             let fra = if flagg == "--tilbakestill" { Utseende::default() } else { naa };
             let endringer = match resten {
                 [] if flagg == "--tilbakestill" => serde_json::Map::new(),
@@ -744,7 +744,7 @@ fn utseende_fra_terminalen(argumenter: &[String]) -> glib::ExitCode {
                     }
                 },
                 _ => {
-                    eprintln!("Bruk: bodil-app utseende [--sett '<json>' | --tilbakestill]");
+                    eprintln!("Bruk: ekorn-app utseende [--sett '<json>' | --tilbakestill]");
                     return glib::ExitCode::FAILURE;
                 }
             };
@@ -761,7 +761,7 @@ fn utseende_fra_terminalen(argumenter: &[String]) -> glib::ExitCode {
             }
         }
         _ => {
-            eprintln!("Bruk: bodil-app utseende [--sett '<json>' | --tilbakestill]");
+            eprintln!("Bruk: ekorn-app utseende [--sett '<json>' | --tilbakestill]");
             glib::ExitCode::FAILURE
         }
     }
@@ -772,19 +772,19 @@ fn main() -> glib::ExitCode {
     if argumenter.first().is_some_and(|a| a == "utseende") {
         return utseende_fra_terminalen(&argumenter[1..]);
     }
-    let rot = std::env::var_os("BODIL_MAPPE").map(PathBuf::from).or_else(|| std::env::current_dir().ok()).and_then(|m| m.canonicalize().ok());
+    let rot = std::env::var_os("EKORN_MAPPE").map(PathBuf::from).or_else(|| std::env::current_dir().ok()).and_then(|m| m.canonicalize().ok());
     let Some(rot) = rot else {
         eprintln!("Fant ikke mappa.");
         return glib::ExitCode::FAILURE;
     };
-    let app = adw::Application::builder().application_id("no.michelli.Bodil").flags(gio::ApplicationFlags::NON_UNIQUE).build();
+    let app = adw::Application::builder().application_id("no.michelli.Ekorn").flags(gio::ApplicationFlags::NON_UNIQUE).build();
     app.connect_activate(move |app| bygg(app, rot.clone()));
     app.run_with_args::<&str>(&[])
 }
 
 #[cfg(test)]
 mod tester {
-    use bodil_core::utseende::TEKSTER;
+    use ekorn_core::utseende::TEKSTER;
 
     /// Koden kan ikke be om en tekst som ikke finnes, og ingen tekst står ubrukt.
     #[test]
@@ -817,7 +817,7 @@ mod tester {
 
     #[test]
     fn hver_knapp_og_handling_har_navn_og_hjelp() {
-        use bodil_core::utseende::{KNAPPER, LINJE};
+        use ekorn_core::utseende::{KNAPPER, LINJE};
         let finnes = |id: String| assert!(TEKSTER.iter().any(|(kjent, _)| **kjent == id), "{id} mangler");
         for k in KNAPPER {
             finnes(format!("kort.{k}"));
@@ -831,7 +831,7 @@ mod tester {
 
     #[test]
     fn neste_steg_vises_uten_kommandoene_fra_terminalen() {
-        assert_eq!(super::uten_kommandoer("Lag protokollen for generalforsamlingen (bodil protokoll 2025)."), "Lag protokollen for generalforsamlingen.");
-        assert_eq!(super::uten_kommandoer("Før året (bodil foer 2025 --bank <fil>), eller knappen i appen."), "Før året.");
+        assert_eq!(super::uten_kommandoer("Lag protokollen for generalforsamlingen (ekorn protokoll 2025)."), "Lag protokollen for generalforsamlingen.");
+        assert_eq!(super::uten_kommandoer("Før året (ekorn foer 2025 --bank <fil>), eller knappen i appen."), "Før året.");
     }
 }

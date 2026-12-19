@@ -12,7 +12,7 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 - `selskap.yaml` (stamdata, åpningsbalanse, eierposter). Finnes bare `selskap.example.yaml`, be brukeren kopiere den til `selskap.yaml` først.
 - `<år>/bankeksport.csv` med kolonnene `dato,beskrivelse,belop` (positivt = inn, negativt = ut). En ekstra kolonne `folio_id` fra en eldre Folio-import er kjent: la den stå i fila og ignorer den. Ser eksporten ellers annerledes ut, spør hvilke kolonner som er dato/beskrivelse/beløp i stedet for å gjette.
 - Forrige års `<år-1>/regnskap.md` hvis det finnes. Da brukes fjorårets utgående balanse som åpningsbalanse (overstyrer `aapningsbalanse` i `selskap.yaml`), og fjorårets tall fylles inn som sammenligningstall. Står en eierpost på en annen balanselinje i fjorårets fil enn den skal stå på i år, se «Overgang» under «Datterselskap eller andre aksjer».
-- **Første år i Bodil for et eldre selskap** (fjorårets `regnskap.md` finnes ikke, men selskapet ble stiftet før regnskapsåret): fjorårets balanse per 31.12 er `aapningsbalanse` i `selskap.yaml` sammen med eierpostene til kostpris. Fjorårets resultatregnskap finnes ikke i noen fil. **Spør brukeren** om det, linje for linje, fra fjorårets innsendte årsregnskap (det finnes også i Regnskapsregisteret hos Brønnøysundregistrene). Ikke sett 0 uten at brukeren bekrefter det. Skriv tallene i sammenligningskolonnen, så `wenche-config` kan hente dem.
+- **Første år i Ekorn for et eldre selskap** (fjorårets `regnskap.md` finnes ikke, men selskapet ble stiftet før regnskapsåret): fjorårets balanse per 31.12 er `aapningsbalanse` i `selskap.yaml` sammen med eierpostene til kostpris. Fjorårets resultatregnskap finnes ikke i noen fil. **Spør brukeren** om det, linje for linje, fra fjorårets innsendte årsregnskap (det finnes også i Regnskapsregisteret hos Brønnøysundregistrene). Ikke sett 0 uten at brukeren bekrefter det. Skriv tallene i sammenligningskolonnen, så `wenche-config` kan hente dem.
 
 ## Den låste modellen (gjelder hver transaksjon)
 
@@ -49,11 +49,11 @@ Har selskapet både utestående avsatt utbytte og utestående lån fra aksjonær
 Går det penger til eier uten at det står en avsetning fra i fjor å dekke dem med, skal du **stoppe og spørre**, ikke føre det som utbytte. Det er fire mulige svar, og bare brukeren vet hvilket som gjelder:
 
 1. **Nedbetaling av lån fra aksjonær**, opp til utestående lån (inngående lån + årets innskudd − det som allerede er nedbetalt). Reduserer `laan_fra_aksjonaer` og rører ikke egenkapitalen. Er utbetalingen større enn utestående lån, er resten ikke en nedbetaling: spør om resten på nytt.
-2. **Utbytte vedtatt i løpet av året** på grunnlag av sist godkjente årsregnskap (aksjeloven § 8-2 andre ledd). Da føres beløpet som `utbytte_utbetalt` og reduserer egenkapitalen i utbetalingsåret. Krev at brukeren bekrefter at det finnes et vedtak datert senest på betalingsdagen. **Bodil lager ikke det bilaget:** protokollen for dette året skrives våren etter og kan ikke tilbakedatere et vedtak. Mangler bilaget, si det rett ut i stedet for å produsere et. **Krev dekning i sist godkjente balanse:** utdelingsgrunnlaget er balansen i sist godkjente årsregnskap, ikke årets (aksjeloven § 8-1). Fri egenkapital (`overkursfond + annen_egenkapital`) i fjorårets balanse per 31.12, minus andre utdelinger som allerede er vedtatt i år på grunnlag av samme balanse, må dekke beløpet. Årets resultat teller ikke med. Dekker den ikke, **stopp**: utdelingen kan være ulovlig (aksjeloven § 3-7), med mindre den bygger på en godkjent mellombalanse (§ 8-2 a). Be brukeren avklare med regnskapsfører.
+2. **Utbytte vedtatt i løpet av året** på grunnlag av sist godkjente årsregnskap (aksjeloven § 8-2 andre ledd). Da føres beløpet som `utbytte_utbetalt` og reduserer egenkapitalen i utbetalingsåret. Krev at brukeren bekrefter at det finnes et vedtak datert senest på betalingsdagen. **Ekorn lager ikke det bilaget:** protokollen for dette året skrives våren etter og kan ikke tilbakedatere et vedtak. Mangler bilaget, si det rett ut i stedet for å produsere et. **Krev dekning i sist godkjente balanse:** utdelingsgrunnlaget er balansen i sist godkjente årsregnskap, ikke årets (aksjeloven § 8-1). Fri egenkapital (`overkursfond + annen_egenkapital`) i fjorårets balanse per 31.12, minus andre utdelinger som allerede er vedtatt i år på grunnlag av samme balanse, må dekke beløpet. Årets resultat teller ikke med. Dekker den ikke, **stopp**: utdelingen kan være ulovlig (aksjeloven § 3-7), med mindre den bygger på en godkjent mellombalanse (§ 8-2 a). Be brukeren avklare med regnskapsfører.
 3. **Lån til aksjonær.** Da er det en fordring, ikke en utdeling. Utenfor den låste modellen: flagg og be brukeren avklare med regnskapsfører.
 4. **Tilbakebetaling av innbetalt kapital.** Også utenfor modellen. Flagg.
 
-Dette er den vanligste situasjonen det året et selskap går over fra utbetalingsmodellen (Bodil ≤ 0.6.0) til avsetningsmodellen, siden det ikke finnes noen inngående avsetning å dekke utbetalingen med.
+Dette er den vanligste situasjonen det året et selskap går over fra utbetalingsmodellen (Ekorn ≤ 0.6.0) til avsetningsmodellen, siden det ikke finnes noen inngående avsetning å dekke utbetalingen med.
 
 ### Datterselskap eller andre aksjer
 
@@ -65,7 +65,7 @@ Hver eierpost i `selskap.yaml` står på én av to balanselinjer, og skillet er 
 
 Linjen styrer mer enn plasseringen: Wenche oppgir selskapet som morselskap i årsregnskapet når `aksjer_i_datterselskap` er over 0. Et heleid datterselskap under `andre_aksjer` rapporterer derfor holdingselskapet som «ikke morselskap».
 
-**Overgang fra Bodil 1.0.0 og eldre:** da sto alle eierposter under `andre_aksjer`. Er en eierpost datterselskap etter reglene over, og står den under «Andre aksjer» i fjorårets `regnskap.md`, skal du omklassifisere fjorårets beløp til «Aksjer i datterselskap» i sammenligningskolonnen. Da er linjene sammenlignbare (rskl. § 6-6). Summen eiendeler endres ikke. Skriv omklassifiseringen under Merknader, og ikke endre fjorårets `regnskap.md`.
+**Overgang fra Ekorn 1.0.0 og eldre:** da sto alle eierposter under `andre_aksjer`. Er en eierpost datterselskap etter reglene over, og står den under «Andre aksjer» i fjorårets `regnskap.md`, skal du omklassifisere fjorårets beløp til «Aksjer i datterselskap» i sammenligningskolonnen. Da er linjene sammenlignbare (rskl. § 6-6). Summen eiendeler endres ikke. Skriv omklassifiseringen under Merknader, og ikke endre fjorårets `regnskap.md`.
 
 ### Utbytte fra eierposter
 
@@ -78,7 +78,7 @@ Knytt hver utbyttebetaling til en eierpost ut fra beskrivelsen i bankeksporten. 
 
 Merk at feltnavnet `utbytte_fra_datterselskap` også dekker tilknyttet selskap, slik linjen i årsregnskapet gjør. Balanselinjen følger en annen grense: over 50 % er `aksjer_i_datterselskap` (se «Datterselskap eller andre aksjer»). En eierpost på 30 % står derfor under `andre_aksjer` i balansen, mens utbyttet derfra står som `utbytte_fra_datterselskap`. Det er riktig.
 
-**Overgang fra Bodil 1.1.0 og eldre:** da sto alt utbytte som utbytte fra datterselskap. Står utbytte fra en eierpost under 20 % på den linjen i fjorårets `regnskap.md`, skal du omklassifisere fjorårets beløp til «Utbytte fra andre aksjer» i sammenligningskolonnen. Årsresultatet endres ikke. Skriv omklassifiseringen under Merknader, og ikke endre fjorårets `regnskap.md`.
+**Overgang fra Ekorn 1.1.0 og eldre:** da sto alt utbytte som utbytte fra datterselskap. Står utbytte fra en eierpost under 20 % på den linjen i fjorårets `regnskap.md`, skal du omklassifisere fjorårets beløp til «Utbytte fra andre aksjer» i sammenligningskolonnen. Årsresultatet endres ikke. Skriv omklassifiseringen under Merknader, og ikke endre fjorårets `regnskap.md`.
 
 ### Ubetalte regninger
 
@@ -86,7 +86,7 @@ Bankeksporten viser bare det som er betalt. En kostnad som gjelder regnskapsåre
 
 - **Spør brukeren** om selskapet har ubetalte regninger per 31.12 som gjelder regnskapsåret: leverandør, fakturadato og beløp. Fakturaen er bilaget.
 - Før hver slik regning som andre driftskostnader i året, med `leverandoergjeld` som motpost. Bankinnskuddet påvirkes ikke.
-- **Året etter:** står det leverandørgjeld 01.01 (i fjorårets `regnskap.md`, eller i `aapningsbalanse` det første året i Bodil), skal betalingen i bankeksporten redusere leverandørgjelden og ikke føres som ny kostnad. Knytt betalingen til regningen ut fra beskrivelse og beløp. Avviker beløpet, eller kan betalingen ikke knyttes entydig, flagg og spør.
+- **Året etter:** står det leverandørgjeld 01.01 (i fjorårets `regnskap.md`, eller i `aapningsbalanse` det første året i Ekorn), skal betalingen i bankeksporten redusere leverandørgjelden og ikke føres som ny kostnad. Knytt betalingen til regningen ut fra beskrivelse og beløp. Avviker beløpet, eller kan betalingen ikke knyttes entydig, flagg og spør.
 - Forskuddsbetalte kostnader og andre periodiseringer er utenfor modellen. Flagg dem.
 
 ### Salg av eierpost
@@ -114,9 +114,9 @@ Uten denne linjen går ikke balansen opp når salgssummen avviker fra kostprisen
    - `utbytte_utbetalt` = sum utbetalt til eier som utbytte, ikke nedbetaling av lån fra aksjonær. Dette tallet er **bare** en kontantstrøm og en post i aksjonærregisteroppgaven; det reduserer ikke egenkapitalen med mindre «Utbetaling uten avsetning» konkluderte med utbytte vedtatt i året
    - endring i `laan_fra_aksjonaer` = sum innskudd fra eier − sum nedbetalt lån til eier
 3. **Skattekostnad.** Et år uten utbytte gir normalt 0, siden bankrentene sjelden overstiger gebyrene. Et år med mottatt utbytte, eller med renteinntekter større enn kostnadene, har en liten reell skattekostnad, og regnskapsloven § 6-1 krever den som egen linje før årsresultatet. Regn i denne rekkefølgen:
-   - **Fremførbart underskudd 01.01** = «Underskudd til fremføring neste år» under «Skattemessig» i `<år-1>/regnskap.md`. Finnes ikke fjorårets fil (år 1, eller år ført utenfor Bodil), **spør brukeren** om fremførbart underskudd fra fjorårets skattemelding i stedet for å anta 0. Fastsett tallet hvert år, også når årets inntekt er negativ: det er dette tallet `wenche-config` skal sende til Wenche.
+   - **Fremførbart underskudd 01.01** = «Underskudd til fremføring neste år» under «Skattemessig» i `<år-1>/regnskap.md`. Finnes ikke fjorårets fil (år 1, eller år ført utenfor Ekorn), **spør brukeren** om fremførbart underskudd fra fjorårets skattemelding i stedet for å anta 0. Fastsett tallet hvert år, også når årets inntekt er negativ: det er dette tallet `wenche-config` skal sende til Wenche.
    - `skattepliktig_utbytte` regnes som i Wenche (fritaksmetoden, sktl. § 2-38 sjette ledd): er utbyttet fra datterselskap fullt fritatt, er det 3 % av `utbytte_fra_andre_aksjer`. Ellers, også når det ikke er utbytte fra datterselskap, er det 3 % av samlet utbytte (`utbytte_fra_datterselskap + utbytte_fra_andre_aksjer`). Begge rundes opp til nærmeste krone. Utbyttet fra datterselskap er fullt fritatt bare når eierandelen er mer enn 90 %: unntaket fra sjablonen gjelder konsern etter sktl. § 10-4, som krever *mer enn* 90 % av aksjene og stemmene, så nøyaktig 90 % gir 3 %. Utbytte fra andre aksjer får alltid 3 %. Eierandelen står under `eierposter` i `selskap.yaml`. Har selskapet utbytte fra flere eierposter på 20 % eller mer, der noen er over og noen er på eller under 90 %, flagg det og spør i stedet for å velge selv. Dette er en skattegrense og har ingenting med om eierposten er datterselskap å gjøre: en eierandel på 60 % er datterselskap i balansen, men utbyttet derfra er likevel 3 %-beskattet.
-   - `skattepliktig_inntekt` = `skattepliktig_utbytte + andre_finansinntekter − andre_driftskostnader − rentekostnader`. Renteinntektene tas med fullt ut: fritaksmetoden gjelder bare utbytte. Gevinst og tap ved realisasjon av aksjer holdes utenfor: under fritaksmetoden er gevinsten skattefri og tapet ikke fradragsberettiget (sktl. § 2-38), og 3 %-sjablonen gjelder bare utbytte, ikke gevinst. Dette gjelder aksjer i norske aksjeselskaper. Er det solgte selskapet utenlandsk, **flagg og spør**: fritaksmetoden har egne vilkår for selskaper utenfor EØS og i lavskatteland (sktl. § 2-38), og Bodil avgjør ikke det.
+   - `skattepliktig_inntekt` = `skattepliktig_utbytte + andre_finansinntekter − andre_driftskostnader − rentekostnader`. Renteinntektene tas med fullt ut: fritaksmetoden gjelder bare utbytte. Gevinst og tap ved realisasjon av aksjer holdes utenfor: under fritaksmetoden er gevinsten skattefri og tapet ikke fradragsberettiget (sktl. § 2-38), og 3 %-sjablonen gjelder bare utbytte, ikke gevinst. Dette gjelder aksjer i norske aksjeselskaper. Er det solgte selskapet utenlandsk, **flagg og spør**: fritaksmetoden har egne vilkår for selskaper utenfor EØS og i lavskatteland (sktl. § 2-38), og Ekorn avgjør ikke det.
    - Er `skattepliktig_inntekt` positiv, trekk fra fremførbart underskudd 01.01, høyst like mye som inntekten. Det som trekkes fra er «anvendt fremført underskudd».
    - `skattekostnad` = 22 % av det som står igjen, rundet opp. Er `skattepliktig_inntekt` 0 eller negativ etter fradrag, er skattekostnaden 0.
    - **Underskudd til fremføring neste år**: er `skattepliktig_inntekt` negativ, fremførbart underskudd 01.01 pluss hele det negative beløpet. Er den positiv, fremførbart underskudd 01.01 minus anvendt fremført underskudd. Dette er saldoen 31.12. Den blir neste års 01.01-tall og skal **ikke** til Wenche i år: Wenche legger selv til årets underskudd, så saldoen 31.12 i Wenches felt teller årets underskudd to ganger.
@@ -124,7 +124,7 @@ Uten denne linjen går ikke balansen opp når salgssummen avviker fra kostprisen
 5. **Utbytte for året.** Dette er en beslutning, ikke en transaksjon, så den kommer ikke fra bankeksporten. Spør brukeren om styret foreslår utbytte for dette regnskapsåret. Blir svaret ja:
    - `avsatt_utbytte_i_aar` = beløpet. Det avsettes som kortsiktig gjeld per 31.12 og reduserer egenkapitalen i **dette** året, ikke i året det utbetales (rskl. § 6-2, aksjeloven § 8-2 første ledd).
    - **Krev dekning.** `overkursfond + annen_egenkapital` etter avsetningen må være ≥ 0 (aksjeloven § 8-1). En avsetning er en utdeling og kan gjøre fri egenkapital negativ helt alene. Er den negativ, stopp og be brukeren redusere beløpet.
-   - Generalforsamlingen vedtar avsetningen når den godkjenner årsregnskapet, altså i `protokoll`-skillen. Bodil foregriper ikke vedtaket, den fører styrets forslag.
+   - Generalforsamlingen vedtar avsetningen når den godkjenner årsregnskapet, altså i `protokoll`-skillen. Ekorn foregriper ikke vedtaket, den fører styrets forslag.
 6. **Balanse per 31.12:**
    - `bankinnskudd` = åpningssaldo + sum alle transaksjoner (skal stemme med faktisk saldo 31.12, sjekk mot bankutskrift)
    - `aksjer_i_datterselskap` = sum kostpris for eierposter som er datterselskap (se «Datterselskap eller andre aksjer») per 31.12, etter eventuelle kjøp og salg i året (se «Salg av eierpost»)
@@ -273,7 +273,7 @@ Når `regnskap.md` er skrevet, kjør:
 python3 scripts/tla_sjekk.py <år>
 ```
 
-Skriptet kjører transaksjonsloggen gjennom `tla/Bodil.tla`, sammenligner hvert tall i `regnskap.md` med det modellen gir, og skriver hovedboken som `<år>/saf-t.xml`, validert mot Skatteetatens XSD, og som `<år>/spesifikasjoner.md` (bokførings- og kontospesifikasjon, transaksjoner med eier).
+Skriptet kjører transaksjonsloggen gjennom `tla/Ekorn.tla`, sammenligner hvert tall i `regnskap.md` med det modellen gir, og skriver hovedboken som `<år>/saf-t.xml`, validert mot Skatteetatens XSD, og som `<år>/spesifikasjoner.md` (bokførings- og kontospesifikasjon, transaksjoner med eier).
 
 - **Exit 0:** si at kontrollen gikk gjennom.
 - **Exit 1:** les avvikene. Et avvik i et tall betyr at du har regnet feil eller klassifisert feil: finn årsaken og rett `regnskap.md`. Nekter modellen en transaksjon, er det en situasjon som skal flagges: spør brukeren. **Rett aldri et tall bare for å få sjekken til å gå gjennom.**

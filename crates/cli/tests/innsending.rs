@@ -1,4 +1,4 @@
-//! `bodil innsending <år>`: skriver filene til myndighetene fra `<år>/config.yaml`,
+//! `ekorn innsending <år>`: skriver filene til myndighetene fra `<år>/config.yaml`,
 //! uten å sende noe. Hvert dokument kontrolleres for seg.
 
 use std::fs;
@@ -22,7 +22,7 @@ fn mappe(config: Option<&str>) -> tempfile::TempDir {
 fn kjor(rot: &Path, ekstra: &[&str]) -> (i32, String) {
     let mut args = vec!["--mappe", rot.to_str().unwrap(), "innsending", "2025"];
     args.extend(ekstra);
-    let ut = Command::new(env!("CARGO_BIN_EXE_bodil")).args(args).output().unwrap();
+    let ut = Command::new(env!("CARGO_BIN_EXE_ekorn")).args(args).output().unwrap();
     (ut.status.code().unwrap(), String::from_utf8_lossy(&ut.stdout).into_owned() + &String::from_utf8_lossy(&ut.stderr))
 }
 

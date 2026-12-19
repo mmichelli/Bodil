@@ -1,7 +1,7 @@
 """«Slik fører du regnskapet for et holdingselskap»: the guide, one chapter per page.
 
 Every legal statement here was read in the law's current text with
-`bodil lov <lov> <paragraf>` (then still `scripts/lov.py`) on the day in build.LOOKED_UP.  A
+`ekorn lov <lov> <paragraf>` (then still `scripts/lov.py`) on the day in build.LOOKED_UP.  A
 chapter lists the paragraphs it rests on; add one only after reading it, and
 write «avklar med regnskapsfører» where the text does not settle the matter.
 """
@@ -105,7 +105,7 @@ chapter("aret-steg-for-steg", "Året, steg for steg",
 <li><strong>Å rette resultatet i stedet for grunnlaget.</strong> Stemmer ikke et tall, er det en banklinje eller en avgjørelse som er feil. Rett den, og regn på nytt.</li>
 <li><strong>Å la en overføring til seg selv «være noe».</strong> Den må være én bestemt ting, og det må kunne dokumenteres. {c("lan-fra-eier", "Lån fra eier")} og {c("utbytte-og-dekning", "utbytte")}.</li>
 </ul>""",
-        ["Viser hvor hvert år står og hva som er neste steg, med <code>bodil</code> eller på årskortet i appen.",
+        ["Viser hvor hvert år står og hva som er neste steg, med <code>ekorn</code> eller på årskortet i appen.",
          "Stopper året hvis saldoen ikke stemmer med banken.",
          "Lagrer svarene underveis, så du kan avbryte og fortsette."],
         ["Om du har et år som avviker fra kalenderåret."],
@@ -483,9 +483,9 @@ chapter("lasing-og-oppbevaring", "Låsing og fem års oppbevaring",
 <p>Ikke endre det. Rett feilen med et bilag i det åpne året, med en forklaring som viser til det opprinnelige. Påvirker feilen skattemeldingen eller årsregnskapet som er sendt inn, kan det være nødvendig å sende inn på nytt. Det er en sak for regnskapsfører.</p>
 <h2>Git, hvis du vil</h2>
 <p>Du trenger ikke git. Men legger du mappa i et <strong>privat</strong> git-repo, får du historikk over hva regnskapet sa når. Bilagene, bankfila og filene med fødselsnummer holdes utenfor, så git er arbeidsboka, ikke arkivet.</p>""",
-        ["<code>bodil laas</code> låser året med SHA-256 av hver fil, utgående balanse og forrige års lås. Den spør først, fordi en lås ikke kan angres.",
+        ["<code>ekorn laas</code> låser året med SHA-256 av hver fil, utgående balanse og forrige års lås. Den spør først, fordi en lås ikke kan angres.",
          "Låser ikke før filene til myndighetene finnes, og advarer om påkrevde bilag som mangler.",
-         "<code>bodil kontroller</code> regner ut alt på nytt og sier fra om en fil er endret, slettet eller lagt til, eller om neste år ikke åpner med det forrige sluttet med.",
+         "<code>ekorn kontroller</code> regner ut alt på nytt og sier fra om en fil er endret, slettet eller lagt til, eller om neste år ikke åpner med det forrige sluttet med.",
          "Skriver aldri nye filer i et låst år.",
          "Fører en logg over alt som er gjort, med sjekksum av hver fil som ble skrevet."],
         ["En feil i et år som er sendt inn.", "Om oppbevaringen din oppfyller kravene, særlig i en utenlandsk skytjeneste."],
@@ -506,9 +506,9 @@ chapter("sikkerhetskopi", "Sikkerhetskopi",
 <p>En kopi som aldri er prøvd, er et håp. Åpne den minst én gang i året.</p>
 <h2>Nøkkelen</h2>
 <p>En kryptert kopi er verdiløs uten nøkkelen. Mister du den, kan ingen lese kopien, og det er i seg selv et problem for oppbevaringsplikten. Skriv nøkkelen ut, legg den i en passordbehandler, og legg den aldri sammen med kopiene.</p>""",
-        ["<code>bodil ny-nokkel</code> lager krypteringsnøkkelen, én gang.",
-         "<code>bodil sikre &lt;år&gt; --til &lt;mappe&gt;</code> pakker hele det låste året, også bilag og bankfil, til én fil kryptert med age.",
-         "<code>bodil les-kopi &lt;fil&gt;</code> kontrollerer at en kopi kan leses. Det er den årlige testen.",
+        ["<code>ekorn ny-nokkel</code> lager krypteringsnøkkelen, én gang.",
+         "<code>ekorn sikre &lt;år&gt; --til &lt;mappe&gt;</code> pakker hele det låste året, også bilag og bankfil, til én fil kryptert med age.",
+         "<code>ekorn les-kopi &lt;fil&gt;</code> kontrollerer at en kopi kan leses. Det er den årlige testen.",
          "Skriver en kvittering for sikringen, som kan tjene som fortegnelse.",
          "Den lager kopien i en mappe du peker på. Å få den et annet sted enn maskinen er din jobb."],
         ["Om en bestemt skytjeneste er et lovlig oppbevaringssted."],
@@ -557,7 +557,7 @@ chapter("sporsmal-til-regnskapsforer", "Hva du spør regnskapsføreren om",
 </ul>
 <h2>Og ett til</h2>
 <p>«Er det noe her du ville ført annerledes?» Svaret er verdt å høre, også når det er nei.</p>""",
-        [f"Lager fila: <code>bodil gjennomgang &lt;år&gt; --til &lt;fil&gt;</code>. {a(u('review'), 'Om gjennomgangen')}.",
+        [f"Lager fila: <code>ekorn gjennomgang &lt;år&gt; --til &lt;fil&gt;</code>. {a(u('review'), 'Om gjennomgangen')}.",
          "Merker det den selv mener en regnskapsfører bør se på.",
          "Lar deg rette grunnlaget og kjøre veiviseren på nytt når noe blir funnet."],
         [], [], pic="accountant")

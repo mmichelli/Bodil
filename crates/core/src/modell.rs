@@ -1,5 +1,5 @@
 //! Den låste bokføringsmodellen som tilstandsmaskin. Dette er Rust-utgaven av
-//! `tla/Bodil.tla`: samme tilstand, samme vakter, samme bilag. Endres en regel
+//! `tla/Ekorn.tla`: samme tilstand, samme vakter, samme bilag. Endres en regel
 //! her, skal den endres der, og sporsjekken (`docs/tla.md`) holder de to like.
 //!
 //! Alle beløp er i øre. En hendelse modellen ikke tillater gir `None`: det er
@@ -101,7 +101,7 @@ pub enum Hendelse {
 }
 
 impl Hendelse {
-    /// Navnet hendelsen har i `tla/Bodil.tla`.
+    /// Navnet hendelsen har i `tla/Ekorn.tla`.
     pub fn navn(&self) -> &'static str {
         match self {
             Self::InnskuddEier { .. } => "innskudd_eier",
@@ -407,7 +407,7 @@ impl Tilstand {
         Some((t, bilag))
     }
 
-    /// Navnet på den første egenskapen i `tla/Bodil.tla` som ikke holder, om noen.
+    /// Navnet på den første egenskapen i `tla/Ekorn.tla` som ikke holder, om noen.
     pub fn brutt_invariant(&self) -> Option<&'static str> {
         let (b, r, f, s) = (&self.bal, &self.res, &self.fjor, &self.saldo);
         let sum = |m: &Saldo, fra: u16| m.iter().filter(|(k, _)| **k >= fra).map(|(_, v)| v).sum::<i64>();

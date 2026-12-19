@@ -17,7 +17,7 @@ mod imp {
 
     #[glib::object_subclass]
     impl ObjectSubclass for Flyt {
-        const NAME: &'static str = "BodilFlyt";
+        const NAME: &'static str = "EkornFlyt";
         type Type = super::Flyt;
         type ParentType = gtk::Widget;
     }

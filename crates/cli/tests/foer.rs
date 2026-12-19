@@ -1,4 +1,4 @@
-//! `bodil foer <år>`: veiviseren på kommandolinja. Ett spørsmål om gangen, svar med et
+//! `ekorn foer <år>`: veiviseren på kommandolinja. Ett spørsmål om gangen, svar med et
 //! tall, svarene lagres underveis, og regnskapet skrives først når alt er besvart.
 
 use std::fs;
@@ -17,9 +17,9 @@ fn mappe() -> tempfile::TempDir {
     t
 }
 
-/// Kjører `bodil` med `inn` på standard inn.
+/// Kjører `ekorn` med `inn` på standard inn.
 fn kjor(rot: &Path, args: &[&str], inn: &str) -> (i32, String) {
-    let mut barn = Command::new(env!("CARGO_BIN_EXE_bodil")).arg("--mappe").arg(rot).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let mut barn = Command::new(env!("CARGO_BIN_EXE_ekorn")).arg("--mappe").arg(rot).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     // Avslutter programmet før det leser, er det ikke en feil i testen.
     let _ = barn.stdin.take().unwrap().write_all(inn.as_bytes());
     let ut = barn.wait_with_output().unwrap();
@@ -45,7 +45,7 @@ fn et_helt_aar_fra_bankeksport_til_kontrollert_regnskap() {
     assert!(ut.contains("15.06.2025 gikk det ut 10 000 kr"), "{ut}");
     assert!(ut.contains("  1) Nedbetaling av lånet selskapet har fra deg"), "{ut}");
     assert!(ut.contains("Årsresultat") && ut.contains("12 349 kr"), "{ut}");
-    // `bodil sjekk` er enig etterpå.
+    // `ekorn sjekk` er enig etterpå.
     assert_eq!(kjor(t.path(), &["sjekk", "2025"], "").0, 0);
 }
 
@@ -102,8 +102,8 @@ fn et_svar_utenfor_modellen_stopper_og_forklarer() {
     let t = mappe();
     let (kode, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n3\n");
     assert_eq!(kode, 1, "{ut}");
-    assert!(ut.contains("utenfor det Bodil fører") && ut.contains("regnskapsfører") && ut.contains("ingenting er gått tapt"), "{ut}");
-    assert!(ut.contains("bodil foer 2025 --angre linje-4"), "{ut}");
+    assert!(ut.contains("utenfor det Ekorn fører") && ut.contains("regnskapsfører") && ut.contains("ingenting er gått tapt"), "{ut}");
+    assert!(ut.contains("ekorn foer 2025 --angre linje-4"), "{ut}");
     assert!(!t.path().join("2025/regnskap.md").exists());
     // Angre fra kommandolinja åpner spørsmålet igjen.
     assert_eq!(kjor(t.path(), &["foer", "2025", "--angre", "linje-4"], "").0, 0);
@@ -126,7 +126,7 @@ fn nei_til_aa_skrive_lar_svarene_staa() {
     let (kode, ut) = kjor(t.path(), &["foer", "2025"], &SVAR.replace("j\n", "n\n"));
     assert_eq!(kode, 0, "{ut}");
     assert!(!t.path().join("2025/regnskap.md").exists());
-    assert!(ut.contains("bodil foer 2025 --skriv"), "{ut}");
+    assert!(ut.contains("ekorn foer 2025 --skriv"), "{ut}");
     let (kode, ut) = kjor(t.path(), &["foer", "2025", "--skriv"], "");
     assert_eq!(kode, 0, "{ut}");
     assert!(t.path().join("2025/regnskap.md").exists());
@@ -193,7 +193,7 @@ fn neste_viser_spoersmaalet_som_data_uten_aa_lese_tastaturet() {
     assert_eq!(j["neste"]["id"], "fremfoert");
     assert_eq!(j["neste"]["valg"][0]["id"], "ingen");
     assert!(j["neste"]["valg"][1]["felt"][0]["id"].is_string(), "{ut}");
-    assert!(j["slik_svarer_du"].as_str().unwrap().contains("bodil foer 2025 --svar fremfoert"), "{ut}");
+    assert!(j["slik_svarer_du"].as_str().unwrap().contains("ekorn foer 2025 --svar fremfoert"), "{ut}");
     // Ingenting er lagret av å se.
     assert!(!t.path().join("2025/svar.yaml").exists());
 }
@@ -254,7 +254,7 @@ fn hele_aaret_kan_foeres_uten_tastatur_og_skrives_til_slutt() {
     assert_eq!(kjor(t.path(), &["foer", "2025", "--skriv"], "").0, 0);
     assert!(t.path().join("2025/regnskap.md").exists());
     // Loggen viser hvert svar.
-    let logg = fs::read_to_string(t.path().join("logg/bodil.jsonl")).unwrap();
+    let logg = fs::read_to_string(t.path().join("logg/ekorn.jsonl")).unwrap();
     assert!(logg.contains("linje-4") && logg.contains("vedtatt"), "{logg}");
 }
 
@@ -350,7 +350,7 @@ fn loggen_viser_hva_som_ble_svart() {
 fn lovhenvisningen_peker_paa_appens_eget_oppslag() {
     let t = mappe();
     let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\nq\n");
-    assert!(ut.contains("aksjeloven § 8-1") && ut.contains("bodil lov asl 8-1"), "{ut}");
+    assert!(ut.contains("aksjeloven § 8-1") && ut.contains("ekorn lov asl 8-1"), "{ut}");
     assert!(!ut.contains("python") && !ut.contains(".py"), "{ut}");
 }
 
@@ -361,7 +361,7 @@ fn bankfila_kan_hentes_inn_derfra_den_ligger() {
     fs::write(t.path().join("Kontoutskrift 2025.csv"), BANK).unwrap();
     let (kode, ut) = kjor(t.path(), &["foer", "2025"], "");
     assert_eq!(kode, 2, "{ut}");
-    assert!(ut.contains("bodil foer 2025 --bank \"Kontoutskrift 2025.csv\""), "{ut}");
+    assert!(ut.contains("ekorn foer 2025 --bank \"Kontoutskrift 2025.csv\""), "{ut}");
     let fil = t.path().join("Kontoutskrift 2025.csv");
     let (kode, ut) = kjor(t.path(), &["foer", "2025", "--bank", fil.to_str().unwrap()], "q\n");
     assert_eq!(kode, 0, "{ut}");
@@ -409,7 +409,7 @@ fn neste_med_bankfil_gir_ren_json_paa_standard_ut() {
     let t = tempfile::tempdir().unwrap();
     fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
     fs::write(t.path().join("b.csv"), BANK).unwrap();
-    let ut = Command::new(env!("CARGO_BIN_EXE_bodil")).arg("--mappe").arg(t.path()).args(["foer", "2025", "--bank", "b.csv", "--neste"]).output().unwrap();
+    let ut = Command::new(env!("CARGO_BIN_EXE_ekorn")).arg("--mappe").arg(t.path()).args(["foer", "2025", "--bank", "b.csv", "--neste"]).output().unwrap();
     let json: serde_json::Value = serde_json::from_slice(&ut.stdout).expect("standard ut er JSON og ikke noe annet");
     assert_eq!(json["tilstand"], "venter_paa_svar");
     assert!(json["bilag"].is_array());

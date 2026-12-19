@@ -1,6 +1,6 @@
 # Slik går et år
 
-Du fører ett regnskapsår av gangen, etter at året er slutt. Kjør `bodil` (uten noe mer) når som helst: den viser hvor hvert år står og hva som er neste steg. I appen står det samme på årskortet, og knappen for neste steg er framhevet.
+Du fører ett regnskapsår av gangen, etter at året er slutt. Kjør `ekorn` (uten noe mer) når som helst: den viser hvor hvert år står og hva som er neste steg. I appen står det samme på årskortet, og knappen for neste steg er framhevet.
 
 ![Årskortet i appen](app.png)
 
@@ -9,10 +9,10 @@ Du fører ett regnskapsår av gangen, etter at året er slutt. Kjør `bodil` (ut
 Last ned alle transaksjonene på selskapets konto fra 01.01 til 31.12 som CSV fra nettbanken.
 
 ```bash
-bodil foer 2025 --bank ~/Nedlastinger/kontoutskrift.csv
+ekorn foer 2025 --bank ~/Nedlastinger/kontoutskrift.csv
 ```
 
-Bodil kopierer fila inn i `2025/bankeksport.csv` og lar originalen stå. Den leser komma og semikolon, norske datoer og beløp, og både én beløpskolonne og egne kolonner for inn og ut. Kjenner den ikke igjen kolonnene, sier den hvilke den fant.
+Ekorn kopierer fila inn i `2025/bankeksport.csv` og lar originalen stå. Den leser komma og semikolon, norske datoer og beløp, og både én beløpskolonne og egne kolonner for inn og ut. Kjenner den ikke igjen kolonnene, sier den hvilke den fant.
 
 ## 2. Svar på spørsmålene
 
@@ -24,7 +24,7 @@ Veiviseren går gjennom året linje for linje. Det den kan avgjøre selv (bankge
 - Regninger for året som sto ubetalt 31.12.
 - Om styret foreslår utbytte for året.
 
-Hvert valg forklarer hva det gjør med regnskapet. Et valg som ikke er lov (for eksempel utbytte uten fri egenkapital, aksjeloven § 8-1) er sperret, med grunnen. Et valg som er utenfor det Bodil kan føre, er merket: velger du det, stopper veiviseren, og en regnskapsfører må føre året.
+Hvert valg forklarer hva det gjør med regnskapet. Et valg som ikke er lov (for eksempel utbytte uten fri egenkapital, aksjeloven § 8-1) er sperret, med grunnen. Et valg som er utenfor det Ekorn kan føre, er merket: velger du det, stopper veiviseren, og en regnskapsfører må føre året.
 
 Svarene lagres etter hvert i `<år>/svar.yaml`, så du kan avbryte og fortsette senere. `a` angrer forrige svar. Til slutt ser du nøkkeltallene, og bekrefter før `<år>/regnskap.md` skrives og kontrolleres mot [bokføringsmodellen](modellen.md).
 
@@ -33,11 +33,11 @@ Svarene lagres etter hvert i `<år>/svar.yaml`, så du kan avbryte og fortsette 
 ## 3. Legg ved bilagene
 
 ```bash
-bodil bilag 2025                      # hva året trenger, og hva som er lagt ved
-bodil bilag 2025 3 ~/Dokumenter/protokoll-juni.pdf
+ekorn bilag 2025                      # hva året trenger, og hva som er lagt ved
+ekorn bilag 2025 3 ~/Dokumenter/protokoll-juni.pdf
 ```
 
-Det som er bokført skal kunne dokumenteres (bokføringsloven § 10). Bodil utleder kravene av det som er ført:
+Det som er bokført skal kunne dokumenteres (bokføringsloven § 10). Ekorn utleder kravene av det som er ført:
 
 | Ført | Bilag | |
 |---|---|---|
@@ -49,14 +49,14 @@ Det som er bokført skal kunne dokumenteres (bokføringsloven § 10). Bodil utle
 | Lån fra deg til selskapet | Låneavtale | anbefalt |
 | Utbytte mottatt | Utbyttemelding fra selskapet | anbefalt |
 
-Bankgebyrer og bankrenter er dokumentert av bankens egne utskrifter. Du trenger ingen kontokoder: dem setter Bodil.
+Bankgebyrer og bankrenter er dokumentert av bankens egne utskrifter. Du trenger ingen kontokoder: dem setter Ekorn.
 
 Fila kopieres til `<år>/bilag/` og føres med sjekksum i `<år>/bilag.yaml`. Endres eller forsvinner et bilag etterpå, sier kontrollen fra. Bilagene skal oppbevares i fem år.
 
 ## 4. La noen se over
 
 ```bash
-bodil gjennomgang 2025 --til gjennomgang-2025.md
+ekorn gjennomgang 2025 --til gjennomgang-2025.md
 ```
 
 Gjennomgangen er én fil med alt en regnskapsfører trenger for å se over året: det som bygger på dine svar, det reglene avgjorde, transaksjonene, åpningsbalansen, tallene, skatteberegningen steg for steg, bilagene og kontrollene. Den inneholder ikke fødselsnummer. **La en regnskapsfører se over det første året.**
@@ -64,46 +64,46 @@ Gjennomgangen er én fil med alt en regnskapsfører trenger for å se over året
 ## 5. Protokoll
 
 ```bash
-bodil protokoll 2025
+ekorn protokoll 2025
 ```
 
-Bodil spør om datoen generalforsamlingen ble holdt (frist 30. juni), og skriver `<år>/protokoll.md` fra det kontrollerte regnskapet. Les den, rett det som ikke stemmer med møtet, og signer. Bodil daterer aldri et vedtak tilbake: er utbytte allerede utbetalt i året, omtales det som et faktum.
+Ekorn spør om datoen generalforsamlingen ble holdt (frist 30. juni), og skriver `<år>/protokoll.md` fra det kontrollerte regnskapet. Les den, rett det som ikke stemmer med møtet, og signer. Ekorn daterer aldri et vedtak tilbake: er utbytte allerede utbetalt i året, omtales det som et faktum.
 
 ## 6. Filer til myndighetene
 
 ```bash
-bodil config 2025         # spør om formuesverdien av aksjene (står i RF-1088 fra selskapene du eier i)
-bodil innsending 2025     # årsregnskap, skattemelding og aksjonærregisteroppgave som filer
+ekorn config 2025         # spør om formuesverdien av aksjene (står i RF-1088 fra selskapene du eier i)
+ekorn innsending 2025     # årsregnskap, skattemelding og aksjonærregisteroppgave som filer
 ```
 
-Ingenting sendes. Innsendingen gjør du med Wenche, se [Bodil og Wenche](bodil-og-wenche.md).
+Ingenting sendes. Innsendingen gjør du med Wenche, se [Ekorn og Wenche](ekorn-og-wenche.md).
 
 !!! info "Frister"
-    Aksjonærregisteroppgaven 31. januar · skattemeldingen 31. mai · generalforsamling 30. juni · årsregnskapet 31. juli. `bodil` viser hvor mange dager det er igjen, og sier fra når en frist er passert.
+    Aksjonærregisteroppgaven 31. januar · skattemeldingen 31. mai · generalforsamling 30. juni · årsregnskapet 31. juli. `ekorn` viser hvor mange dager det er igjen, og sier fra når en frist er passert.
 
 ## 7. Lås og sikre
 
 Når innsendingen er bekreftet:
 
 ```bash
-bodil laas 2025                          # ber deg skrive årstallet for å bekrefte
-bodil ny-nokkel                          # én gang: lag krypteringsnøkkelen
-bodil sikre 2025 --til /media/minnepinne # kryptert kopi av hele året
+ekorn laas 2025                          # ber deg skrive årstallet for å bekrefte
+ekorn ny-nokkel                          # én gang: lag krypteringsnøkkelen
+ekorn sikre 2025 --til /media/minnepinne # kryptert kopi av hele året
 ```
 
-Et låst år endres aldri. Låsen har sjekksummen av hver fil, og `bodil kontroller` oppdager enhver endring. En feil i et låst år rettes med et bilag i det åpne året, se [Arbeidsflyt og låsing](arbeidsflyt.md). Mister du nøkkelen, kan ingen lese kopien: skriv den ut, og legg den i en passordbehandler.
+Et låst år endres aldri. Låsen har sjekksummen av hver fil, og `ekorn kontroller` oppdager enhver endring. En feil i et låst år rettes med et bilag i det åpne året, se [Arbeidsflyt og låsing](arbeidsflyt.md). Mister du nøkkelen, kan ingen lese kopien: skriv den ut, og legg den i en passordbehandler.
 
 ## Når noe ikke stemmer
 
-- `bodil sjekk <år>` kontrollerer regnskapet på nytt. Endrer du bankfila eller et svar etter at regnskapet er skrevet, ser Bodil at regnskapet ikke lenger følger av grunnlaget, og ber deg kjøre veiviseren igjen.
-- `bodil logg` viser alt som er gjort, med tidspunkt, svar og filer.
-- Stopper veiviseren fordi noe er utenfor modellen, er svarene lagret. `bodil gjennomgang <år>` lager da det en regnskapsfører trenger for å føre året.
+- `ekorn sjekk <år>` kontrollerer regnskapet på nytt. Endrer du bankfila eller et svar etter at regnskapet er skrevet, ser Ekorn at regnskapet ikke lenger følger av grunnlaget, og ber deg kjøre veiviseren igjen.
+- `ekorn logg` viser alt som er gjort, med tidspunkt, svar og filer.
+- Stopper veiviseren fordi noe er utenfor modellen, er svarene lagret. `ekorn gjennomgang <år>` lager da det en regnskapsfører trenger for å føre året.
 
 ## Med en AI-assistent
 
-Appen trenger ingen AI. Men åpner du mappa i [Claude Code](https://claude.com/claude-code) med Bodil-repoets skills, kan assistenten:
+Appen trenger ingen AI. Men åpner du mappa i [Claude Code](https://claude.com/claude-code) med Ekorn-repoets skills, kan assistenten:
 
 - **Lede deg gjennom året** (`veiviser`-skillen): den stiller veiviserens spørsmål med vanlige ord, forklarer begrepene, og sender svarene dine videre. Den svarer aldri på dine vegne og gjetter aldri et tall.
 - **Se over et ferdig år** (`gjennomgang`-skillen): den leser gjennomgangen som en kritisk leser og sier hva en regnskapsfører ville stilt spørsmål ved. Den endrer ingenting.
 
-Assistenten bruker de samme kommandoene som deg (`bodil foer <år> --neste` og `--svar` gir og tar spørsmålene som JSON), så tallene er Bodils uansett.
+Assistenten bruker de samme kommandoene som deg (`ekorn foer <år> --neste` og `--svar` gir og tar spørsmålene som JSON), så tallene er Ekorns uansett.

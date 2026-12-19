@@ -1,6 +1,6 @@
 -------------------------------- MODULE Spor --------------------------------
 (***************************************************************************)
-(* Sporsjekk: kjører ett faktisk regnskapsår gjennom Bodil.tla.            *)
+(* Sporsjekk: kjører ett faktisk regnskapsår gjennom Ekorn.tla.            *)
 (*                                                                         *)
 (* scripts/tla_sjekk.py leser <år>/regnskap.md og skriver en modul som     *)
 (* utvider denne og definerer Spor (hendelsene i transaksjonsloggen, i     *)
@@ -13,7 +13,7 @@
 (*     hovedboken ut, og skriptet sammenligner dem med regnskap.md og      *)
 (*     skriver hovedboken som SAF-T Financial.                             *)
 (***************************************************************************)
-EXTENDS Bodil
+EXTENDS Ekorn
 
 CONSTANTS Spor
 
@@ -78,6 +78,6 @@ Beregnet ==
 \* Alltid sann. Skriver resultatet når sporet er kjørt til ende.
 SporResultat ==
     i > Len(Spor) =>
-        PrintT(<<"BODIL-RESULTAT", Beregnet, journal, SomSett(ib), SomSett(ub)>>)
+        PrintT(<<"EKORN-RESULTAT", Beregnet, journal, SomSett(ib), SomSett(ub)>>)
 
 =============================================================================

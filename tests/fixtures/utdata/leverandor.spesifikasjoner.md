@@ -1,6 +1,6 @@
 # Spesifikasjoner 2025, Eksempel Holding AS
 
-Laget av Bodil fra hovedboken bokføringsmodellen førte. Ikke rediger for hånd: rett `regnskap.md` og kjør sjekken på nytt.
+Laget av Ekorn fra hovedboken bokføringsmodellen førte. Ikke rediger for hånd: rett `regnskap.md` og kjør sjekken på nytt.
 
 ## Bokføringsspesifikasjon
 

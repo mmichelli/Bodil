@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use bodil_core::{kjerne, laas, sikre};
+use ekorn_core::{kjerne, laas, sikre};
 
 const REGNSKAP: &str = include_str!("../../../tests/fixtures/regnskap/regnskap.2025.md");
 
@@ -127,7 +127,7 @@ fn sikring_fra_noekkel_til_kontrollert_kopi() {
     let rot = t.path().join("selskap");
     let maal = t.path().join("kopier");
     let nokkel = t.path().join("hemmelig/nokkel.txt");
-    std::env::set_var("BODIL_NOKKEL", &nokkel);
+    std::env::set_var("EKORN_NOKKEL", &nokkel);
     foert_aar(&rot, 2025);
     skriv(&rot, "2025/bilag/faktura.pdf", "pdf");
 
@@ -174,7 +174,7 @@ fn sikring_fra_noekkel_til_kontrollert_kopi() {
     assert!(sikre::kontroller(&rot, &skadet_fil).is_err());
 
     // Feil nøkkel: kopien skal ikke kunne leses.
-    std::env::set_var("BODIL_NOKKEL", t.path().join("annen.txt"));
+    std::env::set_var("EKORN_NOKKEL", t.path().join("annen.txt"));
     sikre::ny_nokkel(&t.path().join("annet-selskap-finnes-ikke").parent().unwrap().to_path_buf(), "2026-06-02").unwrap();
     assert!(sikre::kontroller(&rot, &kopi).is_err());
 }

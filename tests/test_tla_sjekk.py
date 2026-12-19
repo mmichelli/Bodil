@@ -3,10 +3,10 @@
 
 To lag:
   * Rene tester av lesingen av regnskap.md og klassifiseringen (ingen Java).
-  * Sporsjekker som kjører TLC mot tla/Bodil.tla: det gyldige fixturet skal gå
+  * Sporsjekker som kjører TLC mot tla/Ekorn.tla: det gyldige fixturet skal gå
     gjennom, og hver bevisst feil skal bli fanget. Krever Java og tla2tools.jar
     (TLA2TOOLS_JAR eller tla/tla2tools.jar). Mangler de, hoppes disse over, med
-    mindre BODIL_KREV_TLC=1 er satt (som i CI): da feiler testen.
+    mindre EKORN_KREV_TLC=1 er satt (som i CI): da feiler testen.
 
 Exit 0 = alle tester passerer. Exit 1 = minst én feilet.
 """
@@ -268,8 +268,8 @@ def main() -> int:
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc
-    elif os.environ.get("BODIL_KREV_TLC") == "1":
-        print("FEIL: BODIL_KREV_TLC=1, men fant ikke java og tla2tools.jar.")
+    elif os.environ.get("EKORN_KREV_TLC") == "1":
+        print("FEIL: EKORN_KREV_TLC=1, men fant ikke java og tla2tools.jar.")
         return 1
     else:
         print(f"Hopper over {len(med_tlc)} TLC-tester (fant ikke java og tla2tools.jar).")

@@ -1,7 +1,7 @@
 //! Hvordan appen ser ut, i én liten fil som eieren, eller eierens AI-assistent, kan
 //! endre: størrelsen på teksten, hvor åpent og bredt den er satt, skrift og farge, og
 //! hva som vises. Appen følger fila mens den kjører. Samme fil og samme felt som i
-//! søsterappen Elg (`look.json`), med noen felt som er Bodils egne.
+//! søsterappen Elg (`look.json`), med noen felt som er Ekorns egne.
 //!
 //! Hver verdi har et område der appen fortsatt kan leses, og en fil som ber om noe
 //! annet endrer ingenting: utseendet blir aldri stående halvt endret, og aldri uleselig.
@@ -17,13 +17,13 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Map, Value};
 
 pub const FIL: &str = "look.json";
-/// Miljøvariabelen som peker på en annen mappe enn `~/.local/share/bodil` (tester og skjermbilder).
-pub const MILJO: &str = "BODIL_UTSEENDE";
+/// Miljøvariabelen som peker på en annen mappe enn `~/.local/share/ekorn` (tester og skjermbilder).
+pub const MILJO: &str = "EKORN_UTSEENDE";
 
-/// Mappa fila ligger i: `BODIL_UTSEENDE`, ellers `$XDG_DATA_HOME/bodil`, ellers `~/.local/share/bodil`.
+/// Mappa fila ligger i: `EKORN_UTSEENDE`, ellers `$XDG_DATA_HOME/ekorn`, ellers `~/.local/share/ekorn`.
 pub fn mappe() -> PathBuf {
     let satt = |navn: &str| std::env::var_os(navn).map(PathBuf::from).filter(|p| !p.as_os_str().is_empty());
-    satt(MILJO).unwrap_or_else(|| satt("XDG_DATA_HOME").unwrap_or_else(|| satt("HOME").unwrap_or_default().join(".local/share")).join("bodil"))
+    satt(MILJO).unwrap_or_else(|| satt("XDG_DATA_HOME").unwrap_or_else(|| satt("HOME").unwrap_or_default().join(".local/share")).join("ekorn"))
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -38,7 +38,7 @@ pub struct Utseende {
     pub column: f64,
     /// Skriften, ved navnet den har på maskinen. Tom for systemets egen.
     pub font: String,
-    /// Fargen på knapper, lenker og merker, som #rrggbb. Tom for Bodils egen.
+    /// Fargen på knapper, lenker og merker, som #rrggbb. Tom for Ekorns egen.
     pub accent: String,
     /// Om knappene viser tastene sine ved siden av navnet.
     pub keys: bool,
@@ -46,7 +46,7 @@ pub struct Utseende {
     pub tips: bool,
     /// `system`, `light` eller `dark`.
     pub theme: String,
-    /// `bodil` eller `computer`.
+    /// `ekorn` eller `computer`.
     pub colours: String,
     /// `compact`, `normal` eller `airy`.
     pub density: String,
@@ -90,7 +90,7 @@ impl Default for Utseende {
             keys: true,
             tips: true,
             theme: "system".into(),
-            colours: "bodil".into(),
+            colours: "ekorn".into(),
             density: "normal".into(),
             width: 1100.0,
             height: 760.0,
@@ -130,11 +130,11 @@ pub const FELT: &[(&str, &str, Slag)] = &[
     ("scale", "Hvor mye større hver overskrift er enn den under", Slag::Tall(1.1, 1.5)),
     ("column", "Bredden teksten er satt i, i punkter", Slag::Tall(420.0, 1100.0)),
     ("font", "Skriften, ved navnet den har på maskinen; tom for systemets egen", Slag::Tekst),
-    ("accent", "Fargen på knapper, lenker og merker, som #rrggbb; tom for Bodils egen", Slag::Tekst),
+    ("accent", "Fargen på knapper, lenker og merker, som #rrggbb; tom for Ekorns egen", Slag::Tekst),
     ("keys", "Om knappene viser tastene sine ved siden av navnet", Slag::Bryter),
-    ("tips", "Om Bodil gir tips", Slag::Bryter),
+    ("tips", "Om Ekorn gir tips", Slag::Bryter),
     ("theme", "Lyst eller mørkt: system følger maskinen", Slag::Valg(&["system", "light", "dark"])),
-    ("colours", "Bodils egne farger, eller maskinens", Slag::Valg(&["bodil", "computer"])),
+    ("colours", "Ekorns egne farger, eller maskinens", Slag::Valg(&["ekorn", "computer"])),
     ("density", "Hvor mye luft det er mellom delene", Slag::Valg(&["compact", "normal", "airy"])),
     ("width", "Vinduets bredde når det åpnes, i punkter", Slag::Tall(720.0, 4000.0)),
     ("height", "Vinduets høyde når det åpnes, i punkter", Slag::Tall(520.0, 3000.0)),
@@ -143,11 +143,11 @@ pub const FELT: &[(&str, &str, Slag)] = &[
     ("buttons", "Rekkefølgen på knappene på årskortet; de som ikke nevnes kommer til slutt", Slag::Liste(&KNAPPER)),
     ("bar", "Knappene i linja nederst i oversikten, i rekkefølge; innstillinger er alltid med", Slag::Liste(&LINJE)),
     ("hide", "Det som skjules; stegene året må gjennom, advarsler og avvik kan ikke skjules", Slag::Liste(&SKJULBARE)),
-    ("shortcuts", "Egne taster: handling og tast, som {\"logg\": \"ctrl+l\"}; \"-\" for ingen tast, tom for Bodils egen", Slag::Ord),
-    ("words", "Egen ordlyd på knapper, overskrifter og hjelpetekster: tekst-id og tekst; tom for Bodils egen", Slag::Ord),
+    ("shortcuts", "Egne taster: handling og tast, som {\"logg\": \"ctrl+l\"}; \"-\" for ingen tast, tom for Ekorns egen", Slag::Ord),
+    ("words", "Egen ordlyd på knapper, overskrifter og hjelpetekster: tekst-id og tekst; tom for Ekorns egen", Slag::Ord),
 ];
 
-/// Det appen kan gjøres med tastaturet: (id, navn, Bodils egen tast).
+/// Det appen kan gjøres med tastaturet: (id, navn, Ekorns egen tast).
 pub const HANDLINGER: [(&str, &str, &str); 9] = [
     ("kommandoer", "Vis alle kommandoer", "ctrl+shift+p"),
     ("neste", "Gå til neste steg", "ctrl+n"),
@@ -194,7 +194,7 @@ impl Utseende {
 
     /// Dette utseendet med `endringer` gjort, eller hva som er galt med dem, med vanlige
     /// ord. Alle gjøres, eller ingen. I `shortcuts` og `words` endres bare det som nevnes,
-    /// og en tom tekst setter Bodils egen tilbake.
+    /// og en tom tekst setter Ekorns egen tilbake.
     pub fn med(&self, endringer: &Map<String, Value>) -> Result<Utseende, String> {
         let mut u = self.clone();
         for (navn, verdi) in endringer {
@@ -234,9 +234,9 @@ impl Utseende {
                     u.font = skrift.to_string();
                 }
                 Slag::Tekst => {
-                    let Some(farge) = verdi.as_str().map(str::trim) else { return Err("«accent» er en farge som \"#2F63B0\"; tom for Bodils egen.".into()) };
+                    let Some(farge) = verdi.as_str().map(str::trim) else { return Err("«accent» er en farge som \"#2F63B0\"; tom for Ekorns egen.".into()) };
                     if !farge.is_empty() && !er_farge(farge) {
-                        return Err("«accent» er en farge som #rrggbb, for eksempel \"#2F63B0\"; tom for Bodils egen.".into());
+                        return Err("«accent» er en farge som #rrggbb, for eksempel \"#2F63B0\"; tom for Ekorns egen.".into());
                     }
                     u.accent = farge.to_lowercase();
                 }
@@ -283,7 +283,7 @@ impl Utseende {
                 Slag::Ord => {
                     let Some(ord) = verdi.as_object() else { return Err(format!("«{navn}» er navn og tekst i krøllparenteser, som {}.", if navn == "words" { "{\"kort.bilag\": \"Kvitteringer\"}" } else { "{\"logg\": \"ctrl+l\"}" })) };
                     for (id, tekst) in ord {
-                        let Some(tekst) = tekst.as_str().map(str::trim) else { return Err(format!("«{id}» i «{navn}» skal være en tekst; tom for Bodils egen.")) };
+                        let Some(tekst) = tekst.as_str().map(str::trim) else { return Err(format!("«{id}» i «{navn}» skal være en tekst; tom for Ekorns egen.")) };
                         if navn == "shortcuts" {
                             u.sett_tast(id, tekst)?;
                         } else {
@@ -334,7 +334,7 @@ impl Utseende {
         } else if tekst.chars().count() > 400 || tekst.chars().any(char::is_control) {
             return Err(format!("Teksten for «{id}» er for lang (over 400 tegn) eller har linjeskift."));
         } else if plassholdere(tekst) != plassholdere(egen) {
-            return Err(format!("Teksten for «{id}» må ha de samme plassholderne som Bodils egen: {}.", plassholdere(egen).iter().map(|p| format!("{{{p}}}")).collect::<Vec<_>>().join(", ")));
+            return Err(format!("Teksten for «{id}» må ha de samme plassholderne som Ekorns egen: {}.", plassholdere(egen).iter().map(|p| format!("{{{p}}}")).collect::<Vec<_>>().join(", ")));
         } else {
             self.words.insert(id.into(), tekst.into());
         }
@@ -347,11 +347,11 @@ impl Utseende {
         let Ok(tekst) = std::fs::read_to_string(mappe.join(FIL)) else { return (Utseende::default(), None) };
         let endringer = match serde_json::from_str::<Value>(&tekst) {
             Ok(Value::Object(endringer)) => endringer,
-            _ => return (Utseende::default(), Some(format!("{FIL} er ikke en liste med innstillinger i krøllparenteser, så utseendet er Bodils eget."))),
+            _ => return (Utseende::default(), Some(format!("{FIL} er ikke en liste med innstillinger i krøllparenteser, så utseendet er Ekorns eget."))),
         };
         match Utseende::default().med(&endringer) {
             Ok(u) => (u, None),
-            Err(hvorfor) => (Utseende::default(), Some(format!("{hvorfor} Til {FIL} er rettet, er utseendet Bodils eget."))),
+            Err(hvorfor) => (Utseende::default(), Some(format!("{hvorfor} Til {FIL} er rettet, er utseendet Ekorns eget."))),
         }
     }
 
@@ -385,7 +385,7 @@ impl Utseende {
         self.hide.iter().any(|s| s == id)
     }
 
-    /// Tasten for en handling: den fra fila, ellers Bodils egen.
+    /// Tasten for en handling: den fra fila, ellers Ekorns egen.
     pub fn tast(&self, handling: &str) -> Option<Tast> {
         match self.shortcuts.get(handling).map(String::as_str) {
             Some("-") => None,
@@ -399,7 +399,7 @@ impl Utseende {
         HANDLINGER.iter().map(|(id, ..)| *id).find(|id| self.tast(id).as_ref() == Some(tast))
     }
 
-    /// Teksten med denne id-en: den fra fila, ellers Bodils egen. En ukjent id gir en
+    /// Teksten med denne id-en: den fra fila, ellers Ekorns egen. En ukjent id gir en
     /// tekst som sier at den mangler, så en skrivefeil i koden synes på skjermen.
     pub fn tekst(&self, id: &str) -> &str {
         match self.words.get(id) {
@@ -481,7 +481,7 @@ impl Tast {
     }
 }
 
-/// Alle tekstene som kan byttes, med id og Bodils egen ordlyd. Advarsler, avvik og det
+/// Alle tekstene som kan byttes, med id og Ekorns egen ordlyd. Advarsler, avvik og det
 /// som føres i loggen står med vilje ikke her.
 pub const TEKSTER: &[(&str, &str)] = &[
     // Oversikten
@@ -554,8 +554,8 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("veiviser.laast.tekst", "Året er sendt inn og låst, og endres ikke. En feil rettes med et bilag i det åpne året."),
     ("veiviser.kan_ikke_starte", "Veiviseren kan ikke starte"),
     ("veiviser.bank.tittel", "Hent transaksjonene fra banken"),
-    ("veiviser.bank.tekst", "Logg inn i nettbanken og last ned alle transaksjonene på selskapets konto fra 01.01.{aar} til 31.12.{aar} som CSV-fil. Velg så fila her. Bodil kopierer den inn i mappa for {aar}, og fila fra banken blir stående urørt."),
-    ("veiviser.bank.lokalt", "Bodil leser fila på denne maskinen. Ingenting sendes noe sted."),
+    ("veiviser.bank.tekst", "Logg inn i nettbanken og last ned alle transaksjonene på selskapets konto fra 01.01.{aar} til 31.12.{aar} som CSV-fil. Velg så fila her. Ekorn kopierer den inn i mappa for {aar}, og fila fra banken blir stående urørt."),
+    ("veiviser.bank.lokalt", "Ekorn leser fila på denne maskinen. Ingenting sendes noe sted."),
     ("veiviser.bank.velg", "Velg fila fra banken …"),
     ("veiviser.bank.dialog", "Fila fra banken"),
     ("veiviser.bank.filter", "CSV-filer"),
@@ -571,7 +571,7 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("veiviser.felt.dato", "{ledetekst} (DD.MM.ÅÅÅÅ)"),
     ("veiviser.felt.valgfritt", "{ledetekst} (kan stå tomt)"),
     ("veiviser.besvart.tittel", "Alle spørsmål er besvart"),
-    ("veiviser.besvart.tekst", "Se over tallene. Stemmer de, skriver Bodil {aar}/regnskap.md og kontrollerer det mot bokføringsmodellen."),
+    ("veiviser.besvart.tekst", "Se over tallene. Stemmer de, skriver Ekorn {aar}/regnskap.md og kontrollerer det mot bokføringsmodellen."),
     ("veiviser.skrevet.tittel", "Regnskapet er skrevet"),
     ("veiviser.skrevet.tekst", "{aar}/regnskap.md er skrevet fra disse svarene og kontrollert mot bokføringsmodellen."),
     ("veiviser.skriv", "Skriv regnskapet"),
@@ -589,7 +589,7 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("bilag.tittel", "Bilag for {aar}"),
     ("bilag.undertittel", "Dokumentasjonen bak regnskapet"),
     ("bilag.lov", "Det som er bokført skal kunne dokumenteres (bokføringsloven § 10), og bilagene skal oppbevares i 5 år etter regnskapsårets slutt (§ 13). Bankgebyrer og bankrenter er dokumentert av bankens utskrifter, og trenger ikke eget bilag."),
-    ("bilag.kopieres", "Bodil kopierer fila til {aar}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien. Originalen røres ikke."),
+    ("bilag.kopieres", "Ekorn kopierer fila til {aar}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien. Originalen røres ikke."),
     ("bilag.ingen", "Ingen bilag å vise: året er ikke ført med veiviseren ennå."),
     ("bilag.alle", "Alle påkrevde bilag er lagt ved."),
     ("bilag.paakrevd", "Påkrevd"),
@@ -612,7 +612,7 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("logg.kopier.hjelp", "Kopier loggen som tekst"),
     // Dialogene
     ("protokoll.tittel", "Protokoll for {aar}"),
-    ("protokoll.tekst", "Protokollen godkjenner årsregnskapet for {aar} og vedtar hva som skjer med resultatet. Den bygger på det kontrollerte regnskapet. Det eneste Bodil ikke vet, er når generalforsamlingen ble holdt. Fristen er 30.06.{neste}."),
+    ("protokoll.tekst", "Protokollen godkjenner årsregnskapet for {aar} og vedtar hva som skjer med resultatet. Den bygger på det kontrollerte regnskapet. Det eneste Ekorn ikke vet, er når generalforsamlingen ble holdt. Fristen er 30.06.{neste}."),
     ("protokoll.felt", "Møtedato (DD.MM.ÅÅÅÅ)"),
     ("protokoll.knapp", "Lag protokollen"),
     ("tallgrunnlag.tittel", "Tallgrunnlag for {aar}"),
@@ -631,24 +631,24 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("oppsett.tittel", "Innstillinger"),
     ("oppsett.utseende", "Farger"),
     ("oppsett.farger", "Farger"),
-    ("oppsett.farger.hjelp", "Bodils egne, som på nettsiden, eller maskinens."),
-    ("oppsett.farger.bodil", "Bodil"),
+    ("oppsett.farger.hjelp", "Ekorns egne, som på nettsiden, eller maskinens."),
+    ("oppsett.farger.ekorn", "Ekorn"),
     ("oppsett.farger.maskinen", "Denne maskinen"),
     ("oppsett.tema", "Lyst eller mørkt"),
     ("oppsett.tema.system", "Følger maskinen"),
     ("oppsett.tema.lys", "Lyst"),
     ("oppsett.tema.mork", "Mørkt"),
-    ("oppsett.aksent", "Aksentfarge, f.eks. #2F63B0 (tom for Bodils egen)"),
+    ("oppsett.aksent", "Aksentfarge, f.eks. #2F63B0 (tom for Ekorns egen)"),
     ("oppsett.tekst", "Tekst"),
     ("oppsett.tekst.hjelp", "Appen er mest tekst, så hvordan teksten er satt er det meste av hvordan den ser ut."),
     ("oppsett.storrelse", "Tekststørrelse"),
-    ("oppsett.storrelse.hjelp", "I punkter. Bodils egen er 17."),
+    ("oppsett.storrelse.hjelp", "I punkter. Ekorns egen er 17."),
     ("oppsett.linje", "Linjeavstand"),
-    ("oppsett.linje.hjelp", "Som et multiplum av tekststørrelsen. Bodils egen er 1,5."),
+    ("oppsett.linje.hjelp", "Som et multiplum av tekststørrelsen. Ekorns egen er 1,5."),
     ("oppsett.skala", "Overskrifter"),
-    ("oppsett.skala.hjelp", "Hvor mye større hver overskrift er enn den under. Bodils egen er 1,2."),
+    ("oppsett.skala.hjelp", "Hvor mye større hver overskrift er enn den under. Ekorns egen er 1,2."),
     ("oppsett.kolonne", "Bredde på teksten"),
-    ("oppsett.kolonne.hjelp", "I punkter. Bodils egen er 640."),
+    ("oppsett.kolonne.hjelp", "I punkter. Ekorns egen er 640."),
     ("oppsett.skrift", "Skrift, ved navnet den har på maskinen (tom for systemets egen)"),
     ("oppsett.tetthet", "Tetthet"),
     ("oppsett.tetthet.hjelp", "Hvor mye luft det er mellom delene."),
@@ -673,7 +673,7 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("oppsett.fil.rad", "Utseendefila"),
     ("oppsett.fil.aapne", "Åpne …"),
     ("oppsett.fil.forklaring", "Hvert felt er forklart i docs/ui-innstillinger.md"),
-    ("oppsett.fil.terminal", "Fra terminalen: bodil-app utseende viser feltene, og --sett endrer dem."),
+    ("oppsett.fil.terminal", "Fra terminalen: ekorn-app utseende viser feltene, og --sett endrer dem."),
 ];
 
 
@@ -695,7 +695,7 @@ mod tester {
         for (galt, sier) in [
             (json!({"text": 19, "line": 5}), "«line» kan være fra 1.2 til 2; 5 ville blitt vanskelig å lese."),
             (json!({"text": "stor"}), "«text» er et tall fra 13 til 26."),
-            (json!({"accent": "red"}), "«accent» er en farge som #rrggbb, for eksempel \"#2F63B0\"; tom for Bodils egen."),
+            (json!({"accent": "red"}), "«accent» er en farge som #rrggbb, for eksempel \"#2F63B0\"; tom for Ekorns egen."),
             (json!({"font": "Inter; } * { color: red"}), "«font» er det rene navnet på en skrift: bokstaver, tall, mellomrom og bindestrek."),
             (json!({"keys": "nei"}), "«keys» er true eller false."),
             (json!({"theme": "rosa"}), "«theme» kan være system, light, dark."),
@@ -731,7 +731,7 @@ mod tester {
     }
 
     #[test]
-    fn bodils_egne_felt_leses() {
+    fn ekorns_egne_felt_leses() {
         let u = Utseende::default()
             .med(&endringer(json!({"theme": "dark", "colours": "computer", "density": "compact", "width": 900, "height": 700, "sidebar": false, "done_open": true,
                 "buttons": ["bilag", "veiviser"], "bar": ["kommandoer", "logg"], "hide": ["gjennomgang", "mappe"],
@@ -747,7 +747,7 @@ mod tester {
         assert_eq!(u.tekst("oversikt.logg"), "Historikk");
         assert_eq!(fyll(u.tekst("veiviser.tittel"), &[("aar", "2025")]), "Regnskapet for 2025");
         assert_eq!(u.tekst("oversikt.innstillinger"), "Innstillinger");
-        // I ord og taster endres bare det som nevnes, og tom tekst setter Bodils egen tilbake.
+        // I ord og taster endres bare det som nevnes, og tom tekst setter Ekorns egen tilbake.
         let u = u.med(&endringer(json!({"words": {"oversikt.logg": "", "kort.bilag": "Kvitteringer"}, "shortcuts": {"oppdater": ""}}))).unwrap();
         assert_eq!((u.tekst("oversikt.logg"), u.tekst("kort.bilag"), u.tekst("veiviser.tittel")), ("Logg", "Kvitteringer", "Regnskapet for {aar}"));
         assert_eq!((u.tast("oppdater").unwrap().vist().as_str(), u.tast("logg").unwrap().vist().as_str()), ("F5", "Alt L"));
@@ -778,7 +778,7 @@ mod tester {
     #[test]
     fn en_tekst_maa_ha_de_samme_plassholderne_og_vaere_en_linje() {
         let eget = Utseende::default();
-        assert_eq!(eget.med(&endringer(json!({"words": {"veiviser.tittel": "Regnskapet"}}))).unwrap_err(), "Teksten for «veiviser.tittel» må ha de samme plassholderne som Bodils egen: {aar}.");
+        assert_eq!(eget.med(&endringer(json!({"words": {"veiviser.tittel": "Regnskapet"}}))).unwrap_err(), "Teksten for «veiviser.tittel» må ha de samme plassholderne som Ekorns egen: {aar}.");
         assert!(eget.med(&endringer(json!({"words": {"bilag.tittel": "Vedlegg {aar} {sti}"}}))).is_err());
         assert!(eget.med(&endringer(json!({"words": {"oversikt.logg": "x".repeat(401)}}))).is_err());
         assert!(eget.med(&endringer(json!({"words": {"oversikt.logg": "to\nlinjer"}}))).is_err());
@@ -839,10 +839,10 @@ mod tester {
         std::fs::write(t.path().join(FIL), "{\"text\": 99, \"theme\": \"dark\"}").unwrap();
         let (u, hvorfor) = Utseende::les(t.path());
         assert_eq!(u, Utseende::default());
-        assert_eq!(hvorfor.unwrap(), "«text» kan være fra 13 til 26; 99 ville blitt vanskelig å lese. Til look.json er rettet, er utseendet Bodils eget.");
+        assert_eq!(hvorfor.unwrap(), "«text» kan være fra 13 til 26; 99 ville blitt vanskelig å lese. Til look.json er rettet, er utseendet Ekorns eget.");
         std::fs::write(t.path().join(FIL), "ikke json").unwrap();
-        assert_eq!(Utseende::les(t.path()).1.unwrap(), "look.json er ikke en liste med innstillinger i krøllparenteser, så utseendet er Bodils eget.");
-        // Bodils eget utseende er en tom fil.
+        assert_eq!(Utseende::les(t.path()).1.unwrap(), "look.json er ikke en liste med innstillinger i krøllparenteser, så utseendet er Ekorns eget.");
+        // Ekorns eget utseende er en tom fil.
         Utseende::default().lagre(t.path()).unwrap();
         assert_eq!(std::fs::read_to_string(t.path().join(FIL)).unwrap(), "{}\n");
     }

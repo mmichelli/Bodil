@@ -20,11 +20,11 @@ V = "1"  # bump when style.css or a picture changes, so browsers fetch them agai
 
 # The name may change.  It is written here and nowhere else in the pages'
 # frame; the texts use {N}.  See design/README.md for the other places.
-NAME = "Bodil"
-MASCOT = "Bodil Bever"
-REPO = "https://github.com/mmichelli/bodil"
-SITE = os.environ.get("SITE_URL", "https://mmichelli.github.io/bodil").rstrip("/")
-LOOKED_UP = "18. desember 2026"  # the day the paragraphs were read, with the law lookup (`bodil lov`)
+NAME = "Ekorn"
+MASCOT = "Ekorn Bever"
+REPO = "https://github.com/mmichelli/ekorn"
+SITE = os.environ.get("SITE_URL", "https://mmichelli.github.io/ekorn").rstrip("/")
+LOOKED_UP = "18. desember 2026"  # the day the paragraphs were read, with the law lookup (`ekorn lov`)
 
 SLUG = {
     "no": {

@@ -1,4 +1,4 @@
-//! Henter et regnskapsårs transaksjoner fra banken Folio, som Bodils egen bankeksport
+//! Henter et regnskapsårs transaksjoner fra banken Folio, som Ekorns egen bankeksport
 //! (`dato,beskrivelse,belop`). Bare lesing: hvert kall er en GET mot `/accounts`, og
 //! ingenting her kan flytte penger. Nøkkelen leses fra miljøet eller `.env` i
 //! regnskapsmappa (som ikke ligger i git), og vises aldri.
@@ -101,7 +101,7 @@ pub fn hent(t: &mut dyn Transport, noekkel: &str, aar: i32, konto: Option<&str>)
         if chrono::NaiveDate::parse_from_str(&dato, "%Y-%m-%d").is_err() {
             return Err(format!("Transaksjon {} fra Folio mangler en gyldig dato.", n + 1));
         }
-        let ore = til_ore(&tx["transactionAmount"]["amount"]).ok_or_else(|| format!("Transaksjonen {dato} fra Folio har et beløp Bodil ikke kan lese. Ingenting er skrevet."))?;
+        let ore = til_ore(&tx["transactionAmount"]["amount"]).ok_or_else(|| format!("Transaksjonen {dato} fra Folio har et beløp Ekorn ikke kan lese. Ingenting er skrevet."))?;
         if !dato.starts_with(&aar.to_string()) {
             continue;
         }

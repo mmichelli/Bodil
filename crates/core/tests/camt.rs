@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use bodil_core::{kjerne, veiviser};
+use ekorn_core::{kjerne, veiviser};
 
 fn utskrift(poster: &str) -> String {
     format!(r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -36,7 +36,7 @@ fn bokfoerte_poster_blir_banklinjer_med_fortegn_og_tekst() {
 }
 
 #[test]
-fn det_bodil_ikke_kan_lese_sikkert_stopper_importen() {
+fn det_ekorn_ikke_kan_lese_sikkert_stopper_importen() {
     let valuta = veiviser::camt053_til_csv(&utskrift(&post("10.00", "EUR", "CRDT", "BOOK", "2025-02-01", "")), 2025).unwrap_err();
     assert!(valuta.contains("EUR") && valuta.contains("2025-02-01"), "{valuta}");
     let retning = veiviser::camt053_til_csv(&utskrift(&post("10.00", "NOK", "ANNET", "BOOK", "2025-02-01", "")), 2025).unwrap_err();

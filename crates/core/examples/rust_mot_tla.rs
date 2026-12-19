@@ -2,9 +2,9 @@
 //!
 //!     cargo run --example rust_mot_tla -- <mappe> [frø] [lengde]
 //!
-//! Med BODIL_TLA_FEIL=1 skrives én tilstand feil med vilje, for å vise at TLC fanger det.
+//! Med EKORN_TLA_FEIL=1 skrives én tilstand feil med vilje, for å vise at TLC fanger det.
 
-use bodil_core::tla;
+use ekorn_core::tla;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -12,7 +12,7 @@ fn main() {
     let froe = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(1);
     let lengde = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(40);
     let (a, spor, mut tilstander, mut proever) = tla::tilfeldig_forloep(froe, lengde, 6);
-    match std::env::var("BODIL_TLA_FEIL").as_deref() {
+    match std::env::var("EKORN_TLA_FEIL").as_deref() {
         Ok("tilstand") => tilstander[lengde / 2].bal.bank += 1,
         Ok("vakt") => {
             let p = proever.iter_mut().flatten().next().expect("minst én prøve");

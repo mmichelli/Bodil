@@ -25,7 +25,7 @@ jobs:
         run: cargo test --workspace --locked
         env:
           # Filene til Skatteetaten skal valideres mot skjemaene i skjema/, ikke hoppes over.
-          BODIL_XSD: "1"
+          EKORN_XSD: "1"
       - name: Bygg
         run: cargo build --release --locked
       - name: SAF-T fra Rust er gyldig mot Skatteetatens XSD (1.30 og 1.40)
@@ -34,7 +34,7 @@ jobs:
           cp selskap.example.yaml "$m/selskap.yaml"
           cp tests/fixtures/regnskap/regnskap.2025.md "$m/2025/regnskap.md"
           sed 's/2025/2027/g; s/2024/2026/g' tests/fixtures/regnskap/regnskap.2025.md > "$m/2027/regnskap.md"
-          ./target/release/bodil --mappe "$m" sjekk 2025
-          ./target/release/bodil --mappe "$m" sjekk 2027
+          ./target/release/ekorn --mappe "$m" sjekk 2025
+          ./target/release/ekorn --mappe "$m" sjekk 2027
           xmllint --noout --schema skjema/saf-t/Norwegian_SAF-T_Financial_Schema_v_1.30.xsd "$m/2025/saf-t.xml"
           xmllint --noout --schema skjema/saf-t/Norwegian_SAF-T_Financial_Schema_v_1.40.xsd "$m/2027/saf-t.xml"

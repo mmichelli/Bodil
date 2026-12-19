@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use bodil_core::kjerne::{self, Svarutfall};
+use ekorn_core::kjerne::{self, Svarutfall};
 
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");
@@ -66,7 +66,7 @@ fn aarsregnskapet_fastsettes_paa_moetedatoen_ikke_dagen_filene_lages() {
     // Uten protokoll sies det fra.
     fs::remove_file(rot.join("2025/protokoll.md")).unwrap();
     let k = kjerne::skriv_innsending(rot, 2025, None, None, "2026-12-18").unwrap();
-    assert!(k.linjer.iter().any(|l| l.contains("fastsettelsesdatoen") && l.contains("bodil protokoll 2025")), "{:?}", k.linjer);
+    assert!(k.linjer.iter().any(|l| l.contains("fastsettelsesdatoen") && l.contains("ekorn protokoll 2025")), "{:?}", k.linjer);
 }
 
 #[test]
@@ -91,7 +91,7 @@ fn config_som_er_rettet_for_haand_eller_er_utdatert_stopper_innsendingen() {
     fs::write(&sti, original.replace("67413", "69413")).unwrap();
     assert!(original.contains("67413"));
     let e = kjerne::skriv_innsending(rot, 2025, None, None, "2026-06-01").unwrap_err();
-    assert!(e.contains("bodil config 2025") && e.contains("Ingen filer er skrevet"), "{e}");
+    assert!(e.contains("ekorn config 2025") && e.contains("Ingen filer er skrevet"), "{e}");
     assert!(kjerne::kontroller_aar(rot, 2025, "2026-06-01").unwrap().avvik.iter().any(|a| a.contains("config.yaml")));
     assert!(kjerne::foer_laas(rot, 2025, "2026-06-01").is_err());
     // Stamdata endret etter at fila ble laget.
@@ -129,7 +129,7 @@ fn ukjente_felt_og_negative_beloep_avvises_med_en_gang() {
     assert!(f.contains("andre_driftkostnader") && f.contains("andre_driftskostnader"), "{f}");
     let s = kjerne::veiviser_naa(rot, 2025).unwrap().neste.unwrap();
     let felt = &s.valg.iter().find(|v| v.id == "tall").unwrap().felt[0];
-    assert!(bodil_core::veiviser::kontroller_felt(felt, "-100").unwrap_err().contains("negativt"));
+    assert!(ekorn_core::veiviser::kontroller_felt(felt, "-100").unwrap_err().contains("negativt"));
 }
 
 #[test]
@@ -164,7 +164,7 @@ fn eierpost_kjoept_foer_aaret_er_med_i_aapningsbalansen() {
 fn tom_selskapsfil_stopper_foer_aaret_foeres_og_sier_alt_som_mangler() {
     let t = mappe("selskap:\n  navn: \"\"\n", BANK);
     let e = kjerne::veiviser_naa(t.path(), 2025).unwrap_err();
-    assert!(e.contains("selskap.navn") && e.contains("org_nummer") && e.contains("aksjonaerer") && e.contains("bodil start"), "{e}");
+    assert!(e.contains("selskap.navn") && e.contains("org_nummer") && e.contains("aksjonaerer") && e.contains("ekorn start"), "{e}");
 }
 
 #[test]
@@ -226,7 +226,7 @@ fn bilagslista_vises_ogsaa_etter_at_aaret_er_laast() {
     let rot = t.path();
     let foer = kjerne::bilag(rot, 2025).unwrap().len();
     assert!(foer > 0);
-    bodil_core::laas::laas(rot, 2025, "2026-07-01").unwrap();
+    ekorn_core::laas::laas(rot, 2025, "2026-07-01").unwrap();
     assert_eq!(kjerne::bilag(rot, 2025).unwrap().len(), foer);
 }
 

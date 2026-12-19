@@ -1,6 +1,6 @@
 # Formell kontroll (TLA+) og SAF-T
 
-Claude fører regnskapet, men tallene skal ikke hvile på at Claude regnet riktig. Bodil har derfor en formell modell av den [låste bokføringsmodellen](modellen.md) i [TLA+](https://lamport.azurewebsites.net/tla/tla.html), og et skript som kjører hvert ført regnskapsår gjennom den.
+Claude fører regnskapet, men tallene skal ikke hvile på at Claude regnet riktig. Ekorn har derfor en formell modell av den [låste bokføringsmodellen](modellen.md) i [TLA+](https://lamport.azurewebsites.net/tla/tla.html), og et skript som kjører hvert ført regnskapsår gjennom den.
 
 Det gir tre kontroller:
 
@@ -17,7 +17,7 @@ Det gir tre kontroller:
 python3 scripts/tla_sjekk.py 2025
 ```
 
-Skriptet regner ikke selv. Det leser `2025/regnskap.md`, gjør transaksjonsloggen om til en rekke hendelser, og lar modellsjekkeren TLC kjøre dem gjennom `tla/Bodil.tla`. Modellen avgjør om hver hendelse er tillatt, fører en dobbelt hovedbok, og regner ut skatt, årsresultat og balanse. Deretter sammenlignes hver linje i `regnskap.md` med det modellen kom fram til.
+Skriptet regner ikke selv. Det leser `2025/regnskap.md`, gjør transaksjonsloggen om til en rekke hendelser, og lar modellsjekkeren TLC kjøre dem gjennom `tla/Ekorn.tla`. Modellen avgjør om hver hendelse er tillatt, fører en dobbelt hovedbok, og regner ut skatt, årsresultat og balanse. Deretter sammenlignes hver linje i `regnskap.md` med det modellen kom fram til.
 
 - **Exit 0:** transaksjonsloggen er et lovlig forløp, og alle tall stemmer.
 - **Exit 1:** avvik. Skriptet sier hvilken linje som er feil, eller hvilken transaksjon modellen ikke tillater og hvorfor (for eksempel en nedbetaling større enn lånet, eller utbytte uten dekning etter aksjeloven § 8-1).
@@ -40,7 +40,7 @@ Skriptet regner ikke selv. Det leser `2025/regnskap.md`, gjør transaksjonslogge
 
 - Versjon 1.30 brukes til og med regnskapsåret 2026, og 1.40 fra 2027, slik Skatteetaten krever. Overstyr med `--saft-versjon`.
 - Fila er gitignored: den inneholder alle transaksjonene dine.
-- Hver konto har grupperingskode mot næringsspesifikasjonen, slik 1.30 krever. Kontoplanen står i `tla/Bodil.tla` og `scripts/tla_sjekk.py`.
+- Hver konto har grupperingskode mot næringsspesifikasjonen, slik 1.30 krever. Kontoplanen står i `tla/Ekorn.tla` og `scripts/tla_sjekk.py`.
 
 Med `--wenche` importeres fila i tillegg med `wenche importer-saft`, og tallene Wenche leser ut sammenlignes med modellens. Det er en uavhengig kontroll av at hovedboken gir de samme tallene som `config.yaml`. Wenche kan også ta imot SAF-T-fila direkte i stedet for `config.yaml` (**Tall** → importer fra SAF-T).
 
@@ -56,7 +56,7 @@ SAF-T Financial har flere deler enn et passivt holdingselskap bruker. Dette er h
 | `Owners` | Ja | Aksjonærene fra `selskap.yaml` med kontoene for lån og avsatt utbytte. Fødselsnummer skrives aldri ut, org.nr. bare for eiere som er selskap |
 | `GeneralLedgerEntries` | Ja | Hvert bilag med bilagstype, dato, dokumentasjonshenvisning og leverandør på reskontrolinjer |
 | `Customers` | Nei | Selskapet har ikke salg |
-| `TaxTable` og `TaxInformation` | Nei | Selskapet er ikke registrert i Merverdiavgiftsregisteret. Blir det registrert, er det utenfor Bodils modell |
+| `TaxTable` og `TaxInformation` | Nei | Selskapet er ikke registrert i Merverdiavgiftsregisteret. Blir det registrert, er det utenfor Ekorns modell |
 | `AnalysisTypeTable` | Nei | Ingen avdelinger eller prosjekter |
 | `Assets`, `Products`, `PhysicalStock`, `UOMTable`, `MovementTypeTable` | Nei | Ingen driftsmidler eller varelager |
 | `SourceDocuments` | Nei | Ingen fakturering |
@@ -90,17 +90,17 @@ Hver postering får en dokumentasjonshenvisning, også i SAF-T-fila (`SourceDocu
 
 ## Lovendringer fra 2027
 
-Slått opp i Norsk Lovtidend 18.12.2026. `lov.py` viser gjeldende tekst, så endringene under vises først der når de har trådt i kraft. Tolkningen er Bodils, ikke en regnskapsførers: få den bekreftet.
+Slått opp i Norsk Lovtidend 18.12.2026. `lov.py` viser gjeldende tekst, så endringene under vises først der når de har trådt i kraft. Tolkningen er Ekorns, ikke en regnskapsførers: få den bekreftet.
 
-| Fra | Endring | Kilde | Følge for Bodil |
+| Fra | Endring | Kilde | Følge for Ekorn |
 |---|---|---|---|
 | 01.01.2027 | Unntaket fra SAF-T for bokføringspliktige under 5 mill. kr i omsetning faller bort. Alle som skal ha bokførte opplysninger elektronisk tilgjengelig etter bokføringsloven § 13b, skal kunne gjengi dem i standardisert form. Det nye unntaket for lav omsetning (høyst 50 000 kr) gjelder ikke regnskapspliktige etter regnskapsloven § 1-2, altså ikke et AS | Forskrift 29.09.2026 nr. 1933, bokføringsforskriften §§ 1-2, 7-7 og 7-8 | Selskapet må kunne levere SAF-T på forespørsel. `saf-t.xml` lages hvert år, i versjon 1.40 fra regnskapsåret 2027 |
-| 01.01.2027 | Salgs- og kjøpsdokumentasjon mellom bokføringspliktige skal utstedes og tas imot som elektronisk faktura (EHF/Peppol BIS 3.0), med overgangstid ut 2029. E-fakturaer oppbevares i originalformatet | Lov 19.06.2026 nr. 39, bokføringsloven §§ 10 og 13 | Et passivt holdingselskap utsteder ikke fakturaer, men mottar noen (regnskapsfører, Brønnøysund). Avklar med regnskapsfører om selskapet må ha et mottak for e-faktura. Bodil har ikke det |
-| 01.01.2030 | Bokføring skal skje i et elektronisk regnskapssystem, med mindre departementet har bestemt noe annet | Lov 19.06.2026 nr. 39, bokføringsloven §§ 3 og 7 fjerde ledd | Åpent om Bodil, altså git, markdown og en modell, oppfyller lovens definisjon av «elektronisk regnskapssystem». Det må avklares før regnskapsåret 2030
+| 01.01.2027 | Salgs- og kjøpsdokumentasjon mellom bokføringspliktige skal utstedes og tas imot som elektronisk faktura (EHF/Peppol BIS 3.0), med overgangstid ut 2029. E-fakturaer oppbevares i originalformatet | Lov 19.06.2026 nr. 39, bokføringsloven §§ 10 og 13 | Et passivt holdingselskap utsteder ikke fakturaer, men mottar noen (regnskapsfører, Brønnøysund). Avklar med regnskapsfører om selskapet må ha et mottak for e-faktura. Ekorn har ikke det |
+| 01.01.2030 | Bokføring skal skje i et elektronisk regnskapssystem, med mindre departementet har bestemt noe annet | Lov 19.06.2026 nr. 39, bokføringsloven §§ 3 og 7 fjerde ledd | Åpent om Ekorn, altså git, markdown og en modell, oppfyller lovens definisjon av «elektronisk regnskapssystem». Det må avklares før regnskapsåret 2030
 
 ## Hva modellen sier
 
-`tla/Bodil.tla` er lesbar også uten å kunne TLA+: hver hendelse i den låste modellen er én navngitt aksjon med vilkårene sine, og hver egenskap er én navngitt formel. Egenskapene som sjekkes:
+`tla/Ekorn.tla` er lesbar også uten å kunne TLA+: hver hendelse i den låste modellen er én navngitt aksjon med vilkårene sine, og hver egenskap er én navngitt formel. Egenskapene som sjekkes:
 
 - **Balansen går opp**, også midt i året, og hovedbokens prøvebalanse går i null.
 - **Hovedboken stemmer med balansen** konto for konto.
@@ -117,7 +117,7 @@ Modellsjekken prøver alle hendelsesforløp innenfor små grenser (to år, noen 
 cd tla && java -cp tla2tools.jar tlc2.TLC -config MC.cfg MC.tla
 ```
 
-Den går gjennom rundt 3,6 millioner tilstander og tar et kvarters tid, og kjøres i CI når modellen endres. **Endres den låste modellen i `CLAUDE.md` eller i `bokforing`-skillen, skal `tla/Bodil.tla` endres i samme PR.**
+Den går gjennom rundt 3,6 millioner tilstander og tar et kvarters tid, og kjøres i CI når modellen endres. **Endres den låste modellen i `CLAUDE.md` eller i `bokforing`-skillen, skal `tla/Ekorn.tla` endres i samme PR.**
 
 ## Hjemmel for hver regel
 
@@ -147,7 +147,7 @@ python3 scripts/lov.py --oppdater          # hent ny tekst før årsoppgjøret
 Skriptet henter [Lovdatas åpne datasett](https://api.lovdata.no) (gjeldende lover og sentrale forskrifter, ajourført) til `.lovdata/`, som er gitignored, og viser når teksten sist ble endret. Det dekker lov og forskrift, ikke forarbeider, rettspraksis, Skatteetatens uttalelser eller regnskapsstandardene.
 
 !!! note "Modellen er en tolkning"
-    TLA+-modellen er Bodils lesning av disse bestemmelsene for ett snevert tilfelle, et passivt holdingselskap. Den er ikke en formalisering av loven, og noe slikt finnes ikke. Bokføringsloven § 5 krever for eksempel også spesifikasjon av uttak til eiere, som Bodil ikke lager som egen rapport.
+    TLA+-modellen er Ekorns lesning av disse bestemmelsene for ett snevert tilfelle, et passivt holdingselskap. Den er ikke en formalisering av loven, og noe slikt finnes ikke. Bokføringsloven § 5 krever for eksempel også spesifikasjon av uttak til eiere, som Ekorn ikke lager som egen rapport.
 
 ## Betegnelser i transaksjonsloggen
 
@@ -185,7 +185,7 @@ Appen kjører ikke TLC. Den har modellen som Rust-kode i `crates/core/src/modell
 scripts/rust_mot_tla.sh          # 10 forløp à 40 hendelser
 ```
 
-Rust lager tilfeldige hendelsesforløp over flere år og skriver ned tilstanden etter hvert steg. I hver tilstand prøver den også seks tilfeldige hendelser og noterer om den ville tillatt dem. TLC kjører det samme forløpet gjennom `tla/Bodil.tla` (`tla/Rust.tla`) og krever to ting: tilstanden er den samme felt for felt, medregnet hovedboken, og Rust tillater en hendelse hvis og bare hvis modellen gjør det.
+Rust lager tilfeldige hendelsesforløp over flere år og skriver ned tilstanden etter hvert steg. I hver tilstand prøver den også seks tilfeldige hendelser og noterer om den ville tillatt dem. TLC kjører det samme forløpet gjennom `tla/Ekorn.tla` (`tla/Rust.tla`) og krever to ting: tilstanden er den samme felt for felt, medregnet hovedboken, og Rust tillater en hendelse hvis og bare hvis modellen gjør det.
 
 Til slutt legger skriptet inn to feil med vilje, én i en tilstand og én i en vakt, og krever at TLC fanger begge. En kontroll som ikke kan feile, sier ingenting.
 

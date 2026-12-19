@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use bodil_core::kjerne::{self, Svarutfall};
+use ekorn_core::kjerne::{self, Svarutfall};
 
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");

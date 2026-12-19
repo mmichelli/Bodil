@@ -1,12 +1,12 @@
 name: Wenche-kompatibilitet
 
-# Bekrefter at Bodils output (fixturene i tests/fixtures/) fortsatt aksepteres av Wenche.
+# Bekrefter at Ekorns output (fixturene i tests/fixtures/) fortsatt aksepteres av Wenche.
 #
 # To jobber:
-#   pinnet  - kjører mot den Wenche-versjonen Bodil erklærer kompatibilitet med
+#   pinnet  - kjører mot den Wenche-versjonen Ekorn erklærer kompatibilitet med
 #             (se CHANGELOG.md). Dette er gaten: gjør den til en required status
 #             check i GitHubs branch-ruleset, så blokkeres merge til main hvis
-#             Bodil-output slutter å validere.
+#             Ekorn-output slutter å validere.
 #   siste   - kjører ukentlig mot nyeste Wenche. Får feile (continue-on-error):
 #             en rød kjøring varsler at en kommende Wenche-versjon krever en
 #             oppdatering av wenche-config-skillen og en ny kompatibilitetslinje.
@@ -109,7 +109,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          tittel="Nyeste Wenche bryter Bodil-kompatibilitet"
+          tittel="Nyeste Wenche bryter Ekorn-kompatibilitet"
           eksisterende=$(gh issue list --state open --search "$tittel in:title" --json number --jq '.[0].number // empty')
           if [ -n "$eksisterende" ]; then
             echo "Åpen issue finnes allerede (#$eksisterende), kommenterer i stedet."

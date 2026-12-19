@@ -13,11 +13,11 @@ const MOTTAKERE: &str = "mottakere.txt";
 const KVITTERINGER: &str = "sikring";
 
 pub fn nokkelsti() -> PathBuf {
-    if let Some(s) = std::env::var_os("BODIL_NOKKEL") {
+    if let Some(s) = std::env::var_os("EKORN_NOKKEL") {
         return PathBuf::from(s);
     }
     let hjem = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from).unwrap_or_default();
-    hjem.join(".config").join("bodil").join("nokkel.txt")
+    hjem.join(".config").join("ekorn").join("nokkel.txt")
 }
 
 pub fn er_sikret(rot: &Path, aar: i32) -> bool {
@@ -114,7 +114,7 @@ fn pakk_ut(fil: &Path, til: &Path) -> Result<PathBuf, String> {
 }
 
 fn midlertidig_mappe() -> Result<PathBuf, String> {
-    let m = std::env::temp_dir().join(format!("bodil-sikre-{}-{}", std::process::id(), chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0)));
+    let m = std::env::temp_dir().join(format!("ekorn-sikre-{}-{}", std::process::id(), chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0)));
     fs::create_dir_all(&m).map_err(|e| e.to_string())?;
     Ok(m)
 }

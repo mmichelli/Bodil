@@ -1,4 +1,4 @@
-//! Det en ny bruker møter: hva `bodil` sier uten argumenter, hjelpen, og at ingenting
+//! Det en ny bruker møter: hva `ekorn` sier uten argumenter, hjelpen, og at ingenting
 //! ugjenkallelig skjer uten et spørsmål.
 
 use std::fs;
@@ -10,7 +10,7 @@ const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");
 
 fn kjor(rot: &Path, args: &[&str], inn: &str) -> (i32, String) {
-    let mut barn = Command::new(env!("CARGO_BIN_EXE_bodil")).arg("--mappe").arg(rot).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let mut barn = Command::new(env!("CARGO_BIN_EXE_ekorn")).arg("--mappe").arg(rot).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     // Avslutter programmet før det leser, er det ikke en feil i testen.
     let _ = barn.stdin.take().unwrap().write_all(inn.as_bytes());
     let ut = barn.wait_with_output().unwrap();
@@ -22,7 +22,7 @@ fn en_tom_mappe_faar_en_start_her() {
     let t = tempfile::tempdir().unwrap();
     let (kode, ut) = kjor(t.path(), &[], "");
     assert_eq!(kode, 0, "{ut}");
-    assert!(ut.contains("Start her") && ut.contains("selskap.yaml") && ut.contains("bodil foer"), "{ut}");
+    assert!(ut.contains("Start her") && ut.contains("selskap.yaml") && ut.contains("ekorn foer"), "{ut}");
     // Med selskapet på plass, men ingen år: neste steg er bankeksporten.
     fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
     let (_, ut) = kjor(t.path(), &[], "");
@@ -36,9 +36,9 @@ fn hjelpen_forklarer_kommandoene_i_rekkefoelge() {
     for arg in ["hjelp", "--help", "-h", "help"] {
         let (kode, ut) = kjor(t.path(), &[arg], "");
         assert_eq!(kode, 0, "{arg}: {ut}");
-        let (foer, laas) = (ut.find("bodil foer").unwrap(), ut.find("bodil laas").unwrap());
+        let (foer, laas) = (ut.find("ekorn foer").unwrap(), ut.find("ekorn laas").unwrap());
         assert!(foer < laas, "{ut}");
-        for del in ["--angre", "--skriv", "--bank", "bodil gjennomgang", "bodil logg", "kan ikke angres"] {
+        for del in ["--angre", "--skriv", "--bank", "ekorn gjennomgang", "ekorn logg", "kan ikke angres"] {
             assert!(ut.contains(del), "mangler {del}: {ut}");
         }
     }
@@ -49,9 +49,9 @@ fn en_ukjent_kommando_sier_det_og_foreslaar_den_naermeste() {
     let t = tempfile::tempdir().unwrap();
     let (kode, ut) = kjor(t.path(), &["fore", "2025"], "");
     assert_eq!(kode, 2);
-    assert!(ut.contains("Ukjent kommando «fore»") && ut.contains("bodil foer"), "{ut}");
+    assert!(ut.contains("Ukjent kommando «fore»") && ut.contains("ekorn foer"), "{ut}");
     let (_, ut) = kjor(t.path(), &["las"], "");
-    assert!(ut.contains("bodil laas"), "{ut}");
+    assert!(ut.contains("ekorn laas"), "{ut}");
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn innsending_uten_config_sier_hvordan_den_lages() {
     fs::create_dir(t.path().join("2025")).unwrap();
     let (kode, ut) = kjor(t.path(), &["innsending", "2025"], "");
     assert_eq!(kode, 2, "{ut}");
-    assert!(ut.contains("Fant ikke 2025/config.yaml") && ut.contains("bodil config 2025"), "{ut}");
+    assert!(ut.contains("Fant ikke 2025/config.yaml") && ut.contains("ekorn config 2025"), "{ut}");
 }
 
 #[test]
@@ -122,7 +122,7 @@ fn hele_veien_fra_bankfil_til_laast_aar_i_terminalen() {
     for k in ["foer 2025", "protokoll 2025", "config 2025", "innsending 2025", "laas 2025"] {
         assert!(logg.contains(k), "mangler {k}: {logg}");
     }
-    for fil in ["2025/regnskap.md", "2025/protokoll.md", "2025/svar.yaml", "logg/bodil.jsonl", "2025/saf-t.xml"] {
+    for fil in ["2025/regnskap.md", "2025/protokoll.md", "2025/svar.yaml", "logg/ekorn.jsonl", "2025/saf-t.xml"] {
         assert!(!fs::read_to_string(rot.join(fil)).unwrap().contains("24847799354"), "{fil}");
     }
 }
@@ -151,10 +151,10 @@ fn bilag_listes_og_legges_ved_fra_terminalen() {
     fs::write(rot.join("bank.csv"), BANK).unwrap();
     let (kode, ut) = kjor(rot, &["foer", "2025", "--bank", "bank.csv"], "1\n2\n100\n\n\n\n\n\n\n\n2\n01.06.2025\n67413\n1\n1\nj\n");
     assert_eq!(kode, 0, "{ut}");
-    assert!(ut.contains("bodil bilag 2025"), "veiviseren sier fra om bilagene: {ut}");
+    assert!(ut.contains("ekorn bilag 2025"), "veiviseren sier fra om bilagene: {ut}");
     let (kode, ut) = kjor(rot, &["bilag", "2025"], "");
     assert_eq!(kode, 0, "{ut}");
-    assert!(ut.contains("Protokoll fra generalforsamlingen") && ut.contains("påkrevd") && ut.contains("mangler") && ut.contains("bodil bilag 2025 <nr> <fil>") && ut.contains("5 år"), "{ut}");
+    assert!(ut.contains("Protokoll fra generalforsamlingen") && ut.contains("påkrevd") && ut.contains("mangler") && ut.contains("ekorn bilag 2025 <nr> <fil>") && ut.contains("5 år"), "{ut}");
     fs::write(rot.join("arsoppgave.pdf"), b"pdf").unwrap();
     let nr = ut.lines().find(|l| l.contains("Bankinnskudd 31.12")).map(|l| l.chars().filter(char::is_ascii_digit).take_while(|_| true).collect::<String>()).map(|d| d.chars().take(1).collect::<String>()).unwrap();
     let (kode, ut) = kjor(rot, &["bilag", "2025", &nr, "arsoppgave.pdf"], "");
@@ -174,7 +174,7 @@ fn bilag_listes_og_legges_ved_fra_terminalen() {
 fn start_lager_malen_og_statusen_viser_veien() {
     let t = tempfile::tempdir().unwrap();
     let (_, ut) = kjor(t.path(), &[], "");
-    assert!(ut.contains("bodil start"), "{ut}");
+    assert!(ut.contains("ekorn start"), "{ut}");
     let (kode, ut) = kjor(t.path(), &["start"], "");
     assert_eq!(kode, 0, "{ut}");
     assert!(t.path().join("selskap.yaml").exists() && ut.contains("Laget selskap.yaml"), "{ut}");
@@ -187,7 +187,7 @@ fn protokoll_for_et_aar_som_ikke_er_foert_spoer_ikke_om_noe() {
     for kommando in ["protokoll", "config"] {
         let (kode, ut) = kjor(t.path(), &[kommando, "2025"], "20.05.2026\n");
         assert_eq!(kode, 2, "{ut}");
-        assert!(ut.contains("bodil foer 2025") && !ut.contains("Hvilken dato") && !ut.contains("Formuesverdien av aksjene"), "{ut}");
+        assert!(ut.contains("ekorn foer 2025") && !ut.contains("Hvilken dato") && !ut.contains("Formuesverdien av aksjene"), "{ut}");
     }
 }
 

@@ -1,4 +1,4 @@
-//! Fargene appen har på seg: Bodils egne, de samme som på nettsiden og i søsterappen Elg,
+//! Fargene appen har på seg: Ekorns egne, de samme som på nettsiden og i søsterappen Elg,
 //! eller maskinens. Hentet fra Elg (crates/gtk/src/colours.rs) og tilpasset.
 //!
 //! På Omarchy er maskinens farger de fra temaet som gjelder nå, og de følger temaet når
@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use adw::prelude::*;
 use gtk::{gio, glib};
 
-use bodil_core::utseende::{er_farge, Utseende};
+use ekorn_core::utseende::{er_farge, Utseende};
 
 /// En palett: `#rrggbb` hver, og ingenting annet, slik de skrives inn i CSS.
 #[derive(Debug, Clone, PartialEq)]
@@ -25,7 +25,7 @@ struct Palett {
 
 impl Palett {
     /// Nettsidens farger: snø, papir, blekk og én blå aksent.
-    fn bodil(mork: bool) -> Self {
+    fn ekorn(mork: bool) -> Self {
         let [grunn, side, hevet, blekk, aksent, paa_aksent] = if mork { ["#12161E", "#1A2030", "#232B3D", "#EEF1F6", "#8FB1EA", "#12161E"] } else { ["#F5F6F3", "#FFFFFF", "#FFFFFF", "#18233A", "#2F63B0", "#FFFFFF"] }.map(String::from);
         Palett { mork, grunn, side, hevet, blekk, aksent, paa_aksent }
     }
@@ -126,7 +126,7 @@ pub fn ta_paa(u: &Utseende) {
     });
     let mork = styrer.is_dark();
     // Et Omarchy-tema gjelder bare når det har samme lys som det brukeren ba om.
-    let palett = tema.filter(|t| t.mork == mork).or_else(|| (!maskinens).then(|| Palett::bodil(mork)));
+    let palett = tema.filter(|t| t.mork == mork).or_else(|| (!maskinens).then(|| Palett::ekorn(mork)));
     PAA.with(|p| p.load_from_string(&palett.map(|p| p.css(kjenner_variabler())).unwrap_or_default()));
 }
 
@@ -158,7 +158,7 @@ mod tester {
 
     #[test]
     fn en_eldre_gtk_faar_bare_de_navngitte_fargene() {
-        let css = Palett::bodil(false).css(false);
+        let css = Palett::ekorn(false).css(false);
         assert!(css.contains("@define-color window_bg_color #F5F6F3;") && !css.contains("--"), "{css}");
     }
 
@@ -177,9 +177,9 @@ mod tester {
     }
 
     #[test]
-    fn bodils_egne_farger_kan_leses() {
+    fn ekorns_egne_farger_kan_leses() {
         for mork in [false, true] {
-            let p = Palett::bodil(mork);
+            let p = Palett::ekorn(mork);
             for (tekst, paa) in [(&p.blekk, &p.grunn), (&p.blekk, &p.side), (&p.blekk, &p.hevet), (&p.paa_aksent, &p.aksent), (&p.aksent, &p.grunn), (&p.aksent, &p.hevet)] {
                 assert!(kontrast(tekst, paa).unwrap() >= 4.5, "{tekst} på {paa}");
             }

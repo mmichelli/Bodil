@@ -147,7 +147,7 @@ Wenche støtter ikke forlenget første regnskapsår (rskl. § 1-7 andre ledd, in
 
 `underskudd_til_fremfoering` er saldoen ved årets **start**. Hent den fra linjen «Fremførbart underskudd 01.01» under «Skattemessig» i `regnskap.md`.
 
-Mangler linjen, er `regnskap.md` typisk ført med Bodil før 1.1.0. Bruk da **aldri** «Underskudd til fremføring neste år» fra samme fil, siden det er saldoen 31.12. Hent i stedet «Underskudd til fremføring neste år» fra `<år-1>/regnskap.md`. Finnes ikke den fila eller linjen, spør brukeren om fremførbart underskudd fra fjorårets skattemelding.
+Mangler linjen, er `regnskap.md` typisk ført med Ekorn før 1.1.0. Bruk da **aldri** «Underskudd til fremføring neste år» fra samme fil, siden det er saldoen 31.12. Hent i stedet «Underskudd til fremføring neste år» fra `<år-1>/regnskap.md`. Finnes ikke den fila eller linjen, spør brukeren om fremførbart underskudd fra fjorårets skattemelding.
 
 Kontroller tallet mot årets «Skattemessig»: fremførbart underskudd 01.01 pluss årets underskudd (eller minus anvendt fremført underskudd i et år med overskudd) skal gi «Underskudd til fremføring neste år». Stemmer det ikke, stopp og si fra.
 
@@ -156,7 +156,7 @@ Kontroller tallet mot årets «Skattemessig»: fremførbart underskudd 01.01 plu
 Wenche krever `utbytte_vedtaksdato` når det er utbetalt utbytte, og rapporterer den i aksjonærregisteroppgaven (RF-1086). Datoen gjelder utbyttet som ble **utbetalt** i år, ikke årets avsetning. Hent den slik, ut fra «Utbytte» i `regnskap.md`:
 
 - **Utbetalt mot fjorårets avsetning:** vedtaket ble gjort på generalforsamlingen som godkjente fjorårets årsregnskap. Bruk «Dato for generalforsamling» i `<år-1>/protokoll.md`.
-- **Utbytte vedtatt og utbetalt i året** (uten forutgående avsetning): Bodil har ikke laget det bilaget. **Spør brukeren** om datoen i vedtaket, og ikke gjett.
+- **Utbytte vedtatt og utbetalt i året** (uten forutgående avsetning): Ekorn har ikke laget det bilaget. **Spør brukeren** om datoen i vedtaket, og ikke gjett.
 - **Begge deler i samme år, med ulik dato:** Wenche har bare ett datofelt. **Stopp og flagg**, og be brukeren avklare med regnskapsfører i stedet for å velge én av datoene.
 - **Datoen er ikke en faktisk dato** (en plassholder som «settes av brukeren», eller den mangler): stopp og be brukeren fylle inn datoen generalforsamlingen faktisk ble holdt.
 - **Datoen ligger utenfor regnskapsåret:** stopp. Wenche avviser den, og den tyder på at feil protokoll er brukt.
@@ -165,7 +165,7 @@ Wenche krever `utbytte_vedtaksdato` når det er utbetalt utbytte, og rapporterer
 
 Skriv ut en kort sjekkliste over det du IKKE kunne utlede fra bankeksporten og som brukeren må verifisere manuelt:
 
-- [ ] `foregaaende_aar` stemmer med fjorårets innsendte årsregnskap. Første år i Bodil for et eldre selskap: resultatet er tallene brukeren oppga, og balansen er `aapningsbalanse` med eierpostene.
+- [ ] `foregaaende_aar` stemmer med fjorårets innsendte årsregnskap. Første år i Ekorn for et eldre selskap: resultatet er tallene brukeren oppga, og balansen er `aapningsbalanse` med eierpostene.
 - [ ] `formuesverdi_aksjer` hentet fra aksjeoppgaven RF-1088S (post 209), oppgitt av brukeren. Kan ikke utledes fra bankeksporten.
 - [ ] `underskudd_til_fremfoering` er «Fremførbart underskudd 01.01» fra «Skattemessig» i `regnskap.md` (år 1: fra fjorårets skattemelding; mangler linjen, se «Fremførbart underskudd»). Underskuddet til fremføring som Wenche beregner, skal være lik «Underskudd til fremføring neste år» i `regnskap.md`.
 - [ ] `andre_finansinntekter` og `rentekostnader` stemmer med rentelinjene i bankeksporten (eller årsoppgaven fra banken).
@@ -179,7 +179,7 @@ Skriv ut en kort sjekkliste over det du IKKE kunne utlede fra bankeksporten og s
 - [ ] Utbyttet står på riktig linje: fra eierposter på 20 % eller mer under `utbytte_fra_datterselskap`, under 20 % under `utbytte_fra_andre_aksjer`. Er `utbytte_fra_andre_aksjer` over 0, sendes configen med Wenche 1.8.0 eller nyere.
 - [ ] `eierandel_for_fritaksmetoden` riktig (avgjør om utbytte er fullt skattefritt eller 3 %-beskattet).
 - [ ] Eierpostene står på riktig linje: datterselskap (kontroll, normalt over 50 % av stemmene) under `aksjer_i_datterselskap`, resten under `andre_aksjer`. 90 %-grensen gjelder bare fritaksmetoden, ikke denne linjen.
-- [ ] Noter fylles i Wenches **Dokumenter-fane**: antall ansatte (normalt 0) og eventuelt lån fra aksjonær som lån til/fra nærstående. Wenche genererer selve notene, Bodil gjør det ikke.
+- [ ] Noter fylles i Wenches **Dokumenter-fane**: antall ansatte (normalt 0) og eventuelt lån fra aksjonær som lån til/fra nærstående. Wenche genererer selve notene, Ekorn gjør det ikke.
 - [ ] Balansen går opp (bekreftes også av valideringen under).
 - [ ] Skatteberegningen sett over av regnskapsfører år 1.
 

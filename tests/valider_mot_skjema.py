@@ -4,7 +4,7 @@
 `wenche skjema` (Wenche 1.16.0 og nyere) skriver ut et JSON Schema generert fra Wenches
 egen datamodell. Skjemaet avviser felt Wenche ikke kjenner, feil type, ugyldige valg og
 manglende påkrevde felt, med sti til feltet. Validatoren (`wenche valider-aarsregnskap`)
-sier bare om configen er gyldig, ikke om et felt Bodil skriver ble ignorert; denne sjekken
+sier bare om configen er gyldig, ikke om et felt Ekorn skriver ble ignorert; denne sjekken
 fanger at et felt er døpt om, fjernet eller har fått en annen type i Wenche.
 
 Krever `wenche` (>= 1.16.0) og `jsonschema` installert.

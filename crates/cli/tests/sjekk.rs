@@ -1,4 +1,4 @@
-//! `bodil sjekk <år>` på en ekte mappe: riktig regnskap gir 0, feil regnskap gir 1.
+//! `ekorn sjekk <år>` på en ekte mappe: riktig regnskap gir 0, feil regnskap gir 1.
 
 use std::fs;
 use std::process::Command;
@@ -9,7 +9,7 @@ fn kjor(regnskap: &str) -> (i32, String) {
     let t = tempfile::tempdir().unwrap();
     fs::create_dir(t.path().join("2025")).unwrap();
     fs::write(t.path().join("2025/regnskap.md"), regnskap).unwrap();
-    let ut = Command::new(env!("CARGO_BIN_EXE_bodil")).args(["--mappe", t.path().to_str().unwrap(), "sjekk", "2025"]).output().unwrap();
+    let ut = Command::new(env!("CARGO_BIN_EXE_ekorn")).args(["--mappe", t.path().to_str().unwrap(), "sjekk", "2025"]).output().unwrap();
     (ut.status.code().unwrap(), String::from_utf8_lossy(&ut.stdout).into_owned() + &String::from_utf8_lossy(&ut.stderr))
 }
 
@@ -48,15 +48,15 @@ fn mappe(regnskap: &str, selskap: bool) -> tempfile::TempDir {
     t
 }
 
-fn bodil(t: &tempfile::TempDir, args: &[&str]) -> (i32, String) {
-    let ut = Command::new(env!("CARGO_BIN_EXE_bodil")).args(["--mappe", t.path().to_str().unwrap()]).args(args).output().unwrap();
+fn ekorn(t: &tempfile::TempDir, args: &[&str]) -> (i32, String) {
+    let ut = Command::new(env!("CARGO_BIN_EXE_ekorn")).args(["--mappe", t.path().to_str().unwrap()]).args(args).output().unwrap();
     (ut.status.code().unwrap(), String::from_utf8_lossy(&ut.stdout).into_owned() + &String::from_utf8_lossy(&ut.stderr))
 }
 
 #[test]
 fn sjekk_skriver_spesifikasjoner_og_saft() {
     let t = mappe(FIXTURE, true);
-    let (kode, ut) = bodil(&t, &["sjekk", "2025"]);
+    let (kode, ut) = ekorn(&t, &["sjekk", "2025"]);
     assert_eq!(kode, 0, "{ut}");
     let saft = fs::read_to_string(t.path().join("2025/saf-t.xml")).unwrap();
     let spes = fs::read_to_string(t.path().join("2025/spesifikasjoner.md")).unwrap();
@@ -65,13 +65,13 @@ fn sjekk_skriver_spesifikasjoner_og_saft() {
     assert!(!saft.contains("01010112345") && !spes.contains("01010112345"));
     assert!(ut.contains("2025/spesifikasjoner.md") && ut.contains("2025/saf-t.xml"), "{ut}");
     // Steget «Kontrollert» er nå gjort.
-    assert!(bodil(&t, &["status"]).1.contains("✓ Kontrollert"));
+    assert!(ekorn(&t, &["status"]).1.contains("✓ Kontrollert"));
 }
 
 #[test]
 fn uten_selskap_yaml_skrives_spesifikasjoner_men_ikke_saft() {
     let t = mappe(FIXTURE, false);
-    let (kode, ut) = bodil(&t, &["sjekk", "2025"]);
+    let (kode, ut) = ekorn(&t, &["sjekk", "2025"]);
     assert_eq!(kode, 0, "{ut}");
     assert!(t.path().join("2025/spesifikasjoner.md").exists());
     assert!(!t.path().join("2025/saf-t.xml").exists());
@@ -81,23 +81,23 @@ fn uten_selskap_yaml_skrives_spesifikasjoner_men_ikke_saft() {
 #[test]
 fn avvik_gir_ingen_filer() {
     let t = mappe(&FIXTURE.replace("| Bankinnskudd | 67 413 |", "| Bankinnskudd | 67 400 |"), true);
-    assert_eq!(bodil(&t, &["sjekk", "2025"]).0, 1);
+    assert_eq!(ekorn(&t, &["sjekk", "2025"]).0, 1);
     assert!(!t.path().join("2025/spesifikasjoner.md").exists() && !t.path().join("2025/saf-t.xml").exists());
 }
 
 #[test]
 fn et_laast_aar_faar_ikke_nye_filer() {
     let t = mappe(FIXTURE, true);
-    assert_eq!(bodil(&t, &["sjekk", "2025"]).0, 0);
-    assert_eq!(bodil(&t, &["laas", "2025", "--ja"]).0, 0);
+    assert_eq!(ekorn(&t, &["sjekk", "2025"]).0, 0);
+    assert_eq!(ekorn(&t, &["laas", "2025", "--ja"]).0, 0);
     let saft = t.path().join("2025/saf-t.xml");
     let foer = fs::read(&saft).unwrap();
-    let (kode, ut) = bodil(&t, &["sjekk", "2025"]);
+    let (kode, ut) = ekorn(&t, &["sjekk", "2025"]);
     assert_eq!(kode, 0, "{ut}");
     assert!(ut.contains("2025 er låst"), "{ut}");
     // En fil som slettes i et låst år er et avvik, og skrives ikke på nytt.
     fs::remove_file(t.path().join("2025/spesifikasjoner.md")).unwrap();
-    let (kode, ut) = bodil(&t, &["sjekk", "2025"]);
+    let (kode, ut) = ekorn(&t, &["sjekk", "2025"]);
     assert_eq!(kode, 1, "{ut}");
     assert!(ut.contains("slettet etter låsing"), "{ut}");
     assert!(!t.path().join("2025/spesifikasjoner.md").exists(), "fila skal ikke skrives på nytt i et låst år");
@@ -107,7 +107,7 @@ fn et_laast_aar_faar_ikke_nye_filer() {
 #[test]
 fn regnskap_for_feil_aar_avvises() {
     let t = mappe(&FIXTURE.replace("# Regnskap 2025,", "# Regnskap 2024,").replace("| 2025-", "| 2024-"), true);
-    let (kode, ut) = bodil(&t, &["sjekk", "2025"]);
+    let (kode, ut) = ekorn(&t, &["sjekk", "2025"]);
     assert_eq!(kode, 2, "{ut}");
     assert!(ut.contains("gjelder 2024, ikke 2025"), "{ut}");
 }

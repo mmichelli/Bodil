@@ -1,4 +1,4 @@
-# Bodil and the alternatives: who a holding-company owner would otherwise use
+# Ekorn and the alternatives: who a holding-company owner would otherwise use
 
 Reviewed 18 December 2026. Written in English; the site copy comes later in Norwegian.
 
@@ -22,32 +22,32 @@ Reviewed 18 December 2026. Written in English; the site copy comes later in Norw
 | **PowerOffice Go** | Accounting system sold largely through accountants | Accounting 455 kr/month after a November 2026 increase; year-end module from 1 095 kr/year (pricingsaas.com tracker; smartbyra.no says 385; unverified) | Full system | Priced and designed for operating companies |
 | **Luca** | Low-price accounting system with a "Luca Holding" product | From 109 kr/month per Luca's own llms.txt (search summary); holding price not found | A holding product exists | Price and contents of the holding product unverified |
 | **Visma eAccounting, Unimicro** | General accounting systems | No price found in this session | Year-end available in both (not verified) | Nothing found that is specific to holding companies. Unimicro's blog on getting a late fee waived ranks for the fee queries |
-| **Folio** | Business bank account with bookkeeping help built in | Plans listed as Mini 89, Standard 159, Avansert 359 per month by a price tracker (pricingsaas.com, no currency or contents given, unverified). No holding offering or year-end price found | Bank feed with ledger categories; Bodil already imports from Folio's API | Whether Folio files the year-end for a holding company was not confirmed. The "holding offering" named in the brief could not be found |
+| **Folio** | Business bank account with bookkeeping help built in | Plans listed as Mini 89, Standard 159, Avansert 359 per month by a price tracker (pricingsaas.com, no currency or contents given, unverified). No holding offering or year-end price found | Bank feed with ledger categories; Ekorn already imports from Folio's API | Whether Folio files the year-end for a holding company was not confirmed. The "holding offering" named in the brief could not be found |
 | **gratisregnskap.no** | Named in the brief | Nothing found | Unknown | Search returned no page from the site. Unverified that it exists as a product |
 | **Wenche** (wenche.cloud, github.com/olefredrik/Wenche) | Free, open-source (MIT) submitter for holding companies and small AS | Free; no price on the repository page | Sends RF-1086, the skattemelding with næringsspesifikasjon, and the årsregnskap through Altinn; generates the four mandatory notes. Hosted version needs only BankID; self-hosted needs your own Maskinporten client | "Assumes you already have the figures. It doesn't do bookkeeping." Says of itself that it is in active development and no replacement for professional help |
 | **olefredrik/Bodil** (the original) | MIT template repository: bookkeeping for passive holding companies "driven by Claude Code" | Free, but "the only cost is that Bodil runs on Claude Code and therefore requires access to Claude" (repository README; 29 stars, v1.4.1) | Bank CSV to accounts, protocol and Wenche's `config.yaml` | Needs a paid AI subscription and a terminal; a language model does the posting; no app |
 | **By hand in Altinn** | The authorities' own forms | Free | Only the årsregnskap (RR-0002) can still be typed in | RF-1086 and the skattemelding now require a system (see above). You must also still keep the books somewhere |
 | **An accountant** | Authorised regnskapsfører | 8 000–15 000 kr for year-end of a small AS without employees and with tidy books; 15 000–25 000 with shareholder loans or dividends (smartbyra.no, unverified; a 2023 bank-partner price list said 10 800 kr). No holding-specific figure found | Everything, with professional liability | The cost is out of proportion to twenty bank lines; you still collect and send the documents; you wait in their queue before each deadline |
 
-## 2. What each one teaches Bodil
+## 2. What each one teaches Ekorn
 
-**Myntos, Kontira, Innoro, Talla, Sporo (the free holding services).** These are the real competition, and they did not exist in this form a year or two ago. "Free" is no longer a differentiator on its own: Myntos is free including submission, and it submits, which Bodil does not. Two of them publish exactly the guide content this brief asks for ("Skattemelding holdingselskap 2026: guide uten regnskapsfører", "Årsoppgjør for AS: gjør det selv, steg for steg", "Aksjonærregisteroppgaven: frist…") and rank for the queries. *Learn:* the guide library is table stakes, not a bonus; each guide must be better sourced than theirs (paragraph, date looked up, what the app does about it). Position on what they cannot say: nothing leaves your machine, no account, no vendor who can change the price or disappear, a model that refuses rather than guesses, and a document your accountant can review. Do not compete on "free".
+**Myntos, Kontira, Innoro, Talla, Sporo (the free holding services).** These are the real competition, and they did not exist in this form a year or two ago. "Free" is no longer a differentiator on its own: Myntos is free including submission, and it submits, which Ekorn does not. Two of them publish exactly the guide content this brief asks for ("Skattemelding holdingselskap 2026: guide uten regnskapsfører", "Årsoppgjør for AS: gjør det selv, steg for steg", "Aksjonærregisteroppgaven: frist…") and rank for the queries. *Learn:* the guide library is table stakes, not a bonus; each guide must be better sourced than theirs (paragraph, date looked up, what the app does about it). Position on what they cannot say: nothing leaves your machine, no account, no vendor who can change the price or disappear, a model that refuses rather than guesses, and a document your accountant can review. Do not compete on "free".
 
-**DNB Holdingpakken.** A bank decided that holding companies are a segment worth a separate, cheaper package with year-end included. The package limits (one company, one user, a voucher cap) describe the same customer Bodil has. *Learn:* say "holdingselskap" in the first line, as DNB does, and state the scope limits as plainly as a price list.
+**DNB Holdingpakken.** A bank decided that holding companies are a segment worth a separate, cheaper package with year-end included. The package limits (one company, one user, a voucher cap) describe the same customer Ekorn has. *Learn:* say "holdingselskap" in the first line, as DNB does, and state the scope limits as plainly as a price list.
 
-**Fiken, Tripletex, Conta, PowerOffice, Luca, Visma, Unimicro.** They sell a ledger and assume the user knows which account a transfer to the owner belongs on. Their year-end assistants are good and they submit. Their weakness for this job is everything the holding owner pays for and never opens. *Learn:* Bodil's wizard asks "what was this transfer to you?" where they ask for a debit and a credit account; show that contrast with one screenshot. Also learn their strength: bank feeds, and a single button that files. Bodil's CSV download and separate submission step are the two places a visitor will hesitate.
+**Fiken, Tripletex, Conta, PowerOffice, Luca, Visma, Unimicro.** They sell a ledger and assume the user knows which account a transfer to the owner belongs on. Their year-end assistants are good and they submit. Their weakness for this job is everything the holding owner pays for and never opens. *Learn:* Ekorn's wizard asks "what was this transfer to you?" where they ask for a debit and a credit account; show that contrast with one screenshot. Also learn their strength: bank feeds, and a single button that files. Ekorn's CSV download and separate submission step are the two places a visitor will hesitate.
 
 **Folio.** Owners who chose Folio chose "the bank does the boring part". *Learn:* the existing Folio import is a natural entry point ("Har du Folio?"), worth its own page.
 
-**Wenche and the original Bodil.** Wenche is a dependency, not a competitor: without it Bodil's files go nowhere, because the manual routes are closed. The hosted wenche.cloud needs only BankID, which is what makes the whole chain usable by a non-developer. The original Bodil proved the model (bank export to accounts for a passive holding) but needs Claude. *Learn:* explain the two-tool chain in one sentence on the front page ("Bodil fører, Wenche sender"), credit both projects prominently, and be explicit that this Bodil needs no AI and no subscription. The dependency is also the largest risk: if Wenche stalls, Bodil's output has no free route to the authorities.
+**Wenche and the original Ekorn.** Wenche is a dependency, not a competitor: without it Ekorn's files go nowhere, because the manual routes are closed. The hosted wenche.cloud needs only BankID, which is what makes the whole chain usable by a non-developer. The original Ekorn proved the model (bank export to accounts for a passive holding) but needs Claude. *Learn:* explain the two-tool chain in one sentence on the front page ("Ekorn fører, Wenche sender"), credit both projects prominently, and be explicit that this Ekorn needs no AI and no subscription. The dependency is also the largest risk: if Wenche stalls, Ekorn's output has no free route to the authorities.
 
-**The accountant.** The accountant sells certainty and someone to blame. Bodil should not argue against that; it already says "let an accountant review the first year". *Learn:* make the review document a headline feature and give accountants their own page (what the file contains, that it has no national identity numbers, how long a review should take). "Use Bodil and pay for one hour of review" is a stronger offer than "skip the accountant".
+**The accountant.** The accountant sells certainty and someone to blame. Ekorn should not argue against that; it already says "let an accountant review the first year". *Learn:* make the review document a headline feature and give accountants their own page (what the file contains, that it has no national identity numbers, how long a review should take). "Use Ekorn and pay for one hour of review" is a stronger offer than "skip the accountant".
 
 **Altinn by hand.** People who did this for years are being pushed off it in 2026–2027. *Learn:* a page that says plainly what can and cannot be done by hand now, with the date and the source, will meet them at the moment they find out.
 
 ## 3. Scorecard on the jobs (see `jtbd.md`)
 
-| Job | Bodil | Free hosted (Myntos and similar) | Paid system (Fiken, DNB) | Accountant |
+| Job | Ekorn | Free hosted (Myntos and similar) | Paid system (Fiken, DNB) | Accountant |
 |---|---|---|---|---|
 | Get the three filings in on time | Adequate: makes the files and counts the days, but a second tool submits | Strong: one product, submits | Strong | Strong |
 | Not have to learn bookkeeping | Strong: plain questions, fixed model | Adequate: still a ledger | Weak to adequate | Strong |
@@ -60,20 +60,20 @@ Reviewed 18 December 2026. Written in English; the site copy comes later in Norw
 
 ## 4. Honest positioning
 
-**Where Bodil wins**
+**Where Ekorn wins**
 
 - **Privacy and ownership.** The only option where the books never leave the machine and no account exists. The year is a folder of readable files plus an encrypted copy.
 - **It asks questions, not account codes.** For the narrow case it covers, the owner answers what only they know and the rest follows from a fixed table.
 - **It refuses.** Anything outside the model stops the wizard with a reason. No hosted competitor advertises this.
 - **Checkable.** Locked model, a formal specification the code is tested against, files validated against the authorities' schemas, and one review document for an accountant.
-- **No price, no lock-in, MIT.** Myntos's licence forbids offering it as a service; Bodil's does not restrict anything.
+- **No price, no lock-in, MIT.** Myntos's licence forbids offering it as a service; Ekorn's does not restrict anything.
 
-**Where Bodil loses**
+**Where Ekorn loses**
 
-- **It does not submit.** Every competitor in the table that makes filings also sends them. Bodil hands over to Wenche, and uploading `config.yaml` to wenche.cloud sends the national identity numbers off the machine, which weakens the privacy claim unless Wenche is self-hosted (which requires a Maskinporten client).
+- **It does not submit.** Every competitor in the table that makes filings also sends them. Ekorn hands over to Wenche, and uploading `config.yaml` to wenche.cloud sends the national identity numbers off the machine, which weakens the privacy claim unless Wenche is self-hosted (which requires a Maskinporten client).
 - **Installation.** No downloads; build with Cargo; the window is Linux-only. The typical holding owner uses a Mac or Windows and has never opened a terminal.
 - **Scope.** No employees, sales, VAT, bank loans, loans to the owner, overdrafts. One unusual event and the year goes to an accountant.
-- **Notes to the accounts** are made by Wenche, not Bodil.
+- **Notes to the accounts** are made by Wenche, not Ekorn.
 - **No track record and no support desk.** A hosted vendor or an accountant answers the phone.
 - **Free is matched.** Myntos is free with submission.
 
@@ -82,7 +82,7 @@ Reviewed 18 December 2026. Written in English; the site copy comes later in Norw
 - Anyone whose company has employees, sales, VAT registration, a bank loan, an overdraft or a loan to the owner.
 - Owners with foreign shareholdings, listed-share trading, funds, or anything where fritaksmetoden needs judgement (sktl. § 2-38 third ledd has carve-outs the model does not cover).
 - Companies above the small-company thresholds or with an audit obligation.
-- Anyone who wants someone else to be responsible. Bodil is a tool; the board signs.
+- Anyone who wants someone else to be responsible. Ekorn is a tool; the board signs.
 - Anyone not comfortable installing from source today, or on Mac or Windows wanting a window.
 - Anyone who is late right now with a fee running: pay an accountant or use a hosted service that submits today, and come back next year.
 

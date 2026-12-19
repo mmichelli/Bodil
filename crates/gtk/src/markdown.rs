@@ -122,7 +122,7 @@ pub fn vis(tekst: &str) -> gtk::TextView {
     view
 }
 
-/// Loggen slik `bodil logg` skriver den, som Markdown: én overskrift per oppføring, med
+/// Loggen slik `ekorn logg` skriver den, som Markdown: én overskrift per oppføring, med
 /// tidspunktet under og linjene som punkter.
 pub fn logg_som_markdown(logg: &str) -> String {
     let mut ut = String::new();
@@ -184,10 +184,10 @@ mod tester {
 
     #[test]
     fn loggen_blir_overskrifter_og_punkter() {
-        let logg = "Viser de 2 nyeste av 9 oppføringer. Hele loggen ligger i logg/bodil.jsonl.\n\n2026-12-19 00:03:02+00:00  foer 2025  OK\n    Regnskapet er skrevet til 2025/regnskap.md.\n    fil: 2025/regnskap.md  sha256 08491f874295\n\n2026-12-19 00:02:57+00:00  sjekk 2025  AVVIK\n    - Balansen går ikke opp.\n";
+        let logg = "Viser de 2 nyeste av 9 oppføringer. Hele loggen ligger i logg/ekorn.jsonl.\n\n2026-12-19 00:03:02+00:00  foer 2025  OK\n    Regnskapet er skrevet til 2025/regnskap.md.\n    fil: 2025/regnskap.md  sha256 08491f874295\n\n2026-12-19 00:02:57+00:00  sjekk 2025  AVVIK\n    - Balansen går ikke opp.\n";
         assert_eq!(
             logg_som_markdown(logg),
-            "Viser de 2 nyeste av 9 oppføringer. Hele loggen ligger i logg/bodil.jsonl.\n\n### foer 2025: OK\n*2026-12-19 00:03:02*\n- Regnskapet er skrevet til 2025/regnskap.md.\n- `2025/regnskap.md  sha256 08491f874295`\n\n### sjekk 2025: AVVIK\n*2026-12-19 00:02:57*\n- Balansen går ikke opp.\n"
+            "Viser de 2 nyeste av 9 oppføringer. Hele loggen ligger i logg/ekorn.jsonl.\n\n### foer 2025: OK\n*2026-12-19 00:03:02*\n- Regnskapet er skrevet til 2025/regnskap.md.\n- `2025/regnskap.md  sha256 08491f874295`\n\n### sjekk 2025: AVVIK\n*2026-12-19 00:02:57*\n- Balansen går ikke opp.\n"
         );
         assert_eq!(logg_som_markdown("Loggen er tom.\n"), "Loggen er tom.\n");
     }

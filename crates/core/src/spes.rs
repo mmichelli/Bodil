@@ -28,7 +28,7 @@ pub fn bygg(s: &Sjekk) -> Result<String, String> {
     let mut ut: Vec<String> = vec![
         format!("# Spesifikasjoner {aar}, {}", s.navn),
         String::new(),
-        "Laget av Bodil fra hovedboken bokføringsmodellen førte. Ikke rediger for hånd: rett `regnskap.md` og kjør sjekken på nytt.".into(),
+        "Laget av Ekorn fra hovedboken bokføringsmodellen førte. Ikke rediger for hånd: rett `regnskap.md` og kjør sjekken på nytt.".into(),
         String::new(),
         "## Bokføringsspesifikasjon".into(),
         String::new(),

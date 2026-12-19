@@ -41,7 +41,7 @@ def home():
   <div>
   <p>{NAME} is a tool, <strong>not an accountant</strong>. It <strong>does not submit</strong> to the authorities yet: it writes the files, and you submit them yourself, for now with <a href="https://github.com/olefredrik/Wenche">Wenche</a>. It covers <strong>only passive holding companies</strong>. Have an accountant review the first year.</p>
   {table(["", "Where it stands"], [
-      ("Wizard, receipts, review document, protocol, files for the authorities, locking, encrypted backup", "Done, in the terminal (<code>bodil</code>) and the Linux app (<code>bodil-app</code>)"),
+      ("Wizard, receipts, review document, protocol, files for the authorities, locking, encrypted backup", "Done, in the terminal (<code>ekorn</code>) and the Linux app (<code>ekorn-app</code>)"),
       ("Mac and Windows app", "Not built. The terminal program can be built there"),
       ("Ready-made downloads", "None yet. You build from source"),
       ("Submitting from the app", "Not built"),
@@ -94,7 +94,7 @@ def how():
     ("31 July", "Annual accounts", "The Register of Company Accounts"),
 ])}<p class="fine table-note">The dates as the app shows them. Check the authorities' own pages for the current year. The Norwegian guide explains each: {a(u("guide"), "Slik fører du regnskapet for et holdingselskap")}.</p></div></section>
 <section class="more"><h2>Get it</h2><div><p>There are no ready-made downloads yet. You build from source with Rust; the window needs GTK 4 and libadwaita on Linux.</p>
-<pre style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace">git clone {REPO} bodil && cd bodil
+<pre style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace">git clone {REPO} ekorn && cd ekorn
 cargo build --release</pre>
 <p>{a(REPO + "#readme", "The README")} has the rest, in Norwegian.</p></div></section>""" + closing("en")
 

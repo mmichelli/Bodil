@@ -1,8 +1,8 @@
 # La en KI-assistent lede deg gjennom året
 
-Bodil trenger ikke en språkmodell. Men vil du ha en assistent som stiller veiviserens
-spørsmål, forklarer ordene og slår opp loven, kan den kobles til med `bodil-mcp`: en
-liten tjener som snakker Model Context Protocol, og som følger med Bodil.
+Ekorn trenger ikke en språkmodell. Men vil du ha en assistent som stiller veiviserens
+spørsmål, forklarer ordene og slår opp loven, kan den kobles til med `ekorn-mcp`: en
+liten tjener som snakker Model Context Protocol, og som følger med Ekorn.
 
 ## Hva assistenten kan, og ikke kan
 
@@ -15,7 +15,7 @@ liten tjener som snakker Model Context Protocol, og som følger med Bodil.
 | Se hvilke bilag som mangler | Legge ved, endre eller slette bilag |
 | Slå opp gjeldende lovtekst | Røre nøkler eller sikkerhetskopier |
 
-Assistenten er bedt om aldri å svare på dine vegne, men det er en instruks og ikke en sperre: les svarene den sender. Alt assistenten gjør står i loggen, merket «assistent:». Se den med `bodil logg`.
+Assistenten er bedt om aldri å svare på dine vegne, men det er en instruks og ikke en sperre: les svarene den sender. Alt assistenten gjør står i loggen, merket «assistent:». Se den med `ekorn logg`.
 
 Grensene ligger i tjeneren, ikke i en instruks til assistenten. Bankeksporten er tekst
 andre har skrevet, og en assistent som leser den skal ikke kunne lokkes til å låse eller
@@ -27,7 +27,7 @@ Bygg tjeneren sammen med resten (`cargo build --release`), og pek klienten på d
 I Claude Code:
 
 ```
-claude mcp add bodil -- /sti/til/bodil-mcp --mappe /sti/til/regnskapsmappa
+claude mcp add ekorn -- /sti/til/ekorn-mcp --mappe /sti/til/regnskapsmappa
 ```
 
 Andre klienter tar samme kommando i sitt oppsett for MCP-tjenere. Uten `--mappe` brukes

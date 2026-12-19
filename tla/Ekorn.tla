@@ -1,6 +1,6 @@
-------------------------------- MODULE Bodil -------------------------------
+------------------------------- MODULE Ekorn -------------------------------
 (***************************************************************************)
-(* Den låste bokføringsmodellen til Bodil som tilstandsmaskin.             *)
+(* Den låste bokføringsmodellen til Ekorn som tilstandsmaskin.             *)
 (*                                                                         *)
 (* Tilstanden er balansen pluss årets løpende resultatposter. Hver         *)
 (* hendelse (en rad i bankeksporten, eller årsavslutningen) er én aksjon.  *)

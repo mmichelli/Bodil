@@ -2,8 +2,8 @@
 //! scripts/tla_sjekk.py (med TLC), og SAF-T-filene der er gyldige mot Skatteetatens XSD.
 //! Rust skal gi nøyaktig de samme filene.
 
-use bodil_core::spor::{sjekk, Selskap, Sjekk};
-use bodil_core::{saft, spes};
+use ekorn_core::spor::{sjekk, Selskap, Sjekk};
+use ekorn_core::{saft, spes};
 
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const GRUNN: &str = include_str!("../../../tests/fixtures/utdata/grunn.regnskap.md");

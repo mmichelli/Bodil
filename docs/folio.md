@@ -1,11 +1,11 @@
 # Hente transaksjonene fra Folio
 
-Bruker selskapet [Folio](https://folio.no) som bank, kan Bodil hente årets transaksjoner
+Bruker selskapet [Folio](https://folio.no) som bank, kan Ekorn hente årets transaksjoner
 rett derfra, i stedet for at du laster ned en fil selv. Det er den eneste forskjellen:
 resultatet er `<år>/bankeksport.csv`, og resten av året går som ellers.
 
 Hentingen **leser bare**. Hvert kall er en lesing av kontoer, transaksjoner og saldo.
-Bodil har ingen kode som kan betale eller flytte penger.
+Ekorn har ingen kode som kan betale eller flytte penger.
 
 ## Én gang: nøkkelen
 
@@ -22,16 +22,16 @@ Bodil har ingen kode som kan betale eller flytte penger.
 ## Hvert år
 
 ```
-bodil folio 2025 --vis     # se hva som ville blitt hentet, uten å skrive noe
-bodil folio 2025           # legg det i 2025/bankeksport.csv
-bodil foer 2025            # før året
+ekorn folio 2025 --vis     # se hva som ville blitt hentet, uten å skrive noe
+ekorn folio 2025           # legg det i 2025/bankeksport.csv
+ekorn foer 2025            # før året
 ```
 
-Har selskapet flere kontoer, viser Bodil dem og ber deg velge: `--konto <nummer eller navn>`.
+Har selskapet flere kontoer, viser Ekorn dem og ber deg velge: `--konto <nummer eller navn>`.
 
 ## Kontrollen
 
-Bodil henter saldoen 1.1 og 31.12 fra Folio og kontrollerer at inngående saldo pluss
+Ekorn henter saldoen 1.1 og 31.12 fra Folio og kontrollerer at inngående saldo pluss
 årets transaksjoner gir utgående saldo. Står det `OK`, henger tallene sammen. Står det
 `AVVIK`, mangler en transaksjon eller et beløp er uventet: kontroller mot kontoutskriften
 før du fører. En bankeksport som finnes fra før overskrives aldri.

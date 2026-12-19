@@ -1,4 +1,4 @@
-//! Innlogging mot Maskinporten med JWT-grant (RFC 7523): Bodil signerer et kortlevd JWT
+//! Innlogging mot Maskinporten med JWT-grant (RFC 7523): Ekorn signerer et kortlevd JWT
 //! med selskapets private RSA-nøkkel og får et token tilbake. Nøkkelen forlater aldri
 //! maskinen, og vises aldri i feilmeldinger eller Debug-utskrift.
 
@@ -55,7 +55,7 @@ pub fn ny_noekkel(biter: usize) -> Result<Noekkelpar, String> {
 
 fn les_privat(pem: &str) -> Result<RsaPrivateKey, String> {
     use rsa::pkcs1::DecodeRsaPrivateKey;
-    RsaPrivateKey::from_pkcs8_pem(pem).or_else(|_| RsaPrivateKey::from_pkcs1_pem(pem)).map_err(|_| "Den private nøkkelen for Maskinporten kan ikke leses. Den skal være en RSA-nøkkel i PEM-format, slik bodil maskinporten-nokkel lager den.".to_string())
+    RsaPrivateKey::from_pkcs8_pem(pem).or_else(|_| RsaPrivateKey::from_pkcs1_pem(pem)).map_err(|_| "Den private nøkkelen for Maskinporten kan ikke leses. Den skal være en RSA-nøkkel i PEM-format, slik ekorn maskinporten-nokkel lager den.".to_string())
 }
 
 fn b64(data: &[u8]) -> String {

@@ -1,6 +1,6 @@
 name: TLA+-modell
 
-# Modellsjekker den formelle utgaven av den låste bokføringsmodellen (tla/Bodil.tla),
+# Modellsjekker den formelle utgaven av den låste bokføringsmodellen (tla/Ekorn.tla),
 # og kjører testene som sender et fixture-år gjennom modellen, ut som SAF-T Financial,
 # og inn igjen gjennom Wenches SAF-T-import.
 #
@@ -74,7 +74,7 @@ jobs:
         run: pip install pyyaml lxml "wenche==${WENCHE_PINNET}"
       - name: Sporsjekk- og SAF-T-tester
         env:
-          BODIL_KREV_TLC: "1"
+          EKORN_KREV_TLC: "1"
         run: python tests/test_tla_sjekk.py
       - name: Rundtur gjennom Wenches SAF-T-import
         run: |

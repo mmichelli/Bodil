@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """TLA-sjekk: kontrollerer et ført regnskapsår mot den formelle modellen i
-`tla/Bodil.tla`, og skriver hovedboken som SAF-T Financial.
+`tla/Ekorn.tla`, og skriver hovedboken som SAF-T Financial.
 
     python3 scripts/tla_sjekk.py 2025
 
@@ -43,7 +43,7 @@ TLA_MAPPE = ROT / "tla"
 XSD_MAPPE = ROT / "skjema" / "saf-t"
 ORE = 100  # modellen regner i øre
 
-# Kontoplanen. Numrene er de samme som i tla/Bodil.tla. Gruppering er
+# Kontoplanen. Numrene er de samme som i tla/Ekorn.tla. Gruppering er
 # (GroupingCategory, GroupingCode) fra Skatteetatens kodeliste for
 # næringsspesifikasjonen, som SAF-T 1.30 og nyere krever på hver konto.
 KONTOER: dict[int, tuple[str, str, str]] = {
@@ -76,7 +76,7 @@ AARSSLUTT_TEKST = [
     "Overføring av årsresultat til annen egenkapital",
 ]
 
-# Hvorfor modellen kan nekte en hendelse (vaktene i tla/Bodil.tla).
+# Hvorfor modellen kan nekte en hendelse (vaktene i tla/Ekorn.tla).
 HVORFOR = {
     "nedbetaling_laan": "Nedbetalingen er større enn utestående lån fra aksjonær.",
     "utbetaling_avsetning": "Utbetalingen er større enn utestående avsatt utbytte.",
@@ -448,7 +448,7 @@ def tla_record(d: dict, felt=None) -> str:
 
 
 def skriv_modul(mappe: Path, aap: dict, spor: list[dict]) -> None:
-    for f in ("Bodil.tla", "Spor.tla"):
+    for f in ("Ekorn.tla", "Spor.tla"):
         shutil.copy(TLA_MAPPE / f, mappe / f)
     hendelser = ",\n    ".join(tla_record(h, MODELLFELT) for h in spor)
     (mappe / "SporData.tla").write_text(
@@ -530,14 +530,14 @@ def tolk_tlc(utdata: str, spor: list[dict]) -> dict:
             "Proevebalanse": "Hovedboken går ikke i null (debet er ulik kredit).",
             "BalansenGaarOpp": "Balansen går ikke opp: sum eiendeler er ulik sum "
                                "egenkapital og gjeld.",
-        }.get(m.group(1), f"Egenskapen {m.group(1)} i tla/Bodil.tla er brutt.")
+        }.get(m.group(1), f"Egenskapen {m.group(1)} i tla/Ekorn.tla er brutt.")
         return {"ok": False, "feil": [f"{forklaring} Oppstod {hvor}."]}
     if "Deadlock reached" in utdata:
         h = spor[siste - 1]
         return {"ok": False, "feil": [
             f"Modellen tillater ikke hendelse {siste}: {beskriv(h)}. "
             + HVORFOR.get(h["type"], "Hendelsen er ikke tillatt i denne tilstanden.")]}
-    m = re.search(r'<<\s*"BODIL-RESULTAT"', utdata)
+    m = re.search(r'<<\s*"EKORN-RESULTAT"', utdata)
     if not m or "No error has been found" not in utdata:
         raise Feil("TLC ga et uventet svar:\n" + utdata[-3000:])
     _, beregnet, journal, ib, ub = les_verdi(utdata[m.start():])
@@ -734,8 +734,8 @@ def bygg_saft(r: dict, selskap: dict, spor: list[dict], res: dict, versjon: str)
           '<AuditFile xmlns="urn:StandardAuditFile-Taxation-Financial:NO">',
           "<Header>",
           el("AuditFileVersion", versjon), el("AuditFileCountry", "NO"),
-          el("AuditFileDateCreated", i_dag), el("SoftwareCompanyName", "Bodil"),
-          el("SoftwareID", "Bodil"), el("SoftwareVersion", "tla_sjekk"),
+          el("AuditFileDateCreated", i_dag), el("SoftwareCompanyName", "Ekorn"),
+          el("SoftwareID", "Ekorn"), el("SoftwareVersion", "tla_sjekk"),
           "<Company>", el("RegistrationNumber", orgnr), el("Name", s.get("navn") or r["navn"]),
           "<Address>", el("StreetName", gate or "Ukjent"), el("City", sted or "Ukjent"),
           el("PostalCode", postnr or "0000"), el("Country", "NO"), "</Address>",
@@ -798,7 +798,7 @@ def bygg_saft(r: dict, selskap: dict, spor: list[dict], res: dict, versjon: str)
         nr, dato, tekst = b["nr"], b["dato"], b["tekst"]
         ut += ["<Transaction>", el("TransactionID", nr), el("Period", int(dato[5:7])),
                el("PeriodYear", aar), el("TransactionDate", dato),
-               el("SourceID", "Bodil"),
+               el("SourceID", "Ekorn"),
                el("VoucherType", "AARS" if b["type"] == "aarsslutt" else "BANK"),
                el("VoucherDescription",
                   "Årsoppgjør" if b["type"] == "aarsslutt" else "Banktransaksjon"),
@@ -968,7 +968,7 @@ def sjekk(regnskap_sti: Path, selskap_sti: Path, jar: Path, toleranse_kr: int = 
     aap, merknader = aapningsbalanse(r, selskap)
     spor = bygg_spor(r, selskap)
     avvik = egenkontroll(r, aap)
-    with tempfile.TemporaryDirectory(prefix="bodil-tla-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="ekorn-tla-") as tmp:
         skriv_modul(Path(tmp), aap, spor)
         res = tolk_tlc(kjor_tlc(jar, Path(tmp)), spor)
     avvik += res["feil"]

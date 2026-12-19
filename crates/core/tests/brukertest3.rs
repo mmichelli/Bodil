@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use bodil_core::kjerne::{self, Svarutfall};
+use ekorn_core::kjerne::{self, Svarutfall};
 
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");
@@ -80,7 +80,7 @@ fn protokoll_og_filer_laget_foer_selskapet_ble_rettet_er_utdaterte() {
 
     fs::write(rot.join("selskap.yaml"), gyldig().replace("styreleder: \"Kari Nordmann\"", "styreleder: \"Nora Nordlys\"")).unwrap();
     let avvik = kjerne::kontroller_aar(rot, 2025, "2026-12-18").unwrap().avvik;
-    assert!(avvik.iter().any(|a| a.contains("protokoll.md") && a.contains("bodil protokoll 2025")), "{avvik:?}");
+    assert!(avvik.iter().any(|a| a.contains("protokoll.md") && a.contains("ekorn protokoll 2025")), "{avvik:?}");
     assert!(kjerne::status(rot, 2025).neste.unwrap().contains("protokoll"));
     assert!(kjerne::foer_laas(rot, 2025, "2026-12-18").is_err());
 
@@ -91,8 +91,8 @@ fn protokoll_og_filer_laget_foer_selskapet_ble_rettet_er_utdaterte() {
     kjerne::skriv_config(rot, 2025, Some(5_000_000), None).unwrap();
     // Filene til myndighetene er laget fra den gamle configen.
     let avvik = kjerne::kontroller_aar(rot, 2025, "2026-12-18").unwrap().avvik;
-    assert!(avvik.iter().any(|a| a.contains("innsending") && a.contains("bodil innsending 2025")), "{avvik:?}");
-    assert!(kjerne::status(rot, 2025).neste.unwrap().contains("bodil innsending 2025"));
+    assert!(avvik.iter().any(|a| a.contains("innsending") && a.contains("ekorn innsending 2025")), "{avvik:?}");
+    assert!(kjerne::status(rot, 2025).neste.unwrap().contains("ekorn innsending 2025"));
     kjerne::skriv_innsending(rot, 2025, None, None, "2026-12-18").unwrap();
     let k = kjerne::kontroller_aar(rot, 2025, "2026-12-18").unwrap();
     assert!(k.avvik.is_empty(), "{:?}", k.avvik);
@@ -119,12 +119,12 @@ fn haandrettet_protokoll_er_eierens_og_gir_ikke_avvik() {
 #[test]
 fn rester_av_malen_i_selskapsfila_nevnes_felt_for_felt() {
     let s = gyldig().replace("Eksempel Holding AS", "Nordlys Holding AS").replace("123456789", "923456781");
-    let merk = kjerne::eksempeldata(&bodil_core::spor::Selskap::les(&s).unwrap()).expect("merknad");
+    let merk = kjerne::eksempeldata(&ekorn_core::spor::Selskap::les(&s).unwrap()).expect("merknad");
     for felt in ["forretningsadresse", "aksjonaerer", "daglig_leder"] {
         assert!(merk.contains(felt), "{felt}: {merk}");
     }
     let rett = s.replace("Kari Nordmann", "Nora Nordlys").replace("Eksempelgata 1", "Storgata 5").replace("kari@example.no", "nora@nordlys.no");
-    assert!(kjerne::eksempeldata(&bodil_core::spor::Selskap::les(&rett).unwrap()).is_none());
+    assert!(kjerne::eksempeldata(&ekorn_core::spor::Selskap::les(&rett).unwrap()).is_none());
 }
 
 /// Ugyldig fødselsnummer og aksjer som ikke summerer til aksjekapitalen ble først oppdaget
@@ -155,7 +155,7 @@ fn bilag_tas_ut_med_navnet_eieren_la_ved() {
 
 #[test]
 fn beloep_med_rar_tusengruppering_avvises() {
-    use bodil_core::regnskap::til_ore;
+    use ekorn_core::regnskap::til_ore;
     assert_eq!(til_ore("50 000"), Some(5_000_000));
     assert_eq!(til_ore("1 250,50"), Some(125_050));
     assert_eq!(til_ore("50 0000"), None);
@@ -195,10 +195,10 @@ fn gjennomgangen_skriver_ikke_over_andre_filer() {
 fn slettet_fil_i_et_laast_aar_er_et_avvik_utenfor_git() {
     let t = foert(&gyldig());
     let rot = t.path();
-    bodil_core::laas::laas(rot, 2025, "2026-12-18").unwrap();
-    assert!(bodil_core::laas::kontroller(rot, false).0.is_empty());
+    ekorn_core::laas::laas(rot, 2025, "2026-12-18").unwrap();
+    assert!(ekorn_core::laas::kontroller(rot, false).0.is_empty());
     fs::remove_file(rot.join("2025/regnskap.md")).unwrap();
-    let (funn, _) = bodil_core::laas::kontroller(rot, false);
+    let (funn, _) = ekorn_core::laas::kontroller(rot, false);
     assert!(funn.iter().any(|f| f.contains("regnskap.md") && f.contains("slettet")), "{funn:?}");
 }
 
@@ -235,7 +235,7 @@ fn innsending_lages_ikke_naar_regnskapet_er_ute_av_takt_eller_moetedatoen_er_umu
 #[test]
 fn negativt_beloep_i_inn_kolonnen_gjettes_ikke_paa() {
     let csv = "Dato;Tekst;Inn på konto;Ut fra konto\n01.03.2025;Renter;-10,00;\n";
-    let e = bodil_core::veiviser::les_bankeksport(csv, 2025).unwrap_err();
+    let e = ekorn_core::veiviser::les_bankeksport(csv, 2025).unwrap_err();
     assert!(e.contains("negativt") && e.contains("inn"), "{e}");
 }
 

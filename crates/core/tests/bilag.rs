@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::Path;
 
-use bodil_core::kjerne::{self, Svarutfall};
+use ekorn_core::kjerne::{self, Svarutfall};
 
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");
@@ -101,7 +101,7 @@ fn feil_nummer_manglende_fil_og_mappe_avvises() {
     let fil = rot.join("a.pdf");
     fs::write(&fil, b"a").unwrap();
     let e = kjerne::legg_ved_bilag(rot, 2025, "99", &fil).unwrap_err();
-    assert!(e.contains("bodil bilag 2025"), "{e}");
+    assert!(e.contains("ekorn bilag 2025"), "{e}");
     let e = kjerne::legg_ved_bilag(rot, 2025, "1", &rot.join("finnes-ikke.pdf")).unwrap_err();
     assert!(e.contains("Fant ikke"), "{e}");
     let e = kjerne::legg_ved_bilag(rot, 2025, "1", rot).unwrap_err();
@@ -140,7 +140,7 @@ fn laasen_advarer_om_paakrevde_bilag_som_mangler_og_dekker_dem_som_finnes() {
         kjerne::legg_ved_bilag(rot, 2025, &r.nr.to_string(), &fil).unwrap();
     }
     assert!(!kjerne::foer_laas(rot, 2025, "2026-07-01").unwrap().iter().any(|m| m.contains("bilag")));
-    bodil_core::laas::laas(rot, 2025, "2026-07-01").unwrap();
+    ekorn_core::laas::laas(rot, 2025, "2026-07-01").unwrap();
     let laas = fs::read_to_string(rot.join("2025/laast.json")).unwrap();
     assert!(laas.contains("bilag.yaml") && laas.contains("bilag/"), "{laas}");
     assert!(kjerne::legg_ved_bilag(rot, 2025, "1", &fil).unwrap_err().contains("låst"));
@@ -154,7 +154,7 @@ fn gjennomgangen_viser_bilagene_uten_innholdet() {
     fs::write(&fil, b"hemmelig innhold").unwrap();
     let nr = krav(rot).iter().find(|r| r.krav.id == "saldo").unwrap().nr.to_string();
     kjerne::legg_ved_bilag(rot, 2025, &nr, &fil).unwrap();
-    let g = bodil_core::gjennomgang::bygg(rot, 2025, "2026-02-01").unwrap().tekst;
+    let g = ekorn_core::gjennomgang::bygg(rot, 2025, "2026-02-01").unwrap().tekst;
     assert!(g.contains("## Bilag") && g.contains("arsoppgave.pdf") && g.contains("mangler"), "{g}");
     assert!(!g.contains("hemmelig innhold"));
 }

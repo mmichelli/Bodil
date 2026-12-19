@@ -4,8 +4,8 @@
 <AuditFileVersion>1.40</AuditFileVersion>
 <AuditFileCountry>NO</AuditFileCountry>
 <AuditFileDateCreated>2026-01-02</AuditFileDateCreated>
-<SoftwareCompanyName>Bodil</SoftwareCompanyName>
-<SoftwareID>Bodil</SoftwareID>
+<SoftwareCompanyName>Ekorn</SoftwareCompanyName>
+<SoftwareID>Ekorn</SoftwareID>
 <SoftwareVersion>{VERSJON}</SoftwareVersion>
 <Company>
 <RegistrationNumber>123456789</RegistrationNumber>
@@ -181,7 +181,7 @@
 <Period>1</Period>
 <PeriodYear>2025</PeriodYear>
 <TransactionDate>2025-01-15</TransactionDate>
-<SourceID>Bodil</SourceID>
+<SourceID>Ekorn</SourceID>
 <VoucherType>BANK</VoucherType>
 <VoucherDescription>Banktransaksjon</VoucherDescription>
 <TransactionType>Normal</TransactionType>
@@ -210,7 +210,7 @@
 <Period>3</Period>
 <PeriodYear>2025</PeriodYear>
 <TransactionDate>2025-03-31</TransactionDate>
-<SourceID>Bodil</SourceID>
+<SourceID>Ekorn</SourceID>
 <VoucherType>BANK</VoucherType>
 <VoucherDescription>Banktransaksjon</VoucherDescription>
 <TransactionType>Normal</TransactionType>
@@ -239,7 +239,7 @@
 <Period>4</Period>
 <PeriodYear>2025</PeriodYear>
 <TransactionDate>2025-04-02</TransactionDate>
-<SourceID>Bodil</SourceID>
+<SourceID>Ekorn</SourceID>
 <VoucherType>BANK</VoucherType>
 <VoucherDescription>Banktransaksjon</VoucherDescription>
 <TransactionType>Normal</TransactionType>
@@ -268,7 +268,7 @@
 <Period>6</Period>
 <PeriodYear>2025</PeriodYear>
 <TransactionDate>2025-06-15</TransactionDate>
-<SourceID>Bodil</SourceID>
+<SourceID>Ekorn</SourceID>
 <VoucherType>BANK</VoucherType>
 <VoucherDescription>Banktransaksjon</VoucherDescription>
 <TransactionType>Normal</TransactionType>
@@ -297,7 +297,7 @@
 <Period>9</Period>
 <PeriodYear>2025</PeriodYear>
 <TransactionDate>2025-09-30</TransactionDate>
-<SourceID>Bodil</SourceID>
+<SourceID>Ekorn</SourceID>
 <VoucherType>BANK</VoucherType>
 <VoucherDescription>Banktransaksjon</VoucherDescription>
 <TransactionType>Normal</TransactionType>
@@ -326,7 +326,7 @@
 <Period>10</Period>
 <PeriodYear>2025</PeriodYear>
 <TransactionDate>2025-10-01</TransactionDate>
-<SourceID>Bodil</SourceID>
+<SourceID>Ekorn</SourceID>
 <VoucherType>BANK</VoucherType>
 <VoucherDescription>Banktransaksjon</VoucherDescription>
 <TransactionType>Normal</TransactionType>
@@ -363,7 +363,7 @@
 <Period>12</Period>
 <PeriodYear>2025</PeriodYear>
 <TransactionDate>2025-12-31</TransactionDate>
-<SourceID>Bodil</SourceID>
+<SourceID>Ekorn</SourceID>
 <VoucherType>BANK</VoucherType>
 <VoucherDescription>Banktransaksjon</VoucherDescription>
 <TransactionType>Normal</TransactionType>
@@ -392,7 +392,7 @@
 <Period>12</Period>
 <PeriodYear>2025</PeriodYear>
 <TransactionDate>2025-12-31</TransactionDate>
-<SourceID>Bodil</SourceID>
+<SourceID>Ekorn</SourceID>
 <VoucherType>BANK</VoucherType>
 <VoucherDescription>Banktransaksjon</VoucherDescription>
 <TransactionType>Normal</TransactionType>
@@ -421,7 +421,7 @@
 <Period>12</Period>
 <PeriodYear>2025</PeriodYear>
 <TransactionDate>2025-12-31</TransactionDate>
-<SourceID>Bodil</SourceID>
+<SourceID>Ekorn</SourceID>
 <VoucherType>AARS</VoucherType>
 <VoucherDescription>Årsoppgjør</VoucherDescription>
 <TransactionType>Normal</TransactionType>
@@ -451,7 +451,7 @@
 <Period>12</Period>
 <PeriodYear>2025</PeriodYear>
 <TransactionDate>2025-12-31</TransactionDate>
-<SourceID>Bodil</SourceID>
+<SourceID>Ekorn</SourceID>
 <VoucherType>AARS</VoucherType>
 <VoucherDescription>Årsoppgjør</VoucherDescription>
 <TransactionType>Normal</TransactionType>
@@ -480,7 +480,7 @@
 <Period>12</Period>
 <PeriodYear>2025</PeriodYear>
 <TransactionDate>2025-12-31</TransactionDate>
-<SourceID>Bodil</SourceID>
+<SourceID>Ekorn</SourceID>
 <VoucherType>AARS</VoucherType>
 <VoucherDescription>Årsoppgjør</VoucherDescription>
 <TransactionType>Normal</TransactionType>

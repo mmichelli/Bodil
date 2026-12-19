@@ -1,6 +1,6 @@
 //! Loggen: hver kommando som kontrollerer eller skriver noe, etterlater en linje i
-//! `logg/bodil.jsonl` med tidspunkt, kommando, år, utfall, meldinger og filene som ble
-//! skrevet (med sjekksum). `bodil logg` viser den. Loggen skal gjøre det mulig å se hva som
+//! `logg/ekorn.jsonl` med tidspunkt, kommando, år, utfall, meldinger og filene som ble
+//! skrevet (med sjekksum). `ekorn logg` viser den. Loggen skal gjøre det mulig å se hva som
 //! har skjedd, uten å inneholde fødselsnummer.
 
 use std::fs;
@@ -17,12 +17,12 @@ fn mappe() -> tempfile::TempDir {
 }
 
 fn kjor(rot: &Path, args: &[&str]) -> (i32, String) {
-    let ut = Command::new(env!("CARGO_BIN_EXE_bodil")).arg("--mappe").arg(rot).args(args).output().unwrap();
+    let ut = Command::new(env!("CARGO_BIN_EXE_ekorn")).arg("--mappe").arg(rot).args(args).output().unwrap();
     (ut.status.code().unwrap(), String::from_utf8_lossy(&ut.stdout).into_owned() + &String::from_utf8_lossy(&ut.stderr))
 }
 
 fn loggfil(rot: &Path) -> String {
-    fs::read_to_string(rot.join("logg/bodil.jsonl")).unwrap_or_default()
+    fs::read_to_string(rot.join("logg/ekorn.jsonl")).unwrap_or_default()
 }
 
 #[test]
@@ -61,7 +61,7 @@ fn avvik_og_feil_logges_med_meldingene() {
 }
 
 #[test]
-fn bodil_logg_viser_det_som_har_skjedd() {
+fn ekorn_logg_viser_det_som_har_skjedd() {
     let t = mappe();
     kjor(t.path(), &["innsending", "2025"]);
     kjor(t.path(), &["sjekk", "2025"]);
@@ -114,7 +114,7 @@ fn loggen_inneholder_aldri_fodselsnummer() {
 fn en_oedelagt_linje_stopper_ikke_visningen() {
     let t = mappe();
     kjor(t.path(), &["innsending", "2025"]);
-    let sti = t.path().join("logg/bodil.jsonl");
+    let sti = t.path().join("logg/ekorn.jsonl");
     fs::write(&sti, format!("ikke json\n{}", fs::read_to_string(&sti).unwrap())).unwrap();
     let (kode, ut) = kjor(t.path(), &["logg"]);
     assert_eq!(kode, 0, "{ut}");

@@ -1,6 +1,6 @@
 [package]
-name = "bodil-core"
-description = "Bodils kjerne: status, låsing og kryptert sikring av regnskapsår. Felles for alle plattformer."
+name = "ekorn-core"
+description = "Ekorns kjerne: status, låsing og kryptert sikring av regnskapsår. Felles for alle plattformer."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -1,4 +1,4 @@
-//! Loggen over det Bodil har gjort: én linje per kommando i `logg/bodil.jsonl`, med
+//! Loggen over det Ekorn har gjort: én linje per kommando i `logg/ekorn.jsonl`, med
 //! tidspunkt, kommando, år, utfall, meldingene og filene som ble skrevet (sti, størrelse og
 //! SHA-256). Linjer legges bare til, aldri endret. Loggen inneholder meldingene brukeren
 //! fikk se, og dermed aldri fødselsnummer.
@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-pub const LOGGFIL: &str = "logg/bodil.jsonl";
+pub const LOGGFIL: &str = "logg/ekorn.jsonl";
 
 /// Hvordan en kommando endte.
 pub enum Utfall<'a> {

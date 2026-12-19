@@ -8,11 +8,11 @@ Det finnes ikke ferdige nedlastinger ennå, så du bygger fra kildekoden. Du tre
 
 ```bash
 sudo apt install libgtk-4-dev libadwaita-1-dev     # Ubuntu 24.04 eller nyere, bare for appen
-git clone https://github.com/mmichelli/Bodil && cd Bodil
+git clone https://github.com/mmichelli/Ekorn && cd Ekorn
 cargo build --release
 ```
 
-Du får to programmer i `target/release/`: `bodil-app` (vinduet) og `bodil` (terminalen). De gjør det samme og leser de samme filene, så du kan bytte fritt. Legg dem gjerne et sted som ligger i `PATH`.
+Du får to programmer i `target/release/`: `ekorn-app` (vinduet) og `ekorn` (terminalen). De gjør det samme og leser de samme filene, så du kan bytte fritt. Legg dem gjerne et sted som ligger i `PATH`.
 
 ## 2. Lag mappa for regnskapet
 
@@ -20,40 +20,40 @@ Regnskapet ligger i en vanlig mappe du velger selv. Appen leser mappa den starte
 
 ```bash
 mkdir ~/holding && cd ~/holding
-bodil start          # lager selskap.yaml (en mal) og .gitignore
+ekorn start          # lager selskap.yaml (en mal) og .gitignore
 ```
 
-Fyll inn `selskap.yaml`: navn, org.nr., aksjekapital, aksjonærer, eierposter og åpningsbalansen (det som sto i balansen 31.12 året før det første året du fører i Bodil). Fila forklarer hvert felt. Den inneholder fødselsnummer, og skal aldri i git.
+Fyll inn `selskap.yaml`: navn, org.nr., aksjekapital, aksjonærer, eierposter og åpningsbalansen (det som sto i balansen 31.12 året før det første året du fører i Ekorn). Fila forklarer hvert felt. Den inneholder fødselsnummer, og skal aldri i git.
 
 Ble selskapet stiftet ved at du skjøt inn aksjer i et annet selskap i stedet for penger, sett `tinginnskudd_ved_stiftelse` til den delen av aksjekapitalen.
 
 ## 3. Start
 
 ```bash
-bodil-app        # vindu
-bodil            # terminal: viser hvor du står og hva som er neste steg
+ekorn-app        # vindu
+ekorn            # terminal: viser hvor du står og hva som er neste steg
 ```
 
-Deretter: last ned fjorårets transaksjoner som CSV fra nettbanken, og start veiviseren med `bodil foer <år> --bank <fila>` eller knappen «Før året».
+Deretter: last ned fjorårets transaksjoner som CSV fra nettbanken, og start veiviseren med `ekorn foer <år> --bank <fila>` eller knappen «Før året».
 
-`bodil hjelp` viser alle kommandoene.
+`ekorn hjelp` viser alle kommandoene.
 
 ## Git eller bare en mappe?
 
-Bodil trenger ikke git. Men legger du mappa i et **privat** git-repo, får du historikk over hva regnskapet sa når, og en kopi utenfor maskinen.
+Ekorn trenger ikke git. Men legger du mappa i et **privat** git-repo, får du historikk over hva regnskapet sa når, og en kopi utenfor maskinen.
 
-Det er trygt fordi det sensitive holdes utenfor fra start. Kopier `.gitignore` fra Bodil-repoet til mappa di, og behold den som den er: den holder `selskap.yaml`, `<år>/config.yaml`, aksjonærregisterfilene, nøkler, bilag og bankeksporten ute. Sjekk med `git status` før første push. Repoet må være privat: også uten fødselsnummer er regnskapstall private.
+Det er trygt fordi det sensitive holdes utenfor fra start. Kopier `.gitignore` fra Ekorn-repoet til mappa di, og behold den som den er: den holder `selskap.yaml`, `<år>/config.yaml`, aksjonærregisterfilene, nøkler, bilag og bankeksporten ute. Sjekk med `git status` før første push. Repoet må være privat: også uten fødselsnummer er regnskapstall private.
 
-Uansett valg: **bilagene skal oppbevares i fem år**, og de ligger ikke i git. Den krypterte kopien (`bodil sikre`) tar med alt, også bilag og bankeksport.
+Uansett valg: **bilagene skal oppbevares i fem år**, og de ligger ikke i git. Den krypterte kopien (`ekorn sikre`) tar med alt, også bilag og bankeksport.
 
 ## Sende inn
 
-Bodil lager filene, men sender dem ikke selv ennå. Innsendingen gjør du med **Wenche**:
+Ekorn lager filene, men sender dem ikke selv ennå. Innsendingen gjør du med **Wenche**:
 
 - **Hostet ([wenche.cloud](https://wenche.cloud)):** ingenting å installere. Du laster opp `config.yaml` i nettleseren.
 - **Lokalt:** `pipx install wenche` og oppsett av Maskinporten, se [Wenche-dokumentasjonen](https://olefredrik.github.io/Wenche/).
 
-Se [Bodil og Wenche](bodil-og-wenche.md), også om personvern.
+Se [Ekorn og Wenche](ekorn-og-wenche.md), også om personvern.
 
 !!! tip "Fører du allerede med Claude Code?"
-    Den opprinnelige måten, der Claude Code fører regnskapet med skillene `/bokforing`, `/protokoll` og `/wenche-config`, virker fortsatt. Veiviseren er laget for at du ikke skal trenge den. Se [Oppdatere Bodil](oppdatere.md) hvis du har en eldre kopi.
+    Den opprinnelige måten, der Claude Code fører regnskapet med skillene `/bokforing`, `/protokoll` og `/wenche-config`, virker fortsatt. Veiviseren er laget for at du ikke skal trenge den. Se [Oppdatere Ekorn](oppdatere.md) hvis du har en eldre kopi.

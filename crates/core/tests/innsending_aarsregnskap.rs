@@ -1,7 +1,7 @@
 //! Årsregnskapet til Brønnøysund (RR-0002 og RR-0002U). Fasiten i tests/fixtures/innsending/
 //! er skrevet av Wenche 1.19.0 (MIT) fra de samme config-filene. Rust skal gi de samme filene.
 
-use bodil_core::innsending::{aarsregnskap, config};
+use ekorn_core::innsending::{aarsregnskap, config};
 
 const GOLDEN: &str = include_str!("../../../tests/fixtures/config.golden.yaml");
 
@@ -76,7 +76,7 @@ fn halve_kroner_rundes_som_i_wenche() {
     assert_eq!([0.5, 1.5, 2.5, -0.5, -1.5, 124.5, 125.5].map(aarsregnskap::heltall), [0, 2, 2, 0, -2, 124, 126]);
 }
 
-// --- Validering: meldingene er Wenches, med Bodil som navn på verktøyet ---------
+// --- Validering: meldingene er Wenches, med Ekorn som navn på verktøyet ---------
 
 fn feil(endring: impl Fn(&str) -> String) -> Vec<String> {
     aarsregnskap::valider(&config::les_aarsregnskap(&endring(GOLDEN)).unwrap())
@@ -105,9 +105,9 @@ fn regnskapsperioden_kontrolleres() {
     assert_eq!(med("regnskapsstart: 2025-06-01\nregnskapsslutt: 2025-03-01"), ["Regnskapsperioden slutter før den starter (2025-06-01 til 2025-03-01). Kontroller regnskapsstart og regnskapsslutt."]);
     assert_eq!(
         med("regnskapsstart: \"2024-06-01\"\nregnskapsslutt: \"2025-12-31\""),
-        ["Regnskapsperioden går over to kalenderår (2024-06-01 til 2025-12-31). Bodil støtter ikke forlenget første regnskapsår, fordi skattemeldingen skal leveres for hvert kalenderår. Bruk et kort første regnskapsår fra stiftelsesdatoen til 31. desember samme år."]
+        ["Regnskapsperioden går over to kalenderår (2024-06-01 til 2025-12-31). Ekorn støtter ikke forlenget første regnskapsår, fordi skattemeldingen skal leveres for hvert kalenderår. Bruk et kort første regnskapsår fra stiftelsesdatoen til 31. desember samme år."]
     );
-    assert_eq!(med("regnskapsslutt: 2025-06-30"), ["Regnskapsperioden slutter 2025-06-30, ikke 31. desember. Bodil støtter bare regnskapsår som avsluttes ved kalenderårets slutt."]);
+    assert_eq!(med("regnskapsslutt: 2025-06-30"), ["Regnskapsperioden slutter 2025-06-30, ikke 31. desember. Ekorn støtter bare regnskapsår som avsluttes ved kalenderårets slutt."]);
     assert_eq!(med("regnskapsstart: 2025-03-14"), Vec::<String>::new(), "kort første regnskapsår er lov");
     assert_eq!(feil(bytt("regnskapsaar: 2025", "regnskapsaar: 2024")), ["Regnskapsåret er oppgitt som 2024, men perioden avsluttes i 2025. Regnskapsåret skal være året perioden avsluttes."][..0].to_vec(), "uten oppgitt periode følger perioden året");
     assert_eq!(feil(|t| format!("{}\nregnskapsstart: 2025-01-01\nregnskapsslutt: 2025-12-31\n", t.replacen("regnskapsaar: 2025", "regnskapsaar: 2024", 1))), ["Regnskapsåret er oppgitt som 2024, men perioden avsluttes i 2025. Regnskapsåret skal være året perioden avsluttes."]);

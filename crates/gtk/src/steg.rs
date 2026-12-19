@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use adw::prelude::*;
-use bodil_core::{gjennomgang, i_dag, kjerne};
+use ekorn_core::{gjennomgang, i_dag, kjerne};
 use gtk::{gio, glib};
 
 use crate::deler::{alle_aar, etikett, framhev, luft, melding, pille, tittel};
@@ -49,7 +49,7 @@ pub fn config(ui: &Rc<Ui>, aar: i32) {
     let u = ui.clone();
     let aar_tekst = aar.to_string();
     spoer(ui, &tf("tallgrunnlag.tittel", &[("aar", &aar_tekst)]), &tf("tallgrunnlag.tekst", &[("aar", &aar_tekst)]), &t("tallgrunnlag.felt"), &t("tallgrunnlag.knapp"), move |verdi| {
-        let r = match bodil_core::regnskap::til_ore(&verdi).filter(|v| *v >= 0) {
+        let r = match ekorn_core::regnskap::til_ore(&verdi).filter(|v| *v >= 0) {
             None => Err(format!("«{verdi}» er ikke et beløp. Skriv formuesverdien i kroner, for eksempel 50000. config.yaml er ikke skrevet.")),
             Some(ore) => kjerne::skriv_config(&u.rot, aar, Some(ore), None).and_then(tekst_av),
         };
@@ -178,7 +178,7 @@ pub fn tegn_bilag(ui: &Rc<Ui>) {
             dialog.open(Some(&u.win.clone()), gio::Cancellable::NONE, move |valgt| {
                 let Some(sti) = valgt.ok().and_then(|f| f.path()) else { return };
                 let r = kjerne::legg_ved_bilag(&u.rot, aar, &nr, &sti).and_then(tekst_av);
-                let _ = bodil_core::logg::foer_svar(&u.rot, "bilag", Some(aar), &r);
+                let _ = ekorn_core::logg::foer_svar(&u.rot, "bilag", Some(aar), &r);
                 *u.kvittering.borrow_mut() = Some(match r {
                     Ok(t) => (t, false),
                     Err(t) => (t, true),

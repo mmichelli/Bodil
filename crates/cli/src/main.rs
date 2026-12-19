@@ -1,27 +1,27 @@
-//! Bodil på kommandolinja. Samme kjerne som appen.
+//! Ekorn på kommandolinja. Samme kjerne som appen.
 //!
-//!     bodil status | sjekk <år> | kontroller | laas <år> | ny-nokkel
-//!     bodil sikre <år> --til <mappe> | les-kopi <fil>
-//!     bodil innsending <år> [--til <mappe>] [--partsnummer <n>]
-//!     bodil logg [<år>]
-//!     bodil gjennomgang <år> [--til <fil>]
-//!     bodil foer <år> [--skriv] [--overskriv] [--angre <id>]
+//!     ekorn status | sjekk <år> | kontroller | laas <år> | ny-nokkel
+//!     ekorn sikre <år> --til <mappe> | les-kopi <fil>
+//!     ekorn innsending <år> [--til <mappe>] [--partsnummer <n>]
+//!     ekorn logg [<år>]
+//!     ekorn gjennomgang <år> [--til <fil>]
+//!     ekorn foer <år> [--skriv] [--overskriv] [--angre <id>]
 //!
-//! Alt som kontrollerer eller skriver noe, føres i loggen (`logg/bodil.jsonl`).
+//! Alt som kontrollerer eller skriver noe, føres i loggen (`logg/ekorn.jsonl`).
 
 mod foer;
 
-use bodil_core::logg::{self, Utfall};
-use bodil_core::{gjennomgang, i_dag, kjerne, laas, sikre};
+use ekorn_core::logg::{self, Utfall};
+use ekorn_core::{gjennomgang, i_dag, kjerne, laas, sikre};
 use std::path::{Path, PathBuf};
 
-const HJELP: &str = "Bodil: regnskap for et passivt holdingselskap. Alt ligger i mappa du står i, og ingenting sendes ut.
+const HJELP: &str = "Ekorn: regnskap for et passivt holdingselskap. Alt ligger i mappa du står i, og ingenting sendes ut.
 
 Slik går et år, i denne rekkefølgen:
 
-  bodil                         Vis hvor hvert år står, neste steg og fristene.
-  bodil start                   Lag selskap.yaml (malen) i en ny mappe.
-  bodil foer <år>               Før året fra bankens transaksjoner, ett spørsmål om gangen.
+  ekorn                         Vis hvor hvert år står, neste steg og fristene.
+  ekorn start                   Lag selskap.yaml (malen) i en ny mappe.
+  ekorn foer <år>               Før året fra bankens transaksjoner, ett spørsmål om gangen.
                                 Svarene lagres underveis, så du kan avslutte og fortsette.
       --bank <fil>              Hent inn fila fra banken (legges i <år>/bankeksport.csv).
       --angre <id>              Ta tilbake et svar (id-ene står i <år>/svar.yaml).
@@ -29,41 +29,41 @@ Slik går et år, i denne rekkefølgen:
       --overskriv               Erstatt et regnskap som ikke er ført med veiviseren.
       --neste, --svar <id> <valg> [felt=verdi ...]
                                 Samme veiviser uten tastaturdialog, for en språkmodell eller et skript.
-  bodil sjekk <år>              Kontroller regnskapet på nytt, og skriv spesifikasjoner og SAF-T.
-  bodil gjennomgang <år>        Samlet oversikt til regnskapsfører (eller en språkmodell).
+  ekorn sjekk <år>              Kontroller regnskapet på nytt, og skriv spesifikasjoner og SAF-T.
+  ekorn gjennomgang <år>        Samlet oversikt til regnskapsfører (eller en språkmodell).
       --til <fil>               Skriv den til en fil i stedet for skjermen.
-  bodil bilag <år>              Vis hvilke bilag året trenger, og hva som er lagt ved.
-  bodil bilag <år> <nr> <fil>   Legg ved et bilag. Fila kopieres til <år>/bilag/.
-  bodil bilag <år> --finn <sti> Les PDF-er (en fil eller en mappe) og foreslå hvilket bilag hver hører til. Legger ikke ved noe.
-  bodil bilag <år> --fjern <navn>  Ta ut et bilag som ble lagt ved ved en feil (før året er låst).
-  bodil protokoll <år>          Lag protokollen for generalforsamlingen. Spør om møtedatoen.
+  ekorn bilag <år>              Vis hvilke bilag året trenger, og hva som er lagt ved.
+  ekorn bilag <år> <nr> <fil>   Legg ved et bilag. Fila kopieres til <år>/bilag/.
+  ekorn bilag <år> --finn <sti> Les PDF-er (en fil eller en mappe) og foreslå hvilket bilag hver hører til. Legger ikke ved noe.
+  ekorn bilag <år> --fjern <navn>  Ta ut et bilag som ble lagt ved ved en feil (før året er låst).
+  ekorn protokoll <år>          Lag protokollen for generalforsamlingen. Spør om møtedatoen.
       --dato <dato>             Møtedatoen, i stedet for å bli spurt.
-  bodil config <år>             Lag tallgrunnlaget for innsendingen (<år>/config.yaml).
+  ekorn config <år>             Lag tallgrunnlaget for innsendingen (<år>/config.yaml).
       --formuesverdi <kr>       Formuesverdien av aksjene selskapet eier, i stedet for å bli spurt.
-      --vedtaksdato <dato>      Datoen for vedtaket om utbytte utbetalt i året, når Bodil ikke finner den.
-  bodil innsending <år>         Lag filene til myndighetene i <år>/innsending/. Sender ingenting.
+      --vedtaksdato <dato>      Datoen for vedtaket om utbytte utbetalt i året, når Ekorn ikke finner den.
+  ekorn innsending <år>         Lag filene til myndighetene i <år>/innsending/. Sender ingenting.
       --partsnummer <n>         Skatteetatens nummer for selskapet, fra den forhåndsutfylte skattemeldingen.
-  bodil folio <år>              Hent årets transaksjoner fra banken Folio (bare lesing). Se docs/folio.md.
+  ekorn folio <år>              Hent årets transaksjoner fra banken Folio (bare lesing). Se docs/folio.md.
       --vis                     Vis hva som ville blitt hentet, uten å skrive noe.
       --konto <nr eller navn>   Når selskapet har flere kontoer i Folio.
-  bodil send <år> <dokument>    Send aksjonaerregister eller aarsregnskap fra <år>/innsending/. Bare mot
+  ekorn send <år> <dokument>    Send aksjonaerregister eller aarsregnskap fra <år>/innsending/. Bare mot
                                 myndighetenes testmiljø i denne versjonen. Viser hva som sendes og spør først.
-  bodil maskinporten nokkel     Lag nøkkelen for innlogging hos myndighetene (én gang). Se docs/maskinporten.md.
-  bodil maskinporten test       Prøv innloggingen. Sender ingenting til myndighetene.
-  bodil laas <år>               Lås året når alt er sendt inn. Spør først: en lås kan ikke angres.
-  bodil sikre <år> --til <mappe>   Kryptert kopi av det låste året. Krever en nøkkel:
-  bodil ny-nokkel               Lag nøkkelen (én gang). Mister du den, kan ingen kopier leses.
-  bodil les-kopi <fil>          Kontroller at en kryptert kopi kan leses.
-  bodil kontroller              Kontroller at ingen låste år er endret.
-  bodil logg [<år>]             Vis hva som er gjort, kontrollert og skrevet.
-  bodil frister [--ics <fil>]   Vis fristene. --ics lager en kalenderfil med varsler.
-  bodil lov <lov> <paragraf>    Slå opp gjeldende lovtekst, f.eks. bodil lov asl 8-1. Henter lovene
+  ekorn maskinporten nokkel     Lag nøkkelen for innlogging hos myndighetene (én gang). Se docs/maskinporten.md.
+  ekorn maskinporten test       Prøv innloggingen. Sender ingenting til myndighetene.
+  ekorn laas <år>               Lås året når alt er sendt inn. Spør først: en lås kan ikke angres.
+  ekorn sikre <år> --til <mappe>   Kryptert kopi av det låste året. Krever en nøkkel:
+  ekorn ny-nokkel               Lag nøkkelen (én gang). Mister du den, kan ingen kopier leses.
+  ekorn les-kopi <fil>          Kontroller at en kryptert kopi kan leses.
+  ekorn kontroller              Kontroller at ingen låste år er endret.
+  ekorn logg [<år>]             Vis hva som er gjort, kontrollert og skrevet.
+  ekorn frister [--ics <fil>]   Vis fristene. --ics lager en kalenderfil med varsler.
+  ekorn lov <lov> <paragraf>    Slå opp gjeldende lovtekst, f.eks. ekorn lov asl 8-1. Henter lovene
                                 fra Lovdata første gang (--oppdater henter på nytt, --sok <ord>
                                 søker, --liste viser lovene).
 
   --mappe <mappe>               Bruk en annen mappe enn den du står i.
 
-Bodil er et hjelpeverktøy, ikke en regnskapsfører.";
+Ekorn er et hjelpeverktøy, ikke en regnskapsfører.";
 
 const KOMMANDOER: [&str; 21] = ["folio", "send", "maskinporten", "frister", "lov", "start", "bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp"];
 
@@ -84,7 +84,7 @@ fn avstand(a: &str, b: &str) -> usize {
 }
 
 fn main() {
-    // `bodil ... | head` skal ikke ende i en feilmelding når mottakeren lukker røret.
+    // `ekorn ... | head` skal ikke ende i en feilmelding når mottakeren lukker røret.
     std::panic::set_hook(Box::new(|info| {
         if info.to_string().contains("failed printing to stdout") {
             std::process::exit(0);
@@ -117,16 +117,16 @@ fn main() {
         "status" => {
             let aarene = laas::aarsmapper(&rot);
             if !rot.join("selskap.yaml").exists() {
-                println!("Start her:\n  1. Kjør: bodil start\n     Den lager selskap.yaml, en mal med forklaring til hvert felt. Fyll inn selskapet ditt og åpningsbalansen.\n  2. Last ned fjorårets transaksjoner fra nettbanken som CSV.\n  3. Kjør: bodil foer <år> --bank <fila fra banken>\n     Bodil fører det reglene avgjør og spør deg om resten, ett spørsmål om gangen.\n\nbodil hjelp viser alle kommandoene.\n");
+                println!("Start her:\n  1. Kjør: ekorn start\n     Den lager selskap.yaml, en mal med forklaring til hvert felt. Fyll inn selskapet ditt og åpningsbalansen.\n  2. Last ned fjorårets transaksjoner fra nettbanken som CSV.\n  3. Kjør: ekorn foer <år> --bank <fila fra banken>\n     Ekorn fører det reglene avgjør og spør deg om resten, ett spørsmål om gangen.\n\nekorn hjelp viser alle kommandoene.\n");
             } else if aarene.is_empty() {
-                println!("Selskapet er på plass. Neste steg: last ned årets transaksjoner fra nettbanken som CSV, og kjør\n  bodil foer <år> --bank <fila fra banken>\n");
+                println!("Selskapet er på plass. Neste steg: last ned årets transaksjoner fra nettbanken som CSV, og kjør\n  ekorn foer <år> --bank <fila fra banken>\n");
             }
             // Et låst år som er endret skal ikke kunne overses.
             let (funn, _) = laas::kontroller(&rot, false);
             if !funn.is_empty() {
                 println!("ET LÅST ÅR ER ENDRET:");
                 funn.iter().for_each(|f| println!("  - {f}"));
-                println!("Legg filene tilbake slik de var (fra den sikrede kopien eller git). bodil kontroller viser detaljene.\n");
+                println!("Legg filene tilbake slik de var (fra den sikrede kopien eller git). ekorn kontroller viser detaljene.\n");
             }
             let siste = aarene.last().copied();
             for a in aarene {
@@ -139,14 +139,14 @@ fn main() {
                 if s.foert && !s.laast {
                     let mangler = kjerne::bilag(&rot, a).unwrap_or_default().iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count();
                     if mangler > 0 {
-                        println!("      {} (bodil bilag {a}).", kjerne::bilag_mangler(mangler));
+                        println!("      {} (ekorn bilag {a}).", kjerne::bilag_mangler(mangler));
                     }
                 }
                 println!();
             }
             // Siste år er låst, og et nytt år er over: da er det neste som skal føres.
             if let Some(siste) = siste.filter(|a| laas::er_laast(&rot, *a) && i_dag().format("%Y").to_string().parse::<i32>().is_ok_and(|naa| naa > a + 1)) {
-                println!("{} er over og kan føres: last ned transaksjonene fra nettbanken som CSV, og kjør\n  bodil foer {} --bank <fila fra banken>\n", siste + 1, siste + 1);
+                println!("{} er over og kan føres: last ned transaksjonene fra nettbanken som CSV, og kjør\n  ekorn foer {} --bank <fila fra banken>\n", siste + 1, siste + 1);
             }
             println!("Frister:");
             for f in kjerne::frister(i_dag()).iter().take(3) {
@@ -224,14 +224,14 @@ fn main() {
             })
         }
         "maskinporten" => {
-            use bodil_core::sending::{nett::Nett, oppsett};
+            use ekorn_core::sending::{nett::Nett, oppsett};
             let mappe = oppsett::mappe();
             match args.get(1).map(String::as_str) {
                 Some("nokkel") => oppsett::ny_noekkel(&mappe).map(|offentlig| {
                     si(format!("Nøkkelen er laget i {}. Den private delen (maskinporten_privat.pem) skal aldri deles, kopieres til regnskapsmappa eller legges i git.", mappe.display()));
                     si(format!("1. Last opp den offentlige delen i Digdirs selvbetjening: {}", offentlig.display()));
                     si(format!("2. Skriv klient-ID-en og nøkkel-ID-en (kid) inn i {}", mappe.join(oppsett::OPPSETTFIL).display()));
-                    si("3. Prøv innloggingen: bodil maskinporten test".into());
+                    si("3. Prøv innloggingen: ekorn maskinporten test".into());
                     si("Veiledningen står i docs/maskinporten.md.".into());
                     0
                 }),
@@ -242,11 +242,11 @@ fn main() {
                     avvik = k.avvik;
                     i32::from(!avvik.is_empty())
                 }),
-                _ => avslutt("Skriv: bodil maskinporten nokkel, eller: bodil maskinporten test"),
+                _ => avslutt("Skriv: ekorn maskinporten nokkel, eller: ekorn maskinporten test"),
             }
         }
         "folio" => {
-            use bodil_core::{folio, sending::nett::Nett};
+            use ekorn_core::{folio, sending::nett::Nett};
             let a = aar(1);
             let konto = args.iter().position(|x| x == "--konto").map(|i| args.get(i + 1).cloned().unwrap_or_else(|| avslutt("--konto trenger kontonummeret eller navnet.")));
             folio::les_noekkel(&rot, std::env::var(folio::NOEKKELNAVN).ok()).and_then(|noekkel| kjerne::folio_hent(&rot, a, konto.as_deref(), args.iter().any(|x| x == "--vis"), &noekkel, &mut Nett::default())).map(|k| {
@@ -257,12 +257,12 @@ fn main() {
             })
         }
         "send" => {
-            use bodil_core::sending::{nett::Nett, oppsett};
+            use ekorn_core::sending::{nett::Nett, oppsett};
             let aaret_ = aar(1);
             let hva = match args.get(2).map(String::as_str) {
                 Some("aksjonaerregister") => kjerne::Sendes::Aksjonaerregister,
                 Some("aarsregnskap") => kjerne::Sendes::Aarsregnskap,
-                _ => avslutt(&format!("Oppgi hva som skal sendes: bodil send {aaret_} aksjonaerregister, eller: bodil send {aaret_} aarsregnskap. Skattemeldingen sendes ikke herfra ennå.")),
+                _ => avslutt(&format!("Oppgi hva som skal sendes: ekorn send {aaret_} aksjonaerregister, eller: ekorn send {aaret_} aarsregnskap. Skattemeldingen sendes ikke herfra ennå.")),
             };
             oppsett::les(&oppsett::mappe()).and_then(|(klient, miljo)| {
                 let (_, sendes) = kjerne::send_klar(&rot, aaret_, hva, miljo)?;
@@ -308,12 +308,12 @@ fn main() {
                     let sti = PathBuf::from(sti);
                     let sti = if sti.is_absolute() || sti.exists() { sti } else { rot.join(sti) };
                     kjerne::foreslaa_bilag(&rot, a, &sti).map(|funn| {
-                        println!("Bodil har lest {} og sammenlignet beløp og dato med linjene som mangler bilag.\nIngenting er lagt ved: se over forslagene, og legg ved selv.\n", if funn.len() == 1 { "1 PDF".to_string() } else { format!("{} PDF-er", funn.len()) });
+                        println!("Ekorn har lest {} og sammenlignet beløp og dato med linjene som mangler bilag.\nIngenting er lagt ved: se over forslagene, og legg ved selv.\n", if funn.len() == 1 { "1 PDF".to_string() } else { format!("{} PDF-er", funn.len()) });
                         for f in &funn {
                             println!("{}", f.fil.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
                             for x in &f.forslag {
-                                println!("  {} bilag {}: {}", match x.styrke { bodil_core::bilagsforslag::Styrke::Sikkert => "Passer til", bodil_core::bilagsforslag::Styrke::Mulig => "Kan passe til", bodil_core::bilagsforslag::Styrke::DatoPasserIkke => "Samme beløp som" }, x.nr, x.gjelder);
-                                println!("      bodil bilag {a} {} \"{}\"", x.nr, f.fil.display());
+                                println!("  {} bilag {}: {}", match x.styrke { ekorn_core::bilagsforslag::Styrke::Sikkert => "Passer til", ekorn_core::bilagsforslag::Styrke::Mulig => "Kan passe til", ekorn_core::bilagsforslag::Styrke::DatoPasserIkke => "Samme beløp som" }, x.nr, x.gjelder);
+                                println!("      ekorn bilag {a} {} \"{}\"", x.nr, f.fil.display());
                             }
                             if let Some(m) = &f.merknad {
                                 println!("  {m}");
@@ -336,10 +336,10 @@ fn main() {
                         0
                     })
                 }
-                (Some(_), None) => Err(format!("Oppgi både nummeret og fila: bodil bilag {a} <nr> <fil>")),
+                (Some(_), None) => Err(format!("Oppgi både nummeret og fila: ekorn bilag {a} <nr> <fil>")),
                 _ => kjerne::bilag(&rot, a).map(|rader| {
                     if rader.is_empty() {
-                        println!("Ingen bilag å vise for {a}: året er ikke ført med veiviseren ennå (bodil foer {a}).");
+                        println!("Ingen bilag å vise for {a}: året er ikke ført med veiviseren ennå (ekorn foer {a}).");
                         return 0;
                     }
                     println!("Bilag for {a}\n\nDet som er bokført skal kunne dokumenteres (bokføringsloven § 10), og bilagene skal\noppbevares i 5 år etter regnskapsårets slutt (§ 13). Bankgebyrer og bankrenter er\ndokumentert av bankens utskrifter og trenger ikke eget bilag.\n");
@@ -356,7 +356,7 @@ fn main() {
                         }
                     }
                     let mangler = rader.iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count();
-                    println!("\n{}\nLegg ved et bilag: bodil bilag {a} <nr> <fil>\nLa Bodil foreslå hvor PDF-ene dine hører hjemme: bodil bilag {a} --finn <fil eller mappe>\nLa du ved feil fil: bodil bilag {a} --fjern <navnet i lista>\nFila kopieres til {a}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien.", if mangler == 0 { "Alle påkrevde bilag er lagt ved.".to_string() } else { format!("{}.", kjerne::bilag_mangler(mangler)) });
+                    println!("\n{}\nLegg ved et bilag: ekorn bilag {a} <nr> <fil>\nLa Ekorn foreslå hvor PDF-ene dine hører hjemme: ekorn bilag {a} --finn <fil eller mappe>\nLa du ved feil fil: ekorn bilag {a} --fjern <navnet i lista>\nFila kopieres til {a}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien.", if mangler == 0 { "Alle påkrevde bilag er lagt ved.".to_string() } else { format!("{}.", kjerne::bilag_mangler(mangler)) });
                     0
                 }),
             }
@@ -372,7 +372,7 @@ fn main() {
                 let dato_gf = match forsoek.take() {
                     Some(d) => d,
                     None => {
-                        println!("Protokollen godkjenner årsregnskapet for {a} og vedtar hva som skjer med resultatet.\nDen bygger på det kontrollerte regnskapet. Det eneste Bodil ikke vet, er når møtet ble holdt.");
+                        println!("Protokollen godkjenner årsregnskapet for {a} og vedtar hva som skjer med resultatet.\nDen bygger på det kontrollerte regnskapet. Det eneste Ekorn ikke vet, er når møtet ble holdt.");
                         match spoer(&format!("Hvilken dato ble generalforsamlingen holdt (DD.MM.ÅÅÅÅ)? Frist: 30.06.{}. ", a + 1)) {
                             Some(d) => d,
                             None => break Err("Ingen dato oppgitt. Protokollen er ikke skrevet.".to_string()),
@@ -399,13 +399,13 @@ fn main() {
             }
             let vedtak = args.iter().position(|x| x == "--vedtaksdato").map(|i| args.get(i + 1).cloned().unwrap_or_else(|| avslutt("--vedtaksdato trenger en dato.")));
             let formue = match args.iter().position(|x| x == "--formuesverdi") {
-                Some(i) => Some(args.get(i + 1).and_then(|v| bodil_core::regnskap::til_ore(v)).filter(|v| *v >= 0).unwrap_or_else(|| avslutt("--formuesverdi trenger et beløp i kroner, 0 eller mer."))),
+                Some(i) => Some(args.get(i + 1).and_then(|v| ekorn_core::regnskap::til_ore(v)).filter(|v| *v >= 0).unwrap_or_else(|| avslutt("--formuesverdi trenger et beløp i kroner, 0 eller mer."))),
                 None => {
                     println!("Tallgrunnlaget for innsendingen lages fra det kontrollerte regnskapet. Ett tall står ikke der:\n\nFormuesverdien av aksjene selskapet eier per 31.12.{a}. Den skal i skattemeldingen, og står i\naksjeoppgaven (RF-1088) fra hvert selskap det eier aksjer i. Eier selskapet ingen aksjer, er den 0.\nEr du usikker, spør regnskapsfører: ikke gjett.\n");
                     loop {
                         match spoer("Formuesverdien av aksjene (kroner): ") {
                             None => break None,
-                            Some(v) => match bodil_core::regnskap::til_ore(&v).filter(|v| *v >= 0) {
+                            Some(v) => match ekorn_core::regnskap::til_ore(&v).filter(|v| *v >= 0) {
                                 Some(ore) => break Some(ore),
                                 None => println!("  «{v}» er ikke et beløp. Skriv det i kroner, for eksempel 50000. Vet du det ikke ennå, avbryt med Ctrl+C: bilag, gjennomgang og protokoll kan gjøres i mellomtiden."),
                             },
@@ -449,12 +449,12 @@ fn main() {
             println!("\nFaller en frist på en lørdag, søndag eller helligdag, eller er det gitt utsettelse, gjelder myndighetenes egne regler.");
             match args.iter().position(|a| a == "--ics") {
                 None => {
-                    println!("bodil frister --ics lager en kalenderfil med varsler.");
+                    println!("ekorn frister --ics lager en kalenderfil med varsler.");
                     Ok(0)
                 }
                 Some(i) => {
                     let fil = args.get(i + 1).map(String::as_str).unwrap_or("frister.ics");
-                    let navn = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| bodil_core::spor::Selskap::les(&t).ok()).map(|s| s.navn).unwrap_or_default();
+                    let navn = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| ekorn_core::spor::Selskap::les(&t).ok()).map(|s| s.navn).unwrap_or_default();
                     if Path::new(fil).exists() && !std::fs::read_to_string(fil).is_ok_and(|t| t.starts_with("BEGIN:VCALENDAR")) {
                         Err(format!("{fil} finnes fra før og er ikke en kalenderfil. Velg et annet filnavn."))
                     } else {
@@ -468,7 +468,7 @@ fn main() {
             }
         }
         "lov" => {
-            use bodil_core::lov;
+            use ekorn_core::lov;
             let rest: Vec<&String> = args.iter().skip(1).collect();
             let flagg = |f: &str| rest.iter().any(|a| *a == f);
             let ord: Vec<&str> = rest.iter().map(|a| a.as_str()).filter(|a| !a.starts_with("--")).collect();
@@ -476,7 +476,7 @@ fn main() {
                 print!("{}", lov::liste());
                 Ok(0)
             } else if !flagg("--oppdater") && !flagg("--sok") && ord.len() < 2 {
-                avslutt("Bruk: bodil lov <lov> <paragraf>, for eksempel bodil lov asl 8-1. bodil lov --liste viser lovene, bodil lov --sok <ord> søker.")
+                avslutt("Bruk: ekorn lov <lov> <paragraf>, for eksempel ekorn lov asl 8-1. ekorn lov --liste viser lovene, ekorn lov --sok <ord> søker.")
             } else {
                 lov::hent(&rot, flagg("--oppdater"), &dato, |m| eprintln!("{m}")).and_then(|()| {
                     if flagg("--sok") {
@@ -504,7 +504,7 @@ fn main() {
         }
         ukjent => {
             let naermest = KOMMANDOER.iter().min_by_key(|k| avstand(k, ukjent)).filter(|k| avstand(k, ukjent) <= 2);
-            eprintln!("Ukjent kommando «{ukjent}».{} bodil hjelp viser alle kommandoene.", naermest.map(|k| format!(" Mente du: bodil {k}?")).unwrap_or_default());
+            eprintln!("Ukjent kommando «{ukjent}».{} ekorn hjelp viser alle kommandoene.", naermest.map(|k| format!(" Mente du: ekorn {k}?")).unwrap_or_default());
             Ok(2)
         }
     };
