@@ -543,7 +543,18 @@ pub fn veiviser_hent_bankfil(rot: &Path, aar: i32, fil: &Path) -> Result<Hentet,
         String::from_utf8(raa.clone()).unwrap_or_else(|_| raa.iter().map(|b| *b as char).collect())
     };
     // En kontoutskrift i camt.053 gjøres om til Ekorns egen bankeksport. Fila fra banken står urørt.
-    let (tekst, merknader) = if crate::veiviser::er_xml(&tekst) { crate::veiviser::camt053_til_csv(&tekst, aar).map_err(|e| format!("{}: {e}", fil.display()))? } else { (tekst, Vec::new()) };
+    // Det samme gjelder SAF-T fra et regnskapssystem, og bankenes egne CSV-oppsett.
+    let (tekst, merknader) = if crate::veiviser::er_xml(&tekst) {
+        if crate::bankformater::er_saft(&tekst) { crate::bankformater::saft_til_csv(&tekst, aar) } else { crate::veiviser::camt053_til_csv(&tekst, aar) }.map_err(|e| format!("{}: {e}", fil.display()))?
+    } else if crate::veiviser::les_bankeksport(&tekst, aar).is_ok_and(|l| l.windows(2).all(|p| p[0].dato <= p[1].dato)) {
+        // Ekorns eget oppsett, eldste først: fila legges inn som den er.
+        (tekst, Vec::new())
+    } else {
+        match crate::bankformater::csv_fra_bank(&tekst, aar).map_err(|e| format!("{} kan ikke brukes som bankeksport for {aar}. {e}", fil.display()))? {
+            Some(lest) => lest,
+            None => (tekst, Vec::new()),
+        }
+    };
     let linjer = crate::veiviser::les_bankeksport(&tekst, aar).map_err(|e| format!("{} kan ikke brukes som bankeksport for {aar}. {e}", fil.display()))?;
     if linjer.is_empty() {
         return Err(format!("{} har ingen transaksjoner, og legges ikke inn.", fil.display()));

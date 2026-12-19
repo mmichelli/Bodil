@@ -2,6 +2,7 @@
 //! plattformer. Appene (`crates/gtk` på Linux) og kommandolinja (`crates/cli`)
 //! er tynne skall rundt den.
 
+pub mod bankformater;
 pub mod bilagsforslag;
 pub mod folio;
 pub mod innsending;

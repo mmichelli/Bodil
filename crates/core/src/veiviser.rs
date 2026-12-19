@@ -34,7 +34,7 @@ pub struct Banklinje {
     pub belop: i64,
 }
 
-fn csv_felt(linje: &str, skille: char) -> Option<Vec<String>> {
+pub(crate) fn csv_felt(linje: &str, skille: char) -> Option<Vec<String>> {
     let (mut felt, mut naa, mut i_sitat) = (Vec::new(), String::new(), false);
     let mut tegn = linje.chars().peekable();
     while let Some(c) = tegn.next() {

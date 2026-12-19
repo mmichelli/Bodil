@@ -26,6 +26,11 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **`ekorn folio <år>`** henter årets transaksjoner fra banken Folio (bare lesing), kontrollerer mot saldoen 1.1 og 31.12, og erstatter `scripts/folio_import.py`. `--med-id` er ikke videreført. Et beløp som mangler stopper nå hentingen i stedet for å bli 0.
 - **Python-skriptene appen har erstattet er fjernet** (`ekorn.py`, `laas.py`, `sikre.py`, `lov.py`, `frister.py`). Kommandoene heter det samme i appen.
 
+### Bankfiler fra DNB, Nordea, SpareBank 1, Danske Bank, og SAF-T fra Tripletex
+
+- **`ekorn foer <år> --bank <fil>` tar imot fila slik banken lager den.** Overskrifter med anførselstegn og æ/ø/å, linjer over overskriften (kontonummer, periode), egne kolonner for inn og ut, en tom kolonne til slutt, datoer som `2025/03/31`, og nyeste først. Reserverte og ventende poster og sumlinjer utelates, og det sies. En annen valuta enn NOK stopper importen. Oppsettene er skrevet etter hukommelsen av bankenes eksport, ikke testet mot ekte filer: kjenner ikke Ekorn igjen fila, sier den hvilke kolonner som mangler.
+- **SAF-T Financial fra et regnskapssystem** (Tripletex, Fiken, Visma, PowerOffice) kan brukes som bankkilde. Bare bevegelsene på bankkontoen (19xx) hentes, og de kontrolleres mot kontoens inngående og utgående saldo i fila. Flere bankkontoer, en annen valuta eller et annet år stopper importen.
+
 ### Nytt navn: Ekorn
 
 - **Prosjektet heter Ekorn.** Kommandoene er `ekorn`, `ekorn-app` og `ekorn-mcp`, miljøvariablene begynner på `EKORN_`, loggen ligger i `logg/ekorn.jsonl`, og oppsettet i `~/.config/ekorn` og `~/.local/share/ekorn`. Den formelle modellen er `tla/Ekorn.tla`. Navnet Bodil tilhører den opprinnelige malen, [olefredrik/Bodil](https://github.com/olefredrik/Bodil), som fortsatt er kreditert.

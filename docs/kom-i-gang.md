@@ -56,4 +56,4 @@ Ekorn lager filene, men sender dem ikke selv ennå. Innsendingen gjør du med **
 Se [Ekorn og Wenche](ekorn-og-wenche.md), også om personvern.
 
 !!! tip "Fører du allerede med Claude Code?"
-    Den opprinnelige måten, der Claude Code fører regnskapet med skillene `/bokforing`, `/protokoll` og `/wenche-config`, virker fortsatt. Veiviseren er laget for at du ikke skal trenge den. Se [Oppdatere Ekorn](oppdatere.md) hvis du har en eldre kopi.
+    Den opprinnelige måten, der Claude Code fører regnskapet med skillene `/bokforing`, `/protokoll` og `/wenche-config`, virker fortsatt. Veiviseren er laget for at du ikke skal trenge den.
