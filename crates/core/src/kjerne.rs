@@ -570,7 +570,7 @@ pub fn eksempeldata(selskap: &spor::Selskap) -> Option<String> {
         eksempel.push(tr!("org.nr. ({orgnr})", orgnr = EKSEMPEL_ORGNR));
     }
     if !eksempel.is_empty() {
-        return Some(tr!("Merk: selskap.yaml har fortsatt eksempeldataene i {felt}. Fyll inn ditt eget selskap og åpningsbalansen før du fører året på ordentlig.", felt = eksempel.join(", ")));
+        return Some(tr!("Merk: selskap.yaml har fortsatt eksempeldataene i {felt}. Fyll inn ditt eget selskap og åpningsbalansen før du fører året på ordentlig.", felt = eksempel.join(&format!(" {} ", tr!("og")))));
     }
     // Navn og org.nr. er byttet, men resten kan stå igjen fra malen.
     let mut rester = Vec::new();
@@ -1134,6 +1134,16 @@ pub fn veiviser_svar(rot: &Path, aar: i32, s: &crate::veiviser::Spoersmaal, valg
             if let Some((ukjent, _)) = felt.iter().find(|(k, _)| !v.felt.iter().any(|f| f.id == *k)) {
                 let kjente: Vec<&str> = v.felt.iter().map(|f| f.id.as_str()).collect();
                 return Ok(Svarutfall::Avvist(if kjente.is_empty() { tr!("«{ukjent}» er ikke et felt i dette valget. Valget har ingen felt.", ukjent) } else { tr!("«{ukjent}» er ikke et felt i dette valget. Feltene er: {felt}.", ukjent, felt = kjente.join(", ")) }));
+            }
+            // Samme kontroll som når feltet skrives i veiviseren, så «1.250» avvises også her.
+            for (navn, verdi) in felt {
+                if let Some(f) = v.felt.iter().find(|f| f.id == *navn) {
+                    if !verdi.trim().is_empty() {
+                        if let Err(feil) = crate::veiviser::kontroller_felt(f, verdi) {
+                            return Ok(Svarutfall::Avvist(format!("{feil} {}", tr!("Ingenting er lagret."))));
+                        }
+                    }
+                }
             }
         }
     }

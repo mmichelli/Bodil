@@ -555,8 +555,8 @@ en: Supporting documents: the year needs none beyond the bank's own statements.
 nb: Bilagene: alle påkrevde er lagt ved (ekorn bilag {aar} viser lista).
 en: Supporting documents: all required ones are attached (ekorn bilag {aar} shows the list).
 
-nb: Legg ved bilagene ({mangler} påkrevde mangler, {anbefalte} anbefalte): ekorn bilag {aar}
-en: Attach the supporting documents ({mangler} required missing, {anbefalte} recommended): ekorn bilag {aar}
+nb: Legg ved bilagene ({mangler}, {anbefalte} anbefalte): ekorn bilag {aar}
+en: Attach the supporting documents ({mangler}, {anbefalte} recommended): ekorn bilag {aar}
 
 nb: Merk, og ta det med regnskapsføreren:
 en: Note this, and take it up with your accountant:
@@ -635,12 +635,6 @@ en: Answer to {id}: {valg}{felt}
 
 nb: Regnskap {aar} for {navn}
 en: Accounts {aar} for {navn}
-
-nb: 1 linje i bankeksporten. Ekorn fører det reglene avgjør (merket ✓), og spør deg om resten. Hver linje teller som et steg.
-en: 1 line in the bank export. Ekorn books what the rules decide (marked ✓), and asks you about the rest. Each line counts as a step.
-
-nb: {n} linjer i bankeksporten. Ekorn fører det reglene avgjør (merket ✓), og spør deg om resten. Hver linje teller som et steg.
-en: {n} lines in the bank export. Ekorn books what the rules decide (marked ✓), and asks you about the rest. Each line counts as a step.
 
 nb: Svarene er lagret i {fil}. Kjør ekorn foer {aar} for å fortsette.
 en: Your answers are saved in {fil}. Run ekorn foer {aar} to continue.
@@ -786,3 +780,6 @@ en: {dato}  {navn} ({naar})
 
 nb: --ics lager kalenderfila uten årstall: ekorn frister --ics. Fristene i den gjentas hvert år. Ingenting er skrevet.
 en: --ics makes the calendar file without a year: ekorn frister --ics. Its deadlines repeat every year. Nothing was written.
+
+nb: Ingen år er låst ennå, så det er ingenting å kontrollere. Et år låses med ekorn laas <år> når innsendingen er bekreftet.
+en: No year is locked yet, so there is nothing to check. A year is locked with ekorn laas <year> once the submission is confirmed.

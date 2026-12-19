@@ -63,3 +63,6 @@ en: DISCREPANCY
 
 nb: Kunne ikke lese {fil}: {e}
 en: Could not read {fil}: {e}
+
+nb: og
+en: and

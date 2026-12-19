@@ -44,6 +44,18 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **Prosjektet heter Ekorn.** Kommandoene er `ekorn`, `ekorn-app` og `ekorn-mcp`, miljøvariablene begynner på `EKORN_`, loggen ligger i `logg/ekorn.jsonl`, og oppsettet i `~/.config/ekorn` og `~/.local/share/ekorn`. Den formelle modellen er `tla/Ekorn.tla`. Navnet Bodil tilhører den opprinnelige malen, [olefredrik/Bodil](https://github.com/olefredrik/Bodil), som fortsatt er kreditert.
 - `scripts/sync-from-bodil` og `docs/oppdatere.md` er fjernet: Ekorn er et eget prosjekt og hentes ikke inn som mal.
 
+### Femte runde brukertester
+
+En nybegynner på norsk og en eier som bare leser engelsk førte et helt år. Tallene stemte, og dette er rettet:
+
+- Veiviseren sier hvor mange steg den har og hva de er, hvor fjorårets tall står, og forklarer utbytte, ubetalte regninger og sperret utbytte uten faguttrykk. Et beløp som kan leses to veier («1.250», «2,000») avvises, også med `--svar`.
+- Status sier ikke lenger «Klar til innsending» når et påkrevd bilag mangler, mister ✓ etter et angret svar, og forklarer hvordan filene sendes inn (Wenche eller Altinn).
+- Organisasjonsnummeret kontrolleres (modulus 11), år før stiftelsen avvises, og eksempeldata-varselet nevner bare det som faktisk står igjen.
+- Ukjente valg (`--bnk`) avvises med forslag, `q` avslutter ved hver ledetekst, ja/nei kan skrives, og `ekorn frister <år>` viser årets frister.
+- `ekorn start` lager `selskap.yaml` på språket ditt (ny engelsk mal med de samme nøklene) og en `.gitignore` med bare det regnskapsmappa trenger.
+- Protokollen skriver datoer som DD.MM.ÅÅÅÅ, en sen generalforsamling gir en merknad, og gjennomgangen har en kort, relativ logg for regnskapsføreren.
+- `ekorn kontroller` sier fra når ingen år er låst ennå.
+
 ### Fjerde runde brukertester
 
 - **Et linjeskift i et svar ødela `svar.yaml`.** Tekstfelt med linjeskift, styretegn, over 200 tegn eller et fødselsnummer lagres ikke lenger.

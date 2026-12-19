@@ -936,3 +936,6 @@ en: Ekorn does not know SAF-T version "{versjon}". Use 1.30 or 1.40.
 
 nb: selskap.yaml mangler et gyldig org_nummer (9 siffer), så SAF-T-fila er ikke skrevet.
 en: selskap.yaml has no valid org_nummer (9 digits), so the SAF-T file was not written.
+
+nb: Ingenting er lagret.
+en: Nothing was saved.

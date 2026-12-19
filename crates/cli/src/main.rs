@@ -330,7 +330,11 @@ fn main() {
         "kontroller" => {
             let (funn, merknader) = laas::kontroller(&rot, args.iter().any(|a| a == "--streng"));
             merknader.iter().for_each(|m| si(tr!("Merk: {m}", m)));
-            if funn.is_empty() {
+            let ingen_laast = !laas::aarsmapper(&rot).iter().any(|a| laas::er_laast(&rot, *a));
+            if funn.is_empty() && ingen_laast {
+                si(tr!("Ingen år er låst ennå, så det er ingenting å kontrollere. Et år låses med ekorn laas <år> når innsendingen er bekreftet."));
+                Ok(0)
+            } else if funn.is_empty() {
                 si(tr!("OK: de låste årene er uendret."));
                 Ok(0)
             } else {

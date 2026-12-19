@@ -891,7 +891,7 @@ mod tester {
                 let tekst = eget.tekst_paa_spraaket(id);
                 assert!(!norsk(&tekst), "{id}: {tekst}");
             }
-            assert_eq!(eget.tekst_paa_spraaket("kort.bilag"), "Attach receipts");
+            assert_eq!(eget.tekst_paa_spraaket("kort.bilag"), "Attach documents");
             assert_eq!(fyll(&eget.tekst_paa_spraaket("oversikt.neste"), &[("aar", "2025")]), "Next step for 2025");
             for (navn, hva, _) in FELT {
                 assert!(!norsk(&sprak::tr(hva)), "{navn}");

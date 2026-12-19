@@ -135,7 +135,7 @@ fn gjenstaar(rot: &Path, aar: i32, vv: &Veiviser) -> String {
         ut += &format!("  1. {}\n", tr!("Bilagene: alle påkrevde er lagt ved (ekorn bilag {aar} viser lista).", aar));
     } else {
         let anbefalte = vv.bilag.len() - paakrevd;
-        ut += &format!("  1. {}\n", tr!("Legg ved bilagene ({mangler} påkrevde mangler, {anbefalte} anbefalte): ekorn bilag {aar}", mangler, anbefalte, aar));
+        ut += &format!("  1. {}\n", tr!("Legg ved bilagene ({mangler}, {anbefalte} anbefalte): ekorn bilag {aar}", mangler = kjerne::bilag_mangler(mangler), anbefalte, aar));
     }
     let flagg: Vec<&str> = vv.ferdige.iter().filter_map(|f| f.flagg.as_deref()).collect();
     if !flagg.is_empty() {
@@ -252,9 +252,9 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
     if foer_start.neste.is_none() && foer_start.utenfor.is_none() && foer_start.regnskap_md.is_some() && std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).ok() == foer_start.regnskap_md {
         return Ok(Utfall { kode: 0, linjer: vec![allerede_skrevet(rot, aar)], avvik: Vec::new(), filer: Vec::new() });
     }
-    let (navn, n) = (&g.selskap.navn, g.bank.len());
+    let navn = &g.selskap.navn;
     println!("{}", tr!("Regnskap {aar} for {navn}", aar, navn));
-    println!("{}", if n == 1 { tr!("1 linje i bankeksporten. Ekorn fører det reglene avgjør (merket ✓), og spør deg om resten. Hver linje teller som et steg.") } else { tr!("{n} linjer i bankeksporten. Ekorn fører det reglene avgjør (merket ✓), og spør deg om resten. Hver linje teller som et steg.", n) });
+    println!("{}", brekk(&ekorn_core::veiviser::steg_forklaring(&foer_start), ""));
     if let Some(merk) = kjerne::eksempeldata(&g.selskap) {
         println!("\n{}", brekk(&merk, ""));
     }
