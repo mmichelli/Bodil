@@ -866,7 +866,7 @@ nb: Et underskudd i årsregnskapet gir ofte et underskudd til fremføring i skat
 en: A loss in the annual accounts often gives a tax loss to carry forward in the tax return, but not always: dividends and gains on shares are treated differently in the accounts and for tax. Last year's tax return shows the figure.
 
 nb: Et utbytte må være vedtatt av generalforsamlingen før det betales ut (aksjeloven § 8-2), og protokollen fra det møtet er bilaget. Finn protokollen og datoen, og svar på nytt. Skriv ikke en protokoll nå med en tidligere dato. Ble det ikke vedtatt noe, er utbetalingen ikke et lovlig utbytte: avklar med regnskapsfører. Året stopper til dette er avklart.
-en: A dividend must be declared by the general meeting before it is paid out (aksjeloven § 8-2), and the minutes of that meeting are the voucher. Find the minutes and the date, and answer again. Do not write minutes now with an earlier date. If nothing was declared, the payment is not a lawful dividend: check with an accountant. The year stops until this is settled.
+en: A dividend must be declared by the general meeting before it is paid out (aksjeloven § 8-2), and the minutes of that meeting are the supporting document. Find the minutes and the date, and answer again. Do not write minutes now with an earlier date. If nothing was declared, the payment is not a lawful dividend: check with an accountant. The year stops until this is settled.
 
 nb: Et utbytte vedtatt i år er enten ordinært utbytte for fjoråret, vedtatt på generalforsamlingen som godkjente fjorårets årsregnskap, eller et tilleggsutbytte vedtatt senere på grunnlag av det samme regnskapet. Protokollen fra møtet sier hva det var.
 en: A dividend declared this year is either the ordinary dividend for last year, declared at the general meeting that approved last year's annual accounts, or an additional dividend declared later on the basis of the same accounts. The minutes of the meeting say which it was.
@@ -908,7 +908,7 @@ nb: Ordinært utbytte for {fjoraar}, vedtatt da årsregnskapet for {fjoraar} ble
 en: Ordinary dividend for {fjoraar}, declared when the annual accounts for {fjoraar} were approved
 
 nb: Penger fra deg til selskapet er enten et lån, som selskapet skal betale tilbake, eller egenkapital, som du ikke får tilbake uten et nytt vedtak. Teksten i banken sier ikke hva som ble avtalt, så Ekorn gjetter ikke.
-en: Money from you to the company is either a loan, which the company must repay, or equity, which you do not get back without a new resolution. The bank text does not say what was agreed, so Ekorn does not guess.
+en: Money from you to the company is either a loan, which the company must repay, or equity, which you do not get back without a new decision by the general meeting. The bank text does not say what was agreed, so Ekorn does not guess.
 
 nb: Regnskapet fører denne kontoen, og saldoen kontrolleres mot banken.
 en: The accounts cover this account, and the balance is checked against the bank.
@@ -971,7 +971,7 @@ nb: Utbytte fra datterselskap og tilknyttet selskap ({prosent} %)
 en: Dividend from subsidiary and associate ({prosent} %)
 
 nb: Utbytte, men jeg finner ikke vedtaket eller protokollen er ikke skrevet
-en: A dividend, but I cannot find the resolution or the minutes have not been written
+en: A dividend, but I cannot find the decision or the minutes have not been written
 
 nb: Veiviseren har {i_alt} steg: 1 linje i bankeksporten, og {slutt} til slutt ({liste}).
 en: The guide has {i_alt} steps: 1 line in the bank export, and {slutt} at the end ({liste}).
@@ -1004,7 +1004,7 @@ nb: Årsoppgaven fra banken for {aar}
 en: The bank's annual statement for {aar}
 
 nb: Årsregnskapet for {fjoraar} ble godkjent {godkjent}, etter vedtaket {vedtak}. Et utbytte i løpet av året bygger på sist godkjente årsregnskap (aksjeloven § 8-1), og det var da regnskapet for året før. Det fører ikke Ekorn: avklar med regnskapsfører.
-en: The annual accounts for {fjoraar} were approved on {godkjent}, after the resolution of {vedtak}. A dividend during the year is based on the most recently approved annual accounts (aksjeloven § 8-1), and at that point those were the accounts for the year before. Ekorn does not handle that: check with an accountant.
+en: The annual accounts for {fjoraar} were approved on {godkjent}, after the decision of {vedtak}. A dividend during the year is based on the most recently approved annual accounts (aksjeloven § 8-1), and at that point those were the accounts for the year before. Ekorn does not handle that: check with an accountant.
 
 nb: Årsregnskapet for {fjoraar} kan bare godkjennes etter at {fjoraar} er slutt, altså i {aar}. {godkjent} er ikke i {aar}.
 en: The annual accounts for {fjoraar} can only be approved after {fjoraar} has ended, that is in {aar}. {godkjent} is not in {aar}.
