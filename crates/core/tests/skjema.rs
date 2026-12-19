@@ -112,3 +112,50 @@ fn aapningsbalansen_som_ikke_gaar_opp_sies_med_forskjellen() {
     s.bankinnskudd = 20_000;
     assert!(skjema::feil(&s).is_empty(), "{:?}", skjema::feil(&s));
 }
+
+#[test]
+fn et_nummer_med_feil_lengde_sier_hvor_mange_siffer_som_er_skrevet() {
+    let mut s = jonas();
+    s.org_nummer = "91542988".into();
+    s.fodselsnummer = "2484779935".into();
+    let feil = skjema::feil(&s);
+    let org = &feil.iter().find(|(f, _)| *f == "org_nummer").unwrap().1;
+    assert!(org.contains("skrevet 8 siffer") && org.contains("9 siffer"), "{org}");
+    let fnr = &feil.iter().find(|(f, _)| *f == "fodselsnummer").unwrap().1;
+    assert!(fnr.contains("skrevet 10 siffer") && fnr.contains("11 siffer"), "{fnr}");
+    assert!(!fnr.contains("2484779935"), "{fnr}");
+    // Mellomrom teller ikke som feil lengde: «915 429 882» er 9 siffer.
+    s.org_nummer = "915 429 883".into();
+    let org = skjema::feil(&s).into_iter().find(|(f, _)| *f == "org_nummer").unwrap().1;
+    assert!(org.contains("kontrollsiffer") && !org.contains("du har skrevet"), "{org}");
+    // Et tomt felt ber om nummeret, i stedet for å telle 0 siffer.
+    s.fodselsnummer = String::new();
+    let fnr = skjema::feil(&s).into_iter().find(|(f, _)| *f == "fodselsnummer").unwrap().1;
+    assert!(fnr.starts_with("Skriv") && !fnr.contains("0 siffer"), "{fnr}");
+}
+
+#[test]
+fn en_balanse_som_ikke_gaar_opp_med_en_eierpost_viser_til_eierpostene() {
+    let mut s = jonas();
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "40".into(), kostpris: 10_000, kjopt_aar: None });
+    let m = skjema::feil(&s).into_iter().find(|(f, _)| *f == "aapningsbalanse").unwrap().1;
+    assert!(m.contains("Aksjer selskapet eier") && m.contains("kjøpsår"), "{m}");
+}
+
+#[test]
+fn eksempelets_egne_kommentarer_kommer_ikke_med_i_fila() {
+    let t = tempfile::tempdir().unwrap();
+    skjema::skriv(t.path(), &jonas()).unwrap();
+    let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    for rest in ["her: brukt til", "Bytt ut eksempeldataene", "kopier den", "syntetisk testnummer"] {
+        assert!(!yaml.contains(rest), "«{rest}» står igjen:\n{yaml}");
+    }
+    assert!(yaml.contains("skal IKKE i git"), "{yaml}");
+    // Og på engelsk: setningen om lånet slutter fortsatt pent.
+    let en = ekorn_core::sprak::med(ekorn_core::sprak::Sprak::En, || skjema::yaml(kjerne::MAL_SELSKAP[1].1, &jonas()));
+    for rest in ["here: used", "Replace the example data", "copy it to", "synthetic test number"] {
+        assert!(!en.contains(rest), "«{rest}» står igjen:\n{en}");
+    }
+    assert!(en.contains("start of the\n") && en.contains("# year.\n"), "{en}");
+    assert!(en.contains("filled in from the form"), "{en}");
+}

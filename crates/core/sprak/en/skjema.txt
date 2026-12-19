@@ -6,8 +6,8 @@ en: Share capital in kroner
 nb: Aksjekapitalen i et aksjeselskap er minst 30 000 kr (aksjeloven § 3-1). Tallet står i stiftelsesdokumentene.
 en: A limited company's share capital is at least 30,000 kr (aksjeloven § 3-1). You'll find the figure in the founding documents.
 
-nb: Aksjer i andre selskaper, til det de kostet. Kjøpt i et år du fører i Ekorn? Skriv kjøpsåret: da kommer kjøpet fra fila fra banken.
-en: Shares in other companies, at what they cost. Bought in a year you keep in Ekorn? Give the year of purchase: the purchase then comes from the bank file.
+nb: Aksjer i andre selskaper, til det de kostet. Kjøpt før det første året du fører i Ekorn? La kjøpsåret stå tomt: da hører aksjene med i åpningsbalansen over. Kjøpt senere? Skriv kjøpsåret, så kommer kjøpet fra fila fra banken.
+en: Shares in other companies, at what they cost. Bought before your first year in Ekorn? Leave the year of purchase blank: the shares then belong in the opening balance above. Bought later? Give the year, and the purchase comes from the bank file.
 
 nb: Aksjer selskapet eier
 en: Shares the company owns
@@ -24,8 +24,8 @@ en: Number of shares
 nb: Avsatt utbytte, ikke utbetalt
 en: Dividend provided for, not yet paid
 
-nb: Balansen 01.01 i det første året du fører i Ekorn, slik den står i siste innsendte årsregnskap. Stiftet selskapet i det året, er det bare aksjekapitalen som bankinnskudd. Tomt er 0.
-en: The balance sheet at 01.01 in the first year you keep in Ekorn, as it stands in the last annual accounts filed. If the company was founded that year, it's just the share capital, held in the bank. Blank means 0.
+nb: Tallene fra balansen i siste innsendte årsregnskap, altså per 31.12 året før det første året du fører i Ekorn. Ble selskapet stiftet i det første året, står bare aksjekapitalen her, som bankinnskudd. Tomt er 0.
+en: The figures from the balance sheet in the last annual accounts filed: that is, at 31.12 in the year before your first year in Ekorn. If the company was founded in that first year, all that goes here is the share capital, as money in the bank. Blank means 0.
 
 nb: Bankinnskudd
 en: Bank balance
@@ -36,8 +36,8 @@ en: Tax payable for the year before
 nb: Daglig leder og styreleder
 en: Managing director and chair of the board
 
-nb: Den som eier aksjene i selskapet. Fødselsnummeret står bare i selskap.yaml, som ikke kommer i git, og brukes i aksjonærregisteroppgaven.
-en: Whoever owns the company's shares. The national identity number is kept only in selskap.yaml, which stays out of git, and is used for the shareholder register return.
+nb: Den som eier aksjene i selskapet. Fødselsnummeret står bare i selskap.yaml, som ikke kommer i git, og brukes i aksjonærregisteroppgaven. Aksjene føres som ordinære aksjer; har selskapet flere aksjeklasser, rettes det i fila.
+en: Whoever owns the company's shares. The national identity number is kept only in selskap.yaml, which stays out of git, and is used for the shareholder register return. The shares are recorded as ordinary shares; if the company has more than one class, change it in the file.
 
 nb: E-post
 en: Email
@@ -60,8 +60,8 @@ en: Fill in the company
 nb: Fødselsnummer (11 siffer)
 en: National identity number (11 digits)
 
-nb: Fødselsnummeret har 11 siffer, og kontrollsifrene stemmer ikke. Se etter en skrivefeil.
-en: The national identity number has 11 digits, and the check digits don't match. Look for a typo.
+nb: Fødselsnummeret har 11 siffer, men kontrollsifrene stemmer ikke. Se etter en skrivefeil.
+en: The national identity number has 11 digits, but the check digits don't match. Look for a typo.
 
 nb: Heller fylle inn fila selv? Lag bare malen
 en: Rather fill in the file yourself? Just make the template
@@ -69,8 +69,8 @@ en: Rather fill in the file yourself? Just make the template
 nb: Ingenting er lagret ennå. Rett feltene som er merket:
 en: Nothing has been saved yet. Correct the fields that are marked:
 
-nb: Kjøpsår, hvis kjøpt i et år du fører i Ekorn
-en: Year of purchase, if bought in a year you keep in Ekorn
+nb: Kjøpsår (tomt hvis kjøpt før det første året i Ekorn)
+en: Year of purchase (blank if bought before your first year in Ekorn)
 
 nb: Kjøpsåret skal være et årstall, for eksempel 2025, eller tomt.
 en: The year of purchase should be a year, such as 2025, or left blank.
@@ -96,8 +96,8 @@ en: Name, such as Fjellbekk Invest AS
 nb: Organisasjonsnummer (9 siffer)
 en: Organisation number (9 digits)
 
-nb: Organisasjonsnummeret har 9 siffer, og kontrollsifferet stemmer ikke. Se etter en skrivefeil, eller slå opp selskapet på brreg.no.
-en: The organisation number has 9 digits, and the check digit doesn't match. Look for a typo, or look the company up on brreg.no.
+nb: Organisasjonsnummeret har 9 siffer, men kontrollsifferet stemmer ikke. Se etter en skrivefeil, eller slå opp selskapet på brreg.no.
+en: The organisation number has 9 digits, but the check digit doesn't match. Look for a typo, or look the company up on brreg.no.
 
 nb: Organisasjonsnummeret til selskapet
 en: The company's organisation number
@@ -182,3 +182,24 @@ en: Opening balance
 
 nb: Åpningsbalansen går ikke opp: eiendeler er {e}, egenkapital og gjeld er {g}. Forskjellen er {f}. Eiendelene er bankinnskuddet og eierpostene som ikke er kjøpt i et år du fører i Ekorn. Er det gjeld fra i fjor, er annen egenkapital lavere med like mye.
 en: The opening balance doesn't add up: assets are {e}, equity and liabilities are {g}. The difference is {f}. The assets are the bank balance and the shareholdings not bought in a year you keep in Ekorn. If there's debt from last year, other equity is lower by the same amount.
+
+nb: Se også kjøpsåret under «Aksjer selskapet eier» lenger ned: aksjer kjøpt før det første året i Ekorn hører med i åpningsbalansen, og da står kjøpsåret tomt.
+en: Check the year of purchase under "Shares the company owns" further down, too: shares bought before your first year in Ekorn belong in the opening balance, and their year of purchase stays blank.
+
+nb: Skriv organisasjonsnummeret, 9 siffer. Det står i Enhetsregisteret, på brreg.no.
+en: Fill in the organisation number: 9 digits, as listed in the Register of Business Enterprises on brreg.no.
+
+nb: Organisasjonsnummeret har bare siffer, 9 i alt.
+en: The organisation number is digits only, 9 in all.
+
+nb: Organisasjonsnummeret har 9 siffer, men du har skrevet {n} siffer.
+en: The organisation number has 9 digits, but you've typed {n}.
+
+nb: Skriv eierens fødselsnummer, 11 siffer.
+en: Fill in the owner's national identity number: 11 digits.
+
+nb: Fødselsnummeret har bare siffer, 11 i alt.
+en: The national identity number is digits only, 11 in all.
+
+nb: Fødselsnummeret har 11 siffer, men du har skrevet {n} siffer.
+en: The national identity number has 11 digits, but you've typed {n}.

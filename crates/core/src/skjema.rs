@@ -70,6 +70,30 @@ fn prosent(tekst: &str) -> Option<f64> {
     tekst.trim().trim_end_matches('%').trim().replace(',', ".").parse::<f64>().ok().filter(|p| *p > 0.0 && *p <= 100.0)
 }
 
+/// Nummeret uten mellomrom: «915 429 882» er det samme som «915429882».
+fn uten_mellomrom(t: &str) -> String {
+    t.chars().filter(|c| !c.is_whitespace()).collect()
+}
+
+/// Hva som er galt med et nummer på `lengde` siffer før kontrollsifferet sjekkes: tomt, andre
+/// tegn enn siffer, eller feil antall. Nummeret selv står aldri i meldingen.
+enum Lengde {
+    Tomt,
+    IkkeSiffer,
+    Feil(usize),
+}
+
+fn lengde(nummer: &str, lengde: usize) -> Option<Lengde> {
+    if nummer.is_empty() {
+        return Some(Lengde::Tomt);
+    }
+    if nummer.chars().any(|c| !c.is_ascii_digit()) {
+        return Some(Lengde::IkkeSiffer);
+    }
+    let n = nummer.chars().count();
+    (n != lengde).then_some(Lengde::Feil(n))
+}
+
 /// Feltene som må rettes, med det som er feil. Tom når skjemaet kan skrives.
 /// Fødselsnummeret står aldri i en melding.
 pub fn feil(s: &Skjema) -> Vec<(&'static str, String)> {
@@ -77,8 +101,15 @@ pub fn feil(s: &Skjema) -> Vec<(&'static str, String)> {
     if s.navn.trim().is_empty() {
         ut.push(("navn", tr!("Skriv selskapets navn, slik det står i Brønnøysundregistrene.")));
     }
-    if !kjerne::orgnr_ok(s.org_nummer.trim()) {
-        ut.push(("org_nummer", tr!("Organisasjonsnummeret har 9 siffer, og kontrollsifferet stemmer ikke. Se etter en skrivefeil, eller slå opp selskapet på brreg.no.")));
+    let org = uten_mellomrom(&s.org_nummer);
+    if let Some(l) = lengde(&org, 9) {
+        ut.push(("org_nummer", match l {
+            Lengde::Tomt => tr!("Skriv organisasjonsnummeret, 9 siffer. Det står i Enhetsregisteret, på brreg.no."),
+            Lengde::IkkeSiffer => tr!("Organisasjonsnummeret har bare siffer, 9 i alt."),
+            Lengde::Feil(n) => tr!("Organisasjonsnummeret har 9 siffer, men du har skrevet {n} siffer.", n),
+        }));
+    } else if !kjerne::orgnr_ok(&org) {
+        ut.push(("org_nummer", tr!("Organisasjonsnummeret har 9 siffer, men kontrollsifferet stemmer ikke. Se etter en skrivefeil, eller slå opp selskapet på brreg.no.")));
     }
     if s.leder.trim().is_empty() {
         ut.push(("leder", tr!("Skriv navnet på daglig leder og styreleder.")));
@@ -98,8 +129,15 @@ pub fn feil(s: &Skjema) -> Vec<(&'static str, String)> {
     if s.eier.trim().is_empty() {
         ut.push(("eier", tr!("Skriv navnet på den som eier aksjene.")));
     }
-    if !crate::innsending::aksjonaerregister::fnr_modulus11_ok(s.fodselsnummer.trim()) {
-        ut.push(("fodselsnummer", tr!("Fødselsnummeret har 11 siffer, og kontrollsifrene stemmer ikke. Se etter en skrivefeil.")));
+    let fnr = uten_mellomrom(&s.fodselsnummer);
+    if let Some(l) = lengde(&fnr, 11) {
+        ut.push(("fodselsnummer", match l {
+            Lengde::Tomt => tr!("Skriv eierens fødselsnummer, 11 siffer."),
+            Lengde::IkkeSiffer => tr!("Fødselsnummeret har bare siffer, 11 i alt."),
+            Lengde::Feil(n) => tr!("Fødselsnummeret har 11 siffer, men du har skrevet {n} siffer.", n),
+        }));
+    } else if !crate::innsending::aksjonaerregister::fnr_modulus11_ok(&fnr) {
+        ut.push(("fodselsnummer", tr!("Fødselsnummeret har 11 siffer, men kontrollsifrene stemmer ikke. Se etter en skrivefeil.")));
     }
     if s.antall_aksjer <= 0 {
         ut.push(("antall_aksjer", tr!("Skriv hvor mange aksjer eieren har, for eksempel 300.")));
@@ -108,7 +146,7 @@ pub fn feil(s: &Skjema) -> Vec<(&'static str, String)> {
         if p.selskap.trim().is_empty() {
             ut.push(("eierpost.selskap", tr!("Skriv navnet på selskapet aksjene er i.")));
         }
-        if !kjerne::orgnr_ok(p.org_nummer.trim()) {
+        if !kjerne::orgnr_ok(&uten_mellomrom(&p.org_nummer)) {
             ut.push(("eierpost.org_nummer", tr!("Organisasjonsnummeret til {selskap} stemmer ikke: 9 siffer med riktig kontrollsiffer.", selskap = p.selskap.trim())));
         }
         if prosent(&p.eierandel_prosent).is_none() {
@@ -122,7 +160,12 @@ pub fn feil(s: &Skjema) -> Vec<(&'static str, String)> {
     let ek_gjeld = s.aksjekapital + s.annen_egenkapital + s.laan_fra_aksjonaer + s.avsatt_utbytte + s.betalbar_skatt + s.leverandoergjeld;
     if eiendeler != ek_gjeld {
         let (e, g, f) = (kr(eiendeler * 100), kr(ek_gjeld * 100), kr((ek_gjeld - eiendeler).abs() * 100));
-        ut.push(("aapningsbalanse", tr!("Åpningsbalansen går ikke opp: eiendeler er {e}, egenkapital og gjeld er {g}. Forskjellen er {f}. Eiendelene er bankinnskuddet og eierpostene som ikke er kjøpt i et år du fører i Ekorn. Er det gjeld fra i fjor, er annen egenkapital lavere med like mye.", e, g, f)));
+        let mut m = tr!("Åpningsbalansen går ikke opp: eiendeler er {e}, egenkapital og gjeld er {g}. Forskjellen er {f}. Eiendelene er bankinnskuddet og eierpostene som ikke er kjøpt i et år du fører i Ekorn. Er det gjeld fra i fjor, er annen egenkapital lavere med like mye.", e, g, f);
+        if !s.eierposter.is_empty() {
+            m.push(' ');
+            m.push_str(&tr!("Se også kjøpsåret under «Aksjer selskapet eier» lenger ned: aksjer kjøpt før det første året i Ekorn hører med i åpningsbalansen, og da står kjøpsåret tomt."));
+        }
+        ut.push(("aapningsbalanse", m));
     }
     ut
 }
@@ -160,7 +203,7 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
     let stiftet = dato(&s.stiftelsesdato);
     let sel = [
         ("navn", sitat(&s.navn)),
-        ("org_nummer", sitat(&s.org_nummer)),
+        ("org_nummer", sitat(&uten_mellomrom(&s.org_nummer))),
         ("daglig_leder", sitat(&s.leder)),
         ("styreleder", sitat(&s.leder)),
         ("forretningsadresse", sitat(&s.adresse)),
@@ -175,7 +218,7 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
     // Innbetalt per aksje: med øre når aksjekapitalen ikke deles likt.
     let per_aksje = if s.antall_aksjer > 0 && s.aksjekapital % s.antall_aksjer == 0 { (s.aksjekapital / s.antall_aksjer).to_string() } else if s.antall_aksjer > 0 { format!("{:.2}", s.aksjekapital as f64 / s.antall_aksjer as f64) } else { "0".into() };
     sett(&mut linjer, "aksjonaerer", "navn", &sitat(&s.eier), None);
-    sett(&mut linjer, "aksjonaerer", "fodselsnummer", &sitat(&s.fodselsnummer), Some(if sprak::naa() == Sprak::En { "11 digits" } else { "11 siffer" }));
+    sett(&mut linjer, "aksjonaerer", "fodselsnummer", &sitat(&uten_mellomrom(&s.fodselsnummer)), Some(if sprak::naa() == Sprak::En { "11 digits" } else { "11 siffer" }));
     sett(&mut linjer, "aksjonaerer", "antall_aksjer", &s.antall_aksjer.to_string(), None);
     sett(&mut linjer, "aksjonaerer", "innbetalt_kapital_per_aksje", &per_aksje, Some(&format!("{} / {} = {per_aksje}", s.aksjekapital, s.antall_aksjer)));
     for (k, v) in [("bankinnskudd", s.bankinnskudd), ("annen_egenkapital", s.annen_egenkapital), ("laan_fra_aksjonaer", s.laan_fra_aksjonaer), ("avsatt_utbytte", s.avsatt_utbytte), ("betalbar_skatt", s.betalbar_skatt), ("leverandoergjeld", s.leverandoergjeld)] {
@@ -188,7 +231,7 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
         let mut nye = Vec::new();
         for p in &s.eierposter {
             nye.push(format!("  - selskap: {}", sitat(&p.selskap)));
-            nye.push(format!("    org_nummer: {}", sitat(&p.org_nummer)));
+            nye.push(format!("    org_nummer: {}", sitat(&uten_mellomrom(&p.org_nummer))));
             nye.push(format!("    eierandel_prosent: {}", prosent(&p.eierandel_prosent).map_or_else(String::new, |x| if x.fract() == 0.0 { format!("{x:.0}") } else { format!("{x}") })));
             nye.push(format!("    kostpris: {}", p.kostpris));
             if let Some(a) = p.kjopt_aar {
@@ -199,6 +242,24 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
         let ny: Vec<String> = std::iter::once(hode).chain(nye).chain(kommentarer).collect();
         linjer.splice(start..slutt, ny);
     }
+    // Det som bare gjaldt eksempelet: hodet om å bytte ut eksempeldataene, og forklaringer
+    // som viser til eksempelets tall.
+    if linjer.first().is_some_and(|l| l.starts_with("# Stamdata for selskapet") || l.starts_with("# The company's master data")) {
+        let slutt = linjer.iter().position(|l| l.starts_with("# selskap.yaml")).unwrap_or(0);
+        let hode = if sprak::naa() == Sprak::En { "# The company's master data (selskap.yaml), filled in from the form in Ekorn." } else { "# Stamdata for selskapet (selskap.yaml), fylt inn fra skjemaet i Ekorn." };
+        linjer.splice(0..slutt, [hode.to_string()]);
+    }
+    for l in &mut linjer {
+        for rest in [" (her: brukt til å finansiere eierposten under).", " (here: used to pay for the shareholding below)."] {
+            if l.ends_with(rest) {
+                l.truncate(l.len() - rest.len());
+                l.push('.');
+            }
+        }
+    }
+    // En kommentarlinje som var bare eksempelets forklaring, er nå tom: den går ut.
+    linjer.retain(|l| !(l.starts_with(' ') && l.trim() == "#."));
+    linjer.retain(|l| !l.trim().starts_with("# synthetic test number"));
     let mut ut = linjer.join("\n");
     ut.push('\n');
     ut
@@ -217,7 +278,7 @@ pub fn skriv(rot: &Path, s: &Skjema) -> Result<Kontroll, String> {
     let tekst = yaml(mal, s);
     // Det som skrives, skal leses likt tilbake.
     let lest = crate::spor::Selskap::les(&tekst).map_err(|e| tr!("selskap.yaml ble ikke riktig ({e}). Ingenting er endret.", e))?;
-    if lest.navn != s.navn.trim() || lest.org_nummer != s.org_nummer.trim() {
+    if lest.navn != s.navn.trim() || lest.org_nummer != uten_mellomrom(&s.org_nummer) {
         return Err(tr!("selskap.yaml ble ikke riktig. Ingenting er endret."));
     }
     std::fs::create_dir_all(rot).map_err(|e| tr!("Kunne ikke lage mappa {mappe}: {e}", mappe = rot.display(), e))?;

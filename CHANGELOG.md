@@ -71,6 +71,14 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **Angre i vinduet** sier hvilket spørsmål svaret gjaldt, ikke den interne id-en.
 - **Et år som ikke er over** sier at fila fra banken ikke er lagret, og når og hvordan året føres.
 
+### Ellevte runde brukertester
+
+- Selskapsskjemaet sier hva som er galt med et nummer: tomt, andre tegn enn siffer, eller hvor mange siffer du har skrevet («…men du har skrevet 8 siffer»). Mellomrom i org.nr. og fødselsnummer godtas.
+- Feilene i skjemaet sjekkes på nytt mens du skriver: et felt som rettes mister den røde merkingen med en gang, og meldingen forsvinner når alt er rett.
+- Går åpningsbalansen ikke opp og selskapet eier aksjer, viser meldingen til kjøpsåret under «Aksjer selskapet eier». Kjøpsåret forklares: tomt når aksjene ble kjøpt før det første året i Ekorn.
+- Åpningsbalansen forklares: tallene står i balansen i siste innsendte årsregnskap, per 31.12 året før det første året i Ekorn. Skjemaet sier at aksjene føres som ordinære aksjer.
+- selskap.yaml fra skjemaet har ikke lenger eksempelets egne kommentarer (hodet om å bytte ut eksempeldataene, «brukt til å finansiere eierposten under», det syntetiske testnummeret).
+
 ### Regnskapsførerens funn i veiviseren og dokumentene
 
 - **Utbytte vedtatt i året:** veiviseren spør om det var ordinært utbytte for fjoråret eller tilleggsutbytte, og når fjorårets årsregnskap ble godkjent (aksjeloven § 5-5). Finnes ikke vedtaket, eller er protokollen ikke skrevet, er det et eget svar som stopper uten å gjette. Protokollen sier bare det eieren har svart, og sier at bilaget for utdelingen er protokollen fra møtet som vedtok den.

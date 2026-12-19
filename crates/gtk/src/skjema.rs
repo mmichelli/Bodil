@@ -162,7 +162,7 @@ pub fn aapne(ui: &Rc<Ui>) {
     epost.set_input_purpose(gtk::InputPurpose::Email);
     side.add(&om);
 
-    let eiergruppe = adw::PreferencesGroup::builder().title(tr!("Eieren")).description(tr!("Den som eier aksjene i selskapet. Fødselsnummeret står bare i selskap.yaml, som ikke kommer i git, og brukes i aksjonærregisteroppgaven.")).build();
+    let eiergruppe = adw::PreferencesGroup::builder().title(tr!("Eieren")).description(tr!("Den som eier aksjene i selskapet. Fødselsnummeret står bare i selskap.yaml, som ikke kommer i git, og brukes i aksjonærregisteroppgaven. Aksjene føres som ordinære aksjer; har selskapet flere aksjeklasser, rettes det i fila.")).build();
     let eier = rad(&eiergruppe, &tr!("Navn"));
     let fodselsnummer = adw::PasswordEntryRow::builder().title(tr!("Fødselsnummer (11 siffer)")).build();
     eiergruppe.add(&fodselsnummer);
@@ -171,7 +171,7 @@ pub fn aapne(ui: &Rc<Ui>) {
 
     let balanse = adw::PreferencesGroup::builder()
         .title(tr!("Åpningsbalansen"))
-        .description(tr!("Balansen 01.01 i det første året du fører i Ekorn, slik den står i siste innsendte årsregnskap. Stiftet selskapet i det året, er det bare aksjekapitalen som bankinnskudd. Tomt er 0."))
+        .description(tr!("Tallene fra balansen i siste innsendte årsregnskap, altså per 31.12 året før det første året du fører i Ekorn. Ble selskapet stiftet i det første året, står bare aksjekapitalen her, som bankinnskudd. Tomt er 0."))
         .build();
     let bank = tallrad(&balanse, &tr!("Bankinnskudd"));
     let annen_ek = tallrad(&balanse, &tr!("Annen egenkapital (minus ved underskudd)"));
@@ -183,7 +183,7 @@ pub fn aapne(ui: &Rc<Ui>) {
     balanse.add(&sum);
     side.add(&balanse);
 
-    let postgruppe = adw::PreferencesGroup::builder().title(tr!("Aksjer selskapet eier")).description(tr!("Aksjer i andre selskaper, til det de kostet. Kjøpt i et år du fører i Ekorn? Skriv kjøpsåret: da kommer kjøpet fra fila fra banken.")).build();
+    let postgruppe = adw::PreferencesGroup::builder().title(tr!("Aksjer selskapet eier")).description(tr!("Aksjer i andre selskaper, til det de kostet. Kjøpt før det første året du fører i Ekorn? La kjøpsåret stå tomt: da hører aksjene med i åpningsbalansen over. Kjøpt senere? Skriv kjøpsåret, så kommer kjøpet fra fila fra banken.")).build();
     let ny_post = gtk::Button::builder().label(tr!("Legg til aksjer …")).css_classes(["pill", "flat"]).halign(gtk::Align::Start).build();
     postgruppe.add(&ny_post);
     side.add(&postgruppe);
@@ -207,8 +207,62 @@ pub fn aapne(ui: &Rc<Ui>) {
     }
     oppdater_sum();
 
+    // Feilene, sjekket på nytt mens det skrives når meldingen allerede vises: et felt som
+    // rettes, mister den røde merkingen med en gang, og meldingen forsvinner når alt er rett.
+    let vis_feil = {
+        let (felt, melding) = (felt.clone(), melding.clone());
+        Rc::new(move || -> bool {
+            let (s, mut feil) = felt.les();
+            feil.extend(skjema::feil(&s));
+            felt.merk(&feil);
+            if feil.is_empty() {
+                melding.set_visible(false);
+                return true;
+            }
+            let mut sett = Vec::new();
+            for (_, m) in &feil {
+                if !sett.contains(m) {
+                    sett.push(m.clone());
+                }
+            }
+            melding.set_text(&format!("{}\n{}", tr!("Ingenting er lagret ennå. Rett feltene som er merket:"), sett.iter().map(|m| format!("•  {m}")).collect::<Vec<_>>().join("\n")));
+            melding.set_visible(true);
+            false
+        })
+    };
+    let sjekk_igjen = {
+        let (v, melding) = (vis_feil.clone(), melding.clone());
+        Rc::new(move || {
+            if melding.is_visible() {
+                v();
+            }
+        })
+    };
+    let editerbare: [&gtk::Editable; 16] = [
+        felt.navn.upcast_ref(),
+        felt.org_nummer.upcast_ref(),
+        felt.leder.upcast_ref(),
+        felt.adresse.upcast_ref(),
+        felt.epost.upcast_ref(),
+        felt.stiftelsesdato.upcast_ref(),
+        felt.aksjekapital.upcast_ref(),
+        felt.eier.upcast_ref(),
+        felt.fodselsnummer.upcast_ref(),
+        felt.antall_aksjer.upcast_ref(),
+        felt.bank.upcast_ref(),
+        felt.annen_ek.upcast_ref(),
+        felt.laan.upcast_ref(),
+        felt.avsatt.upcast_ref(),
+        felt.skatt.upcast_ref(),
+        felt.lev.upcast_ref(),
+    ];
+    for e in editerbare {
+        let sj = sjekk_igjen.clone();
+        e.connect_changed(move |_| sj());
+    }
+
     {
-        let (felt, side, o) = (felt.clone(), side.clone(), oppdater_sum.clone());
+        let (felt, side, o, sj) = (felt.clone(), side.clone(), oppdater_sum.clone(), sjekk_igjen.clone());
         ny_post.connect_clicked(move |_| {
             let nr = felt.poster.borrow().len() + 1;
             let gruppe = adw::PreferencesGroup::builder().title(tr!("Aksjer {nr}", nr)).build();
@@ -216,10 +270,14 @@ pub fn aapne(ui: &Rc<Ui>) {
             let org_nummer = tallrad(&gruppe, &tr!("Organisasjonsnummeret til selskapet"));
             let eierandel = rad(&gruppe, &tr!("Eierandel i prosent"));
             let kostpris = tallrad(&gruppe, &tr!("Kostpris i kroner"));
-            let kjopt_aar = tallrad(&gruppe, &tr!("Kjøpsår, hvis kjøpt i et år du fører i Ekorn"));
+            let kjopt_aar = tallrad(&gruppe, &tr!("Kjøpsår (tomt hvis kjøpt før det første året i Ekorn)"));
             for r in [&kostpris, &kjopt_aar] {
                 let o = o.clone();
                 r.connect_changed(move |_| o());
+            }
+            for r in [&selskap, &org_nummer, &eierandel, &kostpris, &kjopt_aar] {
+                let sj = sj.clone();
+                r.connect_changed(move |_| sj());
             }
             // Hver post får sin gruppe, under knappen.
             side.add(&gruppe);
@@ -258,23 +316,13 @@ pub fn aapne(ui: &Rc<Ui>) {
         });
     }
     {
-        let (d, ui, felt, melding, rull) = (dialog.clone(), ui.clone(), felt.clone(), melding.clone(), rull.clone());
+        let (d, ui, felt, melding, rull, v) = (dialog.clone(), ui.clone(), felt.clone(), melding.clone(), rull.clone(), vis_feil.clone());
         lagre.connect_clicked(move |_| {
-            let (s, mut feil) = felt.les();
-            feil.extend(skjema::feil(&s));
-            felt.merk(&feil);
-            if !feil.is_empty() {
-                let mut sett = Vec::new();
-                for (_, m) in &feil {
-                    if !sett.contains(m) {
-                        sett.push(m.clone());
-                    }
-                }
-                melding.set_text(&format!("{}\n{}", tr!("Ingenting er lagret ennå. Rett feltene som er merket:"), sett.iter().map(|m| format!("•  {m}")).collect::<Vec<_>>().join("\n")));
-                melding.set_visible(true);
+            if !v() {
                 rull.vadjustment().set_value(0.0);
                 return;
             }
+            let (s, _) = felt.les();
             let r = skjema::skriv(&ui.rot, &s).map(|k| k.linjer.join("\n"));
             let _ = logg::foer_svar(&ui.rot, "start", None, &r);
             match r {
