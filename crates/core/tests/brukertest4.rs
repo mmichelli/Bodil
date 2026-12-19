@@ -29,7 +29,7 @@ fn avvist(u: Svarutfall) -> String {
 }
 
 fn fram_til_ubetalte(rot: &Path) {
-    for (valg, felt) in [("ingen", vec![]), ("tall", vec![("andre_driftskostnader", "100")]), ("vedtatt", vec![("vedtaksdato", "2025-06-01")]), ("oppgi", vec![("belop", "67413")])] {
+    for (valg, felt) in [("ingen", vec![]), ("tall", vec![("andre_driftskostnader", "100")]), ("stemmer", vec![]), ("laan_inn", vec![]), ("vedtatt", vec![("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]), ("nei", vec![]), ("langsiktig", vec![]), ("oppgi", vec![("belop", "67413")])] {
         if let Svarutfall::Avvist(f) = svar(rot, valg, &felt) {
             panic!("{f}");
         }
@@ -77,7 +77,7 @@ fn et_aar_som_ikke_er_over_kan_ikke_skrives() {
 fn feil_saldo_roeper_ikke_tallet_som_ville_gaatt_gjennom() {
     let t = mappe();
     let rot = t.path();
-    for (valg, felt) in [("ingen", vec![]), ("tall", vec![("andre_driftskostnader", "100")]), ("vedtatt", vec![("vedtaksdato", "2025-06-01")])] {
+    for (valg, felt) in [("ingen", vec![]), ("tall", vec![("andre_driftskostnader", "100")]), ("stemmer", vec![]), ("laan_inn", vec![]), ("vedtatt", vec![("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]), ("nei", vec![]), ("langsiktig", vec![])] {
         assert!(matches!(svar(rot, valg, &felt), Svarutfall::Lagret(_)));
     }
     let f = avvist(svar(rot, "oppgi", &[("belop", "67000")]));

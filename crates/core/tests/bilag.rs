@@ -25,8 +25,12 @@ fn foert() -> tempfile::TempDir {
     fs::write(rot.join("2025/bankeksport.csv"), BANK.to_string() + "2025-11-03,Faktura 1042 Regnskapshjelp AS,-2500\n").unwrap();
     svar(rot, "ingen", &[]);
     svar(rot, "tall", &[("andre_driftskostnader", "100")]);
-    svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01")]);
+    svar(rot, "stemmer", &[]);
+    svar(rot, "laan_inn", &[]);
+    svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]);
     svar(rot, "kostnad", &[]);
+    svar(rot, "nei", &[]);
+    svar(rot, "langsiktig", &[]);
     svar(rot, "oppgi", &[("belop", "64913")]);
     svar(rot, "legg_til", &[("leverandoer", "Revisor AS"), ("fakturadato", "2025-12-15"), ("belop", "6250")]);
     svar(rot, "ferdig", &[]);
@@ -58,8 +62,10 @@ fn kravene_foelger_av_det_som_er_foert() {
     // Balansen: årsoppgaven fra banken.
     let s = k.iter().find(|r| r.krav.id == "saldo").unwrap();
     assert!(s.krav.paakrevd && s.krav.dokument.contains("Årsoppgave") && s.krav.hvorfor.contains("§ 11"));
-    // Lån fra eier og mottatt utbytte: anbefalt, ikke påkrevd.
-    assert!(!finn("Innskudd fra eier").krav.paakrevd && finn("Innskudd fra eier").krav.dokument.contains("Låneavtale"));
+    // Lån fra eier: låneavtalen er bilaget for at pengene er gjeld og ikke egenkapital (bokføringsloven § 10).
+    let l = finn("Innskudd fra eier");
+    assert!(l.krav.paakrevd && l.krav.dokument.contains("Låneavtale") && l.krav.hvorfor.contains("§ 10"), "{l:#?}");
+    // Mottatt utbytte: anbefalt, ikke påkrevd.
     assert!(!finn("Fjordheim").krav.paakrevd);
     assert!(k.iter().all(|r| r.filer.is_empty()));
     // Nummereringen er stabil og begynner på 1.

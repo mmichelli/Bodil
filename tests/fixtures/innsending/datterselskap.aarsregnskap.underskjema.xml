@@ -33,7 +33,7 @@
     <resultatregnskapFinansinntekt>
       <nettoFinans><aarets orid="158">12500</aarets><fjoraarets orid="7999">0</fjoraarets></nettoFinans>
       <finansinntekt>
-        <investeringDatterforetakTilknyttetSelskap altinnRowId="rad-2"><beskrivelse orid="29004">Utbytte fra datterselskap</beskrivelse><aarets orid="27934">12500</aarets><fjoraarets orid="27935">0</fjoraarets></investeringDatterforetakTilknyttetSelskap>
+        <investeringDatterforetakTilknyttetSelskap altinnRowId="rad-2"><beskrivelse orid="29004">Utbytte fra datterselskap og tilknyttet selskap</beskrivelse><aarets orid="27934">12500</aarets><fjoraarets orid="27935">0</fjoraarets></investeringDatterforetakTilknyttetSelskap>
         
         
         

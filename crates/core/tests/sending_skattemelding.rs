@@ -80,7 +80,11 @@ fn aar_med(selskap: &str) -> tempfile::TempDir {
     fs::write(rot.join("2025/bankeksport.csv"), BANK).unwrap();
     svar_veiviser(rot, "ingen", &[]);
     svar_veiviser(rot, "tall", &[("andre_driftskostnader", "100")]);
-    svar_veiviser(rot, "vedtatt", &[("vedtaksdato", "2025-06-01")]);
+    svar_veiviser(rot, "stemmer", &[]);
+    svar_veiviser(rot, "laan_inn", &[]);
+    svar_veiviser(rot, "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]);
+    svar_veiviser(rot, "nei", &[]);
+    svar_veiviser(rot, "langsiktig", &[]);
     svar_veiviser(rot, "oppgi", &[("belop", "67413")]);
     svar_veiviser(rot, "ingen", &[]);
     svar_veiviser(rot, "ingen", &[]);

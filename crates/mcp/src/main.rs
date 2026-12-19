@@ -392,7 +392,7 @@ mod tests {
         assert!(feil && ut.contains("Ingenting er endret"), "{ut}");
 
         // Hele veien: spørsmål, svar, avvist svar, angre, skriv, kontroll.
-        let svar = [("ingen", json!({})), ("tall", json!({"andre_driftskostnader": "100"})), ("vedtatt", json!({"vedtaksdato": "2025-06-01"})), ("oppgi", json!({"belop": "67413"})), ("ingen", json!({})), ("ingen", json!({}))];
+        let svar = [("ingen", json!({})), ("tall", json!({"andre_driftskostnader": "100"})), ("stemmer", json!({})), ("laan_inn", json!({})), ("vedtatt", json!({"vedtaksdato": "2025-06-01", "slag": "ordinaert", "fjor_godkjent": "2025-06-01"})), ("nei", json!({})), ("langsiktig", json!({})), ("oppgi", json!({"belop": "67413"})), ("ingen", json!({})), ("ingen", json!({}))];
         let mut alt = String::new();
         for (n, (valg, felt)) in svar.iter().enumerate() {
             let (feil, ut) = kall(&t, "neste_spoersmaal", json!({"aar": 2025}));

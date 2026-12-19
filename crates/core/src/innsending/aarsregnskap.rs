@@ -144,7 +144,7 @@ fn resultat_xml(l: &mut Linjer, r: &Resultatregnskap, f: &Resultatregnskap) -> S
         l.linje("annenDriftskostnad", r.andre_driftskostnader, "Andre driftskostnader", "29003", "82", "7023", f.andre_driftskostnader),
         sum("sumDriftskostnad", r.sum_driftskostnader(), "17126", "17127", f.sum_driftskostnader()),
         sum("nettoFinans", r.sum_finansinntekter() - r.sum_finanskostnader(), "158", "7999", f.sum_finansinntekter() - f.sum_finanskostnader()),
-        l.linje("investeringDatterforetakTilknyttetSelskap", r.utbytte_fra_datterselskap, "Utbytte fra datterselskap", "29004", "27934", "27935", f.utbytte_fra_datterselskap),
+        l.linje("investeringDatterforetakTilknyttetSelskap", r.utbytte_fra_datterselskap, "Utbytte fra datterselskap og tilknyttet selskap", "29004", "27934", "27935", f.utbytte_fra_datterselskap),
         l.linje("andreInvesteringer", r.utbytte_fra_andre_aksjer, "Utbytte fra andre aksjer", "29005", "27936", "27937", f.utbytte_fra_andre_aksjer),
         enkel("annenRenteinntekt", r.andre_finansinntekter, "150", "7030", f.andre_finansinntekter),
         l.linje("annenFinansinntekt", r.gevinst_ved_realisasjon_av_aksjer, "Gevinst ved realisasjon av aksjer", "29006", "152", "7032", f.gevinst_ved_realisasjon_av_aksjer),

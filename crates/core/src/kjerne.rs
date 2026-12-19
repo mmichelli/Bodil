@@ -737,7 +737,9 @@ pub fn bilag(rot: &Path, aar: i32) -> Result<Vec<Bilagsrad>, String> {
         .into_iter()
         .enumerate()
         .map(|(i, krav)| {
-            let mine: Vec<_> = liste.iter().filter(|(id, gjelder, _, _)| *id == krav.id && *gjelder == krav.gjelder).collect();
+            // Et bilag lagt ved før id-ene ble avtrykk, står under «linje-N»: det gjelder når innholdet er det samme.
+            let gammel = |id: &str| krav.id.starts_with("linje-") && id.strip_prefix("linje-").is_some_and(|n| n.parse::<usize>().is_ok());
+            let mine: Vec<_> = liste.iter().filter(|(id, gjelder, _, _)| (*id == krav.id || gammel(id)) && *gjelder == krav.gjelder).collect();
             let feil: Vec<String> = mine
                 .iter()
                 .filter_map(|(_, _, fil, sum)| match laas::sha256(&mappe.join(fil)) {
@@ -895,6 +897,23 @@ fn vedtaksdatoer(rot: &Path, aar: i32) -> Vec<String> {
     datoer
 }
 
+/// Utbyttevedtakene i året slik eieren svarte i veiviseren: dato, og hva slags utbytte
+/// det var når eieren er spurt om det.
+fn vedtak_i_aaret(rot: &Path, aar: i32) -> Vec<crate::dokumenter::Vedtak> {
+    let Ok(tekst) = std::fs::read_to_string(rot.join(aar.to_string()).join(SVARFIL)) else { return Vec::new() };
+    let mut ut: Vec<crate::dokumenter::Vedtak> = crate::veiviser::Svarliste::fra_yaml(&tekst)
+        .map(|s| {
+            s.0.iter()
+                .filter(|s| s.valg == "vedtatt")
+                .filter_map(|s| Some(crate::dokumenter::Vedtak { dato: crate::veiviser::iso_dato(s.felt.get("vedtaksdato")?)?, slag: s.felt.get("slag").cloned(), fjor_godkjent: s.felt.get("fjor_godkjent").and_then(|d| crate::veiviser::iso_dato(d)) }))
+                .collect()
+        })
+        .unwrap_or_default();
+    ut.sort_by(|a, b| a.dato.cmp(&b.dato));
+    ut.dedup();
+    ut
+}
+
 fn les_ferdig_aar(rot: &Path, aar: i32) -> Result<(String, String), String> {
     if laas::er_laast(rot, aar) {
         return Err(tr!("{aar} er låst, og får ikke nye filer.", aar));
@@ -922,8 +941,8 @@ pub fn protokoll_avvik(rot: &Path, aar: i32) -> Option<String> {
     let md = std::fs::read_to_string(mappe.join("regnskap.md")).ok()?;
     let selskap = std::fs::read_to_string(rot.join("selskap.yaml")).ok()?;
     let dato = crate::dokumenter::moetedato_i(&gammel)?;
-    let vedtak = vedtaksdatoer(rot, aar);
-    let ny = crate::dokumenter::protokoll(&md, &selskap, &dato, (!vedtak.is_empty()).then(|| vedtak.join(" og ")).as_deref()).ok()?;
+    let vedtak = vedtak_i_aaret(rot, aar);
+    let ny = crate::dokumenter::protokoll(&md, &selskap, &dato, &vedtak).ok()?;
     let dato = chrono::NaiveDate::parse_from_str(&dato, "%Y-%m-%d").map(|d| d.format("%d.%m.%Y").to_string()).unwrap_or(dato.clone());
     (ny != gammel).then(|| tr!("{aar}/protokoll.md er laget før regnskapet eller selskap.yaml ble endret, og stemmer ikke lenger. Lag den på nytt: ekorn protokoll {aar} --dato {dato}", aar, dato))
 }
@@ -1016,19 +1035,19 @@ pub fn skriv_protokoll(rot: &Path, aar: i32, moetedato: &str) -> Result<Kontroll
         return Err(tr!("{dato} er fram i tid. Protokollen skrives etter at generalforsamlingen er holdt, med datoen møtet faktisk ble holdt. Ingenting er skrevet.", dato = d.format("%d.%m.%Y")));
     }
     let erstatter = sti.exists();
-    let vedtak = vedtaksdatoer(rot, aar);
+    let vedtak = vedtak_i_aaret(rot, aar);
     // En protokoll som er rettet for hånd etter at Ekorn laget den, skrives ikke over.
     if let Ok(gammel) = std::fs::read_to_string(&sti) {
         let urørt = match crate::dokumenter::protokoll_uroert(&gammel) {
             Some(u) => u,
             // Uten kontrollkode (eldre Ekorn): urørt hvis den er lik det Ekorn ville laget nå.
-            None => crate::dokumenter::moetedato_i(&gammel).and_then(|d| crate::dokumenter::protokoll(&md, &selskap, &d, (!vedtak.is_empty()).then(|| vedtak.join(" og ")).as_deref()).ok()).is_some_and(|ny| uten_kode(&ny) == uten_kode(&gammel)),
+            None => crate::dokumenter::moetedato_i(&gammel).and_then(|d| crate::dokumenter::protokoll(&md, &selskap, &d, &vedtak).ok()).is_some_and(|ny| uten_kode(&ny) == uten_kode(&gammel)),
         };
         if !urørt {
             return Err(tr!("{aar}/protokoll.md er rettet for hånd etter at Ekorn laget den, og Ekorn skriver ikke over den. Skal Ekorn lage en ny, flytt eller slett fila først.", aar));
         }
     }
-    let tekst = crate::dokumenter::protokoll(&md, &selskap, moetedato, (!vedtak.is_empty()).then(|| vedtak.join(" og ")).as_deref())?;
+    let tekst = crate::dokumenter::protokoll(&md, &selskap, moetedato, &vedtak)?;
     std::fs::write(&sti, tekst).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/protokoll.md"), e))?;
     let skrevet = if erstatter { tr!("Protokollen er skrevet til {aar}/protokoll.md, med møtedato {moetedato}. Den erstatter protokollen Ekorn laget tidligere.", aar, moetedato) } else { tr!("Protokollen er skrevet til {aar}/protokoll.md, med møtedato {moetedato}.", aar, moetedato) };
     let mut linjer = vec![skrevet, tr!("Les gjennom, rett det som ikke stemmer med møtet, og signer den.")];
@@ -1142,14 +1161,12 @@ pub fn veiviser_svar(rot: &Path, aar: i32, s: &crate::veiviser::Spoersmaal, valg
                 let kjente: Vec<&str> = v.felt.iter().map(|f| f.id.as_str()).collect();
                 return Ok(Svarutfall::Avvist(if kjente.is_empty() { tr!("«{ukjent}» er ikke et felt i dette valget. Valget har ingen felt.", ukjent) } else { tr!("«{ukjent}» er ikke et felt i dette valget. Feltene er: {felt}.", ukjent, felt = kjente.join(", ")) }));
             }
-            // Samme kontroll som når feltet skrives i veiviseren, så «1.250» avvises også her.
-            for (navn, verdi) in felt {
-                if let Some(f) = v.felt.iter().find(|f| f.id == *navn) {
-                    if !verdi.trim().is_empty() {
-                        if let Err(feil) = crate::veiviser::kontroller_felt(f, verdi) {
-                            return Ok(Svarutfall::Avvist(format!("{feil} {}", tr!("Ingenting er lagret."))));
-                        }
-                    }
+            // Samme kontroll som når feltet skrives i veiviseren, så «1.250» avvises også her,
+            // og et felt som må fylles ut, ikke kan mangle.
+            for f in &v.felt {
+                let verdi = felt.iter().find(|(k, _)| *k == f.id).map(|(_, v)| *v).unwrap_or("");
+                if let Err(feil) = crate::veiviser::kontroller_felt(f, verdi) {
+                    return Ok(Svarutfall::Avvist(format!("{feil} {}", tr!("Ingenting er lagret."))));
                 }
             }
         }
@@ -1186,11 +1203,7 @@ pub fn veiviser_svar(rot: &Path, aar: i32, s: &crate::veiviser::Spoersmaal, valg
 pub fn veiviser_angre(rot: &Path, aar: i32, id: Option<&str>) -> Result<Option<String>, String> {
     let mut g = veiviser_grunnlag(rot, aar)?;
     let angret = match id {
-        Some(id) if g.svar.0.iter().any(|s| s.id == id) => {
-            g.svar.angre(id);
-            Some(id.to_string())
-        }
-        Some(_) => None,
+        Some(id) => g.svar.angre_i(&g.bank, id),
         None => g.svar.0.pop().map(|s| s.id),
     };
     if angret.is_some() {
@@ -1651,8 +1664,7 @@ pub fn foreslaa_bilag(rot: &Path, aar: i32, sti: &Path) -> Result<Vec<Bilagsfunn
         .iter()
         .filter(|r| r.filer.is_empty())
         .filter_map(|r| {
-            let n: usize = r.krav.id.strip_prefix("linje-")?.parse().ok()?;
-            let l = bank.iter().find(|l| l.nr == n)?;
+            let l = &bank[crate::veiviser::linje_ider(&bank).iter().position(|id| *id == r.krav.id)?];
             Some(Kandidat { nr: r.nr, ore: l.belop.abs(), dato: NaiveDate::parse_from_str(&l.dato, "%Y-%m-%d").ok()?, tekst: l.beskrivelse.clone() })
         })
         .collect();

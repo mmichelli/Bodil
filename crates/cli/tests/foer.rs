@@ -28,7 +28,15 @@ fn kjor(rot: &Path, args: &[&str], inn: &str) -> (i32, String) {
 
 /// Hele eksempelåret: ikke underskudd, fjoråret hadde 100 i kostnader, utbetalingen er
 /// utbytte vedtatt i året, saldoen stemmer, ingen ubetalte regninger, ikke utbytte, skriv.
-const SVAR: &str = "1\n2\n100\n\n\n\n\n\n\n\n2\n01.06.2025\n67413\n1\n1\nj\n";
+/// Fremført underskudd, fjorårets tall, «stemmer» (underskudd i fjor uten fremføring),
+/// innskuddet er lån, utbyttet (dato, ordinært, fjoråret godkjent), ingen andre kontoer,
+/// lånet er langsiktig, saldoen, ingen ubetalte, ikke noe utbytte, og skriv.
+const SVAR: &str = "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n67413\n1\n1\nj\n";
+
+/// Id-en spørsmålet om linje `nr` i eksempelfila har.
+fn lid(nr: usize) -> String {
+    ekorn_core::veiviser::los_id(&ekorn_core::veiviser::les_bankeksport(BANK, 2025).unwrap(), &format!("linje-{nr}"))
+}
 
 #[test]
 fn et_helt_aar_fra_bankeksport_til_kontrollert_regnskap() {
@@ -52,8 +60,8 @@ fn et_helt_aar_fra_bankeksport_til_kontrollert_regnskap() {
 #[test]
 fn svarene_lagres_underveis_og_oekten_kan_fortsette() {
     let t = mappe();
-    // Svarer på de to første spørsmålene og avslutter.
-    let (kode, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\nq\n");
+    // Svarer på de tre første spørsmålene og avslutter.
+    let (kode, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n1\nq\n");
     assert_eq!(kode, 0, "{ut}");
     assert!(ut.contains("Svarene er lagret"), "{ut}");
     assert!(!t.path().join("2025/regnskap.md").exists());
@@ -72,11 +80,11 @@ fn svarene_lagres_underveis_og_oekten_kan_fortsette() {
 #[test]
 fn angre_tar_tilbake_forrige_svar() {
     let t = mappe();
-    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n1\na\nq\n");
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n1\n1\na\nq\n");
     // Etter «a» stilles spørsmålet om utbetalingen på nytt.
     assert_eq!(ut.matches("15.06.2025 gikk det ut 10 000 kr").count(), 2, "{ut}");
     let svar = fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap();
-    assert!(!svar.contains("linje-4"), "{svar}");
+    assert!(!svar.contains(&lid(4)), "{svar}");
 }
 
 #[test]
@@ -91,19 +99,19 @@ fn ugyldig_svar_spoer_paa_nytt_uten_aa_lagre_noe() {
 fn et_sperret_valg_kan_ikke_velges_og_sier_hvorfor() {
     let t = mappe();
     fs::write(t.path().join("2025/bankeksport.csv"), BANK.replace("-10000", "-16000")).unwrap();
-    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n2\nq\n");
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n1\n2\nq\n");
     assert!(ut.contains("Kan ikke velges:") && ut.contains("bare 15 000 kr"), "{ut}");
     assert!(ut.contains("Valg 2 kan ikke brukes"), "{ut}");
-    assert!(!fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap().contains("linje-4"));
+    assert!(!fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap().contains(&lid(4)));
 }
 
 #[test]
 fn et_svar_utenfor_modellen_stopper_og_forklarer() {
     let t = mappe();
-    let (kode, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n3\n");
+    let (kode, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n1\n4\n");
     assert_eq!(kode, 1, "{ut}");
     assert!(ut.contains("utenfor det Ekorn fører") && ut.contains("regnskapsfører") && ut.contains("ingenting er gått tapt"), "{ut}");
-    assert!(ut.contains("ekorn foer 2025 --angre linje-4"), "{ut}");
+    assert!(ut.contains(&format!("ekorn foer 2025 --angre {}", lid(4))), "{ut}");
     assert!(!t.path().join("2025/regnskap.md").exists());
     // Angre fra kommandolinja åpner spørsmålet igjen.
     assert_eq!(kjor(t.path(), &["foer", "2025", "--angre", "linje-4"], "").0, 0);
@@ -114,7 +122,7 @@ fn et_svar_utenfor_modellen_stopper_og_forklarer() {
 #[test]
 fn feil_saldo_stopper_foer_noe_skrives() {
     let t = mappe();
-    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n2\n01.06.2025\n67000\nq\n");
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n1\n2\n01.06.2025\n1\n01.06.2025\nnei\n1\n67000\nq\n");
     let flat = ut.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(flat.contains("67 000 kr stemmer ikke") && !flat.contains("413"), "{ut}");
     assert!(!t.path().join("2025/regnskap.md").exists());
@@ -207,7 +215,10 @@ fn svar_tar_ett_svar_og_viser_det_neste() {
     let (kode, ut) = kjor(t.path(), &["foer", "2025", "--svar", "fjor", "tall", "andre_driftskostnader=100"], "");
     assert_eq!(kode, 0, "{ut}");
     let j = json(&ut);
-    assert_eq!(j["neste"]["id"], "linje-4");
+    assert_eq!(j["neste"]["id"], "fremfoert_kontroll");
+    let (kode, ut) = kjor(t.path(), &["foer", "2025", "--svar", "fremfoert_kontroll", "stemmer"], "");
+    assert_eq!(kode, 0, "{ut}");
+    let j = json(&ut);
     // Det reglene avgjorde følger med, med regelen.
     assert!(j["ferdige"].as_array().unwrap().iter().any(|f| f["automatisk"] == true && f["grunn"].as_str().unwrap().contains("Gebyr fra banken")), "{ut}");
 }
@@ -221,7 +232,7 @@ fn svar_paa_feil_spoersmaal_eller_med_feil_verdi_avvises_med_grunn() {
     assert_eq!(j["tilstand"], "venter_paa_svar");
     assert!(j["avvist"].as_str().unwrap().contains("fremfoert"), "{ut}");
     assert!(!t.path().join("2025/svar.yaml").exists());
-    for s in [vec!["fremfoert", "ingen"], vec!["fjor", "tall", "andre_driftskostnader=100"], vec!["linje-4", "vedtatt", "vedtaksdato=2025-06-01"]] {
+    for s in [vec!["fremfoert", "ingen"], vec!["fjor", "tall", "andre_driftskostnader=100"], vec!["fremfoert_kontroll", "stemmer"], vec!["linje-3", "laan_inn"], vec!["linje-4", "vedtatt", "vedtaksdato=2025-06-01", "slag=ordinaert", "fjor_godkjent=2025-06-01"], vec!["kontoer", "nei"], vec!["laan", "langsiktig"]] {
         let mut a = vec!["foer", "2025", "--svar"];
         a.extend(s);
         assert_eq!(kjor(t.path(), &a, "").0, 0);
@@ -237,7 +248,7 @@ fn svar_paa_feil_spoersmaal_eller_med_feil_verdi_avvises_med_grunn() {
 #[test]
 fn hele_aaret_kan_foeres_uten_tastatur_og_skrives_til_slutt() {
     let t = mappe();
-    for s in [vec!["fremfoert", "ingen"], vec!["fjor", "tall", "andre_driftskostnader=100"], vec!["linje-4", "vedtatt", "vedtaksdato=2025-06-01"], vec!["saldo", "oppgi", "belop=67413"], vec!["ubetalte", "ingen"], vec!["utbytte", "ingen"]] {
+    for s in [vec!["fremfoert", "ingen"], vec!["fjor", "tall", "andre_driftskostnader=100"], vec!["fremfoert_kontroll", "stemmer"], vec!["linje-3", "laan_inn"], vec!["linje-4", "vedtatt", "vedtaksdato=2025-06-01", "slag=ordinaert", "fjor_godkjent=2025-06-01"], vec!["kontoer", "nei"], vec!["laan", "langsiktig"], vec!["saldo", "oppgi", "belop=67413"], vec!["ubetalte", "ingen"], vec!["utbytte", "ingen"]] {
         let mut a = vec!["foer", "2025", "--svar"];
         a.extend(s);
         let (kode, ut) = kjor(t.path(), &a, "");
@@ -255,13 +266,13 @@ fn hele_aaret_kan_foeres_uten_tastatur_og_skrives_til_slutt() {
     assert!(t.path().join("2025/regnskap.md").exists());
     // Loggen viser hvert svar.
     let logg = fs::read_to_string(t.path().join("logg/ekorn.jsonl")).unwrap();
-    assert!(logg.contains("linje-4") && logg.contains("vedtatt"), "{logg}");
+    assert!(logg.contains("Svar på linje-4: vedtatt"), "{logg}");
 }
 
 #[test]
 fn et_svar_utenfor_modellen_sier_fra_i_tilstanden() {
     let t = mappe();
-    for s in [vec!["fremfoert", "ingen"], vec!["fjor", "ingen"], vec!["linje-4", "laan_til_eier"]] {
+    for s in [vec!["fremfoert", "ingen"], vec!["fjor", "ingen"], vec!["linje-3", "laan_inn"], vec!["linje-4", "laan_til_eier"]] {
         let mut a = vec!["foer", "2025", "--svar"];
         a.extend(s);
         kjor(t.path(), &a, "");
@@ -269,7 +280,7 @@ fn et_svar_utenfor_modellen_sier_fra_i_tilstanden() {
     let j = json(&kjor(t.path(), &["foer", "2025", "--neste"], "").1);
     assert_eq!(j["tilstand"], "utenfor_modellen");
     assert!(j["utenfor"].is_string());
-    assert!(j["slik_svarer_du"].as_str().unwrap().contains("--angre linje-4"));
+    assert!(j["slik_svarer_du"].as_str().unwrap().contains(&format!("--angre {}", lid(4))));
 }
 
 // --- Funn fra brukertesting ----------------------------------------------------------
@@ -312,7 +323,7 @@ fn angre_bruker_spoersmaalets_navn_og_virker_ogsaa_helt_til_slutt() {
 #[test]
 fn angre_tar_bare_den_siste_ubetalte_regningen() {
     let t = mappe();
-    let inn = "1\n1\n2\n01.06.2025\n67413\n2\nA AS\n01.12.2025\n100\n2\nB AS\n02.12.2025\n200\na\nq\n";
+    let inn = "1\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n67413\n2\nA AS\n01.12.2025\n100\n2\nB AS\n02.12.2025\n200\na\nq\n";
     let (_, ut) = kjor(t.path(), &["foer", "2025"], inn);
     assert!(ut.contains("Lagt til: A AS") && ut.contains("Lagt til: B AS"), "{ut}");
     let svar = fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap();
@@ -373,7 +384,7 @@ fn q_avslutter_ved_hver_ledetekst_og_svarene_er_lagret() {
 #[test]
 fn nei_virker_der_nettopp_ett_valg_begynner_med_nei() {
     let t = mappe();
-    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n2\n100\n\n\n\n\n\n\n\n2\n01.06.2025\n67413\nnei\nq\n");
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\nnei\n1\n67413\nnei\nq\n");
     assert!(ut.contains("(eller nei)"), "{ut}");
     let svar = fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap();
     assert!(svar.contains("id: \"ubetalte\"\n    gjelder: \"\"\n    valg: \"ingen\""), "{svar}");
@@ -398,7 +409,7 @@ fn loggen_viser_hva_som_ble_svart() {
 #[test]
 fn lovhenvisningen_peker_paa_appens_eget_oppslag() {
     let t = mappe();
-    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\nq\n");
+    let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\n1\nq\n");
     assert!(ut.contains("aksjeloven § 8-1") && ut.contains("ekorn lov asl 8-1"), "{ut}");
     assert!(!ut.contains("python") && !ut.contains(".py"), "{ut}");
 }
@@ -450,6 +461,11 @@ fn naar_regnskapet_er_skrevet_staar_det_hva_som_gjenstaar() {
     let (_, ut) = kjor(t.path(), &["foer", "2025"], SVAR);
     assert!(ut.contains("Dette gjenstår for 2025:"), "{ut}");
     assert!(ut.contains("31.01.2026") && ut.contains("31.05.2026") && ut.contains("31.07.2026"), "{ut}");
+    // Fristene for 2025 har gått ut, og det står der: datoen alene ser ut som en frist som kommer.
+    let frist = ekorn_core::kjerne::frister_for(2025).into_iter().find(|(_, n)| n.contains("RF-1086")).unwrap().0;
+    let dager = (ekorn_core::i_dag() - frist).num_days();
+    assert!(ut.contains(&format!("Aksjonærregisteroppgaven: frist 31.01.2026, gikk ut for {dager} dager siden")), "{ut}");
+    assert!(ut.contains("Skattemeldingen: frist 31.05.2026, gikk ut for"), "{ut}");
     assert!(ut.contains("Betalbar skatt for 2025 er 64 kr"), "{ut}");
 }
 

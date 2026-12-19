@@ -82,34 +82,68 @@ fn utbytte_fordeles_etter_aksjer_og_stopper_naar_det_ikke_gaar_opp() {
     assert!(e.contains("fordeles"), "{e}");
 }
 
+fn vedtak(dato: &str, slag: Option<&str>, godkjent: Option<&str>) -> Vec<d::Vedtak> {
+    vec![d::Vedtak { dato: dato.into(), slag: slag.map(str::to_string), fjor_godkjent: godkjent.map(str::to_string) }]
+}
+
 #[test]
 fn protokollen_for_eksempelaaret() {
-    let p = d::protokoll(MD, SELSKAP, "2026-05-20", Some("2025-06-01")).unwrap();
+    let p = d::protokoll(MD, SELSKAP, "2026-05-20", &vedtak("2025-06-01", Some("ordinaert"), Some("2025-06-01"))).unwrap();
     for del in [
         "# Protokoll fra ordinær generalforsamling, Eksempel Holding AS",
         "**Org.nr.:** 123456789",
         "**Dato for generalforsamling:** 20.05.2026",
         "- Kari Nordmann, 1000 aksjer",
         "**årsresultat på 12 349 kr**",
-        "Det ble i løpet av regnskapsåret utdelt et utbytte på 10 000 kr, vedtatt 01.06.2025 på grunnlag av det godkjente årsregnskapet for 2024.",
-        "Denne protokollen er ikke bilaget for det vedtaket.",
+        "Det ble i løpet av regnskapsåret utdelt utbytte på 10 000 kr, vedtatt 01.06.2025 som ordinært utbytte for 2024, på generalforsamlingen som godkjente årsregnskapet for 2024.",
+        "Bilaget for utdelingen er protokollen fra generalforsamlingen som vedtok den, ikke denne protokollen.",
         "årets overskudd på 12 349 kr overføres til annen egenkapital. Det avsettes ikke utbytte.",
-        "fritatt for revisjonsplikt",
-        "Kari Nordmann, møteleder",
+        // Én aksjeeier: forenklet generalforsamling, signert av styreleder (aksjeloven §§ 5-7 og 5-7 a).
+        "forenklet generalforsamling uten møte etter aksjeloven § 5-7, 20.05.2026",
+        "Kravene i aksjeloven §§ 5-8 til 5-16, blant annet om innkalling og møte, gjelder derfor ikke.",
+        "Kari Nordmann, styreleder",
+        "Protokollen sendes til aksjeeieren (aksjeloven § 5-7 a).",
+        // Revisjon: valgt bort etter § 7-6, og det eieren skal kontrollere mot registrene.
+        "Selskapet har valgt bort revisjon (aksjeloven § 7-6)",
+        "Kontroller mot det som er registrert i Enhetsregisteret og Foretaksregisteret (brreg.no)",
+        "aksjekapital (30 000 kr)",
+        "Ekorn har ikke hentet noe derfra.",
     ] {
         assert!(p.contains(del), "mangler «{del}»:\n{p}");
     }
     assert!(!p.contains("01010112345"), "fødselsnummer skal aldri i protokollen");
+    assert!(!p.contains("møteleder") && !p.contains("fritatt for revisjonsplikt"), "{p}");
+}
+
+#[test]
+fn protokollen_sier_bare_det_eieren_har_svart_om_utbyttet() {
+    // Tilleggsutbytte: vedtatt senere, på grunnlag av fjorårets regnskap.
+    let p = d::protokoll(MD, SELSKAP, "2026-05-20", &vedtak("2025-06-01", Some("tillegg"), Some("2025-05-15"))).unwrap();
+    assert!(p.contains("vedtatt 01.06.2025 som tilleggsutbytte på grunnlag av årsregnskapet for 2024, godkjent 15.05.2025."), "{p}");
+    // Et svar fra før Ekorn spurte: bare datoen, ingen påstand om grunnlaget.
+    let p = d::protokoll(MD, SELSKAP, "2026-05-20", &vedtak("2025-06-01", None, None)).unwrap();
+    assert!(p.contains("utdelt utbytte på 10 000 kr, vedtatt 01.06.2025. Utdelingen"), "{p}");
+    assert!(!p.contains("på grunnlag av") && !p.contains("ordinært"), "{p}");
+}
+
+#[test]
+fn protokollen_med_flere_aksjonaerer_har_moeteleder_og_en_til_som_signerer() {
+    let to = SELSKAP.replace("    antall_aksjer: 1000\n", "    antall_aksjer: 600\n").replace("aksjonaerer:\n", "aksjonaerer:\n  - navn: \"Ola Nordmann\"\n    fodselsnummer: \"02020212345\"\n    antall_aksjer: 400\n    aksjeklasse: \"ordinære\"\n    innbetalt_kapital_per_aksje: 30\n");
+    let p = d::protokoll(MD, &to, "2026-05-20", &vedtak("2025-06-01", Some("ordinaert"), Some("2025-06-01"))).unwrap();
+    for del in ["Generalforsamlingen ble åpnet av styrets leder, Kari Nordmann.", "Kari Nordmann ble valgt til møteleder. ___________________________ ble valgt til å signere protokollen sammen med møteleder.", "Kari Nordmann, møteleder", "Valgt til å signere sammen med møteleder", "Møtet ble hevet."] {
+        assert!(p.contains(del), "mangler «{del}»:\n{p}");
+    }
+    assert!(!p.contains("§ 5-7,"), "{p}");
 }
 
 #[test]
 fn protokollen_krever_en_moetedato_etter_aarets_slutt() {
     for dato in ["", "snart", "2025-12-31", "2025-06-01"] {
-        let e = d::protokoll(MD, SELSKAP, dato, Some("2025-06-01")).unwrap_err();
+        let e = d::protokoll(MD, SELSKAP, dato, &vedtak("2025-06-01", None, None)).unwrap_err();
         assert!(e.contains("møtedato") || e.contains("etter"), "{dato}: {e}");
     }
     // Uten datoen for vedtaket i året skrives det ikke noe som ser ut som et vedtak.
-    let e = d::protokoll(MD, SELSKAP, "2026-05-20", None).unwrap_err();
+    let e = d::protokoll(MD, SELSKAP, "2026-05-20", &[]).unwrap_err();
     assert!(e.contains("10 000 kr"), "{e}");
 }
 
@@ -135,7 +169,11 @@ fn to_aar() -> tempfile::TempDir {
     for (valg, felt) in [
         ("ingen", &[][..]),
         ("tall", &[("andre_driftskostnader", "100")]),
-        ("vedtatt", &[("vedtaksdato", "2025-06-01")]),
+        ("stemmer", &[]),
+        ("laan_inn", &[]),
+        ("vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]),
+        ("nei", &[]),
+        ("langsiktig", &[]),
         ("oppgi", &[("belop", "67413")]),
         ("legg_til", &[("leverandoer", "Tall AS"), ("fakturadato", "2025-12-15"), ("belop", "1000")]),
         ("ferdig", &[]),
@@ -177,7 +215,7 @@ fn aar_to_henter_vedtaksdatoen_fra_fjoraarets_protokoll() {
     kjerne::skriv_protokoll(rot, 2025, "2026-05-20").unwrap();
     fs::create_dir(rot.join("2026")).unwrap();
     fs::write(rot.join("2026/bankeksport.csv"), "dato,beskrivelse,belop\n2026-01-20,Tall AS faktura,-1000\n2026-07-01,Utbytte til Kari Nordmann,-5000\n").unwrap();
-    for (valg, felt) in [("leverandor", &[][..]), ("avsetning", &[]), ("oppgi", &[("belop", "61413")]), ("ingen", &[]), ("ingen", &[])] {
+    for (valg, felt) in [("leverandor", &[][..]), ("avsetning", &[]), ("nei", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "61413")]), ("ingen", &[]), ("ingen", &[])] {
         svar(rot, 2026, valg, felt);
     }
     assert!(kjerne::veiviser_skriv(rot, 2026, false, "2027-01-10").unwrap().avvik.is_empty());

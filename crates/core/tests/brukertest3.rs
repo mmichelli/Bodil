@@ -35,7 +35,9 @@ fn gebyr_til_det_offentlige_er_ikke_et_bankgebyr() {
     let rot = t.path();
     ok(svar(rot, "ingen", &[]));
     ok(svar(rot, "tall", &[("andre_driftskostnader", "100")]));
-    ok(svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01")]));
+    ok(svar(rot, "stemmer", &[]));
+    ok(svar(rot, "laan_inn", &[]));
+    ok(svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]));
     let s = kjerne::veiviser_naa(rot, 2025).unwrap().neste.unwrap();
     assert!(s.tittel.contains("Forsinkelsesgebyr") || s.id.starts_with("linje"), "spørsmålet skal gjelde gebyret: {} {}", s.id, s.tittel);
     assert!(s.hjelp.iter().any(|h| h.contains("det offentlige")), "{:?}", s.hjelp);
@@ -58,7 +60,11 @@ fn foert(selskap: &str) -> tempfile::TempDir {
     fs::write(rot.join("selskap.yaml"), selskap).unwrap();
     ok(svar(rot, "ingen", &[]));
     ok(svar(rot, "tall", &[("andre_driftskostnader", "100")]));
-    ok(svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01")]));
+    ok(svar(rot, "stemmer", &[]));
+    ok(svar(rot, "laan_inn", &[]));
+    ok(svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]));
+    ok(svar(rot, "nei", &[]));
+    ok(svar(rot, "langsiktig", &[]));
     ok(svar(rot, "oppgi", &[("belop", "67413")]));
     ok(svar(rot, "ingen", &[]));
     ok(svar(rot, "ingen", &[]));
@@ -171,6 +177,8 @@ fn svar_som_strider_mot_bankteksten_merkes() {
     fs::write(rot.join("selskap.yaml"), gyldig()).unwrap();
     ok(svar(rot, "ingen", &[]));
     ok(svar(rot, "tall", &[("andre_driftskostnader", "100")]));
+    ok(svar(rot, "stemmer", &[]));
+    ok(svar(rot, "laan_inn", &[]));
     ok(svar(rot, "nedbetaling", &[]));
     let vv = kjerne::veiviser_naa(rot, 2025).unwrap();
     assert!(vv.ferdige.iter().any(|f| f.flagg.as_deref().is_some_and(|x| x.contains("utbytte") && x.contains("nedbetaling"))), "{:?}", vv.ferdige.iter().map(|f| &f.flagg).collect::<Vec<_>>());

@@ -18,27 +18,32 @@ fn kjor(g: &mut Grunnlag, svar: &[Svarsett]) -> Veiviser {
     for (id, valg, felt) in svar {
         let vv = v::kjor(g).unwrap();
         let s = vv.neste.unwrap_or_else(|| panic!("ventet {id}"));
-        assert_eq!(s.id, *id);
+        assert_eq!(s.id, v::los_id(&g.bank, id));
         g.svar.legg_til(Svar::ny(&s, valg, felt));
     }
     v::kjor(g).unwrap()
 }
 
-const FJOR: &[Svarsett] = &[("fremfoert", "ingen", &[]), ("fjor", "tall", &[("andre_driftskostnader", "100")])];
+const FJOR: &[Svarsett] = &[("fremfoert", "ingen", &[]), ("fjor", "tall", &[("andre_driftskostnader", "100")]), ("fremfoert_kontroll", "stemmer", &[]), ("linje-3", "laan_inn", &[])];
+
+/// Id-en spørsmålet om en linje i eksempelfila har («linje-4» er linje 4).
+fn lid(linje: &str) -> String {
+    v::los_id(&v::les_bankeksport(BANK, 2025).unwrap(), linje)
+}
 
 #[test]
 fn stegene_forklares_i_klartekst() {
     let vv = v::kjor(&grunnlag(SELSKAP, BANK)).unwrap();
-    assert_eq!(vv.steg_i_alt, 12);
+    assert_eq!(vv.steg_i_alt, 13);
     let nb = v::steg_forklaring(&vv);
-    assert!(nb.contains("12 steg") && nb.contains("2 spørsmål om fjoråret") && nb.contains("7 linjene i bankeksporten") && nb.contains("3 til slutt"), "{nb}");
+    assert!(nb.contains("13 steg") && nb.contains("2 spørsmål om fjoråret") && nb.contains("7 linjene i bankeksporten") && nb.contains("4 til slutt") && nb.contains("andre bankkontoer"), "{nb}");
     let en = sprak::med(Sprak::En, || v::steg_forklaring(&vv));
-    assert!(en.contains("12 steps") && en.contains("2 questions about last year") && en.contains("7 lines in the bank export") && en.contains("3 at the end"), "{en}");
+    assert!(en.contains("13 steps") && en.contains("2 questions about last year") && en.contains("7 lines in the bank export") && en.contains("4 at the end"), "{en}");
     // Et nystiftet selskap får ingen spørsmål om fjoråret.
     let nystiftet = SELSKAP.replace("stiftelsesaar: 2022", "stiftelsesaar: 2025");
     let vv = v::kjor(&grunnlag(&nystiftet, "dato,beskrivelse,belop\n2025-01-15,Gebyr kontohold,-50\n")).unwrap();
     let nb = v::steg_forklaring(&vv);
-    assert!(nb.contains("4 steg") && nb.contains("1 linje i bankeksporten") && !nb.contains("fjoråret"), "{nb}");
+    assert!(nb.contains("5 steg") && nb.contains("1 linje i bankeksporten") && !nb.contains("fjoråret"), "{nb}");
 }
 
 #[test]
@@ -57,26 +62,26 @@ fn fjoraarets_resultat_sier_hvor_tallene_staar() {
 fn utbytte_ført_etter_regel_vises_med_navnet_på_selskapet() {
     let mut g = grunnlag(SELSKAP, BANK);
     let vv = kjor(&mut g, FJOR);
-    let f = vv.ferdige.iter().find(|f| f.id == "linje-2").unwrap();
+    let f = vv.ferdige.iter().find(|f| f.id == lid("linje-2")).unwrap();
     assert!(f.automatisk);
     assert_eq!(f.utfall, "Utbytte fra Fjordheim Teknologi AS (du eier 25 %)");
-    assert!(f.grunn.contains("«Utbytte fra datterselskap»") && f.grunn.chars().count() < 160, "{}", f.grunn);
+    assert!(f.grunn.contains("«Utbytte fra datterselskap og tilknyttet selskap»") && f.grunn.chars().count() < 160, "{}", f.grunn);
     let mer = f.forklaring.as_deref().expect("den lange forklaringen skal finnes");
     assert!(mer.contains("Andre aksjer") && mer.contains("tilknyttet selskap"), "{mer}");
     let en = sprak::med(Sprak::En, || v::kjor(&g)).unwrap();
-    let f = en.ferdige.iter().find(|f| f.id == "linje-2").unwrap();
+    let f = en.ferdige.iter().find(|f| f.id == lid("linje-2")).unwrap();
     assert_eq!(f.utfall, "Dividend from Fjordheim Teknologi AS (you own 25 %)");
     // regnskap.md fører den som før.
     let mut g = grunnlag(SELSKAP, BANK);
-    let vv = kjor(&mut g, &[FJOR[0], FJOR[1], ("linje-4", "vedtatt", &[("vedtaksdato", "2025-06-01")]), ("saldo", "oppgi", &[("belop", "67413")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
-    assert!(vv.regnskap_md.unwrap().contains("| Utbytte fra datterselskap (25 %) |"));
+    let vv = kjor(&mut g, &[FJOR[0], FJOR[1], FJOR[2], FJOR[3], ("linje-4", "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]), ("kontoer", "nei", &[]), ("laan", "langsiktig", &[]), ("saldo", "oppgi", &[("belop", "67413")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
+    assert!(vv.regnskap_md.unwrap().contains("| Utbytte fra datterselskap og tilknyttet selskap (25 %) |"));
 }
 
 #[test]
 fn utbetaling_til_eier_er_skrevet_til_deg() {
     let mut g = grunnlag(SELSKAP, BANK);
     let s = kjor(&mut g, FJOR).neste.unwrap();
-    assert_eq!(s.id, "linje-4");
+    assert_eq!(s.id, lid("linje-4"));
     assert!(s.hjelp.iter().any(|h| h.starts_with("Pengene gikk til deg, og ikke noe utbytte vedtatt i fjor dekker dem.")), "{:?}", s.hjelp);
     let en = sprak::med(Sprak::En, || v::kjor(&g)).unwrap().neste.unwrap();
     assert!(en.hjelp.iter().any(|h| h.starts_with("Money went to you, and no dividend approved last year covers it.")), "{:?}", en.hjelp);
@@ -85,12 +90,12 @@ fn utbetaling_til_eier_er_skrevet_til_deg() {
 #[test]
 fn flagget_for_nedbetaling_sier_hvordan_svaret_tas_tilbake() {
     let mut g = grunnlag(SELSKAP, BANK);
-    let vv = kjor(&mut g, &[FJOR[0], FJOR[1], ("linje-4", "nedbetaling", &[])]);
-    let flagg = vv.ferdige.iter().find(|f| f.id == "linje-4").unwrap().flagg.clone().unwrap();
-    assert!(flagg.contains("du svarte") && !flagg.contains("eieren") && flagg.contains("ekorn foer 2025 --angre linje-4") && flagg.contains("«Angre forrige svar»"), "{flagg}");
+    let vv = kjor(&mut g, &[FJOR[0], FJOR[1], FJOR[2], FJOR[3], ("linje-4", "nedbetaling", &[])]);
+    let flagg = vv.ferdige.iter().find(|f| f.id == lid("linje-4")).unwrap().flagg.clone().unwrap();
+    assert!(flagg.contains("du svarte") && !flagg.contains("eieren") && flagg.contains(&format!("ekorn foer 2025 --angre {}", lid("linje-4"))) && flagg.contains("«Angre forrige svar»"), "{flagg}");
     let en = sprak::med(Sprak::En, || v::kjor(&g)).unwrap();
-    let flagg = en.ferdige.iter().find(|f| f.id == "linje-4").unwrap().flagg.clone().unwrap();
-    assert!(flagg.contains("you answered") && !flagg.contains("owner") && flagg.contains("ekorn foer 2025 --angre linje-4") && flagg.contains("\"Undo last answer\""), "{flagg}");
+    let flagg = en.ferdige.iter().find(|f| f.id == lid("linje-4")).unwrap().flagg.clone().unwrap();
+    assert!(flagg.contains("you answered") && !flagg.contains("owner") && flagg.contains(&format!("ekorn foer 2025 --angre {}", lid("linje-4"))) && flagg.contains("\"Undo last answer\""), "{flagg}");
 }
 
 #[test]
@@ -115,7 +120,7 @@ fn sperret_utbytte_forklares_uten_faguttrykk() {
 #[test]
 fn ubetalt_regning_forklares_i_klartekst() {
     let mut g = grunnlag(SELSKAP, BANK);
-    let s = kjor(&mut g, &[FJOR[0], FJOR[1], ("linje-4", "vedtatt", &[("vedtaksdato", "2025-06-01")]), ("saldo", "oppgi", &[("belop", "67413")])]).neste.unwrap();
+    let s = kjor(&mut g, &[FJOR[0], FJOR[1], FJOR[2], FJOR[3], ("linje-4", "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]), ("kontoer", "nei", &[]), ("laan", "langsiktig", &[]), ("saldo", "oppgi", &[("belop", "67413")])]).neste.unwrap();
     assert_eq!(s.id, "ubetalte");
     let ny = |s: &v::Spoersmaal| s.valg.iter().find(|x| x.id == "legg_til").unwrap().forklaring.clone();
     let nb = ny(&s);

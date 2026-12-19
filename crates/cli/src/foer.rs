@@ -124,7 +124,21 @@ fn vis_nye_ferdige(vv: &Veiviser, vist: &mut usize) {
 
 /// Det som gjenstår etter at regnskapet er skrevet, med fristene.
 fn gjenstaar(rot: &Path, aar: i32, vv: &Veiviser) -> String {
-    let frist = |navn: &str| kjerne::frister_for(aar).into_iter().find(|(_, n)| n.contains(navn)).map(|(d, _)| d.format("%d.%m.%Y").to_string()).unwrap_or_default();
+    // En frist som har gått ut, sier det: datoen alene ser ut som en frist som kommer.
+    let frist = |navn: &str| {
+        kjerne::frister_for(aar)
+            .into_iter()
+            .find(|(_, n)| n.contains(navn))
+            .map(|(d, _)| {
+                let dato = d.format("%d.%m.%Y").to_string();
+                match (ekorn_core::i_dag() - d).num_days() {
+                    n if n <= 0 => dato,
+                    1 => format!("{dato}, {}", tr!("gikk ut for 1 dag siden")),
+                    n => format!("{dato}, {}", tr!("gikk ut for {n} dager siden", n)),
+                }
+            })
+            .unwrap_or_default()
+    };
     let mut ut = format!("\n{}\n", tr!("Dette gjenstår for {aar}:", aar));
     let paakrevd = vv.bilag.iter().filter(|b| b.paakrevd).count();
     // Kjøres --skriv på nytt, kan bilagene allerede være lagt ved.
@@ -224,7 +238,8 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
         let (Some(id), Some(valg)) = (args.get(i + 1), args.get(i + 2)) else {
             return avvis(&vv, tr!("--svar trenger spørsmålets id og valgets id: ekorn foer {aar} --svar <id> <valg-id> [felt=verdi ...]", aar));
         };
-        let Some(s) = vv.neste.as_ref().filter(|s| &s.id == id) else {
+        // «linje-4» (linje 4 i bankeksporten) virker fortsatt, slik id-ene var før.
+        let Some(s) = vv.neste.as_ref().filter(|s| s.id == veiviser::los_id(&g.bank, id)) else {
             let venter = vv.neste.as_ref().map(|s| tr!("Spørsmålet som venter er «{id}».", id = s.id)).unwrap_or_else(|| tr!("Ingen spørsmål venter."));
             return avvis(&vv, tr!("Svaret gjelder «{id}». {venter}", id, venter));
         };

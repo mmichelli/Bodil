@@ -948,9 +948,6 @@ en: Copy the lines, without national identity numbers
 nb: Signer i Altinn
 en: Sign in Altinn
 
-nb: Årsregnskapet er ikke levert før du har signert det i Altinn med BankID.
-en: The annual accounts are not submitted until you have signed them in Altinn with BankID.
-
 nb: Altinn kunne ikke åpnes. Gå til Altinn-innboksen i nettleseren.
 en: Altinn could not be opened. Go to the Altinn inbox in your browser.
 
