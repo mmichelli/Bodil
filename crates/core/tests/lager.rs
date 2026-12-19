@@ -912,3 +912,31 @@ fn konfigurasjonen_i_regnskapsmappa_avvises_med_en_grunn() {
     let feil = lager::legg_til(&m.rot, &inni, mappe(&m, "usb"), None, I_DAG).unwrap_err();
     assert!(feil.contains("git") && feil.contains("Ingenting er endret"), "{feil}");
 }
+
+/// Et år sikret til lagringsstedene er sikret også i årsstatusen, ikke bare et år med en
+/// kryptert kopi fra `ekorn sikre`.
+#[test]
+fn et_aar_sikret_til_lagringsstedene_er_sikret_i_statusen() {
+    let m = miljo();
+    assert!(!lager::er_sikret(&m.rot, &m.oppsett, 2025, dag(I_DAG)));
+    med_mapper(&m, &["usb", "nas", "jotta"]);
+    sikre(&m, 2025);
+    assert!(lager::er_sikret(&m.rot, &m.oppsett, 2025, dag(I_DAG)));
+    // Uten lagringssteder i oppsettet teller ikke lista.
+    let tom = Oppsett { mappe: m.base.join("annen"), nokkel: m.base.join("annen/nokkel.txt") };
+    assert!(!lager::er_sikret(&m.rot, &tom, 2025, dag(I_DAG)));
+}
+
+/// Gjenopprettingsarket følger språket: en eier som bruker Ekorn på engelsk får det på engelsk.
+#[test]
+fn gjenopprettingsarket_paa_engelsk() {
+    let m = miljo();
+    med_mapper(&m, &["usb", "nas", "jotta"]);
+    sikre(&m, 2025);
+    let til = m.base.join("ark-en");
+    fs::create_dir_all(&til).unwrap();
+    let fil = ekorn_core::sprak::med(ekorn_core::sprak::Sprak::En, || lager::gjenopprettingsark(&m.rot, &m.oppsett, I_DAG, Some(&til))).unwrap();
+    let ark = fs::read_to_string(&fil).unwrap();
+    assert!(ark.contains("# Recovery sheet for") && ark.contains("Your key") && ark.contains("age -d -i nokkel.txt") && ark.contains(&m.eier_hemmelig), "{ark}");
+    assert!(!ark.contains("Hente et år") && !ark.contains("Nøkkelen din"), "{ark}");
+}

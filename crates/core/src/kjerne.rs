@@ -49,7 +49,8 @@ fn steg_hint(i: usize, aar: i32) -> String {
 pub fn status(rot: &Path, aar: i32) -> Aar {
     let mappe = rot.join(aar.to_string());
     let laast = laas::er_laast(rot, aar);
-    let sikret = sikre::er_sikret(rot, aar);
+    // Sikret: en kryptert kopi med `ekorn sikre`, eller hele kopier på lagringsstedene.
+    let sikret = sikre::er_sikret(rot, aar) || (laast && crate::lager::er_sikret(rot, &crate::lager::Oppsett::fra_miljo(), aar, crate::i_dag()));
     let mut steg: Vec<Steg> = STEG
         .iter()
         .map(|(navn, fil, _)| Steg { navn: statisk(navn), ferdig: mappe.join(fil).exists() || (laast && *fil == "bankeksport.csv") })

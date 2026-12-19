@@ -22,7 +22,7 @@ Lager den ordinære generalforsamlingsprotokollen for et regnskapsår. Den godkj
 - **Ved avsetning:** si også hva som skjer med resten av årsresultatet. Er årsresultatet større enn avsetningen, overføres differansen til annen egenkapital. Er det mindre, dekkes differansen av annen egenkapital.
 - **Utbytte utbetalt i år mot fjorårets avsetning** ble vedtatt på fjorårets generalforsamling og skal ikke omtales i punkt 3. Utbetalingen gjorde bare opp en gjeldspost.
 - **Revisjon:** små holdingselskaper er normalt fritatt for revisjonsplikt. Protokollen bekrefter at årsregnskapet er fastsatt uten revisjon. Er du i tvil om selskapet faktisk er fritatt, flagg det.
-- **Datoen for generalforsamlingen skal være den faktiske møtedatoen.** Spør brukeren om den hvis den ikke er kjent, og skriv den som ÅÅÅÅ-MM-DD. Den blir `utbytte_vedtaksdato` i aksjonærregisteroppgaven neste år, når det avsatte utbyttet utbetales.
+- **Datoen for generalforsamlingen skal være den faktiske møtedatoen.** Spør brukeren om den hvis den ikke er kjent, og skriv den som DD.MM.ÅÅÅÅ, slik `ekorn protokoll` gjør (begge formene leses). Den blir `utbytte_vedtaksdato` i aksjonærregisteroppgaven neste år, når det avsatte utbyttet utbetales.
 - Ikke skriv fullt fødselsnummer i protokollen (den versjoneres); bruk navn.
 
 ## Output: `<år>/protokoll.md`
@@ -32,7 +32,7 @@ Lager den ordinære generalforsamlingsprotokollen for et regnskapsår. Den godkj
 
 **Org.nr.:** <org_nummer>
 **Regnskapsår:** <år>
-**Dato for generalforsamling:** <den faktiske møtedatoen, ÅÅÅÅ-MM-DD>
+**Dato for generalforsamling:** <den faktiske møtedatoen, DD.MM.ÅÅÅÅ>
 **Sted:** <forretningsadresse>
 
 ## 1. Åpning og konstituering

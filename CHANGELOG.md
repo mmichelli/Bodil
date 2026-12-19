@@ -87,6 +87,9 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - Er en pakke laget etter det siste svaret fra regnskapsføreren, sier status og årskortet at svaret ventes, og hvordan det legges inn.
 - Svarfila i pakken har versjonen fylt inn i den utkommenterte `gjennomgatt`-blokken, og sier at # skal tas bort når året er gjennomgått.
 - Foreslår regnskapsføreren et svar som stopper året (for eksempel kapitalforhøyelse), sier merknaden det før eieren velger.
+- Et låst år med hele kopier på lagringsstedene står som «Sikret» i årsstatusen, ikke bare et år med en kryptert kopi fra `ekorn sikre`.
+- Gjenopprettingsarket følger språket, og kommer på engelsk når Ekorn brukes på engelsk.
+- `protokoll`-skillen skriver møtedatoen som DD.MM.ÅÅÅÅ, slik `ekorn protokoll` gjør.
 - Banklinjene i veiviserens liste og i merknadene har norsk dato og beløp i kroner («02.04.2025 Innskudd fra eier (20 000 kr)»), ikke ISO-dato.
 
 ### Regnskapsførerens funn i veiviseren og dokumentene

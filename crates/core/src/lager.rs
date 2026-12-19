@@ -702,6 +702,16 @@ pub fn tilstand(liste: Option<&(Liste, bool)>, kontroll: &Kontroll, konfig: &Kon
     }
 }
 
+/// Om året er sikret til lagringsstedene: minst to hele kopier ved siste kontroll, i en
+/// signert liste. Brukes i årsstatusen sammen med `sikre::er_sikret`.
+pub fn er_sikret(rot: &Path, oppsett: &Oppsett, aar: i32, i_dag: NaiveDate) -> bool {
+    if !rot.join(SIKRING).join(LISTE).exists() {
+        return false;
+    }
+    let Ok(konfig) = Konfig::les(oppsett) else { return false };
+    matches!(tilstand(les_liste(rot, oppsett).as_ref(), &Kontroll::les(rot), &konfig, aar, i_dag), Tilstand::Sikret(_))
+}
+
 pub fn tilstandstekst(aar: i32, t: &Tilstand) -> String {
     match t {
         Tilstand::IkkeSikret => tr!("{aar}: ikke sikret til lagringsstedene.", aar),
@@ -1843,18 +1853,26 @@ pub fn gjenopprettingsark(rot: &Path, oppsett: &Oppsett, i_dag: &str, til: Optio
     let signering = fs::read_to_string(oppsett.mappe.join(SIGNERINGSFIL)).ok().and_then(|t| t.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with('#')).map(str::to_string));
     let konfig = Konfig::les(oppsett).unwrap_or_default();
     let navn = crate::kjerne::selskapsnavn(rot).unwrap_or_else(|| "Selskapet".into());
-    let mut ut = format!("# Gjenopprettingsark for {navn}\n\nSkrevet {}. Skriv det ut, og legg det et trygt sted, adskilt fra maskinen. Slett fila etterpå.\n\n", norsk(dato(i_dag)));
-    ut += "Mister du maskinen, er dette alt du trenger for å lese kopiene. Mister du arket og maskinen, kan ingen lese dem: heller ikke Ekorn.\n\n";
-    ut += &format!("## Nøkkelen din\n\n    {hemmelig}\n\nOffentlig del (ikke hemmelig): {offentlig}\n\n");
+    let dato = norsk(dato(i_dag));
+    let mut ut = format!("# {}\n\n{}\n\n", tr!("Gjenopprettingsark for {navn}", navn), tr!("Skrevet {dato}. Skriv det ut, og legg det et trygt sted, adskilt fra maskinen. Slett fila etterpå.", dato));
+    ut += &format!("{}\n\n", tr!("Mister du maskinen, er dette alt du trenger for å lese kopiene. Mister du arket og maskinen, kan ingen lese dem: heller ikke Ekorn."));
+    ut += &format!("## {}\n\n    {hemmelig}\n\n{}\n\n", tr!("Nøkkelen din"), tr!("Offentlig del (ikke hemmelig): {offentlig}", offentlig));
     if let Some(s) = signering {
-        ut += &format!("## Signeringsnøkkelen\n\nBrukes til å signere lista over kopiene. Legg den i lager-signering.txt i konfigurasjonsmappa på en ny maskin.\n\n    {s}\n\n");
+        ut += &format!("## {}\n\n{}\n\n    {s}\n\n", tr!("Signeringsnøkkelen"), tr!("Brukes til å signere lista over kopiene. Legg den i lager-signering.txt i konfigurasjonsmappa på en ny maskin."));
     }
-    ut += "## Hvor kopiene ligger\n\n";
+    ut += &format!("## {}\n\n", tr!("Hvor kopiene ligger"));
     for p in &konfig.plasser {
         ut += &format!("- {}: {} ({})\n", p.navn, p.hvor(), landnavn(&p.land));
     }
-    ut += &format!("\nKopiene ligger i mappa `{}` på hvert lagringssted, en fil per år: `<år>.tar.gz.age`.\n\n", konto(rot));
-    ut += "## Hente et år tilbake uten Ekorn\n\n1. Skriv nøkkelen over i en fil, `nokkel.txt`.\n2. Hent `2025.tar.gz.age` (eller året du trenger) fra et lagringssted.\n3. Kjør `age -d -i nokkel.txt 2025.tar.gz.age | tar xz`. Programmet age finnes på age-encryption.org.\n\nMed Ekorn: legg nøkkelen i `~/.config/ekorn/nokkel.txt` og kjør `ekorn les-kopi 2025.tar.gz.age`.\n";
+    ut += &format!("\n{}\n\n", tr!("Kopiene ligger i mappa `{mappe}` på hvert lagringssted, en fil per år: `<år>.tar.gz.age`.", mappe = konto(rot)));
+    ut += &format!(
+        "## {}\n\n1. {}\n2. {}\n3. {}\n\n{}\n",
+        tr!("Hente et år tilbake uten Ekorn"),
+        tr!("Skriv nøkkelen over i en fil, `nokkel.txt`."),
+        tr!("Hent `2025.tar.gz.age` (eller året du trenger) fra et lagringssted."),
+        tr!("Kjør `age -d -i nokkel.txt 2025.tar.gz.age | tar xz`. Programmet age finnes på age-encryption.org."),
+        tr!("Med Ekorn: legg nøkkelen i `~/.config/ekorn/nokkel.txt` og kjør `ekorn les-kopi 2025.tar.gz.age`.")
+    );
     let fil = mappe.join(format!("ekorn-gjenopprettingsark-{}.md", konto(rot).replace('/', "-")));
     skriv_privat(&fil, ut.as_bytes(), false)?;
     Ok(fil)

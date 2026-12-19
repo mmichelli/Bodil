@@ -706,3 +706,45 @@ en: {aar} hasn't been copied yet. Make the copies now (ekorn lager sikre {aar}).
 
 nb: {aar} er ikke kopiert ennå: et år kopieres når det er sendt inn og låst. Originalen ligger på maskinen din, og ingenting er endret.
 en: {aar} hasn't been copied yet: a year is copied once it has been submitted and locked. The original is on your computer, and nothing has changed.
+
+nb: Gjenopprettingsark for {navn}
+en: Recovery sheet for {navn}
+
+nb: Skrevet {dato}. Skriv det ut, og legg det et trygt sted, adskilt fra maskinen. Slett fila etterpå.
+en: Written {dato}. Print it, keep it somewhere safe and away from this machine, then delete the file.
+
+nb: Mister du maskinen, er dette alt du trenger for å lese kopiene. Mister du arket og maskinen, kan ingen lese dem: heller ikke Ekorn.
+en: If you lose this machine, this sheet is all you need to read the copies. Lose the sheet and the machine, and nobody can read them: not even Ekorn.
+
+nb: Nøkkelen din
+en: Your key
+
+nb: Offentlig del (ikke hemmelig): {offentlig}
+en: Public part (not secret): {offentlig}
+
+nb: Signeringsnøkkelen
+en: The signing key
+
+nb: Brukes til å signere lista over kopiene. Legg den i lager-signering.txt i konfigurasjonsmappa på en ny maskin.
+en: Signs the list of copies. On a new machine, put it in lager-signering.txt in the configuration folder.
+
+nb: Hvor kopiene ligger
+en: Where the copies are
+
+nb: Kopiene ligger i mappa `{mappe}` på hvert lagringssted, en fil per år: `<år>.tar.gz.age`.
+en: On each storage place the copies are in the folder `{mappe}`, one file per year: `<year>.tar.gz.age`.
+
+nb: Hente et år tilbake uten Ekorn
+en: Getting a year back without Ekorn
+
+nb: Skriv nøkkelen over i en fil, `nokkel.txt`.
+en: Copy the key into a file called `nokkel.txt`.
+
+nb: Hent `2025.tar.gz.age` (eller året du trenger) fra et lagringssted.
+en: Fetch `2025.tar.gz.age` (or whichever year you need) from a storage place.
+
+nb: Kjør `age -d -i nokkel.txt 2025.tar.gz.age | tar xz`. Programmet age finnes på age-encryption.org.
+en: Run `age -d -i nokkel.txt 2025.tar.gz.age | tar xz`. You can get the age program from age-encryption.org.
+
+nb: Med Ekorn: legg nøkkelen i `~/.config/ekorn/nokkel.txt` og kjør `ekorn les-kopi 2025.tar.gz.age`.
+en: With Ekorn: put the key in `~/.config/ekorn/nokkel.txt` and run `ekorn les-kopi 2025.tar.gz.age`.
