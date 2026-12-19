@@ -1,0 +1,109 @@
+//! `ekorn lager` fra terminalen: oppsett i tre steg, sikring, årskontroll, invitasjon, og at
+//! ingen hemmelighet står i det som vises, i lager.yaml eller i loggen. Ingenting går ut på
+//! nettet: S3-adressen i testen er en lukket port på denne maskinen.
+
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+
+const REGNSKAP: &str = include_str!("../../../tests/fixtures/regnskap/regnskap.2025.md");
+const HEMMELIG: &str = "SuperHemmeligS3NokkelSomAldriSkalVises42";
+
+fn kjor(rot: &Path, konfig: &Path, args: &[&str], miljo: &[(&str, &str)]) -> (i32, String) {
+    let mut k = Command::new(env!("CARGO_BIN_EXE_ekorn"));
+    k.arg("--mappe").arg(rot).args(args).env("EKORN_LAGER", konfig).env("EKORN_NOKKEL", konfig.join("nokkel.txt")).env_remove("EKORN_S3_HEMMELIG").env_remove("EKORN_LAGER_KODE");
+    for (n, v) in miljo {
+        k.env(n, v);
+    }
+    let ut = k.stdin(std::process::Stdio::null()).output().unwrap();
+    (ut.status.code().unwrap(), String::from_utf8_lossy(&ut.stdout).into_owned() + &String::from_utf8_lossy(&ut.stderr))
+}
+
+#[test]
+fn oppsett_sikring_kontroll_og_invitasjon_uten_at_hemmeligheter_vises() {
+    let t = tempfile::tempdir().unwrap();
+    let base = t.path().canonicalize().unwrap();
+    let (rot, konfig) = (base.join("selskap"), base.join("konfig"));
+    fs::create_dir_all(rot.join("2025")).unwrap();
+    fs::write(rot.join("selskap.yaml"), "selskap:\n  navn: \"Test Holding AS\"\n  org_nummer: \"123456785\"\n").unwrap();
+    fs::write(rot.join("2025/regnskap.md"), REGNSKAP).unwrap();
+    fs::write(rot.join("2025/bankeksport.csv"), "dato\n").unwrap();
+    let mut alt = String::new();
+    let mut k = |args: &[&str], miljo: &[(&str, &str)]| {
+        let (kode, ut) = kjor(&rot, &konfig, args, miljo);
+        alt += &ut;
+        (kode, ut)
+    };
+    let (kode, ut) = k(&["laas", "2025", "--ja"], &[]);
+    assert_eq!(kode, 0, "{ut}");
+    // Steg 1: ingenting er satt opp.
+    let (_, ut) = k(&["lager"], &[]);
+    assert!(ut.contains("Ingen kopier ennå") && ut.contains("Steg 1 av 3"), "{ut}");
+    let (_, ut) = k(&[], &[]);
+    assert!(ut.contains("Lagring: ingen lagringssteder er satt opp"), "{ut}");
+    let (kode, ut) = k(&["ny-nokkel"], &[]);
+    assert_eq!(kode, 0, "{ut}");
+    // Et lagringssted uten land avvises.
+    for n in ["usb", "nas", "jotta"] {
+        fs::create_dir_all(base.join(n)).unwrap();
+    }
+    let (kode, ut) = k(&["lager", "legg-til", "mappe", base.join("usb").to_str().unwrap()], &[]);
+    assert_eq!(kode, 2, "{ut}");
+    assert!(ut.contains("--land NO"), "{ut}");
+    // Steg 1 og 2: legges til og prøves med en gang.
+    for n in ["usb", "nas", "jotta"] {
+        let (kode, ut) = k(&["lager", "legg-til", "mappe", base.join(n).to_str().unwrap(), "--land", "NO"], &[]);
+        assert_eq!(kode, 0, "{ut}");
+        assert!(ut.contains(&format!("{n} virker")), "{ut}");
+    }
+    let (_, ut) = k(&["lager"], &[]);
+    assert!(ut.contains("Steg 3 av 3") && ut.contains("ekorn lager sikre 2025"), "{ut}");
+    // Steg 3.
+    let (kode, ut) = k(&["lager", "sikre", "2025"], &[]);
+    assert_eq!(kode, 0, "{ut}");
+    let (_, ut) = k(&["lager"], &[]);
+    assert!(ut.contains("3 kopier, alle kontrollert") && ut.contains("Ingen kan lese dem uten nøkkelen din."), "{ut}");
+    assert!(!ut.contains("Steg "), "{ut}");
+    let (_, ut) = k(&[], &[]);
+    assert!(ut.contains("Lagring: 3 lagringssteder. Neste årskontroll innen"), "{ut}");
+    let (kode, ut) = k(&["lager", "kontroller"], &[]);
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("Årskontrollen fant ingenting galt."), "{ut}");
+    let (kode, ut) = k(&["lager", "hent-tilbake", "2025"], &[]);
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("regnskap.md") && ut.contains("Ingenting i regnskapsmappa er endret"), "{ut}");
+    let (kode, ut) = k(&["lager", "rydd", "2025"], &[]);
+    assert_eq!(kode, 2);
+    assert!(ut.contains("Ingenting er slettet"), "{ut}");
+
+    // En av oss lager en invitasjon. Koden vises én gang, og er det eneste som har hemmeligheten.
+    // Utdataene fra inviter er koden selv, og står med vilje ikke i `alt`.
+    let (kode, ut) = kjor(&rot, &konfig, &["lager", "inviter", "--navn", "Hos Ola", "--endpoint", "http://127.0.0.1:9", "--bucket", "kari", "--region", "no-1", "--nokkel-id", "GK-test", "--land", "NO", "--kontakt", "Ola"], &[("EKORN_S3_HEMMELIG", HEMMELIG)]);
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("er et passord"), "{ut}");
+    let kode_linje = ut.lines().find(|l| l.starts_with("ekorn-lager:")).unwrap().to_string();
+    assert!(!ut.contains(HEMMELIG));
+    // Vennen limer den inn. Lagringsstedet svarer ikke (en lukket port), og Ekorn sier det.
+    let (kode, ut) = k(&["lager", "bli-med"], &[("EKORN_LAGER_KODE", &kode_linje)]);
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("La til lagringsstedet hos-ola") && ut.contains("hos-ola virker ikke ennå") && ut.contains("Ingenting er tapt"), "{ut}");
+    // En skrivefeil i koden oppdages.
+    let mut feil = kode_linje.clone().into_bytes();
+    feil[30] = if feil[30] == b'x' { b'y' } else { b'x' };
+    let (kode, ut) = k(&["lager", "bli-med", &String::from_utf8(feil).unwrap()], &[]);
+    assert_eq!(kode, 2);
+    assert!(ut.contains("skrivefeil"), "{ut}");
+    let (_, ut) = k(&["lager"], &[]);
+    assert!(ut.contains("✗ hos-ola"), "{ut}");
+
+    let yaml = fs::read_to_string(konfig.join("lager.yaml")).unwrap();
+    let logg = fs::read_to_string(rot.join("logg/ekorn.jsonl")).unwrap_or_default();
+    let eier = fs::read_to_string(konfig.join("nokkel.txt")).unwrap();
+    let eier = eier.lines().find(|l| l.starts_with("AGE-SECRET-KEY-")).unwrap();
+    for (hva, tekst) in [("utdata", &alt), ("lager.yaml", &yaml), ("loggen", &logg)] {
+        assert!(!tekst.contains(HEMMELIG), "S3-nøkkelen står i {hva}");
+        assert!(!tekst.contains(&kode_linje[12..60]), "invitasjonen står i {hva}");
+        assert!(!tekst.contains(eier), "age-nøkkelen står i {hva}");
+    }
+    assert!(fs::read_to_string(konfig.join("s3-hos-ola.hemmelig")).unwrap().contains(HEMMELIG));
+}

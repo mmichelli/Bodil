@@ -1,0 +1,630 @@
+# Engelsk for Ekorn: lager. Se docs/sprak.md.
+# Oppbevaringen: lagringssteder, sikring, årskontrollen, invitasjoner og regnskapsføreren.
+
+nb: Lagringsstedene og nøklene skal ligge i konfigurasjonsmappa, ikke i regnskapsmappa ({fil}). Sett EKORN_LAGER til en mappe utenfor. Ingenting er endret.
+en: Storage locations and keys belong in the configuration folder, not in the accounts folder ({fil}). Set EKORN_LAGER to a folder outside it. Nothing has been changed.
+
+nb: mappe
+en: folder
+
+nb: S3-lagring
+en: S3 storage
+
+nb: {fil} kan ikke leses som YAML. Rett fila, eller flytt den bort og legg til lagringsstedene på nytt.
+en: {fil} cannot be read as YAML. Correct the file, or move it aside and add the storage locations again.
+
+nb: {fil}: «{slag}» er ikke et slag lagringssted Ekorn kjenner. Bruk mappe eller s3.
+en: {fil}: "{slag}" is not a kind of storage location Ekorn knows. Use mappe or s3.
+
+nb: Ekorn sletter ikke i dette lagringsstedet. Slett kopien selv hos den som driver det.
+en: Ekorn does not delete anything in this storage location. Delete the copy yourself with whoever runs it.
+
+nb: Fant ikke mappa {sti}. Er disken koblet til?
+en: Could not find the folder {sti}. Is the disk connected?
+
+nb: {fil} kan leses av andre enn deg. Ekorn bruker den ikke før den er rettet: chmod 600 {fil}
+en: {fil} can be read by people other than you. Ekorn will not use it until that is fixed: chmod 600 {fil}
+
+nb: «{kode}» er ikke en landkode. Skriv to bokstaver, for eksempel --land NO for Norge. Ingenting er endret.
+en: "{kode}" is not a country code. Use two letters, for example --land NO for Norway. Nothing has been changed.
+
+nb: Regnskapet kan ikke oppbevares i {land}: bokføringsforskriften § 7-5 tillater bare et annet EØS-land, Storbritannia eller Sveits, og Ekorn foreslår Norge. Ingenting er endret.
+en: The accounts cannot be kept in {land}: bokføringsforskriften (the Bookkeeping Regulations) § 7-5 allows only another EEA country, the United Kingdom, or Switzerland, and Ekorn recommends Norway. Nothing has been changed.
+
+nb: {fil} er ikke en signeringsnøkkel Ekorn kan lese. Flytt den ikke: uten den kan lista over sikrede år ikke signeres.
+en: {fil} is not a signing key Ekorn can read. Do not move it: without it, the list of backed-up years cannot be signed.
+
+nb: {aar}: ikke sikret til lagringsstedene.
+en: {aar}: not backed up to the storage locations.
+
+nb: {aar}: sikret, {n} hele kopier ved siste kontroll.
+en: {aar}: backed up, with {n} complete copies at the last check.
+
+nb: {aar}: ikke sikret. Ekorn har ikke sett noen hel kopi siden siste svikt (ekorn lager kontroller).
+en: {aar}: not backed up. Ekorn has not seen a complete copy since the last failure (ekorn lager kontroller).
+
+nb: {aar}: ikke sikret. Ekorn har sett {n} hel kopi, og trenger to (ekorn lager kontroller).
+en: {aar}: not backed up. Ekorn has seen {n} complete copy, and needs two (ekorn lager kontroller).
+
+nb: {aar}: FINNES IKKE HELT I NOE LAGRINGSSTED. Originalen er endret eller borte. Snakk med regnskapsføreren.
+en: {aar}: NO COMPLETE COPY IN ANY STORAGE LOCATION. The original has been changed or is gone. Talk to your accountant.
+
+nb: {aar}: oppbevaringstiden gikk ut {til}. Kopiene kan slettes (ekorn lager rydd {aar}).
+en: {aar}: the retention period ended on {til}. The copies may be deleted (ekorn lager rydd {aar}).
+
+nb: Ingen lagringssteder er satt opp. Legg til minst tre steder kopiene kan ligge (ekorn lager legg-til mappe <sti> --land NO).
+en: No storage locations have been set up. Add at least three places where the copies can be kept (ekorn lager legg-til mappe <path> --land NO).
+
+nb: Bare {n} av minst {minst} lagringssteder er satt opp. Med to kan ett forsvinne og det andre svikte før du merker det, og da er året tapt. Legg til et lagringssted til (ekorn lager legg-til).
+en: Only {n} of at least {minst} storage locations have been set up. With two, one can disappear and the other fail before you notice, and then the year is lost. Add another storage location (ekorn lager legg-til).
+
+nb: {navn} ligger i {land}, ikke i Norge. Da skal skattekontoret ha skriftlig beskjed (bokføringsforskriften § 7-5). Ekorn har skrevet brevet: brev-til-skattekontoret-{navn}.md.
+en: {navn} is in {land}, not in Norway. The tax office (skattekontoret) must then be told in writing (bokføringsforskriften, the Bookkeeping Regulations, § 7-5). Ekorn has written the letter: brev-til-skattekontoret-{navn}.md.
+
+nb: Lista over sikrede år ({mappe}/{fil}) er ikke signert med din nøkkel. Den kan være endret av noen andre. Kjør ekorn lager kontroller.
+en: The list of backed-up years ({mappe}/{fil}) is not signed with your key. Someone else may have changed it. Run ekorn lager kontroller.
+
+nb: {lager} sviktet {d}: {hva}
+en: {lager} failed on {d}: {hva}
+
+nb: {aar} er låst, men ikke sikret til lagringsstedene (ekorn lager sikre {aar}).
+en: {aar} is locked, but not backed up to the storage locations (ekorn lager sikre {aar}).
+
+nb: Årskontrollen skulle vært gjort innen {dato}. Bokføringsforskriften § 7-2 krever at kopiene testes minst en gang i året (ekorn lager kontroller).
+en: The annual check was due by {dato}. bokføringsforskriften (the Bookkeeping Regulations) § 7-2 requires the copies to be tested at least once a year (ekorn lager kontroller).
+
+nb: Nøkkelen {fil} finnes ikke på denne maskinen, så kopiene kan ikke låses opp og kontrolleres her.
+en: The key {fil} is not on this machine, so the copies cannot be unlocked and checked here.
+
+nb: Lagring: ingen lagringssteder er satt opp. Legg til tre (ekorn lager legg-til mappe <sti> --land NO).
+en: Storage: no storage locations have been set up. Add three (ekorn lager legg-til mappe <path> --land NO).
+
+nb: Lagring: bare {n} av minst {minst} lagringssteder
+en: Storage: only {n} of at least {minst} storage locations
+
+nb: Lagring: {n} lagringssteder
+en: Storage: {n} storage locations
+
+nb: Årskontrollen er forfalt (ekorn lager kontroller)
+en: The annual check is overdue (ekorn lager kontroller)
+
+nb: Neste årskontroll innen {dato}
+en: Next annual check by {dato}
+
+nb: {n} år er ikke sikret (ekorn lager)
+en: {n} years are not backed up (ekorn lager)
+
+nb: «{navn}» kan ikke brukes som navn på et lagringssted. Bruk små bokstaver a-z, tall og bindestrek, for eksempel usb-hjemme. Ingenting er endret.
+en: "{navn}" cannot be used as the name of a storage location. Use lower-case letters a-z, digits, and hyphens, for example usb-home. Nothing has been changed.
+
+nb: Det finnes allerede et lagringssted som heter {navn}. Velg et annet navn med --navn. Ingenting er endret.
+en: There is already a storage location called {navn}. Choose another name with --navn. Nothing has been changed.
+
+nb: Fant ikke mappa {sti}. Koble til disken eller lag mappa, og prøv igjen. Ingenting er endret.
+en: Could not find the folder {sti}. Connect the disk or create the folder, and try again. Nothing has been changed.
+
+nb: {sti} er ikke adskilt fra regnskapsmappa. Sikkerhetskopien skal ligge et annet sted enn originalen (bokføringsforskriften § 7-2). Ingenting er endret.
+en: {sti} is not separate from the accounts folder. The backup must be kept somewhere other than the original (bokføringsforskriften, the Bookkeeping Regulations, § 7-2). Nothing has been changed.
+
+nb: Adressen til S3-lagringen må begynne med https://. Ingenting er endret.
+en: The address of the S3 storage must start with https://. Nothing has been changed.
+
+nb: S3-lagringen trenger adresse, bøtte, region og nøkkel-id. Ingenting er endret.
+en: The S3 storage needs an address, a bucket, a region, and a key ID. Nothing has been changed.
+
+nb: S3-lagringen trenger den hemmelige nøkkelen. Ingenting er endret.
+en: The S3 storage needs its secret key. Nothing has been changed.
+
+nb: Den hemmelige nøkkelen er lagret i {fil}, som bare du kan lese.
+en: The secret key has been saved in {fil}, which only you can read.
+
+nb: La til lagringsstedet {navn}: {hvor}, i {land}. Skrevet i {fil}.
+en: Added the storage location {navn}: {hvor}, in {land}. Written to {fil}.
+
+nb: MERK: {navn} ligger i {land}, ikke i Norge. Da skal du skriftlig informere skattekontoret om hva som oppbevares der, hvor, og hvordan kontrollmyndighetene får tilgang (bokføringsforskriften § 7-5, se ekorn lov bokff 7-5). Skattekontoret kan kreve at regnskapet flyttes til Norge.
+en: NOTE: {navn} is in {land}, not in Norway. You must then tell the tax office (skattekontoret) in writing what is kept there, where, and how the inspection authorities can get access (bokføringsforskriften, the Bookkeeping Regulations, § 7-5; see ekorn lov bokff 7-5). The tax office may require the accounts to be moved to Norway.
+
+nb: Ekorn har skrevet brevet: {fil}. Les det, fyll inn det som står i klammer, og send det selv.
+en: Ekorn has written the letter: {fil}. Read it, fill in the parts in square brackets, and send it yourself.
+
+nb: Du har {n} av minst {minst} lagringssteder. Legg til {mangler} til.
+en: You have {n} of at least {minst} storage locations. Add {mangler} more.
+
+nb: Det nye lagringsstedet får kopier av de sikrede årene ved neste årskontroll (ekorn lager kontroller).
+en: The new storage location will receive copies of the backed-up years at the next annual check (ekorn lager kontroller).
+
+nb: Fant ikke lagringsstedet {navn}. Lagringsstedene er: {kjente}. Ingenting er endret.
+en: Could not find the storage location {navn}. The storage locations are: {kjente}. Nothing has been changed.
+
+nb: Fjernet {navn} fra lista over lagringssteder. Kopiene som ligger der, er ikke slettet: Ekorn sletter aldri en kopi før fem år er gått.
+en: Removed {navn} from the list of storage locations. The copies kept there have not been deleted: Ekorn never deletes a copy before five years have passed.
+
+nb: kopien som ble lest tilbake, er ikke den som ble skrevet
+en: the copy that was read back is not the one that was written
+
+nb: kopien var borte da den ble lest tilbake
+en: the copy had gone when it was read back
+
+nb: Lista over sikrede år i regnskapsmappa var ikke signert med din nøkkel, og er byttet ut med den signerte lista fra lagringsstedene.
+en: The list of backed-up years in the accounts folder was not signed with your key, and has been replaced with the signed list from the storage locations.
+
+nb: Lista over sikrede år i regnskapsmappa er ikke signert med din nøkkel, og ingen lagringssteder har en signert liste. Ekorn stoler ikke på den.
+en: The list of backed-up years in the accounts folder is not signed with your key, and no storage location has a signed list. Ekorn does not trust it.
+
+nb: Ingen lagringssteder er satt opp, så ingenting er sikret. Legg til minst tre (ekorn lager legg-til mappe <sti> --land NO).
+en: No storage locations have been set up, so nothing has been backed up. Add at least three (ekorn lager legg-til mappe <path> --land NO).
+
+nb: Lista over sikrede år er ikke signert med din nøkkel, så Ekorn bygger ikke videre på den. Kjør ekorn lager kontroller først. Ingenting er sikret.
+en: The list of backed-up years is not signed with your key, so Ekorn will not build on it. Run ekorn lager kontroller first. Nothing has been backed up.
+
+nb: Kopien kan ikke leses tilbake riktig, og er ikke lagt i noe lagringssted:
+    - {funn}
+en: The copy cannot be read back correctly, and has not been put in any storage location:
+    - {funn}
+
+nb: Merk: nøkkelen {fil} finnes ikke på denne maskinen, så kopien er sjekket med sjekksum, ikke låst opp.
+en: Note: the key {fil} is not on this machine, so the copy has been checked with a checksum, not unlocked.
+
+nb: {navn}: fikk ikke lagt kopien der: {e}
+en: {navn}: could not put the copy there: {e}
+
+nb: Ingen lagringssteder tok imot kopien, så {aar} er ikke sikret. Ingenting er tapt: originalen ligger på maskinen din. Sjekk lagringsstedene og prøv igjen:
+    - {feil}
+en: No storage location accepted the copy, so {aar} is not backed up. Nothing has been lost: the original is on your machine. Check the storage locations and try again:
+    - {feil}
+
+nb: {navn}: kopien er lagt der, lest tilbake og stemmer.
+en: {navn}: the copy is there, has been read back, and matches.
+
+nb: Årskontrollen låser opp hver kopi, og trenger nøkkelen {fil}. Den finnes ikke på denne maskinen. Ingenting er kontrollert.
+en: The annual check unlocks every copy, and needs the key {fil}. It is not on this machine. Nothing has been checked.
+
+nb: Lista i {navn} er ikke signert med din nøkkel. Den er erstattet med den signerte.
+en: The list in {navn} is not signed with your key. It has been replaced with the signed one.
+
+nb: Ingen lagringssteder hadde en hel kopi av {aar}. Ekorn laget en ny kopi fra originalen i regnskapsmappa.
+en: No storage location had a complete copy of {aar}. Ekorn made a new copy from the original in the accounts folder.
+
+nb: {aar} finnes ikke helt i noe lagringssted, og originalen er endret eller borte. Året kan være tapt. Snakk med regnskapsføreren.
+en: {aar} is not complete in any storage location, and the original has been changed or is gone. The year may be lost. Talk to your accountant.
+
+nb: {navn} svarte ikke: {e}
+en: {navn} did not respond: {e}
+
+nb: manglet
+en: was missing
+
+nb: var endret
+en: had been changed
+
+nb: Kopien av {aar} i {navn} {hva}, og kunne ikke erstattes: {e}
+en: The copy of {aar} in {navn} {hva}, and could not be replaced: {e}
+
+nb: Kopien av {aar} i {navn} {hva}. Den er erstattet med en hel kopi.
+en: The copy of {aar} in {navn} {hva}. It has been replaced with a complete copy.
+
+nb: {navn} tok ikke imot lista over sikrede år: {e}
+en: {navn} did not accept the list of backed-up years: {e}
+
+nb: Ingenting er tapt: originalen ligger på maskinen din, og hvert år finnes helt i minst ett lagringssted.
+en: Nothing has been lost: the original is on your machine, and every year is complete in at least one storage location.
+
+nb: Resultatet står i {fil}. Neste årskontroll innen {neste}.
+en: The result is in {fil}. Next annual check by {neste}.
+
+nb: Nøkkelen {fil} finnes ikke på denne maskinen, så kopiene kan ikke låses opp og krypteres på nytt. Ingenting er endret.
+en: The key {fil} is not on this machine, so the copies cannot be unlocked and encrypted again. Nothing has been changed.
+
+nb: Lista over sikrede år er ikke signert med din nøkkel. Kjør ekorn lager kontroller først. Ingenting er endret.
+en: The list of backed-up years is not signed with your key. Run ekorn lager kontroller first. Nothing has been changed.
+
+nb: Ingen år er sikret til lagringsstedene ennå. Ingenting er endret.
+en: No years have been backed up to the storage locations yet. Nothing has been changed.
+
+nb: {aar}: fant ingen hel kopi å kryptere på nytt. Kjør ekorn lager kontroller.
+en: {aar}: found no complete copy to encrypt again. Run ekorn lager kontroller.
+
+nb: {aar}: ingen lagringssteder tok imot den nye kopien. Den gamle ligger der fortsatt.
+en: {aar}: no storage location accepted the new copy. The old one is still there.
+
+nb: {aar}: kryptert på nytt til {n} nøkler, i {lagre}.
+en: {aar}: encrypted again for {n} keys, in {lagre}.
+
+nb: {aar} skal oppbevares til {til} (bokføringsloven § 13). Ekorn sletter ikke før det. Ingenting er slettet.
+en: {aar} must be kept until {til} (bokføringsloven, the Bookkeeping Act, § 13). Ekorn will not delete it before then. Nothing has been deleted.
+
+nb: Lista over sikrede år er ikke signert med din nøkkel. Ingenting er slettet.
+en: The list of backed-up years is not signed with your key. Nothing has been deleted.
+
+nb: {navn}: kopien av {aar} er slettet.
+en: {navn}: the copy of {aar} has been deleted.
+
+nb: «{nokkel}» er ikke en offentlig age-nøkkel. Den begynner med age1. Regnskapsføreren lager den med ekorn ny-nokkel. Ingenting er endret.
+en: "{nokkel}" is not a public age key. It starts with age1. Your accountant makes one with ekorn ny-nokkel. Nothing has been changed.
+
+nb: Det er din egen nøkkel. Uten den kan du ikke lese kopiene, så den fjernes ikke. Ingenting er endret.
+en: That is your own key. Without it you cannot read the copies, so it will not be removed. Nothing has been changed.
+
+nb: Nøkkelen står ikke i {fil}. Ingenting er endret.
+en: The key is not in {fil}. Nothing has been changed.
+
+nb: Regnskapsføreren er fjernet fra {fil}. Nye kopier krypteres uten regnskapsføreren.
+en: Your accountant has been removed from {fil}. New copies will be encrypted without your accountant.
+
+nb: En kopi regnskapsføreren allerede har hentet, kan ikke tas tilbake. Det kan ingen gjøre.
+en: A copy your accountant has already fetched cannot be taken back. Nobody can do that.
+
+nb: Kopiene som ligger i lagringsstedene nå, kan fortsatt leses med nøkkelen til regnskapsføreren til de er kryptert på nytt (ekorn lager regnskapsforer <nøkkel> --fjern --eldre).
+en: The copies now in the storage locations can still be read with your accountant's key until they are encrypted again (ekorn lager regnskapsforer <key> --fjern --eldre).
+
+nb: Nøkkelen står allerede i {fil}. Ingenting er endret.
+en: The key is already in {fil}. Nothing has been changed.
+
+nb: Lag din egen nøkkel først (ekorn ny-nokkel), så du selv kan lese kopiene. Ingenting er endret.
+en: Make your own key first (ekorn ny-nokkel), so that you can read the copies yourself. Nothing has been changed.
+
+nb: Regnskapsføreren er lagt til i {fil}. Nye kopier kan leses av regnskapsføreren, men ikke endres uten at det oppdages: lista over kopiene er signert med din nøkkel.
+en: Your accountant has been added to {fil}. Your accountant can read new copies, but cannot change them without it being noticed: the list of copies is signed with your key.
+
+nb: Eldre år kan regnskapsføreren lese når de er kryptert på nytt (ekorn lager regnskapsforer <nøkkel> --eldre).
+en: Your accountant can read older years once they have been encrypted again (ekorn lager regnskapsforer <key> --eldre).
+
+nb: Velg hvor kopiene skal ligge
+en: Choose where the copies will be kept
+
+nb: Lim inn en invitasjon du har fått, velg en mappe som Jottacloud, Syncthing eller en USB-disk, eller legg inn en S3-lagring.
+en: Paste an invitation you have received, choose a folder such as Jottacloud, Syncthing, or a USB disk, or enter an S3 storage.
+
+nb: Legg til et lagringssted til
+en: Add another storage location
+
+nb: Du har {har} av {minst}. Med tre kan ett forsvinne uten at du mister noe.
+en: You have {har} of {minst}. With three, one can disappear without you losing anything.
+
+nb: Prøv {navn}
+en: Try {navn}
+
+nb: Ekorn skriver en prøvefil, leser den tilbake, låser den opp og sletter den, så du vet at det virker.
+en: Ekorn writes a test file, reads it back, unlocks it, and deletes it, so you know it works.
+
+nb: Lag den første kopien
+en: Make the first copy
+
+nb: Ekorn krypterer {aar} og legger en kopi i hvert lagringssted. Ingen kan lese den uten nøkkelen din.
+en: Ekorn encrypts {aar} and puts a copy in every storage location. Nobody can read it without your key.
+
+nb: Lagringen er på plass
+en: Storage is all set
+
+nb: Ekorn kontrollerer kopiene en gang i året og sier fra hvis noe er galt.
+en: Ekorn checks the copies once a year, and tells you if anything is wrong.
+
+nb: Sjekk at disken er koblet til og at du kan skrive i mappa.
+en: Check that the disk is connected and that you can write to the folder.
+
+nb: Sjekk nettet, adressen og nøkkelen, eller spør den som driver lagringsstedet.
+en: Check the network, the address, and the key, or ask whoever runs the storage location.
+
+nb: Nøkkelen din finnes ikke ennå. Lag den først (ekorn ny-nokkel).
+en: Your key does not exist yet. Make it first (ekorn ny-nokkel).
+
+nb: prøvefila var borte da den ble lest tilbake
+en: the test file had gone when it was read back
+
+nb: prøvefila som ble lest tilbake, er ikke den som ble skrevet
+en: the test file that was read back is not the one that was written
+
+nb: prøvefila kunne ikke låses opp riktig
+en: the test file could not be unlocked correctly
+
+nb: {navn} virker: Ekorn skrev en prøvefil, leste den tilbake og låste den opp.
+en: {navn} works: Ekorn wrote a test file, read it back, and unlocked it.
+
+nb: {navn} virker ikke ennå: {e}. Ingenting er tapt: originalen ligger på maskinen din. {raad}
+en: {navn} does not work yet: {e}. Nothing has been lost: the original is on your machine. {raad}
+
+nb: Fant ikke lagringsstedet {navn}. Ingenting er endret.
+en: Could not find the storage location {navn}. Nothing has been changed.
+
+nb: Koble til disken, eller sjekk at mappa finnes. Trykk så Kontroller nå.
+en: Connect the disk, or check that the folder exists. Then press Check now.
+
+nb: Sjekk nettet, eller spør den som driver lagringsstedet. Trykk så Kontroller nå.
+en: Check the network, or ask whoever runs the storage location. Then press Check now.
+
+nb: Sviktet {d}.
+en: Failed on {d}.
+
+nb: Ikke prøvd ennå.
+en: Not tried yet.
+
+nb: Trykk Prøv.
+en: Press Try.
+
+nb: Svarte ikke {d}.
+en: Did not respond on {d}.
+
+nb: Mangler kopi av {aar}.
+en: Missing a copy of {aar}.
+
+nb: Trykk Kontroller nå, så kopierer Ekorn den dit.
+en: Press Check now, and Ekorn will copy it there.
+
+nb: Sist kontrollert {d}, for over et år siden.
+en: Last checked on {d}, more than a year ago.
+
+nb: Trykk Kontroller nå.
+en: Press Check now.
+
+nb: I orden, kontrollert {d}.
+en: All well, checked on {d}.
+
+nb: Bare du og regnskapsføreren kan lese dem.
+en: Only you and your accountant can read them.
+
+nb: Ingen kan lese dem uten nøkkelen din.
+en: Nobody can read them without your key.
+
+nb: Ingen kopier ennå. Velg hvor de skal ligge.
+en: No copies yet. Choose where they will be kept.
+
+nb: {n} lagringssteder er klare. Ingen år er kopiert ennå.
+en: {n} storage locations are ready. No years have been copied yet.
+
+nb: Lista over kopiene er endret av noen andre enn deg. Trykk Kontroller nå.
+en: The list of copies has been changed by someone other than you. Press Check now.
+
+nb: {n} kopier, alle kontrollert {dato}.
+en: {n} copies, all checked on {dato}.
+
+nb: {ok} av {n} kopier er i orden. Se under hva som trengs.
+en: {ok} of {n} copies are in order. See below for what is needed.
+
+nb: Fant ingen hel kopi av {aar} å hente. Ingenting er endret, og originalen ligger fortsatt på maskinen din. Trykk Kontroller nå.
+en: Found no complete copy of {aar} to fetch. Nothing has been changed, and the original is still on your machine. Press Check now.
+
+nb: Fant ikke nøkkelen i {fil}.
+en: Could not find the key in {fil}.
+
+nb: Gjenopprettingsarket skal ikke ligge i regnskapsmappa. Ingenting er skrevet.
+en: The recovery sheet must not be kept in the accounts folder. Nothing has been written.
+
+nb: Fant ikke den hemmelige nøkkelen til S3-lagringen {bucket}. Legg lagringsstedet til på nytt (ekorn lager legg-til s3), eller sett den i miljøet.
+en: Could not find the secret key for the S3 storage {bucket}. Add the storage location again (ekorn lager legg-til s3), or set the key in the environment.
+
+nb: Fikk ikke kontakt med S3-lagringen {endpoint}: {e}
+en: Could not reach the S3 storage {endpoint}: {e}
+
+nb: S3-lagringen {bucket} svarte {status} {kode} på {hva}.
+en: The S3 storage {bucket} answered {status} {kode} to {hva}.
+
+nb: S3-lagringen {bucket} ga en liste Ekorn ikke kan lese: {e}
+en: The S3 storage {bucket} returned a list Ekorn cannot read: {e}
+
+nb: Koden er ikke en invitasjon Ekorn kan lese. Be den som driver lagringsstedet, om koden på nytt, og lim den inn uten endringer. Ingenting er endret.
+en: The code is not an invitation Ekorn can read. Ask whoever runs the storage location for the code again, and paste it without changes. Nothing has been changed.
+
+nb: Koden har en skrivefeil: sjekksummen stemmer ikke. Lim den inn på nytt, helst kopiert, ikke skrevet av. Ingenting er endret.
+en: The code has a typo: the checksum does not match. Paste it again, ideally copied rather than typed. Nothing has been changed.
+
+nb: Invitasjonen er laget av en nyere Ekorn. Oppdater Ekorn og prøv igjen. Ingenting er endret.
+en: The invitation was made by a newer version of Ekorn. Update Ekorn and try again. Nothing has been changed.
+
+nb: Oppgi landet lagringsstedet ligger i, for eksempel --land NO. Ekorn spør fordi regnskapet skal oppbevares i Norge. Ingenting er endret.
+en: Give the country the storage location is in, for example --land NO. Ekorn asks because the accounts must be kept in Norway. Nothing has been changed.
+
+nb: Steg {nr} av 3: {tittel}. {setning}
+en: Step {nr} of 3: {tittel}. {setning}
+
+nb:   ekorn lager bli-med (en invitasjon), ekorn lager legg-til mappe <sti> --land NO, eller ekorn lager legg-til s3 <adresse> <bøtte> --region <region> --nokkel-id <id> --land NO
+en:   ekorn lager bli-med (an invitation), ekorn lager legg-til mappe <path> --land NO, or ekorn lager legg-til s3 <address> <bucket> --region <region> --nokkel-id <id> --land NO
+
+nb:   ekorn lager test {navn}
+en:   ekorn lager test {navn}
+
+nb:   ekorn lager sikre {aar}
+en:   ekorn lager sikre {aar}
+
+nb: Lagringssteder ({fil}):
+en: Storage locations ({fil}):
+
+nb: {navn}  {hvor}  {land}  {tekst}
+en: {navn}  {hvor}  {land}  {tekst}
+
+nb: Siste årskontroll: {dato}.
+en: Last annual check: {dato}.
+
+nb: Ingen årskontroll er gjort ennå.
+en: No annual check has been done yet.
+
+nb: Neste årskontroll innen {dato} (ekorn lager kontroller).
+en: Next annual check by {dato} (ekorn lager kontroller).
+
+nb: Oppgi mappa: ekorn lager legg-til mappe <sti> --land NO
+en: Give the folder: ekorn lager legg-til mappe <path> --land NO
+
+nb: Oppgi adressen og bøtta: ekorn lager legg-til s3 <adresse> <bøtte> --region <region> --nokkel-id <id> --land NO
+en: Give the address and the bucket: ekorn lager legg-til s3 <address> <bucket> --region <region> --nokkel-id <id> --land NO
+
+nb: Oppgi regionen med --region. Leverandøren oppgir den. Ingenting er endret.
+en: Give the region with --region. Your provider will tell you what it is. Nothing has been changed.
+
+nb: Oppgi nøkkel-id-en med --nokkel-id. Ingenting er endret.
+en: Give the key ID with --nokkel-id. Nothing has been changed.
+
+nb: Den hemmelige nøkkelen (vises ikke): 
+en: The secret key (not shown): 
+
+nb: Fikk ingen hemmelig nøkkel. Ingenting er endret.
+en: No secret key was given. Nothing has been changed.
+
+nb: Skriv ekorn lager legg-til mappe <sti> --land NO, eller ekorn lager legg-til s3 <adresse> <bøtte> --region <region> --nokkel-id <id> --land NO.
+en: Type ekorn lager legg-til mappe <path> --land NO, or ekorn lager legg-til s3 <address> <bucket> --region <region> --nokkel-id <id> --land NO.
+
+nb: Lim inn invitasjonen (vises ikke): 
+en: Paste the invitation (not shown): 
+
+nb: Fikk ingen invitasjon. Ingenting er endret.
+en: No invitation was given. Nothing has been changed.
+
+nb: Ingen lagringssteder er satt opp ennå. Ingenting er prøvd.
+en: No storage locations have been set up yet. Nothing has been tried.
+
+nb: Hentet {aar} fra {fra}, låst opp og pakket ut i {mappe}. Ingenting i regnskapsmappa er endret.
+en: Fetched {aar} from {fra}, unlocked it, and unpacked it in {mappe}. Nothing in the accounts folder has been changed.
+
+nb: {n} filer:
+en: {n} files:
+
+nb: Gjenopprettingsarket er skrevet til {fil}. Bare du kan lese fila.
+en: The recovery sheet has been written to {fil}. Only you can read the file.
+
+nb: Skriv det ut og legg det et trygt sted. Slett fila etterpå: den inneholder nøkkelen din. Mister du både maskinen og arket, kan ingen lese kopiene.
+en: Print it and keep it somewhere safe. Delete the file afterwards: it contains your key. If you lose both the machine and the sheet, nobody can read the copies.
+
+nb: Oppgi {valg}. Ingenting er laget.
+en: Give {valg}. Nothing has been made.
+
+nb: Den hemmelige nøkkelen til vennens lagringssted (vises ikke): 
+en: The secret key for your friend's storage location (not shown): 
+
+nb: Fikk ingen hemmelig nøkkel. Ingenting er laget.
+en: No secret key was given. Nothing has been made.
+
+nb: Invitasjonen er et passord: den gir tilgang til lagringsstedet. Gi den til vennen på en trygg måte (en passordbehandler eller ansikt til ansikt), ikke i en vanlig e-post. Ekorn viser den bare nå.
+en: The invitation is a password: it gives access to the storage location. Hand it to your friend safely (in a password manager, or in person), not in an ordinary email. Ekorn shows it only now.
+
+nb: Vennen legger den til med ekorn lager bli-med, eller i vinduet under Lagring.
+en: Your friend adds it with ekorn lager bli-med, or in the window under Storage.
+
+nb: Oppgi navnet på lagringsstedet: ekorn lager fjern <navn>
+en: Give the name of the storage location: ekorn lager fjern <name>
+
+nb: Årskontrollen fant ingenting galt.
+en: The annual check found nothing wrong.
+
+nb: Årskontrollen fant dette:
+en: The annual check found the following:
+
+nb: Oppgi regnskapsførerens offentlige nøkkel: ekorn lager regnskapsforer <nøkkel>. Den begynner med age1.
+en: Give your accountant's public key: ekorn lager regnskapsforer <key>. It starts with age1.
+
+nb: «{annet}» er ikke noe ekorn lager kan. Velg legg-til, bli-med, test, sikre, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, inviter, fjern eller rydd. Ingenting er endret.
+en: "{annet}" is not something ekorn lager can do. Choose legg-til, bli-med, test, sikre, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, inviter, fjern, or rydd. Nothing has been changed.
+
+nb: Lagringsstedene kopiene ligger i: vis, legg-til, bli-med, test, sikre <år>, kontroller (årskontrollen), hent-tilbake <år>, gjenopprettingsark, regnskapsforer, inviter. Se docs/lagring.md.
+en: The storage locations the copies are kept in: show, legg-til, bli-med, test, sikre <year>, kontroller (the annual check), hent-tilbake <year>, gjenopprettingsark, regnskapsforer, inviter. See docs/lagring.md.
+
+nb: Lagring
+en: Storage
+
+nb: Arbeidet stoppet uventet. Ingenting er tapt: originalen ligger på maskinen din. Prøv igjen.
+en: The work stopped unexpectedly. Nothing has been lost: the original is on your machine. Try again.
+
+nb: {aar} kan hentes tilbake
+en: {aar} can be restored
+
+nb: Ekorn hentet kopien fra {fra}, låste den opp og la filene i {mappe}. Ingenting i regnskapsmappa er endret.
+en: Ekorn fetched the copy from {fra}, unlocked it, and put the files in {mappe}. Nothing in the accounts folder has been changed.
+
+nb: Lukk
+en: Close
+
+nb: Velg mappa kopiene skal ligge i
+en: Choose the folder to keep the copies in
+
+nb: Lim inn en invitasjon
+en: Paste an invitation
+
+nb: Velg en mappe
+en: Choose a folder
+
+nb: Landet en mappe ligger i:
+en: The country a folder is in:
+
+nb: Legg til
+en: Add
+
+nb: Lim inn koden du har fått fra den som driver lagringsstedet. Koden er et passord, og vises ikke.
+en: Paste the code you received from whoever runs the storage location. The code is a password, and is not shown.
+
+nb: Feltene står hos leverandøren. Den hemmelige nøkkelen lagres bare på denne maskinen, og vises ikke igjen.
+en: Your provider has these details. The secret key is stored only on this machine, and is not shown again.
+
+nb: Navn i Ekorn
+en: Name in Ekorn
+
+nb: Adresse (https://…)
+en: Address (https://…)
+
+nb: Lagringsområde
+en: Storage area
+
+nb: Region
+en: Region
+
+nb: Nøkkel-id
+en: Key ID
+
+nb: Hemmelig nøkkel
+en: Secret key
+
+nb: Land
+en: Country
+
+nb: Legg til og prøv
+en: Add and try
+
+nb: Steg {nr} av 3
+en: Step {nr} of 3
+
+nb: Lag kopien
+en: Make the copy
+
+nb: Ta vare på nøkkelen
+en: Keep your key safe
+
+nb: Kopiene kan bare låses opp med nøkkelen din. Mister du både maskinen og nøkkelen, kan ingen lese dem: heller ikke Ekorn. Skriv ut gjenopprettingsarket og legg det et trygt sted.
+en: The copies can only be unlocked with your key. If you lose both the machine and the key, nobody can read them: not even Ekorn. Print the recovery sheet and keep it somewhere safe.
+
+nb: Lagringssteder
+en: Storage locations
+
+nb: I orden
+en: All well
+
+nb: Trenger en kontroll
+en: Needs a check
+
+nb: Virker ikke
+en: Not working
+
+nb: Prøv
+en: Try
+
+nb: Fjern fra lista. Kopiene der slettes ikke.
+en: Remove from the list. The copies there are not deleted.
+
+nb: Kontroller nå
+en: Check now
+
+nb: År
+en: Years
+
+nb: Prøv å hente tilbake
+en: Try restoring
+
+nb: Merk
+en: Note
+
+nb: Legg til et lagringssted
+en: Add a storage location
+
+nb: Skriv ut gjenopprettingsark
+en: Print the recovery sheet
+
+nb: Gjenopprettingsarket er åpnet fra {fil}. Skriv det ut, legg det et trygt sted, og slett fila: den inneholder nøkkelen din.
+en: The recovery sheet has been opened from {fil}. Print it, keep it somewhere safe, and delete the file: it contains your key.
+
+nb: Kopien ser ikke ut som et sikret regnskapsår fra Ekorn.
+en: The copy does not look like a year backed up by Ekorn.

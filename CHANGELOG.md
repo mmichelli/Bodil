@@ -26,6 +26,12 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **`ekorn folio <år>`** henter årets transaksjoner fra banken Folio (bare lesing), kontrollerer mot saldoen 1.1 og 31.12, og erstatter `scripts/folio_import.py`. `--med-id` er ikke videreført. Et beløp som mangler stopper nå hentingen i stedet for å bli 0.
 - **Python-skriptene appen har erstattet er fjernet** (`ekorn.py`, `laas.py`, `sikre.py`, `lov.py`, `frister.py`). Kommandoene heter det samme i appen.
 
+### Oppbevaring i fem år: lagringssteder og årskontroll
+
+- **`ekorn lager`, og siden «Lagring» i vinduet**, holder krypterte kopier av hvert låst år på minst tre lagringssteder (mapper som USB, NAS, Jottacloud eller Syncthing, eller S3-lagring), med en liste over kopiene signert med eierens nøkkel. Første gang går det i tre steg: velg hvor, prøv det, lag den første kopien. Se `docs/lagring.md`.
+- **Årskontrollen** (`ekorn lager kontroller`, «Kontroller nå») henter, låser opp og sjekker hver kopi, kopierer på nytt der en mangler eller er endret, sletter aldri noe før fem år etter regnskapsårets slutt, og skriver `fortegnelse.md` etter bokføringsforskriften § 7-2. Et lagringssted utenfor Norge gir en advarsel og et brev til skattekontoret (§ 7-5); utenfor EØS, Storbritannia og Sveits avvises det.
+- **Regnskapsføreren kan lese kopiene** (`ekorn lager regnskapsforer <nøkkel>`), uten å kunne endre lista over dem uten at det oppdages. **Invitasjoner** (`ekorn lager inviter`, `ekorn lager bli-med`) lar en av oss drive et lagringssted for venner (`docs/lager-drift.md`).
+
 ### Norsk og engelsk, og klarere tekst
 
 - **Appen snakker bokmål eller engelsk.** Velg i Innstillinger, med `ekorn sprak en|nb|system`, eller med `EKORN_SPRAK`. Uten valg følger Ekorn maskinens språk, og alt annet enn engelsk gir bokmål. Vinduet bytter språk med en gang.

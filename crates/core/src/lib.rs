@@ -15,6 +15,7 @@ pub mod sprak;
 pub mod tla;
 pub mod veiviser;
 pub mod laas;
+pub mod lager;
 pub mod lov;
 pub mod logg;
 pub mod regnskap;
