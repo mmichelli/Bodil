@@ -150,8 +150,10 @@ pub const AAR_I_KALENDEREN: usize = 10;
 /// Hver frist står med sin egen dato, flyttet fra helg og helligdag der loven sier det,
 /// så fila gjentar ikke en dato hvert år. Id-en er fast for selskapet og fristen: importeres
 /// fila på nytt, oppdaterer kalenderen fristene i stedet for å legge dem til to ganger.
+/// Id-en bygger på organisasjonsnummeret når det er der, så et nytt navn ikke gir fristene
+/// to ganger, og to selskaper med samme navn ikke skriver over hverandre.
 /// Varsel 21, 7 og 1 dag før.
-pub fn frister_ics(start_aar: i32, selskap: &str, stempel: &str) -> String {
+pub fn frister_ics(start_aar: i32, selskap: &str, org_nummer: &str, stempel: &str) -> String {
     let t = |s: &str| s.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace('\n', "\\n");
     // RFC 5545: linjer over 75 oktetter brettes med CRLF og et mellomrom.
     let brett = |linje: String| {
@@ -183,7 +185,13 @@ pub fn frister_ics(start_aar: i32, selskap: &str, stempel: &str) -> String {
         .filter(|d| !d.is_empty())
         .collect::<Vec<_>>()
         .join("-");
-    let nokkel = if nokkel.is_empty() { "selskap".to_string() } else { nokkel };
+    let nokkel = if org_nummer.len() == 9 && org_nummer.chars().all(|c| c.is_ascii_digit()) {
+        org_nummer.to_string()
+    } else if nokkel.is_empty() {
+        "selskap".to_string()
+    } else {
+        nokkel
+    };
     let mut linjer = vec!["BEGIN:VCALENDAR".to_string(), "VERSION:2.0".into(), "PRODID:-//Ekorn//Frister//NO".into(), "CALSCALE:GREGORIAN".into(), "METHOD:PUBLISH".into(), format!("X-WR-CALNAME:{}", t(&if selskap.is_empty() { tr!("Ekorn: frister") } else { tr!("Ekorn: frister {selskap}", selskap) }))];
     for aar in start_aar..start_aar + AAR_I_KALENDEREN as i32 {
         for ((mnd, dag, navn_nb), (hva, hvem)) in AARSHJUL.iter().zip(AARSHJUL_HVA) {
@@ -266,19 +274,29 @@ pub fn skriv_kalender(rot: &Path, fil: &Path, i_dag: NaiveDate) -> Result<Vec<St
         return Err(tr!("{fil} finnes fra før og er ikke en kalenderfil. Velg et annet filnavn. Ingenting er endret.", fil = vis));
     }
     let navn = selskapsnavn(rot).unwrap_or_default();
+    let fantes = fil.exists();
     // Er årets siste frist passert, begynner kalenderen neste år.
     let siste = AARSHJUL.iter().map(|(m, d, _)| fristdato(i_dag.year(), *m, *d)).max().unwrap_or(i_dag);
     let fra = if siste < i_dag { i_dag.year() + 1 } else { i_dag.year() };
     let til = fra + AAR_I_KALENDEREN as i32 - 1;
-    std::fs::write(fil, frister_ics(fra, &navn, &tidsstempel_utc())).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = vis, e))?;
-    Ok(vec![
-        tr!("Skrev {fil}, med fristene fra {fra} til {til} og varsel 21, 7 og 1 dag før.", fil = vis, fra, til),
+    std::fs::write(fil, frister_ics(fra, &navn, &org_nummer(rot).unwrap_or_default(), &tidsstempel_utc())).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = vis, e))?;
+    let mut linjer = vec![if navn.is_empty() {
+        tr!("Skrev {fil}, med fristene fra {fra} til {til} og varsel 21, 7 og 1 dag før.", fil = vis, fra, til)
+    } else {
+        tr!("Skrev {fil} for {selskap}, med fristene fra {fra} til {til} og varsel 21, 7 og 1 dag før.", fil = vis, selskap = navn, fra, til)
+    }];
+    if fantes {
+        linjer.push(tr!("Erstattet den forrige fila med samme navn."));
+    }
+    linjer.extend([
+
         tr!("Slik legger du dem inn:"),
         tr!("  Kalender på Mac, Outlook eller Kalender i Linux: åpne fila, så spør kalenderen hvor den skal legge fristene."),
         tr!("  Google Kalender: Innstillinger, Importer og eksporter, Importer, og velg fila (calendar.google.com/calendar/r/settings/export)."),
         tr!("  iPhone: legg fila i Google Kalender eller iCloud først, eller send den til deg selv og trykk på den."),
         tr!("Lag fila på nytt om noen år, eller når et nytt selskap er med. Hver frist har en fast id, så kalenderen oppdaterer fristene i stedet for å legge dem inn to ganger."),
-    ])
+    ]);
+    Ok(linjer)
 }
 
 /// «flyttet fra lørdag 31.01.2026» når fristen er forlenget fordi den falt på en
@@ -322,6 +340,16 @@ pub fn selskapsnavn(rot: &Path) -> Option<String> {
     tekst.lines().find_map(|l| {
         let l = l.trim();
         let v = l.strip_prefix("navn:")?.split('#').next()?.trim().trim_matches(['"', '\'']).to_string();
+        (!v.is_empty()).then_some(v)
+    })
+}
+
+/// Selskapets organisasjonsnummer fra `selskap.yaml`: det første `org_nummer`, som står
+/// under `selskap:` før eierpostene.
+pub fn org_nummer(rot: &Path) -> Option<String> {
+    let tekst = std::fs::read_to_string(rot.join("selskap.yaml")).ok()?;
+    tekst.lines().find_map(|l| {
+        let v = l.trim().strip_prefix("org_nummer:")?.split('#').next()?.trim().trim_matches(['"', '\'']).to_string();
         (!v.is_empty()).then_some(v)
     })
 }
@@ -572,8 +600,9 @@ fn selskapsfeil(yaml: &str, aksjekapital: i64) -> Vec<String> {
     feil
 }
 
-pub fn veiviser_les(rot: &Path, aar: i32) -> Result<crate::veiviser::Grunnlag, String> {
-    use crate::veiviser::{les_bankeksport, Grunnlag, Svarliste};
+/// Leser `selskap.yaml` og stopper på det som må fylles ut eller rettes før et år kan føres.
+/// Oversikten bruker den samme kontrollen, så feilen vises før veiviseren startes.
+pub fn selskap_klart(rot: &Path) -> Result<spor::Selskap, String> {
     let selskap = std::fs::read_to_string(rot.join("selskap.yaml")).map_err(|_| {
         if rot.join("selskap.example.yaml").exists() {
             tr!("Fant ikke selskap.yaml. Kopier selskap.example.yaml til selskap.yaml og fyll inn selskapets opplysninger først.")
@@ -604,6 +633,13 @@ pub fn veiviser_les(rot: &Path, aar: i32) -> Result<crate::veiviser::Grunnlag, S
     if !mangler.is_empty() {
         return Err(tr!("selskap.yaml er ikke fylt ut. Dette mangler: {mangler}. Malen fra ekorn start forklarer hvert felt.", mangler = mangler.join(", ")));
     }
+    Ok(selskap)
+}
+
+/// Alt veiviseren bygger på for året: selskapet, bankeksporten, svarene og fjoråret.
+pub fn veiviser_les(rot: &Path, aar: i32) -> Result<crate::veiviser::Grunnlag, String> {
+    use crate::veiviser::{les_bankeksport, Grunnlag, Svarliste};
+    let selskap = selskap_klart(rot)?;
     if let Some(stiftet) = selskap.stiftelsesaar.filter(|s| aar < *s) {
         return Err(stiftet_senere(stiftet, aar));
     }
@@ -832,6 +868,13 @@ pub struct Forfalt {
 /// Årene som ikke er låst og har frister som har gått ut, eldste først. Med årsmapper:
 /// fra det første påbegynte året til siste avsluttede. Uten: bare siste avsluttede år.
 /// Aldri år før selskapet ble stiftet, og ingenting uten `selskap.yaml`.
+/// Året som føres først når mappa ikke har noen år ennå: fjoråret, eller stiftelsesåret
+/// hvis selskapet er stiftet i år.
+pub fn forste_aar_aa_foere(rot: &Path, i_dag: NaiveDate) -> i32 {
+    let stiftet = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| s.stiftelsesaar);
+    (i_dag.year() - 1).max(stiftet.unwrap_or(i32::MIN))
+}
+
 pub fn forfalte(rot: &Path, i_dag: NaiveDate) -> Vec<Forfalt> {
     // Uten selskap.yaml er dette ikke en regnskapsmappe ennå.
     let Ok(tekst) = std::fs::read_to_string(rot.join("selskap.yaml")) else { return Vec::new() };
@@ -1350,8 +1393,15 @@ pub fn veiviser_naa(rot: &Path, aar: i32) -> Result<crate::veiviser::Veiviser, S
 /// `svar.yaml` står da urørt.
 pub fn veiviser_svar(rot: &Path, aar: i32, s: &crate::veiviser::Spoersmaal, valg: &str, felt: &[(&str, &str)]) -> Result<Svarutfall, String> {
     let mut g = veiviser_grunnlag(rot, aar)?;
+    // Valget kan gis med id-en eller med tallet veiviseren viser foran det, fra 1.
+    let tallet = valg.parse::<usize>().ok().and_then(|n| n.checked_sub(1)).and_then(|n| s.valg.get(n));
+    let valg_id = tallet.map(|v| v.id.clone());
+    let valg = valg_id.as_deref().unwrap_or(valg);
     match s.valg.iter().find(|v| v.id == valg) {
-        None => return Ok(Svarutfall::Avvist(tr!("«{valg}» er ikke et av valgene. Ingenting er lagret.", valg))),
+        None => {
+            let finnes = s.valg.iter().enumerate().map(|(i, v)| format!("{} ({})", i + 1, v.id)).collect::<Vec<_>>().join(", ");
+            return Ok(Svarutfall::Avvist(tr!("«{valg}» er ikke et av valgene. Svar med tallet eller id-en: {finnes}. Ingenting er lagret.", valg, finnes)));
+        }
         Some(v) => {
             if let Some(grunn) = &v.sperret {
                 return Ok(Svarutfall::Avvist(grunn.clone()));

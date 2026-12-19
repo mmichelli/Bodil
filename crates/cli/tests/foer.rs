@@ -224,6 +224,20 @@ fn svar_tar_ett_svar_og_viser_det_neste() {
 }
 
 #[test]
+fn svar_tar_ogsaa_tallet_for_valget_som_veiviseren_viser() {
+    let t = mappe();
+    // Veiviseren ber om «et tall fra 1 til …». Det samme tallet virker med --svar.
+    let (kode, ut) = kjor(t.path(), &["foer", "2025", "--svar", "fremfoert", "1"], "");
+    assert_eq!(kode, 0, "{ut}");
+    assert_eq!(json(&ut)["neste"]["id"], "fjor");
+    // Et ukjent valg avvises, og svaret sier hvilke valg som finnes.
+    let (kode, ut) = kjor(t.path(), &["foer", "2025", "--svar", "fjor", "9"], "");
+    assert_eq!(kode, 1, "{ut}");
+    let avvist = json(&ut)["avvist"].as_str().unwrap().to_string();
+    assert!(avvist.contains("tall") && avvist.contains("1 ") , "{avvist}");
+}
+
+#[test]
 fn svar_paa_feil_spoersmaal_eller_med_feil_verdi_avvises_med_grunn() {
     let t = mappe();
     let (kode, ut) = kjor(t.path(), &["foer", "2025", "--svar", "saldo", "oppgi", "belop=1"], "");

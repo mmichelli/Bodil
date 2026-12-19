@@ -502,7 +502,7 @@ pub const TEKSTER: &[(&str, &str)] = &[
     // Oversikten
     ("oversikt.undertittel", "Regnskap for passivt holdingselskap."),
     ("oversikt.aar", "Regnskapsår"),
-    ("oversikt.ingen_aar", "Ingen regnskapsår ennå. Lag en mappe med årstallet og legg bankeksporten der."),
+    ("oversikt.ingen_aar", "Ingen regnskapsår ennå. Neste steg begynner på {aar}: velg fila fra banken, så tar veiviseren det derfra."),
     ("oversikt.start", "Start her: knappen «Lag selskap.yaml» lager en mal med forklaring til hvert felt. Åpne den i et tekstprogram og fyll inn selskapet ditt."),
     ("oversikt.lag_selskap", "Lag selskap.yaml"),
     ("oversikt.neste_steg", "Neste steg"),

@@ -22,12 +22,21 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 
 ### Frister i kalenderen, og fristen flyttes fra helgen
 
-- **Legg til i kalenderen:** knappen under Frister i vinduet, og `ekorn frister --ics` i terminalen, lager en kalenderfil med fristene for ti år og varsel 21, 7 og 1 dag før. Vinduet åpner den i kalenderen, og forteller hvordan den legges inn i Google Kalender, på Mac, i Outlook og på iPhone. Hver frist har en fast id, så fila kan importeres på nytt uten at fristene dobles, og to selskaper i samme kalender kolliderer ikke. Fila har ikke lenger årlig gjentakelse: en frist som flyttes fra helgen, flyttes ikke likt hvert år. Har du importert den gamle fila, slett de gamle hendelsene først.
+- **Legg til i kalenderen:** knappen under Frister i vinduet, og `ekorn frister --ics` i terminalen, lager en kalenderfil med fristene for ti år og varsel 21, 7 og 1 dag før. Vinduet åpner den i kalenderen, og forteller hvordan den legges inn i Google Kalender, på Mac, i Outlook og på iPhone. Hver frist har en fast id bygd på organisasjonsnummeret, så fila kan importeres på nytt uten at fristene dobles, også etter at selskapet har byttet navn, og to selskaper i samme kalender kolliderer ikke, heller ikke med samme navn. Lages fila på nytt, sier Ekorn at den forrige er erstattet, og meldingen sier hvilket selskap fila er for. Fila har ikke lenger årlig gjentakelse: en frist som flyttes fra helgen, flyttes ikke likt hvert år. Har du importert den gamle fila, slett de gamle hendelsene først.
 - **Helg og helligdag:** en frist til Skatteetaten (aksjonærregisteroppgaven, skattemeldingen) som faller på en lørdag, søndag eller helligdag, står på neste virkedag, med «flyttet fra søndag 31.01.2027» ved siden av (skatteforvaltningsloven § 5-5, jf. domstolloven § 149 og helligdagsloven § 2). Aksjonærregisteroppgaven for 2026 har frist mandag 1. februar 2027. Fristen til Regnskapsregisteret står på datoen, fordi gebyret løper fra 1. august.
 - **SAF-T-koden for lånet fra aksjonær:** et kortsiktig lån står nå som kortsiktig gjeld med kode 2910 «Gjeld til ansatte og personlige eiere», ikke som langsiktig gjeld, så SAF-T-fila og årsregnskapet sier det samme. Er et selskap blant eierne, brukes 2290/2990 («annen» gjeld), fordi Ekorn ikke vet om eieren er i samme konsern. Kodene er fra Skatteetatens kodeliste (`skjema/saf-t/`). Næringsspesifikasjonen bruker fortsatt 2990 for et kortsiktig lån: tallgrunnlaget skiller det ikke fra annen kortsiktig gjeld.
 - **Frister som har gått ut, ligger sammenfoldet** øverst i sidefeltet («4 frister for 2025 har gått ut»), med en grå linje. Foldet ut er dagene røde. Fristene som kommer, står først.
 - **Kommandolista (Ctrl+Shift+P)** har fått «Legg fristene i kalenderen» og «Lagring og kopier». En handling kan nå stå uten tast.
 - **Aksjonærregisteroppgaven og Altinn:** siden juni 2026 kan den bare sendes fra et regnskapsprogram, ikke i Altinn. Neste steg og teksten etter `ekorn innsending` sier det, i stedet for å foreslå Altinn.
+
+### Sjuende runde brukertester
+
+- **`ekorn` sier hvilket selskap og hvilken mappe** på første linje, og **`EKORN_MAPPE` virker i terminalen** som i vinduet (`--mappe` går foran). Med to selskaper skal det ikke være tvil om hvilket du ser på.
+- **`selskap.yaml` kontrolleres i oversikten:** et org.nr. med feil kontrollsiffer, eller felt som mangler, sies med en gang i `ekorn`, ikke først når veiviseren starter. Eksempeldata som står igjen, nevnes også der.
+- **Vinduet uten regnskapsår** har «Neste steg for 2025» (fjoråret, eller stiftelsesåret), som går rett til å velge fila fra banken. Før ba det deg lage en mappe selv.
+- **`ekorn foer --svar` tar tallet** veiviseren viser foran valget, ikke bare id-en, og et ukjent valg avvises med lista over valgene.
+- **`ekorn lager vis`**, som hjelpen nevner, virker (det samme som `ekorn lager`).
+- **README** har en linje på engelsk øverst, med lenke til de engelske sidene og `ekorn sprak en` før `ekorn start`. Den engelske teksten om lånet sier hva «Lån fra aksjonær» betyr.
 
 ### Regnskapsførerens funn i veiviseren og dokumentene
 

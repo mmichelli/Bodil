@@ -376,8 +376,9 @@ impl Ui {
         let hode = overskrift(&t("oversikt.aar"));
         hode.set_margin_top(deler::luft(12));
         side.legg(&hode);
-        if aar.is_empty() {
-            side.legg(&etikett(&t("oversikt.ingen_aar"), &["dim-label"]));
+        if aar.is_empty() && !mangler_selskap {
+            let foerst = kjerne::forste_aar_aa_foere(rot, i_dag()).to_string();
+            side.legg(&etikett(&tf("oversikt.ingen_aar", &[("aar", &foerst)]), &["dim-label"]));
         }
         for a in &aar {
             side.legg(&self.aarkort(a));
@@ -392,8 +393,8 @@ impl Ui {
         }
         if mangler_selskap {
             knapper.push(self.lag_selskap_knapp(true));
-        } else if let Some(a) = aar.iter().find(|a| !neste_knapp(rot, a).is_empty()) {
-            let b = med_tast(framhev(pille(&tf("oversikt.neste", &[("aar", &a.aar.to_string())]), &t("oversikt.neste.hjelp"))), "neste");
+        } else if let Some(a) = aar.iter().find(|a| !neste_knapp(rot, a).is_empty()).map(|a| a.aar).or_else(|| aar.is_empty().then(|| kjerne::forste_aar_aa_foere(rot, i_dag()))) {
+            let b = med_tast(framhev(pille(&tf("oversikt.neste", &[("aar", &a.to_string())]), &t("oversikt.neste.hjelp"))), "neste");
             b.set_action_name(Some("win.neste"));
             knapper.push(b);
         }
@@ -438,6 +439,10 @@ impl Ui {
     fn neste(self: &Rc<Self>) {
         if !self.rot.join("selskap.yaml").exists() {
             return self.lag_selskap();
+        }
+        // Ingen år ennå: veiviseren begynner med fila fra banken for det første året.
+        if laas::aarsmapper(&self.rot).is_empty() {
+            return self.vis(Skjerm::Veiviser, kjerne::forste_aar_aa_foere(&self.rot, i_dag()));
         }
         let neste = laas::aarsmapper(&self.rot).into_iter().rev().map(|a| kjerne::status(&self.rot, a)).find_map(|a| Some((neste_knapp(&self.rot, &a), a.aar)).filter(|(k, _)| !k.is_empty()));
         if let Some((knapp, aar)) = neste {

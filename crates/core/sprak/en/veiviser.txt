@@ -950,10 +950,10 @@ nb: Står i resultatet på linjen «Utbytte fra datterselskap og tilknyttet sels
 en: Shown in the income statement on the line "Utbytte fra datterselskap og tilknyttet selskap", because you own 20 % or more.
 
 nb: Står som «lån fra aksjonær» under kortsiktig gjeld.
-en: Shown as "lån fra aksjonær" under short-term debt.
+en: Shown in the accounts as "Lån fra aksjonær" (loan from shareholder) under short-term debt.
 
 nb: Står som «lån fra aksjonær» under langsiktig gjeld.
-en: Shown as "lån fra aksjonær" under long-term debt.
+en: Shown in the accounts as "Lån fra aksjonær" (loan from shareholder) under long-term debt.
 
 nb: Svaret ble gitt før Ekorn spurte om utbyttet var ordinært utbytte for {fjoraar} eller tilleggsutbytte. Protokollen sier derfor bare når det ble vedtatt. Svar på nytt for å få det med: ekorn foer {aar} --angre {id}.
 en: The answer was given before Ekorn asked whether the dividend was the ordinary dividend for {fjoraar} or an additional dividend. The minutes therefore only say when it was declared. Answer again to include it: ekorn foer {aar} --angre {id}.
