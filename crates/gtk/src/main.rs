@@ -1,5 +1,5 @@
 //! Ekorn-appen for Linux: GTK 4 og libadwaita. Et tynt skall, all logikk bor i
-//! `ekorn-core`. Ingenting sendes ut av maskinen.
+//! `ekorn-core`. Ingenting sendes ut av maskinen uten at eieren ber om det.
 //!
 //! Start i mappa der regnskapet ligger, eller sett `EKORN_MAPPE`.
 //!
@@ -255,7 +255,7 @@ impl Ui {
         side.toem();
         side.legg(&tittel(kjerne::selskapsnavn(rot).as_deref().unwrap_or("Ekorn")));
         // Siste setning står alltid: appen er et hjelpeverktøy, og ingenting sendes.
-        side.legg(&etikett(&format!("{} {}", t("oversikt.undertittel"), tr!("Kjører bare på denne maskinen. Ingenting sendes ut. Ekorn er et hjelpeverktøy, ikke en regnskapsfører.")), &["dim-label"]));
+        side.legg(&etikett(&format!("{} {}", t("oversikt.undertittel"), tr!("Kjører bare på denne maskinen. Ingenting sendes uten at du ber om det. Ekorn er et hjelpeverktøy, ikke en regnskapsfører.")), &["dim-label"]));
 
         let (funn, _) = laas::kontroller(rot, false);
         if !funn.is_empty() {

@@ -405,11 +405,11 @@ en: required
 nb: anbefalt
 en: recommended
 
-nb: mangler.
-en: missing.
+nb: Mangler.
+en: Missing.
 
-nb: ikke lagt ved.
-en: not attached.
+nb: Ikke lagt ved.
+en: Not attached.
 
 nb: lagt ved: {filer}
 en: attached: {filer}

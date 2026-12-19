@@ -442,7 +442,10 @@ fn main() {
                         match r.filer.as_slice() {
                             [] => {
                                 let hvorfor = r.krav.hvorfor.trim_start_matches("Anbefalt: ").trim_start_matches("Recommended: ");
-                                println!("       {} {hvorfor}", if r.krav.paakrevd { tr!("mangler.") } else { tr!("ikke lagt ved.") });
+                                // Grunnen er en egen setning, og begynner med stor bokstav.
+                                let mut t = hvorfor.chars();
+                                let hvorfor: String = t.next().map(|c| c.to_uppercase().chain(t).collect()).unwrap_or_default();
+                                println!("       {} {hvorfor}", if r.krav.paakrevd { tr!("Mangler.") } else { tr!("Ikke lagt ved.") });
                             }
                             filer => println!("       {}", tr!("lagt ved: {filer}", filer = filer.join(", "))),
                         }

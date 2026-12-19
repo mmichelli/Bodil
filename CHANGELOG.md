@@ -26,6 +26,14 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **`ekorn folio <år>`** henter årets transaksjoner fra banken Folio (bare lesing), kontrollerer mot saldoen 1.1 og 31.12, og erstatter `scripts/folio_import.py`. `--med-id` er ikke videreført. Et beløp som mangler stopper nå hentingen i stedet for å bli 0.
 - **Python-skriptene appen har erstattet er fjernet** (`ekorn.py`, `laas.py`, `sikre.py`, `lov.py`, `frister.py`). Kommandoene heter det samme i appen.
 
+### Norsk og engelsk, og klarere tekst
+
+- **Appen snakker bokmål eller engelsk.** Velg i Innstillinger, med `ekorn sprak en|nb|system`, eller med `EKORN_SPRAK`. Uten valg følger Ekorn maskinens språk, og alt annet enn engelsk gir bokmål. Vinduet bytter språk med en gang.
+- **Det som går til myndighetene og regnskapsføreren er alltid på bokmål:** regnskap.md, spesifikasjoner, SAF-T, protokoll, config.yaml, innsendingsfilene og gjennomgangen. Testene kjører år på begge språk og krever at disse filene blir byte for byte like.
+- **Tekstene er skrevet om etter faste regler** (`docs/sprak.md`): hva som skjedde og hva du gjør nå, om noe er endret, verb på knappene, ett ord for én ting. Knappene på årskortet heter nå «Legg ved bilag», «Vis gjennomgangen», «Lag protokoll», «Lag tallgrunnlag» og «Lag filene til myndighetene». Feil i bankfila sier hvilken linje, hva som er galt og hva du gjør. Valg som stopper året sier at en regnskapsfører må føre det.
+- Hjelpeteksten og vinduet sa at «ingenting sendes ut». Det stemmer ikke lenger når `ekorn send` finnes: nå står det at ingenting sendes uten at du ber om det.
+- Datoer kan skrives med engelske månedsnavn («15 June 2025»), og veiviseren tar imot yes/no i tillegg til ja/nei.
+
 ### Bankfiler fra DNB, Nordea, SpareBank 1, Danske Bank, og SAF-T fra Tripletex
 
 - **`ekorn foer <år> --bank <fil>` tar imot fila slik banken lager den.** Overskrifter med anførselstegn og æ/ø/å, linjer over overskriften (kontonummer, periode), egne kolonner for inn og ut, en tom kolonne til slutt, datoer som `2025/03/31`, og nyeste først. Reserverte og ventende poster og sumlinjer utelates, og det sies. En annen valuta enn NOK stopper importen. Oppsettene er skrevet etter hukommelsen av bankenes eksport, ikke testet mot ekte filer: kjenner ikke Ekorn igjen fila, sier den hvilke kolonner som mangler.

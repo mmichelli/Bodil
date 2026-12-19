@@ -626,8 +626,8 @@ en: No meeting date was entered. The minutes were not written.
 nb: Kan ikke velges: {grunn}
 en: Cannot be chosen: {grunn}
 
-nb: Kjører bare på denne maskinen. Ingenting sendes ut. Ekorn er et hjelpeverktøy, ikke en regnskapsfører.
-en: Runs only on this computer. Nothing is sent out. Ekorn is a tool, not an accountant.
+nb: Kjører bare på denne maskinen. Ingenting sendes uten at du ber om det. Ekorn er et hjelpeverktøy, ikke en regnskapsfører.
+en: Runs only on this computer. Nothing is sent unless you ask. Ekorn is a tool, not an accountant.
 
 nb: Knappene i linja nederst i oversikten, i rekkefølge; innstillinger er alltid med
 en: The buttons in the bar at the bottom of the overview, in order; settings is always included
