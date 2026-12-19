@@ -542,8 +542,8 @@ en: {n} lines were read from {fil} and saved in {aar}/bankeksport.csv.
 nb: Angre forrige svar i veiviseren
 en: Undo the last answer in the guide
 
-nb: Angret: svaret på {id} er tatt tilbake. Spørsmålet stilles på nytt.
-en: Undone: the answer to {id} has been taken back. The question will be asked again.
+nb: Angret: svaret på «{hva}» er tatt tilbake. Spørsmålet stilles på nytt.
+en: Undone: the answer to "{hva}" has been taken back. You'll be asked again.
 
 nb: Bredden teksten er satt i, i punkter
 en: The width the text is set in, in points

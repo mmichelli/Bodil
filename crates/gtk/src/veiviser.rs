@@ -50,8 +50,13 @@ fn angreknapp(ui: &Rc<Ui>, id: Option<String>, tekst: &str) -> gtk::Button {
     let k = pille(tekst, &t("veiviser.angre.hjelp"));
     let u = ui.clone();
     k.connect_clicked(move |_| {
+        // Spørsmålets tittel, ikke id-en, i beskjeden: id-en sier ingenting til eieren.
+        let titler: Vec<(String, String)> = kjerne::veiviser_naa(&u.rot, u.aar.get()).map(|vv| vv.ferdige.into_iter().map(|f| (f.id, f.tittel)).collect()).unwrap_or_default();
         let r = kjerne::veiviser_angre(&u.rot, u.aar.get(), id.as_deref()).map(|angret| match angret {
-            Some(id) => tr!("Angret: svaret på {id} er tatt tilbake. Spørsmålet stilles på nytt.", id),
+            Some(id) => {
+                let hva = titler.iter().find(|(i, _)| *i == id).map_or(id, |(_, t)| t.clone());
+                tr!("Angret: svaret på «{hva}» er tatt tilbake. Spørsmålet stilles på nytt.", hva)
+            }
             None => tr!("Det er ingen svar å angre. Ingenting er endret."),
         });
         kvitter(&u, r);

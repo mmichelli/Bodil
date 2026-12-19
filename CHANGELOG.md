@@ -68,6 +68,7 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **Valg som ikke kan velges** for skatt og leverandørgjeld sier at det som var ubetalt 01.01 skal stå i åpningsbalansen, og hvor.
 - **Et svar med et flagg kan tas tilbake i vinduet** med «Ta tilbake svaret» ved svaret under «Det som er gjort så langt», og flagget viser ikke kommandoer fra terminalen i vinduet.
 - **Selskapet fylles inn i et skjema i vinduet:** navn, org.nr., stiftelsesdato, aksjekapital, leder, eieren med fødselsnummer, åpningsbalansen og aksjene selskapet eier. Skjemaet sjekker kontrollsifrene og at åpningsbalansen går opp før noe lagres, viser summen mens du skriver, og lager `selskap.yaml` fra malen med forklaringene og `.gitignore`. Det brukes bare når fila mangler eller fortsatt har eksempeldataene, og skriver aldri over selskapets egne opplysninger. Malen alene kan fortsatt lages.
+- **Angre i vinduet** sier hvilket spørsmål svaret gjaldt, ikke den interne id-en.
 
 ### Regnskapsførerens funn i veiviseren og dokumentene
 
