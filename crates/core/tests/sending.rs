@@ -220,3 +220,30 @@ fn openssl_godtar_signaturen() {
     std::fs::write(t.path().join("priv.pem"), &n.privat_pem).unwrap();
     assert!(std::process::Command::new("openssl").current_dir(t.path()).args(["pkey", "-in", "priv.pem", "-noout", "-check"]).status().unwrap().success());
 }
+
+#[test]
+fn noekkel_og_oppsett_lages_en_gang_og_leses_med_tydelige_mangler() {
+    use bodil_core::sending::oppsett;
+    let t = tempfile::tempdir().unwrap();
+    let m = t.path().join("bodil");
+    assert!(oppsett::les(&m).unwrap_err().contains("bodil maskinporten nokkel"));
+    let offentlig = oppsett::ny_noekkel(&m).unwrap();
+    assert!(std::fs::read_to_string(&offentlig).unwrap().starts_with("-----BEGIN PUBLIC KEY-----"));
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(std::fs::metadata(m.join(oppsett::NOEKKELFIL)).unwrap().permissions().mode() & 0o777, 0o600);
+    }
+    let privat = std::fs::read_to_string(m.join(oppsett::NOEKKELFIL)).unwrap();
+    assert!(oppsett::ny_noekkel(&m).unwrap_err().contains("overskrives aldri"));
+    assert_eq!(std::fs::read_to_string(m.join(oppsett::NOEKKELFIL)).unwrap(), privat);
+    // Malen er ikke fylt ut ennå.
+    let e = oppsett::les(&m).unwrap_err();
+    assert!(e.contains("klient_id") && !e.contains("PRIVATE"), "{e}");
+    std::fs::write(m.join(oppsett::OPPSETTFIL), "klient_id: abc\nkid: k1\nmiljo: produksjon\n").unwrap();
+    let (k, miljo) = oppsett::les(&m).unwrap();
+    assert_eq!((k.klient_id.as_str(), k.kid.as_str(), miljo), ("abc", "k1", Miljo::Prod));
+    assert!(maskinporten::lag_jwt(&k, miljo, "x", None, 1, "j").is_ok());
+    std::fs::write(m.join(oppsett::OPPSETTFIL), "klient_id: abc\nkid: k1\nmiljo: live\n").unwrap();
+    assert!(oppsett::les(&m).unwrap_err().contains("test eller produksjon"));
+}

@@ -5,6 +5,7 @@
 pub mod altinn;
 pub mod maskinporten;
 pub mod nett;
+pub mod oppsett;
 pub mod skd;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

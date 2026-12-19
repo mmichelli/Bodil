@@ -42,6 +42,10 @@ Slik går et år, i denne rekkefølgen:
       --vedtaksdato <dato>      Datoen for vedtaket om utbytte utbetalt i året, når Bodil ikke finner den.
   bodil innsending <år>         Lag filene til myndighetene i <år>/innsending/. Sender ingenting.
       --partsnummer <n>         Skatteetatens nummer for selskapet, fra den forhåndsutfylte skattemeldingen.
+  bodil send <år> <dokument>    Send aksjonaerregister eller aarsregnskap fra <år>/innsending/. Bare mot
+                                myndighetenes testmiljø i denne versjonen. Viser hva som sendes og spør først.
+  bodil maskinporten nokkel     Lag nøkkelen for innlogging hos myndighetene (én gang). Se docs/maskinporten.md.
+  bodil maskinporten test       Prøv innloggingen. Sender ingenting til myndighetene.
   bodil laas <år>               Lås året når alt er sendt inn. Spør først: en lås kan ikke angres.
   bodil sikre <år> --til <mappe>   Kryptert kopi av det låste året. Krever en nøkkel:
   bodil ny-nokkel               Lag nøkkelen (én gang). Mister du den, kan ingen kopier leses.
@@ -57,7 +61,7 @@ Slik går et år, i denne rekkefølgen:
 
 Bodil er et hjelpeverktøy, ikke en regnskapsfører.";
 
-const KOMMANDOER: [&str; 18] = ["frister", "lov", "start", "bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp"];
+const KOMMANDOER: [&str; 20] = ["send", "maskinporten", "frister", "lov", "start", "bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp"];
 
 /// Antall endringer mellom to ord, for å foreslå kommandoen brukeren mente.
 fn avstand(a: &str, b: &str) -> usize {
@@ -213,6 +217,52 @@ fn main() {
                 filer = k.filer;
                 avvik = k.avvik;
                 i32::from(!avvik.is_empty())
+            })
+        }
+        "maskinporten" => {
+            use bodil_core::sending::{nett::Nett, oppsett};
+            let mappe = oppsett::mappe();
+            match args.get(1).map(String::as_str) {
+                Some("nokkel") => oppsett::ny_noekkel(&mappe).map(|offentlig| {
+                    si(format!("Nøkkelen er laget i {}. Den private delen (maskinporten_privat.pem) skal aldri deles, kopieres til regnskapsmappa eller legges i git.", mappe.display()));
+                    si(format!("1. Last opp den offentlige delen i Digdirs selvbetjening: {}", offentlig.display()));
+                    si(format!("2. Skriv klient-ID-en og nøkkel-ID-en (kid) inn i {}", mappe.join(oppsett::OPPSETTFIL).display()));
+                    si("3. Prøv innloggingen: bodil maskinporten test".into());
+                    si("Veiledningen står i docs/maskinporten.md.".into());
+                    0
+                }),
+                Some("test") => oppsett::les(&mappe).map(|(klient, miljo)| {
+                    let k = kjerne::maskinporten_test(&klient, miljo, &mut Nett::default());
+                    k.linjer.into_iter().for_each(&mut si);
+                    k.avvik.iter().for_each(|a| si(format!("  - {a}")));
+                    avvik = k.avvik;
+                    i32::from(!avvik.is_empty())
+                }),
+                _ => avslutt("Skriv: bodil maskinporten nokkel, eller: bodil maskinporten test"),
+            }
+        }
+        "send" => {
+            use bodil_core::sending::{nett::Nett, oppsett};
+            let aaret_ = aar(1);
+            let hva = match args.get(2).map(String::as_str) {
+                Some("aksjonaerregister") => kjerne::Sendes::Aksjonaerregister,
+                Some("aarsregnskap") => kjerne::Sendes::Aarsregnskap,
+                _ => avslutt(&format!("Oppgi hva som skal sendes: bodil send {aaret_} aksjonaerregister, eller: bodil send {aaret_} aarsregnskap. Skattemeldingen sendes ikke herfra ennå.")),
+            };
+            oppsett::les(&oppsett::mappe()).and_then(|(klient, miljo)| {
+                let (_, sendes) = kjerne::send_klar(&rot, aaret_, hva, miljo)?;
+                si(format!("Dette sendes til myndighetenes testmiljø (ikke på ordentlig), fra {aaret_}/innsending/:"));
+                sendes.iter().for_each(|f| si(format!("  {f}")));
+                if spoer("Skriv send for å sende, eller noe annet for å avbryte: ").as_deref() != Some("send") {
+                    si("Avbrutt. Ingenting er sendt.".into());
+                    return Ok(0);
+                }
+                let k = kjerne::send(&rot, aaret_, hva, &klient, miljo, &mut Nett::default())?;
+                k.linjer.into_iter().for_each(&mut si);
+                k.avvik.iter().for_each(|a| si(format!("  - {a}")));
+                filer = k.filer;
+                avvik = k.avvik;
+                Ok(i32::from(!avvik.is_empty()))
             })
         }
         "les-kopi" => {
@@ -423,7 +473,7 @@ fn main() {
         }
     };
     // Å se på status, loggen eller hjelpen er ikke en hendelse.
-    if ["foer", "start", "bilag", "protokoll", "config", "sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel"].contains(&kommando.as_str()) {
+    if ["foer", "start", "bilag", "protokoll", "config", "sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel", "send"].contains(&kommando.as_str()) {
         let utfall = match &resultat {
             Err(e) => Utfall::Feil(e),
             Ok(_) if !avvik.is_empty() => Utfall::Avvik(&avvik),

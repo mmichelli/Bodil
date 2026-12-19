@@ -1060,3 +1060,125 @@ mod tester {
         assert_eq!(f.last().unwrap().dato, NaiveDate::from_ymd_opt(2028, 1, 31).unwrap());
     }
 }
+
+/// Det Bodil kan sende selv.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sendes {
+    Aksjonaerregister,
+    Aarsregnskap,
+}
+
+impl Sendes {
+    pub fn navn(self) -> &'static str {
+        if self == Sendes::Aksjonaerregister { "aksjonaerregister" } else { "aarsregnskap" }
+    }
+    fn mottaker(self) -> &'static str {
+        if self == Sendes::Aksjonaerregister { "Skatteetaten" } else { "Regnskapsregisteret" }
+    }
+}
+
+/// Kontrollen før noe sendes: miljøet, låsen, at filene er ferske, og at alt som skal med
+/// finnes. Returnerer organisasjonsnummeret og navnene på filene som sendes, hovedskjemaet først.
+pub fn send_klar(rot: &Path, aar: i32, hva: Sendes, miljo: crate::sending::Miljo) -> Result<(String, Vec<String>), String> {
+    if miljo == crate::sending::Miljo::Prod {
+        return Err("Sending til produksjon er ikke åpnet i denne versjonen av Bodil: den er bare prøvd mot opptak og myndighetenes testmiljø. Ingenting er sendt. Send med Wenche (docs/arbeidsflyt.md), eller prøv mot testmiljøet.".into());
+    }
+    if laas::er_laast(rot, aar) {
+        return Err(format!("{aar} er låst: året er allerede sendt inn og bekreftet. Ingenting er sendt."));
+    }
+    let aarsmappe = rot.join(aar.to_string());
+    let mappe = aarsmappe.join("innsending");
+    let lag = format!("Lag filene først: bodil innsending {aar}");
+    if let Some(grunn) = std::fs::read_to_string(aarsmappe.join("regnskap.md")).ok().and_then(|md| veiviser_avvik(rot, aar, &md)).or_else(|| protokoll_avvik(rot, aar)).or_else(|| config_avvik(rot, aar)).or_else(|| innsending_avvik(rot, aar)) {
+        return Err(format!("{grunn} Ingenting er sendt."));
+    }
+    let yaml = std::fs::read_to_string(aarsmappe.join("config.yaml")).map_err(|_| format!("Fant ikke {aar}/config.yaml. {lag}"))?;
+    let regnskap = crate::innsending::config::les_aarsregnskap(&yaml).map_err(|e| format!("{aar}/config.yaml: {e}"))?;
+    let org = regnskap.selskap.org_nummer.clone();
+    let finnes = |navn: &str| mappe.join(navn).is_file();
+    let hoved = format!("{}_{aar}_{org}_hovedskjema.xml", hva.navn());
+    if !finnes(&hoved) {
+        return Err(format!("Fant ikke {aar}/innsending/{hoved}. {lag}"));
+    }
+    let mut filer = vec![hoved];
+    if hva == Sendes::Aarsregnskap {
+        if regnskap.balanse.andre_aksjer > 0.0 {
+            return Err("Selskapet eier «andre aksjer», og da skal årsregnskapet ha en note om aksjene som vedlegg. Den lager ikke Bodil ennå, så årsregnskapet sendes ikke herfra. Ingenting er sendt. Send med Wenche, som lager notene.".into());
+        }
+        let navn = format!("aarsregnskap_{aar}_{org}_underskjema.xml");
+        if !finnes(&navn) {
+            return Err(format!("Fant ikke {aar}/innsending/{navn}. {lag}"));
+        }
+        filer.push(navn);
+    } else {
+        filer.extend((1..).map(|n| format!("aksjonaerregister_{aar}_{org}_underskjema_{n}.xml")).take_while(|n| finnes(n)));
+        if filer.len() == 1 {
+            return Err(format!("Fant ingen underskjema for aksjonærene i {aar}/innsending. {lag}"));
+        }
+    }
+    Ok((org, filer))
+}
+
+/// Sender filene i `<år>/innsending/` slik de ligger. Alt som kan kontrolleres på forhånd
+/// kontrolleres før første kall (`send_klar`), og da er svaret `Err`: ingenting er sendt.
+/// Etter første kall er svaret alltid en `Kontroll` med journalen, og en feil står som avvik.
+pub fn send(rot: &Path, aar: i32, hva: Sendes, klient: &crate::sending::maskinporten::Klientdata, miljo: crate::sending::Miljo, transport: &mut dyn crate::sending::Transport) -> Result<Kontroll, String> {
+    use crate::sending::{altinn, maskinporten, skd, Klient};
+    let (org, sendt_filer) = send_klar(rot, aar, hva, miljo)?;
+    let mappe = rot.join(aar.to_string()).join("innsending");
+    let mut tekster = Vec::new();
+    for navn in &sendt_filer {
+        tekster.push(std::fs::read_to_string(mappe.join(navn)).map_err(|e| format!("{aar}/innsending/{navn}: {e}"))?);
+    }
+    let hovedskjema = tekster.remove(0);
+    let underskjema = tekster;
+
+    let mut k = Klient::ny(transport, miljo);
+    let utfall = (|| -> Result<Vec<String>, crate::sending::Feil> {
+        if hva == Sendes::Aksjonaerregister {
+            let token = maskinporten::hent_token(&mut k, klient, maskinporten::SCOPE_AKSJONAER, None)?;
+            let kv = skd::send_aksjonaerregister(&mut k, &token, aar, &hovedskjema, &underskjema)?;
+            let mut l = vec![format!("Skatteetaten kvitterte med forsendelses-id {}.", kv.forsendelse_id)];
+            l.extend(kv.dialog_id.map(|d| format!("Dialog-id i Altinn: {d}.")));
+            Ok(l)
+        } else {
+            let token = maskinporten::hent_token(&mut k, klient, maskinporten::SCOPE_ALTINN, None)?;
+            let altinn_token = maskinporten::veksle_til_altinn(&mut k, &token)?;
+            let innboks = altinn::send_aarsregnskap(&mut k, &altinn_token, &org, &hovedskjema, &underskjema[0])?;
+            Ok(vec![format!("Årsregnskapet er lastet opp og venter på signering. Det er ikke levert før du har signert i Altinn: {innboks}")])
+        }
+    })();
+    let mut linjer: Vec<String> = k.journal.iter().map(|j| j.linje()).collect();
+    let mut filer = Vec::new();
+    let mut avvik = Vec::new();
+    match utfall {
+        Err(f) => avvik.push(f.melding()),
+        Ok(resultat) => {
+            let sjekksummer: serde_json::Map<String, serde_json::Value> = sendt_filer.iter().filter_map(|n| laas::sha256(&mappe.join(n)).ok().map(|s| (n.clone(), s.into()))).collect();
+            let kvittering = serde_json::json!({ "hva": hva.navn(), "aar": aar, "miljo": miljo.navn(), "tid": tidsstempel_utc(), "svar": resultat, "filer": sjekksummer });
+            let fil = mappe.join(format!("kvittering_{}.json", hva.navn()));
+            let tekst = serde_json::to_string_pretty(&kvittering).map_err(|e| e.to_string())?;
+            linjer.extend(resultat);
+            match std::fs::write(&fil, tekst + "\n") {
+                Ok(()) => filer.push(fil),
+                Err(e) => linjer.push(format!("Merk: kvitteringen kunne ikke lagres ({e}). Skriv av linjene over.")),
+            }
+            linjer.push(format!("TESTMILJØ: dette er en prøve mot testmiljøet, og er ikke levert til {} på ordentlig.", hva.mottaker()));
+        }
+    }
+    Ok(Kontroll { linjer, avvik, filer })
+}
+
+/// Prøver innloggingen i Maskinporten, uten å sende noe til myndighetene.
+pub fn maskinporten_test(klient: &crate::sending::maskinporten::Klientdata, miljo: crate::sending::Miljo, transport: &mut dyn crate::sending::Transport) -> Kontroll {
+    use crate::sending::{maskinporten, Klient};
+    let mut k = Klient::ny(transport, miljo);
+    let utfall = maskinporten::hent_token(&mut k, klient, maskinporten::SCOPE_AKSJONAER, None);
+    let mut linjer: Vec<String> = k.journal.iter().map(|j| j.linje()).collect();
+    let mut avvik = Vec::new();
+    match utfall {
+        Ok(_) => linjer.push(format!("OK: Maskinporten ({}) godtok nøkkelen og klienten, og ga tilgang til aksjonærregisteroppgaven. Ingenting er sendt til myndighetene.", miljo.navn())),
+        Err(f) => avvik.push(f.melding()),
+    }
+    Kontroll { linjer, avvik, filer: Vec::new() }
+}
