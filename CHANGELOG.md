@@ -23,6 +23,7 @@ Bodil er testet mot. Den versjonen er også pinnet i CI
 - **`bodil-mcp`: en assistent kan lede deg gjennom året.** En Model Context Protocol-tjener med ti verktøy: status, veiviserens spørsmål, svar, angre, skriv, kontroller, bilag, lovoppslag, lovsøk og logg. Den kan ikke låse, lage innsendingsfiler, sende, legge ved bilag eller lese filer med fødselsnummer, og alt den gjør føres i loggen. Se `docs/assistent.md`.
 - **Kontoutskrift i camt.053 (ISO 20022) kan hentes rett inn** med `bodil foer <år> --bank <fil.xml>`, i tillegg til CSV. Bare bokførte poster tas med, og annen valuta enn NOK eller en post som ikke kan leses sikkert stopper importen. Prøvd mot egne eksempelfiler, ikke mot en ekte utskrift fra en norsk bank.
 - **`bodil bilag <år> --finn <fil eller mappe>`** leser teksten i PDF-ene dine og foreslår hvilken linje uten bilag hver hører til: samme beløp, og en dato i dokumentet inntil 90 dager før betalingen. Bodil legger ikke ved noe selv og gjetter aldri på nærmeste beløp. Skannede PDF-er uten tekst kan ikke leses.
+- **`bodil folio <år>`** henter årets transaksjoner fra banken Folio (bare lesing), kontrollerer mot saldoen 1.1 og 31.12, og erstatter `scripts/folio_import.py`. `--med-id` er ikke videreført. Et beløp som mangler stopper nå hentingen i stedet for å bli 0.
 - **Python-skriptene appen har erstattet er fjernet** (`bodil.py`, `laas.py`, `sikre.py`, `lov.py`, `frister.py`). Kommandoene heter det samme i appen.
 
 ### Tredje runde brukertester

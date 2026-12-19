@@ -43,6 +43,9 @@ Slik går et år, i denne rekkefølgen:
       --vedtaksdato <dato>      Datoen for vedtaket om utbytte utbetalt i året, når Bodil ikke finner den.
   bodil innsending <år>         Lag filene til myndighetene i <år>/innsending/. Sender ingenting.
       --partsnummer <n>         Skatteetatens nummer for selskapet, fra den forhåndsutfylte skattemeldingen.
+  bodil folio <år>              Hent årets transaksjoner fra banken Folio (bare lesing). Se docs/folio.md.
+      --vis                     Vis hva som ville blitt hentet, uten å skrive noe.
+      --konto <nr eller navn>   Når selskapet har flere kontoer i Folio.
   bodil send <år> <dokument>    Send aksjonaerregister eller aarsregnskap fra <år>/innsending/. Bare mot
                                 myndighetenes testmiljø i denne versjonen. Viser hva som sendes og spør først.
   bodil maskinporten nokkel     Lag nøkkelen for innlogging hos myndighetene (én gang). Se docs/maskinporten.md.
@@ -62,7 +65,7 @@ Slik går et år, i denne rekkefølgen:
 
 Bodil er et hjelpeverktøy, ikke en regnskapsfører.";
 
-const KOMMANDOER: [&str; 20] = ["send", "maskinporten", "frister", "lov", "start", "bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp"];
+const KOMMANDOER: [&str; 21] = ["folio", "send", "maskinporten", "frister", "lov", "start", "bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp"];
 
 /// Antall endringer mellom to ord, for å foreslå kommandoen brukeren mente.
 fn avstand(a: &str, b: &str) -> usize {
@@ -241,6 +244,17 @@ fn main() {
                 }),
                 _ => avslutt("Skriv: bodil maskinporten nokkel, eller: bodil maskinporten test"),
             }
+        }
+        "folio" => {
+            use bodil_core::{folio, sending::nett::Nett};
+            let a = aar(1);
+            let konto = args.iter().position(|x| x == "--konto").map(|i| args.get(i + 1).cloned().unwrap_or_else(|| avslutt("--konto trenger kontonummeret eller navnet.")));
+            folio::les_noekkel(&rot, std::env::var(folio::NOEKKELNAVN).ok()).and_then(|noekkel| kjerne::folio_hent(&rot, a, konto.as_deref(), args.iter().any(|x| x == "--vis"), &noekkel, &mut Nett::default())).map(|k| {
+                k.linjer.into_iter().for_each(&mut si);
+                filer = k.filer;
+                avvik = k.avvik;
+                i32::from(!avvik.is_empty())
+            })
         }
         "send" => {
             use bodil_core::sending::{nett::Nett, oppsett};
@@ -492,7 +506,7 @@ fn main() {
         }
     };
     // Å se på status, loggen eller hjelpen er ikke en hendelse.
-    if ["foer", "start", "bilag", "protokoll", "config", "sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel", "send"].contains(&kommando.as_str()) {
+    if ["foer", "start", "bilag", "protokoll", "config", "sjekk", "innsending", "kontroller", "laas", "sikre", "les-kopi", "ny-nokkel", "send", "folio"].contains(&kommando.as_str()) {
         let utfall = match &resultat {
             Err(e) => Utfall::Feil(e),
             Ok(_) if !avvik.is_empty() => Utfall::Avvik(&avvik),

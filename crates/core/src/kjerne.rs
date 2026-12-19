@@ -1254,3 +1254,32 @@ pub fn foreslaa_bilag(rot: &Path, aar: i32, sti: &Path) -> Result<Vec<Bilagsfunn
         })
         .collect())
 }
+
+/// Henter årets transaksjoner fra Folio og legger dem som `<år>/bankeksport.csv`.
+/// Med `vis` skrives ingenting: linjene viser hva som ville blitt lagt inn.
+/// En bankeksport som finnes fra før overskrives aldri.
+pub fn folio_hent(rot: &Path, aar: i32, konto: Option<&str>, vis: bool, noekkel: &str, transport: &mut dyn crate::sending::Transport) -> Result<Kontroll, String> {
+    if laas::er_laast(rot, aar) {
+        return Err(format!("{aar} er låst."));
+    }
+    let maal = rot.join(aar.to_string()).join("bankeksport.csv");
+    if !vis && maal.exists() {
+        return Err(format!("{aar}/bankeksport.csv finnes fra før, og overskrives ikke. Slett eller flytt den først hvis den skal byttes."));
+    }
+    let f = crate::folio::hent(transport, noekkel, aar, konto)?;
+    crate::veiviser::les_bankeksport(&f.csv, aar).map_err(|e| format!("Transaksjonene fra Folio kan ikke brukes som bankeksport for {aar}. {e}"))?;
+    let mut linjer = f.linjer;
+    let mut filer = Vec::new();
+    if vis {
+        linjer.push("Ingenting er skrevet. Dette ville blitt lagt inn:".into());
+        linjer.extend(f.csv.lines().map(|l| format!("  {l}")));
+    } else {
+        std::fs::create_dir_all(rot.join(aar.to_string())).map_err(|e| format!("{aar}/: {e}"))?;
+        std::fs::write(&maal, &f.csv).map_err(|e| format!("{aar}/bankeksport.csv: {e}"))?;
+        linjer.push(format!("Lagt i {aar}/bankeksport.csv. Neste steg: bodil foer {aar}"));
+        filer.push(maal);
+    }
+    // Et avvik mot saldoen skal ikke kunne overses.
+    let avvik: Vec<String> = linjer.iter().filter(|l| l.starts_with("AVVIK")).cloned().collect();
+    Ok(Kontroll { linjer, avvik, filer })
+}

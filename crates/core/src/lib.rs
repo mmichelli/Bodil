@@ -3,6 +3,7 @@
 //! er tynne skall rundt den.
 
 pub mod bilagsforslag;
+pub mod folio;
 pub mod innsending;
 pub mod dokumenter;
 pub mod gjennomgang;

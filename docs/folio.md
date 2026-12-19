@@ -1,46 +1,40 @@
-# Folio-integrasjon
+# Hente transaksjonene fra Folio
 
-Bruker selskapet [Folio](https://folio.no) som bank, kan Bodil hente årets transaksjoner rett fra Folio i stedet for at du laster ned CSV-en manuelt. Det er den eneste forskjellen: importøren skriver `<år>/bankeksport.csv`, og resten av [årshjulet](bruk.md) er helt likt.
+Bruker selskapet [Folio](https://folio.no) som bank, kan Bodil hente årets transaksjoner
+rett derfra, i stedet for at du laster ned en fil selv. Det er den eneste forskjellen:
+resultatet er `<år>/bankeksport.csv`, og resten av året går som ellers.
 
-Integrasjonen er **valgfri**. Bruker du en annen bank, eller vil laste ned CSV-en selv, hopper du rett til `/bokforing`.
+Hentingen **leser bare**. Hvert kall er en lesing av kontoer, transaksjoner og saldo.
+Bodil har ingen kode som kan betale eller flytte penger.
 
-!!! info "Kun lesing"
-    Importøren gjør kun `GET`-kall og rører aldri `/payments` eller noe som flytter penger. Den skriver bare til `<år>/bankeksport.csv`, som allerede er gitignored, så en kjøring kan ikke skitne til committet historikk.
+## Én gang: nøkkelen
 
-## Forutsetninger
+1. Lag en API-nøkkel hos Folio på app.folio.no/til/api-tilgang mens du er innlogget.
+   Velg **lesetilgang**, og kopier nøkkelen med en gang.
+2. Lag en fil som heter `.env` i regnskapsmappa, med linja
 
-1. **Lag en API-nøkkel hos Folio.** Gå til [app.folio.no/til/api-tilgang](https://app.folio.no/til/api-tilgang) mens du er innlogget. Dette er en dyplenke som ofte ikke ligger i den vanlige bankmenyen, gå rett til URL-en (krever trolig admin-/eierrolle). Velg **Lesetilgang** (det smaleste som dekker behovet), gi nøkkelen et navn, og kopier verdien med en gang, den vises gjerne bare én gang.
-2. **Legg nøkkelen i en `.env`-fil.** Opprett `.env` i repo-roten hvis den ikke finnes fra før, og legg til linjen:
    ```
    FOLIO_API_NOKKEL=din-nøkkel
    ```
-   Uten anførselstegn eller mellomrom rundt `=`. `.env` er gitignored, så nøkkelen havner aldri i git.
-3. **Python 3** (skriptet bruker kun standardbiblioteket, ingen `pip install`).
 
-## Slik kjører du
+   `.env` ligger ikke i git. Nøkkelen vises aldri på skjermen eller i loggen.
 
-```bash
-# Trygg førstegangstest: skriv til skjerm, ikke fil
-python3 scripts/folio_import.py <år> --vis
+## Hvert år
 
-# Når output ser riktig ut: skriv <år>/bankeksport.csv
-python3 scripts/folio_import.py <år>
-
-# Har selskapet flere Folio-kontoer, velg én:
-python3 scripts/folio_import.py <år> --konto <accountNumber>
+```
+bodil folio 2025 --vis     # se hva som ville blitt hentet, uten å skrive noe
+bodil folio 2025           # legg det i 2025/bankeksport.csv
+bodil foer 2025            # før året
 ```
 
-Skal fila importeres i et annet regnskapssystem som må kjenne igjen transaksjoner på tvers av importer, legg til `--med-id`. Da får CSV-en en fjerde kolonne, `folio_id`, med Folios transaksjons-id, slik at to like transaksjoner samme dag kan skilles fra en duplikat. Mangler en transaksjon id, stopper skriptet i stedet for å skrive tomme felt. `/bokforing` trenger ikke kolonnen.
+Har selskapet flere kontoer, viser Bodil dem og ber deg velge: `--konto <nummer eller navn>`.
 
-Du kan også be Claude om det med `/folio-import` eller vanlige ord («hent Folio-transaksjonene for 2026»).
+## Kontrollen
 
-## Kontroll før du går videre
+Bodil henter saldoen 1.1 og 31.12 fra Folio og kontrollerer at inngående saldo pluss
+årets transaksjoner gir utgående saldo. Står det `OK`, henger tallene sammen. Står det
+`AVVIK`, mangler en transaksjon eller et beløp er uventet: kontroller mot kontoutskriften
+før du fører. En bankeksport som finnes fra før overskrives aldri.
 
-- **Krysskontroll saldo:** skriptet henter inngående saldo 1.1 og utgående saldo 31.12 fra Folio og bekrefter at inngående + netto endring stemmer. Står det `OK`, henger tallene sammen. Et avvik betyr at en transaksjon mangler eller har uventet beløp.
-- **Se over beskrivelsene:** `/bokforing` klassifiserer ut fra teksten i hver transaksjon. Er en tekst tom eller kryptisk, rett den i CSV-en før du fører.
-- **Fortegn:** Folio oppgir beløp fortegnsatt fra kontoens perspektiv (negativ = ut, positiv = inn), og importøren bruker det direkte.
-
-Når `<år>/bankeksport.csv` ser riktig ut, kjører du `/bokforing` som vanlig.
-
-!!! note "Hva integrasjonen ikke gjør (ennå)"
-    Importøren gjengir transaksjonene trofast; den klassifiserer dem ikke. En senere versjon kan berike radene med Folios `ledgerCategory` (NS4102-konto og SAF-T mva-kode) for en rikere bokføring.
+Hentingen er prøvd mot opptak av svar i det formatet Folio dokumenterer, ikke mot en
+ekte konto i denne versjonen. Bruk `--vis` første gang, og se over linjene.
