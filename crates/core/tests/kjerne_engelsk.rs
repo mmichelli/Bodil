@@ -53,7 +53,7 @@ fn status_og_neste_steg_paa_engelsk() {
     fs::create_dir(rot.join("2025")).unwrap();
     let s = sprak::med(Sprak::En, || kjerne::status(rot, 2025));
     let neste = s.neste.unwrap();
-    assert!(neste.starts_with("Download the year's transactions") && neste.contains("(ekorn foer 2025 --bank <file>)"), "{neste}");
+    assert!(neste.starts_with("Download the year's transactions") && neste.contains("(ekorn guide 2025 --bank <file>)"), "{neste}");
     uten_norske_bokstaver(&neste);
     let navn: Vec<&str> = s.steg.iter().map(|x| x.navn).collect();
     assert_eq!(navn, ["Bank export", "Bookkeeping", "Check", "Minutes", "Submission files", "Locked", "Backup"]);
@@ -75,7 +75,7 @@ fn frister_og_kalender_paa_engelsk() {
     let ics = sprak::med(Sprak::En, || kjerne::frister_ics(2027, "Test Holding AS", "", "20261218T120000Z"));
     assert!(ics.contains("SUMMARY:Test Holding AS: Annual general meeting") && ics.contains("Applies to the previous financial year."), "{ics}");
     let forfalt = sprak::med(Sprak::En, || kjerne::forfalt(Path::new("/finnes-ikke"), 2020, i_dag)).unwrap();
-    assert!(forfalt.starts_with("The deadlines for 2020 have passed") && forfalt.contains("(ekorn laas 2020)"), "{forfalt}");
+    assert!(forfalt.starts_with("The deadlines for 2020 have passed") && forfalt.contains("(ekorn lock 2020)"), "{forfalt}");
     uten_norske_bokstaver(&forfalt);
     assert_eq!(sprak::med(Sprak::En, || kjerne::bilag_mangler(3)), "3 required supporting documents are missing");
 }
@@ -90,7 +90,7 @@ fn kontroll_og_neste_steg_etter_foert_aar_paa_engelsk() {
     assert!(k.linjer.iter().any(|l| l == "Specifications: written to 2025/spesifikasjoner.md."), "{:?}", k.linjer);
     k.linjer.iter().for_each(|l| uten_norske_bokstaver(l));
     let neste = sprak::med(Sprak::En, || kjerne::status(rot, 2025)).neste.unwrap();
-    assert_eq!(neste, "Write the minutes for the general meeting (ekorn protokoll 2025).");
+    assert_eq!(neste, "Write the minutes for the general meeting (ekorn minutes 2025).");
 }
 
 #[test]
@@ -114,11 +114,11 @@ fn bilag_lov_og_logg_paa_engelsk() {
     let e = sprak::med(Sprak::En, || kjerne::legg_ved_bilag(rot, 2025, "1", rot)).unwrap_err();
     assert!(e.ends_with("is a folder. Give the file that is the supporting document."), "{e}");
     let e = sprak::med(Sprak::En, || kjerne::legg_ved_bilag(rot, 2025, "99", &rot.join("x.pdf"))).unwrap_err();
-    assert_eq!(e, "\"99\" is not one of the supporting documents for 2025. See the list with the numbers: ekorn bilag 2025");
+    assert_eq!(e, "\"99\" is not one of the supporting documents for 2025. See the list with the numbers: ekorn receipts 2025");
     let e = sprak::med(Sprak::En, || lov::finn_lov(rot, "tulleloven")).unwrap_err();
     assert!(e.starts_with("Ekorn does not know the law \"tulleloven\". Choose from: "), "{e}");
     let e = sprak::med(Sprak::En, || lov::vis(rot, "asl", "8-1")).unwrap_err();
-    assert!(e.starts_with("Could not find .lovdata") && e.ends_with("Fetch the law texts with: ekorn lov --oppdater"), "{e}");
+    assert!(e.starts_with("Could not find .lovdata") && e.ends_with("Fetch the law texts with: ekorn law --oppdater"), "{e}");
     let tom = tempfile::tempdir().unwrap();
     assert_eq!(sprak::med(Sprak::En, || logg::vis(tom.path(), None, 10)), "The log is empty.\n");
     // Loggen beholder nøklene sine på alle språk; bare visningen følger språket.

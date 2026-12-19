@@ -66,6 +66,8 @@ ekorn start          # lager selskap.yaml (en mal) og .gitignore</code></pre>
 <pre><code>ekorn-app                                   # vindu
 ekorn foer 2025 --bank kontoutskrift.csv    # eller terminal</code></pre>
 <p>Last ned fjorårets transaksjoner som CSV fra nettbanken først. <a href="../slik-gar-et-ar/">Slik går resten av året</a>.</p>
+<h2>Flere selskaper</h2>
+<p>Hvert selskap har sin egen mappe, med sin egen <code>selskap.yaml</code>. I terminalen står du i mappa (<code>cd ~/holding</code>), eller oppgir den: <code>ekorn --mappe ~/annet-holding</code>. Med <code>EKORN_MAPPE</code> blir én mappe standard, i terminalen og i vinduet. Kjører du <code>ekorn</code> i en mappe uten selskap, vises selskapene du har brukt. Vinduet åpner det du brukte sist, og <kbd>Ctrl</kbd>+<kbd>O</kbd> («Åpne et annet selskap») bytter.</p>
 <h2>Vil du prøve uten ditt eget selskap?</h2>
 <p>Kildekoden har et eksempelselskap (<code>selskap.example.yaml</code>) og en eksempelfil fra banken (<code>bankeksport.example.csv</code>) med sju linjer. Kopier dem til en tom mappe, og før et år med oppdiktede tall.</p>
 <h2>4. Velg lagringssteder</h2>

@@ -10,7 +10,7 @@ const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");
 
 fn kjor(rot: &Path, args: &[&str], inn: &str) -> (i32, String) {
-    let mut barn = Command::new(env!("CARGO_BIN_EXE_ekorn")).arg("--mappe").arg(rot).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let mut barn = Command::new(env!("CARGO_BIN_EXE_ekorn")).arg("--mappe").arg(rot).args(args).env("EKORN_UTSEENDE", std::env::temp_dir().join(format!("ekorn-hjelp-{}", std::process::id()))).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     // Avslutter programmet før det leser, er det ikke en feil i testen.
     let _ = barn.stdin.take().unwrap().write_all(inn.as_bytes());
     let ut = barn.wait_with_output().unwrap();
@@ -314,7 +314,8 @@ fn ekorn_mappe_virker_i_terminalen_som_i_vinduet() {
     let ut = String::from_utf8_lossy(&ut.stdout);
     assert!(ut.contains("Tyttebær Holding AS"), "{ut}");
     // --mappe går foran.
-    let ut = Command::new(env!("CARGO_BIN_EXE_ekorn")).arg("--mappe").arg(annet.path()).env("EKORN_MAPPE", t.path()).output().unwrap();
+    let uts = tempfile::tempdir().unwrap();
+    let ut = Command::new(env!("CARGO_BIN_EXE_ekorn")).arg("--mappe").arg(annet.path()).env("EKORN_MAPPE", t.path()).env("EKORN_UTSEENDE", uts.path()).output().unwrap();
     assert!(!String::from_utf8_lossy(&ut.stdout).contains("Tyttebær"));
 }
 
@@ -330,4 +331,22 @@ fn oversikten_sier_fra_om_selskap_yaml_foer_aaret_foeres() {
     let (kode, ut) = kjor(t.path(), &[], "");
     assert_eq!(kode, 0, "oversikten virker likevel: {ut}");
     assert!(ut.contains("987654321") && ut.contains("kontrollsifferet"), "{ut}");
+}
+
+#[test]
+fn i_en_mappe_uten_selskap_vises_selskapene_du_har_brukt() {
+    let (uts, a, b, tom) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    fs::write(a.path().join("selskap.yaml"), SELSKAP.replacen("Eksempel Holding AS", "Tyttebær Holding AS", 1)).unwrap();
+    fs::write(b.path().join("selskap.yaml"), SELSKAP.replacen("Eksempel Holding AS", "Multe Holding AS", 1)).unwrap();
+    let kjor = |rot: &Path| {
+        let ut = Command::new(env!("CARGO_BIN_EXE_ekorn")).arg("--mappe").arg(rot).env("EKORN_UTSEENDE", uts.path()).env_remove("EKORN_MAPPE").output().unwrap();
+        String::from_utf8_lossy(&ut.stdout).into_owned()
+    };
+    kjor(a.path());
+    kjor(b.path());
+    let ut = kjor(tom.path());
+    let (multe, tytte) = (ut.find("Multe Holding AS").expect(&ut), ut.find("Tyttebær Holding AS").expect(&ut));
+    assert!(multe < tytte, "den sist brukte først:\n{ut}");
+    assert!(ut.contains(&format!("ekorn --mappe {}", b.path().canonicalize().unwrap().display())), "{ut}");
+    assert!(ut.contains("Start her"), "{ut}");
 }

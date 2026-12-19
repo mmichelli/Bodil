@@ -17,7 +17,7 @@ mod lager;
 use ekorn_core::logg::{self, Utfall};
 use ekorn_core::sprak::{self, Sprak};
 use ekorn_core::utseende::{self, Utseende};
-use ekorn_core::{gjennomgang, i_dag, kjerne, laas, n_, regnskapsforer, sikre, tr, veiviser};
+use ekorn_core::{gjennomgang, i_dag, kjerne, laas, mapper, n_, regnskapsforer, sikre, tr, veiviser};
 use std::path::{Path, PathBuf};
 
 /// Én rad i hjelpen.
@@ -78,6 +78,7 @@ const HJELP: &[Rad] = &[
     Rad::Kommando("ekorn lager", n_!("Lagringsstedene kopiene ligger i: vis, legg-til, bli-med, test, sikre <år>, kontroller (årskontrollen), hent-tilbake <år>, gjenopprettingsark, regnskapsforer, inviter. Se docs/lagring.md.")),
     Rad::Kommando("ekorn logg [<år>]", n_!("Vis hva som er gjort, kontrollert og skrevet.")),
     Rad::Kommando("ekorn frister [--ics <fil>]", n_!("Vis fristene. --ics lager en kalenderfil med varsler, til kalenderen din.")),
+    Rad::Kommando("ekorn brev [gebyr|tvangsmulkt]", n_!("Fått brev om forsinkelsesgebyr eller tvangsmulkt? Hva det betyr, og hva du gjør i dag.")),
     Rad::Kommando("ekorn lov <lov> <paragraf>", n_!("Slå opp gjeldende lovtekst, for eksempel ekorn lov asl 8-1. Henter lovene fra Lovdata første gang (--oppdater henter på nytt, --sok <ord> søker, --liste viser lovene).")),
     Rad::Kommando("ekorn sprak [nb|en|system]", n_!("Vis eller velg språket Ekorn snakker. Det som går til myndighetene og regnskapsføreren er alltid på bokmål.")),
     Rad::Tom,
@@ -89,11 +90,35 @@ const HJELP: &[Rad] = &[
 /// Plassholderne i kommandoene, som vises på språket som brukes.
 const PLASSHOLDERE: [&str; 13] = [n_!("<år>"), n_!("<fil>"), n_!("<mappe>"), n_!("<sti>"), n_!("<navn>"), n_!("<dato>"), n_!("<kr>"), n_!("<dokument>"), n_!("<lov>"), n_!("<paragraf>"), n_!("<nr eller navn>"), n_!("<valg>"), n_!("[felt=verdi ...]")];
 
+/// Engelske navn på kommandoene: (engelsk, norsk).
+const ENGELSKE_NAVN: [(&str, &str); 12] = [
+    ("help", "hjelp"),
+    ("language", "sprak"),
+    ("accountant", "regnskapsforer"),
+    ("letter", "brev"),
+    ("guide", "foer"),
+    ("receipts", "bilag"),
+    ("minutes", "protokoll"),
+    ("deadlines", "frister"),
+    ("check", "sjekk"),
+    ("review", "gjennomgang"),
+    ("lock", "laas"),
+    ("law", "lov"),
+];
+
 /// Hjelpen, med kolonnene tilpasset den lengste kommandoen på språket som brukes.
 fn hjelp() -> String {
     const BREDDE: usize = 110;
     const LENGST: usize = 36;
-    let paa_spraaket = |kommando: &str| PLASSHOLDERE.iter().fold(kommando.to_string(), |k, p| k.replace(p, &sprak::tr(p)));
+    let engelsk = sprak::naa() != Sprak::Nb;
+    let paa_spraaket = |kommando: &str| {
+        let mut k = PLASSHOLDERE.iter().fold(kommando.to_string(), |k, p| k.replace(p, &sprak::tr(p)));
+        // På engelsk vises de engelske navnene. De norske virker også.
+        if let Some((en, nb)) = ENGELSKE_NAVN.iter().find(|(_, nb)| engelsk && (k == format!("ekorn {nb}") || k.starts_with(&format!("ekorn {nb} ")))) {
+            k = k.replacen(&format!("ekorn {nb}"), &format!("ekorn {en}"), 1);
+        }
+        k
+    };
     let rader: Vec<(String, String)> = HJELP
         .iter()
         .map(|r| match r {
@@ -106,6 +131,11 @@ fn hjelp() -> String {
     // Kolonnen for forklaringen: etter den lengste kommandoen som får plass foran den.
     let kolonne = rader.iter().map(|(k, _)| k.chars().count()).filter(|n| *n <= LENGST).max().unwrap_or(0) + 2;
     let mut ut = String::new();
+    if engelsk {
+        let navn = ENGELSKE_NAVN.iter().map(|(en, nb)| format!("{en} ({nb})")).collect::<Vec<_>>().join(", ");
+        ut += &tr!("Kommandoene har også engelske navn: {navn}.", navn);
+        ut += "\n\n";
+    }
     for (k, t) in rader {
         if k.is_empty() {
             ut += &t;
@@ -145,11 +175,12 @@ fn hjelp() -> String {
     ut
 }
 
-const KOMMANDOER: [&str; 24] = ["lager", "regnskapsforer", "folio", "send", "maskinporten", "frister", "lov", "start", "bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp", "sprak"];
+const KOMMANDOER: [&str; 25] = ["brev", "lager", "regnskapsforer", "folio", "send", "maskinporten", "frister", "lov", "start", "bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp", "sprak"];
 
 /// Valgene (`--…`) hver kommando tar. Et valg som ikke står her, avvises før noe gjøres:
 /// et valg med en skrivefeil skal ikke bare forsvinne.
-const VALG: [(&str, &[&str]); 24] = [
+const VALG: [(&str, &[&str]); 25] = [
+    ("brev", &[]),
     ("lager", &["--land", "--navn", "--region", "--nokkel-id", "--endpoint", "--bucket", "--kontakt", "--fjern", "--eldre", "--til"]),
     ("regnskapsforer", &["--til", "--zip", "--med-fodselsnummer", "--merknader", "--legg-inn"]),
     ("status", &[]),
@@ -256,13 +287,12 @@ fn main() {
         args.remove(i);
     }
     let rot = rot.canonicalize().unwrap_or_else(|_| avslutt(&tr!("Fant ikke mappa {sti}.", sti = rot.display())));
-    // De engelske navnene på de to kommandoene en som ikke leser norsk leter etter.
+    // Mappene med et selskap huskes, så de kan vises når du står i feil mappe.
+    mapper::husk(&rot);
+    // De engelske navnene, for en som ikke leser norsk. Hjelpen på engelsk viser dem.
     if let Some(k) = args.first_mut() {
-        match k.as_str() {
-            "help" => *k = "hjelp".into(),
-            "language" => *k = "sprak".into(),
-            "accountant" => *k = "regnskapsforer".into(),
-            _ => {}
+        if let Some((_, norsk)) = ENGELSKE_NAVN.iter().find(|(en, _)| en == k) {
+            *k = (*norsk).into();
         }
     }
     if let Some(feil) = ukjent_valg(args.first().map_or("status", String::as_str), &args) {
@@ -306,6 +336,16 @@ fn main() {
                         }
                     }
                 }
+            }
+            // Står du i feil mappe, er det de andre selskapene du leter etter.
+            let andre = mapper::siste();
+            if !rot.join("selskap.yaml").exists() && !andre.is_empty() {
+                println!("{}", tr!("Her er det ikke noe selskap. Selskapene du har brukt:"));
+                for m in &andre {
+                    let navn = kjerne::selskapsnavn(m).unwrap_or_default();
+                    println!("  {navn}  {}", tr!("(ekorn --mappe {mappe})", mappe = m.display()));
+                }
+                println!("{}\n", tr!("Eller lag et nytt selskap her:"));
             }
             if !rot.join("selskap.yaml").exists() {
                 println!("{}\n", tr!("Start her:\n  1. Kjør ekorn start\n     Den lager selskap.yaml, en mal med forklaring til hvert felt. Fyll inn selskapet og åpningsbalansen.\n  2. Last ned fjorårets transaksjoner fra nettbanken som CSV.\n  3. Kjør ekorn foer <år> --bank <fila fra banken>\n     Ekorn fører det reglene avgjør, og spør deg om resten, ett spørsmål om gangen."));
@@ -537,6 +577,7 @@ fn main() {
             std::fs::create_dir_all(&maal).map_err(|e| tr!("Kunne ikke lage mappa {mappe}: {e}. Ingenting er laget.", mappe = maal.display(), e)).and_then(|_| kjerne::start(&maal)).map(|k| {
             k.linjer.into_iter().for_each(&mut si);
             filer = k.filer;
+            mapper::husk(&maal);
             if let Some(m) = &ny {
                 si(tr!("Regnskapsmappa er {mappe}. Gå dit før neste kommando: cd {mappe}", mappe = m.display()));
             }
@@ -764,6 +805,10 @@ fn main() {
                 i32::from(!g.funn.is_empty())
             }),
         },
+        "brev" => kjerne::brev(&rot, args.get(1).map(String::as_str), i_dag()).map(|linjer| {
+            linjer.into_iter().for_each(&mut si);
+            0
+        }),
         "frister" if args.get(1).is_some_and(|a| !a.starts_with("--")) => {
             // Fristene for ett regnskapsår, også de som har gått ut.
             let (a, d) = (aar(1), i_dag());

@@ -122,16 +122,17 @@ META[("en", "download")] = (f"Get started with {NAME}: build from source",
 COMMANDS = [
     ("<code>ekorn</code>", "squirrel", "Shows where each year stands, the next step, and the deadlines"),
     ("<code>ekorn start</code>", "start", "Creates <code>selskap.yaml</code> (the company’s details) in a new folder"),
-    ("<code>ekorn foer 2025</code>", "do the books", "The guide: books the year from the bank export, one question at a time"),
-    ("<code>ekorn bilag 2025</code>", "supporting documents", "Shows which documents the year needs, and attaches them"),
-    ("<code>ekorn gjennomgang 2025</code>", "review", "Everything your accountant needs to check the year, in one file"),
-    ("<code>ekorn regnskapsforer 2025</code>", "accountant", "A package for your accountant, and a way to read their reply"),
-    ("<code>ekorn protokoll 2025</code>", "minutes", "Writes the minutes of the general meeting"),
+    ("<code>ekorn guide 2025</code> (<code>foer</code>)", "do the books", "The guide: books the year from the bank export, one question at a time"),
+    ("<code>ekorn receipts 2025</code> (<code>bilag</code>)", "supporting documents", "Shows which documents the year needs, and attaches them"),
+    ("<code>ekorn review 2025</code> (<code>gjennomgang</code>)", "review", "Everything your accountant needs to check the year, in one file"),
+    ("<code>ekorn accountant 2025</code> (<code>regnskapsforer</code>)", "accountant", "A package for your accountant, and a way to read their reply"),
+    ("<code>ekorn minutes 2025</code> (<code>protokoll</code>)", "minutes", "Writes the minutes of the general meeting"),
     ("<code>ekorn config 2025</code>, <code>ekorn innsending 2025</code>", "figures, submission", "Makes the figures, then the files for the authorities. Sends nothing"),
     ("<code>ekorn send 2025 …</code>", "send", "Submits one filing, after showing you what will be sent"),
-    ("<code>ekorn laas 2025</code>", "lock", "Locks the year once everything is submitted and confirmed"),
+    ("<code>ekorn lock 2025</code> (<code>laas</code>)", "lock", "Locks the year once everything is submitted and confirmed"),
     ("<code>ekorn lager</code>", "storage", "Your storage places, and the encrypted copies of each locked year"),
-    ("<code>ekorn frister</code>", "deadlines", "The deadlines, with a calendar file if you want one"),
+    ("<code>ekorn deadlines</code> (<code>frister</code>)", "deadlines", "The deadlines, with a calendar file if you want one"),
+    ("<code>ekorn letter gebyr</code> (<code>brev</code>)", "letter", "Had a letter about a late-filing fee or a coercive fine? What it means and what to do today"),
     ("<code>ekorn sprak en</code>", "language", "Switches the app to English"),
     ("<code>selskap.yaml</code>, <code>bankeksport.csv</code>", "company, bank export", "The company’s details, and the year’s transactions from the bank"),
     ("<code>regnskap.md</code>, <code>protokoll.md</code>", "accounts, minutes", "The accounts and the minutes, always in Norwegian"),
@@ -139,11 +140,11 @@ COMMANDS = [
 
 
 def download():
-    return page_head("Get started", "The app speaks English, but its commands, file names and the field names in its files are Norwegian: the table below says what the main ones mean. Ready-made downloads are coming with the next release. Until then, you build from source. It takes a few minutes, and you only do it once.", "download", "A squirrel at a laptop with an arrow pointing down on the screen and a box beside it") + f"""
+    return page_head("Get started", "The app speaks English, and the main commands have English names. The file names and the field names in its files are Norwegian: the table below says what they mean. Ready-made downloads are coming with the next release. Until then, you build from source. It takes a few minutes, and you only do it once.", "download", "A squirrel at a laptop with an arrow pointing down on the screen and a box beside it") + f"""
 <section class="more">
-  <h2>The Norwegian words you will type</h2>
+  <h2>The commands, and the Norwegian words you will see</h2>
   <div>{table(["Command or file", "In English", "What it does"], COMMANDS)}
-  <p class="fine table-note"><code>ekorn hjelp</code> (or <code>ekorn help</code>) lists every command, in English once you have chosen it. The field names in <code>selskap.yaml</code> are explained in English in the file itself.</p></div>
+  <p class="fine table-note"><code>ekorn help</code> lists every command, by its English name once you have chosen English. The Norwegian name in brackets works too. The field names in <code>selskap.yaml</code> are explained in English in the file itself.</p></div>
 </section>
 <section class="download">
   <h2>What there is now</h2>
@@ -170,7 +171,7 @@ ekorn start          # writes selskap.yaml (a template) and .gitignore</code></p
 <p>Fill in <code>selskap.yaml</code>: the name, organisation number, share capital, shareholders, shareholdings, and the opening balance, which is the balance sheet on 31.12 of the year before the first year you do. The file explains each field. It holds national identity numbers, so never share it or put it in git.</p>
 <h2>4. Do the first year</h2>
 <pre {PRE}><code>ekorn-app                                   # the window
-ekorn foer 2025 --bank statement.csv        # or the terminal</code></pre>
+ekorn guide 2025 --bank statement.csv       # or the terminal</code></pre>
 <p>Download last year’s transactions from your bank as CSV first. {a(url("en", "how"), "How the rest of the year goes")}.</p>
 <h2>5. Choose your storage places</h2>
 <pre {PRE}><code>ekorn ny-nokkel                                   # once: the key the copies are encrypted with
@@ -178,6 +179,8 @@ ekorn lager legg-til mappe /media/usb --land NO   # or “Storage” in the wind
 <p>Add at least three places for the copies of each locked year: folders (a USB disk, a NAS, a folder Jottacloud keeps in sync), S3-compatible storage in Norway, or a friend’s storage place with an invitation code. Places outside the EEA, the UK and Switzerland are refused (bokføringsforskriften § 7-5, the Bookkeeping Regulations). Print the recovery sheet (<code>ekorn lager gjenopprettingsark</code>) and keep it somewhere safe.</p>
 <h2>6. Set up submission</h2>
 <p>To submit from the app, the company needs a client with Maskinporten, the authorities’ log-in for programs. It is a one-off set-up. Making the key and testing the log-in take minutes. The rest waits on approvals from Digdir, Skatteetaten and Altinn, and how long that takes is not up to us, so start well before your first deadline. {a(DOCS + "maskinporten.en.md", "The set-up, step by step")}.</p>
+<h2>More than one company</h2>
+<p>Each company has its own folder, with its own <code>selskap.yaml</code>. In the terminal, work in the folder (<code>cd ~/holding</code>), or name it: <code>ekorn --mappe ~/other-holding</code>. Set <code>EKORN_MAPPE</code> to make one folder the default, in the terminal and the window alike. Run <code>ekorn</code> in a folder without a company, and it lists the companies you’ve used. The window opens the one you used last, and <kbd>Ctrl</kbd>+<kbd>O</kbd> (“Open another company”) switches.</p>
 <h2>Want to try it without your own company?</h2>
 <p>The source has an example company (<code>selskap.example.en.yaml</code>) and an example bank file (<code>bankeksport.example.csv</code>) with seven lines. Copy them to an empty folder, and do a year with made-up figures.</p>
 <div class="note-box warn"><p><strong>{NAME} is a tool, not an accountant.</strong> It covers only passive holding companies, submitting from the app is new, has not yet been tried against the live services, and is best tried against the test environment first, and you need to check what it produces before you submit it. Have an accountant review the first year. {a(u("limits"), "Limits and responsibility (in Norwegian)")}.</p></div>

@@ -580,7 +580,7 @@ nb: Ekorns regel ville ført linja som «{regel}», men eieren svarte «{svar}»
 en: Ekorn's rule would have entered the line as "{regel}", but the owner answered "{svar}".
 
 nb: Teksten i banken sier utbytte, men du svarte nedbetaling av lån, og det er ført slik. Var det utbytte, må generalforsamlingen ha vedtatt det. Ta da tilbake svaret med ekorn foer {aar} --angre {id} og svar på nytt. Er det det siste svaret ditt, kan du også trykke a i veiviseren eller «Angre forrige svar» i appen.
-en: The bank text says dividend, but you answered repayment of a loan, and that is how it is booked. If it was a dividend, the general meeting must have approved it. Then take the answer back with ekorn foer {aar} --angre {id} and answer again. If it is your last answer, you can also press a in the guide or "Undo last answer" in the app.
+en: The bank text says dividend, but you answered repayment of a loan, and that is how it is booked. If it was a dividend, the general meeting must have approved it. Then take the answer back with ekorn guide {aar} --angre {id} and answer again. If it is your last answer, you can also press a in the guide or "Undo last answer" in the app.
 
 nb: {dato} «{tekst}» ({belop}) er besvart med «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.
 en: {dato} "{tekst}" ({belop}) was answered with "{svar}". {forklaring} So Ekorn can't do the books for {aar} for you.
@@ -591,7 +591,7 @@ nb: Dette skjer nå:
   - Var svaret feil, ta det tilbake og svar på nytt.
 en: What happens now:
   - Your answers are saved, and nothing is lost.
-  - If the answer is right, your accountant must do the books for {aar}. Give them what Ekorn has worked out so far: ekorn gjennomgang {aar}.
+  - If the answer is right, your accountant must do the books for {aar}. Give them what Ekorn has worked out so far: ekorn review {aar}.
   - If the answer was wrong, take it back and answer again.
 
 nb: Kostprisen {kost} er større enn det som står på linjen ({linja}). Sjekk kostprisen i kjøpsavtalen.
@@ -632,7 +632,7 @@ nb: Dette skjer nå:
 en: What happens now:
   - Your answers are saved, and nothing is lost.
   - If the account was not overdrawn, a payment is missing from the bank export, or the opening balance in selskap.yaml is wrong. Correct it and run the guide again.
-  - If it was overdrawn, your accountant must do the books for {aar}: ekorn gjennomgang {aar} shows what Ekorn has worked out so far.
+  - If it was overdrawn, your accountant must do the books for {aar}: ekorn review {aar} shows what Ekorn has worked out so far.
 
 nb: Oppgi saldoen
 en: Enter the balance
@@ -806,16 +806,16 @@ nb: Underskudd til fremføring neste år
 en: Tax loss carried forward to next year
 
 nb: Året kan ikke føres med Ekorn slik det står. Forklar eieren hvorfor, med teksten i «utenfor». Var svaret feil, ta det tilbake med: ekorn foer {aar} --angre {id}. Ellers må regnskapsfører føre året: ekorn gjennomgang {aar} lager det de trenger.
-en: Ekorn can't do the books for the year as things stand. Explain to the owner why, using the text in "utenfor". If the answer was wrong, take it back with: ekorn foer {aar} --angre {id}. Otherwise your accountant must do the books for the year: ekorn gjennomgang {aar} prepares what they need.
+en: Ekorn can't do the books for the year as things stand. Explain to the owner why, using the text in "utenfor". If the answer was wrong, take it back with: ekorn guide {aar} --angre {id}. Otherwise your accountant must do the books for the year: ekorn review {aar} prepares what they need.
 
 nb: Året kan ikke føres med Ekorn slik det står. Forklar eieren hvorfor, med teksten i «utenfor». Ellers må regnskapsfører føre året: ekorn gjennomgang {aar} lager det de trenger.
-en: Ekorn can't do the books for the year as things stand. Explain to the owner why, using the text in "utenfor". Otherwise your accountant must do the books for the year: ekorn gjennomgang {aar} prepares what they need.
+en: Ekorn can't do the books for the year as things stand. Explain to the owner why, using the text in "utenfor". Otherwise your accountant must do the books for the year: ekorn review {aar} prepares what they need.
 
 nb: ekorn foer {aar} --svar {id} <valg-id> [felt=verdi ...]. Still spørsmålet til eieren, og svar aldri på eierens vegne.
-en: ekorn foer {aar} --svar {id} <valg-id> [felt=verdi ...]. Ask the owner the question, and never answer on the owner's behalf.
+en: ekorn guide {aar} --svar {id} <valg-id> [felt=verdi ...]. Ask the owner the question, and never answer on the owner's behalf.
 
 nb: Vis nøkkeltallene til eieren. Når eieren sier ja: ekorn foer {aar} --skriv. Angre et svar med: ekorn foer {aar} --angre <id>.
-en: Show the key figures to the owner. When the owner says yes: ekorn foer {aar} --skriv. Undo an answer with: ekorn foer {aar} --angre <id>.
+en: Show the key figures to the owner. When the owner says yes: ekorn guide {aar} --skriv. Undo an answer with: ekorn guide {aar} --angre <id>.
 
 nb: «{felt}» mangler. Fyll det ut for å gå videre.
 en: "{felt}" is missing. Fill it in to continue.
@@ -956,7 +956,7 @@ nb: Står som «lån fra aksjonær» under langsiktig gjeld.
 en: Shown in the accounts as "Lån fra aksjonær" (loan from shareholder) under long-term debt.
 
 nb: Svaret ble gitt før Ekorn spurte om utbyttet var ordinært utbytte for {fjoraar} eller tilleggsutbytte. Protokollen sier derfor bare når det ble vedtatt. Svar på nytt for å få det med: ekorn foer {aar} --angre {id}.
-en: The answer was given before Ekorn asked whether the dividend was the ordinary dividend for {fjoraar} or an additional dividend. The minutes therefore only say when it was declared. Answer again to include it: ekorn foer {aar} --angre {id}.
+en: The answer was given before Ekorn asked whether the dividend was the ordinary dividend for {fjoraar} or an additional dividend. The minutes therefore only say when it was declared. Answer again to include it: ekorn guide {aar} --angre {id}.
 
 nb: Teksten sier lån, og penger inn fra eier som lån føres som lån fra aksjonær.
 en: The text says loan, and money in from the owner as a loan is recorded as a loan from a shareholder.
@@ -1033,9 +1033,6 @@ en: Tax payable that won't be collected
 nb: Skatten er betalt
 en: The tax has been paid
 
-nb: Da skal betalingen stå i bankeksporten som betalbar skatt. Er den ført som noe annet, ta tilbake det svaret og svar på nytt. Er den betalt fra en annen konto, eller mangler den i bankeksporten, er det utenfor det Ekorn fører.
-en: Then the payment should be in the bank export as tax payable. If it was recorded as something else, take that answer back and answer again. If it was paid from another account, or isn't in the bank export, that is outside what Ekorn can do.
-
 nb: Ingenting å betale: beløpet var under 100 kr
 en: Nothing to pay: the amount was under 100 kr
 
@@ -1061,7 +1058,7 @@ nb: Skatteoppgjøret finner du i Altinn og på skattekontoen hos Skatteetaten. D
 en: You'll find the tax assessment in Altinn and in the company's tax account with Skatteetaten. It shows what the company had to pay for {fjoraar}.
 
 nb: «Skatte- og avgiftskrav ... som alene utgjør under 100 kroner, betales eller tilbakebetales ikke» (skattebetalingsforskriften § 10-4-1). Et slikt beløp kan inntektsføres i regnskapet (§ 10-4-3): gjelden går ut, og årets skattekostnad blir like mye lavere.
-en: Tax claims and refunds that on their own come to less than 100 kroner are neither paid nor refunded (skattebetalingsforskriften § 10-4-1). Such an amount can be taken to income in the accounts (§ 10-4-3): the liability comes off, and this year's tax expense goes down by the same amount.
+en: Skatteetaten neither collects nor refunds a tax amount under 100 kroner on its own (skattebetalingsforskriften § 10-4-1). In the accounts, the amount comes off what the company owes, and this year's tax expense drops by the same amount (§ 10-4-3).
 
 nb: Skatteoppgjøret viser at det ikke er noe å betale, fordi kravet er under 100 kr (skattebetalingsforskriften § 10-4-1). Det dokumenterer at gjelden går ut (bokføringsloven § 10).
 en: The tax assessment shows there is nothing to pay, because the claim is under 100 kr (skattebetalingsforskriften § 10-4-1). It documents why the liability comes off (bokføringsloven § 10).
@@ -1083,3 +1080,24 @@ en: The shareholdings in selskap.yaml that are associates (20 % or more) have a 
 
 nb: Eierposter med eierandel 20 % eller mer står nå på linjen «Investeringer i tilknyttet selskap» (regnskapsloven § 1-4), ikke under andre aksjer. Kostprisen {belop} er flyttet i åpningsbalansen og i sammenligningstallene for {fjoraar} (regnskapsloven § 6-6 første ledd). Summen av eiendelene er den samme.
 en: Shareholdings of 20 % or more now go on the line "Investeringer i tilknyttet selskap" (regnskapsloven § 1-4), not under other shares. The cost price of {belop} has been moved in the opening balance and in the comparative figures for {fjoraar} (regnskapsloven § 6-6, first paragraph). Total assets are unchanged.
+
+nb: Betalingen av skatten for {fjoraar} står ikke i fila fra banken. Ble den betalt fra selskapets konto, mangler den i fila: last ned hele året fra nettbanken, slett {aar}/bankeksport.csv og kjør ekorn foer {aar} --bank <fil> på nytt. Ble den betalt fra en annen konto, eller av deg privat, velg «Noe annet». Ingenting er lagret.
+en: The payment of the tax for {fjoraar} isn't in the file from your bank. If it was paid from the company's account, it's missing from the file: download the whole year from online banking, delete {aar}/bankeksport.csv and run ekorn guide {aar} --bank <file> again. If it was paid from another account, or by you personally, choose "Something else". Nothing was saved.
+
+nb: Da mangler betalingen i fila fra banken, og den rettes der. Ekorn spør hva du vil gjøre.
+en: Then the payment is missing from your bank file, and that's where it gets fixed. Ekorn will tell you how.
+
+nb: Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og {ikke_krevd} i skatt for {fjoraar} som ikke kreves inn, trekkes fra. Derfor kan den bli negativ, og årsresultatet blir like mye høyere.
+en: The tax expense for {aar} is {kostnad}: this year's tax is {skatt}, less {ikke_krevd} of tax for {fjoraar} that won't be collected. That's why it can go negative, and the profit for the year goes up by the same amount.
+
+nb: Svaret sier {svaret}, men selskap.yaml gir {yaml} for «{selskap}». Rett det som er feil: velg linjen på nytt, eller rett eierandel_prosent (eller datterselskap) i selskap.yaml.
+en: Your answer says {svaret}, but selskap.yaml gives {yaml} for "{selskap}". Fix whichever is wrong: choose the line again, or correct eierandel_prosent (or datterselskap) in selskap.yaml.
+
+nb: aksjer i datterselskap
+en: shares in a subsidiary
+
+nb: andre aksjer
+en: other shares
+
+nb: investeringer i tilknyttet selskap
+en: investments in an associate

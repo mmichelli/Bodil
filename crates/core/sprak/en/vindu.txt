@@ -1065,3 +1065,21 @@ en: Add the deadlines to your calendar
 
 nb: Lagring og kopier
 en: Storage and copies
+
+nb: Åpne et annet selskap
+en: Open another company
+
+nb: Hvert selskap har sin egen mappe. Velg mappa til det andre selskapet, eller en tom mappe for et nytt.
+en: Each company has its own folder. Choose the other company's folder, or an empty one for a new company.
+
+nb: Hvert selskap har sin egen mappe. Velg et av selskapene du har brukt, eller en annen mappe.
+en: Each company has its own folder. Choose one you've used before, or another folder.
+
+nb: Velg mappe …
+en: Choose a folder …
+
+nb: Mappa til selskapet
+en: The company's folder
+
+nb: Kunne ikke åpne {mappe}: {e}
+en: Couldn't open {mappe}: {e}

@@ -80,7 +80,8 @@ impl Eierpost {
         match (self.datterselskap, self.eierandel) {
             (Some(d), _) => Ok(d),
             (None, Some(a)) if a != 5000 => Ok(a > 5000),
-            _ => Err(tr!("Eierposten «{selskap}»: Ekorn kan ikke avgjøre om selskapet er et datterselskap. Skriv datterselskap: true eller datterselskap: false for eierposten i selskap.yaml.", selskap = self.selskap)),
+            (None, Some(_)) => Err(tr!("Eierposten «{selskap}»: med nøyaktig 50 % kan Ekorn ikke avgjøre om selskapet er et datterselskap. Har selskapet kontroll (flertallet av stemmene, eller rett til å velge flertallet av styret), skriv datterselskap: true for eierposten i selskap.yaml. Ellers datterselskap: false.", selskap = self.selskap)),
+            (None, None) => Err(tr!("Eierposten «{selskap}» mangler eierandelen. Skriv eierandel_prosent for eierposten i selskap.yaml, for eksempel eierandel_prosent: 30.", selskap = self.selskap)),
         }
     }
 

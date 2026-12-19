@@ -559,10 +559,10 @@ nb: {aar}/regnskap.md finnes ikke. Før regnskapet først.
 en: {aar}/regnskap.md does not exist. Do the books first.
 
 nb: {aar}/protokoll.md finnes ikke (ekorn protokoll {aar}).
-en: {aar}/protokoll.md does not exist (ekorn protokoll {aar}).
+en: {aar}/protokoll.md does not exist (ekorn minutes {aar}).
 
 nb: {mangler} (ekorn bilag {aar}): {liste}
-en: {mangler} (ekorn bilag {aar}): {liste}
+en: {mangler} (ekorn receipts {aar}): {liste}
 
 nb: Sending til produksjon, altså til myndighetene på ordentlig, krever at {aar} er uten avvik og har alle påkrevde dokumenter. Ingenting er sendt. Rett dette først:
     - {liste}

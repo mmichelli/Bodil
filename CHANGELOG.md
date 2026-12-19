@@ -38,6 +38,15 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **`ekorn lager vis`**, som hjelpen nevner, virker (det samme som `ekorn lager`).
 - **README** har en linje på engelsk øverst, med lenke til de engelske sidene og `ekorn sprak en` før `ekorn start`. Den engelske teksten om lånet sier hva «Lån fra aksjonær» betyr.
 
+### Åttende runde brukertester, brev om gebyr og flere selskaper
+
+- **`ekorn brev gebyr` og `ekorn brev tvangsmulkt`:** hva brevet betyr (regnskapsloven § 8-3, skatteforvaltningsloven § 14-1), hvilke år i mappa som ikke er levert og hva som er neste steg for hvert, at styret svarer for gebyret som ikke betales innen tre uker, hvordan du søker om å slippe etterpå, og hvordan betalingen føres. Oversikten viser til kommandoen når frister har gått ut.
+- **Flere selskaper:** Ekorn husker mappene med et selskap (hos brukeren, ikke i regnskapsmappa). `ekorn` i en mappe uten selskap viser selskapene du har brukt. Vinduet åpner det sist brukte når det startes fra menyen (hjemmemappa), og «Åpne et annet selskap» (<kbd>Ctrl</kbd>+<kbd>O</kbd>) bytter. Kom i gang-sidene har et avsnitt om det.
+- **Kommandoene har engelske navn** (`ekorn guide`, `receipts`, `minutes`, `deadlines`, `check`, `review`, `lock`, `law`, `letter`), og på engelsk viser hjelpen og meldingene dem. De norske navnene virker som før.
+- **«Skatten er betalt» uten betalingen i fila** stopper ikke året lenger: veiviseren sier at det er fila fra banken som må rettes, og hvordan. Ingenting lagres.
+- **En negativ skattekostnad forklares:** når skatt for fjoråret ikke kreves inn, sier veiviseren hva skattekostnaden består av.
+- **Linjen i balansen kontrolleres mot `selskap.yaml`:** svarer du tilknyttet selskap for en eierpost som har 15 % i `selskap.yaml`, sier veiviseren fra om begge deler. Nøyaktig 50 % og manglende eierandel gir hver sin beskjed om hva som skal skrives. Kommentaren i `selskap.yaml` om balanselinjen sier 20 %-grensen for tilknyttet selskap.
+
 ### Regnskapsførerens funn i veiviseren og dokumentene
 
 - **Utbytte vedtatt i året:** veiviseren spør om det var ordinært utbytte for fjoråret eller tilleggsutbytte, og når fjorårets årsregnskap ble godkjent (aksjeloven § 5-5). Finnes ikke vedtaket, eller er protokollen ikke skrevet, er det et eget svar som stopper uten å gjette. Protokollen sier bare det eieren har svart, og sier at bilaget for utdelingen er protokollen fra møtet som vedtok den.

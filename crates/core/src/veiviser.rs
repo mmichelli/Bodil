@@ -630,6 +630,15 @@ fn aksjeslag() -> Felt {
     }
 }
 
+/// Linjen i balansen, slik den står midt i en setning.
+fn balanselinje(k: Kategori) -> String {
+    match k {
+        Kategori::Datter => tr!("aksjer i datterselskap"),
+        Kategori::Tilknyttet => tr!("investeringer i tilknyttet selskap"),
+        Kategori::Andre => tr!("andre aksjer"),
+    }
+}
+
 /// En eierandel i hundredeler av en prosent, som «25» eller «33,5».
 fn prosent(andel: i64) -> String {
     let tekst = format!("{}.{:02}", andel / 100, andel % 100);
@@ -715,11 +724,22 @@ impl Regler<'_> {
     fn hendelser(&self, l: &Banklinje, valgt: &str, svar: Option<&Svar>) -> Result<Vec<Hendelse>, String> {
         use Hendelse::*;
         let belop = l.belop.abs();
-        let kategori = || match svar.and_then(|s| s.felt.get("slag")).map(String::as_str) {
-            Some("datter") => Ok(Kategori::Datter),
-            Some("tilknyttet") => Ok(Kategori::Tilknyttet),
-            Some("andre") => Ok(Kategori::Andre),
-            _ => Err(tr!("Velg om aksjene står som aksjer i datterselskap, investeringer i tilknyttet selskap eller andre aksjer.")),
+        let kategori = || {
+            let valgt = match svar.and_then(|s| s.felt.get("slag")).map(String::as_str) {
+                Some("datter") => Kategori::Datter,
+                Some("tilknyttet") => Kategori::Tilknyttet,
+                Some("andre") => Kategori::Andre,
+                _ => return Err(tr!("Velg om aksjene står som aksjer i datterselskap, investeringer i tilknyttet selskap eller andre aksjer.")),
+            };
+            // Svaret og selskap.yaml skal si det samme. Gjør de ikke det, er det ene feil.
+            if let [i] = self.eierposter_i(&norm(&l.beskrivelse))[..] {
+                let post = &self.selskap.eierposter[i];
+                if let Some(fra_yaml) = post.kategori().ok().filter(|k| *k != valgt) {
+                    let (selskap, svaret, yaml) = (&post.selskap, balanselinje(valgt), balanselinje(fra_yaml));
+                    return Err(tr!("Svaret sier {svaret}, men selskap.yaml gir {yaml} for «{selskap}». Rett det som er feil: velg linjen på nytt, eller rett eierandel_prosent (eller datterselskap) i selskap.yaml.", svaret, yaml, selskap));
+                }
+            }
+            Ok(valgt)
         };
         if let Some(i) = valgt.strip_prefix("utbytte:").and_then(|i| i.parse::<usize>().ok()) {
             let post = self.selskap.eierposter.get(i).ok_or_else(|| tr!("Eierposten finnes ikke lenger i selskap.yaml. Velg et annet svar, eller legg eierposten inn igjen."))?;
@@ -1332,10 +1352,10 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         vv.skattesteg = true;
         vv.steg_i_alt += 1;
         let (skatt_ib, rest) = (tilstand.skatt_ib, tilstand.bal.skatt);
-        let mut alle = vec![utenfor(
+        let mut alle = vec![valg(
             "betalt",
             &tr!("Skatten er betalt"),
-            &tr!("Da skal betalingen stå i bankeksporten som betalbar skatt. Er den ført som noe annet, ta tilbake det svaret og svar på nytt. Er den betalt fra en annen konto, eller mangler den i bankeksporten, er det utenfor det Ekorn fører."),
+            &tr!("Da mangler betalingen i fila fra banken, og den rettes der. Ekorn spør hva du vil gjøre."),
         )];
         // Bare et krav under 100 kr kreves ikke inn (skattebetalingsforskriften § 10-4-1).
         if skatt_ib < 100 * crate::modell::KRONE {
@@ -1362,6 +1382,11 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             alle,
         );
         let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
+        // Betalt, men ikke i fila: det er grunnlaget som rettes, ikke året som stopper.
+        if svar.valg == "betalt" {
+            let feil = tr!("Betalingen av skatten for {fjoraar} står ikke i fila fra banken. Ble den betalt fra selskapets konto, mangler den i fila: last ned hele året fra nettbanken, slett {aar}/bankeksport.csv og kjør ekorn foer {aar} --bank <fil> på nytt. Ble den betalt fra en annen konto, eller av deg privat, velg «Noe annet». Ingenting er lagret.", fjoraar, aar);
+            spoer!(Spoersmaal { feil: Some(feil), ..s })
+        }
         if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
             let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
             let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
@@ -1585,6 +1610,11 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     let aarets_skatt = slutt.bal.skatt - foer.bal.skatt;
     if aarets_skatt > 0 && aarets_skatt < 100 * crate::modell::KRONE {
         merknader.legg(|| tr!("Skatten for {aar} er {skatt}. Skatteetaten krever ikke inn krav under 100 kr (skattebetalingsforskriften § 10-4-1). Står det i skatteoppgjøret for {aar} at det ikke er noe å betale, spør veiviseren for {neste} om det, og skatten går da ut av balansen.", aar, skatt = kr(aarets_skatt), neste = aar + 1));
+    }
+    // En negativ skattekostnad er ikke en feil, men den må forklares.
+    if foer.res.ikke_krevd > 0 {
+        let (ikke_krevd, skatt) = (foer.res.ikke_krevd, aarets_skatt.max(0));
+        merknader.legg(|| tr!("Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og {ikke_krevd} i skatt for {fjoraar} som ikke kreves inn, trekkes fra. Derfor kan den bli negativ, og årsresultatet blir like mye høyere.", aar, kostnad = kr(skatt - ikke_krevd), skatt = kr(skatt), ikke_krevd = kr(ikke_krevd), fjoraar = aar - 1));
     }
     let md = skriv_md(g, &aapning, &foer, &slutt, &fjortall, &fjor_resultat, &logg, &ubetalte, &etter_svar, &merknader.md, laan_kortsiktig);
     // Det ferdige regnskapet må gå gjennom samme kontroll som `ekorn sjekk`.

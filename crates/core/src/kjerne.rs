@@ -906,8 +906,79 @@ pub fn forfalt_linjer(f: &Forfalt) -> Vec<String> {
     } else {
         tr!("Er {aar} sendt inn et annet sted, er alt i orden. Hvis ikke: lever så snart du kan, og begynn med å føre året (ekorn foer {aar} --bank <fila fra banken>). Gebyret for et årsregnskap som kommer for sent løper til det er levert.", aar)
     });
-    ut.push(tr!("Har du fått et brev om gebyr eller tvangsmulkt: lever først, og søk om å slippe etterpå. Mer på mmichelli.github.io/ekorn/fristen-naermer-seg/"));
+    ut.push(tr!("Har du fått et brev om gebyr eller tvangsmulkt: lever først, og søk om å slippe etterpå. Hva brevet betyr og hva du gjør i dag: ekorn brev"));
     ut
+}
+
+/// Svaret på «jeg har fått et brev om gebyr eller tvangsmulkt»: hva det er, hva som gjøres
+/// i dag for årene i mappa som ikke er levert, og hva som kommer etterpå. Uten `hva`:
+/// brevene Ekorn kjenner. Bygger på regnskapsloven § 8-3 og skatteforvaltningsloven § 14-1.
+pub fn brev(rot: &Path, hva: Option<&str>, i_dag: NaiveDate) -> Result<Vec<String>, String> {
+    let valg = || {
+        vec![
+            tr!("To slags brev kommer når noe ikke er levert i tide:"),
+            tr!("  ekorn brev gebyr        forsinkelsesgebyr fra Regnskapsregisteret (årsregnskapet)"),
+            tr!("  ekorn brev tvangsmulkt  tvangsmulkt fra Skatteetaten (skattemeldingen, aksjonærregisteroppgaven)"),
+            tr!("Står det «forsinkelsesgebyr» i brevet, er det det første. Står det «tvangsmulkt», det andre."),
+        ]
+    };
+    let Some(hva) = hva else { return Ok(valg()) };
+    let gebyr = match hva.to_lowercase().as_str() {
+        "gebyr" | "forsinkelsesgebyr" | "brreg" | "regnskapsregisteret" | "fee" | "late-fee" => true,
+        "tvangsmulkt" | "mulkt" | "skatteetaten" | "fine" => false,
+        _ => return Err(tr!("«{hva}» er ikke et av brevene Ekorn kjenner. Skriv ekorn brev gebyr eller ekorn brev tvangsmulkt.", hva)),
+    };
+    let dokumenter: &[Sendes] = if gebyr { &[Sendes::Aarsregnskap] } else { &[Sendes::Skattemelding, Sendes::Aksjonaerregister] };
+    let mut ut = if gebyr {
+        vec![
+            tr!("Brev om forsinkelsesgebyr fra Regnskapsregisteret"),
+            String::new(),
+            tr!("Hva det er: årsregnskapet er ikke levert. Gebyret løper fra 1. august året etter regnskapsåret til årsregnskapet er levert, men ikke i mer enn 26 uker (regnskapsloven § 8-3 første ledd)."),
+        ]
+    } else {
+        vec![
+            tr!("Brev om tvangsmulkt fra Skatteetaten"),
+            String::new(),
+            tr!("Hva det er: skattemeldingen eller aksjonærregisteroppgaven er ikke levert. Mulkten løper hver dag til opplysningene er levert, men samlet ikke over 50 ganger rettsgebyret (skatteforvaltningsloven § 14-1). Brevet sier hvilket dokument det gjelder."),
+        ]
+    };
+    ut.push(String::new());
+    ut.push(if gebyr { tr!("I dag: send årsregnskapet. Da stopper gebyret.") } else { tr!("I dag: lever det som mangler. Da stopper mulkten.") });
+    let aarene = forfalte(rot, i_dag);
+    if aarene.is_empty() {
+        ut.push(tr!("Ekorn finner ikke noe år i denne mappa som ikke er levert. Gjelder brevet et annet år eller et annet selskap, se i den mappa (ekorn --mappe <mappe>)."));
+    }
+    for f in &aarene {
+        let aar = f.aar;
+        let mut mangler = false;
+        for hva in dokumenter {
+            let dokument = hva.vist();
+            if sendestatus(rot, aar, *hva) == Sendestatus::Sendt {
+                ut.push(tr!("  {aar}: {dokument} er sendt fra Ekorn. Løper det likevel, kan det være noe som mangler i det som er sendt: brevet sier hva.", aar, dokument));
+            } else {
+                mangler = true;
+                ut.push(tr!("  {aar}: {dokument} er ikke sendt fra Ekorn.", aar, dokument));
+            }
+        }
+        if mangler {
+            let neste = if f.paabegynt { status(rot, aar).neste } else { None };
+            let neste = neste.unwrap_or_else(|| tr!("Før året (ekorn foer {aar} --bank <fila fra banken>).", aar));
+            ut.push(tr!("  Neste steg for {aar}: {neste}", aar, neste));
+        }
+    }
+    if !aarene.is_empty() {
+        ut.push(tr!("Er det sendt inn et annet sted (Wenche, Altinn), lås året når du har kvitteringen (ekorn laas <år>)."));
+    }
+    ut.push(String::new());
+    if gebyr {
+        ut.push(tr!("Betal gebyret innen tre uker etter påkravet. Betaler ikke selskapet, svarer styremedlemmene for det (§ 8-3 andre ledd). Er du styret, gjelder det deg."));
+        ut.push(tr!("Etterpå kan du søke Regnskapsregisteret om å ettergi gebyret, helt eller delvis, når forsinkelsen skyldtes noe utenfor din kontroll, eller det er særlige rimelighetsgrunner (§ 8-3 tredje ledd). Hvordan du søker, står i brevet."));
+    } else {
+        ut.push(tr!("Betal mulkten slik brevet sier. Etterpå kan Skatteetaten redusere eller frafalle den av særlige grunner som forelå da den ble ilagt (§ 14-1 tredje ledd). Hvordan du ber om det, står i brevet."));
+    }
+    ut.push(tr!("Når betalingen kommer i fila fra banken, fører veiviseren den som en kostnad og merker den som en betaling til det offentlige. Spør regnskapsføreren om den gir fradrag."));
+    ut.push(tr!("Loven: ekorn lov {lov}. Mer på mmichelli.github.io/ekorn/fristen-naermer-seg/", lov = if gebyr { "rskl 8-3" } else { "sktfvl 14-1" }));
+    Ok(ut)
 }
 
 /// Det som bør være på plass før et år låses. Vises før brukeren bekrefter.

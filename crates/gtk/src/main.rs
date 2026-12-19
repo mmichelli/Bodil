@@ -14,7 +14,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use ekorn_core::utseende::{fyll, HANDLINGER};
-use ekorn_core::{i_dag, kjerne, laas, logg, sikre, sprak, tr};
+use ekorn_core::{i_dag, kjerne, laas, logg, mapper, sikre, sprak, tr};
 use gtk::{gdk, gio, glib};
 
 mod deler;
@@ -249,6 +249,48 @@ impl Ui {
         }
     }
 
+    /// Et annet selskap: en av mappene som er brukt før, eller en ny. Vinduet åpnes på nytt
+    /// i den mappa, så ingenting fra dette selskapet blir med over.
+    fn bytt_selskap(self: &Rc<Self>) {
+        let andre: Vec<PathBuf> = mapper::siste().into_iter().filter(|m| *m != self.rot).collect();
+        let tekst = if andre.is_empty() { tr!("Hvert selskap har sin egen mappe. Velg mappa til det andre selskapet, eller en tom mappe for et nytt.") } else { tr!("Hvert selskap har sin egen mappe. Velg et av selskapene du har brukt, eller en annen mappe.") };
+        let d = adw::AlertDialog::new(Some(&tr!("Åpne et annet selskap")), Some(&tekst));
+        for (i, m) in andre.iter().enumerate() {
+            let navn = kjerne::selskapsnavn(m).unwrap_or_else(|| m.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
+            d.add_response(&format!("m{i}"), &navn);
+        }
+        d.add_response("velg", &tr!("Velg mappe …"));
+        d.add_response("avbryt", &tr!("Avbryt"));
+        d.set_close_response("avbryt");
+        let ui = self.clone();
+        d.connect_response(None, move |_, svar| {
+            if let Some(m) = svar.strip_prefix('m').and_then(|i| i.parse::<usize>().ok()).and_then(|i| andre.get(i)) {
+                ui.aapne_mappe(m);
+            } else if svar == "velg" {
+                let dialog = gtk::FileDialog::builder().title(tr!("Mappa til selskapet")).modal(true).build();
+                if let Some(over) = ui.rot.parent() {
+                    dialog.set_initial_folder(Some(&gio::File::for_path(over)));
+                }
+                let ui2 = ui.clone();
+                dialog.select_folder(Some(&ui.win), gio::Cancellable::NONE, move |r| {
+                    if let Some(sti) = r.ok().and_then(|f| f.path()) {
+                        ui2.aapne_mappe(&sti);
+                    }
+                });
+            }
+        });
+        d.present(Some(&self.win));
+    }
+
+    fn aapne_mappe(self: &Rc<Self>, mappe: &std::path::Path) {
+        mapper::husk(mappe);
+        let start = std::env::current_exe().and_then(|exe| std::process::Command::new(exe).env("EKORN_MAPPE", mappe).spawn());
+        match start {
+            Ok(_) => self.win.close(),
+            Err(e) => self.toast(&tr!("Kunne ikke åpne {mappe}: {e}", mappe = mappe.display(), e)),
+        }
+    }
+
     /// Fristene og de låste årene, i sidefeltet.
     fn tegn_sidefelt(self: &Rc<Self>) {
         let boks = &self.sidefelt;
@@ -412,6 +454,7 @@ impl Ui {
     fn lag_selskap(self: &Rc<Self>) {
         let r = kjerne::start(&self.rot).map(|k| k.linjer.join("\n"));
         let _ = logg::foer_svar(&self.rot, "start", None, &r);
+        mapper::husk(&self.rot);
         *self.startmelding.borrow_mut() = Some(match r {
             Ok(t) => (t, false),
             Err(t) => (t, true),
@@ -683,6 +726,7 @@ fn kontroller_regnskap(rot: &std::path::Path, aar: i32) -> Result<String, String
 }
 
 fn bygg(app: &adw::Application, rot: PathBuf) {
+    mapper::husk(&rot);
     let skjerm = gdk::Display::default().expect("en skjerm");
     let provider = gtk::CssProvider::new();
     provider.load_from_string(deler::CSS);
@@ -790,6 +834,7 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
     legg("innstillinger", oppsett::aapne);
     legg("lagring", lager::aapne);
     legg("kalender", |u| u.legg_i_kalenderen());
+    legg("bytt_selskap", |u| u.bytt_selskap());
     legg("oppdater", |u| u.oppdater());
     legg("frister", |u| u.split.set_show_sidebar(!u.split.shows_sidebar()));
     legg("svar", |u| trykk(&u.svarknapp));
@@ -902,7 +947,8 @@ fn main() -> glib::ExitCode {
     if argumenter.first().is_some_and(|a| a == "utseende") {
         return utseende_fra_terminalen(&argumenter[1..]);
     }
-    let rot = std::env::var_os("EKORN_MAPPE").map(PathBuf::from).or_else(|| std::env::current_dir().ok()).and_then(|m| m.canonicalize().ok());
+    // Fra menyen startes appen i hjemmemappa: da åpnes selskapet som ble brukt sist.
+    let rot = mapper::startmappe(std::env::var_os("EKORN_MAPPE").map(PathBuf::from), std::env::current_dir().ok());
     let Some(rot) = rot else {
         eprintln!("{}", tr!("Fant ikke mappa med regnskapet. Start appen i den mappa, eller sett EKORN_MAPPE."));
         return glib::ExitCode::FAILURE;

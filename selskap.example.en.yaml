@@ -73,7 +73,9 @@ aapningsbalanse:
 #
 # eierandel_prosent (ownership share in per cent) decides two things:
 #   - the balance sheet line: over 50 % is a subsidiary (control,
-#     regnskapsloven § 1-3), otherwise other shares. Exactly 50 % is flagged.
+#     regnskapsloven § 1-3), 20 % or more an associate (significant influence,
+#     § 1-4), under 20 % other shares. Exactly 50 % is flagged: write
+#     datterselskap: true or false.
 #   - the participation exemption (fritaksmetoden): over 90 % gives fully tax-free
 #     dividends, 90 % or less gives the 3 % standard rule.
 eierposter:

@@ -114,7 +114,7 @@ nb: Vis fristene. --ics lager en kalenderfil med varsler, til kalenderen din.
 en: Show the deadlines. --ics makes a calendar file with reminders, for your calendar.
 
 nb: Slå opp gjeldende lovtekst, for eksempel ekorn lov asl 8-1. Henter lovene fra Lovdata første gang (--oppdater henter på nytt, --sok <ord> søker, --liste viser lovene).
-en: Look up the current text of the law, for example ekorn lov asl 8-1. Fetches the laws from Lovdata the first time (--oppdater fetches again, --sok <word> searches, --liste lists the laws).
+en: Look up the current text of the law, for example ekorn law asl 8-1. Fetches the laws from Lovdata the first time (--oppdater fetches again, --sok <word> searches, --liste lists the laws).
 
 nb: Vis eller velg språket Ekorn snakker. Det som går til myndighetene og regnskapsføreren er alltid på bokmål.
 en: Show or choose the language Ekorn speaks. What goes to the authorities and your accountant is always in Norwegian.
@@ -201,16 +201,16 @@ en: Start here:
     1. Run ekorn start
        It creates selskap.yaml, a template that explains each field. Fill in the company and the opening balance.
     2. Download last year's transactions from your online bank as CSV.
-    3. Run ekorn foer <year> --bank <the file from the bank>
+    3. Run ekorn guide <year> --bank <the file from the bank>
        Ekorn books what the rules decide, and asks you about the rest, one question at a time.
 
 nb: ekorn hjelp viser alle kommandoene.
-en: ekorn hjelp (or ekorn help) shows all the commands.
+en: ekorn help shows all the commands.
 
 nb: Selskapet er på plass. Neste steg: last ned transaksjonene for året fra nettbanken som CSV, og kjør
     ekorn foer <år> --bank <fila fra banken>
 en: The company is set up. Next step: download the transactions for the year from your online bank as CSV, and run
-    ekorn foer <year> --bank <the file from the bank>
+    ekorn guide <year> --bank <the file from the bank>
 
 nb: ET LÅST ÅR ER ENDRET:
 en: A LOCKED YEAR HAS BEEN CHANGED:
@@ -227,7 +227,7 @@ en: Done.
 nb: {aar} er over og kan føres: last ned transaksjonene fra nettbanken som CSV, og kjør
     ekorn foer {aar} --bank <fila fra banken>
 en: {aar} is over and its books can be done: download the transactions from your online bank as CSV, and run
-    ekorn foer {aar} --bank <the file from the bank>
+    ekorn guide {aar} --bank <the file from the bank>
 
 nb: Frister:
 en: Deadlines:
@@ -256,7 +256,7 @@ nb: <- neste
 en: <- next
 
 nb: Legg fristene i kalenderen din: ekorn frister --ics lager en kalenderfil med varsler.
-en: Put the deadlines in your calendar: ekorn frister --ics makes a calendar file with reminders.
+en: Put the deadlines in your calendar: ekorn deadlines --ics makes a calendar file with reminders.
 
 nb: {fil} finnes fra før og er ikke en kalenderfil. Velg et annet filnavn. Ingenting er endret.
 en: {fil} already exists and is not a calendar file. Choose another file name. Nothing was changed.
@@ -375,10 +375,10 @@ nb: Samme beløp som bilag {nr}, men datoen passer ikke: {gjelder}
 en: Same amount as document {nr}, but the date does not match: {gjelder}
 
 nb: Oppgi både nummeret og fila: ekorn bilag {a} <nr> <fil>
-en: Give both the number and the file: ekorn bilag {a} <no.> <file>
+en: Give both the number and the file: ekorn receipts {a} <no.> <file>
 
 nb: Ingen bilag å vise for {a}: året er ikke ført med veiviseren ennå (ekorn foer {a}).
-en: No supporting documents to show for {a}: the books for the year have not been done with the guide yet (ekorn foer {a}).
+en: No supporting documents to show for {a}: the books for the year have not been done with the guide yet (ekorn guide {a}).
 
 nb: Bilag for {a}
 en: Supporting documents for {a}
@@ -409,9 +409,9 @@ nb: Legg ved et bilag: ekorn bilag {a} <nr> <fil>
   La Ekorn foreslå hvor PDF-ene dine hører hjemme: ekorn bilag {a} --finn <fil eller mappe>
   La du ved feil fil: ekorn bilag {a} --fjern <navnet i lista>
   Fila kopieres til {a}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien.
-en: Attach a document: ekorn bilag {a} <no.> <file>
-  Let Ekorn suggest where your PDFs belong: ekorn bilag {a} --finn <file or folder>
-  Attached the wrong file: ekorn bilag {a} --fjern <the name in the list>
+en: Attach a document: ekorn receipts {a} <no.> <file>
+  Let Ekorn suggest where your PDFs belong: ekorn receipts {a} --finn <file or folder>
+  Attached the wrong file: ekorn receipts {a} --fjern <the name in the list>
   The file is copied to {a}/bilag/. That folder is not in git, but is included in the lock and in the backup.
 
 # ekorn protokoll, config, gjennomgang, lov
@@ -462,7 +462,7 @@ nb: Gjennomgangen er skrevet til {fil}.
 en: The review has been written to {fil}.
 
 nb: Skriv ekorn lov <lov> <paragraf>, for eksempel ekorn lov asl 8-1. ekorn lov --liste viser lovene, ekorn lov --sok <ord> søker.
-en: Type ekorn lov <law> <section>, for example ekorn lov asl 8-1. ekorn lov --liste lists the laws, ekorn lov --sok <word> searches.
+en: Type ekorn law <law> <section>, for example ekorn law asl 8-1. ekorn law --liste lists the laws, ekorn law --sok <word> searches.
 
 nb: --sok trenger et ord, for eksempel --sok utbytte.
 en: --sok needs a word, for example --sok utbytte.
@@ -532,7 +532,7 @@ nb: Steg {nr} av {i_alt}: {tittel}
 en: Step {nr} of {i_alt}: {tittel}
 
 nb: Loven: {lover}. Slå opp teksten med for eksempel ekorn lov {forste}
-en: The law: {lover}. Look up the text with, for example, ekorn lov {forste}
+en: The law: {lover}. Look up the text with, for example, ekorn law {forste}
 
 nb: Ført etter regel: {grunn}
 en: Booked by rule: {grunn}
@@ -544,19 +544,19 @@ nb: Bilag: året trenger ingen utover bankens egne utskrifter.
 en: Supporting documents: the year needs none beyond the bank's own statements.
 
 nb: Bilagene: alle påkrevde er lagt ved (ekorn bilag {aar} viser lista).
-en: Supporting documents: all required ones are attached (ekorn bilag {aar} shows the list).
+en: Supporting documents: all required ones are attached (ekorn receipts {aar} shows the list).
 
 nb: Legg ved bilagene ({mangler}, {anbefalte} anbefalte): ekorn bilag {aar}
-en: Attach the supporting documents ({mangler}, {anbefalte} recommended): ekorn bilag {aar}
+en: Attach the supporting documents ({mangler}, {anbefalte} recommended): ekorn receipts {aar}
 
 nb: Merk, og ta det med regnskapsføreren:
 en: Note this, and take it up with your accountant:
 
 nb: La gjerne regnskapsføreren se over: ekorn gjennomgang {aar} --til gjennomgang-{aar}.md
-en: Consider having your accountant look it over: ekorn gjennomgang {aar} --til gjennomgang-{aar}.md
+en: Consider having your accountant look it over: ekorn review {aar} --til gjennomgang-{aar}.md
 
 nb: Protokoll for generalforsamlingen (frist {frist}): ekorn protokoll {aar}
-en: Minutes of the general meeting (deadline {frist}): ekorn protokoll {aar}
+en: Minutes of the general meeting (deadline {frist}): ekorn minutes {aar}
 
 nb: Tallgrunnlag og filer til myndighetene: ekorn config {aar}, så ekorn innsending {aar}
 en: Figures and files for the authorities: ekorn config {aar}, then ekorn innsending {aar}
@@ -571,7 +571,7 @@ nb: Årsregnskapet til Regnskapsregisteret: frist {frist}
 en: The annual accounts to the Register of Company Accounts: deadline {frist}
 
 nb: Lås året når alt er sendt inn og bekreftet: ekorn laas {aar}
-en: Lock the year when everything is submitted and confirmed: ekorn laas {aar}
+en: Lock the year when everything is submitted and confirmed: ekorn lock {aar}
 
 nb: Betalbar skatt for {aar} er {skatt}. Den står som gjeld i balansen til den er betalt til Skatteetaten.
 en: Tax payable for {aar} is {skatt}. It stays as a liability in the balance sheet until it is paid to Skatteetaten.
@@ -595,7 +595,7 @@ nb: --angre trenger id-en til svaret, for eksempel linje-4. Id-ene står i {aar}
 en: --angre needs the id of the answer, for example linje-4. The ids are in {aar}/svar.yaml.
 
 nb: Svaret på {id} er tatt tilbake. Kjør ekorn foer {aar} for å svare på nytt.
-en: The answer to {id} has been undone. Run ekorn foer {aar} to answer again.
+en: The answer to {id} has been undone. Run ekorn guide {aar} to answer again.
 
 nb: Svaret på {id} er tatt tilbake.
 en: The answer to {id} has been undone.
@@ -607,7 +607,7 @@ nb: Svaret ble avvist: {grunn}
 en: The answer was rejected: {grunn}
 
 nb: --svar trenger spørsmålets id og valgets id: ekorn foer {aar} --svar <id> <valg-id> [felt=verdi ...]
-en: --svar needs the id of the question and the id of the choice: ekorn foer {aar} --svar <id> <choice-id> [field=value ...]
+en: --svar needs the id of the question and the id of the choice: ekorn guide {aar} --svar <id> <choice-id> [field=value ...]
 
 nb: Spørsmålet som venter er «{id}».
 en: The question waiting is "{id}".
@@ -628,10 +628,10 @@ nb: Regnskap {aar} for {navn}
 en: Accounts {aar} for {navn}
 
 nb: Svarene er lagret i {fil}. Kjør ekorn foer {aar} for å fortsette.
-en: Your answers are saved in {fil}. Run ekorn foer {aar} to continue.
+en: Your answers are saved in {fil}. Run ekorn guide {aar} to continue.
 
 nb: Ingen svar er gitt ennå. Kjør ekorn foer {aar} når du vil begynne.
-en: No answers given yet. Run ekorn foer {aar} when you want to start.
+en: No answers given yet. Run ekorn guide {aar} when you want to start.
 
 nb: {ferdige} av {i_alt} steg er ferdige.
 en: {ferdige} of {i_alt} steps are done.
@@ -646,7 +646,7 @@ nb: Det er ingen svar å angre.
 en: There is no answer to undo.
 
 nb: Ta tilbake svaret med: ekorn foer {aar} --angre {id}
-en: Undo the answer with: ekorn foer {aar} --angre {id}
+en: Undo the answer with: ekorn guide {aar} --angre {id}
 
 nb: Alt er besvart. Slik blir {aar}:
 en: Everything is answered. This is how {aar} turns out:
@@ -655,7 +655,7 @@ nb: Regnskapet for {aar} er allerede skrevet fra disse svarene. Ingenting er end
 en: The accounts for {aar} have already been written from these answers. Nothing was changed.
 
 nb: Vil du endre et svar: ekorn foer {aar} --angre <id> (id-ene står i {fil}).
-en: To change an answer: ekorn foer {aar} --angre <id> (the ids are in {fil}).
+en: To change an answer: ekorn guide {aar} --angre <id> (the ids are in {fil}).
 
 nb: Du fortsetter fra steg {nr} av {i_alt}.
 en: You are continuing from step {nr} of {i_alt}.
@@ -664,7 +664,7 @@ nb: Skrive {aar}/regnskap.md og kontrollere det? (j = ja, n = ikke nå, a = angr
 en: Write {aar}/regnskap.md and check it? (y = yes, n = not now, u = undo the last answer)
 
 nb: Ingenting er skrevet. Svarene står i {fil}. Skriv regnskapet senere med: ekorn foer {aar} --skriv
-en: Nothing was written. Your answers are in {fil}. Write the accounts later with: ekorn foer {aar} --skriv
+en: Nothing was written. Your answers are in {fil}. Write the accounts later with: ekorn guide {aar} --skriv
 
 nb: Alt er besvart, regnskapet er ikke skrevet.
 en: Everything is answered, but the accounts have not been written.
@@ -741,7 +741,7 @@ nb: Valgene for ekorn {kommando} er {valgene}.
 en: The options for ekorn {kommando} are {valgene}.
 
 nb: Lista over bilagene viser du med ekorn bilag {aar}.
-en: To see the list of supporting documents: ekorn bilag {aar}.
+en: To see the list of supporting documents: ekorn receipts {aar}.
 
 nb: {a} er utenfor årene Ekorn tar: skriv et årstall fra 1900 til 2999, for eksempel 2025. Ingenting er endret.
 en: {a} is outside the years Ekorn accepts: write a year from 1900 to 2999, for example 2025. Nothing was changed.
@@ -750,10 +750,10 @@ nb: «{a}» er ikke et årstall. Skriv året med fire siffer, for eksempel 2025.
 en: "{a}" is not a year. Write the year with four digits, for example 2025.
 
 nb: --finn trenger en PDF eller en mappe med PDF-er: ekorn bilag {a} --finn <fil eller mappe>. Ingenting er endret.
-en: --finn needs a PDF or a folder of PDFs: ekorn bilag {a} --finn <file or folder>. Nothing was changed.
+en: --finn needs a PDF or a folder of PDFs: ekorn receipts {a} --finn <file or folder>. Nothing was changed.
 
 nb: --fjern trenger navnet på bilaget slik det står i lista: ekorn bilag {a} --fjern <navnet i lista>. Ingenting er endret.
-en: --fjern needs the name of the document as it is in the list: ekorn bilag {a} --fjern <name in the list>. Nothing was changed.
+en: --fjern needs the name of the document as it is in the list: ekorn receipts {a} --fjern <name in the list>. Nothing was changed.
 
 # ekorn frister <år>
 
@@ -770,10 +770,10 @@ nb: {dato}  {navn} ({naar})
 en: {dato}  {navn} ({naar})
 
 nb: --ics lager kalenderfila med fristene for de neste årene: ekorn frister --ics. Ingenting er skrevet.
-en: --ics makes the calendar file with the deadlines for the coming years: ekorn frister --ics. Nothing was written.
+en: --ics makes the calendar file with the deadlines for the coming years: ekorn deadlines --ics. Nothing was written.
 
 nb: Ingen år er låst ennå, så det er ingenting å kontrollere. Et år låses med ekorn laas <år> når innsendingen er bekreftet.
-en: No year is locked yet, so there is nothing to check. A year is locked with ekorn laas <year> once the submission is confirmed.
+en: No year is locked yet, so there is nothing to check. A year is locked with ekorn lock <year> once the submission is confirmed.
 
 nb: Kunne ikke lage mappa {mappe}: {e}. Ingenting er laget.
 en: Couldn't create the folder {mappe}: {e}. Nothing was created.
@@ -804,3 +804,18 @@ en: Replaced the previous file of the same name.
 
 nb: {navn} · {mappe}
 en: {navn} · {mappe}
+
+nb: Fått brev om forsinkelsesgebyr eller tvangsmulkt? Hva det betyr, og hva du gjør i dag.
+en: Had a letter about a late-filing fee or a coercive fine? What it means, and what to do today.
+
+nb: Kommandoene har også engelske navn: {navn}.
+en: The commands have English names too: {navn}.
+
+nb: Her er det ikke noe selskap. Selskapene du har brukt:
+en: There's no company in this folder. The companies you've used:
+
+nb: (ekorn --mappe {mappe})
+en: (ekorn --mappe {mappe})
+
+nb: Eller lag et nytt selskap her:
+en: Or set up a new company here:

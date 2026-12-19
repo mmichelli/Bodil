@@ -456,6 +456,8 @@ ekorn start          # lager selskap.yaml (en mal) og .gitignore</code></pre>
 <pre><code>ekorn-app                                   # vindu
 ekorn foer 2025 --bank kontoutskrift.csv    # eller terminal</code></pre>
 <p>Last ned fjorårets transaksjoner som CSV fra nettbanken først. {a(u("how"), "Slik går resten av året")}.</p>
+<h2>Flere selskaper</h2>
+<p>Hvert selskap har sin egen mappe, med sin egen <code>selskap.yaml</code>. I terminalen står du i mappa (<code>cd ~/holding</code>), eller oppgir den: <code>ekorn --mappe ~/annet-holding</code>. Med <code>EKORN_MAPPE</code> blir én mappe standard, i terminalen og i vinduet. Kjører du <code>ekorn</code> i en mappe uten selskap, vises selskapene du har brukt. Vinduet åpner det du brukte sist, og <kbd>Ctrl</kbd>+<kbd>O</kbd> («Åpne et annet selskap») bytter.</p>
 <h2>Vil du prøve uten ditt eget selskap?</h2>
 <p>Kildekoden har et eksempelselskap (<code>selskap.example.yaml</code>) og en eksempelfil fra banken (<code>bankeksport.example.csv</code>) med sju linjer. Kopier dem til en tom mappe, og før et år med oppdiktede tall.</p>
 <h2>4. Velg lagringssteder</h2>
@@ -799,6 +801,7 @@ deadline = entry(
         ("Fra Skatteetaten: tvangsmulkt", "Gjelder skattemeldingen eller aksjonærregisteroppgaven. <strong>Lever det som mangler først.</strong> Tvangsmulkten er daglig løpende, og er der for å få opplysningene levert (skatteforvaltningsloven § 14-1). Lever, så vokser den ikke mer. Samlet kan den ikke overstige 50 ganger rettsgebyret."),
         ("Betal i tide", "Betales ikke forsinkelsesgebyret innen tre uker etter påkrav, svarer styremedlemmene solidarisk for det (§ 8-3 andre ledd). Det gjelder deg når du er styret."),
         ("Så kan du søke om å slippe", "Regnskapsregisteret kan helt eller delvis ettergi gebyret når forsinkelsen skyldes forhold utenfor selskapets kontroll, eller særlige rimelighetsgrunner tilsier det (§ 8-3 tredje ledd). Skatteetaten kan redusere eller frafalle påløpt mulkt av særlige grunner som forelå da den ble ilagt (§ 14-1 tredje ledd). Lever først, og søk etterpå."),
+        ("Hva gjør jeg i dag?", "<code>ekorn brev gebyr</code> eller <code>ekorn brev tvangsmulkt</code> sier hva brevet betyr, hvilke år i mappa som ikke er levert, og hva som er neste steg for hvert av dem."),
         ("Beløpene og hvordan du søker", f"Satsene, og hvordan du søker, står hos {a('https://www.brreg.no/', 'Brønnøysundregistrene på brreg.no')} (forsinkelsesgebyr) og {a('https://www.skatteetaten.no/', 'Skatteetaten på skatteetaten.no')} (tvangsmulkt). Vi gjengir ikke beløpene, fordi vi ikke har kunnet kontrollere dem."),
      ]),
      ("Rekkefølgen når det haster", [

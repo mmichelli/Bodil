@@ -76,7 +76,7 @@ fn hjelpen_paa_engelsk_har_kolonnene_paa_plass() {
     let (kode, ut) = kjor(rot.path(), uts.path(), Some("en"), &["hjelp"], "");
     assert_eq!(kode, 0, "{ut}");
     let flat = ut.split_whitespace().collect::<Vec<_>>().join(" ");
-    for del in ["A year goes like this", "ekorn foer <year>", "ekorn laas <year>", "a lock cannot be undone", "ekorn sprak [nb|en|system]", "--angre <id>", "not an accountant"] {
+    for del in ["A year goes like this", "ekorn guide <year>", "ekorn lock <year>", "a lock cannot be undone", "ekorn language [nb|en|system]", "--angre <id>", "not an accountant"] {
         assert!(flat.contains(del), "mangler {del}: {ut}");
     }
     assert!(norske_bokstaver(&ut).is_empty(), "{:?}", norske_bokstaver(&ut));
@@ -99,7 +99,7 @@ fn hjelpen_paa_engelsk_har_kolonnene_paa_plass() {
 fn status_og_veiviseren_paa_engelsk() {
     let (rot, uts) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     let (_, ut) = kjor(rot.path(), uts.path(), Some("en"), &[], "");
-    assert!(ut.contains("Start here:") && ut.contains("ekorn foer <year> --bank") && ut.contains("Deadlines:"), "{ut}");
+    assert!(ut.contains("Start here:") && ut.contains("ekorn guide <year> --bank") && ut.contains("Deadlines:"), "{ut}");
     let (kode, ut) = kjor(rot.path(), uts.path(), Some("en"), &["fore"], "");
     assert_eq!(kode, 2);
     assert!(ut.contains("Unknown command \"fore\". Did you mean ekorn foer?"), "{ut}");
@@ -108,7 +108,7 @@ fn status_og_veiviseren_paa_engelsk() {
     fs::write(rot.path().join("bank.csv"), BANK).unwrap();
     let (kode, ut) = kjor(rot.path(), uts.path(), Some("en"), &["foer", "2025", "--bank", "bank.csv"], "q\n");
     assert_eq!(kode, 0, "{ut}");
-    for del in ["lines have been saved in 2025/bankeksport.csv. The file from the bank is untouched.", "The guide has 14 steps:", "(marked ✓)", "Step ", "Answer with a number from 1 to", "(u = undo the last answer, q = quit):", "No answers given yet. Run ekorn foer 2025"] {
+    for del in ["lines have been saved in 2025/bankeksport.csv. The file from the bank is untouched.", "The guide has 14 steps:", "(marked ✓)", "Step ", "Answer with a number from 1 to", "(u = undo the last answer, q = quit):", "No answers given yet. Run ekorn guide 2025"] {
         assert!(ut.contains(del), "mangler {del}: {ut}");
     }
     // Det terminalen selv skriver, har ingen norske bokstaver på engelsk.

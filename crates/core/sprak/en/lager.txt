@@ -119,7 +119,7 @@ nb: La til lagringsstedet {navn}: {hvor}, i {land}. Skrevet i {fil}.
 en: Added the storage place {navn}: {hvor}, in {land}. Written to {fil}.
 
 nb: MERK: {navn} ligger i {land}, ikke i Norge. Da skal du skriftlig informere skattekontoret om hva som oppbevares der, hvor, og hvordan kontrollmyndighetene får tilgang (bokføringsforskriften § 7-5, se ekorn lov bokff 7-5). Skattekontoret kan kreve at regnskapet flyttes til Norge.
-en: NOTE: {navn} is in {land}, not in Norway. You must then tell the tax office (skattekontoret) in writing what is kept there, where, and how the inspection authorities can get access (bokføringsforskriften, the Bookkeeping Regulations, § 7-5; see ekorn lov bokff 7-5). The tax office may require the accounts to be moved to Norway.
+en: NOTE: {navn} is in {land}, not in Norway. You must then tell the tax office (skattekontoret) in writing what is kept there, where, and how the inspection authorities can get access (bokføringsforskriften, the Bookkeeping Regulations, § 7-5; see ekorn law bokff 7-5). The tax office may require the accounts to be moved to Norway.
 
 nb: Ekorn har skrevet brevet: {fil}. Les det, fyll inn det som står i klammer, og send det selv.
 en: Ekorn has written the letter: {fil}. Read it, fill in the parts in square brackets, and send it yourself.

@@ -95,7 +95,7 @@ fn flagget_for_nedbetaling_sier_hvordan_svaret_tas_tilbake() {
     assert!(flagg.contains("du svarte") && !flagg.contains("eieren") && flagg.contains(&format!("ekorn foer 2025 --angre {}", lid("linje-4"))) && flagg.contains("«Angre forrige svar»"), "{flagg}");
     let en = sprak::med(Sprak::En, || v::kjor(&g)).unwrap();
     let flagg = en.ferdige.iter().find(|f| f.id == lid("linje-4")).unwrap().flagg.clone().unwrap();
-    assert!(flagg.contains("you answered") && !flagg.contains("owner") && flagg.contains(&format!("ekorn foer 2025 --angre {}", lid("linje-4"))) && flagg.contains("\"Undo last answer\""), "{flagg}");
+    assert!(flagg.contains("you answered") && !flagg.contains("owner") && flagg.contains(&format!("ekorn guide 2025 --angre {}", lid("linje-4"))) && flagg.contains("\"Undo last answer\""), "{flagg}");
 }
 
 #[test]

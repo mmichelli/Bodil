@@ -297,7 +297,14 @@ fn skatt_under_100_kr_som_ikke_kreves_inn_gaar_ut_mot_skattekostnaden() {
     assert!(s.tekst.contains("63 kr") && s.tekst.contains("2025"), "{}", s.tekst);
     assert!(s.hjelp.iter().any(|h| h.contains("§ 10-4-1")), "{:?}", s.hjelp);
     let valg: Vec<(&str, bool)> = s.valg.iter().map(|x| (x.id.as_str(), x.utenfor)).collect();
-    assert_eq!(valg, [("betalt", true), ("under_100", false), ("annet", true)]);
+    assert_eq!(valg, [("betalt", false), ("under_100", false), ("annet", true)]);
+    // «Betalt» uten betalingen i fila: fila fra banken rettes, og ingenting stopper.
+    let (vb, _) = kjor(g.clone(), &[("skatteoppgjoer", "betalt", &[])]);
+    assert!(vb.utenfor.is_none(), "{:?}", vb.utenfor);
+    let igjen = vb.neste.unwrap();
+    assert_eq!(igjen.id, "skatteoppgjoer");
+    let feil = igjen.feil.unwrap();
+    assert!(feil.contains("bankeksport.csv") && feil.contains("Noe annet") && feil.contains("Ingenting er lagret"), "{feil}");
     assert!(v::steg_forklaring(&vv).contains("skatteoppgjøret"), "{}", v::steg_forklaring(&vv));
     let (vv, g) = kjor(g, &[("skatteoppgjoer", "under_100", &[]), ("saldo", "oppgi", &[("belop", "67375,50")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
     let md = vv.regnskap_md.unwrap_or_else(|| panic!("{:?} {:?}", vv.neste.map(|s| s.id), vv.utenfor));
@@ -312,6 +319,8 @@ fn skatt_under_100_kr_som_ikke_kreves_inn_gaar_ut_mot_skattekostnaden() {
     let krav = vv.bilag.iter().find(|b| b.id == "skatteoppgjoer").expect("skatteoppgjøret er bilaget");
     assert!(krav.paakrevd && krav.dokument.contains("Skatteoppgjøret for 2025"), "{krav:?}");
     assert!(vv.ferdige.iter().any(|f| f.id == "skatteoppgjoer" && f.utfall.contains("63 kr")));
+    // Den negative skattekostnaden forklares.
+    assert!(vv.merknader.iter().any(|m| m.contains("Skattekostnaden for 2026 er -63 kr") && m.contains("trekkes fra")), "{:?}", vv.merknader);
 }
 
 #[test]
@@ -323,7 +332,9 @@ fn skatt_som_ikke_er_betalt_og_er_100_kr_eller_mer_stopper_aaret() {
     // Under 100 kr er ikke et svar her: Skatteetaten krever inn 150 kr.
     let valg: Vec<&str> = s.valg.iter().map(|x| x.id.as_str()).collect();
     assert_eq!(valg, ["betalt", "annet"]);
-    for svar in ["betalt", "annet"] {
+    let (vv, _) = kjor(g.clone(), &[("skatteoppgjoer", "betalt", &[])]);
+    assert!(vv.utenfor.is_none() && vv.neste.unwrap().feil.is_some(), "betalt rettes i fila fra banken");
+    for svar in ["annet"] {
         let (vv, _) = kjor(g.clone(), &[("skatteoppgjoer", svar, &[])]);
         assert!(vv.regnskap_md.is_none());
         assert_eq!(vv.utenfor_svar.as_deref(), Some("skatteoppgjoer"));
@@ -685,6 +696,10 @@ fn kjoep_av_tilknyttet_selskap_faar_egen_linje() {
     let slag = s.valg.iter().find(|x| x.id == "kjop").unwrap().felt.iter().find(|f| f.id == "slag").unwrap().clone();
     let v::Feltslag::Valg(valg) = slag.slag else { panic!("{slag:?}") };
     assert_eq!(valg.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>(), ["datter", "tilknyttet", "andre"]);
+    // Et svar som ikke stemmer med eierandelen i selskap.yaml, sier fra om begge deler.
+    let (vv, _) = kjor(g.clone(), &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("linje-1", "kjop", &[("slag", "andre")])]);
+    let f = vv.neste.unwrap().feil.unwrap_or_default();
+    assert!(f.contains("andre aksjer") && f.contains("investeringer i tilknyttet selskap") && f.contains("Nordlys Invest AS") && f.contains("eierandel_prosent"), "{f}");
     let (vv, g) = kjor(g, &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("linje-1", "kjop", &[("slag", "tilknyttet")]), ("saldo", "oppgi", &[("belop", "30000")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
     let md = vv.regnskap_md.expect("ferdig");
     assert!(md.contains("| Investeringer i tilknyttet selskap | 65 000 | 50 000 |"), "{md}");
@@ -1122,4 +1137,13 @@ fn saft_koden_for_laanet_foelger_vilkaarene() {
     let mut g2 = g.clone();
     g2.selskap.eiere.push(("Morselskap Holding AS".into(), "999888777".into()));
     assert_eq!(konto(&saft(&md, &g2)), ("kortsiktigGjeld".into(), "2990".into()));
+}
+
+#[test]
+fn nøyaktig_50_prosent_og_manglende_eierandel_gir_hver_sin_beskjed() {
+    let les = |yaml: &str| spor::Selskap::les(yaml).unwrap().eierposter[0].kategori().unwrap_err();
+    let femti = les(&SELSKAP.replace("eierandel_prosent: 25", "eierandel_prosent: 50"));
+    assert!(femti.contains("nøyaktig 50 %") && femti.contains("datterselskap: true"), "{femti}");
+    let uten = les(&SELSKAP.replace("    eierandel_prosent: 25\n", ""));
+    assert!(uten.contains("mangler eierandelen") && uten.contains("eierandel_prosent:"), "{uten}");
 }
