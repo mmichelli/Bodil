@@ -973,17 +973,17 @@ en: Dividend from subsidiary and associate ({prosent} %)
 nb: Utbytte, men jeg finner ikke vedtaket eller protokollen er ikke skrevet
 en: A dividend, but I cannot find the resolution or the minutes have not been written
 
-nb: Veiviseren har {i_alt} steg: 1 linje i bankeksporten, og {slutt} til slutt (andre bankkontoer, saldoen 31.12, ubetalte regninger og utbytte).
-en: The guide has {i_alt} steps: 1 line in the bank export, and {slutt} at the end (other bank accounts, the balance at 31.12, unpaid bills, and dividend).
+nb: Veiviseren har {i_alt} steg: 1 linje i bankeksporten, og {slutt} til slutt ({liste}).
+en: The guide has {i_alt} steps: 1 line in the bank export, and {slutt} at the end ({liste}).
 
-nb: Veiviseren har {i_alt} steg: ett for hver av de {n} linjene i bankeksporten, og {slutt} til slutt (andre bankkontoer, saldoen 31.12, ubetalte regninger og utbytte).
-en: The guide has {i_alt} steps: one for each of the {n} lines in the bank export, and {slutt} at the end (other bank accounts, the balance at 31.12, unpaid bills, and dividend).
+nb: Veiviseren har {i_alt} steg: ett for hver av de {n} linjene i bankeksporten, og {slutt} til slutt ({liste}).
+en: The guide has {i_alt} steps: one for each of the {n} lines in the bank export, and {slutt} at the end ({liste}).
 
-nb: Veiviseren har {i_alt} steg: {fjor} spørsmål om fjoråret, 1 linje i bankeksporten, og {slutt} til slutt (andre bankkontoer, saldoen 31.12, ubetalte regninger og utbytte).
-en: The guide has {i_alt} steps: {fjor} questions about last year, 1 line in the bank export, and {slutt} at the end (other bank accounts, the balance at 31.12, unpaid bills, and dividend).
+nb: Veiviseren har {i_alt} steg: {fjor} spørsmål om fjoråret, 1 linje i bankeksporten, og {slutt} til slutt ({liste}).
+en: The guide has {i_alt} steps: {fjor} questions about last year, 1 line in the bank export, and {slutt} at the end ({liste}).
 
-nb: Veiviseren har {i_alt} steg: {fjor} spørsmål om fjoråret, ett for hver av de {n} linjene i bankeksporten, og {slutt} til slutt (andre bankkontoer, saldoen 31.12, ubetalte regninger og utbytte).
-en: The guide has {i_alt} steps: {fjor} questions about last year, one for each of the {n} lines in the bank export, and {slutt} at the end (other bank accounts, the balance at 31.12, unpaid bills, and dividend).
+nb: Veiviseren har {i_alt} steg: {fjor} spørsmål om fjoråret, ett for hver av de {n} linjene i bankeksporten, og {slutt} til slutt ({liste}).
+en: The guide has {i_alt} steps: {fjor} questions about last year, one for each of the {n} lines in the bank export, and {slutt} at the end ({liste}).
 
 nb: Velg om utbyttet var ordinært utbytte for {fjoraar} eller et tilleggsutbytte.
 en: Choose whether the dividend was the ordinary dividend for {fjoraar} or an additional dividend.
@@ -1011,3 +1011,9 @@ en: The annual accounts for {fjoraar} can only be approved after {fjoraar} has e
 
 nb: Årsregnskapet for {fjoraar}, slik det ble sendt inn
 en: The annual accounts for {fjoraar}, as filed
+
+nb: andre bankkontoer, lånet fra deg, saldoen 31.12, ubetalte regninger og utbytte
+en: other bank accounts, your loan to the company, the balance at 31.12, unpaid bills, and dividend
+
+nb: andre bankkontoer, saldoen 31.12, ubetalte regninger og utbytte
+en: other bank accounts, the balance at 31.12, unpaid bills, and dividend

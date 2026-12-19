@@ -164,7 +164,7 @@ fn status_viser_hvor_langt_veiviseren_er_kommet() {
     assert!(kjerne::status(t.path(), 2025).neste.unwrap().contains("ekorn foer 2025"));
     lagret(svar(t.path(), "ingen", &[]));
     let n = kjerne::status(t.path(), 2025).neste.unwrap();
-    assert!(n.contains("1 av 13") && n.contains("Fjorårets resultat"), "{n}");
+    assert!(n.contains("1 av 14") && n.contains("Fjorårets resultat"), "{n}");
     lagret(svar(t.path(), "ingen", &[]));
     lagret(svar(t.path(), "laan_inn", &[]));
     lagret(svar(t.path(), "laan_til_eier", &[]));

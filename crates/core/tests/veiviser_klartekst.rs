@@ -34,16 +34,16 @@ fn lid(linje: &str) -> String {
 #[test]
 fn stegene_forklares_i_klartekst() {
     let vv = v::kjor(&grunnlag(SELSKAP, BANK)).unwrap();
-    assert_eq!(vv.steg_i_alt, 13);
+    assert_eq!(vv.steg_i_alt, 14);
     let nb = v::steg_forklaring(&vv);
-    assert!(nb.contains("13 steg") && nb.contains("2 spørsmål om fjoråret") && nb.contains("7 linjene i bankeksporten") && nb.contains("4 til slutt") && nb.contains("andre bankkontoer"), "{nb}");
+    assert!(nb.contains("14 steg") && nb.contains("2 spørsmål om fjoråret") && nb.contains("7 linjene i bankeksporten") && nb.contains("5 til slutt") && nb.contains("andre bankkontoer, lånet fra deg"), "{nb}");
     let en = sprak::med(Sprak::En, || v::steg_forklaring(&vv));
-    assert!(en.contains("13 steps") && en.contains("2 questions about last year") && en.contains("7 lines in the bank export") && en.contains("4 at the end"), "{en}");
+    assert!(en.contains("14 steps") && en.contains("2 questions about last year") && en.contains("7 lines in the bank export") && en.contains("5 at the end"), "{en}");
     // Et nystiftet selskap får ingen spørsmål om fjoråret.
     let nystiftet = SELSKAP.replace("stiftelsesaar: 2022", "stiftelsesaar: 2025");
     let vv = v::kjor(&grunnlag(&nystiftet, "dato,beskrivelse,belop\n2025-01-15,Gebyr kontohold,-50\n")).unwrap();
     let nb = v::steg_forklaring(&vv);
-    assert!(nb.contains("5 steg") && nb.contains("1 linje i bankeksporten") && !nb.contains("fjoråret"), "{nb}");
+    assert!(nb.contains("6 steg") && nb.contains("1 linje i bankeksporten") && !nb.contains("fjoråret"), "{nb}");
 }
 
 #[test]

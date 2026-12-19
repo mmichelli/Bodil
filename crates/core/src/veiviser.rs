@@ -505,6 +505,8 @@ pub struct Veiviser {
     pub steg_i_alt: usize,
     /// Antall linjer i bankeksporten, ett steg hver.
     pub banklinjer: usize,
+    /// Om et av stegene til slutt er spørsmålet om lånet fra eier.
+    pub laansteg: bool,
     pub regnskap_md: Option<String>,
     pub noekkeltall: Vec<(String, i64)>,
     pub merknader: Vec<String>,
@@ -1020,6 +1022,12 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         });
     }
 
+    // Et lån fra eier ved årets start gir et spørsmål til slutt om vilkårene.
+    if aapning.laan > 0 {
+        vv.laansteg = true;
+        vv.steg_i_alt += 1;
+    }
+
     // Et svar brukes bare når det er gitt på nøyaktig dette spørsmålet og valget fortsatt finnes.
     let mut merknader = Merknader::default();
     let gyldig_med = |s: &Spoersmaal, linje: Option<&Banklinje>, merknader: &mut Merknader| -> Option<Svar> {
@@ -1274,8 +1282,9 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     }
 
     // Årsslutt: andre kontoer, saldoen mot banken, ubetalte regninger, lånet og utbytte for året.
-    // Lånet er kjent når banklinjene er ført, så steget telles med fra første spørsmål om årsslutten.
-    if tilstand.bal.laan > 0 {
+    // Et lån gitt i året er kjent når banklinjene er ført, og telles med fra første spørsmål om årsslutten.
+    if tilstand.bal.laan > 0 && !vv.laansteg {
+        vv.laansteg = true;
         vv.steg_i_alt += 1;
     }
     let s = enkelt(
@@ -1745,14 +1754,14 @@ pub fn til_json(vv: &Veiviser, avvist: Option<&str>) -> serde_json::Value {
 /// banklinje og stegene ved årsslutt.
 pub fn steg_forklaring(vv: &Veiviser) -> String {
     let (i_alt, n) = (vv.steg_i_alt, vv.banklinjer);
-    let laan = usize::from(vv.ferdige.iter().any(|f| f.id == "laan") || vv.neste.as_ref().is_some_and(|s| s.id == "laan"));
-    let fjor = i_alt.saturating_sub(n + ARSSLUTT_STEG + laan);
-    let slutt = ARSSLUTT_STEG;
+    let slutt = ARSSLUTT_STEG + usize::from(vv.laansteg);
+    let fjor = i_alt.saturating_sub(n + slutt);
+    let liste = if vv.laansteg { tr!("andre bankkontoer, lånet fra deg, saldoen 31.12, ubetalte regninger og utbytte") } else { tr!("andre bankkontoer, saldoen 31.12, ubetalte regninger og utbytte") };
     let steg = match (fjor, n) {
-        (0, 1) => tr!("Veiviseren har {i_alt} steg: 1 linje i bankeksporten, og {slutt} til slutt (andre bankkontoer, saldoen 31.12, ubetalte regninger og utbytte).", i_alt, slutt),
-        (0, n) => tr!("Veiviseren har {i_alt} steg: ett for hver av de {n} linjene i bankeksporten, og {slutt} til slutt (andre bankkontoer, saldoen 31.12, ubetalte regninger og utbytte).", i_alt, n, slutt),
-        (fjor, 1) => tr!("Veiviseren har {i_alt} steg: {fjor} spørsmål om fjoråret, 1 linje i bankeksporten, og {slutt} til slutt (andre bankkontoer, saldoen 31.12, ubetalte regninger og utbytte).", i_alt, fjor, slutt),
-        (fjor, n) => tr!("Veiviseren har {i_alt} steg: {fjor} spørsmål om fjoråret, ett for hver av de {n} linjene i bankeksporten, og {slutt} til slutt (andre bankkontoer, saldoen 31.12, ubetalte regninger og utbytte).", i_alt, fjor, n, slutt),
+        (0, 1) => tr!("Veiviseren har {i_alt} steg: 1 linje i bankeksporten, og {slutt} til slutt ({liste}).", i_alt, slutt, liste),
+        (0, n) => tr!("Veiviseren har {i_alt} steg: ett for hver av de {n} linjene i bankeksporten, og {slutt} til slutt ({liste}).", i_alt, n, slutt, liste),
+        (fjor, 1) => tr!("Veiviseren har {i_alt} steg: {fjor} spørsmål om fjoråret, 1 linje i bankeksporten, og {slutt} til slutt ({liste}).", i_alt, fjor, slutt, liste),
+        (fjor, n) => tr!("Veiviseren har {i_alt} steg: {fjor} spørsmål om fjoråret, ett for hver av de {n} linjene i bankeksporten, og {slutt} til slutt ({liste}).", i_alt, fjor, n, slutt, liste),
     };
     format!("{steg} {}", tr!("Ekorn fører det reglene avgjør (merket ✓), og spør deg om resten."))
 }

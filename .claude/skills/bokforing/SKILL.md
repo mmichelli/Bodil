@@ -38,7 +38,7 @@ Utbytte og ubetalte regninger per 31.12 er de to postene som **ikke** stammer fr
 
 ### Innbetaling fra eier
 
-Penger inn fra eier føres som lån fra aksjonær. Tyder beskrivelsen på en **kapitalforhøyelse** eller en **tilleggsinnbetaling** (for eksempel «kapitalforhøyelse», «aksjeinnskudd», «emisjon», «tilskudd»), skal du flagge og spørre i stedet. En kapitalforhøyelse krever vedtak i generalforsamlingen og registrering i Foretaksregisteret (aksjeloven kapittel 10) og endrer aksjekapitalen, ikke gjelden. Begge deler er utenfor den låste modellen: be brukeren avklare med regnskapsfører.
+Penger inn fra eier føres som lån fra aksjonær når eieren bekrefter at det er et lån. Sier ikke teksten «lån», spør om det er lån eller egenkapital, og om lånet kan kreves tilbake innen ett år (da er det kortsiktig gjeld, rskl. § 6-2). Låneavtalen er bilaget (bokføringsloven § 10). Tyder beskrivelsen på en **kapitalforhøyelse** eller en **tilleggsinnbetaling** (for eksempel «kapitalforhøyelse», «aksjeinnskudd», «emisjon», «tilskudd»), skal du flagge og spørre i stedet. En kapitalforhøyelse krever vedtak i generalforsamlingen og registrering i Foretaksregisteret (aksjeloven kapittel 10) og endrer aksjekapitalen, ikke gjelden. Begge deler er utenfor den låste modellen: be brukeren avklare med regnskapsfører.
 
 ### Utbytte eller nedbetaling
 
