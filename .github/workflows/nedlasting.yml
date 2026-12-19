@@ -1,0 +1,68 @@
+name: Nedlastinger
+
+# Ferdige programmer til hver utgivelse, så ingen må bygge fra kildekoden.
+# Kjører når en GitHub Release publiseres (/release lager den), og legger filene ved den.
+# Linux får terminalprogrammet, assistenttjeneren og vinduet. Mac og Windows får
+# terminalprogrammet og assistenttjeneren: vinduet er bare bygget for Linux ennå.
+# Prøvefunksjonen falsk-transport er aldri med i det som lastes ned.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Utgivelsen filene skal legges ved, f.eks. v1.5.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  bygg:
+    name: ${{ matrix.navn }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { navn: linux-x86_64, os: ubuntu-24.04, pakker: "-p ekorn -p ekorn-mcp -p ekorn-app", filer: "ekorn ekorn-mcp ekorn-app" }
+          - { navn: mac-arm64, os: macos-14, pakker: "-p ekorn -p ekorn-mcp", filer: "ekorn ekorn-mcp" }
+          - { navn: windows-x86_64, os: windows-2022, pakker: "-p ekorn -p ekorn-mcp", filer: "ekorn.exe ekorn-mcp.exe" }
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: GTK og libadwaita
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libadwaita-1-dev
+      - name: Test
+        shell: bash
+        run: cargo test --locked ${{ matrix.pakker }}
+      - name: Bygg
+        shell: bash
+        run: cargo build --release --locked ${{ matrix.pakker }}
+      - name: Pakk
+        shell: bash
+        run: |
+          navn="ekorn-$TAG-${{ matrix.navn }}"
+          mkdir "$navn"
+          for f in ${{ matrix.filer }}; do cp "target/release/$f" "$navn/"; done
+          cp README.md LICENSE selskap.example.yaml selskap.example.en.yaml bankeksport.example.csv "$navn/" 2>/dev/null || true
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            7z a "$navn.zip" "$navn" > /dev/null
+            fil="$navn.zip"
+          else
+            tar czf "$navn.tar.gz" "$navn"
+            fil="$navn.tar.gz"
+          fi
+          if command -v sha256sum > /dev/null; then sha256sum "$fil" > "$fil.sha256"; else shasum -a 256 "$fil" > "$fil.sha256"; fi
+          echo "FIL=$fil" >> "$GITHUB_ENV"
+      - name: Legg ved utgivelsen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "$FIL" "$FIL.sha256" --clobber
