@@ -248,3 +248,40 @@ fn en_protokoll_skrevet_for_haand_overskrives_ikke() {
     let e = kjerne::skriv_protokoll(t.path(), 2025, "2026-05-20").unwrap_err();
     assert!(e.contains("finnes fra før"), "{e}");
 }
+
+/// Eksempelåret med 63 kr i skatt for 2024 som ikke kreves inn i 2025 (som i tests/modell.rs).
+fn med_skatt_ikke_krevd() -> String {
+    let mut md = MD.to_string();
+    for (gammel, ny) in [
+        ("| Bankinnskudd | 67 413 | 45 000 |", "| Bankinnskudd | 67 476 | 45 063 |"),
+        ("| **Sum eiendeler** | 117 413 | 95 000 |", "| **Sum eiendeler** | 117 476 | 95 063 |"),
+        ("| Betalbar skatt | 63 | 0 |", "| Betalbar skatt | 63 | 63 |"),
+        ("| **Sum egenkapital og gjeld** | 117 413 | 95 000 |", "| **Sum egenkapital og gjeld** | 117 476 | 95 063 |"),
+        ("| Skattekostnad | 63 | 0 |\n| **Årsresultat** | 12 350 | -100 |", "| Skattekostnad | 0 | 0 |\n| **Årsresultat** | 12 413 | -100 |"),
+        ("| Annen egenkapital | 17 350 | 15 000 |", "| Annen egenkapital | 17 413 | 15 000 |"),
+        ("| Beregnet skatt (22 %) | 63 |\n", "| Beregnet skatt (22 %) | 63 |\n| Avsatt skatt for 2024 som ikke kreves inn (skattebetalingsforskriften § 10-4-1) | -63 |\n"),
+    ] {
+        assert!(md.contains(gammel), "{gammel}");
+        md = md.replace(gammel, ny);
+    }
+    md
+}
+
+#[test]
+fn skatt_som_ikke_kreves_inn_gir_lavere_skattekostnad_i_tallgrunnlaget_men_samme_skatt() {
+    let md = med_skatt_ikke_krevd();
+    let config = d::config(&md, SELSKAP, &inn(0, Some("2025-05-20"))).unwrap();
+    assert!(config.contains("skattekostnad: 0\n"), "{config}");
+    assert!(config.contains("betalbar_skatt: 63\n"), "{config}");
+    let t = tempfile::tempdir().unwrap();
+    fs::create_dir(t.path().join("2025")).unwrap();
+    fs::write(t.path().join("2025/regnskap.md"), &md).unwrap();
+    fs::write(t.path().join("2025/config.yaml"), &config).unwrap();
+    let k = kjerne::skriv_innsending(t.path(), 2025, None, Some(123456), "2026-02-01").unwrap();
+    assert!(k.avvik.is_empty(), "{:?}", k.avvik);
+    // Skatten for året er fortsatt 63 kr: det som ikke kreves inn er fjorårets, og en permanent forskjell.
+    assert!(k.linjer.iter().any(|l| l.contains("Beregnet skatt 63 kr, ført skattekostnad 0 kr") && l.contains("minus 63 kr")), "{:?}", k.linjer);
+    assert!(!k.linjer.iter().any(|l| l.contains("mens beregningen gir")), "{:?}", k.linjer);
+    let naering = fs::read_to_string(t.path().join("2025/innsending/skattemelding_2025_123456789_naeringsspesifikasjon.xml")).unwrap();
+    assert!(naering.contains("<skattemessigResultat><beloep><beloep>288.00</beloep></beloep></skattemessigResultat>"), "{naering}");
+}

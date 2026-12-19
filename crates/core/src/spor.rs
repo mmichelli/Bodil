@@ -34,6 +34,7 @@ fn etikett(felt: &str) -> String {
         "skattepliktig_inntekt_foer_fradrag" => "Skattepliktig inntekt før fradrag".into(),
         "anvendt_fremfoert_underskudd" => "Anvendt fremført underskudd".into(),
         "underskudd_til_fremfoering_neste_aar" => "Underskudd til fremføring neste år".into(),
+        "skatt_ikke_krevd" => "Avsatt skatt for fjoråret som ikke kreves inn".into(),
         "utbytte_vedtatt_i_aaret" => "Utbytte vedtatt og utbetalt i året".into(),
         "utbytte_utbetalt" => "Utbytte utbetalt i året (sum)".into(),
         _ => RESULTATLINJER.iter().chain(BALANSELINJER.iter()).find(|(k, _)| *k == felt).map(|(_, v)| stor_forbokstav(v)).unwrap_or_else(|| felt.to_string()),
@@ -49,6 +50,7 @@ fn hvorfor(h: &Hendelse) -> String {
         Hendelse::UtbytteMottatt { .. } => tr!("Eierandelen er ugyldig, eller året har utbytte fra eierposter på 20 % eller mer både over og på eller under 90 %. Det fører ikke Ekorn: avklar det med regnskapsfører."),
         Hendelse::Salg { .. } => tr!("Kostprisen som går ut er større enn det som står på balanselinjen."),
         Hendelse::SkattBetalt { .. } => tr!("Betalingen er større enn betalbar skatt i balansen."),
+        Hendelse::SkattIkkeKrevd { .. } => tr!("Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som står igjen. Avklar med regnskapsfører."),
         Hendelse::LeverandorBetalt { .. } => tr!("Betalingen er større enn leverandørgjelden i balansen."),
         Hendelse::Aarsslutt { .. } => tr!("Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt i året) gir negativ fri egenkapital (aksjeloven § 8-1)."),
         _ => tr!("Modellen tillater ikke denne hendelsen her."),
@@ -374,6 +376,11 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
             p.bilag = format!("Bankeksport {aar} nr. {}", n + 1);
         }
     }
+    // Fjorårets skatt som ikke kreves inn, er ikke en banklinje. Den står under «Skattemessig».
+    if let Some(belop) = skatt_ikke_krevd(r).filter(|b| *b != 0) {
+        let fjor = aar - 1;
+        spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: format!("Betalbar skatt for {fjor} som ikke kreves inn"), bilag: format!("Skatteoppgjøret for {fjor}"), hendelse: Hendelse::SkattIkkeKrevd { belop } });
+    }
     spor.push(Post {
         dato: format!("{aar}-12-31"),
         beskrivelse: "Årsavslutning".into(),
@@ -381,6 +388,14 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
         hendelse: Hendelse::Aarsslutt { ubetalt: tall(&r.ubetalte, 1, "ubetalte regninger per 31.12").unwrap_or(0), avsetning: tall(&r.utbytte, 1, "avsatt for året").unwrap_or(0) },
     });
     Ok(spor)
+}
+
+/// Raden under «Skattemessig» for fjorårets skatt som ikke kreves inn, som et positivt beløp.
+/// Raden står med minus, fordi den trekkes fra skattekostnaden.
+pub(crate) const IKKE_KREVD_RAD: &str = "avsatt skatt for";
+
+pub fn skatt_ikke_krevd(r: &Regnskap) -> Option<i64> {
+    tall(&r.skatt, 1, IKKE_KREVD_RAD).map(i64::abs)
 }
 
 /// Tallene regnskap.md oppgir for året, i øre. Bare de som finnes.
@@ -393,6 +408,7 @@ pub fn rapportert(r: &Regnskap) -> Vec<(&'static str, i64)> {
     ut.push(("skattepliktig_inntekt_foer_fradrag", tall(s, 1, "skattepliktig inntekt før fradrag")));
     ut.push(("anvendt_fremfoert_underskudd", tall(s, 1, "anvendt fremført underskudd")));
     ut.push(("underskudd_til_fremfoering_neste_aar", tall(s, 1, "underskudd til fremføring neste år")));
+    ut.push(("skatt_ikke_krevd", skatt_ikke_krevd(r)));
     let mot = tall(u, 1, "utbetalt i året mot den avsetningen");
     let vedtatt = tall(u, 1, "utbytte vedtatt og utbetalt i året");
     ut.push(("utbytte_vedtatt_i_aaret", vedtatt));
@@ -418,15 +434,17 @@ fn egenkontroll(r: &Regnskap, aap: &Aapning) -> Vec<String> {
         }
     }
     if let (Some(b), Some(s)) = (tall(&r.skatt, 1, "beregnet skatt"), tall(&r.resultat, 1, "skattekostnad")) {
-        if b != s {
-            avvik.push(tr!("«Beregnet skatt» ({beregnet}) og «Skattekostnad» ({kostnad}) er ulike.", beregnet = kr(b), kostnad = kr(s)));
+        match skatt_ikke_krevd(r).filter(|k| *k != 0) {
+            None if b != s => avvik.push(tr!("«Beregnet skatt» ({beregnet}) og «Skattekostnad» ({kostnad}) er ulike.", beregnet = kr(b), kostnad = kr(s))),
+            Some(k) if b - k != s => avvik.push(tr!("«Beregnet skatt» ({beregnet}) minus skatt som ikke kreves inn ({ikke_krevd}) skal være «Skattekostnad» ({kostnad}).", beregnet = kr(b), ikke_krevd = kr(k), kostnad = kr(s))),
+            _ => {}
         }
     }
     avvik
 }
 
 fn beskriv(p: &Post) -> String {
-    match p.hendelse.belop() {
+    match p.hendelse.belop().or(p.hendelse.belop_utenfor_bank()) {
         None => tr!("årsavslutningen"),
         Some(b) => format!("{} «{}» ({}, {})", p.dato, p.beskrivelse, p.hendelse.navn(), kr(b)),
     }

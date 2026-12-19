@@ -22,7 +22,7 @@ resultatregnskap:
     andre_finansinntekter: 38
     rentekostnader: 0
     andre_finanskostnader: 0
-  skattekostnad: 64
+  skattekostnad: 63
 balanse:
   eiendeler:
     anleggsmidler:
@@ -36,13 +36,13 @@ balanse:
     egenkapital:
       aksjekapital: 30000
       overkursfond: 0
-      annen_egenkapital: 17349
+      annen_egenkapital: 17350
     langsiktig_gjeld:
       laan_fra_aksjonaer: 70000
       andre_langsiktige_laan: 0
     kortsiktig_gjeld:
       leverandoergjeld: 0
-      betalbar_skatt: 64
+      betalbar_skatt: 63
       skyldige_offentlige_avgifter: 0
       annen_kortsiktig_gjeld: 0
 foregaaende_aar:

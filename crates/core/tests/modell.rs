@@ -194,6 +194,78 @@ fn avsetning_blir_gjeld_og_utbetalingen_roerer_ikke_egenkapitalen() {
     assert_eq!(t2.brutt_invariant(), None);
 }
 
+/// Åpningsbalansen med betalbar skatt for fjoråret, og like mye mer i banken.
+fn med_skatt(skatt: i64) -> Tilstand {
+    let a = aapning();
+    Tilstand::ny(&Aapning { bank: a.bank + skatt, skatt, ..a })
+}
+
+fn steg(t: &Tilstand, h: H) -> Tilstand {
+    let (neste, bilag) = t.utfoer(&h).unwrap_or_else(|| panic!("nektet: {h:?}"));
+    for b in &bilag {
+        assert_eq!(b.iter().map(|(_, v)| v).sum::<i64>(), 0, "bilaget går ikke i null: {b:?}");
+    }
+    assert_eq!(neste.brutt_invariant(), None, "etter {h:?}");
+    neste
+}
+
+#[test]
+fn skatt_under_100_kr_som_ikke_kreves_inn_reduserer_aarets_skattekostnad() {
+    // Fjorårets skatt var 63 kr. Krav under 100 kr betales ikke (skattebetalingsforskriften
+    // § 10-4-1), og kan inntektsføres (§ 10-4-3): gjelden går ut mot skattekostnaden.
+    let t = med_skatt(6_300);
+    assert_eq!(t.skatt_ib, 6_300);
+    let (etter, bilag) = t.utfoer(&H::SkattIkkeKrevd { belop: 6_300 }).expect("63 kr som ikke kreves inn");
+    assert_eq!(bilag, vec![vec![(2500, 6_300), (8300, -6_300)]]);
+    assert_eq!(etter.bal.skatt, 0);
+    assert_eq!(etter.bal.bank, t.bal.bank, "ingenting går gjennom banken");
+    assert_eq!(etter.egenkapital(), t.egenkapital() + 6_300);
+    assert_eq!(etter.brutt_invariant(), None);
+    // Et år uten skattepliktig inntekt: skattekostnaden blir negativ, og hele beløpet er en
+    // permanent forskjell. Skattepliktig inntekt endres ikke.
+    let slutt = steg(&steg(&etter, H::Driftskostnad { belop: 10_000 }), H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!(tall(&slutt, "skattekostnad"), -6_300);
+    assert_eq!(tall(&slutt, "skatt_ikke_krevd"), 6_300);
+    assert_eq!(tall(&slutt, "aarsresultat"), -10_000 + 6_300);
+    assert_eq!(tall(&slutt, "skattepliktig_inntekt_foer_fradrag"), -10_000);
+    assert_eq!(tall(&slutt, "betalbar_skatt"), 0);
+    assert_eq!(slutt.ub[&8300], -6_300);
+    assert_eq!(slutt.skatt_ib, 0);
+    // Med skatt for året også: skattekostnaden er årets skatt minus fjorårets som ikke kreves.
+    let slutt = steg(&steg(&etter, H::Renteinntekt { belop: 100_000 }), H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!(tall(&slutt, "skattekostnad"), 22_000 - 6_300);
+    assert_eq!(tall(&slutt, "betalbar_skatt"), 22_000);
+    assert_eq!(slutt.ub[&8300], 22_000 - 6_300);
+    assert_eq!(slutt.skatt_ib, 22_000, "neste år åpner med årets skatt");
+}
+
+#[test]
+fn skatt_som_ikke_kreves_har_vakter() {
+    let nektes = |t: &Tilstand, h: H| assert!(t.utfoer(&h).is_none(), "skulle vært nektet: {h:?}");
+    // 100 kr eller mer kreves inn: utenfor modellen.
+    nektes(&med_skatt(10_000), H::SkattIkkeKrevd { belop: 10_000 });
+    nektes(&med_skatt(10_000), H::SkattIkkeKrevd { belop: 100 });
+    assert!(med_skatt(9_999).utfoer(&H::SkattIkkeKrevd { belop: 9_999 }).is_some());
+    // Aldri mer enn det som står igjen, og aldri 0.
+    let t = med_skatt(6_300);
+    nektes(&t, H::SkattIkkeKrevd { belop: 6_301 });
+    nektes(&t, H::SkattIkkeKrevd { belop: 0 });
+    nektes(&Tilstand::ny(&aapning()), H::SkattIkkeKrevd { belop: 1 });
+    let delvis = steg(&t, H::SkattBetalt { belop: 3_000 });
+    nektes(&delvis, H::SkattIkkeKrevd { belop: 3_301 });
+    let rest = steg(&delvis, H::SkattIkkeKrevd { belop: 3_300 });
+    nektes(&rest, H::SkattIkkeKrevd { belop: 1 });
+    // Grensen gjelder skatten 01.01, ikke det som står igjen etter en betaling.
+    let betalt = steg(&med_skatt(20_000), H::SkattBetalt { belop: 15_000 });
+    nektes(&betalt, H::SkattIkkeKrevd { belop: 5_000 });
+    // Neste år: årets skatt er 63 kr, og kan gå ut året etter.
+    let aar1 = steg(&steg(&Tilstand::ny(&aapning()), H::Renteinntekt { belop: 28_800 }), H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!((aar1.bal.skatt, aar1.skatt_ib), (6_300, 6_300));
+    steg(&aar1, H::SkattIkkeKrevd { belop: 6_300 });
+    // Men ikke årets egen skatt i samme år: den står ikke i balansen før årsavslutningen.
+    nektes(&steg(&Tilstand::ny(&aapning()), H::Renteinntekt { belop: 28_800 }), H::SkattIkkeKrevd { belop: 6_300 });
+}
+
 // --- Fra regnskap.md til hendelser --------------------------------------------
 
 #[test]
@@ -210,6 +282,42 @@ fn klassifisering() {
     assert_eq!(k(-100, "Kjøp av eierpost (datterselskap)"), H::Kjop { belop: 100, datter: true });
     assert_eq!(k(-100, "Rentekostnader"), H::Debetrente { belop: 100 });
     assert_eq!(k(100, "Andre finansinntekter"), H::Renteinntekt { belop: 100 });
+}
+
+/// Fixturet med 63 kr i betalbar skatt for 2024 som ikke kreves inn i 2025.
+const IKKE_KREVD: [(&str, &str); 7] = [
+    ("| Bankinnskudd | 67 413 | 45 000 |", "| Bankinnskudd | 67 476 | 45 063 |"),
+    ("| **Sum eiendeler** | 117 413 | 95 000 |", "| **Sum eiendeler** | 117 476 | 95 063 |"),
+    ("| Betalbar skatt | 63 | 0 |", "| Betalbar skatt | 63 | 63 |"),
+    ("| **Sum egenkapital og gjeld** | 117 413 | 95 000 |", "| **Sum egenkapital og gjeld** | 117 476 | 95 063 |"),
+    ("| Skattekostnad | 63 | 0 |\n| **Årsresultat** | 12 350 | -100 |", "| Skattekostnad | 0 | 0 |\n| **Årsresultat** | 12 413 | -100 |"),
+    ("| Annen egenkapital | 17 350 | 15 000 |", "| Annen egenkapital | 17 413 | 15 000 |"),
+    ("| Beregnet skatt (22 %) | 63 |\n", "| Beregnet skatt (22 %) | 63 |\n| Avsatt skatt for 2024 som ikke kreves inn (skattebetalingsforskriften § 10-4-1) | -63 |\n"),
+];
+
+#[test]
+fn skatt_som_ikke_kreves_leses_fra_skattemessig() {
+    let s = med(&IKKE_KREVD);
+    assert!(s.avvik.is_empty(), "{:?}", s.avvik);
+    let siste = &s.spor[s.spor.len() - 2];
+    assert_eq!(siste.hendelse, H::SkattIkkeKrevd { belop: 6_300 });
+    assert_eq!(siste.dato, "2025-12-31");
+    assert_eq!(siste.bilag, "Skatteoppgjøret for 2024");
+    assert_eq!(s.beregnet.iter().find(|(k, _)| *k == "skatt_ikke_krevd").unwrap().1, 6_300);
+    // Står ikke raden der, er skattekostnaden feil.
+    let mut uten = IKKE_KREVD.to_vec();
+    uten.pop();
+    assert!(har(&med(&uten), &["Skattekostnad", "63"]));
+    // Skattekostnaden skal være beregnet skatt minus det som ikke kreves inn.
+    let mut feil = IKKE_KREVD.to_vec();
+    feil[4].1 = "| Skattekostnad | 63 | 0 |\n| **Årsresultat** | 12 413 | -100 |";
+    assert!(har(&med(&feil), &["Beregnet skatt", "ikke kreves inn", "Skattekostnad"]));
+    // 100 kr eller mer kreves inn: modellen nekter.
+    let mut stor = IKKE_KREVD.to_vec();
+    for (_, ny) in stor.iter_mut() {
+        *ny = Box::leak(ny.replace("45 063", "45 100").replace("95 063", "95 100").replace("| 63 | 63 |", "| 63 | 100 |").replace("| -63 |", "| -100 |").replace("67 476", "67 513").replace("117 476", "117 513").replace("12 413", "12 450").replace("17 413", "17 450").replace("| Skattekostnad | 0 |", "| Skattekostnad | -37 |").into_boxed_str());
+    }
+    assert!(har(&med(&stor), &["skatt_ikke_krevd", "100 kr"]));
 }
 
 #[test]

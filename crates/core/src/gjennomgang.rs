@@ -180,11 +180,15 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 ("Fradrag: driftskostnader og rentekostnader", tall("andre_driftskostnader") + tall("rentekostnader")),
                 ("Skattepliktig inntekt før fremført underskudd", tall("skattepliktig_inntekt_foer_fradrag")),
                 ("Anvendt fremført underskudd", tall("anvendt_fremfoert_underskudd")),
-                ("Skattekostnad (22 %, rundet ned til hele kroner etter skattebetalingsforskriften § 10-4-4)", tall("skattekostnad")),
-                ("Underskudd til fremføring neste år", tall("underskudd_til_fremfoering_neste_aar")),
-                ("Utbytte utbetalt til eier i året (til aksjonærregisteroppgaven)", tall("utbytte_utbetalt")),
+                ("Beregnet skatt (22 %, rundet ned til hele kroner etter skattebetalingsforskriften § 10-4-4)", tall("skattekostnad") + tall("skatt_ikke_krevd")),
             ]
             .into_iter()
+            // Fjorårets skatt under 100 kr som ikke kreves inn, går ut mot skattekostnaden.
+            .chain((tall("skatt_ikke_krevd") != 0).then(|| [("Avsatt skatt for fjoråret som ikke kreves inn (skattebetalingsforskriften § 10-4-1), trukket fra", -tall("skatt_ikke_krevd")), ("Skattekostnad i resultatregnskapet", tall("skattekostnad"))]).into_iter().flatten())
+            .chain([
+                ("Underskudd til fremføring neste år", tall("underskudd_til_fremfoering_neste_aar")),
+                ("Utbytte utbetalt til eier i året (til aksjonærregisteroppgaven)", tall("utbytte_utbetalt")),
+            ])
             .map(|(n, v)| format!("| {n} | {} |", kr(v))),
         );
         ut += "\nGevinst og tap på aksjer er holdt utenfor (fritaksmetoden, skatteloven § 2-38). Beregningen dekker ikke utsatt skatt, utenlandske aksjer eller aksjer utenfor fritaksmetoden.\n";

@@ -1010,3 +1010,12 @@ en: Ekorn: deadlines
 
 nb: Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Den kan ikke leveres i Altinn: siden juni 2026 sendes den bare fra et regnskapsprogram, som Ekorn eller Wenche. Sender du med Wenche, lås året når alt er bekreftet (ekorn laas {aar}).
 en: Submit {dokument} (ekorn send {aar} {navn}). Ekorn shows you what will be sent, and asks before anything is sent. It can't be filed in Altinn: since June 2026 it can only be sent from accounting software, such as Ekorn or Wenche. If you file with Wenche instead, lock the year once everything is confirmed (ekorn laas {aar}).
+
+nb: Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som står igjen. Avklar med regnskapsfører.
+en: Only tax payable of less than 100 kr at the start of the year goes uncollected (skattebetalingsforskriften § 10-4-1), and never more than what is still owed. Check this with your accountant.
+
+nb: «Beregnet skatt» ({beregnet}) minus skatt som ikke kreves inn ({ikke_krevd}) skal være «Skattekostnad» ({kostnad}).
+en: "Beregnet skatt" ({beregnet}) minus the tax that won't be collected ({ikke_krevd}) should equal "Skattekostnad" ({kostnad}).
+
+nb: Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}: årets skatt minus {ikke_krevd} i skatt for fjoråret som ikke kreves inn.
+en: Tax return: checked. Calculated tax {beregnet}, recorded tax expense {foert}: this year's tax minus {ikke_krevd} of last year's tax that won't be collected.

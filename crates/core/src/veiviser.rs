@@ -507,6 +507,8 @@ pub struct Veiviser {
     pub banklinjer: usize,
     /// Om et av stegene til slutt er spørsmålet om lånet fra eier.
     pub laansteg: bool,
+    /// Om et av stegene til slutt er spørsmålet om skatteoppgjøret for fjoråret.
+    pub skattesteg: bool,
     pub regnskap_md: Option<String>,
     pub noekkeltall: Vec<(String, i64)>,
     pub merknader: Vec<String>,
@@ -555,8 +557,9 @@ fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, automatisk: bool, vedtak: O
         SkattBetalt { .. } => (tr!("Skatteoppgjøret eller kravet fra Skatteetaten"), b10(), true),
         InnskuddEier { .. } | NedbetalingLaan { .. } => (tr!("Låneavtale mellom deg og selskapet"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene gikk inn eller ut, men ikke at de er et lån. Avtalen viser det, og vilkårene: rente, og når lånet skal betales tilbake. Én avtale kan dekke alle linjene om lånet."), true),
         UtbytteMottatt { .. } => (tr!("Utbyttemelding eller protokoll fra selskapet som delte ut"), tr!("Anbefalt: viser at innbetalingen er utbytte, og hvilket år det gjelder."), false),
-        // Avsetningen ble vedtatt i fjorårets protokoll.
-        UtbetalingAvsetning { .. } | Aarsslutt { .. } => return None,
+        // Avsetningen ble vedtatt i fjorårets protokoll. Skatt som ikke kreves inn er ikke en
+        // banklinje: skatteoppgjøret kreves i steget om skatteoppgjøret.
+        UtbetalingAvsetning { .. } | Aarsslutt { .. } | SkattIkkeKrevd { .. } => return None,
     };
     Some(Bilagskrav { id: id.into(), gjelder: format!("{} {} ({})", dato_no(&l.dato), l.beskrivelse, kr(l.belop)), dokument, hvorfor, paakrevd })
 }
@@ -648,6 +651,7 @@ fn betegnelse(h: &Hendelse) -> String {
         Salg { kost, datter: true, .. } => tr!("Salg av eierpost (datterselskap, kostpris {kost})", kost = t(kost).replace(' ', "")),
         Salg { kost, datter: false, .. } => tr!("Salg av eierpost (andre aksjer, kostpris {kost})", kost = t(kost).replace(' ', "")),
         SkattBetalt { .. } => tr!("Betalbar skatt"),
+        SkattIkkeKrevd { .. } => tr!("Betalbar skatt som ikke kreves inn"),
         LeverandorBetalt { .. } => tr!("Leverandørgjeld"),
         Aarsslutt { .. } => tr!("Årsavslutning"),
     }
@@ -1281,11 +1285,69 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         return Ok(vv);
     }
 
-    // Årsslutt: andre kontoer, saldoen mot banken, ubetalte regninger, lånet og utbytte for året.
-    // Et lån gitt i året er kjent når banklinjene er ført, og telles med fra første spørsmål om årsslutten.
+    // Årsslutt: skatteoppgjøret for fjoråret, andre kontoer, saldoen mot banken, ubetalte
+    // regninger, lånet og utbytte for året. Et lån gitt i året er kjent når banklinjene er ført,
+    // og telles med fra første spørsmål om årsslutten. Det samme gjelder skatt som ikke er betalt.
     if tilstand.bal.laan > 0 && !vv.laansteg {
         vv.laansteg = true;
         vv.steg_i_alt += 1;
+    }
+
+    // Betalbar skatt for fjoråret som ikke er betalt fra kontoen: hva sa skatteoppgjøret?
+    if tilstand.bal.skatt > 0 {
+        vv.skattesteg = true;
+        vv.steg_i_alt += 1;
+        let (skatt_ib, rest) = (tilstand.skatt_ib, tilstand.bal.skatt);
+        let mut alle = vec![utenfor(
+            "betalt",
+            &tr!("Skatten er betalt"),
+            &tr!("Da skal betalingen stå i bankeksporten som betalbar skatt. Er den ført som noe annet, ta tilbake det svaret og svar på nytt. Er den betalt fra en annen konto, eller mangler den i bankeksporten, er det utenfor det Ekorn fører."),
+        )];
+        // Bare et krav under 100 kr kreves ikke inn (skattebetalingsforskriften § 10-4-1).
+        if skatt_ib < 100 * crate::modell::KRONE {
+            alle.push(valg("under_100", &tr!("Ingenting å betale: beløpet var under 100 kr"), &tr!("Skatten for {fjoraar} ({rest}) går ut av balansen, og årets skattekostnad blir like mye lavere. Skatteoppgjøret er bilaget.", fjoraar, rest = kr(rest))));
+        }
+        alle.push(utenfor(
+            "annet",
+            &tr!("Noe annet: Skatteetaten krevde et annet beløp, eller skatten ble betalt fra en annen konto"),
+            &tr!("Et annet beløp enn det som er ført, eller en betaling som ikke gikk fra selskapets bankkonto, er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det."),
+        ));
+        let tekst = if rest == skatt_ib {
+            tr!("Ved inngangen til {aar} skyldte selskapet {skatt} i skatt for {fjoraar}, og bankeksporten viser ingen betaling av den. Hva sa skatteoppgjøret for {fjoraar}?", aar, skatt = kr(skatt_ib), fjoraar)
+        } else {
+            tr!("Ved inngangen til {aar} skyldte selskapet {skatt} i skatt for {fjoraar}, og {rest} av det er ikke betalt fra kontoen. Hva sa skatteoppgjøret for {fjoraar}?", aar, skatt = kr(skatt_ib), rest = kr(rest), fjoraar)
+        };
+        let s = enkelt(
+            "skatteoppgjoer",
+            tr!("Skatteoppgjøret for {fjoraar}", fjoraar),
+            tekst,
+            vec![
+                tr!("Skatteoppgjøret finner du i Altinn og på skattekontoen hos Skatteetaten. Det viser hva selskapet skulle betale for {fjoraar}.", fjoraar),
+                tr!("«Skatte- og avgiftskrav ... som alene utgjør under 100 kroner, betales eller tilbakebetales ikke» (skattebetalingsforskriften § 10-4-1). Et slikt beløp kan inntektsføres i regnskapet (§ 10-4-3): gjelden går ut, og årets skattekostnad blir like mye lavere."),
+            ],
+            alle,
+        );
+        let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
+        if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
+            let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
+            let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
+            vv.utenfor = Some(format!("{hva}\n\n{videre}"));
+            vv.utenfor_svar = Some(s.id.clone());
+            vv.merknader = merknader.vist;
+            return Ok(vv);
+        }
+        let Some((neste, _)) = tilstand.utfoer(&Hendelse::SkattIkkeKrevd { belop: rest }) else {
+            spoer!(Spoersmaal { feil: Some(tr!("Ekorn kan ikke føre dette valget slik regnskapet står nå.")), ..s })
+        };
+        tilstand = neste;
+        vv.bilag.push(Bilagskrav {
+            id: "skatteoppgjoer".into(),
+            gjelder: format!("Betalbar skatt for {fjoraar} som ikke kreves inn ({})", kr(rest)),
+            dokument: tr!("Skatteoppgjøret for {fjoraar}", fjoraar),
+            hvorfor: tr!("Skatteoppgjøret viser at det ikke er noe å betale, fordi kravet er under 100 kr (skattebetalingsforskriften § 10-4-1). Det dokumenterer at gjelden går ut (bokføringsloven § 10)."),
+            paakrevd: true,
+        });
+        vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: tr!("Skatten for {fjoraar} ({rest}) kreves ikke inn, og går ut mot årets skattekostnad.", fjoraar, rest = kr(rest)), grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
     }
     let s = enkelt(
         "kontoer",
@@ -1485,6 +1547,11 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         return Ok(vv);
     };
 
+    // Skatt under 100 kr kreves ikke inn. Det vet ikke Ekorn før skatteoppgjøret er kommet.
+    let aarets_skatt = slutt.bal.skatt - foer.bal.skatt;
+    if aarets_skatt > 0 && aarets_skatt < 100 * crate::modell::KRONE {
+        merknader.legg(|| tr!("Skatten for {aar} er {skatt}. Skatteetaten krever ikke inn krav under 100 kr (skattebetalingsforskriften § 10-4-1). Står det i skatteoppgjøret for {aar} at det ikke er noe å betale, spør veiviseren for {neste} om det, og skatten går da ut av balansen.", aar, skatt = kr(aarets_skatt), neste = aar + 1));
+    }
     let md = skriv_md(g, &aapning, &foer, &slutt, &fjortall, &fjor_resultat, &logg, &ubetalte, &etter_svar, &merknader.md, laan_kortsiktig);
     // Det ferdige regnskapet må gå gjennom samme kontroll som `ekorn sjekk`.
     let sjekk = spor::sjekk(&md, Some(&g.selskap)).map_err(|e| tr!("Intern feil: regnskapet veiviseren skrev kan ikke leses ({feil}). Ingenting er skrevet.", feil = e))?;
@@ -1601,11 +1668,15 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         ("Skattepliktig inntekt før fradrag", f.skl_inntekt),
         ("Anvendt fremført underskudd", f.anvendt),
         ("Skattepliktig inntekt", f.skl_inntekt - f.anvendt),
-        ("Beregnet skatt (22 %)", f.skattekostnad),
-        ("**Underskudd til fremføring neste år**", slutt.fremfoert),
+        ("Beregnet skatt (22 %)", f.skattekostnad + f.skatt_ikke_krevd),
     ] {
         ut += &en(navn, v);
     }
+    // Fjorårets skatt som ikke kreves inn, trekkes fra skattekostnaden (spor::IKKE_KREVD_RAD).
+    if f.skatt_ikke_krevd != 0 {
+        ut += &en(&format!("Avsatt skatt for {} som ikke kreves inn (skattebetalingsforskriften § 10-4-1)", aar - 1), -f.skatt_ikke_krevd);
+    }
+    ut += &en("**Underskudd til fremføring neste år**", slutt.fremfoert);
     ut += &format!("\n## Utbytte\n{hode1}");
     for (navn, v) in [
         ("Utestående avsatt utbytte 01.01", aap.avsatt),
@@ -1754,9 +1825,14 @@ pub fn til_json(vv: &Veiviser, avvist: Option<&str>) -> serde_json::Value {
 /// banklinje og stegene ved årsslutt.
 pub fn steg_forklaring(vv: &Veiviser) -> String {
     let (i_alt, n) = (vv.steg_i_alt, vv.banklinjer);
-    let slutt = ARSSLUTT_STEG + usize::from(vv.laansteg);
+    let slutt = ARSSLUTT_STEG + usize::from(vv.laansteg) + usize::from(vv.skattesteg);
     let fjor = i_alt.saturating_sub(n + slutt);
-    let liste = if vv.laansteg { tr!("andre bankkontoer, lånet fra deg, saldoen 31.12, ubetalte regninger og utbytte") } else { tr!("andre bankkontoer, saldoen 31.12, ubetalte regninger og utbytte") };
+    let liste = match (vv.skattesteg, vv.laansteg) {
+        (false, true) => tr!("andre bankkontoer, lånet fra deg, saldoen 31.12, ubetalte regninger og utbytte"),
+        (false, false) => tr!("andre bankkontoer, saldoen 31.12, ubetalte regninger og utbytte"),
+        (true, true) => tr!("skatteoppgjøret for fjoråret, andre bankkontoer, lånet fra deg, saldoen 31.12, ubetalte regninger og utbytte"),
+        (true, false) => tr!("skatteoppgjøret for fjoråret, andre bankkontoer, saldoen 31.12, ubetalte regninger og utbytte"),
+    };
     let steg = match (fjor, n) {
         (0, 1) => tr!("Veiviseren har {i_alt} steg: 1 linje i bankeksporten, og {slutt} til slutt ({liste}).", i_alt, slutt, liste),
         (0, n) => tr!("Veiviseren har {i_alt} steg: ett for hver av de {n} linjene i bankeksporten, og {slutt} til slutt ({liste}).", i_alt, n, slutt, liste),

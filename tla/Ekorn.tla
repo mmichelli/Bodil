@@ -33,12 +33,13 @@ VARIABLES
     res,        \* årets løpende poster, nullstilles ved årsavslutning
     fremfoert,  \* fremførbart underskudd 01.01
     friEKSist,  \* fri egenkapital i sist avsluttede balanse (asl. § 8-1)
+    skattIB,    \* betalbar skatt 01.01: skatten for fjoråret, før noe er betalt
     fjor,       \* tallene fra sist avsluttede år, til kontroll mot regnskap.md
     aarNr,      \* antall avsluttede år
     saldo,      \* hovedboken: konto -> saldo, debet positiv, kredit negativ
     ub          \* hovedbokens utgående saldoer for sist avsluttede år
 
-vars == <<bal, res, fremfoert, friEKSist, fjor, aarNr, saldo, ub>>
+vars == <<bal, res, fremfoert, friEKSist, skattIB, fjor, aarNr, saldo, ub>>
 
 \* Kontoplanen (NS 4102-nummer). Grupperingskodene for SAF-T ligger i
 \* scripts/tla_sjekk.py.
@@ -59,11 +60,11 @@ Resultatkontoer == {k \in Kontoer : k >= 3000}
 
 NullRes == [drift |-> 0, utbFritatt |-> 0, utbDatterSjablon |-> 0, utbAndre |-> 0,
             fin |-> 0, rente |-> 0, gevinst |-> 0, tap |-> 0,
-            vedtatt |-> 0, utbetalt |-> 0]
+            vedtatt |-> 0, utbetalt |-> 0, ikkeKrevd |-> 0]
 
 NullFjor == [drift |-> 0, utbDatter |-> 0, utbAndre |-> 0, fin |-> 0, rente |-> 0,
              gevinst |-> 0, tap |-> 0, sklUtbytte |-> 0, sklInntekt |-> 0,
-             anvendt |-> 0, skattekostnad |-> 0, aarsresultat |-> 0,
+             anvendt |-> 0, skattekostnad |-> 0, skattIkkeKrevd |-> 0, aarsresultat |-> 0,
              vedtatt |-> 0, utbetalt |-> 0, avsetning |-> 0]
 
 Min(a, b) == IF a < b THEN a ELSE b
@@ -86,9 +87,11 @@ ResultatHittil ==
     res.utbFritatt + res.utbDatterSjablon + res.utbAndre + res.fin + res.gevinst
     - res.tap - res.drift - res.rente
 
-\* Utbytte vedtatt i året reduserer egenkapitalen i utbetalingsåret.
+\* Utbytte vedtatt i året reduserer egenkapitalen i utbetalingsåret. Skatt som
+\* ikke kreves inn, øker den.
 Egenkapital ==
-    bal.aksjekapital + bal.overkurs + bal.annenEK + ResultatHittil - res.vedtatt
+    bal.aksjekapital + bal.overkurs + bal.annenEK + ResultatHittil + res.ikkeKrevd
+    - res.vedtatt
 
 Gjeld == bal.laan + bal.lev + bal.skatt + bal.avsatt
 
@@ -103,10 +106,15 @@ SklInntekt(u) == SklUtbytte + res.fin - Driftskost(u) - res.rente
 
 Anvendt(u) == IF SklInntekt(u) > 0 THEN Min(SklInntekt(u), fremfoert) ELSE 0
 
+\* Årets skatt (betalbar skatt for året).
 Skattekostnad(u) ==
     RundNed(22 * (IF SklInntekt(u) > 0 THEN SklInntekt(u) - Anvendt(u) ELSE 0), 100)
 
-Aarsresultat(u) == ResultatHittil - u - Skattekostnad(u)
+\* Skattekostnaden i resultatregnskapet: årets skatt minus fjorårets skatt som
+\* ikke kreves inn. En permanent forskjell: skattepliktig inntekt endres ikke.
+SumSkattekostnad(u) == Skattekostnad(u) - res.ikkeKrevd
+
+Aarsresultat(u) == ResultatHittil - u - SumSkattekostnad(u)
 
 UnderskuddNeste(u) ==
     IF SklInntekt(u) < 0 THEN fremfoert - SklInntekt(u) ELSE fremfoert - Anvendt(u)
@@ -158,6 +166,8 @@ Bilag(h) ==
                                        ELSE 8178 :> (h.kost - h.belop))>>
       [] h.type = "skatt_betalt" ->
             <<(2500 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "skatt_ikke_krevd" ->
+            <<(2500 :> h.belop) @@ (8300 :> -h.belop)>>
       [] h.type = "leverandor_betalt" ->
             <<(2400 :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "aarsslutt" ->
@@ -179,6 +189,7 @@ Init ==
     /\ res = NullRes
     /\ fremfoert = Aapning.fremfoert
     /\ friEKSist = Aapning.overkurs + Aapning.annenEK
+    /\ skattIB = Aapning.skatt
     /\ fjor = NullFjor
     /\ aarNr = 0
     /\ saldo = [k \in Kontoer |->
@@ -199,7 +210,7 @@ Init ==
 (* Hendelser i bankeksporten. h.belop er alltid positivt; retningen følger *)
 (* av typen.                                                               *)
 
-Uendret == UNCHANGED <<fremfoert, friEKSist, fjor, aarNr>>
+Uendret == UNCHANGED <<fremfoert, friEKSist, skattIB, fjor, aarNr>>
 
 \* Penger inn fra eier: lån fra aksjonær.
 InnskuddEier(h) ==
@@ -308,6 +319,21 @@ SkattBetalt(h) ==
     /\ bal' = [bal EXCEPT !.bank = @ - h.belop, !.skatt = @ - h.belop]
     /\ UNCHANGED res /\ Uendret
 
+\* Betalbar skatt fra fjoråret som Skatteetaten ikke krever inn. Ingen
+\* banktransaksjon: skatteoppgjøret er bilaget. «Skatte- og avgiftskrav samt
+\* tilgodebeløp ... som alene utgjør under 100 kroner, betales eller
+\* tilbakebetales ikke» (skattebetalingsforskriften § 10-4-1), og beløpet kan
+\* inntektsføres i regnskapet (§ 10-4-3). Gjelden går ut mot skattekostnaden.
+\* Gjelder bare når skatten 01.01 var under 100 kr; ellers flagg og spør.
+SkattIkkeKrevd(h) ==
+    /\ h.type = "skatt_ikke_krevd"
+    /\ h.belop > 0
+    /\ h.belop <= bal.skatt
+    /\ skattIB < 100 * Krone
+    /\ bal' = [bal EXCEPT !.skatt = @ - h.belop]
+    /\ res' = [res EXCEPT !.ikkeKrevd = @ + h.belop]
+    /\ Uendret
+
 \* Betaling av en regning som sto som leverandørgjeld 01.01.
 LeverandorBetalt(h) ==
     /\ h.type = "leverandor_betalt"
@@ -334,13 +360,16 @@ Aarsslutt(h) ==
                                  !.avsatt = @ + h.avsetning]
            /\ fremfoert' = UnderskuddNeste(u)
            /\ friEKSist' = bal.overkurs + nyEK
+           /\ skattIB' = bal.skatt + skatt
            /\ fjor' = [drift |-> Driftskost(u),
                        utbDatter |-> res.utbFritatt + res.utbDatterSjablon,
                        utbAndre |-> res.utbAndre,
                        fin |-> res.fin, rente |-> res.rente,
                        gevinst |-> res.gevinst, tap |-> res.tap,
                        sklUtbytte |-> SklUtbytte, sklInntekt |-> SklInntekt(u),
-                       anvendt |-> Anvendt(u), skattekostnad |-> skatt,
+                       anvendt |-> Anvendt(u),
+                       skattekostnad |-> SumSkattekostnad(u),
+                       skattIkkeKrevd |-> res.ikkeKrevd,
                        aarsresultat |-> Aarsresultat(u),
                        vedtatt |-> res.vedtatt, utbetalt |-> res.utbetalt,
                        avsetning |-> h.avsetning]
@@ -361,6 +390,7 @@ Modell(h) ==
     \/ Kjop(h)
     \/ Salg(h)
     \/ SkattBetalt(h)
+    \/ SkattIkkeKrevd(h)
     \/ LeverandorBetalt(h)
     \/ Aarsslutt(h)
 
@@ -409,7 +439,8 @@ HovedbokStemmer ==
     /\ saldo[8150] = res.rente
     /\ -saldo[8078] = res.gevinst
     /\ saldo[8178] = res.tap
-    /\ saldo[8300] = 0 /\ saldo[8920] = 0 /\ saldo[8960] = 0
+    /\ saldo[8300] = -res.ikkeKrevd
+    /\ saldo[8920] = 0 /\ saldo[8960] = 0
 
 \* Et avsluttet år er disponert fullt ut: resultatkontoene går i null, og
 \* skattekostnad og avsetning står på kontoene sine.
@@ -440,6 +471,11 @@ IngenSkattMedUnderskudd == fjor.skattekostnad > 0 => fremfoert = 0
 \* Skattekostnad forutsetter positiv skattepliktig inntekt.
 SkattKreverInntekt == fjor.skattekostnad > 0 => fjor.sklInntekt > fjor.anvendt
 
+\* Skatt som ikke kreves inn: aldri mer enn skatten 01.01, og bare når den var
+\* under 100 kr.
+IkkeKrevdUnder100 ==
+    res.ikkeKrevd > 0 => (res.ikkeKrevd <= skattIB /\ skattIB < 100 * Krone)
+
 \* Oppgjør av avsatt utbytte rører ikke egenkapitalen (ingen dobbeltføring).
 OppgjoerRoererIkkeEK ==
     [][bal'.avsatt < bal.avsatt => Egenkapital' = Egenkapital]_vars
@@ -448,9 +484,11 @@ OppgjoerRoererIkkeEK ==
 LaanRoererIkkeEK ==
     [][bal'.laan # bal.laan => (Egenkapital' = Egenkapital /\ res' = res)]_vars
 
-\* Betaling av skatt og leverandørgjeld er ikke en ny kostnad.
+\* Betaling av skatt og leverandørgjeld er ikke en ny kostnad. (Skatt som ikke
+\* kreves inn, går ikke gjennom banken, og reduserer skattekostnaden.)
 BetalingErIkkeKostnad ==
-    [][(bal'.skatt < bal.skatt \/ bal'.lev < bal.lev) => res' = res]_vars
+    [][(bal'.bank < bal.bank /\ (bal'.skatt < bal.skatt \/ bal'.lev < bal.lev))
+           => res' = res]_vars
 
 \* Aksjekapital og overkurs endres aldri (kapitalendringer er utenfor modellen).
 InnskuttKapitalFast ==

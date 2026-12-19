@@ -452,9 +452,17 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
     let skatt = skattemelding::bygg(&yaml, partsnummer.unwrap_or(0), None, false).map(|b| {
         let kr = |v: f64| crate::regnskap::kr((v.round_ties_even() as i64) * 100);
         let (foert, beregnet) = (config::les_aarsregnskap(&yaml).map(|r| r.resultat.skattekostnad).unwrap_or(0.0), b.beregning.beregnet_skatt);
-        let (beregnet, foert) = (kr(beregnet), kr(foert));
-        merknader.push(tr!("Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}.", beregnet, foert));
-        if foert != beregnet {
+        // Fjorårets skatt under 100 kr som ikke kreves inn, er trukket fra skattekostnaden i
+        // regnskapet, men er ikke en del av årets skatt (skattebetalingsforskriften § 10-4-1).
+        let ikke_krevd = std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).ok().and_then(|md| spor::les_regnskap(&md).ok()).and_then(|r| spor::skatt_ikke_krevd(&r)).unwrap_or(0);
+        let foert_aarets = foert + ikke_krevd as f64 / 100.0;
+        let (beregnet, foert, foert_aarets) = (kr(beregnet), kr(foert), kr(foert_aarets));
+        if ikke_krevd != 0 {
+            merknader.push(tr!("Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}: årets skatt minus {ikke_krevd} i skatt for fjoråret som ikke kreves inn.", beregnet, foert, ikke_krevd = crate::regnskap::kr(ikke_krevd)));
+        } else {
+            merknader.push(tr!("Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}.", beregnet, foert));
+        }
+        if foert_aarets != beregnet {
             merknader.push(tr!("Merk: ført skattekostnad er {foert}, mens beregningen gir {beregnet}. Kontroller tallet med regnskapsfører. Beregningen dekker ikke utsatt skatt.", foert, beregnet));
         }
         let base = format!("skattemelding_{aar}_{}", config::les_aarsregnskap(&yaml).map(|r| r.selskap.org_nummer).unwrap_or_default());

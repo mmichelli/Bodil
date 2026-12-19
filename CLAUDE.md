@@ -32,9 +32,10 @@ Kun passive holdingselskaper: selskaper som eier aksjer i andre selskaper og ell
 | Kjøp av eierpost | Finansielle anleggsmidler til kostpris (fra `selskap.yaml`): aksjer i datterselskap ved kontroll (> 50 % av stemmene, rskl. § 1-3), ellers andre aksjer |
 | Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst/tap ved realisasjon av aksjer (finanspost, skattefri/ikke fradrag etter fritaksmetoden) |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), ikke en kostnad |
+| Betalbar skatt for fjoråret som ikke kreves inn (skatteoppgjøret viser under 100 kr, ikke en banktransaksjon) | Reduserer betalbar skatt mot årets skattekostnad, som kan bli negativ (skattebetalingsforskriften §§ 10-4-1 og 10-4-3). Bare når skatten 01.01 var under 100 kr; ellers flagg og spør. Skatteoppgjøret er påkrevd bilag |
 | Regning for regnskapsåret som er ubetalt per 31.12 (ikke en banktransaksjon) | Driftskostnad i året, med leverandørgjeld som motpost. Betalingen året etter reduserer leverandørgjelden og er ikke en ny kostnad |
 
-Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra banken og gevinst ved salg av eierpost. Resultatet blir normalt et lite underskudd lik driftskostnadene minus bankrentene, med mindre det er mottatt utbytte. Renteinntekter er fullt skattepliktige (22 %), og er det mottatt utbytte og eierandelen er 90 % eller lavere, gir 3 %-sjablonen i fritaksmetoden en liten skattepliktig inntekt i tillegg. Blir skattepliktig inntekt positiv, føres **skattekostnad** som egen linje før årsresultatet (rskl. § 6-1) med **betalbar skatt** som motpost i balansen.
+Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra banken og gevinst ved salg av eierpost. Resultatet blir normalt et lite underskudd lik driftskostnadene minus bankrentene, med mindre det er mottatt utbytte. Renteinntekter er fullt skattepliktige (22 %), og er det mottatt utbytte og eierandelen er 90 % eller lavere, gir 3 %-sjablonen i fritaksmetoden en liten skattepliktig inntekt i tillegg. Blir skattepliktig inntekt positiv, føres **skattekostnad** som egen linje før årsresultatet (rskl. § 6-1) med **betalbar skatt** som motpost i balansen. Skatten rundes ned til hele kroner (skattebetalingsforskriften § 10-4-4).
 
 ## Faste regler
 

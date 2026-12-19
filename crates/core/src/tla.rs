@@ -15,7 +15,7 @@ fn sann(b: bool) -> String {
 pub fn hendelse(h: &Hendelse) -> String {
     use Hendelse::*;
     let mut par = vec![("type", format!("\"{}\"", h.navn()))];
-    if let Some(b) = h.belop() {
+    if let Some(b) = h.belop().or(h.belop_utenfor_bank()) {
         par.push(("belop", b.to_string()));
     }
     match *h {
@@ -47,10 +47,11 @@ pub fn tilstand(t: &Tilstand) -> String {
     let n = |v: i64| v.to_string();
     felt(&[
         ("bal", felt(&[("bank", n(b.bank)), ("datter", n(b.datter)), ("andre", n(b.andre)), ("aksjekapital", n(b.aksjekapital)), ("overkurs", n(b.overkurs)), ("annenEK", n(b.annen_ek)), ("laan", n(b.laan)), ("lev", n(b.lev)), ("skatt", n(b.skatt)), ("avsatt", n(b.avsatt))])),
-        ("res", felt(&[("drift", n(r.drift)), ("utbFritatt", n(r.utb_fritatt)), ("utbDatterSjablon", n(r.utb_datter_sjablon)), ("utbAndre", n(r.utb_andre)), ("fin", n(r.fin)), ("rente", n(r.rente)), ("gevinst", n(r.gevinst)), ("tap", n(r.tap)), ("vedtatt", n(r.vedtatt)), ("utbetalt", n(r.utbetalt))])),
+        ("res", felt(&[("drift", n(r.drift)), ("utbFritatt", n(r.utb_fritatt)), ("utbDatterSjablon", n(r.utb_datter_sjablon)), ("utbAndre", n(r.utb_andre)), ("fin", n(r.fin)), ("rente", n(r.rente)), ("gevinst", n(r.gevinst)), ("tap", n(r.tap)), ("vedtatt", n(r.vedtatt)), ("utbetalt", n(r.utbetalt)), ("ikkeKrevd", n(r.ikke_krevd))])),
         ("fremfoert", n(t.fremfoert)),
         ("friEKSist", n(t.fri_ek_sist)),
-        ("fjor", felt(&[("drift", n(f.drift)), ("utbDatter", n(f.utb_datter)), ("utbAndre", n(f.utb_andre)), ("fin", n(f.fin)), ("rente", n(f.rente)), ("gevinst", n(f.gevinst)), ("tap", n(f.tap)), ("sklUtbytte", n(f.skl_utbytte)), ("sklInntekt", n(f.skl_inntekt)), ("anvendt", n(f.anvendt)), ("skattekostnad", n(f.skattekostnad)), ("aarsresultat", n(f.aarsresultat)), ("vedtatt", n(f.vedtatt)), ("utbetalt", n(f.utbetalt)), ("avsetning", n(f.avsetning))])),
+        ("skattIB", n(t.skatt_ib)),
+        ("fjor", felt(&[("drift", n(f.drift)), ("utbDatter", n(f.utb_datter)), ("utbAndre", n(f.utb_andre)), ("fin", n(f.fin)), ("rente", n(f.rente)), ("gevinst", n(f.gevinst)), ("tap", n(f.tap)), ("sklUtbytte", n(f.skl_utbytte)), ("sklInntekt", n(f.skl_inntekt)), ("anvendt", n(f.anvendt)), ("skattekostnad", n(f.skattekostnad)), ("skattIkkeKrevd", n(f.skatt_ikke_krevd)), ("aarsresultat", n(f.aarsresultat)), ("vedtatt", n(f.vedtatt)), ("utbetalt", n(f.utbetalt)), ("avsetning", n(f.avsetning))])),
         ("aarNr", n(t.aar_nr)),
         ("saldo", saldo(&t.saldo)),
         ("ub", saldo(&t.ub)),
@@ -74,7 +75,7 @@ pub fn modul(a: &Aapning, spor: &[Hendelse], tilstander: &[Tilstand], proever: &
         sekvens(proever.iter().map(|p| format!("<<{}>>", p.iter().map(|(h, ok)| felt(&[("h", hendelse(h)), ("ok", sann(*ok))])).collect::<Vec<_>>().join(", "))).collect()),
     );
     let cfg = format!(
-        "SPECIFICATION SporSpec\nCONSTANTS\n    Krone = {KRONE}\n    Aapning <- d_Aapning\n    Hendelser <- d_Hendelser\n    Spor <- d_Spor\n    Forventet <- d_Forventet\n    Proever <- d_Proever\nINVARIANTS\n    Proevebalanse\n    BalansenGaarOpp\n    HovedbokStemmer\n    IngenNegativePoster\n    VedtattHarDekning\n    UtdelingHarDekning\n    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n    AvsluttetAarErDisponert\n    RustStemmer\n    RustVakter\n"
+        "SPECIFICATION SporSpec\nCONSTANTS\n    Krone = {KRONE}\n    Aapning <- d_Aapning\n    Hendelser <- d_Hendelser\n    Spor <- d_Spor\n    Forventet <- d_Forventet\n    Proever <- d_Proever\nINVARIANTS\n    Proevebalanse\n    BalansenGaarOpp\n    HovedbokStemmer\n    IngenNegativePoster\n    VedtattHarDekning\n    UtdelingHarDekning\n    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n    IkkeKrevdUnder100\n    AvsluttetAarErDisponert\n    RustStemmer\n    RustVakter\n"
     );
     (tla, cfg)
 }
@@ -97,7 +98,7 @@ impl Tilfeldig {
         use Hendelse::*;
         const ANDELER: [i64; 8] = [0, 1, 1999, 2000, 9000, 9001, 10_000, 10_001];
         let belop = self.belop();
-        match self.neste(14) {
+        match self.neste(15) {
             0 => InnskuddEier { belop },
             1 => NedbetalingLaan { belop },
             2 => UtbetalingAvsetning { belop },
@@ -110,6 +111,7 @@ impl Tilfeldig {
             9 => Salg { belop, kost: self.belop(), datter: self.neste(2) == 0 },
             10 => SkattBetalt { belop },
             11 => LeverandorBetalt { belop },
+            12 => SkattIkkeKrevd { belop },
             _ => Aarsslutt { ubetalt: self.belop() - if self.neste(20) == 0 { 1 } else { 0 }, avsetning: if self.neste(2) == 0 { 0 } else { self.belop() } },
         }
     }
@@ -118,8 +120,11 @@ impl Tilfeldig {
 /// Et tilfeldig, lovlig forløp på `lengde` hendelser, med `per_steg` prøvde hendelser i hver tilstand.
 pub fn tilfeldig_forloep(froe: u64, lengde: usize, per_steg: usize) -> (Aapning, Vec<Hendelse>, Vec<Tilstand>, Vec<Vec<(Hendelse, bool)>>) {
     let mut t = Tilfeldig(froe);
-    let a = Aapning { bank: 3_000_000 + t.belop(), andre: 1_000_000, aksjekapital: 3_000_000, annen_ek: 500_000 + t.belop(), laan: 500_000, ..Default::default() };
-    let a = Aapning { bank: a.aksjekapital + a.annen_ek + a.laan - a.andre, ..a };
+    // Betalbar skatt 01.01 under og over 100 kr, så skatt som ikke kreves inn prøves begge veier.
+    const SKATT: [i64; 4] = [0, 6_300, 9_999, 10_000];
+    let skatt = SKATT[t.neste(4) as usize];
+    let a = Aapning { bank: 3_000_000 + t.belop(), andre: 1_000_000, aksjekapital: 3_000_000, annen_ek: 500_000 + t.belop(), laan: 500_000, skatt, ..Default::default() };
+    let a = Aapning { bank: a.aksjekapital + a.annen_ek + a.laan + a.skatt - a.andre, ..a };
     let (mut spor, mut tilstander, mut proever) = (Vec::new(), vec![Tilstand::ny(&a)], Vec::new());
     while spor.len() < lengde {
         let naa = tilstander.last().unwrap().clone();
@@ -152,6 +157,9 @@ mod tester {
         assert_eq!((spor.len(), tilstander.len(), proever.len()), (200, 201, 201));
         assert!(tilstander.iter().all(|t| t.brutt_invariant().is_none()));
         assert!(spor.iter().any(|h| matches!(h, Hendelse::Aarsslutt { .. })), "forløpet skal krysse et årsskifte");
+        // Skatt som ikke kreves inn skal prøves både der modellen tillater den og der den nekter.
+        let ikke_krevd: Vec<bool> = (1..=10).flat_map(|f| tilfeldig_forloep(f, 40, 6).3.into_iter().flatten()).filter(|(h, _)| matches!(h, Hendelse::SkattIkkeKrevd { .. })).map(|(_, ok)| ok).collect();
+        assert!(ikke_krevd.contains(&true) && ikke_krevd.contains(&false), "{ikke_krevd:?}");
         let (nektet, tillatt) = proever.iter().flatten().fold((0, 0), |(n, t), (_, ok)| if *ok { (n, t + 1) } else { (n + 1, t) });
         assert!(nektet > 100 && tillatt > 100, "begge utfall skal prøves: {nektet} nektet, {tillatt} tillatt");
         assert_eq!(modul(&a, &spor, &tilstander, &proever), { let (a, s, t, p) = tilfeldig_forloep(7, 200, 5); modul(&a, &s, &t, &p) });
@@ -161,5 +169,6 @@ mod tester {
     fn hendelser_skrives_som_i_ekorn_tla() {
         assert_eq!(hendelse(&Hendelse::Salg { belop: 5, kost: 3, datter: true }), "[type |-> \"salg\", belop |-> 5, kost |-> 3, datter |-> TRUE]");
         assert_eq!(hendelse(&Hendelse::Aarsslutt { ubetalt: 0, avsetning: 7 }), "[type |-> \"aarsslutt\", ubetalt |-> 0, avsetning |-> 7]");
+        assert_eq!(hendelse(&Hendelse::SkattIkkeKrevd { belop: 6300 }), "[type |-> \"skatt_ikke_krevd\", belop |-> 6300]");
     }
 }

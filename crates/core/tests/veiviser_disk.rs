@@ -145,7 +145,8 @@ fn kontrollen_oppdager_at_fjoraaret_er_endret() {
     let t = skrevet();
     fs::create_dir(t.path().join("2026")).unwrap();
     fs::write(t.path().join("2026/bankeksport.csv"), "dato,beskrivelse,belop\n2026-01-15,Gebyr kontohold,-50\n").unwrap();
-    for (valg, felt) in [("nei", &[][..]), ("langsiktig", &[]), ("oppgi", &[("belop", "67363")]), ("ingen", &[]), ("ingen", &[])] {
+    // Skatten for 2025 er 63 kr og betales ikke: den er under 100 kr og kreves ikke inn.
+    for (valg, felt) in [("under_100", &[][..]), ("nei", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "67363")]), ("ingen", &[]), ("ingen", &[])] {
         let s = kjerne::veiviser_naa(t.path(), 2026).unwrap().neste.unwrap();
         assert!(matches!(kjerne::veiviser_svar(t.path(), 2026, &s, valg, felt).unwrap(), Svarutfall::Lagret(_)));
     }

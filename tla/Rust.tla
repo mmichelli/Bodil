@@ -24,6 +24,7 @@ RustStemmer ==
         /\ res = f.res
         /\ fremfoert = f.fremfoert
         /\ friEKSist = f.friEKSist
+        /\ skattIB = f.skattIB
         /\ fjor = f.fjor
         /\ aarNr = f.aarNr
         /\ saldo = f.saldo

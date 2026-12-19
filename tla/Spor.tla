@@ -66,6 +66,7 @@ Beregnet ==
      <<"rentekostnader", fjor.rente>>,
      <<"tap_ved_realisasjon_av_aksjer", fjor.tap>>,
      <<"skattekostnad", fjor.skattekostnad>>,
+     <<"skatt_ikke_krevd", fjor.skattIkkeKrevd>>,
      <<"aarsresultat", fjor.aarsresultat>>,
      <<"skattepliktig_utbytte", fjor.sklUtbytte>>,
      <<"skattepliktig_inntekt_foer_fradrag", fjor.sklInntekt>>,

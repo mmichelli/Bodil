@@ -19,7 +19,7 @@ Belop == {1, 10}
 MCHendelser ==
          [type : {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning",
                   "utbytte_vedtatt", "renteinntekt", "debetrente", "driftskostnad",
-                  "skatt_betalt", "leverandor_betalt"},
+                  "skatt_betalt", "skatt_ikke_krevd", "leverandor_betalt"},
           belop : Belop]
     \cup [type : {"utbytte_mottatt"}, belop : {40}, andel : {1000, 2000, 9000, 9001}]
     \cup [type : {"kjop"}, belop : {10}, datter : BOOLEAN]

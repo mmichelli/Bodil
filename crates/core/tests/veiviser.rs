@@ -250,6 +250,56 @@ fn aar_to_bygger_paa_aar_en() {
 }
 
 #[test]
+fn skatt_under_100_kr_som_ikke_kreves_inn_gaar_ut_mot_skattekostnaden() {
+    let (vv, _g) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
+    // Året gir 63 kr i skatt: en merknad sier at Skatteetaten ikke krever inn under 100 kr.
+    assert!(vv.merknader.iter().any(|m| m.contains("63 kr") && m.contains("under 100 kr") && m.contains("2026")), "{:?}", vv.merknader);
+    let aar1 = vv.regnskap_md.unwrap();
+    assert!(aar1.contains("skattebetalingsforskriften § 10-4-1"), "{aar1}");
+    // 2026: skatten for 2025 er ikke betalt fra banken. Veiviseren spør hva skatteoppgjøret sa.
+    let bank = "dato,beskrivelse,belop\n2026-01-15,Gebyr kontohold,-50\n2026-12-31,Renter,12.50\n";
+    let g = grunnlag(2026, SELSKAP, bank, Some(&aar1));
+    let vv = v::kjor(&g).unwrap();
+    let s = vv.neste.clone().unwrap();
+    assert_eq!(s.id, "skatteoppgjoer");
+    assert!(s.tekst.contains("63 kr") && s.tekst.contains("2025"), "{}", s.tekst);
+    assert!(s.hjelp.iter().any(|h| h.contains("§ 10-4-1")), "{:?}", s.hjelp);
+    let valg: Vec<(&str, bool)> = s.valg.iter().map(|x| (x.id.as_str(), x.utenfor)).collect();
+    assert_eq!(valg, [("betalt", true), ("under_100", false), ("annet", true)]);
+    assert!(v::steg_forklaring(&vv).contains("skatteoppgjøret"), "{}", v::steg_forklaring(&vv));
+    let (vv, g) = kjor(g, &[("skatteoppgjoer", "under_100", &[]), ("saldo", "oppgi", &[("belop", "67375,50")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
+    let md = vv.regnskap_md.unwrap_or_else(|| panic!("{:?} {:?}", vv.neste.map(|s| s.id), vv.utenfor));
+    assert!(md.contains("| Avsatt skatt for 2025 som ikke kreves inn (skattebetalingsforskriften § 10-4-1) | -63 |"), "{md}");
+    assert!(md.contains("| Beregnet skatt (22 %) | 0 |"), "{md}");
+    assert!(md.contains("| Skattekostnad | -63 | 63 |"), "{md}");
+    assert!(md.contains("| Betalbar skatt | 0 | 63 |"), "{md}");
+    assert!(md.contains("| **Årsresultat** | 25,50 | 12 350 |"), "{md}");
+    assert!(md.contains("| **Underskudd til fremføring neste år** | 37,50 |"), "skattepliktig inntekt endres ikke: {md}");
+    let sjekk = spor::sjekk(&md, Some(&g.selskap)).unwrap();
+    assert!(sjekk.avvik.is_empty(), "{:?}", sjekk.avvik);
+    let krav = vv.bilag.iter().find(|b| b.id == "skatteoppgjoer").expect("skatteoppgjøret er bilaget");
+    assert!(krav.paakrevd && krav.dokument.contains("Skatteoppgjøret for 2025"), "{krav:?}");
+    assert!(vv.ferdige.iter().any(|f| f.id == "skatteoppgjoer" && f.utfall.contains("63 kr")));
+}
+
+#[test]
+fn skatt_som_ikke_er_betalt_og_er_100_kr_eller_mer_stopper_aaret() {
+    let selskap = SELSKAP.replace("bankinnskudd: 45000", "bankinnskudd: 45150").replace("betalbar_skatt: 0 ", "betalbar_skatt: 150 ");
+    let (vv, g) = kjor(grunnlag(2025, &selskap, BANK, None), &EKSEMPEL[..3]);
+    let s = vv.neste.clone().unwrap();
+    assert_eq!(s.id, "skatteoppgjoer");
+    // Under 100 kr er ikke et svar her: Skatteetaten krever inn 150 kr.
+    let valg: Vec<&str> = s.valg.iter().map(|x| x.id.as_str()).collect();
+    assert_eq!(valg, ["betalt", "annet"]);
+    for svar in ["betalt", "annet"] {
+        let (vv, _) = kjor(g.clone(), &[("skatteoppgjoer", svar, &[])]);
+        assert!(vv.regnskap_md.is_none());
+        assert_eq!(vv.utenfor_svar.as_deref(), Some("skatteoppgjoer"));
+        assert!(vv.utenfor.as_ref().unwrap().contains("regnskapsfører"), "{:?}", vv.utenfor);
+    }
+}
+
+#[test]
 fn en_aapningsbalanse_som_ikke_gaar_opp_stopper_alt() {
     let selskap = SELSKAP.replace("laan_fra_aksjonaer: 50000", "laan_fra_aksjonaer: 40000");
     let feil = v::kjor(&grunnlag(2025, &selskap, BANK, None)).err().unwrap();
@@ -425,7 +475,9 @@ fn tilfeldige_aar_gir_alltid_et_kontrollert_regnskap_eller_et_tydelig_stopp() {
                     assert!(tall(&md).iter().any(|(k, v)| *k == "bankinnskudd" && *v >= 0), "runde {runde}, {aar}: negativt bankinnskudd\n{md}");
                     // Alle banklinjene er med i transaksjonsloggen, med samme sum.
                     let sum_bank: i64 = g.bank.iter().map(|l| l.belop).sum();
-                    let sum_logg: i64 = sjekk.spor.iter().filter(|p| p.beskrivelse != "Årsavslutning").map(|p| p.hendelse.belop().unwrap() * if matches!(p.hendelse.navn(), "innskudd_eier" | "utbytte_mottatt" | "renteinntekt" | "salg") { 1 } else { -1 }).sum();
+                    let sum_logg: i64 = sjekk.spor.iter().filter_map(|p| Some((p, p.hendelse.belop()?))).map(|(p, b)| b * if matches!(p.hendelse.navn(), "innskudd_eier" | "utbytte_mottatt" | "renteinntekt" | "salg") { 1 } else { -1 }).sum();
+                    // Skatt som ikke kreves inn og årsavslutningen er ikke banklinjer.
+                    assert!(sjekk.spor.iter().all(|p| p.hendelse.belop().is_some() || matches!(p.hendelse.navn(), "aarsslutt" | "skatt_ikke_krevd")));
                     assert_eq!(sum_bank, sum_logg, "runde {runde}, {aar}: bankeksporten og transaksjonsloggen har ulik sum");
                     ferdige += 1;
                     if aar == 2026 {

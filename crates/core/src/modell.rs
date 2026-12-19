@@ -60,6 +60,8 @@ pub struct Lopende {
     pub tap: i64,
     pub vedtatt: i64,
     pub utbetalt: i64,
+    /// Fjorårets betalbar skatt som ikke kreves inn (under 100 kr), ført mot skattekostnaden.
+    pub ikke_krevd: i64,
 }
 
 /// Tallene fra sist avsluttede år.
@@ -75,7 +77,9 @@ pub struct Fjor {
     pub skl_utbytte: i64,
     pub skl_inntekt: i64,
     pub anvendt: i64,
+    /// Årets skatt minus fjorårets skatt som ikke kreves inn. Kan være negativ.
     pub skattekostnad: i64,
+    pub skatt_ikke_krevd: i64,
     pub aarsresultat: i64,
     pub vedtatt: i64,
     pub utbetalt: i64,
@@ -96,6 +100,10 @@ pub enum Hendelse {
     Kjop { belop: i64, datter: bool },
     Salg { belop: i64, kost: i64, datter: bool },
     SkattBetalt { belop: i64 },
+    /// Betalbar skatt fra fjoråret som Skatteetaten ikke krever inn, fordi kravet er under
+    /// 100 kr (skattebetalingsforskriften § 10-4-1). Ingen banktransaksjon: skatteoppgjøret
+    /// er bilaget.
+    SkattIkkeKrevd { belop: i64 },
     LeverandorBetalt { belop: i64 },
     Aarsslutt { ubetalt: i64, avsetning: i64 },
 }
@@ -115,12 +123,13 @@ impl Hendelse {
             Self::Kjop { .. } => "kjop",
             Self::Salg { .. } => "salg",
             Self::SkattBetalt { .. } => "skatt_betalt",
+            Self::SkattIkkeKrevd { .. } => "skatt_ikke_krevd",
             Self::LeverandorBetalt { .. } => "leverandor_betalt",
             Self::Aarsslutt { .. } => "aarsslutt",
         }
     }
 
-    /// Beløpet i banken. Årsavslutningen har ingen banktransaksjon.
+    /// Beløpet i banken. Årsavslutningen og skatt som ikke kreves inn har ingen banktransaksjon.
     pub fn belop(&self) -> Option<i64> {
         match self {
             Self::InnskuddEier { belop }
@@ -135,7 +144,15 @@ impl Hendelse {
             | Self::Salg { belop, .. }
             | Self::SkattBetalt { belop }
             | Self::LeverandorBetalt { belop } => Some(*belop),
-            Self::Aarsslutt { .. } => None,
+            Self::SkattIkkeKrevd { .. } | Self::Aarsslutt { .. } => None,
+        }
+    }
+
+    /// Beløpet hendelsen gjelder når den ikke går gjennom banken.
+    pub fn belop_utenfor_bank(&self) -> Option<i64> {
+        match self {
+            Self::SkattIkkeKrevd { belop } => Some(*belop),
+            _ => None,
         }
     }
 }
@@ -148,6 +165,8 @@ pub struct Tilstand {
     pub fremfoert: i64,
     /// Fri egenkapital i sist avsluttede balanse (asl. § 8-1).
     pub fri_ek_sist: i64,
+    /// Betalbar skatt 01.01: skatten for fjoråret, før noe er betalt.
+    pub skatt_ib: i64,
     pub fjor: Fjor,
     /// Antall avsluttede år.
     pub aar_nr: i64,
@@ -179,6 +198,7 @@ impl Tilstand {
             res: Lopende::default(),
             fremfoert: a.fremfoert,
             fri_ek_sist: a.overkurs + a.annen_ek,
+            skatt_ib: a.skatt,
             fjor: Fjor::default(),
             aar_nr: 0,
             saldo,
@@ -196,9 +216,10 @@ impl Tilstand {
         r.utb_fritatt + r.utb_datter_sjablon + r.utb_andre + r.fin + r.gevinst - r.tap - r.drift - r.rente
     }
 
-    /// Utbytte vedtatt i året reduserer egenkapitalen i utbetalingsåret.
+    /// Utbytte vedtatt i året reduserer egenkapitalen i utbetalingsåret. Skatt som ikke
+    /// kreves inn, øker den.
     pub fn egenkapital(&self) -> i64 {
-        self.bal.aksjekapital + self.bal.overkurs + self.bal.annen_ek + self.resultat_hittil() - self.res.vedtatt
+        self.bal.aksjekapital + self.bal.overkurs + self.bal.annen_ek + self.resultat_hittil() + self.res.ikke_krevd - self.res.vedtatt
     }
 
     pub fn gjeld(&self) -> i64 {
@@ -220,13 +241,20 @@ impl Tilstand {
         if s > 0 { s.min(self.fremfoert) } else { 0 }
     }
 
+    /// Årets skatt (betalbar skatt for året).
     pub(crate) fn skattekostnad(&self, u: i64) -> i64 {
         let s = self.skl_inntekt(u);
         rund_ned(22 * if s > 0 { s - self.anvendt(u) } else { 0 }, 100)
     }
 
+    /// Skattekostnaden i resultatregnskapet: årets skatt minus fjorårets skatt som ikke
+    /// kreves inn. En permanent forskjell: skattepliktig inntekt endres ikke.
+    pub(crate) fn sum_skattekostnad(&self, u: i64) -> i64 {
+        self.skattekostnad(u) - self.res.ikke_krevd
+    }
+
     pub(crate) fn aarsresultat(&self, u: i64) -> i64 {
-        self.resultat_hittil() - u - self.skattekostnad(u)
+        self.resultat_hittil() - u - self.sum_skattekostnad(u)
     }
 
     /// Bilagene hendelsen gir i hovedboken.
@@ -247,6 +275,7 @@ impl Tilstand {
                 vec![vec![(1920, belop), (aksjekonto(datter), -kost), if belop >= kost { (8078, -(belop - kost)) } else { (8178, kost - belop) }]]
             }
             SkattBetalt { belop } => vec![vec![(2500, belop), (1920, -belop)]],
+            SkattIkkeKrevd { belop } => vec![vec![(2500, belop), (8300, -belop)]],
             LeverandorBetalt { belop } => vec![vec![(2400, belop), (1920, -belop)]],
             Aarsslutt { ubetalt: u, avsetning } => {
                 let skatt = self.skattekostnad(u);
@@ -347,6 +376,14 @@ impl Tilstand {
                 bal.bank -= belop;
                 bal.skatt -= belop;
             }
+            SkattIkkeKrevd { belop } => {
+                // Bare et krav under 100 kr betales ikke (skattebetalingsforskriften § 10-4-1).
+                if belop <= 0 || belop > bal.skatt || self.skatt_ib >= 100 * KRONE {
+                    return None;
+                }
+                bal.skatt -= belop;
+                res.ikke_krevd += belop;
+            }
             LeverandorBetalt { belop } => {
                 if belop > bal.lev {
                     return None;
@@ -376,7 +413,8 @@ impl Tilstand {
                     skl_utbytte: self.skl_utbytte(),
                     skl_inntekt: s,
                     anvendt: self.anvendt(u),
-                    skattekostnad: skatt,
+                    skattekostnad: self.sum_skattekostnad(u),
+                    skatt_ikke_krevd: self.res.ikke_krevd,
                     aarsresultat: self.aarsresultat(u),
                     vedtatt: self.res.vedtatt,
                     utbetalt: self.res.utbetalt,
@@ -387,6 +425,7 @@ impl Tilstand {
                 t.bal.annen_ek = ny_ek;
                 t.bal.lev += u;
                 t.bal.skatt += skatt;
+                t.skatt_ib = t.bal.skatt;
                 t.bal.avsatt += avsetning;
                 t.res = Lopende::default();
                 t.aar_nr += 1;
@@ -434,7 +473,7 @@ impl Tilstand {
             && s[&8150] == r.rente
             && -s[&8078] == r.gevinst
             && s[&8178] == r.tap
-            && s[&8300] == 0
+            && s[&8300] == -r.ikke_krevd
             && s[&8920] == 0
             && s[&8960] == 0;
         let disponert = self.aar_nr == 0 || (sum(&self.ub, 3000) == 0 && sum(&self.ub, 0) == 0 && self.ub[&8300] == f.skattekostnad && self.ub[&8920] == f.avsetning && self.ub[&7790] == f.drift);
@@ -447,6 +486,7 @@ impl Tilstand {
             ("UtdelingHarDekning", !(f.avsetning > 0 || f.vedtatt > 0) || self.fri_ek_sist >= 0),
             ("IngenSkattMedUnderskudd", f.skattekostnad <= 0 || self.fremfoert == 0),
             ("SkattKreverInntekt", f.skattekostnad <= 0 || f.skl_inntekt > f.anvendt),
+            ("IkkeKrevdUnder100", r.ikke_krevd <= 0 || (r.ikke_krevd <= self.skatt_ib && self.skatt_ib < 100 * KRONE)),
             ("AvsluttetAarErDisponert", disponert),
         ]
         .into_iter()
@@ -478,6 +518,7 @@ impl Tilstand {
             ("rentekostnader", f.rente),
             ("tap_ved_realisasjon_av_aksjer", f.tap),
             ("skattekostnad", f.skattekostnad),
+            ("skatt_ikke_krevd", f.skatt_ikke_krevd),
             ("aarsresultat", f.aarsresultat),
             ("skattepliktig_utbytte", f.skl_utbytte),
             ("skattepliktig_inntekt_foer_fradrag", f.skl_inntekt),

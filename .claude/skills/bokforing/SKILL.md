@@ -31,10 +31,21 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Kjøp av eierpost | Aksjer i datterselskap eller andre aksjer (finansielt anleggsmiddel) til kostpris. Se «Datterselskap eller andre aksjer» under |
 | Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst eller tap ved realisasjon av aksjer. Se «Salg av eierpost» under |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), er ikke en kostnad |
+| Betalbar skatt for fjoråret som ikke kreves inn (ikke en banktransaksjon) | Reduserer betalbar skatt mot årets skattekostnad. Se «Skatt som ikke kreves inn» under |
 
 **Flagg og spør, ikke gjett**, ved: en transaksjon som ikke entydig passer en rad over, uvanlig store beløp, eller innbetalinger du ikke kan knytte til verken eier eller en eierpost. Bruk beskrivelsen i CSV-en til å avgjøre, men vær eksplisitt om hva du antok.
 
 Utbytte og ubetalte regninger per 31.12 er de to postene som **ikke** stammer fra bankeksporten. Utbytte avsettes som gjeld i det året det gjelder, og utbetalingen året etter gjør bare opp gjelden (se steg 5 «Utbytte for året» under «Beregning»). Ubetalte regninger føres som kostnad i året de gjelder, og betalingen året etter gjør bare opp leverandørgjelden (se «Ubetalte regninger» under).
+
+### Skatt som ikke kreves inn
+
+Står det betalbar skatt i balansen 01.01, og den ikke er betalt fra kontoen i løpet av året, **spør** hva skatteoppgjøret for fjoråret sa. «Skatte- og avgiftskrav samt tilgodebeløp, inkludert eventuelle gebyrer og renter etter skattebetalingsloven § 11-2, § 11-4 og § 11-5, som alene utgjør under 100 kroner, betales eller tilbakebetales ikke» (skattebetalingsforskriften § 10-4-1 første ledd), og slike beløp «kan henholdsvis utgiftsføres eller inntektsføres i regnskapet» (§ 10-4-3).
+
+- **Betalt:** betalingen skal stå i bankeksporten som betalbar skatt. Finnes den ikke der (betalt fra en annen konto), er det utenfor modellen: flagg og spør.
+- **Ingenting å betale, beløpet var under 100 kr** (bare når betalbar skatt 01.01 var under 100 kr): før beløpet som står igjen, ut av betalbar skatt (debet 2500) mot skattekostnad (kredit 8300), datert 31.12. Det er ikke en banktransaksjon, og skal ikke i transaksjonsloggen: skriv det under «Skattemessig» (se malen). Årets skattekostnad blir beregnet skatt minus beløpet, og kan bli negativ. Skattepliktig inntekt endres ikke: skattekostnaden er en permanent forskjell. Skatteoppgjøret er påkrevd bilag.
+- **Noe annet** (Skatteetaten krevde et annet beløp, eller skatten ble betalt fra eierens konto): utenfor modellen. Flagg og spør, og be brukeren avklare med regnskapsfører.
+
+Blir årets beregnede skatt mellom 1 og 99 kr, skriv en merknad om at Skatteetaten ikke krever inn krav under 100 kr, og at neste års veiviser spør om det.
 
 ### Innbetaling fra eier
 
@@ -118,7 +129,7 @@ Uten denne linjen går ikke balansen opp når salgssummen avviker fra kostprisen
    - `skattepliktig_utbytte` regnes som i Wenche (fritaksmetoden, sktl. § 2-38 sjette ledd): er utbyttet fra datterselskap fullt fritatt, er det 3 % av `utbytte_fra_andre_aksjer`. Ellers, også når det ikke er utbytte fra datterselskap, er det 3 % av samlet utbytte (`utbytte_fra_datterselskap + utbytte_fra_andre_aksjer`). Begge rundes opp til nærmeste krone. Utbyttet fra datterselskap er fullt fritatt bare når eierandelen er mer enn 90 %: unntaket fra sjablonen gjelder konsern etter sktl. § 10-4, som krever *mer enn* 90 % av aksjene og stemmene, så nøyaktig 90 % gir 3 %. Utbytte fra andre aksjer får alltid 3 %. Eierandelen står under `eierposter` i `selskap.yaml`. Har selskapet utbytte fra flere eierposter på 20 % eller mer, der noen er over og noen er på eller under 90 %, flagg det og spør i stedet for å velge selv. Dette er en skattegrense og har ingenting med om eierposten er datterselskap å gjøre: en eierandel på 60 % er datterselskap i balansen, men utbyttet derfra er likevel 3 %-beskattet.
    - `skattepliktig_inntekt` = `skattepliktig_utbytte + andre_finansinntekter − andre_driftskostnader − rentekostnader`. Renteinntektene tas med fullt ut: fritaksmetoden gjelder bare utbytte. Gevinst og tap ved realisasjon av aksjer holdes utenfor: under fritaksmetoden er gevinsten skattefri og tapet ikke fradragsberettiget (sktl. § 2-38), og 3 %-sjablonen gjelder bare utbytte, ikke gevinst. Dette gjelder aksjer i norske aksjeselskaper. Er det solgte selskapet utenlandsk, **flagg og spør**: fritaksmetoden har egne vilkår for selskaper utenfor EØS og i lavskatteland (sktl. § 2-38), og Ekorn avgjør ikke det.
    - Er `skattepliktig_inntekt` positiv, trekk fra fremførbart underskudd 01.01, høyst like mye som inntekten. Det som trekkes fra er «anvendt fremført underskudd».
-   - `skattekostnad` = 22 % av det som står igjen, rundet **ned** til nærmeste hele krone: «Ved beregning av skatte- og avgiftskrav avrundes beløpet ned til nærmeste hele krone» (skattebetalingsforskriften § 10-4-4). 288 kr gir 63,36 kr, som føres som 63 kr. 3 %-sjablonen over er inntekt, ikke selve kravet, og rundes fortsatt opp. Er `skattepliktig_inntekt` 0 eller negativ etter fradrag, er skattekostnaden 0.
+   - `skattekostnad` = 22 % av det som står igjen, rundet **ned** til nærmeste hele krone: «Ved beregning av skatte- og avgiftskrav avrundes beløpet ned til nærmeste hele krone» (skattebetalingsforskriften § 10-4-4). 288 kr gir 63,36 kr, som føres som 63 kr. 3 %-sjablonen over er inntekt, ikke selve kravet, og rundes fortsatt opp. Er `skattepliktig_inntekt` 0 eller negativ etter fradrag, er skattekostnaden 0. Er fjorårets skatt ført ut fordi den ikke kreves inn (se «Skatt som ikke kreves inn»), trekkes beløpet fra: `skattekostnad` = beregnet skatt − skatt som ikke kreves inn, og kan bli negativ.
    - **Underskudd til fremføring neste år**: er `skattepliktig_inntekt` negativ, fremførbart underskudd 01.01 pluss hele det negative beløpet. Er den positiv, fremførbart underskudd 01.01 minus anvendt fremført underskudd. Dette er saldoen 31.12. Den blir neste års 01.01-tall og skal **ikke** til Wenche i år: Wenche legger selv til årets underskudd, så saldoen 31.12 i Wenches felt teller årets underskudd to ganger.
 4. **Årsresultat** = `utbytte_fra_datterselskap + utbytte_fra_andre_aksjer + andre_finansinntekter + gevinst_ved_realisasjon_av_aksjer − tap_ved_realisasjon_av_aksjer − andre_driftskostnader − rentekostnader − skattekostnad`
 5. **Utbytte for året.** Dette er en beslutning, ikke en transaksjon, så den kommer ikke fra bankeksporten. Spør brukeren om styret foreslår utbytte for dette regnskapsåret. Blir svaret ja:
@@ -134,7 +145,7 @@ Uten denne linjen går ikke balansen opp når salgssummen avviker fra kostprisen
    - `avsatt_utbytte` = inngående avsatt utbytte − utbetalt i år mot den avsetningen + `avsatt_utbytte_i_aar`
    - `laan_fra_aksjonaer` = inngående lån + årets innskudd fra eier − årets nedbetaling. Kan ikke bli negativ: da er noe feilklassifisert
    - `leverandoergjeld` = inngående leverandørgjeld − betalt i år + årets ubetalte regninger per 31.12. Kan ikke bli negativ: da er en betaling feilklassifisert
-   - `betalbar_skatt` = inngående betalbar skatt − skatt betalt i år + årets `skattekostnad`. Skatten fastsettes og betales året etter, så årets skattekostnad står normalt ubetalt i balansen per 31.12. Dette er motposten til skattekostnaden: uten den går ikke balansen opp, og Wenche varsler om en skattekostnad uten motpost.
+   - `betalbar_skatt` = inngående betalbar skatt − skatt betalt i år − skatt som ikke kreves inn + årets beregnede skatt. Skatten fastsettes og betales året etter, så årets skattekostnad står normalt ubetalt i balansen per 31.12. Dette er motposten til skattekostnaden: uten den går ikke balansen opp, og Wenche varsler om en skattekostnad uten motpost.
 7. **Kontroller at balansen går opp:** sum eiendeler = sum egenkapital og gjeld. Hvis ikke, finn årsaken (oftest en feilklassifisert transaksjon eller feil åpningssaldo) før du går videre.
 8. **Utbytte uten dekning:** hvis `overkursfond + annen_egenkapital < 0` per 31.12 etter at avsetningen og et eventuelt utbytte vedtatt i året er trukket fra, **stopp**: utbytte kan bare deles ut av fri egenkapital (aksjeloven § 8-1). Dette gjelder avsetningen like fullt som en utbetaling, siden begge er utdelinger etter § 8-1. Kontrollen her gjelder årets balanse. Et utbytte vedtatt i året skal i tillegg ha dekning i sist godkjente balanse (valg 2 i «Utbetaling uten avsetning»), og at årets resultat dekker det, er ikke nok.
 
@@ -202,7 +213,10 @@ Skriv en lesbar markdown-fil med disse seksjonene (ikke skriv fødselsnummer i d
 | Anvendt fremført underskudd | <x> |
 | Skattepliktig inntekt | <x> |
 | Beregnet skatt (22 %) | <x> |
+| Avsatt skatt for <år-1> som ikke kreves inn (skattebetalingsforskriften § 10-4-1) | −<x> |
 | **Underskudd til fremføring neste år** | <x> |
+
+Raden «Avsatt skatt for <år-1> som ikke kreves inn» står bare med når fjorårets skatt er ført ut (se «Skatt som ikke kreves inn»). `skattekostnad` i resultatregnskapet er da «Beregnet skatt (22 %)» minus beløpet. Kontrollen leser raden som en hendelse i modellen (`skatt_ikke_krevd`).
 
 «Fremførbart underskudd 01.01» er input til `underskudd_til_fremfoering` i `wenche-config`. «Underskudd til fremføring neste år» er saldoen 31.12 og blir neste års 01.01-tall. Uten seksjonen må tallet hentes manuelt fra fjorårets skattemelding hvert år.
 

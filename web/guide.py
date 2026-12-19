@@ -42,6 +42,7 @@ MODEL = [
     ("Kjøp av eierpost", "Finansielt anleggsmiddel til kostpris: aksjer i datterselskap ved kontroll (over 50 % av stemmene), ellers andre aksjer"),
     ("Salg av eierpost", "Kostprisen ut av balansen. Forskjellen mot salgssummen er gevinst eller tap ved realisasjon av aksjer, en finanspost"),
     ("Betaling av skatt til Skatteetaten", "Reduserer betalbar skatt (gjeld). Ikke en kostnad"),
+    ("Fjorårets skatt som ikke kreves inn, fordi skatteoppgjøret viser under 100 kr (ikke en banklinje)", "Betalbar skatt går ut mot årets skattekostnad, som blir like mye lavere. Var skatten 100 kr eller mer, eller krevde Skatteetaten et annet beløp, flagges det"),
     ("Regning for året som er ubetalt 31.12 (ikke en banklinje)", "Driftskostnad i året, med leverandørgjeld som motpost. Betalingen året etter er ikke en ny kostnad"),
 ]
 
@@ -50,6 +51,7 @@ BILAG = [
     ("Utbytte vedtatt og utbetalt i året", "Protokollen fra generalforsamlingen som vedtok det", "påkrevd"),
     ("Kjøp eller salg av aksjer", "Avtale eller sluttseddel", "påkrevd"),
     ("Betaling av skatt", "Skatteoppgjøret", "påkrevd"),
+    ("Skatt under 100 kr som ikke kreves inn", "Skatteoppgjøret", "påkrevd"),
     ("Bankinnskuddet 31.12", "Årsoppgaven fra banken", "påkrevd"),
     ("Lån fra deg til selskapet", "Låneavtale", "anbefalt"),
     ("Utbytte mottatt", "Utbyttemelding fra selskapet", "anbefalt"),
@@ -152,7 +154,7 @@ chapter("tre-innsendinger-og-frister", "Tre innsendinger, fire frister",
 chapter("bokforingsmodellen", "Hva som føres, linje for linje",
         "Bokføring for holdingselskap: hva som føres, linje for linje",
         "Den låste bokføringsmodellen for et passivt holdingselskap: hver hendelse i bankfila og hvor den havner i regnskapet. Bankgebyr, renter, utbytte, lån fra eier, skatt.",
-        "Et passivt holdingselskap har femten slags hendelser. Det er hele modellen, og det er derfor en bankfil kan bli et regnskap nesten mekanisk.",
+        "Et passivt holdingselskap har seksten slags hendelser. Det er hele modellen, og det er derfor en bankfil kan bli et regnskap nesten mekanisk.",
         f"""<h2>Hele modellen</h2>
 {table(["Hendelse i banken", "Føres som"], MODEL)}
 <p>Det finnes ingen andre kontoer, og ingen inntekter utover utbytte fra eierposter, renter fra banken og gevinst ved salg av en eierpost. Resultatet blir normalt et lite underskudd lik driftskostnadene minus bankrentene, med mindre selskapet har mottatt utbytte.</p>
@@ -161,6 +163,7 @@ chapter("bokforingsmodellen", "Hva som føres, linje for linje",
 <p>Er utbyttet avsatt i fjorårets regnskap, står det som gjeld til deg. Utbetalingen gjør opp gjelden. Egenkapitalen ble redusert året utbyttet gjaldt, ikke året pengene gikk.</p>
 <h3>Skatt du betaler, er ikke en kostnad</h3>
 <p>Skattekostnaden føres året den gjelder, med betalbar skatt som gjeld. Når du betaler året etter, forsvinner gjelden. Fører du betalingen som kostnad også, har du ført skatten to ganger.</p>
+<p>Er skatten liten, blir den kanskje aldri krevd inn: «Skatte- og avgiftskrav samt tilgodebeløp ... som alene utgjør under 100 kroner, betales eller tilbakebetales ikke» (skattebetalingsforskriften § 10-4-1). Da går gjelden ut året etter, og den skattekostnaden blir like mye lavere (§ 10-4-3). {NAME} spør hva skatteoppgjøret sa når skatten ikke er betalt fra kontoen.</p>
 <h3>En regning hører til året den gjelder</h3>
 <p>Kom fakturaen fra Brønnøysund i desember og ble betalt i januar, er den en kostnad i det gamle året og en gjeld 31.12. Betalingen i januar er ikke en ny kostnad.</p>
 <h2>Flagg, ikke gjett</h2>

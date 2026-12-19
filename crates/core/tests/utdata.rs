@@ -108,3 +108,33 @@ fn adresse_deles_i_gate_postnummer_og_sted() {
     assert_eq!(d("Postboks 1"), ("Postboks 1".into(), String::new(), String::new()));
     assert_eq!(d("5003 Bergen"), (String::new(), "5003".into(), "Bergen".into()));
 }
+
+/// Fjorårets skatt under 100 kr som ikke kreves inn, er et bilag i årsoppgjøret, ikke en
+/// banktransaksjon: betalbar skatt i debet, skattekostnad i kredit.
+#[test]
+fn skatt_som_ikke_kreves_inn_er_et_bilag_i_aarsoppgjoeret() {
+    let mut md = GRUNN.to_string();
+    for (gammel, ny) in [
+        ("| Bankinnskudd | 67 413 | 45 000 |", "| Bankinnskudd | 67 476 | 45 063 |"),
+        ("| **Sum eiendeler** | 117 413 | 95 000 |", "| **Sum eiendeler** | 117 476 | 95 063 |"),
+        ("| Betalbar skatt | 63 | 0 |", "| Betalbar skatt | 63 | 63 |"),
+        ("| **Sum egenkapital og gjeld** | 117 413 | 95 000 |", "| **Sum egenkapital og gjeld** | 117 476 | 95 063 |"),
+        ("| Skattekostnad | 63 | 0 |", "| Skattekostnad | 0 | 0 |"),
+        ("| **Årsresultat** | 12 350 |", "| **Årsresultat** | 12 413 |"),
+        ("| Annen egenkapital | 17 350 | 15 000 |", "| Annen egenkapital | 17 413 | 15 000 |"),
+        ("| Beregnet skatt (22 %) | 63 |\n", "| Beregnet skatt (22 %) | 63 |\n| Avsatt skatt for 2024 som ikke kreves inn (skattebetalingsforskriften § 10-4-1) | -63 |\n"),
+    ] {
+        assert!(md.contains(gammel), "{gammel}");
+        md = md.replace(gammel, ny);
+    }
+    let (s, selskap) = kjor(&md);
+    assert!(s.avvik.is_empty(), "{:?}", s.avvik);
+    let bilag = saft::bilagsliste(&s).unwrap();
+    let b = bilag.iter().find(|b| b.tekst == "Betalbar skatt for 2024 som ikke kreves inn").expect("eget bilag");
+    assert_eq!((b.dato.as_str(), b.referanse.as_str(), b.linjer.clone()), ("2025-12-31", "Skatteoppgjøret for 2024", vec![(2500, 6_300), (8300, -6_300)]));
+    let xml = saft::bygg(&s, &selskap, "1.30", "2026-01-02").unwrap();
+    let transaksjon = xml.split("<Transaction>").find(|t| t.contains("Betalbar skatt for 2024 som ikke kreves inn")).unwrap();
+    assert!(transaksjon.contains("<VoucherType>AARS</VoucherType>") && transaksjon.contains("<VoucherDescription>Årsoppgjør</VoucherDescription>"), "{transaksjon}");
+    let spes = spes::bygg(&s).unwrap();
+    assert!(spes.contains("Betalbar skatt for 2024 som ikke kreves inn"), "{spes}");
+}

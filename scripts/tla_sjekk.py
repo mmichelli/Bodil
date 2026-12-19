@@ -77,6 +77,11 @@ AARSSLUTT_TEKST = [
 ]
 
 # Hvorfor modellen kan nekte en hendelse (vaktene i tla/Ekorn.tla).
+# Hendelsene som er en linje i bankeksporten. Resten føres i årsoppgjøret.
+BANKHENDELSER = {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning", "utbytte_vedtatt",
+                 "utbytte_mottatt", "renteinntekt", "debetrente", "driftskostnad", "kjop",
+                 "salg", "skatt_betalt", "leverandor_betalt"}
+
 HVORFOR = {
     "nedbetaling_laan": "Nedbetalingen er større enn utestående lån fra aksjonær.",
     "utbetaling_avsetning": "Utbetalingen er større enn utestående avsatt utbytte.",
@@ -86,6 +91,9 @@ HVORFOR = {
                        "20 % eller mer både over og på/under 90 %. Det skal flagges.",
     "salg": "Kostprisen som går ut er større enn det som står på balanselinjen.",
     "skatt_betalt": "Betalingen er større enn betalbar skatt i balansen.",
+    "skatt_ikke_krevd": "Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke "
+                        "inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som "
+                        "står igjen. Avklar med regnskapsfører.",
     "leverandor_betalt": "Betalingen er større enn leverandørgjelden i balansen.",
     "aarsslutt": "Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt "
                  "i året) gir negativ fri egenkapital (aksjeloven § 8-1).",
@@ -377,12 +385,26 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
         # oppgitt, ellers linjen i bankeksporten transaksjonen kommer fra.
         h["bilag"] = h["bilag"] or f"Bankeksport {aar} nr. {n}"
 
+    # Fjorårets skatt som ikke kreves inn, er ikke en banklinje. Den står under «Skattemessig».
+    ikke_krevd = skatt_ikke_krevd(r)
+    if ikke_krevd:
+        hendelser.append({"type": "skatt_ikke_krevd", "belop": ikke_krevd,
+                          "dato": f"{aar}-12-31",
+                          "beskrivelse": f"Betalbar skatt for {aar - 1} som ikke kreves inn",
+                          "bilag": f"Skatteoppgjøret for {aar - 1}"})
     ubetalt = tall(r["ubetalte"], 1, "ubetalte regninger per 31.12") or 0
     avsetning = tall(r["utbytte"], 1, "avsatt for året") or 0
     hendelser.append({"type": "aarsslutt", "ubetalt": ubetalt, "avsetning": avsetning,
                       "dato": f"{aar}-12-31", "beskrivelse": "Årsavslutning",
                       "bilag": f"Årsoppgjør {aar}"})
     return hendelser
+
+
+def skatt_ikke_krevd(r: dict) -> int | None:
+    """Raden under «Skattemessig» for fjorårets skatt som ikke kreves inn, som et positivt
+    beløp. Raden står med minus, fordi den trekkes fra skattekostnaden."""
+    v = tall(r["skatt"], 1, "avsatt skatt for")
+    return None if v is None else abs(v)
 
 
 def rapportert(r: dict) -> dict[str, int]:
@@ -397,6 +419,7 @@ def rapportert(r: dict) -> dict[str, int]:
     ut["skattepliktig_inntekt_foer_fradrag"] = tall(s, 1, "skattepliktig inntekt før fradrag")
     ut["anvendt_fremfoert_underskudd"] = tall(s, 1, "anvendt fremført underskudd")
     ut["underskudd_til_fremfoering_neste_aar"] = tall(s, 1, "underskudd til fremføring neste år")
+    ut["skatt_ikke_krevd"] = skatt_ikke_krevd(r)
     mot = tall(u, 1, "utbetalt i året mot den avsetningen")
     vedtatt = tall(u, 1, "utbytte vedtatt og utbetalt i året")
     ut["utbytte_vedtatt_i_aaret"] = vedtatt
@@ -424,9 +447,14 @@ def egenkontroll(r: dict, aap: dict) -> list[str]:
             avvik.append(f"«{navn}» er {kr(oppgitt)}, men åpningsbalansen har {kr(aapning)}.")
     beregnet_skatt = tall(r["skatt"], 1, "beregnet skatt")
     skattekostnad = tall(r["resultat"], 1, "skattekostnad")
-    if beregnet_skatt is not None and skattekostnad is not None and beregnet_skatt != skattekostnad:
-        avvik.append(f"«Beregnet skatt» ({kr(beregnet_skatt)}) og «Skattekostnad» "
-                     f"({kr(skattekostnad)}) er ulike.")
+    ikke_krevd = skatt_ikke_krevd(r)
+    if beregnet_skatt is not None and skattekostnad is not None:
+        if not ikke_krevd and beregnet_skatt != skattekostnad:
+            avvik.append(f"«Beregnet skatt» ({kr(beregnet_skatt)}) og «Skattekostnad» "
+                         f"({kr(skattekostnad)}) er ulike.")
+        elif ikke_krevd and beregnet_skatt - ikke_krevd != skattekostnad:
+            avvik.append(f"«Beregnet skatt» ({kr(beregnet_skatt)}) minus skatt som ikke kreves "
+                         f"inn ({kr(ikke_krevd)}) skal være «Skattekostnad» ({kr(skattekostnad)}).")
     return avvik
 
 
@@ -470,7 +498,7 @@ def skriv_modul(mappe: Path, aap: dict, spor: list[dict]) -> None:
         "INVARIANTS\n"
         "    Proevebalanse\n    BalansenGaarOpp\n    HovedbokStemmer\n"
         "    IngenNegativePoster\n    VedtattHarDekning\n    UtdelingHarDekning\n"
-        "    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n"
+        "    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n    IkkeKrevdUnder100\n"
         "    AvsluttetAarErDisponert\n    SporResultat\n",
         encoding="utf-8")
 
@@ -808,9 +836,9 @@ def bygg_saft(r: dict, selskap: dict, spor: list[dict], res: dict, versjon: str)
         ut += ["<Transaction>", el("TransactionID", nr), el("Period", int(dato[5:7])),
                el("PeriodYear", aar), el("TransactionDate", dato),
                el("SourceID", "Ekorn"),
-               el("VoucherType", "AARS" if b["type"] == "aarsslutt" else "BANK"),
+               el("VoucherType", "BANK" if b["type"] in BANKHENDELSER else "AARS"),
                el("VoucherDescription",
-                  "Årsoppgjør" if b["type"] == "aarsslutt" else "Banktransaksjon"),
+                  "Banktransaksjon" if b["type"] in BANKHENDELSER else "Årsoppgjør"),
                el("TransactionType", "Normal"), el("Description", tekst),
                el("SystemEntryDate", i_dag), el("GLPostingDate", dato)]
         for lnr, (konto, v) in enumerate(b["linjer"], start=1):
@@ -966,6 +994,7 @@ ETIKETT = {**{k: v.capitalize() for k, v in RESULTATLINJER.items()},
            "skattepliktig_inntekt_foer_fradrag": "Skattepliktig inntekt før fradrag",
            "anvendt_fremfoert_underskudd": "Anvendt fremført underskudd",
            "underskudd_til_fremfoering_neste_aar": "Underskudd til fremføring neste år",
+           "skatt_ikke_krevd": "Avsatt skatt for fjoråret som ikke kreves inn",
            "utbytte_vedtatt_i_aaret": "Utbytte vedtatt og utbetalt i året",
            "utbytte_utbetalt": "Utbytte utbetalt i året (sum)"}
 

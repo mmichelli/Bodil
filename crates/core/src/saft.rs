@@ -221,7 +221,8 @@ pub fn bygg(s: &Sjekk, selskap: &Selskap, versjon: &str, i_dag: &str) -> Result<
     let kredit: i64 = -alle().filter(|v| *v < 0).sum::<i64>();
     ut.extend(["<GeneralLedgerEntries>".into(), el("NumberOfEntries", bilag.len()), el("TotalDebit", belop(debet)), el("TotalCredit", belop(kredit)), "<Journal>".into(), el("JournalID", "GL"), el("Description", "Hovedbok"), el("Type", "GL")]);
     for b in &bilag {
-        let aarsslutt = matches!(b.hendelse, Hendelse::Aarsslutt { .. });
+        // Årsavslutningen og skatt som ikke kreves inn er ikke banklinjer.
+        let aarsslutt = b.hendelse.belop().is_none();
         let maaned: u32 = b.dato.get(5..7).and_then(|m| m.parse().ok()).unwrap_or(12);
         ut.extend([
             "<Transaction>".into(),

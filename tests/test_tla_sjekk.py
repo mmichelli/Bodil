@@ -178,6 +178,50 @@ def test_saft_er_gyldig_og_feil_fanges() -> None:
     assert "<ClosingDebitBalance>67413.00</ClosingDebitBalance>" in xml
 
 
+IKKE_KREVD = [
+    ("| Bankinnskudd | 67 413 | 45 000 |", "| Bankinnskudd | 67 476 | 45 063 |"),
+    ("| **Sum eiendeler** | 117 413 | 95 000 |", "| **Sum eiendeler** | 117 476 | 95 063 |"),
+    ("| Betalbar skatt | 63 | 0 |", "| Betalbar skatt | 63 | 63 |"),
+    ("| **Sum egenkapital og gjeld** | 117 413 | 95 000 |",
+     "| **Sum egenkapital og gjeld** | 117 476 | 95 063 |"),
+    ("| Skattekostnad | 63 | 0 |", "| Skattekostnad | 0 | 0 |"),
+    ("| **Årsresultat** | 12 350 |", "| **Årsresultat** | 12 413 |"),
+    ("| Annen egenkapital | 17 350 | 15 000 |", "| Annen egenkapital | 17 413 | 15 000 |"),
+    ("| Beregnet skatt (22 %) | 63 |\n",
+     "| Beregnet skatt (22 %) | 63 |\n| Avsatt skatt for 2024 som ikke kreves inn "
+     "(skattebetalingsforskriften § 10-4-1) | -63 |\n"),
+]
+
+
+def test_skatt_som_ikke_kreves_inn() -> None:
+    """63 kr i skatt for 2024 kreves ikke inn (under 100 kr): gjelden går ut mot
+    skattekostnaden, uten banktransaksjon."""
+    ut = _kjor(IKKE_KREVD)
+    assert ut["avvik"] == [], ut["avvik"]
+    assert ut["spor"][-2]["type"] == "skatt_ikke_krevd" and ut["spor"][-2]["belop"] == 6300
+    assert ut["res"]["beregnet"]["skatt_ikke_krevd"] == 6300
+    assert ut["res"]["beregnet"]["skattekostnad"] == 0
+    with tempfile.TemporaryDirectory() as tmp:
+        for versjon in ("1.30", "1.40"):
+            sti = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(sti, 2025) == [], t.kontroller_saft(sti, 2025)
+            gyldig, melding = t.valider_xsd(sti, versjon)
+            assert gyldig in (None, True), melding
+            xml = sti.read_text(encoding="utf-8")
+            trans = [x for x in xml.split("<Transaction>") if "som ikke kreves inn" in x]
+            assert len(trans) == 1 and "<VoucherType>AARS</VoucherType>" in trans[0], trans
+    # Uten raden stemmer ikke skattekostnaden, og 100 kr eller mer kreves inn.
+    ut = _kjor(IKKE_KREVD[:-1])
+    assert any("Skattekostnad" in a for a in ut["avvik"]), ut["avvik"]
+    stor = [(g, n.replace("| 63 | 63 |", "| 63 | 100 |").replace("45 063", "45 100")
+             .replace("95 063", "95 100").replace("| -63 |", "| -100 |")
+             .replace("67 476", "67 513").replace("117 476", "117 513")
+             .replace("12 413", "12 450").replace("17 413", "17 450")
+             .replace("| Skattekostnad | 0 |", "| Skattekostnad | -37 |")) for g, n in IKKE_KREVD]
+    ut = _kjor(stor)
+    assert any("skatt_ikke_krevd" in a and "100 kr" in a for a in ut["avvik"]), ut["avvik"]
+
+
 def _saft(ut: dict, versjon: str, mappe: str) -> Path:
     sti = Path(mappe) / f"saf-t.{versjon}.xml"
     sti.write_text(t.bygg_saft(ut["regnskap"], ut["selskap"], ut["spor"], ut["res"], versjon),
@@ -264,7 +308,8 @@ def main() -> int:
                test_utbytte_uten_dekning_nektes, test_avsetning_uten_dekning_nektes,
                test_ubalansert_aapningsbalanse_fanges, test_saft_er_gyldig_og_feil_fanges,
                test_spesifikasjoner, test_saft_innhold_henger_sammen,
-               test_saft_med_leverandorgjeld, test_skatteetatens_eksempelfiler]
+               test_saft_med_leverandorgjeld, test_skatteetatens_eksempelfiler,
+               test_skatt_som_ikke_kreves_inn]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc
