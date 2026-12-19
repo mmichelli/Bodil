@@ -784,6 +784,7 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
     legg("logg", |u| u.vis(Skjerm::Logg, 0));
     legg("innstillinger", oppsett::aapne);
     legg("lagring", lager::aapne);
+    legg("kalender", |u| u.legg_i_kalenderen());
     legg("oppdater", |u| u.oppdater());
     legg("frister", |u| u.split.set_show_sidebar(!u.split.shows_sidebar()));
     legg("svar", |u| trykk(&u.svarknapp));

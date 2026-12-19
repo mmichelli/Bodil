@@ -152,7 +152,7 @@ pub const FELT: &[(&str, &str, Slag)] = &[
 ];
 
 /// Det appen kan gjøres med tastaturet: (id, navn, Ekorns egen tast).
-pub const HANDLINGER: [(&str, &str, &str); 9] = [
+pub const HANDLINGER: [(&str, &str, &str); 11] = [
     ("kommandoer", crate::n_!("Vis alle kommandoer"), "ctrl+shift+p"),
     ("neste", crate::n_!("Gå til neste steg"), "ctrl+n"),
     ("oversikt", crate::n_!("Tilbake til alle år"), "escape"),
@@ -162,6 +162,8 @@ pub const HANDLINGER: [(&str, &str, &str); 9] = [
     ("frister", crate::n_!("Vis eller skjul fristene"), "ctrl+b"),
     ("svar", crate::n_!("Svar på spørsmålet i veiviseren"), "ctrl+enter"),
     ("angre", crate::n_!("Angre forrige svar i veiviseren"), "ctrl+z"),
+    ("kalender", crate::n_!("Legg fristene i kalenderen"), ""),
+    ("lagring", crate::n_!("Lagring og kopier"), ""),
 ];
 
 /// Erstatter `{navn}` i en tekst.
@@ -900,8 +902,13 @@ mod tester {
         let eget = Utseende::default();
         let mut sett = Vec::new();
         for (id, navn, tast) in HANDLINGER {
+            assert!(!navn.is_empty(), "{id}");
+            if tast.is_empty() {
+                assert_eq!(eget.tast(id), None, "{id}: ingen tast");
+                continue;
+            }
             let t = Tast::les(tast).unwrap_or_else(|| panic!("{id}: {tast}"));
-            assert!(!t.skriver() && !navn.is_empty(), "{id}");
+            assert!(!t.skriver(), "{id}");
             assert_eq!(eget.handling(&t), Some(id));
             assert!(!sett.contains(&t), "{tast} brukes to ganger");
             sett.push(t);
@@ -987,7 +994,8 @@ mod tester {
             }
         }
         for (id, navn, tast) in HANDLINGER {
-            assert!(dok.contains(&format!("| `{id}` | {navn} | `{tast}` |")), "handlingen {id} er ikke forklart");
+            let tast = if tast.is_empty() { "ingen".to_string() } else { format!("`{tast}`") };
+            assert!(dok.contains(&format!("| `{id}` | {navn} | {tast} |")), "handlingen {id} er ikke forklart");
         }
         for (id, tekst) in TEKSTER {
             assert!(dok.contains(&format!("| `{id}` | {tekst} |")), "teksten {id} står ikke i tabellen, eller har en annen ordlyd");

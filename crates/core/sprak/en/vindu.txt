@@ -1059,3 +1059,9 @@ en: 1 deadline for {aar} has passed
 
 nb: {n} frister for {aar} har gått ut
 en: {n} deadlines for {aar} have passed
+
+nb: Legg fristene i kalenderen
+en: Add the deadlines to your calendar
+
+nb: Lagring og kopier
+en: Storage and copies

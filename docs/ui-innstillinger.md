@@ -98,6 +98,8 @@ Et objekt med handling og tast. En tast skrives som `ctrl+l`, `ctrl+shift+p`, `a
 | `frister` | Vis eller skjul fristene | `ctrl+b` |
 | `svar` | Svar på spørsmålet i veiviseren | `ctrl+enter` |
 | `angre` | Angre forrige svar i veiviseren | `ctrl+z` |
+| `kalender` | Legg fristene i kalenderen | ingen |
+| `lagring` | Lagring og kopier | ingen |
 
 ## Ordlyd (`words`)
 
