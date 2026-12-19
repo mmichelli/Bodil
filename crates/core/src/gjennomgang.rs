@@ -76,7 +76,7 @@ Dette er regnskapet for et passivt holdingselskap, ført etter en låst modell: 
 - **Maskinelt kontrollert:** at hver transaksjon er ført etter modellen, at tallene i regnskapet er de modellen gir, at balansen går opp, og at utbytte har dekning i fri egenkapital (aksjeloven § 8-1). Se «Kontroller Bodil har kjørt».\n\
 - **Bygger på eierens svar:** alt under «Det som bygger på eierens svar». Det er her feil kan ligge: Bodil vet ikke om en utbetaling til eier var utbytte eller nedbetaling av lån, bare hva eieren svarte.\n\
 - **Ikke kontrollert:** se «Det Bodil ikke kan kontrollere».\n\n\
-Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedtak for utbytte, skatteberegningen, og at åpningsbalansen er lik fjorårets godkjente årsregnskap. Lovtekst står på lovdata.no (i Bodil-repoet: `python3 scripts/lov.py <lov> <paragraf>`). Endre ingenting i et låst år.\n\n";
+Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedtak for utbytte, skatteberegningen, og at åpningsbalansen er lik fjorårets godkjente årsregnskap. Lovtekst står på lovdata.no (med Bodil: `bodil lov <lov> <paragraf>`). Endre ingenting i et låst år.\n\n";
 
     // Veiviserens spor, når året er ført med den.
     let vv = kjerne::veiviser_les(rot, aar).and_then(|g| veiviser::kjor(&g));

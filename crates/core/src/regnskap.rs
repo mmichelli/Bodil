@@ -1,4 +1,4 @@
-//! Leser tabellene i `<år>/regnskap.md`. Samme regler som `scripts/tla_sjekk.py`.
+//! Leser tabellene i `<år>/regnskap.md`.
 
 use std::path::Path;
 

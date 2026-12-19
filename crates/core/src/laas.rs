@@ -1,5 +1,4 @@
-//! Låsing av innsendte regnskapsår. Samme filformat som `scripts/laas.py`, slik
-//! at en lås skrevet her kontrolleres av skriptet (og CI), og omvendt.
+//! Låsing av innsendte regnskapsår.
 
 use std::collections::BTreeSet;
 use std::fs;

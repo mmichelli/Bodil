@@ -1,4 +1,4 @@
-//! Kryptert sikring av et låst år. Samme format som `scripts/sikre.py`: en
+//! Kryptert sikring av et låst år. Formatet er en
 //! tar.gz av årets mappe, kryptert med age til mottakerne i `mottakere.txt`.
 
 use std::fs;

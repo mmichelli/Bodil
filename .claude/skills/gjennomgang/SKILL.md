@@ -14,7 +14,7 @@ Du er her en leser, ikke en bokfører. Regnskapet er ført av brukeren med veivi
 3. Gå gjennom «Det som bygger på eierens svar». Det er her feil kan ligge, for Bodil vet bare hva eieren svarte. Spør for hvert svar: stemmer teksten i banken med svaret? Finnes bilaget svaret krever (vedtak datert før utbetalingen, låneavtale, faktura)? Ville et annet valg gitt en annen skatt eller en annen egenkapital?
 4. Les «Det reglene avgjorde» og se etter tekster som regelen kan ha lest feil (et «utbytte» som ikke er fra eierposten, en «rente» som ikke er fra banken).
 5. Regn over skatteberegningen selv, steg for steg.
-6. Viser du til en paragraf, hent teksten med `python3 scripts/lov.py <lov> <paragraf>`. Siter ikke fra hukommelsen.
+6. Viser du til en paragraf, hent teksten med `bodil lov <lov> <paragraf>`. Siter ikke fra hukommelsen.
 
 ## Slik svarer du
 

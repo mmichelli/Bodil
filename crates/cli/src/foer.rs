@@ -70,11 +70,7 @@ fn vis_spoersmaal(rot: &Path, s: &Spoersmaal, nr: usize, i_alt: usize) {
     }
     if !s.lov.is_empty() {
         let navn: Vec<String> = s.lov.iter().map(|l| lovnavn(l)).collect();
-        if rot.join("scripts/lov.py").exists() {
-            println!("\n  Loven: {}. Slå opp med f.eks. python3 scripts/lov.py {}", navn.join(", "), s.lov[0]);
-        } else {
-            println!("\n  Loven: {}. Teksten står på lovdata.no.", navn.join(", "));
-        }
+        println!("\n  Loven: {}. Slå opp teksten med f.eks. bodil lov {}", navn.join(", "), s.lov[0]);
     }
 }
 

@@ -43,7 +43,7 @@ Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra b
 - **Flagg, ikke gjett.** Stopp på: transaksjoner som ikke passer modellen, uvanlig store poster, utbetaling til eier uten dekkende avsetning, utbetaling som kan være både utbytte og nedbetaling av lån, og utbytte uten dekning i fri egenkapital (`overkursfond + annen_egenkapital < 0` etter utdeling, jf. aksjeloven § 8-1). En avsetning er en utdeling etter § 8-1 på lik linje med en utbetaling. Et utbytte vedtatt i løpet av året skal ha dekning i balansen i sist godkjente årsregnskap, ikke i årets.
 - **Tilbakedater aldri et vedtak.** Er utbytte utbetalt før protokollen skrives, skal protokollen omtale utdelingen som et faktum og ikke gi inntrykk av å være bilaget for det.
 - **Modellen finnes tre steder.** Tabellen over og `bokforing`-skillen er forklaringen, `tla/Bodil.tla` er den formelle utgaven, og `crates/core/src/modell.rs` er utgaven appen kjører. Endrer du en regel, endre alle i samme PR, skriv testen først (`cargo test`), og kjør modellsjekken og `scripts/rust_mot_tla.sh` (`docs/tla.md`). TLA+ og Java er bare for utvikling: `cargo test` og appen skal aldri trenge dem.
-- **Slå opp loven, ikke siter fra hukommelsen.** Når du viser til en paragraf overfor brukeren, eller flagger noe med lovhjemmel, hent gjeldende tekst med `python3 scripts/lov.py <lov> <paragraf>` (f.eks. `asl 8-1`) og bygg på den. Teksten er lov og forskrift, ikke en tolkning: er svaret uklart, si det og be brukeren avklare med regnskapsfører.
+- **Slå opp loven, ikke siter fra hukommelsen.** Når du viser til en paragraf overfor brukeren, eller flagger noe med lovhjemmel, hent gjeldende tekst med `bodil lov <lov> <paragraf>` (f.eks. `asl 8-1`) og bygg på den. Teksten er lov og forskrift, ikke en tolkning: er svaret uklart, si det og be brukeren avklare med regnskapsfører.
 - **Et låst år endres aldri.** Finnes `<år>/laast.json`, er året sendt inn. Ikke rediger, slett eller legg til filer i mappa, og skriv aldri en lås på nytt. En feil rettes med et bilag i det åpne året (`docs/arbeidsflyt.md`). Ber brukeren deg endre et låst år, forklar dette og foreslå rettebilaget.
 - **Ett år, én gren.** Før et regnskapsår på grenen `aar/<år>`, med en commit per steg, og flett til `main` med pull request.
 - **Bilag.** Det som er bokført skal være dokumentert (bokføringsloven § 10). `bodil bilag <år>` viser hva året trenger. Bilagene ligger i `<år>/bilag/` (ikke i git), med sjekksum i `<år>/bilag.yaml`. Rediger aldri et bilag eller lista for hånd.
@@ -70,8 +70,8 @@ Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra b
 4. **protokoll** → `<år>/protokoll.md` (godkjenner regnskapet, vedtar utbytte)
 5. **wenche-config** → `<år>/config.yaml` + sjekkliste. Valgfri lokal validering med `wenche valider-aarsregnskap` hvis Wenche er installert (ikke påkrevd for web-brukere)
 6. Brukeren sender inn, på én av to måter: **hostet** (wenche.cloud → Tall → «Hent tall fra Bodil», last opp `config.yaml`, anbefalt) eller **self-hosted** (`cd <år> && wenche`). Fyller noter i Dokumenter-fanen og sender
-7. **Lås året** når innsendingen er bekreftet: `python3 scripts/laas.py <år>`, commit, tagg `innsendt/<år>` og push. Spør brukeren før du låser: en lås skrives ikke på nytt
-8. **Sikre året** med `python3 scripts/sikre.py <år> --til <mappe>` (kryptert kopi av alt, også det som ikke ligger i git). Er brukeren usikker på hvor de står, kjør `python3 scripts/bodil.py`
+7. **Lås året** når innsendingen er bekreftet: `bodil laas <år>`, commit, tagg `innsendt/<år>` og push. Spør brukeren før du låser: en lås skrives ikke på nytt
+8. **Sikre året** med `bodil sikre <år> --til <mappe>` (kryptert kopi av alt, også det som ikke ligger i git). Er brukeren usikker på hvor de står, kjør `bodil`
 
 ## Arbeidsdeling mot Wenche
 

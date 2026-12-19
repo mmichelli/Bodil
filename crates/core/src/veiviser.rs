@@ -173,7 +173,7 @@ pub struct Spoersmaal {
     pub tittel: String,
     pub tekst: String,
     pub hjelp: Vec<String>,
-    /// Paragrafer som kan slås opp med `scripts/lov.py`, f.eks. «asl 8-1».
+    /// Paragrafer som kan slås opp med `bodil lov`, f.eks. «asl 8-1».
     pub lov: Vec<String>,
     pub valg: Vec<Valg>,
     /// Hvorfor forrige svar ikke kunne brukes.

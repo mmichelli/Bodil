@@ -347,15 +347,11 @@ fn loggen_viser_hva_som_ble_svart() {
 }
 
 #[test]
-fn lovhenvisningen_peker_ikke_paa_et_skript_som_ikke_finnes() {
+fn lovhenvisningen_peker_paa_appens_eget_oppslag() {
     let t = mappe();
     let (_, ut) = kjor(t.path(), &["foer", "2025"], "1\n1\nq\n");
-    assert!(ut.contains("aksjeloven § 8-1") && ut.contains("lovdata.no"), "{ut}");
-    assert!(!ut.contains("scripts/lov.py"), "{ut}");
-    fs::create_dir(t.path().join("scripts")).unwrap();
-    fs::write(t.path().join("scripts/lov.py"), "").unwrap();
-    let (_, ut) = kjor(t.path(), &["foer", "2025"], "q\n");
-    assert!(ut.contains("python3 scripts/lov.py asl 8-1"), "{ut}");
+    assert!(ut.contains("aksjeloven § 8-1") && ut.contains("bodil lov asl 8-1"), "{ut}");
+    assert!(!ut.contains("python") && !ut.contains(".py"), "{ut}");
 }
 
 #[test]
