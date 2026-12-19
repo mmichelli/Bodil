@@ -89,3 +89,11 @@ eierposter:
                                      # the share of the votes differs from it, or control
                                      # follows from an agreement (for example the right to
                                      # elect the majority of the board)
+
+# Accountant (optional). If an authorised accountant prepared the annual accounts, or
+# assisted with them, the annual accounts for the Register of Company Accounts must say so.
+# See docs/regnskapsforer.md.
+# regnskapsforer:
+#   navn: "Regnskap AS"
+#   bistand: bistand                 # utarbeidet: the accountant prepared the annual accounts.
+#                                    # bistand: the accountant assisted

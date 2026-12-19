@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sikkerhetskopi av regnskapet: kryptert, adskilt og testet | Ekorn</title>
-<meta name="description" content="Det skal finnes en sikkerhetskopi av elektronisk regnskapsmateriale, adskilt fra originalen og testet årlig. Slik lager du en kryptert kopi du kan legge hvor du vil.">
+<meta name="description" content="Det skal finnes en sikkerhetskopi av elektronisk regnskapsmateriale, adskilt fra originalen og testet årlig. Slik legger Ekorn krypterte kopier på minst tre lagringssteder du velger, og kontrollerer dem hvert år.">
 <link rel="canonical" href="https://mmichelli.github.io/ekorn/regnskap-for-holdingselskap/sikkerhetskopi/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ekorn">
 <meta property="og:locale" content="nb_NO">
 <meta property="og:title" content="Sikkerhetskopi av regnskapet: kryptert, adskilt og testet | Ekorn">
-<meta property="og:description" content="Det skal finnes en sikkerhetskopi av elektronisk regnskapsmateriale, adskilt fra originalen og testet årlig. Slik lager du en kryptert kopi du kan legge hvor du vil.">
+<meta property="og:description" content="Det skal finnes en sikkerhetskopi av elektronisk regnskapsmateriale, adskilt fra originalen og testet årlig. Slik legger Ekorn krypterte kopier på minst tre lagringssteder du velger, og kontrollerer dem hvert år.">
 <meta property="og:url" content="https://mmichelli.github.io/ekorn/regnskap-for-holdingselskap/sikkerhetskopi/">
 <meta property="og:image" content="https://mmichelli.github.io/ekorn/img/share/guide-sikkerhetskopi.jpg?v=3">
 <meta property="og:image:type" content="image/jpeg">
@@ -44,18 +44,26 @@
 <h3>Hva skal med?</h3>
 <p>Alt i året: regnskapet, bankfila, bilagene, protokollen, SAF-T-fila og det som ble sendt inn. Bruker du git, husk at bilagene og bankfila ikke ligger der.</p>
 <h3>Hvor skal den ligge?</h3>
-<p>Et annet sted enn maskinen: en minnepinne i en skuff et annet sted, en ekstern disk, eller en skymappe. Er kopien kryptert, trenger ikke stedet være et du stoler på med innholdet. Det må fortsatt være innenfor det reglene om oppbevaringssted tillater.</p>
+<p>Et annet sted enn maskinen, og helst flere. Ekorn kaller dem lagringssteder, og ber om minst tre: med to kan ett forsvinne og det andre svikte før du merker det. Det kan være:</p>
+<ul>
+<li><strong>en mappe:</strong> en USB-disk, en NAS, eller en mappe Jottacloud eller Syncthing speiler</li>
+<li><strong>S3-lagring</strong> hos en leverandør i Norge</li>
+<li><strong>en venns lagringssted</strong>, med en invitasjonskode</li>
+</ul>
+<p>Er kopien kryptert, trenger ikke stedet være et du stoler på med innholdet. Det må fortsatt være innenfor det reglene om oppbevaringssted tillater: Ekorn avviser steder utenfor EØS, Storbritannia og Sveits.</p>
 <h3>Kan den leses?</h3>
-<p>En kopi som aldri er prøvd, er et håp. Åpne den minst én gang i året.</p>
+<p>En kopi som aldri er prøvd, er et håp. Åpne den minst én gang i året. Det er det årskontrollen gjør.</p>
 <h2>Nøkkelen</h2>
-<p>En kryptert kopi er verdiløs uten nøkkelen. Mister du den, kan ingen lese kopien, og det er i seg selv et problem for oppbevaringsplikten. Skriv nøkkelen ut, legg den i en passordbehandler, og legg den aldri sammen med kopiene.</p><h2>Det Ekorn gjør med dette</h2><div class="note-box does"><ul><li><code>ekorn ny-nokkel</code> lager krypteringsnøkkelen, én gang.</li><li><code>ekorn sikre &lt;år&gt; --til &lt;mappe&gt;</code> pakker hele det låste året, også bilag og bankfil, til én fil kryptert med age.</li><li><code>ekorn les-kopi &lt;fil&gt;</code> kontrollerer at en kopi kan leses. Det er den årlige testen.</li><li>Skriver en kvittering for sikringen, som kan tjene som fortegnelse.</li><li>Den lager kopien i en mappe du peker på. Å få den et annet sted enn maskinen er din jobb.</li></ul></div><div class="note-box warn"><h3>Avklar med regnskapsfører</h3><ul><li>Om en bestemt skytjeneste er et lovlig oppbevaringssted.</li></ul></div><h2>Paragrafene</h2><ul class="laws"><li><a href="https://lovdata.no/forskrift/2004-12-01-1558/§7-2">bokføringsforskriften § 7-2</a>: sikkerhetskopi</li><li><a href="https://lovdata.no/lov/2004-11-19-73/§13">bokføringsloven § 13</a>: oppbevaring</li><li><a href="https://lovdata.no/forskrift/2004-12-01-1558/§7-5">bokføringsforskriften § 7-5</a>: oppbevaring utenfor Norge</li></ul><p class="fine">Lest i gjeldende tekst fra Lovdatas åpne data 18. desember 2026. Dette er en forklaring, ikke rådgivning, og lover endres. <a href="../../grenser/">Grenser og ansvar</a>.</p><p class="pager"><a href="../../regnskap-for-holdingselskap/lasing-og-oppbevaring/"><span>Forrige</span>Låsing og fem års oppbevaring</a><a class="next" href="../../regnskap-for-holdingselskap/sporsmal-til-regnskapsforer/"><span>Neste</span>Hva du spør regnskapsføreren om</a></p></article></div>
+<p>En kryptert kopi er verdiløs uten nøkkelen. Mister du både maskinen og nøkkelen, kan ingen lese kopiene, og det er i seg selv et problem for oppbevaringsplikten. Skriv ut gjenopprettingsarket, legg det et trygt sted, og legg det aldri sammen med kopiene.</p>
+<h2>Regnskapsføreren</h2>
+<p>Skal regnskapsføreren kunne lese kopiene, legger du til regnskapsførerens offentlige nøkkel. Da kan nye kopier leses av begge, men bare du kan endre lista over dem uten at det oppdages.</p><h2>Det Ekorn gjør med dette</h2><div class="note-box does"><ul><li><code>ekorn ny-nokkel</code> lager krypteringsnøkkelen, én gang.</li><li><code>ekorn lager</code>, eller «Lagring» i vinduet, tar deg gjennom tre steg: velg hvor kopiene skal ligge, prøv stedet, og lag den første kopien.</li><li>Lager kopiene når året er låst: hele året, også bilag og bankfil, kryptert med age. Hver kopi leses tilbake og sjekkes.</li><li>Årskontrollen (<code>ekorn lager kontroller</code>, «Kontroller nå») henter, låser opp og sjekker hver kopi, og kopierer på nytt der en mangler eller er endret. Den minner deg på det når det er gått et år.</li><li>Skriver fortegnelsen <code>fortegnelse.md</code>: hva som er kopiert, hvor ofte, hvor original og kopier ligger, og siste test.</li><li>Lager gjenopprettingsarket (<code>ekorn lager gjenopprettingsark</code>), og gir regnskapsføreren lesetilgang (<code>ekorn lager regnskapsforer</code>).</li><li>Sletter aldri en kopi før fem år etter regnskapsårets slutt.</li></ul></div><div class="note-box warn"><h3>Avklar med regnskapsfører</h3><ul><li>Om en bestemt skytjeneste er et lovlig oppbevaringssted.</li><li>Om brevet til skattekontoret er riktig utfylt, når et lagringssted ligger utenfor Norge.</li></ul></div><h2>Paragrafene</h2><ul class="laws"><li><a href="https://lovdata.no/forskrift/2004-12-01-1558/§7-2">bokføringsforskriften § 7-2</a>: sikkerhetskopi</li><li><a href="https://lovdata.no/lov/2004-11-19-73/§13">bokføringsloven § 13</a>: oppbevaring</li><li><a href="https://lovdata.no/forskrift/2004-12-01-1558/§7-5">bokføringsforskriften § 7-5</a>: oppbevaring utenfor Norge</li></ul><p class="fine">Lest i gjeldende tekst fra Lovdatas åpne data 18. desember 2026. Dette er en forklaring, ikke rådgivning, og lover endres. <a href="../../grenser/">Grenser og ansvar</a>.</p><p class="pager"><a href="../../regnskap-for-holdingselskap/lasing-og-oppbevaring/"><span>Forrige</span>Låsing og fem års oppbevaring</a><a class="next" href="../../regnskap-for-holdingselskap/sporsmal-til-regnskapsforer/"><span>Neste</span>Hva du spør regnskapsføreren om</a></p></article></div>
 <section class="get-it">
   <div class="get-it-inner">
     <h2>Få året ferdig</h2>
     <p class="get"><a class="button" href="../../passer-det/">Sjekk om selskapet passer</a><a href="../../kom-i-gang/">Kom i gang: bygg fra kildekoden</a></p>
     <ul class="promise">
       <li><strong>Gratis.</strong> Ingen konto, intet abonnement.</li>
-      <li><strong>På din maskin.</strong> Appen kobler seg ikke til noe.</li>
+      <li><strong>På din maskin.</strong> Regnskapet blir hos deg, og appen kontakter ingen før du ber om det.</li>
       <li><strong>Åpen kildekode.</strong> Hvem som helst kan sjekke hva den gjør.</li>
     </ul>
   </div>

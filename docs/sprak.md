@@ -44,6 +44,18 @@ Det gjelder på begge språk.
 10. **Lover og skjemaer** har norsk navn også på engelsk, med en kort forklaring første gang i en tekst der det trengs: «aksjeloven (the Limited Liability Companies Act) § 8-1», «RF-1086».
 11. **Engelsk er britisk-nøytral og enkel**, skrevet for en som eier et norsk aksjeselskap men ikke er regnskapskyndig: «organisation», «licence» er greit; unngå idiomer.
 
+## Engelsk stemme
+
+Engelsk skrives som britisk engelsk, av en kul Oxford-utdannet tekstforfatter i London:
+vennlig og avslappet, men korrekt og stram.
+
+- Britisk stavemåte: organisation, colour, licence, cheque, centre. «Per cent» når det skrives ut.
+- Oxford-komma: «the minutes, the accounts, and the tax return».
+- Hele setninger, ikke stikkord. Korte setninger er bra, halve er det ikke.
+- Ingen amerikanismer («check» for å kontrollere er greit, men ikke «gotten», «fall» for høst, «zip code»).
+- Vennlig uten å være kjekk: ingen utropstegn, ingen vitser om skatt, ingen «Oops».
+- Reglene for mikrotekst over gjelder fortsatt: knapper er verb, si hva som skjedde og hva du gjør nå.
+
 ## Ordliste
 
 Ett ord for én ting, overalt.

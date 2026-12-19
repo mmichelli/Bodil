@@ -1,6 +1,6 @@
 # Plan: oppbevaringen av regnskapet
 
-Status: plan, ikke bygget. Skrevet desember 2026, revidert samme måned.
+Status: steg 1, 2, 3 og 5 er bygget (desember 2026): lagringssteder som mapper og S3, årskontroll, fortegnelse, regnskapsfører og siden «Lagring» i vinduet, se `docs/lagring.md`. Steg 0 (endringene i loven fra 2027) og steg 4 (gjenopprettingskode og nøkkelbiter) gjenstår; i stedet for steg 4 finnes et gjenopprettingsark med nøkkelen, til å skrive ut. Skrevet desember 2026, revidert samme måned.
 
 Ekorn kjører på eierens maskin. Regnskapet skal likevel oppbevares i fem år, sikret mot
 tap, og en sikkerhetskopi skal ligge et annet sted enn originalen. Denne planen sier

@@ -14,15 +14,17 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use ekorn_core::utseende::{fyll, HANDLINGER};
-use ekorn_core::{i_dag, kjerne, laas, logg, sikre, tr};
+use ekorn_core::{i_dag, kjerne, laas, logg, sikre, sprak, tr};
 use gtk::{gdk, gio, glib};
 
 mod deler;
 mod farger;
 mod flyt;
 mod kommandoer;
+mod lager;
 mod markdown;
 mod oppsett;
+mod regnskapsforer;
 mod sende;
 mod steg;
 mod utseende;
@@ -221,7 +223,33 @@ impl Ui {
         let boks = &self.sidefelt;
         toem(boks);
         boks.set_spacing(deler::luft(12));
-        boks.append(&sidetekst(&t("side.frister"), &["heading", "dim-label"]));
+        // Frister som har gått ut for et år som ikke er låst, står øverst.
+        let forfalte = kjerne::forfalte(&self.rot, i_dag());
+        if !forfalte.is_empty() {
+            boks.append(&sidetekst(&tr!("Har gått ut"), &["heading", "error"]));
+            for f in &forfalte {
+                for (dato, navn, dager) in &f.frister {
+                    let rad = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+                    let tall = gtk::Label::builder().label(dager.to_string()).width_chars(3).xalign(1.0).valign(gtk::Align::Start).css_classes(["dager", "numeric", "error"]).build();
+                    let (dager, aar) = (dager.to_string(), f.aar.to_string());
+                    tall.set_tooltip_text(Some(&tr!("Gikk ut for {dager} dager siden", dager)));
+                    let tekst = gtk::Box::new(gtk::Orientation::Vertical, 2);
+                    tekst.append(&sidetekst(&sprak::tr(navn), &["heading"]));
+                    tekst.append(&sidetekst(&tr!("Gikk ut {dato}, for {aar}", dato = dato.format("%d.%m.%Y"), aar), &["caption", "dim-label"]));
+                    rad.append(&tall);
+                    rad.append(&tekst);
+                    boks.append(&rad);
+                }
+            }
+            let hva = sidetekst(&tr!("Er det sendt inn et annet sted, er alt i orden. Hvis ikke: lever så snart du kan."), &["caption"]);
+            hva.set_wrap(true);
+            boks.append(&hva);
+        }
+        let kommende = sidetekst(&t("side.frister"), &["heading", "dim-label"]);
+        if !forfalte.is_empty() {
+            kommende.set_margin_top(12);
+        }
+        boks.append(&kommende);
         for f in kjerne::frister(i_dag()) {
             let rad = gtk::Box::new(gtk::Orientation::Horizontal, 12);
             let dager = gtk::Label::builder().label(f.dager.to_string()).width_chars(3).xalign(1.0).valign(gtk::Align::Start).css_classes(["dager", "numeric"]).build();
@@ -478,6 +506,7 @@ impl Ui {
                 kort.append(&etikett(&tf("kort.sikre.legges", &[("sti", &m.display().to_string())]), &["caption", "dim-label"]));
             }
         }
+        regnskapsforer::paa_kortet(self, a, &kort);
         if let Some((tekst, feil)) = self.meldinger.borrow().get(&aar) {
             kort.append(&melding(tekst, *feil));
         }
@@ -606,6 +635,7 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
     let hode = adw::HeaderBar::new();
     let sideknapp = gtk::Button::builder().icon_name("sidebar-show-symbolic").action_name("win.frister").build();
     hode.pack_start(&sideknapp);
+    hode.pack_end(&gtk::Button::builder().icon_name("drive-harddisk-symbolic").action_name("win.lagring").tooltip_text(tr!("Lagring")).build());
     hode.set_title_widget(Some(&gtk::Label::new(None)));
     hode.add_css_class("flat");
 
@@ -695,6 +725,7 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
     legg("oversikt", |u| u.vis(Skjerm::Oversikt, 0));
     legg("logg", |u| u.vis(Skjerm::Logg, 0));
     legg("innstillinger", oppsett::aapne);
+    legg("lagring", lager::aapne);
     legg("oppdater", |u| u.oppdater());
     legg("frister", |u| u.split.set_show_sidebar(!u.split.shows_sidebar()));
     legg("svar", |u| trykk(&u.svarknapp));
@@ -726,6 +757,7 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
             }
             "gjennomgang" => ui.vis(Skjerm::Gjennomgang, aar),
             "innstillinger" => oppsett::aapne(&ui),
+            "lagring" => lager::aapne(&ui),
             "kommandoer" => kommandoer::palett(&ui),
             "protokoll" | "tallgrunnlag" | "laas" => ui.kjoer(navn, aar),
             "tips" => veiviser::tips_skrevet(&ui, aar),

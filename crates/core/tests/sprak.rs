@@ -132,7 +132,7 @@ fn katalogen_har_ikke_tekster_som_ikke_brukes() {
 #[test]
 fn engelsk_har_ikke_norske_bokstaver_utenom_navn() {
     // Navn på skjemaer, lover og etater står på norsk også i engelsk tekst.
-    let tillatt = ["Skatteetaten", "Brønnøysund", "Altinn", "aksjonærregisteroppgave", "Årsregnskap", "årsregnskap", "Regnskapsregisteret", "Lovdata", "bokføringsloven", "regnskapsloven", "aksjeloven", "skatteloven", "fødselsnummer", "Folio"];
+    let tillatt = ["Skatteetaten", "Brønnøysund", "Altinn", "aksjonærregisteroppgave", "Årsregnskap", "årsregnskap", "Regnskapsregisteret", "Lovdata", "bokføringsloven", "regnskapsloven", "aksjeloven", "skatteloven", "fødselsnummer", "Folio", "bokføringsforskriften", "skattekontoret"];
     let mut feil = BTreeSet::new();
     for (nb, (en, fil)) in katalog() {
         let mut rest = en.clone();

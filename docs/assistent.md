@@ -14,6 +14,9 @@ liten tjener som snakker Model Context Protocol, og som følger med Ekorn.
 | Skrive og kontrollere regnskapet | Lese `selskap.yaml`, `config.yaml` eller noe annet med fødselsnummer |
 | Se hvilke bilag som mangler | Legge ved, endre eller slette bilag |
 | Slå opp gjeldende lovtekst | Røre nøkler eller sikkerhetskopier |
+| Skrive protokollen, med datoen du sier møtet ble holdt | Velge eller gjette datoen for deg |
+| Se hva som er sendt inn, og om noe er usikkert | Svare for deg på om en usikker innsending kom fram |
+| Lese regnskapsførerens åpne merknader og gå gjennom dem med deg | Sette en merknad til ok, eller lage pakken til regnskapsføreren |
 
 Assistenten er bedt om aldri å svare på dine vegne, men det er en instruks og ikke en sperre: les svarene den sender. Alt assistenten gjør står i loggen, merket «assistent:». Se den med `ekorn logg`.
 
@@ -37,6 +40,6 @@ Si så til assistenten: «Led meg gjennom regnskapet for 2025.»
 
 ## Det du fortsatt gjør selv
 
-Fyller inn `selskap.yaml`, henter bankfila, legger ved bilag, lager protokollen og filene
-til myndighetene, sender inn og låser året. Assistenten kan si hva som er neste steg, og
+Fyller inn `selskap.yaml`, henter bankfila, legger ved bilag, lager filene til
+myndighetene, sender inn og låser året. Assistenten kan si hva som er neste steg, og
 appen gjør det når du ber om det.

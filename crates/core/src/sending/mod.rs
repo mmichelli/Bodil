@@ -189,8 +189,12 @@ impl<'a> Klient<'a> {
         let mut post = Journalpost { tjeneste, steg: steg.to_string(), metode: f.metode.clone(), url: f.url.split('?').next().unwrap_or("").to_string(), bytes_sendt: f.kropp.len(), status: None, kode: None };
         match self.transport.send(&f) {
             Err(_) => {
+                // Uten svar på siste steg kan dokumentet ha kommet fram: da skal ingen
+                // forklaring be eieren sende på nytt før Altinn-innboksen er sjekket.
+                let siste = post.url.ends_with("/process/next") || post.url.ends_with("/bekreft");
                 self.journal.push(post);
-                Err(Feil { tjeneste, miljo: self.miljo, steg: steg.to_string(), status: None, kode: Some(NETTVERK.into()), korrelasjon: None, forklaring: forklaring(None, Some(NETTVERK)) })
+                let forklaring = if siste { tr!("Fikk ikke svar på siste steg. Innsendingen kan ha kommet fram. Se i Altinn-innboksen før du gjør noe mer, og si så fra til Ekorn om den ligger der.") } else { forklaring(None, Some(NETTVERK)) };
+                Err(Feil { tjeneste, miljo: self.miljo, steg: steg.to_string(), status: None, kode: Some(NETTVERK.into()), korrelasjon: None, forklaring })
             }
             Ok(svar) if (200..300).contains(&svar.status) => {
                 post.status = Some(svar.status);

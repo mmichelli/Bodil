@@ -480,3 +480,22 @@ fn paa_engelsk_er_flyten_den_samme() {
     let kv: serde_json::Value = serde_json::from_str(&fs::read_to_string(innsending(rot).join("kvittering_skattemelding.json")).unwrap()).unwrap();
     assert!(kv["svar"].as_array().unwrap().iter().any(|s| s.as_str().unwrap().contains("«Send inn»")), "kvitteringen er på bokmål: {kv}");
 }
+
+#[test]
+fn et_mistet_svar_paa_siste_steg_ber_aldri_om_aa_sende_paa_nytt() {
+    use ekorn_core::sending::{Foresporsel, Klient, Miljo, Svar, Transport};
+    struct Borte;
+    impl Transport for Borte {
+        fn send(&mut self, _: &Foresporsel) -> Result<Svar, String> { Err("borte".into()) }
+    }
+    let mut t = Borte;
+    let mut k = Klient::ny(&mut t, Miljo::Test);
+    for url in ["https://x/a/process/next", "https://x/1/bekreft?antall_underskjema=1"] {
+        let f = Foresporsel { metode: "PUT".into(), url: url.into(), hoder: Vec::new(), kropp: Vec::new() };
+        let e = k.kall("Altinn", "siste", f, &|_, _| "Send på nytt.".into()).err().unwrap();
+        let m = e.melding();
+        assert!(m.contains("kan ha kommet fram") && !m.to_lowercase().contains("send på nytt"), "{m}");
+    }
+    let f = Foresporsel { metode: "POST".into(), url: "https://x/1086H".into(), hoder: Vec::new(), kropp: Vec::new() };
+    assert!(k.kall("Skatteetaten", "første", f, &|_, _| "Ingenting er levert.".into()).err().unwrap().melding().contains("Ingenting er levert"));
+}

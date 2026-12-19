@@ -37,9 +37,6 @@ en: Make the files for the authorities (ekorn innsending {aar}).
 nb: Filene til skattemeldingen er ikke laget (ekorn innsending {aar} --partsnummer <nummer>). Er skattemeldingen levert på annen måte: lås året når innsendingen er bekreftet.
 en: The tax return files have not been made (ekorn innsending {aar} --partsnummer <number>). If the tax return was filed another way: lock the year once the submission is confirmed.
 
-nb: Send inn filene i {aar}/innsending: med Wenche, en gratis tjeneste som sender filene til Altinn for deg (last opp config.yaml på wenche.cloud), eller selv i Altinn. Lås året når innsendingen er bekreftet (ekorn laas {aar}).
-en: Submit the files in {aar}/innsending: with Wenche, a free service that submits the files to Altinn for you (upload config.yaml at wenche.cloud), or yourself in Altinn. Lock the year once the submission is confirmed (ekorn laas {aar}).
-
 nb: {mangler}. Legg dem ved før du sender inn: de kan ikke legges ved etter at året er låst (ekorn bilag {aar}).
 en: {mangler}. Attach them before you submit: they can't be attached after the year is locked (ekorn bilag {aar}).
 
@@ -935,3 +932,42 @@ en: The wealth tax value of the shares the company owns at 31.12 is missing, and
 
 nb: Utbyttet «{beskrivelse}» kan ikke knyttes til en eierandel. Skriv eierandelen i «Klassifisert som», for eksempel «Utbytte fra datterselskap og tilknyttet selskap (25 %)».
 en: The dividend "{beskrivelse}" cannot be linked to a holding. Write the holding in "Klassifisert som", for example "Utbytte fra datterselskap og tilknyttet selskap (25 %)".
+
+nb: Aksjonærregisteroppgaven
+en: The shareholder register return
+
+nb: {dokument} sendes nå. Vent til Ekorn sier hvordan det gikk.
+en: {dokument} is being sent now. Wait for Ekorn to tell you how it went.
+
+nb: Ekorn vet ikke om {dokument} kom fram: svaret på siste steg ble borte. Se i Altinn-innboksen, og si fra hva du fant (ekorn send {aar} {navn} --funnet eller --ikke-funnet).
+en: Ekorn can't tell whether {dokument} arrived: the reply to the last step went missing. Check your Altinn inbox, then tell Ekorn what you found (ekorn send {aar} {navn} --funnet or --ikke-funnet).
+
+nb: {dokument} er sendt, men filene er endret etter at det ble sendt. Se hva som er endret før du gjør noe mer (ekorn kontroller).
+en: {dokument} has been sent, but the files have changed since. See what changed before you do anything else (ekorn kontroller).
+
+nb: Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Sender du med Wenche eller selv i Altinn, lås året når alt er bekreftet (ekorn laas {aar}).
+en: Send {dokument} (ekorn send {aar} {navn}). Ekorn shows you what will be sent and asks before anything goes. If you file with Wenche or directly in Altinn instead, lock the year once everything is confirmed (ekorn laas {aar}).
+
+nb: Alt er sendt inn. Er årsregnskapet signert i Altinn med BankID, lås året (ekorn laas {aar}).
+en: Everything has been sent. Once the annual accounts are signed in Altinn with BankID, lock the year (ekorn laas {aar}).
+
+nb: Fristene for {aar} har gått ut:
+en: The deadlines for {aar} have passed:
+
+nb: 1 frist for {aar} har gått ut:
+en: One deadline for {aar} has passed:
+
+nb: {n} frister for {aar} har gått ut:
+en: {n} deadlines for {aar} have passed:
+
+nb:   {dato}  for 1 dag siden  {navn}
+en:   {dato}  1 day ago  {navn}
+
+nb:   {dato}  for {dager} dager siden  {navn}
+en:   {dato}  {dager} days ago  {navn}
+
+nb: Er det sendt inn et annet sted, er alt i orden. Hvis ikke: lever så snart du kan. Gebyret for et årsregnskap som kommer for sent løper til det er levert. Neste steg for {aar} står under.
+en: If it was filed elsewhere, all is well. If not, file as soon as you can: the fee for late annual accounts keeps running until they are in. The next step for {aar} is below.
+
+nb: Er {aar} sendt inn et annet sted, er alt i orden. Hvis ikke: lever så snart du kan, og begynn med å føre året (ekorn foer {aar} --bank <fila fra banken>). Gebyret for et årsregnskap som kommer for sent løper til det er levert.
+en: If {aar} was filed elsewhere, all is well. If not, file as soon as you can, starting with the books (ekorn foer {aar} --bank <the file from your bank>). The fee for late annual accounts keeps running until they are in.

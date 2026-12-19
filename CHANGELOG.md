@@ -14,17 +14,43 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 
 ## [1.5.0]
 
+### Nettsted og dokumentasjon
+
+- **Nettstedet, README og dokumentasjonen sier det appen gjør nå:** Ekorn sender inn selv (testmiljøet først, produksjon bak porten, signering i Altinn, usikkert svar), har lagring på minst tre lagringssteder, og kontakter ingen før du ber om det (i stedet for «kobler seg ikke til noe»). Statustabellene er oppdatert, siden om fristen forklarer brev om forsinkelsesgebyr og tvangsmulkt (lever først), det engelske nettstedet er skrevet om og har fått en egen kom-i-gang-side, og `docs/maskinporten.en.md` er ny. Ferdige nedlastinger står som noe som kommer med neste utgivelse.
+
+### Sjette runde brukertester
+
+- **Frister som har gått ut står først**, i `ekorn`, i sidefeltet i vinduet og i assistentens status: hver frist med hvor mange dager siden, også for siste avsluttede år når ingen mappe er laget for det. En lås foreslås ikke før noe er sendt. Uten `selskap.yaml` vises ingenting.
+- **Neste steg når året er klart er å sende fra Ekorn**, ett dokument om gangen i fristenes rekkefølge, med `ekorn send`. En usikker innsending sier hva som gjøres, og når alt er sendt, er neste steg å signere og låse.
+- **Assistenten kan skrive protokollen** med datoen eieren oppgir (verktøyet `protokoll`), og **se hva som er sendt inn** (`kvitteringer`). Den sender fortsatt ingenting.
+- **Ferdige nedlastinger til hver utgivelse** (`.github/workflows/nedlasting.yml`): Linux med vinduet, og terminalprogrammet for Mac og Windows, med sjekksum. Testene kjøres på hver plattform før noe legges ved.
+- **`ekorn start <mappe>`** lager mappa og legger malen der, og sier hvor du skal gå. Før ble mappenavnet oversett og malen lagt i mappa du sto i.
+- Stegene i statuslinja merkes ✓ eller ○, så de ikke leses som en liste over ting som er gjort.
+
+### Til regnskapsføreren og tilbake
+
+- **`ekorn regnskapsforer <år>`** (også `ekorn accountant`, og knappen «Send til regnskapsføreren» i vinduet) lager en pakke til regnskapsføreren, som mappe eller zip: README med hva Ekorn har og ikke har kontrollert, gjennomgangen, regnskapet, SAF-T, saldobalanse og hovedbok som CSV for Excel, protokollen, filene til myndighetene, bilagene med sjekksum og én nummerering, innsendingsstatus med kvitteringer og frister, og et utkast til uttalelse fra styret. Filer med fødselsnummer er bare med med `--med-fodselsnummer`, i en egen mappe. `selskap.yaml` og nøkler er aldri med. Se `docs/regnskapsforer.md`.
+- **Regnskapsføreren svarer i `<år>/regnskapsforer.yaml`**, med merknader på innholdet (et svar, et bilag, en fil eller generelt) og status `ok`, `endre`, `mangler_dokument` eller `spørsmål`. `ekorn`, `ekorn status <år>` og `ekorn regnskapsforer <år> --merknader` viser de åpne, med `--angre`-kommandoen og forslaget for et svar. Åpne merknader stopper `ekorn innsending` og `ekorn send`. Et år merket som gjennomgått viser om grunnlaget er endret etterpå. Assistenten har verktøyet `regnskapsforer_merknader` (bare lesing).
+- **Autorisert regnskapsfører i årsregnskapet:** `regnskapsforer.bistand` i `selskap.yaml` (`utarbeidet` eller `bistand`) setter de to feltene i RR-0002, som før alltid var «nei».
+- `docs/arbeidsflyt.md` beskriver appens flyt i stedet for de fjernede Python-skriptene.
+
 ### Lov, frister og innsending fra appen
 
 - **`ekorn lov <lov> <paragraf>`** slår opp gjeldende lovtekst fra Lovdatas åpne data (`--sok`, `--liste`, `--oppdater`), og **`ekorn frister [--ics <fil>]`** viser årshjulet og lager en kalenderfil. Begge erstatter Python-skriptene med samme navn.
 - **`ekorn maskinporten nokkel`** lager nøkkelen for innlogging hos myndighetene i `~/.config/ekorn/` (aldri i regnskapsmappa), og **`ekorn maskinporten test`** prøver innloggingen uten å sende noe. Veiledning i `docs/maskinporten.md`.
-- **`ekorn send <år> aksjonaerregister|aarsregnskap`** sender filene fra `<år>/innsending/`. Bare mot myndighetenes testmiljø i denne versjonen: produksjon er sperret til flyten er prøvd der. Kommandoen viser hva som sendes og spør først, nekter utdaterte filer og låste år, viser hvert kall i en journal uten tokener, filinnhold eller fødselsnummer, og lagrer en kvittering. Årsregnskap for selskap med «andre aksjer» sendes ikke før Ekorn lager aksjenoten.
+- **`ekorn send <år> aksjonaerregister|aarsregnskap`** sender filene fra `<år>/innsending/`. Først mot myndighetenes testmiljø. Produksjon åpnes gjennom en port: eieren ser hva som sendes og skriver organisasjonsnummeret for å bekrefte. Kommandoen viser hva som sendes og spør først, nekter utdaterte filer og låste år, viser hvert kall i en journal uten tokener, filinnhold eller fødselsnummer, og lagrer en kvittering. Årsregnskap for selskap med «andre aksjer» sendes ikke før Ekorn lager aksjenoten.
 
 - **`ekorn-mcp`: en assistent kan lede deg gjennom året.** En Model Context Protocol-tjener med ti verktøy: status, veiviserens spørsmål, svar, angre, skriv, kontroller, bilag, lovoppslag, lovsøk og logg. Den kan ikke låse, lage innsendingsfiler, sende, legge ved bilag eller lese filer med fødselsnummer, og alt den gjør føres i loggen. Se `docs/assistent.md`.
 - **Kontoutskrift i camt.053 (ISO 20022) kan hentes rett inn** med `ekorn foer <år> --bank <fil.xml>`, i tillegg til CSV. Bare bokførte poster tas med, og annen valuta enn NOK eller en post som ikke kan leses sikkert stopper importen. Prøvd mot egne eksempelfiler, ikke mot en ekte utskrift fra en norsk bank.
 - **`ekorn bilag <år> --finn <fil eller mappe>`** leser teksten i PDF-ene dine og foreslår hvilken linje uten bilag hver hører til: samme beløp, og en dato i dokumentet inntil 90 dager før betalingen. Ekorn legger ikke ved noe selv og gjetter aldri på nærmeste beløp. Skannede PDF-er uten tekst kan ikke leses.
 - **`ekorn folio <år>`** henter årets transaksjoner fra banken Folio (bare lesing), kontrollerer mot saldoen 1.1 og 31.12, og erstatter `scripts/folio_import.py`. `--med-id` er ikke videreført. Et beløp som mangler stopper nå hentingen i stedet for å bli 0.
 - **Python-skriptene appen har erstattet er fjernet** (`ekorn.py`, `laas.py`, `sikre.py`, `lov.py`, `frister.py`). Kommandoene heter det samme i appen.
+
+### Oppbevaring i fem år: lagringssteder og årskontroll
+
+- **`ekorn lager`, og siden «Lagring» i vinduet**, holder krypterte kopier av hvert låst år på minst tre lagringssteder (mapper som USB, NAS, Jottacloud eller Syncthing, eller S3-lagring), med en liste over kopiene signert med eierens nøkkel. Første gang går det i tre steg: velg hvor, prøv det, lag den første kopien. Se `docs/lagring.md`.
+- **Årskontrollen** (`ekorn lager kontroller`, «Kontroller nå») henter, låser opp og sjekker hver kopi, kopierer på nytt der en mangler eller er endret, sletter aldri noe før fem år etter regnskapsårets slutt, og skriver `fortegnelse.md` etter bokføringsforskriften § 7-2. Et lagringssted utenfor Norge gir en advarsel og et brev til skattekontoret (§ 7-5); utenfor EØS, Storbritannia og Sveits avvises det.
+- **Regnskapsføreren kan lese kopiene** (`ekorn lager regnskapsforer <nøkkel>`), uten å kunne endre lista over dem uten at det oppdages. **Invitasjoner** (`ekorn lager inviter`, `ekorn lager bli-med`) lar en av oss drive et lagringssted for venner (`docs/lager-drift.md`).
 
 ### Norsk og engelsk, og klarere tekst
 

@@ -8,7 +8,7 @@ Din rolle (Claude) er en av tre, og eieren velger:
 - **Se over et ferdig år** med `gjennomgang`-skillen. Du endrer ingenting.
 - **Føre selv** med `bokforing`, `protokoll` og `wenche-config`, slik den opprinnelige malen (olefredrik/Bodil) virket. Bruk dette bare når eieren ber om det: veiviseren er hovedveien.
 
-Du sender **ingenting** selv. Innsendingen gjøres av eieren, med Wenche.
+Du sender **ingenting** selv. Innsendingen gjøres av eieren: i Ekorn (`ekorn send`, eller «Send inn» i vinduet, der eieren bekrefter med organisasjonsnummeret), med Wenche, eller selv i Altinn. Kjør aldri `ekorn send` for eieren.
 
 ## Scope
 
@@ -57,10 +57,10 @@ Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra b
 1. `ekorn start` i en ny mappe, og fyll inn `selskap.yaml`
 2. `ekorn foer <år> --bank <fil>` → `<år>/regnskap.md`, kontrollert, med spesifikasjoner og SAF-T
 3. `ekorn bilag <år>` → legg ved dokumentasjonen
-4. `ekorn gjennomgang <år>` → til regnskapsfører
+4. `ekorn regnskapsforer <år>` → pakken til regnskapsfører. Svaret kommer tilbake som `<år>/regnskapsforer.yaml`, og åpne merknader stopper innsendingen
 5. `ekorn protokoll <år>` → `<år>/protokoll.md`
-6. `ekorn config <år>` og `ekorn innsending <år>` → filene til myndighetene. Eieren sender inn
-7. `ekorn laas <år>` når innsendingen er bekreftet, og `ekorn sikre <år> --til <mappe>`
+6. `ekorn config <år>` og `ekorn innsending <år>` → filene til myndighetene. Eieren sender inn (`ekorn send <år> <dokument>`, `docs/maskinporten.md`)
+7. `ekorn laas <år>` når innsendingen er bekreftet. Kopiene til lagringsstedene lages av et låst år (`docs/lagring.md`)
 
 ## Rekkefølge per regnskapsår når Claude fører selv (én avhengighet: utbytte må avgjøres før protokoll)
 

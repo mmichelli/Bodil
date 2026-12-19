@@ -360,6 +360,25 @@ pub fn bygg_filer(r: &Aarsregnskap, i_dag: &str, rad_id: &mut dyn FnMut() -> Str
     vec![(format!("{base}_hovedskjema.xml"), hovedskjema(r, i_dag)), (format!("{base}_underskjema.xml"), underskjema(r, rad_id))]
 }
 
+/// Setter de to svarene om autorisert regnskapsfører i hovedskjemaet: (årsregnskapet er
+/// utarbeidet av autorisert regnskapsfører, tjenestebistand fra ekstern autorisert
+/// regnskapsfører). Hovedskjemaet har «nei» på begge fra før. Se `regnskapsforer::bistand`.
+pub fn med_regnskapsforer(filer: Vec<(String, String)>, (utarbeidet, bistand): (bool, bool)) -> Vec<(String, String)> {
+    let jn = |b: bool| if b { "ja" } else { "nei" };
+    filer
+        .into_iter()
+        .map(|(navn, xml)| {
+            if !navn.ends_with("_hovedskjema.xml") {
+                return (navn, xml);
+            }
+            let xml = xml
+                .replace(r#"<aarsregnskapUtarbeidetAutorisertRegnskapsfoerer orid="34670">nei<"#, &format!(r#"<aarsregnskapUtarbeidetAutorisertRegnskapsfoerer orid="34670">{}<"#, jn(utarbeidet)))
+                .replace(r#"<tjenestebistandEksternAutorisertRegnskapsfoerer orid="34671">nei<"#, &format!(r#"<tjenestebistandEksternAutorisertRegnskapsfoerer orid="34671">{}<"#, jn(bistand)));
+            (navn, xml)
+        })
+        .collect()
+}
+
 /// Feilene som stopper en innsending. Tom liste betyr OK.
 pub fn valider(r: &Aarsregnskap) -> Vec<String> {
     let mut feil = Vec::new();

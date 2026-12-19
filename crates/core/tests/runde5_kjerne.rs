@@ -104,7 +104,7 @@ fn aaret_er_ikke_klart_til_innsending_naar_et_paakrevd_bilag_mangler() {
     let s = kjerne::status(rot, 2025);
     assert!(ferdig(&s, "Klar til innsending"));
     let neste = s.neste.unwrap();
-    assert!(neste.starts_with("Send inn") && neste.contains("Wenche, en gratis tjeneste") && neste.contains("Altinn") && neste.ends_with("(ekorn laas 2025)."), "{neste}");
+    assert!(neste.starts_with("Send Aksjonærregisteroppgaven (ekorn send 2025 aksjonaerregister)") && neste.contains("Wenche") && neste.contains("Altinn") && neste.ends_with("(ekorn laas 2025)."), "{neste}");
 }
 
 /// 4. Etter et angret svar sto Protokoll og Klar til innsending fortsatt som ferdige.
@@ -209,4 +209,50 @@ fn et_aar_foer_stiftelsen_avvises() {
     assert!(!rot.join("2021").exists());
     // Stiftelsesåret selv kan føres.
     assert!(kjerne::foer_stiftelse(rot, 2022).is_none());
+}
+
+// --- Sjette runde: frister som har gått ut, og neste steg når året er klart ---------------
+
+fn dato(s: &str) -> chrono::NaiveDate {
+    chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap()
+}
+
+/// Per og Tom: et år uten mappe hadde frister som hadde gått ut, og ingenting sa det.
+#[test]
+fn et_aar_uten_mappe_med_frister_som_har_gaatt_ut_vises() {
+    let t = tempfile::tempdir().unwrap();
+    fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
+    let f = kjerne::forfalte(t.path(), dato("2026-12-19"));
+    assert_eq!(f.len(), 1);
+    assert_eq!(f[0].aar, 2025);
+    assert!(!f[0].paabegynt);
+    assert_eq!(f[0].frister.len(), 4);
+    assert_eq!(f[0].frister[0].2, 322);
+    let linjer = kjerne::forfalt_linjer(&f[0]).join("\n");
+    assert!(linjer.contains("Fristene for 2025 har gått ut") && linjer.contains("for 322 dager siden") && linjer.contains("ekorn foer 2025"), "{linjer}");
+    assert!(!linjer.contains("ekorn laas"), "en lås skal ikke foreslås før noe er sendt: {linjer}");
+}
+
+/// Bare fristene som har gått ut, og bare for år som ikke er låst og der selskapet fantes.
+#[test]
+fn bare_fristene_som_har_gaatt_ut_vises() {
+    let t = mappe(SELSKAP);
+    let f = kjerne::forfalte(t.path(), dato("2026-03-01"));
+    assert_eq!(f.len(), 1);
+    assert!(f[0].paabegynt);
+    assert_eq!(f[0].frister.len(), 1, "bare aksjonærregisteroppgaven er forfalt 1. mars");
+    let linjer = kjerne::forfalt_linjer(&f[0]).join("\n");
+    assert!(linjer.contains("1 frist for 2025 har gått ut") && linjer.contains("31.01.2026"), "{linjer}");
+    assert!(kjerne::forfalte(t.path(), dato("2026-01-15")).is_empty());
+    // Stiftet i 2026: ingenting for 2025.
+    let ny = tempfile::tempdir().unwrap();
+    fs::write(ny.path().join("selskap.yaml"), SELSKAP.replace("stiftelsesaar: 2022", "stiftelsesaar: 2026")).unwrap();
+    assert!(kjerne::forfalte(ny.path(), dato("2026-12-19")).is_empty());
+    // Ført fra 2026 i Ekorn: 2025 ble gjort et annet sted.
+    let senere = tempfile::tempdir().unwrap();
+    fs::write(senere.path().join("selskap.yaml"), SELSKAP).unwrap();
+    fs::create_dir(senere.path().join("2026")).unwrap();
+    assert!(kjerne::forfalte(senere.path(), dato("2026-12-19")).is_empty());
+    // En mappe uten selskap.yaml er ikke en regnskapsmappe.
+    assert!(kjerne::forfalte(tempfile::tempdir().unwrap().path(), dato("2026-12-19")).is_empty());
 }

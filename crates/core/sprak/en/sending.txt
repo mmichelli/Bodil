@@ -621,3 +621,6 @@ en: Say what to submit: ekorn send {aar} aksjonaerregister, ekorn send {aar} aar
 
 nb: Velg én: --funnet eller --ikke-funnet. Ingenting er endret.
 en: Choose one: --funnet or --ikke-funnet. Nothing was changed.
+
+nb: Fikk ikke svar på siste steg. Innsendingen kan ha kommet fram. Se i Altinn-innboksen før du gjør noe mer, og si så fra til Ekorn om den ligger der.
+en: No response to the last step. The submission may have arrived. Check the Altinn inbox before you do anything else, then tell Ekorn whether it is there.
