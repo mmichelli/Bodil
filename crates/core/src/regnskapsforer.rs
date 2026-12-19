@@ -343,6 +343,12 @@ pub fn utfyllende(m: &Merknad, aar: i32) -> Vec<String> {
             }
         }
     }
+    // Runden tilbake: hva eieren gjør, og hvordan merknaden blir ok.
+    match m.status {
+        Status::Ok => {}
+        Status::Spoersmaal => ut.push(tr!("Svar regnskapsføreren på spørsmålet, i e-post eller på telefon. Må noe rettes, rett det her og lag en ny pakke (ekorn regnskapsforer {aar} --til <mappe>). Når regnskapsføreren har satt status: ok, legger du inn fila du får tilbake (ekorn regnskapsforer {aar} --legg-inn <fil>).", aar)),
+        _ => ut.push(tr!("Når det er rettet, lag en ny pakke (ekorn regnskapsforer {aar} --til <mappe>) og send den. Når regnskapsføreren har satt status: ok, legger du inn fila du får tilbake (ekorn regnskapsforer {aar} --legg-inn <fil>).", aar)),
+    }
     ut
 }
 
@@ -752,7 +758,7 @@ fn uttalelse(rot: &Path, aar: i32, s: Option<&spor::Sjekk>, i_dag: chrono::Naive
     ut
 }
 
-fn readme(aar: i32, navn: &str, versjon: &str, i_dag: chrono::NaiveDate, filer: &[(String, Vec<u8>)], utelatt: &[String], med_fnr: bool, funn: &[String]) -> String {
+fn readme(aar: i32, navn: &str, versjon: &str, i_dag: chrono::NaiveDate, filer: &[(String, Vec<u8>)], utelatt: &[String], med_fnr: bool, funn: &[String], merk: usize) -> String {
     let finnes = |f: &str| filer.iter().any(|(n, _)| n == f);
     let mut ut = format!("# Regnskapsåret {aar} for {navn}: til regnskapsføreren\n\nLaget av Ekorn {} den {}. Ekorn er et hjelpeverktøy som fører regnskapet for et passivt holdingselskap fra bankens transaksjoner og eierens svar. Denne pakken er laget for at du skal kunne se over året, si fra om det du vil ha endret, og eventuelt bekrefte at du har gått gjennom det.\n\n**Versjon:** `{versjon}`\n\nVersjonen er sjekksummen (sha256) av `{GRUNNLAGSINDEKS}`, som har sjekksummen av hver fil i grunnlaget. Bruk den når du merker året som gjennomgått: da ser Ekorn om noe er endret etterpå.\n\n", env!("CARGO_PKG_VERSION"), i_dag.format("%d.%m.%Y"));
     ut += "## Innhold\n\n";
@@ -795,7 +801,9 @@ fn readme(aar: i32, navn: &str, versjon: &str, i_dag: chrono::NaiveDate, filer: 
     }
     ut += "\n`selskap.yaml` (stamdata med fødselsnummer) og nøkler er aldri med.\n\n";
     ut += "## Det Ekorn har kontrollert\n\n- Hver postering er kjørt gjennom Ekorns bokføringsmodell, og hvert tall i `regnskap.md` er regnet ut på nytt og sammenlignet.\n- Balansen går opp, og spesifikasjonene og SAF-T-fila er laget fra det samme kontrollerte regnskapet.\n- At protokollen, tallgrunnlaget og filene til myndighetene er laget fra regnskapet slik det står nå.\n- At bilagene er de samme som da de ble lagt ved (sjekksum).\n\n";
-    if funn.is_empty() {
+    if funn.is_empty() && merk > 0 {
+        ut += &format!("Kontrollen fant ingen avvik. Gjennomgangen har {merk} ting du bør se særlig på, under «Merk særlig» i `gjennomgang.md`.\n\n");
+    } else if funn.is_empty() {
         ut += "Gjennomgangen har ingen funn.\n\n";
     } else {
         ut += "Funn fra gjennomgangen, som du må ta stilling til:\n\n";
@@ -869,6 +877,8 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
 
     // Gjennomgangen først: den er der regnskapsføreren begynner.
     let g = crate::sprak::med(crate::sprak::Sprak::Nb, || crate::gjennomgang::bygg(rot, aar, i_dag))?;
+    // Punktene under «Merk særlig», så README kan vise til dem.
+    let merk = g.tekst.split("## Merk særlig\n\n").nth(1).map_or(0, |d| d.split("\n\n").next().unwrap_or("").lines().filter(|l| l.starts_with("- ")).count());
     filer.push(("gjennomgang.md".into(), g.tekst.into_bytes()));
     let funn = g.funn;
 
@@ -952,10 +962,11 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
     }
 
     let navn = selskapsfelt(rot, "navn");
-    let mut lesmeg = readme(aar, &navn, &versjon, dato, &filer, &utelatt, med_fnr && filer.iter().any(|(n, _)| n.starts_with(MED_FNR)), &funn);
+    let mut lesmeg = readme(aar, &navn, &versjon, dato, &filer, &utelatt, med_fnr && filer.iter().any(|(n, _)| n.starts_with(MED_FNR)), &funn, merk);
     // Står eksempeldataene igjen, skal det første regnskapsføreren leser si det.
-    if let Some(e) = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| crate::spor::Selskap::les(&t).ok()).and_then(|s| crate::kjerne::eksempeldata(&s)) {
-        let advarsel = format!("> **Merk:** selskap.yaml har fortsatt eksempeldataene fra Ekorn. {e} Navn, org.nr. og personer i pakken kan derfor være eksempler, ikke selskapets egne.\n\n");
+    if let Some(e) = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| crate::spor::Selskap::les(&t).ok()).and_then(|s| crate::sprak::med(crate::sprak::Sprak::Nb, || crate::kjerne::eksempeldata(&s))) {
+        let e = e.strip_prefix("Merk: ").unwrap_or(&e);
+        let advarsel = format!("> **Merk:** {e} Navn, org.nr. og personer i pakken kan derfor være eksempler, ikke selskapets egne.\n\n");
         let etter_tittel = lesmeg.find("\n\n").map(|i| i + 2).unwrap_or(0);
         lesmeg.insert_str(etter_tittel, &advarsel);
         merknader.push(tr!("selskap.yaml har fortsatt eksempeldataene, og pakken har dem med. README sier fra øverst. Fyll inn selskapets egne opplysninger og lag pakken på nytt."));

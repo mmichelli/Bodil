@@ -242,6 +242,9 @@ fn merknader_leses_paa_innholdet_og_viser_hva_eieren_kan_gjoere() {
     assert_eq!(a[0].gjelder, Gjelder::Linje(linje.clone()));
     let k = regnskapsforer::kort(&a[0]);
     assert!(k.contains("ført etter regel") && k.ends_with("Er dette utbytte for 2024?"), "{k}");
+    // Et spørsmål besvares hos regnskapsføreren, og runden tilbake er forklart.
+    let u = regnskapsforer::utfyllende(&a[0], 2025).join("\n");
+    assert!(u.contains("Svar regnskapsføreren") && u.contains("ekorn regnskapsforer 2025 --til") && u.contains("--legg-inn"), "{u}");
     // Status viser de åpne merknadene, og neste steg sier fra.
     merknader(&rot, "merknader:\n  - gjelder: generelt\n    status: mangler_dokument\n    kommentar: Send bankens årsoppgave.\n");
     let s = regnskapsforer::statuslinjer(&rot, 2025).join("\n");
@@ -408,6 +411,23 @@ fn pakke_med_eksempeldata_sier_fra_oeverst_i_readme_og_til_eieren() {
     let readme = fs::read_to_string(til.join("README.md")).unwrap();
     let advarsel = readme.find("eksempeldataene").expect("README sier fra om eksempeldata");
     assert!(advarsel < readme.find("## Innhold").unwrap(), "advarselen står øverst");
+    // Advarselen sier det én gang.
+    let banner = readme.lines().find(|l| l.contains("eksempeldataene")).unwrap();
+    assert_eq!(banner.matches("Merk").count(), 1, "{banner}");
+}
+
+/// Berit leste «ingen funn» i README, og fant så «Merk særlig» i gjennomgangen.
+#[test]
+fn readme_viser_til_det_gjennomgangen_ber_deg_se_saerlig_paa() {
+    let t = klart_aar();
+    let rot = rot(&t);
+    let til = t.path().join("pakke");
+    regnskapsforer::skriv_pakke(&rot, 2025, Maal::Mappe(&til), "2026-12-19", false).unwrap();
+    let gjennomgang = fs::read_to_string(til.join("gjennomgang.md")).unwrap();
+    assert!(gjennomgang.contains("## Merk særlig"), "{gjennomgang}");
+    let readme = fs::read_to_string(til.join("README.md")).unwrap();
+    assert!(!readme.contains("ingen funn"), "{readme}");
+    assert!(readme.contains("Kontrollen fant ingen avvik") && readme.contains("1 ting du bør se særlig på") && readme.contains("«Merk særlig» i `gjennomgang.md`"), "{readme}");
 }
 
 /// Utkastet til uttalelse påstår ikke at saldoen stemmer med en årsoppgave ingen har sett.

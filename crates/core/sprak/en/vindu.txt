@@ -1107,3 +1107,18 @@ en: Ctrl+O. Each company has its own folder.
 
 nb: Nå åpent: {naa}
 en: Open now: {naa}
+
+nb: Vis merknadene
+en: Show the notes
+
+nb: Merknader fra regnskapsføreren for {aar}
+en: Notes from your accountant for {aar}
+
+nb: Legg inn svaret fra regnskapsføreren …
+en: Add your accountant's reply …
+
+nb: Velg regnskapsforer.yaml som regnskapsføreren sendte tilbake. Ekorn leser den og sier fra om noe ikke kan leses.
+en: Choose the regnskapsforer.yaml your accountant sent back. Ekorn reads it and tells you if anything can't be read.
+
+nb: Fila fra regnskapsføreren
+en: The file from your accountant

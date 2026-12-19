@@ -59,6 +59,12 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **Bilagene på engelsk:** lista over bilag viser åpningsbalansen, fremførbart underskudd, bankinnskudd, skatt som ikke kreves inn og ubetalte regninger på engelsk. I `bilag.yaml` står de fortsatt på bokmål, så et vedlagt bilag finnes igjen på begge språk. Protokollen og gjennomgangen sier på engelsk at de er på norsk med vilje.
 - **Feilskrevne kommandoer på engelsk** får forslag (`giude` → «Did you mean ekorn guide?»), og forslaget bruker navnet på språket Ekorn snakker.
 
+### Tiende runde brukertester
+
+- **Merknadene fra regnskapsføreren i vinduet:** står en merknad åpen, er «Vis merknadene» neste steg på årskortet, med hva du gjør med hver. «Legg inn svaret fra regnskapsføreren …» legger inn fila du får tilbake. Før måtte begge deler gjøres i terminalen.
+- **Runden tilbake er forklart:** et spørsmål fra regnskapsføreren besvares direkte, og `--merknader` sier at en ny pakke lages når noe er rettet, og hvordan fila med `status: ok` legges inn. «1 merknad er avklart», ikke «1 merknader».
+- **README i pakken** sier hvor mange punkter gjennomgangen ber regnskapsføreren se særlig på, i stedet for «ingen funn», og advarselen om eksempeldata står én gang og alltid på bokmål.
+
 ### Regnskapsførerens funn i veiviseren og dokumentene
 
 - **Utbytte vedtatt i året:** veiviseren spør om det var ordinært utbytte for fjoråret eller tilleggsutbytte, og når fjorårets årsregnskap ble godkjent (aksjeloven § 5-5). Finnes ikke vedtaket, eller er protokollen ikke skrevet, er det et eget svar som stopper uten å gjette. Protokollen sier bare det eieren har svart, og sier at bilaget for utdelingen er protokollen fra møtet som vedtok den.

@@ -242,3 +242,12 @@ en: Your accountant ({navn}) has reviewed {aar} ({dato}), but one note is still 
 
 nb: Regnskapsføreren ({navn}) har gått gjennom {aar} ({dato}), men {n} merknader er fortsatt åpne, så året er ikke godkjent ennå.
 en: Your accountant ({navn}) has reviewed {aar} ({dato}), but {n} notes are still open, so the year isn't signed off yet.
+
+nb: Svar regnskapsføreren på spørsmålet, i e-post eller på telefon. Må noe rettes, rett det her og lag en ny pakke (ekorn regnskapsforer {aar} --til <mappe>). Når regnskapsføreren har satt status: ok, legger du inn fila du får tilbake (ekorn regnskapsforer {aar} --legg-inn <fil>).
+en: Answer your accountant's question, by email or on the phone. If something needs correcting, correct it here and make a new package (ekorn accountant {aar} --til <folder>). Once your accountant has set status: ok, add the file they send back (ekorn accountant {aar} --legg-inn <file>).
+
+nb: Når det er rettet, lag en ny pakke (ekorn regnskapsforer {aar} --til <mappe>) og send den. Når regnskapsføreren har satt status: ok, legger du inn fila du får tilbake (ekorn regnskapsforer {aar} --legg-inn <fil>).
+en: Once it's corrected, make a new package (ekorn accountant {aar} --til <folder>) and send it. Once your accountant has set status: ok, add the file they send back (ekorn accountant {aar} --legg-inn <file>).
+
+nb: 1 merknad er avklart (status: ok).
+en: 1 note has been settled (status: ok).

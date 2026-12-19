@@ -513,6 +513,7 @@ impl Ui {
             "kontroller" => self.meld("sjekk", aar, kontroller_regnskap(&self.rot, aar)),
             "laas" => self.spor_om_laas(aar),
             "send" => self.vis(Skjerm::Send, aar),
+            "merknader" => regnskapsforer::vis_merknader(self, aar),
             _ => {}
         }
     }
@@ -587,6 +588,11 @@ impl Ui {
         let rad = tilbud(&neste);
         if let Some(id) = ekorn_core::utseende::KNAPPER.into_iter().find(|k| *k == neste_knapp) {
             rad.append(&framhev(self.kortknapp(id, a)));
+        } else if neste_knapp == "merknader" {
+            let k = gtk::Button::builder().label(tr!("Vis merknadene")).css_classes(["pill"]).valign(gtk::Align::Center).build();
+            let ui = self.clone();
+            k.connect_clicked(move |_| regnskapsforer::vis_merknader(&ui, aar));
+            rad.append(&framhev(k));
         }
         kort.append(&rad);
         if a.foert && !a.laast {
@@ -725,6 +731,8 @@ fn neste_knapp(rot: &std::path::Path, a: &kjerne::Aar) -> &'static str {
     match a.steg.iter().position(|s| !s.ferdig) {
         _ if a.laast => "",
         Some(0..=2) => "veiviser",
+        // Åpne merknader stopper filene til myndighetene: se dem først.
+        _ if !ekorn_core::regnskapsforer::aapne(rot, a.aar).unwrap_or_default().is_empty() => "merknader",
         Some(3) => "protokoll",
         Some(4) if rot.join(a.aar.to_string()).join("config.yaml").exists() => "filer",
         Some(4) => "tallgrunnlag",
