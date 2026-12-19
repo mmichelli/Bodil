@@ -73,8 +73,8 @@ en: Your answer now: {valgt}
 nb: Regnskapsførerens forslag: {forslag}
 en: Your accountant suggests: {forslag}
 
-nb: Er du enig, ta tilbake svaret og svar på nytt: ekorn foer {aar} --angre {id}
-en: If you agree, take the answer back and answer again: ekorn guide {aar} --angre {id}
+nb: Er du enig, ta tilbake svaret og svar på nytt (ekorn foer {aar} --angre {id}).
+en: If you agree, take the answer back and answer again (ekorn guide {aar} --angre {id}).
 
 nb: Legg ved dokumentet: ekorn bilag {aar} {nr} <fil>
 en: Attach the document: ekorn receipts {aar} {nr} <file>

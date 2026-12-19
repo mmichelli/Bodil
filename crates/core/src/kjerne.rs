@@ -694,8 +694,20 @@ pub fn veiviser_avvik(rot: &Path, aar: i32, md: &str) -> Option<String> {
     let skrevet = endret(mappe.join("regnskap.md"));
     let etter = |sti: std::path::PathBuf| endret(sti).zip(skrevet).is_some_and(|(e, s)| e > s);
     let bare_svarene = etter(mappe.join(SVARFIL)) && !etter(mappe.join("bankeksport.csv")) && !etter(rot.join((aar - 1).to_string()).join("regnskap.md")) && !etter(rot.join("selskap.yaml"));
-    match veiviser_les(rot, aar).and_then(|g| crate::veiviser::kjor(&g)) {
+    let grunnlag = veiviser_les(rot, aar);
+    // Svaret som stopper året, med tittelen: fra veiviseren, eller banklinja i svar.yaml.
+    let stopper = |vv: &crate::veiviser::Veiviser| {
+        let id = vv.utenfor_svar.as_deref()?;
+        let tittel = vv.ferdige.iter().find(|f| f.id == id).map(|f| f.tittel.clone()).or_else(|| grunnlag.as_ref().ok()?.svar.0.iter().find(|s| s.id == id).and_then(|s| crate::regnskapsforer::linje_fra_gjelder(&s.gjelder)))?;
+        Some((id.to_string(), tittel))
+    };
+    match grunnlag.as_ref().map_err(Clone::clone).and_then(crate::veiviser::kjor) {
         Ok(vv) if vv.regnskap_md.as_deref() == Some(md) => None,
+        // Et svar stopper året: da kan ikke veiviseren fortsette, og det må sies.
+        Ok(vv) if vv.neste.is_none() && vv.utenfor.is_some() => Some(match stopper(&vv) {
+            Some((id, tittel)) => tr!("Veiviseren stopper ved svaret på «{tittel}»: med det svaret er året utenfor det Ekorn fører, så regnskapet skrives ikke på nytt. Ta tilbake svaret og svar på nytt (ekorn foer {aar} --angre {id}), eller la en regnskapsfører føre året.", tittel, aar, id),
+            None => tr!("Veiviseren stopper: året er utenfor det Ekorn fører, så regnskapet skrives ikke på nytt. Ta tilbake svaret som stopper det (ekorn foer {aar}), eller la en regnskapsfører føre året.", aar),
+        }),
         Ok(_) if bare_svarene => Some(tr!("Svarene i veiviseren er endret etter at regnskapet ble skrevet. Fortsett veiviseren for å skrive regnskapet på nytt (ekorn foer {aar}).", aar)),
         Ok(vv) => Some(match (&vv.neste, &vv.utenfor) {
             (Some(s), _) => tr!("{hva} Veiviseren venter nå på svar på «{tittel}». {gjoer}", hva, tittel = s.tittel, gjoer),

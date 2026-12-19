@@ -144,6 +144,17 @@ fn dato_no(iso: &str) -> String {
     }
 }
 
+/// «2025-04-02 20000 Innskudd fra eier» fra svar.yaml som «02.04.2025 Innskudd fra eier (20 000 kr)».
+pub(crate) fn linje_fra_gjelder(gjelder: &str) -> Option<String> {
+    let mut d = gjelder.splitn(3, ' ');
+    let (dato, belop, tekst) = (d.next()?, d.next()?, d.next()?);
+    if dato.len() != 10 || dato.chars().filter(|c| *c == '-').count() != 2 {
+        return None;
+    }
+    let ore = (belop.replace(',', ".").parse::<f64>().ok()? * 100.0).round() as i64;
+    Some(format!("{} {} ({})", dato_no(dato), tekst.trim(), kr(ore)))
+}
+
 fn normalisert(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()
 }
@@ -156,10 +167,13 @@ impl Innhold {
         let vv = kjerne::veiviser_les(rot, aar).and_then(|g| crate::veiviser::kjor(&g)).ok();
         for s in &svar.0 {
             let ferdig = vv.as_ref().and_then(|v| v.ferdige.iter().find(|f| f.id == s.id));
-            let tittel = ferdig.map(|f| f.tittel.clone()).unwrap_or_else(|| s.id.clone());
+            // Et svar veiviseren ikke kommer til (fordi et svar før stopper året, eller det er
+            // svaret som stopper), har ingen tittel derfra. Da brukes banklinja fra svar.yaml.
+            let fra_svarfila = (ferdig.is_none()).then(|| linje_fra_gjelder(&s.gjelder)).flatten();
+            let tittel = ferdig.map(|f| f.tittel.clone()).or_else(|| fra_svarfila.clone()).unwrap_or_else(|| s.id.clone());
             let klartekst = match ferdig.and_then(|f| f.linje.as_ref()) {
                 Some(l) => format!("{} {} ({})", dato_no(&l.dato), l.beskrivelse, kr(l.belop)),
-                None => s.id.clone(),
+                None => fra_svarfila.unwrap_or_else(|| s.id.clone()),
             };
             let valgt = ferdig.and_then(|f| f.spoersmaal.as_ref().and_then(|q| q.valg.iter().find(|v| v.id == s.valg)).map(|v| v.tekst.clone())).unwrap_or_else(|| s.valg.clone());
             if !ut.svar.iter().any(|(id, ..)| *id == s.id) {
@@ -325,7 +339,7 @@ pub fn utfyllende(m: &Merknad, aar: i32) -> Vec<String> {
                 ut.push(tr!("Regnskapsførerens forslag: {forslag}", forslag = f));
             }
             if m.status == Status::Endre {
-                ut.push(tr!("Er du enig, ta tilbake svaret og svar på nytt: ekorn foer {aar} --angre {id}", aar, id));
+                ut.push(tr!("Er du enig, ta tilbake svaret og svar på nytt (ekorn foer {aar} --angre {id}).", aar, id));
             }
         }
         Gjelder::Bilag { nr, .. } if m.status == Status::ManglerDokument => ut.push(tr!("Legg ved dokumentet: ekorn bilag {aar} {nr} <fil>", aar, nr)),

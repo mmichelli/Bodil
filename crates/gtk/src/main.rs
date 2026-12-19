@@ -605,6 +605,11 @@ impl Ui {
             rad.append(&framhev(k));
         }
         kort.append(&rad);
+        // Svaret på det som nettopp ble gjort, rett under neste steg: lenger ned kan det
+        // ligge bak knapperaden nederst i vinduet.
+        if let Some((tekst, feil)) = self.meldinger.borrow().get(&aar) {
+            kort.append(&melding(tekst, *feil));
+        }
         if a.foert && !a.laast {
             let mangler = kjerne::bilag(&self.rot, aar).unwrap_or_default().iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count();
             if mangler > 0 {
@@ -667,9 +672,6 @@ impl Ui {
             }
         }
         regnskapsforer::paa_kortet(self, a, &kort);
-        if let Some((tekst, feil)) = self.meldinger.borrow().get(&aar) {
-            kort.append(&melding(tekst, *feil));
-        }
         kort
     }
 

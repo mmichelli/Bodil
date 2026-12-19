@@ -452,3 +452,24 @@ fn gjennomgaatt_med_aapne_merknader_sier_at_de_er_aapne() {
     let s = regnskapsforer::statuslinjer(&rot, 2025).join("\n");
     assert!(s.contains("1 merknad er fortsatt åpen") && s.contains("ikke godkjent ennå"), "{s}");
 }
+
+/// Per (runde 11): et svar som stopper året, het «linje-f3c20ac3» i merknaden. Nå heter det
+/// banklinja, og kommandoen står i parentes, så vinduet kan vise en knapp i stedet.
+#[test]
+fn en_merknad_paa_svaret_som_stopper_aaret_viser_banklinja_ikke_id_en() {
+    let t = klart_aar();
+    let rot = rot(&t);
+    let (id, klartekst) = foerste_linjesvar(&rot);
+    let svarfil = fs::read_to_string(rot.join("2025/svar.yaml")).unwrap();
+    let mut linjer: Vec<String> = svarfil.lines().map(str::to_string).collect();
+    let i = linjer.iter().position(|l| l.contains(&format!("\"{id}\""))).unwrap();
+    let v = (i..linjer.len()).find(|&j| linjer[j].trim_start().starts_with("valg:")).unwrap();
+    linjer[v] = "    valg: \"kapitalforhoyelse\"".into();
+    fs::write(rot.join("2025/svar.yaml"), linjer.join("\n") + "\n").unwrap();
+    merknader(&rot, &format!("merknader:\n  - gjelder: \"{klartekst}\"\n    status: endre\n    kommentar: Dette er et lån\n"));
+    let a = regnskapsforer::aapne(&rot, 2025).unwrap();
+    let Gjelder::Svar { tittel, .. } = &a[0].gjelder else { panic!("{:?}", a[0]) };
+    assert!(!tittel.starts_with("linje-") && tittel.contains("2025"), "{tittel}");
+    let ut = regnskapsforer::utfyllende(&a[0], 2025).join("\n");
+    assert!(ut.contains(&format!("(ekorn foer 2025 --angre {id})")), "{ut}");
+}

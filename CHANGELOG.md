@@ -78,6 +78,12 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - Går åpningsbalansen ikke opp og selskapet eier aksjer, viser meldingen til kjøpsåret under «Aksjer selskapet eier». Kjøpsåret forklares: tomt når aksjene ble kjøpt før det første året i Ekorn.
 - Åpningsbalansen forklares: tallene står i balansen i siste innsendte årsregnskap, per 31.12 året før det første året i Ekorn. Skjemaet sier at aksjene føres som ordinære aksjer.
 - selskap.yaml fra skjemaet har ikke lenger eksempelets egne kommentarer (hodet om å bytte ut eksempeldataene, «brukt til å finansiere eierposten under», det syntetiske testnummeret).
+- Merknadene fra regnskapsføreren vises i vinduet med hele kommentaren og en knapp «Ta tilbake svaret» ved hver merknad på et svar. Knappen åpner veiviseren på det spørsmålet. Før viste dialogen kommandoen `ekorn foer <år> --angre <id>`.
+- En merknad på et svar veiviseren ikke kommer til (fordi året stopper), viser banklinja fra svar.yaml, ikke id-en (`linje-f3c20ac3`).
+- Stopper et svar året etter at regnskapet er skrevet, sier neste steg det: «Veiviseren stopper ved svaret på …», med hvordan svaret tas tilbake. Før sa kortet «Fortsett veiviseren», mens veiviseren sa at året ikke kan føres.
+- Svaret på det du nettopp gjorde i vinduet står rett under «Neste steg» på årskortet. Før lå det nederst, der knapperaden kunne dekke det, så «Lag tallgrunnlag» så ut til å ikke gjøre noe.
+- «Angre forrige svar» i veiviseren tar tilbake svaret rett før spørsmålet som vises, så det er det spørsmålet som kommer igjen. Knappen står under skjemaet, ikke ved siden av «Svar», og sier i hjelpeteksten hvilket svar den tar tilbake.
+- «Legg inn svaret fra regnskapsføreren» viser bare YAML-filer.
 
 ### Regnskapsførerens funn i veiviseren og dokumentene
 

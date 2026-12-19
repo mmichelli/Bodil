@@ -1109,3 +1109,9 @@ en: Pay the fee within three weeks of receiving the demand. If the company doesn
 
 nb: Etterpå kan du søke Regnskapsregisteret om å slippe hele eller deler av gebyret, når forsinkelsen skyldtes noe utenfor din kontroll, eller det ellers er rimelig (§ 8-3 tredje ledd). Hvordan du søker, står i brevet.
 en: Afterwards, you can ask the Register of Company Accounts to let you off all or part of the fee, if the delay was down to something beyond your control, or it's otherwise fair (§ 8-3, third paragraph). The letter says how to apply.
+
+nb: Veiviseren stopper ved svaret på «{tittel}»: med det svaret er året utenfor det Ekorn fører, så regnskapet skrives ikke på nytt. Ta tilbake svaret og svar på nytt (ekorn foer {aar} --angre {id}), eller la en regnskapsfører føre året.
+en: The guide stops at your answer to "{tittel}": with that answer the year is outside what Ekorn keeps, so the accounts aren't rewritten. Take the answer back and answer again (ekorn guide {aar} --angre {id}), or have an accountant keep the year.
+
+nb: Veiviseren stopper: året er utenfor det Ekorn fører, så regnskapet skrives ikke på nytt. Ta tilbake svaret som stopper det (ekorn foer {aar}), eller la en regnskapsfører føre året.
+en: The guide stops: the year is outside what Ekorn keeps, so the accounts aren't rewritten. Take back the answer that stops it (ekorn guide {aar}), or have an accountant keep the year.

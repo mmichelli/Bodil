@@ -266,3 +266,20 @@ fn aapningsbalanse_som_ikke_gaar_opp_sier_hvilket_felt_det_trolig_gjelder() {
     let feil = kjerne::veiviser_naa(t.path(), 2025).unwrap_err();
     assert!(feil.contains("123 kr") && feil.contains("årsregnskapet for 2024"), "{feil}");
 }
+
+/// Per (runde 11): regnskapsføreren foreslo et svar som stopper året. Kortet sa likevel
+/// «Fortsett veiviseren», og veiviseren sa at året ikke kan føres. Nå sier kortet at
+/// veiviseren stopper, og hva som må til.
+#[test]
+fn et_svar_som_stopper_aaret_etter_at_det_er_skrevet_sies_rett_ut() {
+    let t = foert(&gyldig());
+    let rot = t.path();
+    let vv = kjerne::veiviser_naa(rot, 2025).unwrap();
+    let id = vv.ferdige.iter().find(|f| f.utfall.contains("Lån") || f.utfall.contains("lån")).map(|f| f.id.clone()).expect("lånet fra eier");
+    kjerne::veiviser_angre(rot, 2025, Some(&id)).unwrap();
+    ok(svar(rot, "kapitalforhoyelse", &[]));
+    assert!(kjerne::veiviser_naa(rot, 2025).unwrap().utenfor.is_some());
+    let neste = kjerne::status(rot, 2025).neste.unwrap_or_default();
+    assert!(!neste.contains("Fortsett veiviseren"), "{neste}");
+    assert!(neste.contains("stopper ved svaret på «") && neste.contains("Ta tilbake") && neste.contains(&format!("--angre {id}")), "{neste}");
+}

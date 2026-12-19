@@ -44,7 +44,14 @@ pub fn paa_kortet(ui: &Rc<Ui>, a: &kjerne::Aar, kort: &gtk::Box) {
     let inn = gtk::Button::builder().label(tr!("Legg inn svaret fra regnskapsføreren …")).tooltip_text(tr!("Velg regnskapsforer.yaml som regnskapsføreren sendte tilbake. Ekorn leser den og sier fra om noe ikke kan leses.")).css_classes(["pill", "flat"]).build();
     let (ui, aar) = (ui.clone(), a.aar);
     inn.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::builder().title(tr!("Fila fra regnskapsføreren")).modal(true).build();
+        // Bare YAML-filer, så en annen fil ikke velges ved et uhell.
+        let filter = gtk::FileFilter::new();
+        filter.set_name(Some(&tr!("Svaret fra regnskapsføreren (regnskapsforer.yaml)")));
+        filter.add_pattern("*.yaml");
+        filter.add_pattern("*.yml");
+        let filtre = gio::ListStore::new::<gtk::FileFilter>();
+        filtre.append(&filter);
+        let dialog = gtk::FileDialog::builder().title(tr!("Fila fra regnskapsføreren")).modal(true).filters(&filtre).default_filter(&filter).build();
         let ui2 = ui.clone();
         dialog.open(Some(&ui.win), gio::Cancellable::NONE, move |valgt| {
             let Some(fil) = valgt.ok().and_then(|f| f.path()) else { return };
@@ -56,19 +63,46 @@ pub fn paa_kortet(ui: &Rc<Ui>, a: &kjerne::Aar, kort: &gtk::Box) {
     kort.append(&rad);
 }
 
-/// Merknadene som står åpne, med det eieren kan gjøre med hver, i en dialog.
+/// Merknadene som står åpne, med det eieren kan gjøre med hver, i en dialog. En merknad på
+/// et svar har knappen «Ta tilbake svaret», så runden kan gjøres uten terminalen.
 pub fn vis_merknader(ui: &Rc<Ui>, aar: i32) {
     let aapne = regnskapsforer::aapne(&ui.rot, aar).unwrap_or_default();
-    let tekst = aapne
-        .iter()
-        .map(|m| {
-            let mut l = regnskapsforer::utfyllende(m, aar).into_iter();
-            let forste = format!("{}. {}", m.nr, l.next().unwrap_or_default());
-            std::iter::once(forste).chain(l).map(|x| crate::uten_kommandoer(&x)).collect::<Vec<_>>().join("\n")
-        })
-        .collect::<Vec<_>>()
-        .join("\n\n");
-    let d = adw::AlertDialog::new(Some(&tr!("Merknader fra regnskapsføreren for {aar}", aar)), Some(&tekst));
-    d.add_response("lukk", &tr!("Lukk"));
-    d.present(Some(&ui.win));
+    let side = adw::PreferencesPage::new();
+    let dialog = adw::Dialog::builder().title(tr!("Merknader fra regnskapsføreren for {aar}", aar)).content_width(600).content_height(620).build();
+    for m in &aapne {
+        let mut l = regnskapsforer::utfyllende(m, aar).into_iter().map(|x| crate::uten_kommandoer(&x));
+        // Merknaden i sin helhet, også kommentaren: en tittel på gruppen ville kuttet den.
+        let gruppe = adw::PreferencesGroup::new();
+        let forste = format!("{}. {}", m.nr, l.next().unwrap_or_default());
+        gruppe.add(&gtk::Label::builder().label(&forste).wrap(true).xalign(0.0).css_classes(["heading"]).margin_bottom(6).build());
+        let tekst = l.collect::<Vec<_>>().join("\n\n");
+        gruppe.add(&gtk::Label::builder().label(&tekst).wrap(true).xalign(0.0).selectable(true).css_classes(["dim-label"]).build());
+        if let regnskapsforer::Gjelder::Svar { id, tittel, .. } = &m.gjelder {
+            let k = gtk::Button::builder().label(tr!("Ta tilbake svaret")).tooltip_text(tr!("Spørsmålet stilles på nytt i veiviseren, så du kan svare annerledes.")).css_classes(["pill"]).halign(gtk::Align::Start).margin_top(8).build();
+            let (u, d, id, tittel) = (ui.clone(), dialog.clone(), id.clone(), tittel.clone());
+            k.connect_clicked(move |_| {
+                let r = kjerne::veiviser_angre(&u.rot, aar, Some(&id)).map(|angret| match angret {
+                    Some(_) => tr!("Angret: svaret på «{hva}» er tatt tilbake. Spørsmålet stilles på nytt.", hva = tittel),
+                    None => tr!("Det er ingen svar å angre. Ingenting er endret."),
+                });
+                let _ = ekorn_core::logg::foer_svar(&u.rot, "foer", Some(aar), &r);
+                d.close();
+                // Skjermbyttet tar bort kvitteringen, så den settes etterpå.
+                u.vis(crate::Skjerm::Veiviser, aar);
+                *u.kvittering.borrow_mut() = Some(match r {
+                    Ok(t) => (t, false),
+                    Err(t) => (t, true),
+                });
+                u.oppdater();
+            });
+            gruppe.add(&k);
+        }
+        side.add(&gruppe);
+    }
+    let hode = adw::HeaderBar::new();
+    let visning = adw::ToolbarView::new();
+    visning.add_top_bar(&hode);
+    visning.set_content(Some(&side));
+    dialog.set_child(Some(&visning));
+    dialog.present(Some(&ui.win));
 }

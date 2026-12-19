@@ -99,7 +99,7 @@ Finner Ekorn ikke det en merknad gjelder, vises den med teksten slik den står, 
   1. Endre: svaret på «Penger inn fra eier». Etter avtalen er dette en tilleggsinnbetaling av kapital, ikke et lån.
      Svaret ditt nå: Lån fra aksjonær
      Regnskapsførerens forslag: Tilleggsinnbetaling (kapital)
-     Er du enig, ta tilbake svaret og svar på nytt: ekorn foer 2025 --angre linje-4
+     Er du enig, ta tilbake svaret og svar på nytt (ekorn foer 2025 --angre linje-4).
 ```
 
 En assistent kan lese de samme merknadene med verktøyet `regnskapsforer_merknader` i `ekorn-mcp`, og gå gjennom dem med eieren. Den svarer aldri på eierens vegne, og kan ikke sette en merknad til `ok`.

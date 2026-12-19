@@ -297,8 +297,16 @@ fn tegn_spoersmaal(ui: &Rc<Ui>, vv: &Veiviser, s: &Spoersmaal) {
     });
     side.legg(&etikett(&t("veiviser.lagres"), &["caption", "dim-label"]));
     let mut knapper = vec![alle_aar()];
-    if vv.ferdige.iter().any(|f| !f.automatisk) {
-        knapper.push(angre_forrige(ui));
+    // «Angre forrige svar» tar tilbake svaret rett før spørsmålet som vises, så det er det
+    // spørsmålet som kommer igjen. Svar lenger ute i fila (etter et svar som er tatt
+    // tilbake) blir stående. Knappen står under skjemaet, ikke ved siden av «Svar».
+    if let Some(forrige) = vv.ferdige.iter().rev().find(|f| !f.automatisk) {
+        let k = med_tast(angreknapp(ui, Some(forrige.id.clone()), &t("veiviser.angre")), "angre");
+        k.add_css_class("flat");
+        k.set_halign(gtk::Align::Start);
+        k.set_tooltip_text(Some(&tr!("Tar tilbake svaret på «{tittel}», så det spørsmålet stilles på nytt.", tittel = forrige.tittel)));
+        *ui.angreknapp.borrow_mut() = Some(k.clone());
+        side.legg(&k);
     }
     *ui.svarknapp.borrow_mut() = Some(svarknapp.clone());
     knapper.push(svarknapp);

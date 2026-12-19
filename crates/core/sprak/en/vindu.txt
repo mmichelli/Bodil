@@ -1116,3 +1116,12 @@ en: Choose the regnskapsforer.yaml your accountant sent back. Ekorn reads it and
 
 nb: Fila fra regnskapsføreren
 en: The file from your accountant
+
+nb: Spørsmålet stilles på nytt i veiviseren, så du kan svare annerledes.
+en: The guide asks the question again, so you can answer differently.
+
+nb: Svaret fra regnskapsføreren (regnskapsforer.yaml)
+en: The accountant's reply (regnskapsforer.yaml)
+
+nb: Tar tilbake svaret på «{tittel}», så det spørsmålet stilles på nytt.
+en: Takes back your answer to "{tittel}", so that question is asked again.
