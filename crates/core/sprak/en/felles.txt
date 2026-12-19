@@ -1,1 +1,65 @@
 # Engelsk for Ekorn: felles. Se docs/sprak.md.
+# Korte tekster flere områder deler: stegnavn, frister, «Merk:», filfeil.
+
+nb: Bankeksport
+en: Bank export
+
+nb: Ført
+en: Books done
+
+nb: Kontrollert
+en: Checked
+
+nb: Protokoll
+en: Minutes
+
+nb: Klar til innsending
+en: Ready to submit
+
+nb: Sikret
+en: Backed up
+
+nb: Start årsoppgjøret
+en: Start the year-end work
+
+nb: Aksjonærregisteroppgaven (RF-1086)
+en: Shareholder register return (RF-1086)
+
+nb: Skattemeldingen for AS
+en: Tax return for the AS
+
+nb: Ordinær generalforsamling
+en: Annual general meeting
+
+nb: Årsregnskapet til Regnskapsregisteret
+en: Annual accounts to the Register of Company Accounts
+
+nb: Årsregnskap
+en: Annual accounts
+
+nb: Aksjonærregisteroppgave
+en: Shareholder register return
+
+nb: Skattemelding
+en: Tax return
+
+nb: Kunne ikke skrive {fil}: {e}
+en: Could not write {fil}: {e}
+
+nb: Kunne ikke lage mappa {fil}: {e}
+en: Could not create the folder {fil}: {e}
+
+nb: 1 påkrevd bilag mangler
+en: 1 required receipt is missing
+
+nb: {antall} påkrevde bilag mangler
+en: {antall} required receipts are missing
+
+nb: Kunne ikke slette {fil}: {e}
+en: Could not delete {fil}: {e}
+
+nb: AVVIK
+en: DISCREPANCY
+
+nb: Kunne ikke lese {fil}: {e}
+en: Could not read {fil}: {e}

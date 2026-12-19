@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
+use crate::tr;
+
 pub const LOGGFIL: &str = "logg/ekorn.jsonl";
 
 /// Hvordan en kommando endte.
@@ -59,7 +61,7 @@ pub fn foer(rot: &Path, kommando: &str, aar: Option<i32>, utfall: &Utfall, linje
         let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&sti)?;
         writeln!(f, "{linje}")
     };
-    skriv().map_err(|e| format!("Loggen kunne ikke skrives ({LOGGFIL}): {e}"))
+    skriv().map_err(|e| tr!("Loggen kunne ikke skrives ({fil}): {e}. Det som ble gjort, er gjort, men står ikke i loggen.", fil = LOGGFIL, e))
 }
 
 /// For appen, som viser ett tekstsvar per handling: `Ok` er det som ble vist, `Err` er
@@ -91,13 +93,15 @@ pub fn vis(rot: &Path, aar: Option<i32>, antall: usize) -> String {
     let valgte: Vec<&Value> = oppfoeringer.iter().rev().filter(|v| aar.is_none_or(|a| v["aar"].as_i64() == Some(i64::from(a)))).take(antall).collect();
     let mut ut = String::new();
     if i_alt > valgte.len() {
-        ut += &format!("Viser de {} nyeste av {i_alt} oppføringer. Hele loggen ligger i {LOGGFIL}.\n\n", valgte.len());
+        ut += &tr!("Viser de {antall} nyeste av {i_alt} oppføringer. Hele loggen ligger i {fil}.", antall = valgte.len(), i_alt, fil = LOGGFIL);
+        ut += "\n\n";
     }
     for v in &valgte {
+        // Nøklene i loggen («ok», «avvik», «feil») er de samme på alle språk. Bare visningen oversettes.
         let utfall = match v["utfall"].as_str() {
-            Some("ok") => "OK",
-            Some("avvik") => "AVVIK",
-            _ => "KUNNE IKKE KJØRES",
+            Some("ok") => "OK".to_string(),
+            Some("avvik") => tr!("AVVIK"),
+            _ => tr!("KUNNE IKKE KJØRES"),
         };
         let aar = v["aar"].as_i64().map(|a| format!(" {a}")).unwrap_or_default();
         ut += &format!("{}  {}{aar}  {utfall}\n", v["tid"].as_str().unwrap_or("?").replace('T', " "), v["kommando"].as_str().unwrap_or("?"));
@@ -109,15 +113,17 @@ pub fn vis(rot: &Path, aar: Option<i32>, antall: usize) -> String {
         }
         for f in v["filer"].as_array().map(Vec::as_slice).unwrap_or_default() {
             let sha = f["sha256"].as_str().map(|s| format!("  sha256 {}", &s[..s.len().min(12)])).unwrap_or_default();
-            ut += &format!("    fil: {}{sha}\n", f["sti"].as_str().unwrap_or("?"));
+            ut += &format!("    {}\n", tr!("fil: {sti}{sha}", sti = f["sti"].as_str().unwrap_or("?"), sha));
         }
         ut.push('\n');
     }
     if valgte.is_empty() {
-        ut += "Loggen er tom.\n";
+        ut += &tr!("Loggen er tom.");
+        ut.push('\n');
     }
     if uleselige > 0 {
-        ut += &format!("{uleselige} linje{} i loggen kunne ikke leses.\n", if uleselige == 1 { "" } else { "r" });
+        ut += &if uleselige == 1 { tr!("1 linje i loggen kunne ikke leses.") } else { tr!("{n} linjer i loggen kunne ikke leses.", n = uleselige) };
+        ut.push('\n');
     }
     ut
 }

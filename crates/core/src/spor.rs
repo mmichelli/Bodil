@@ -5,6 +5,7 @@ use yaml_rust2::{Yaml, YamlLoader};
 
 use crate::modell::{Aapning, Bilag, Hendelse, Tilstand};
 use crate::regnskap::{finn_seksjon, kr, les_tabeller, norm, tall, til_ore, Rader, BALANSELINJER};
+use crate::tr;
 
 pub(crate) const RESULTATLINJER: [(&str, &str); 9] = [
     ("andre_driftskostnader", "andre driftskostnader"),
@@ -40,17 +41,17 @@ fn etikett(felt: &str) -> String {
 }
 
 /// Hvorfor modellen kan nekte en hendelse (vaktene i `modell.rs` og `tla/Ekorn.tla`).
-fn hvorfor(h: &Hendelse) -> &'static str {
+fn hvorfor(h: &Hendelse) -> String {
     match h {
-        Hendelse::NedbetalingLaan { .. } => "Nedbetalingen er større enn utestående lån fra aksjonær.",
-        Hendelse::UtbetalingAvsetning { .. } => "Utbetalingen er større enn utestående avsatt utbytte.",
-        Hendelse::UtbytteVedtatt { .. } => "Utbyttet har ikke dekning i fri egenkapital i sist godkjente balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år.",
-        Hendelse::UtbytteMottatt { .. } => "Eierandelen er ugyldig, eller året har utbytte fra eierposter på 20 % eller mer både over og på/under 90 %. Det skal flagges.",
-        Hendelse::Salg { .. } => "Kostprisen som går ut er større enn det som står på balanselinjen.",
-        Hendelse::SkattBetalt { .. } => "Betalingen er større enn betalbar skatt i balansen.",
-        Hendelse::LeverandorBetalt { .. } => "Betalingen er større enn leverandørgjelden i balansen.",
-        Hendelse::Aarsslutt { .. } => "Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt i året) gir negativ fri egenkapital (aksjeloven § 8-1).",
-        _ => "Hendelsen er ikke tillatt i denne tilstanden.",
+        Hendelse::NedbetalingLaan { .. } => tr!("Nedbetalingen er større enn utestående lån fra aksjonær."),
+        Hendelse::UtbetalingAvsetning { .. } => tr!("Utbetalingen er større enn utestående avsatt utbytte."),
+        Hendelse::UtbytteVedtatt { .. } => tr!("Utbyttet har ikke dekning i fri egenkapital i sist godkjente balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år."),
+        Hendelse::UtbytteMottatt { .. } => tr!("Eierandelen er ugyldig, eller året har utbytte fra eierposter på 20 % eller mer både over og på eller under 90 %. Det fører ikke Ekorn: avklar det med regnskapsfører."),
+        Hendelse::Salg { .. } => tr!("Kostprisen som går ut er større enn det som står på balanselinjen."),
+        Hendelse::SkattBetalt { .. } => tr!("Betalingen er større enn betalbar skatt i balansen."),
+        Hendelse::LeverandorBetalt { .. } => tr!("Betalingen er større enn leverandørgjelden i balansen."),
+        Hendelse::Aarsslutt { .. } => tr!("Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt i året) gir negativ fri egenkapital (aksjeloven § 8-1)."),
+        _ => tr!("Modellen tillater ikke denne hendelsen her."),
     }
 }
 
@@ -74,7 +75,7 @@ impl Eierpost {
         match (self.datterselskap, self.eierandel) {
             (Some(d), _) => Ok(d),
             (None, Some(a)) if a != 5000 => Ok(a > 5000),
-            _ => Err(format!("Eierposten «{}»: kontroll kan ikke avgjøres. Sett datterselskap: true/false i selskap.yaml.", self.selskap)),
+            _ => Err(tr!("Eierposten «{selskap}»: Ekorn kan ikke avgjøre om selskapet er et datterselskap. Skriv datterselskap: true eller datterselskap: false for eierposten i selskap.yaml.", selskap = self.selskap)),
         }
     }
 }
@@ -142,7 +143,7 @@ fn tekst(y: &Yaml) -> String {
 
 impl Selskap {
     pub fn les(yaml: &str) -> Result<Self, String> {
-        let dok = YamlLoader::load_from_str(yaml).map_err(|e| format!("selskap.yaml kan ikke leses: {e}"))?;
+        let dok = YamlLoader::load_from_str(yaml).map_err(|e| tr!("selskap.yaml kan ikke leses: {e}", e))?;
         let Some(rot) = dok.first() else { return Ok(Self::default()) };
         let (s, a) = (&rot["selskap"], &rot["aapningsbalanse"]);
         let kr = |y: &Yaml| hundredeler(y).unwrap_or(0);
@@ -203,13 +204,13 @@ pub fn les_regnskap(tekst: &str) -> Result<Regnskap, String> {
         let navn = rest[4..].trim_start();
         Some((aar, navn.strip_prefix(',').unwrap_or(navn).trim().to_string()))
     });
-    let Some((aar, navn)) = hode else { return Err("Fant ikke overskriften «# Regnskap <år>, <selskapsnavn>».".into()) };
+    let Some((aar, navn)) = hode else { return Err(tr!("regnskap.md mangler overskriften «# Regnskap <år>, <selskapsnavn>».")) };
     let tab = les_tabeller(tekst);
     let resultat = finn_seksjon(&tab, "resultatregnskap");
     let mut balanse = finn_seksjon(&tab, "eiendeler");
     balanse.extend(finn_seksjon(&tab, "egenkapital og gjeld"));
     if resultat.is_empty() || balanse.is_empty() {
-        return Err("Mangler tabellene for resultatregnskap eller balanse.".into());
+        return Err(tr!("regnskap.md mangler tabellene for resultatregnskap eller balanse."));
     }
     Ok(Regnskap { aar, navn, resultat, balanse, skatt: finn_seksjon(&tab, "skattemessig"), utbytte: finn_seksjon(&tab, "utbytte"), ubetalte: finn_seksjon(&tab, "ubetalte regninger"), logg: finn_seksjon(&tab, "transaksjonslogg") })
 }
@@ -221,22 +222,22 @@ pub fn aapningsbalanse(r: &Regnskap, selskap: Option<&Selskap>) -> Result<(Aapni
     let mut aap = match (fjor("bankinnskudd"), fjor("aksjekapital")) {
         (Some(bank), Some(aksjekapital)) => {
             if let Some(navn) = UTENFOR_BALANSE.iter().find(|n| fjor(n).is_some_and(|v| v != 0)) {
-                return Err(format!("Åpningsbalansen har «{navn}» ulik 0. Det er utenfor modellen."));
+                return Err(tr!("Åpningsbalansen har «{linje}» ulik 0. Det er utenfor det Ekorn kan føre.", linje = navn));
             }
             let f = |p: &str| fjor(p).unwrap_or(0);
             Aapning { bank, datter: f("aksjer i datterselskap"), andre: f("andre aksjer"), aksjekapital, overkurs: f("overkursfond"), annen_ek: f("annen egenkapital"), laan: f("lån fra aksjonær"), lev: f("leverandørgjeld"), skatt: f("betalbar skatt"), avsatt: f("avsatt utbytte"), fremfoert: 0 }
         }
         _ => {
-            let Some(s) = selskap else { return Err("regnskap.md har ingen fjorårstall i balansen, og selskap.yaml finnes ikke. Åpningsbalansen kan ikke fastslås.".into()) };
+            let Some(s) = selskap else { return Err(tr!("regnskap.md har ingen fjorårstall i balansen, og selskap.yaml finnes ikke. Åpningsbalansen kan ikke fastslås.")) };
             for p in &s.eierposter {
                 p.er_datter()?;
             }
-            merknader.push("Åpningsbalansen er hentet fra selskap.yaml (ingen fjorårstall i regnskap.md).".to_string());
+            merknader.push(tr!("Åpningsbalansen er hentet fra selskap.yaml (ingen fjorårstall i regnskap.md)."));
             s.aapning_for(r.aar)
         }
     };
     aap.fremfoert = tall(&r.skatt, 1, "fremførbart underskudd 01.01").unwrap_or_else(|| {
-        merknader.push("Fant ikke «Fremførbart underskudd 01.01» under Skattemessig. Regner med 0.".to_string());
+        merknader.push(tr!("Fant ikke «Fremførbart underskudd 01.01» under «Skattemessig» i regnskap.md. Ekorn regner med 0."));
         0
     });
     Ok((aap, merknader))
@@ -258,7 +259,7 @@ fn finn_andel(klass: &str, beskrivelse: &str, selskap: Option<&Selskap>) -> Resu
     let treff: Vec<&Eierpost> = selskap.map(|s| s.eierposter.iter().filter(|p| !p.selskap.is_empty() && b.contains(&norm(&p.selskap))).collect()).unwrap_or_default();
     match treff.as_slice() {
         [p] if p.eierandel.is_some() => Ok(p.eierandel.unwrap_or(0)),
-        _ => Err(format!("Utbyttet «{beskrivelse}» kan ikke knyttes til en eierandel. Skriv eierandelen i «Klassifisert som», f.eks. «Utbytte fra datterselskap (25 %)».")),
+        _ => Err(tr!("Utbyttet «{beskrivelse}» kan ikke knyttes til en eierandel. Skriv eierandelen i «Klassifisert som», for eksempel «Utbytte fra datterselskap (25 %)».", beskrivelse)),
     }
 }
 
@@ -275,7 +276,7 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
     let b = belop.abs();
     let krev = |retning_inn: bool, h: Hendelse| -> Result<Hendelse, String> {
         if inn != retning_inn {
-            return Err(format!("«{beskrivelse}» er klassifisert som «{klass}», men beløpet går {}.", if inn { "inn" } else { "ut" }));
+            return Err(if inn { tr!("«{beskrivelse}» er klassifisert som «{klass}», men beløpet går inn.", beskrivelse, klass) } else { tr!("«{beskrivelse}» er klassifisert som «{klass}», men beløpet går ut.", beskrivelse, klass) });
         }
         Ok(h)
     };
@@ -292,11 +293,8 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
         krev(true, Renteinntekt { belop: b })?;
         let andel = finn_andel(klass, beskrivelse, selskap)?;
         if k.contains("datterselskap") != (andel >= 2000) {
-            return Err(format!(
-                "«{beskrivelse}»: eierandel {} % hører hjemme på linjen «Utbytte fra {}», men er klassifisert som «{klass}».",
-                prosenttekst(andel),
-                if andel >= 2000 { "datterselskap" } else { "andre aksjer" }
-            ));
+            let linje = if andel >= 2000 { "Utbytte fra datterselskap" } else { "Utbytte fra andre aksjer" };
+            return Err(tr!("«{beskrivelse}»: eierandel {andel} % hører hjemme på linjen «{linje}», men er klassifisert som «{klass}».", beskrivelse, andel = prosenttekst(andel), linje, klass));
         }
         return Ok(UtbytteMottatt { belop: b, andel });
     }
@@ -318,7 +316,7 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
         });
         return match kost {
             Some(kost) if kost != 0 => Ok(Salg { belop: b, kost, datter }),
-            _ => Err(format!("Salget «{beskrivelse}» mangler kostpris. Skriv den i «Klassifisert som», f.eks. «Salg av eierpost (andre aksjer, kostpris 50000)».")),
+            _ => Err(tr!("Salget «{beskrivelse}» mangler kostpris. Skriv den i «Klassifisert som», for eksempel «Salg av eierpost (andre aksjer, kostpris 50000)».", beskrivelse)),
         };
     }
     if k.contains("finansinntekt") || k.contains("renteinntekt") {
@@ -330,7 +328,7 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
     if k.contains("driftskostnad") {
         return krev(false, Driftskostnad { belop: b });
     }
-    Err(format!("«{beskrivelse}»: kjenner ikke klassifiseringen «{klass}». Bruk betegnelsene i bokforing-skillen under «Transaksjonslogg»."))
+    Err(tr!("«{beskrivelse}»: Ekorn kjenner ikke klassifiseringen «{klass}». Bruk betegnelsene i bokforing-skillen under «Transaksjonslogg».", beskrivelse, klass))
 }
 
 /// En hendelse med det som trengs for å finne tilbake til bilaget.
@@ -362,12 +360,12 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
         }
         let (beskrivelse, klass) = (&rad[1], &rad[3]);
         if !dato.starts_with(&aar.to_string()) {
-            return Err(format!("Transaksjonen «{beskrivelse}» ({dato}) ligger utenfor {aar}."));
+            return Err(tr!("Transaksjonen «{beskrivelse}» ({dato}) ligger utenfor {aar}.", beskrivelse, dato, aar));
         }
         if !er_dato(dato) {
-            return Err(format!("Transaksjonen «{beskrivelse}» har en ugyldig dato: {dato}."));
+            return Err(tr!("Transaksjonen «{beskrivelse}» har datoen {dato}, som ikke finnes.", beskrivelse, dato));
         }
-        let belop = til_ore(&rad[2]).filter(|b| *b != 0).ok_or_else(|| format!("Transaksjonen «{beskrivelse}» ({dato}) har ikke et gyldig beløp."))?;
+        let belop = til_ore(&rad[2]).filter(|b| *b != 0).ok_or_else(|| tr!("Transaksjonen «{beskrivelse}» ({dato}) har ikke et beløp Ekorn kan lese.", beskrivelse, dato))?;
         spor.push(Post { dato: dato.to_string(), beskrivelse: beskrivelse.clone(), bilag: rad.get(4).map(|s| s.trim().to_string()).unwrap_or_default(), hendelse: klassifiser(belop, klass, beskrivelse, selskap)? });
     }
     spor.sort_by(|a, b| a.dato.cmp(&b.dato)); // stabil: beholder rekkefølgen innen dagen
@@ -408,7 +406,7 @@ fn egenkontroll(r: &Regnskap, aap: &Aapning) -> Vec<String> {
     let mut avvik = Vec::new();
     for (rader, navn) in UTENFOR_RESULTAT.iter().map(|n| (&r.resultat, n)).chain(UTENFOR_BALANSE.iter().map(|n| (&r.balanse, n))) {
         if let Some(v) = tall(rader, 1, navn).filter(|v| *v != 0) {
-            avvik.push(format!("«{}» er {}, men linjen er utenfor den låste modellen og skal være 0.", stor_forbokstav(navn), kr(v)));
+            avvik.push(tr!("«{linje}» er {belop}, men linjen er utenfor det Ekorn fører og skal være 0.", linje = stor_forbokstav(navn), belop = kr(v)));
         }
     }
     for (navn, oppgitt, aapning) in [
@@ -416,12 +414,12 @@ fn egenkontroll(r: &Regnskap, aap: &Aapning) -> Vec<String> {
         ("Leverandørgjeld 01.01", tall(&r.ubetalte, 1, "leverandørgjeld 01.01"), aap.lev),
     ] {
         if let Some(o) = oppgitt.filter(|o| *o != aapning) {
-            avvik.push(format!("«{navn}» er {}, men åpningsbalansen har {}.", kr(o), kr(aapning)));
+            avvik.push(tr!("«{linje}» er {oppgitt}, men åpningsbalansen har {aapning}.", linje = navn, oppgitt = kr(o), aapning = kr(aapning)));
         }
     }
     if let (Some(b), Some(s)) = (tall(&r.skatt, 1, "beregnet skatt"), tall(&r.resultat, 1, "skattekostnad")) {
         if b != s {
-            avvik.push(format!("«Beregnet skatt» ({}) og «Skattekostnad» ({}) er ulike.", kr(b), kr(s)));
+            avvik.push(tr!("«Beregnet skatt» ({beregnet}) og «Skattekostnad» ({kostnad}) er ulike.", beregnet = kr(b), kostnad = kr(s)));
         }
     }
     avvik
@@ -429,7 +427,7 @@ fn egenkontroll(r: &Regnskap, aap: &Aapning) -> Vec<String> {
 
 fn beskriv(p: &Post) -> String {
     match p.hendelse.belop() {
-        None => "årsavslutningen".into(),
+        None => tr!("årsavslutningen"),
         Some(b) => format!("{} «{}» ({}, {})", p.dato, p.beskrivelse, p.hendelse.navn(), kr(b)),
     }
 }
@@ -460,15 +458,15 @@ pub fn sjekk(regnskap_md: &str, selskap: Option<&Selskap>) -> Result<Sjekk, Stri
     let mut avvik = egenkontroll(&r, &aapning);
     let mut tilstander = vec![Tilstand::ny(&aapning)];
     let mut journal = Vec::new();
-    let mut feil = tilstander[0].brutt_invariant().map(|navn| (navn, "i åpningsbalansen".to_string()));
+    let mut feil = tilstander[0].brutt_invariant().map(|navn| (navn, tr!("i åpningsbalansen")));
     if feil.is_none() {
         for (n, p) in spor.iter().enumerate() {
             let Some((neste, bilag)) = tilstander[n].utfoer(&p.hendelse) else {
-                avvik.push(format!("Modellen tillater ikke hendelse {}: {}. {}", n + 1, beskriv(p), hvorfor(&p.hendelse)));
+                avvik.push(tr!("Modellen tillater ikke hendelse {nr}: {hendelse}. {grunn}", nr = n + 1, hendelse = beskriv(p), grunn = hvorfor(&p.hendelse)));
                 break;
             };
             journal.extend(bilag.into_iter().map(|b| (n + 1, b)));
-            feil = neste.brutt_invariant().map(|navn| (navn, format!("etter hendelse {}: {}", n + 1, beskriv(p))));
+            feil = neste.brutt_invariant().map(|navn| (navn, tr!("etter hendelse {nr}: {hendelse}", nr = n + 1, hendelse = beskriv(p))));
             tilstander.push(neste);
             if feil.is_some() {
                 break;
@@ -478,22 +476,22 @@ pub fn sjekk(regnskap_md: &str, selskap: Option<&Selskap>) -> Result<Sjekk, Stri
     let mut beregnet = Vec::new();
     if let Some((navn, hvor)) = feil {
         let forklaring = match navn {
-            "Proevebalanse" => "Hovedboken går ikke i null (debet er ulik kredit).".to_string(),
-            "BalansenGaarOpp" => "Balansen går ikke opp: sum eiendeler er ulik sum egenkapital og gjeld.".to_string(),
-            _ => format!("Egenskapen {navn} i modellen er brutt."),
+            "Proevebalanse" => tr!("Hovedboken går ikke i null (debet er ulik kredit)."),
+            "BalansenGaarOpp" => tr!("Balansen går ikke opp: sum eiendeler er ulik sum egenkapital og gjeld."),
+            _ => tr!("Regelen {navn} i modellen er brutt.", navn),
         };
-        avvik.push(format!("{forklaring} Oppstod {hvor}."));
+        avvik.push(tr!("{forklaring} Det skjedde {hvor}.", forklaring, hvor));
     } else if tilstander.len() == spor.len() + 1 {
         beregnet = tilstander[spor.len()].beregnet();
         for (felt, oppgitt) in rapportert(&r) {
             let modell = beregnet.iter().find(|(k, _)| *k == felt).map(|(_, v)| *v).unwrap_or(0);
             if modell != oppgitt {
-                avvik.push(format!("{}: regnskap.md har {}, modellen gir {}.", etikett(felt), kr(oppgitt), kr(modell)));
+                avvik.push(tr!("{linje}: regnskap.md har {oppgitt}, modellen gir {modell}.", linje = etikett(felt), oppgitt = kr(oppgitt), modell = kr(modell)));
             }
         }
     }
     if let Some(siste) = tilstander.last().filter(|t| t.bal.bank < 0) {
-        avvik.push(format!("Bankinnskuddet er i minus 31.12 ({}). En konto i minus er gjeld til banken (kassekreditt eller overtrekk), og et lån i banken er utenfor modellen.", kr(siste.bal.bank)));
+        avvik.push(tr!("Bankinnskuddet er i minus 31.12 ({saldo}). En konto i minus er gjeld til banken (kassekreditt eller overtrekk), og et lån i banken er utenfor det Ekorn kan føre.", saldo = kr(siste.bal.bank)));
     }
     Ok(Sjekk { aar: r.aar, navn: r.navn, aapning, spor, tilstander, journal, beregnet, avvik, merknader })
 }

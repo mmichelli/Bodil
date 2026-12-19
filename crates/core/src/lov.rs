@@ -4,6 +4,8 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use crate::tr;
+
 pub const API: &str = "https://api.lovdata.no/v1/publicData/get/";
 pub const DATASETT: [&str; 2] = ["gjeldende-lover", "gjeldende-sentrale-forskrifter"];
 
@@ -31,7 +33,7 @@ pub fn finn_lov(rot: &Path, navn: &str) -> Result<(&'static str, PathBuf), Strin
     }
     match treff.as_slice() {
         [l] => Ok((l.0, lager(rot).join(l.2).join(l.3))),
-        _ => Err(format!("Kjenner ikke «{navn}». Velg blant: {} (eller {}).", LOVER.map(|l| l.0).join(", "), LOVER.map(|l| l.1).join(", "))),
+        _ => Err(tr!("Kjenner ikke loven «{navn}». Velg blant: {lover} (eller kortnavnene {kort}).", navn, lover = LOVER.map(|l| l.0).join(", "), kort = LOVER.map(|l| l.1).join(", "))),
     }
 }
 
@@ -237,12 +239,12 @@ pub fn les(raa: &str) -> Lov {
 }
 
 fn les_fil(rot: &Path, sti: &Path) -> Result<Lov, String> {
-    let raa = std::fs::read_to_string(sti).map_err(|_| format!("Fant ikke {}. Hent lovteksten med: ekorn lov --oppdater", sti.strip_prefix(rot).unwrap_or(sti).display()))?;
+    let raa = std::fs::read_to_string(sti).map_err(|_| tr!("Fant ikke {fil}. Hent lovteksten med: ekorn lov --oppdater", fil = sti.strip_prefix(rot).unwrap_or(sti).display()))?;
     Ok(les(&raa))
 }
 
 fn hentet_dato(sti: &Path) -> String {
-    sti.parent().and_then(Path::parent).map(|m| m.join("HENTET")).and_then(|m| std::fs::read_to_string(m).ok()).map(|t| t.trim().to_string()).unwrap_or_else(|| "ukjent dato".into())
+    sti.parent().and_then(Path::parent).map(|m| m.join("HENTET")).and_then(|m| std::fs::read_to_string(m).ok()).map(|t| t.trim().to_string()).unwrap_or_else(|| tr!("ukjent dato"))
 }
 
 /// Teksten til én paragraf, med hvor den er hentet fra og når.
@@ -252,10 +254,12 @@ pub fn vis(rot: &Path, lov: &str, paragraf: &str) -> Result<String, String> {
     let nokkel = format!("§{}", paragraf.replace(['§', ' '], ""));
     let Some((_, tekst)) = l.paragrafer.iter().find(|(k, _)| *k == nokkel) else {
         let like: Vec<&str> = l.paragrafer.iter().map(|(k, _)| k.as_str()).filter(|k| k.starts_with(&nokkel)).take(8).collect();
-        return Err(format!("Fant ikke {nokkel} i {navn}.{}", if like.is_empty() { String::new() } else { format!(" Mente du {}?", like.join(", ")) }));
+        return Err(if like.is_empty() { tr!("Fant ikke {paragraf} i {lov}.", paragraf = nokkel, lov = navn) } else { tr!("Fant ikke {paragraf} i {lov}. Mente du {forslag}?", paragraf = nokkel, lov = navn, forslag = like.join(", ")) });
     };
     let m = |k: &str| l.meta.get(k).cloned();
-    Ok(format!("{}\n{}, siste endring i kraft {}. Hentet fra Lovdata {}.\nhttps://lovdata.no/{}/{nokkel}\n\n{tekst}\n", l.tittel, m("legacyID").unwrap_or_default(), m("lastChangeInForce").unwrap_or_else(|| "ukjent".into()), hentet_dato(&sti), m("refid").unwrap_or_default()))
+    // Lovteksten selv er alltid bokmål fra Lovdata. Bare linja om hvor den er hentet fra oversettes.
+    let kilde = tr!("{id}, siste endring i kraft {endret}. Hentet fra Lovdata {hentet}.", id = m("legacyID").unwrap_or_default(), endret = m("lastChangeInForce").unwrap_or_else(|| tr!("ukjent")), hentet = hentet_dato(&sti));
+    Ok(format!("{}\n{kilde}\nhttps://lovdata.no/{}/{nokkel}\n\n{tekst}\n", l.tittel, m("refid").unwrap_or_default()))
 }
 
 /// Paragrafene som nevner et ord, med et utdrag rundt første treff.
@@ -283,7 +287,8 @@ pub fn sok(rot: &Path, ord: &str, lov: Option<&str>) -> Result<String, String> {
             ut += &format!("{navn} {overskrift}\n    ...{utdrag}...\n\n");
         }
     }
-    Ok(format!("{ut}{antall} paragrafer nevner «{ord}».\n"))
+    let antall = if antall == 1 { tr!("1 paragraf nevner «{ord}».", ord) } else { tr!("{antall} paragrafer nevner «{ord}».", antall, ord) };
+    Ok(format!("{ut}{antall}\n"))
 }
 
 pub fn liste() -> String {
@@ -296,8 +301,8 @@ pub fn pakk_ut(rot: &Path, datasett: &str, arkiv: &[u8], i_dag: &str) -> Result<
     let mappe = lager(rot).join(datasett);
     let mut tar = tar::Archive::new(bzip2::read::BzDecoder::new(arkiv));
     let mut antall = 0;
-    for post in tar.entries().map_err(|e| format!("{datasett}: arkivet kan ikke leses ({e})."))? {
-        let mut post = post.map_err(|e| format!("{datasett}: arkivet kan ikke leses ({e})."))?;
+    for post in tar.entries().map_err(|e| tr!("{datasett}: arkivet kan ikke leses ({e}).", datasett, e))? {
+        let mut post = post.map_err(|e| tr!("{datasett}: arkivet kan ikke leses ({e}).", datasett, e))?;
         let sti = post.path().map_err(|e| e.to_string())?.to_string_lossy().trim_start_matches("./").to_string();
         if let Some(l) = LOVER.iter().find(|l| l.2 == datasett && l.3 == sti) {
             let mut innhold = Vec::new();
@@ -309,7 +314,7 @@ pub fn pakk_ut(rot: &Path, datasett: &str, arkiv: &[u8], i_dag: &str) -> Result<
         }
     }
     if antall == 0 {
-        return Err(format!("{datasett}: fant ingen av lovene i arkivet."));
+        return Err(tr!("{datasett}: fant ingen av lovene i arkivet. Ingenting er oppdatert.", datasett));
     }
     std::fs::write(mappe.join("HENTET"), i_dag).map_err(|e| e.to_string())?;
     Ok(antall)
@@ -325,8 +330,8 @@ pub fn mangler(rot: &Path, tving: bool) -> Vec<&'static str> {
 pub fn hent(rot: &Path, tving: bool, i_dag: &str, mut si_fra: impl FnMut(&str)) -> Result<(), String> {
     for datasett in mangler(rot, tving) {
         let url = format!("{API}{datasett}.tar.bz2");
-        si_fra(&format!("Henter {datasett} fra Lovdata (åpne data, ca. 100 MB i alt første gang) ..."));
-        let feil = |e: String| format!("Fikk ikke hentet {datasett} fra api.lovdata.no: {e}. Lovteksten kan også leses på lovdata.no.");
+        si_fra(&tr!("Henter {datasett} fra Lovdata (åpne data, ca. 100 MB i alt første gang) ...", datasett));
+        let feil = |e: String| tr!("Fikk ikke hentet {datasett} fra api.lovdata.no: {e}. Lovteksten kan også leses på lovdata.no.", datasett, e);
         let mut svar = ureq::get(&url).call().map_err(|e| feil(e.to_string()))?;
         let arkiv = svar.body_mut().with_config().limit(1 << 30).read_to_vec().map_err(|e| feil(e.to_string()))?;
         pakk_ut(rot, datasett, &arkiv, i_dag)?;

@@ -145,7 +145,7 @@ fn sikring_fra_noekkel_til_kontrollert_kopi() {
         use std::os::unix::fs::PermissionsExt;
         assert_eq!(fs::metadata(&nokkel).unwrap().permissions().mode() & 0o777, 0o600);
     }
-    assert!(sikre::ny_nokkel(&rot, "2026-06-03").unwrap_err().contains("overskrives aldri"));
+    assert!(sikre::ny_nokkel(&rot, "2026-06-03").unwrap_err().contains("skriver aldri over en nøkkel"));
     assert_eq!(privat, fs::read_to_string(&nokkel).unwrap());
 
     let svar = sikre::sikre(&rot, 2025, &maal, "2026-06-02").unwrap();
@@ -162,7 +162,7 @@ fn sikring_fra_noekkel_til_kontrollert_kopi() {
     let bytes = fs::read(&kopi).unwrap();
     assert!(!String::from_utf8_lossy(&bytes).contains("Resultatregnskap"), "kopien skal være kryptert");
 
-    assert!(sikre::sikre(&rot, 2025, &maal, "2026-06-03").unwrap_err().contains("overskrives ikke"));
+    assert!(sikre::sikre(&rot, 2025, &maal, "2026-06-03").unwrap_err().contains("skriver ikke over en sikret kopi"));
     assert_eq!(sikre::kontroller(&rot, &kopi).unwrap(), Vec::<String>::new());
 
     // Én bit endret i kopien: den skal ikke kunne leses.

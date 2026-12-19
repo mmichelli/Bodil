@@ -57,7 +57,7 @@ pub struct Bilag {
 /// `Err` hvis året ikke gikk gjennom modellen: da finnes det ingen hovedbok å skrive ut.
 pub fn bilagsliste(s: &Sjekk) -> Result<Vec<Bilag>, String> {
     if s.beregnet.is_empty() {
-        return Err("Året gikk ikke gjennom bokføringsmodellen. Rett avvikene først.".into());
+        return Err(crate::tr!("Året gikk ikke gjennom bokføringsmodellen, så SAF-T-fila er ikke skrevet. Rett avvikene først."));
     }
     let mut ut: Vec<Bilag> = Vec::new();
     let mut nr_i_hendelse = vec![0usize; s.spor.len() + 1];
@@ -107,12 +107,12 @@ fn siffer(s: &str) -> String {
 /// SAF-T-fila for året. `i_dag` er datoen fila lages (ÅÅÅÅ-MM-DD).
 pub fn bygg(s: &Sjekk, selskap: &Selskap, versjon: &str, i_dag: &str) -> Result<String, String> {
     if !matches!(versjon, "1.30" | "1.40") {
-        return Err(format!("Ukjent SAF-T-versjon «{versjon}». Bruk 1.30 eller 1.40."));
+        return Err(crate::tr!("Ekorn kjenner ikke SAF-T-versjon «{versjon}». Bruk 1.30 eller 1.40.", versjon));
     }
     let bilag = bilagsliste(s)?;
     let orgnr = siffer(&selskap.org_nummer);
     if orgnr.len() != 9 {
-        return Err("selskap.yaml mangler et gyldig org_nummer (9 siffer).".into());
+        return Err(crate::tr!("selskap.yaml mangler et gyldig org_nummer (9 siffer), så SAF-T-fila er ikke skrevet."));
     }
     let aar = s.aar;
     let (gate, postnr, sted) = del_adresse(&selskap.forretningsadresse);
