@@ -1,0 +1,4 @@
+# Testene skriver bokmål og sjekker bokmål. Uten dette ville et språk valgt på maskinen
+# (look.json eller LANG) slått inn i testene. Står EKORN_SPRAK allerede, brukes den.
+[env]
+EKORN_SPRAK = { value = "nb", force = false }

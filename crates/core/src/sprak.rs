@@ -107,10 +107,16 @@ pub fn sett(s: Sprak) {
 
 /// Kjører `f` med språket `s` i denne tråden, og setter det tilbake etterpå.
 pub fn med<T>(s: Sprak, f: impl FnOnce() -> T) -> T {
-    let foer = TRAAD.with(|t| t.replace(Some(s)));
-    let ut = f();
-    TRAAD.with(|t| t.set(foer));
-    ut
+    /// Setter språket tilbake også når `f` får panikk: testtråder brukes om igjen.
+    struct Tilbake(Option<Sprak>);
+    impl Drop for Tilbake {
+        fn drop(&mut self) {
+            let foer = self.0;
+            TRAAD.with(|t| t.set(foer));
+        }
+    }
+    let _tilbake = Tilbake(TRAAD.with(|t| t.replace(Some(s))));
+    f()
 }
 
 /// Den engelske katalogen, én fil per område.

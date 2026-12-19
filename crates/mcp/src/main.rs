@@ -12,6 +12,8 @@ use std::{io::Write, path::PathBuf};
 
 struct Tjener {
     rot: PathBuf,
+    /// Mappa look.json ligger i (`ekorn_core::utseende::mappe()`).
+    utseende: PathBuf,
 }
 
 /// Beskrivelsene av verktøyene og argumentene står på bokmål på begge språk: de leses av
@@ -34,6 +36,9 @@ fn verktoy() -> Value {
         v("lov", "Gjeldende tekst i en paragraf, fra Lovdata. Bruk den før du viser til loven: siter aldri fra hukommelsen. Første oppslag henter lovene og trenger nett.",
             json!({"lov": {"type": "string", "description": "Kortnavn: asl, rskl, bokfl, bokff, sktl eller sktfvl"}, "paragraf": {"type": "string", "description": "F.eks. 8-1"}}), &["lov", "paragraf"]),
         v("lov_sok", "Søk etter et ord i lovene Ekorn har, eventuelt bare i én lov.", json!({"ord": {"type": "string"}, "lov": {"type": "string"}}), &["ord"]),
+        v("les_utseende", "Hvordan vinduet (ekorn-app) ser ut og oppfører seg nå: hvert felt i look.json med verdien, hva det betyr og hvilke verdier det tar; handlingene og tastene; og hver tekst-id med teksten som vises. Les dette før du endrer noe.", json!({}), &[]),
+        v("endre_utseende", "Endre vinduets utseende når eieren ber om det: skrift, størrelser, farger, lyst eller mørkt, tetthet, rekkefølge på knapper, hva som skjules, taster, språk og ordlyd. Bruk feltnavnene fra les_utseende. Alt gjøres, eller ingenting: er noe galt, sier svaret hva, og ingenting er endret. Vinduet følger etter i løpet av et par sekunder. Endrer aldri regnskapet, og advarsler, avvik og stegene året må gjennom kan ikke skjules.",
+            json!({"endringer": {"type": "object", "description": "Feltene som skal endres, som {\"text\": 19, \"theme\": \"dark\", \"words\": {\"kort.bilag\": \"Kvitteringer\"}}. I shortcuts og words endres bare det som nevnes; en tom tekst setter Ekorns egen tilbake."}, "tilbakestill": {"type": "boolean", "description": "true setter alt tilbake til Ekorns eget utseende"}}), &[]),
         v("logg", "Det som er gjort, kontrollert og skrevet i regnskapsmappa, nyeste først. Også det du selv har gjort.", json!({"aar": aar}), &[]),
     ])
 }
@@ -118,6 +123,56 @@ impl Tjener {
             tr!("Alle spørsmål er besvart. Vis nøkkeltallene til eieren. Når eieren sier ja: verktøyet skriv_regnskap. Vil eieren endre et svar: verktøyet angre.")
         });
         format!("{j:#}")
+    }
+
+    fn les_utseende(&self) -> String {
+        use ekorn_core::utseende::{Slag, Utseende, FELT, FIL, HANDLINGER, TEKSTER};
+        let (u, problem) = Utseende::les(&self.utseende);
+        let naa = u.til_json();
+        let felt: Vec<Value> = FELT
+            .iter()
+            .map(|(navn, om, slag)| {
+                let verdier = match slag {
+                    Slag::Tall(minst, mest) => json!({"tall": [minst, mest]}),
+                    Slag::Bryter => json!("true eller false"),
+                    Slag::Tekst => json!("tekst"),
+                    Slag::Valg(m) => json!({"ett_av": m}),
+                    Slag::Liste(m) => json!({"liste_av": m}),
+                    Slag::Ord => json!("objekt: navn → tekst"),
+                };
+                json!({"felt": navn, "verdi": naa[*navn], "betyr": om, "verdier": verdier})
+            })
+            .collect();
+        let handlinger: Vec<Value> = HANDLINGER.iter().map(|(id, navn, tast)| json!({"handling": id, "navn": navn, "tast": u.shortcuts.get(*id).map(String::as_str).unwrap_or(tast)})).collect();
+        let tekster: serde_json::Map<String, Value> = TEKSTER.iter().map(|(id, _)| (id.to_string(), json!(u.tekst_paa_spraaket(id)))).collect();
+        let mut j = json!({"fil": self.utseende.join(FIL).display().to_string(), "felt": felt, "handlinger": handlinger, "tekster": tekster});
+        if let Some(p) = problem {
+            j["problem_med_fila"] = json!(p);
+        }
+        format!("{j:#}")
+    }
+
+    fn endre_utseende(&self, a: &Value) -> Result<String, String> {
+        use ekorn_core::utseende::{Utseende, FIL};
+        let (foer, problem) = Utseende::les(&self.utseende);
+        let etter = match (a.get("endringer"), a.get("tilbakestill")) {
+            (_, Some(Value::Bool(true))) => Utseende::default(),
+            (Some(Value::Object(e)), _) if !e.is_empty() => {
+                // En fil som ikke kan leses skrives ikke over: da ville eierens egne valg forsvinne.
+                if let Some(p) = problem {
+                    return Err(tr!("{p} Rett eller slett fila før noe endres. Ingenting er endret.", p));
+                }
+                foer.med(e).map_err(|e| tr!("{e} Ingenting er endret.", e))?
+            }
+            _ => return Err(tr!("Send «endringer» med feltene som skal endres, eller «tilbakestill»: true. Ingenting er endret.")),
+        };
+        if etter == foer {
+            return Ok(tr!("Utseendet er allerede slik. Ingenting er endret."));
+        }
+        etter.lagre(&self.utseende).map_err(|e| tr!("{fil} kunne ikke skrives: {e}. Ingenting er endret.", fil = FIL, e))?;
+        let (gammel, ny) = (foer.til_json(), etter.til_json());
+        let endret: Vec<String> = ny.as_object().into_iter().flatten().filter(|(k, v)| gammel[k.as_str()] != **v).map(|(k, v)| format!("  {k}: {v}")).collect();
+        Ok(format!("{}\n{}", tr!("Lagret i {fil}. Vinduet følger etter i løpet av et par sekunder. Endret:", fil = self.utseende.join(FIL).display()), endret.join("\n")))
     }
 
     fn kall(&self, navn: &str, a: &Value) -> Result<String, String> {
@@ -222,6 +277,8 @@ impl Tjener {
                 let ut = if navn == "lov" { lov::vis(&self.rot, en, to.unwrap_or(""))? } else { lov::sok(&self.rot, en, to)? };
                 Ok(format!("{ut}\n{}", tr!("Dette er lov og forskrift, ikke en tolkning. Er svaret uklart, si det og be eieren ta det med regnskapsføreren.")))
             }
+            "les_utseende" => Ok(self.les_utseende()),
+            "endre_utseende" => self.endre_utseende(a),
             "logg" => Ok(logg::vis(&self.rot, if a["aar"].is_null() { None } else { Some(aar(a)?) }, 50)),
             annet => Err(tr!("Det finnes ikke noe verktøy som heter «{annet}». Ingenting er endret.", annet)),
         }
@@ -262,7 +319,7 @@ fn main() {
     // ekorn-mcp [--mappe <regnskapsmappa>]; uten den brukes mappa tjeneren startes i.
     let args: Vec<String> = std::env::args().collect();
     let rot = args.iter().position(|a| a == "--mappe").and_then(|i| args.get(i + 1)).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-    let tjener = Tjener { rot };
+    let tjener = Tjener { rot, utseende: ekorn_core::utseende::mappe() };
     let mut ut = std::io::stdout();
     // Linjene leses som byte: en linje som ikke er tekst får en feil, og tjeneren går videre.
     for linje in std::io::BufRead::split(std::io::stdin().lock(), b'\n').map_while(Result::ok) {
@@ -295,7 +352,7 @@ mod tests {
         fs::create_dir(t.path().join("2025")).unwrap();
         fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
         fs::write(t.path().join("2025/bankeksport.csv"), BANK).unwrap();
-        let tjener = Tjener { rot: t.path().to_path_buf() };
+        let tjener = Tjener { rot: t.path().to_path_buf(), utseende: t.path().join("utseende") };
         (t, tjener)
     }
 
@@ -309,7 +366,7 @@ mod tests {
         let (_m, t) = mappe();
         let liste = t.svar(&json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})).unwrap()["result"]["tools"].clone();
         let navn: Vec<&str> = liste.as_array().unwrap().iter().map(|v| v["name"].as_str().unwrap()).collect();
-        assert_eq!(navn, ["status", "neste_spoersmaal", "svar", "angre", "skriv_regnskap", "kontroller", "bilag", "lov", "lov_sok", "logg"]);
+        assert_eq!(navn, ["status", "neste_spoersmaal", "svar", "angre", "skriv_regnskap", "kontroller", "bilag", "lov", "lov_sok", "les_utseende", "endre_utseende", "logg"]);
         for forbudt in ["laas", "send", "innsending", "config", "nokkel", "sikre"] {
             assert!(!navn.iter().any(|n| n.contains(forbudt)), "{forbudt}");
         }
@@ -384,7 +441,7 @@ mod tests {
         let (_m, t) = mappe();
         sprak::med(Sprak::En, || {
             let liste = t.svar(&json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})).unwrap()["result"]["tools"].clone();
-            assert_eq!(liste.as_array().unwrap().len(), 10);
+            assert_eq!(liste.as_array().unwrap().len(), 12);
             let (feil, ut) = kall(&t, "laas", json!({"aar": 2025}));
             assert!(feil && ut == "There is no tool called \"laas\". Nothing was changed.", "{ut}");
             let (feil, ut) = kall(&t, "neste_spoersmaal", json!({"aar": "2025"}));
@@ -416,5 +473,42 @@ mod tests {
         assert!(feil && ut.contains("paragraf"), "{ut}");
         let init = t.svar(&json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})).unwrap();
         assert!(init["result"]["instructions"].as_str().unwrap().contains("aldri på eierens vegne"));
+    }
+
+    #[test]
+    fn assistenten_kan_endre_utseendet_men_alt_eller_ingenting() {
+        let (m, t) = mappe();
+        let fil = m.path().join("utseende/look.json");
+        let (feil, ut) = kall(&t, "les_utseende", json!({}));
+        assert!(!feil, "{ut}");
+        let j: Value = serde_json::from_str(&ut).unwrap();
+        assert!(j["felt"].as_array().unwrap().iter().any(|f| f["felt"] == "theme" && f["verdi"] == "system"), "{ut}");
+        assert!(j["tekster"]["kort.bilag"].is_string());
+
+        // Én ugyldig verdi: ingenting skrives.
+        let (feil, ut) = kall(&t, "endre_utseende", json!({"endringer": {"theme": "dark", "text": 99}}));
+        assert!(feil && ut.contains("Ingenting er endret"), "{ut}");
+        assert!(!fil.exists());
+        let (feil, ut) = kall(&t, "endre_utseende", json!({}));
+        assert!(feil && ut.contains("Ingenting er endret"), "{ut}");
+
+        let (feil, ut) = kall(&t, "endre_utseende", json!({"endringer": {"theme": "dark", "words": {"kort.bilag": "Kvitteringer"}}}));
+        assert!(!feil && ut.contains("theme") && ut.contains("words"), "{ut}");
+        let lagret: Value = serde_json::from_str(&fs::read_to_string(&fil).unwrap()).unwrap();
+        assert_eq!(lagret["theme"], "dark");
+        let (_, ut) = kall(&t, "les_utseende", json!({}));
+        assert!(ut.contains("Kvitteringer"));
+        let (feil, ut) = kall(&t, "endre_utseende", json!({"endringer": {"theme": "dark"}}));
+        assert!(!feil && ut.contains("Ingenting er endret"), "{ut}");
+
+        // En fil eieren har ødelagt skrives ikke over.
+        fs::write(&fil, "{ikke json").unwrap();
+        let (feil, ut) = kall(&t, "endre_utseende", json!({"endringer": {"text": 18}}));
+        assert!(feil && ut.contains("Ingenting er endret"), "{ut}");
+        assert_eq!(fs::read_to_string(&fil).unwrap(), "{ikke json");
+        let (feil, _) = kall(&t, "endre_utseende", json!({"tilbakestill": true}));
+        assert!(!feil);
+        // Regnskapet er ikke rørt.
+        assert!(!m.path().join("2025/regnskap.md").exists());
     }
 }

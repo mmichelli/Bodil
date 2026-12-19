@@ -24,6 +24,7 @@ Det som går til myndighetene og regnskapsføreren er norsk av lov og av formål
 - Engelsk står i `crates/core/sprak/en/<område>.txt`: oppføringer skilt med en tom linje, `nb: ` og `en: ` først på linja, fortsettelseslinjer med to mellomrom foran.
 - En oppføring i katalogen kan ikke ha en tom linje inni seg: del en slik tekst i to `tr!`.
 - `cargo test -p ekorn-core --test sprak` sier fra om en tekst uten engelsk, en oversettelse med andre plassholdere enn bokmålsteksten, og en oppføring som ikke lenger brukes.
+- Testene kjører alltid på bokmål: `.cargo/config.toml` setter `EKORN_SPRAK=nb` når den ikke står fra før, så et språk valgt på maskinen ikke slår inn.
 - Test på bokmål som før. En test som skal se engelsk, bruker `sprak::med(Sprak::En, || …)`.
 - Står en kommando i parentes til slutt i en tekst, `(ekorn foer 2025)`, skal den stå på samme måte i engelsk: vinduet fjerner den.
 

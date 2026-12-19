@@ -89,3 +89,18 @@ en: This is the law and regulations, not an interpretation. If the answer is unc
 
 nb: Det finnes ikke noe verktøy som heter «{annet}». Ingenting er endret.
 en: There is no tool called "{annet}". Nothing was changed.
+
+nb: {p} Rett eller slett fila før noe endres. Ingenting er endret.
+en: {p} Fix or delete the file before anything is changed. Nothing was changed.
+
+nb: Send «endringer» med feltene som skal endres, eller «tilbakestill»: true. Ingenting er endret.
+en: Send "endringer" with the fields to change, or "tilbakestill": true. Nothing was changed.
+
+nb: Utseendet er allerede slik. Ingenting er endret.
+en: The look is already like that. Nothing was changed.
+
+nb: {fil} kunne ikke skrives: {e}. Ingenting er endret.
+en: {fil} could not be written: {e}. Nothing was changed.
+
+nb: Lagret i {fil}. Vinduet følger etter i løpet av et par sekunder. Endret:
+en: Saved in {fil}. The window follows within a couple of seconds. Changed:
