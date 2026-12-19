@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slik bruker du Bodil: appen i bilder, steg for steg</title>
+<meta name="description" content="Årskortet, veiviseren, oppsummeringen og bilagene, med skjermbilder fra Linux-appen og kommandoene som gjør det samme i terminalen.">
+<link rel="canonical" href="https://mmichelli.github.io/bodil/veiledning/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bodil">
+<meta property="og:locale" content="nb_NO">
+<meta property="og:title" content="Slik bruker du Bodil: appen i bilder, steg for steg">
+<meta property="og:description" content="Årskortet, veiviseren, oppsummeringen og bilagene, med skjermbilder fra Linux-appen og kommandoene som gjør det samme i terminalen.">
+<meta property="og:url" content="https://mmichelli.github.io/bodil/veiledning/">
+<meta property="og:image" content="https://mmichelli.github.io/bodil/img/share/app.jpg?v=1">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Appen i bilder">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F5F6F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12161E" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../img/favicon.svg?v=1" type="image/svg+xml">
+<link rel="alternate icon" href="../img/favicon.png?v=1" sizes="32x32">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png?v=1">
+<link rel="preload" href="../fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css?v=1">
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="../"><img src="../img/mark.svg?v=1" alt="" width="40" height="40"><span>Bodil</span></a>
+  <nav>
+    <a href="../passer-det/">Passer det?</a><a href="../slik-gar-et-ar/">Slik går et år</a><a href="../regnskap-for-holdingselskap/">Regnskapsguiden</a><a href="../personvern/">Personvern</a><a href="../sporsmal/">Spørsmål</a>
+    <a class="nav-get" href="../kom-i-gang/">Kom i gang</a>
+    <a class="lang-switch" href="../en/" hreflang="en" lang="en"><img class="flag" src="../img/flag-gb.svg" alt="" width="22" height="16">English</a>
+  </nav>
+</header>
+
+<main>
+<section class="page-head"><div><h1>Slik bruker du Bodil</h1><p class="lede">Fire bilder av appen, og kommandoene som gjør det samme i terminalen. Appen og terminalen leser de samme filene, så du kan bytte fritt.</p></div><picture class="scene"><source srcset="../img/scene-download-evening.svg?v=1" media="(prefers-color-scheme: dark)"><img src="../img/scene-download-day.svg?v=1" alt="Beveren ved en bærbar med en pil ned på skjermen og en eske ved siden av" width="1200" height="896"></picture></section>
+<section class="guide-index"><ol><li><a href="#arskortet">Årskortet viser hvor du står</a></li><li><a href="#veiviseren">Veiviseren spør om én ting</a></li><li><a href="#ferdig">Nøkkeltallene før noe skrives</a></li><li><a href="#bilagene">Bilagene året trenger</a></li></ol><p class="fine guide-note">Bildene er fra Linux-appen, med eksempelselskapet som følger med. Mac- og Windows-app finnes ikke ennå.</p></section>
+<ol class="guide"><li id="arskortet"><div class="guide-text"><h2><span>1</span>Årskortet viser hvor du står</h2><p>Hvert regnskapsår har et kort. De grønne punktene er gjort, og knappen for neste steg er blå. Til høyre står fristene, med dager igjen.</p><p>I terminalen: <code>bodil</code>.</p></div><figure class="shot"><a href="../img/guide/app.webp?v=1"><img src="../img/guide/app.webp?v=1" alt="Appens hovedvindu med årskortet for 2025, knapper for hvert steg og fristene til høyre" width="1080" height="760" loading="lazy"></a></figure></li><li id="veiviseren"><div class="guide-text"><h2><span>2</span>Veiviseren spør om én ting</h2><p><b>Åpne veiviseren</b> går gjennom året linje for linje. Den spør bare om det den ikke kan avgjøre selv, og hvert valg sier hva det gjør med regnskapet. Valg som stopper året, er merket.</p><p>I terminalen: <code>bodil foer 2025 --bank kontoutskrift.csv</code>.</p></div><figure class="shot"><a href="../img/guide/veiviser.webp?v=1"><img src="../img/guide/veiviser.webp?v=1" alt="Veiviseren spør hva en utbetaling på 10 000 kr til eier var" width="1080" height="760" loading="lazy"></a></figure></li><li id="ferdig"><div class="guide-text"><h2><span>3</span>Nøkkeltallene før noe skrives</h2><p>Når alle spørsmål er besvart, ser du resultatet, balansen og skatten. Først når du bekrefter, skrives regnskapet, og det kontrolleres mot modellen.</p><p>Angrer du et svar: <code>a</code> i terminalen, eller <code>bodil foer 2025 --angre &lt;id&gt;</code>.</p></div><figure class="shot"><a href="../img/guide/veiviser-ferdig.webp?v=1"><img src="../img/guide/veiviser-ferdig.webp?v=1" alt="Veiviseren når alle spørsmål er besvart, med nøkkeltallene for året" width="1080" height="760" loading="lazy"></a></figure></li><li id="bilagene"><div class="guide-text"><h2><span>4</span>Bilagene året trenger</h2><p><b>Bilag</b> viser hva som må dokumenteres, utledet av det som er ført, og hva som er påkrevd og anbefalt. Fila du legger ved, kopieres inn og får en sjekksum.</p><p>I terminalen: <code>bodil bilag 2025</code>, og <code>bodil bilag 2025 3 protokoll.pdf</code>.</p></div><figure class="shot"><a href="../img/guide/bilag.webp?v=1"><img src="../img/guide/bilag.webp?v=1" alt="Listen over bilagene året trenger, med hva som er lagt ved og hva som mangler" width="1080" height="760" loading="lazy"></a></figure></li></ol>
+<section class="more"><h2>Alle kommandoene</h2><div><div class="table-wrap"><table><thead><tr><th>Kommando</th><th>Hva den gjør</th></tr></thead><tbody><tr><td><code>bodil</code></td><td>Hvor hvert år står, neste steg og fristene</td></tr><tr><td><code>bodil start</code></td><td>Lager <code>selskap.yaml</code> (en mal) i en ny mappe</td></tr><tr><td><code>bodil foer &lt;år&gt; --bank &lt;fil&gt;</code></td><td>Veiviseren: fra bankfil til regnskap</td></tr><tr><td><code>bodil sjekk &lt;år&gt;</code></td><td>Kontrollerer regnskapet på nytt, skriver spesifikasjoner og SAF-T</td></tr><tr><td><code>bodil bilag &lt;år&gt;</code></td><td>Hvilke bilag året trenger, og hva som er lagt ved</td></tr><tr><td><code>bodil gjennomgang &lt;år&gt; --til &lt;fil&gt;</code></td><td>Samlet oversikt til regnskapsfører</td></tr><tr><td><code>bodil protokoll &lt;år&gt;</code></td><td>Protokollen for generalforsamlingen</td></tr><tr><td><code>bodil config &lt;år&gt;</code></td><td>Tallgrunnlaget for innsendingen. Spør om formuesverdien av aksjene</td></tr><tr><td><code>bodil innsending &lt;år&gt;</code></td><td>Filene til myndighetene. Sender ingenting</td></tr><tr><td><code>bodil laas &lt;år&gt;</code></td><td>Låser året når alt er sendt inn. Kan ikke angres</td></tr><tr><td><code>bodil ny-nokkel</code> · <code>bodil sikre &lt;år&gt; --til &lt;mappe&gt;</code></td><td>Krypteringsnøkkel (én gang), og kryptert kopi av det låste året</td></tr><tr><td><code>bodil les-kopi &lt;fil&gt;</code> · <code>bodil kontroller</code></td><td>Prøv at en kopi kan leses, og at ingen låste år er endret</td></tr><tr><td><code>bodil logg [&lt;år&gt;]</code></td><td>Hva som er gjort, kontrollert og skrevet</td></tr></tbody></table></div><p class="fine table-note"><code>bodil hjelp</code> viser alt, med valgene. <code>--mappe &lt;mappe&gt;</code> bruker en annen mappe enn den du står i.</p></div></section>
+<section class="get-it">
+  <div class="get-it-inner">
+    <h2>Få året ferdig</h2>
+    <p class="get"><a class="button" href="../passer-det/">Sjekk om selskapet passer</a><a href="../kom-i-gang/">Kom i gang: bygg fra kildekoden</a></p>
+    <ul class="promise">
+      <li><strong>Gratis.</strong> Ingen konto, intet abonnement.</li>
+      <li><strong>På din maskin.</strong> Appen kobler seg ikke til noe.</li>
+      <li><strong>Åpen kildekode.</strong> Hvem som helst kan sjekke hva den gjør.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p class="motto">Bygger det som holder. <span>Holder orden i hytta.</span></p>
+  <div class="footer-cols">
+    <div><p class="footer-h">Hva bringer deg hit?</p><a href="../forste-ar/">Første år med holdingselskap</a><a href="../ma-jeg-ha-regnskapsforer/">Må jeg ha regnskapsfører?</a><a href="../fristen-naermer-seg/">Fristen nærmer seg</a><a href="../mottatt-utbytte/">Selskapet har fått utbytte</a><a href="../lan-mellom-deg-og-selskapet/">Lån mellom deg og selskapet</a><a href="../utbytte-til-deg-selv/">Utbytte til deg selv</a><a href="../regnskapsforeren-ser-over/">Regnskapsføreren skal se over</a></div>
+    <div><p class="footer-h">Bodil</p><a href="../passer-det/">Passer det?</a><a href="../slik-gar-et-ar/">Slik går et år</a><a href="../regnskap-for-holdingselskap/">Regnskapsguiden</a><a href="../personvern/">Personvern</a><a href="../sporsmal/">Spørsmål</a><a href="../veiledning/">Appen i bilder</a><a href="../sende-inn/">Sende inn</a><a href="../alternativer/">Bodil og alternativene</a><a href="../for-regnskapsforer/">For regnskapsføreren</a><a href="../kom-i-gang/">Kom i gang</a></div>
+    <div><p class="footer-h">Det med liten skrift</p><a href="../grenser/">Grenser og ansvar</a><a href="../takk/">Takk til</a><a href="../vilkar/">Vilkår</a><a href="https://github.com/mmichelli/bodil">Kildekode</a><a href="https://github.com/mmichelli/bodil/blob/main/DEVELOPERS.md">For utviklere</a></div>
+  </div>
+  <p class="fine">Bodil er gratis og åpen kildekode, med MIT-lisens. Bodil er et hjelpeverktøy, ikke en regnskapsfører: det appen lager må kontrolleres før det sendes inn. Dette nettstedet setter ingen informasjonskapsler og har ingen sporing.</p>
+</footer>
+
+</body>
+</html>

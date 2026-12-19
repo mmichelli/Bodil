@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regnskap på din egen maskin: hva som blir hos deg | Bodil</title>
+<meta name="description" content="Alt ligger i en mappe på maskinen din. Appen kobler seg ikke til noe. Fødselsnummer skrives aldri i regnskapet, protokollen eller loggen. Og hva som skjer når du sender inn.">
+<link rel="canonical" href="https://mmichelli.github.io/bodil/personvern/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bodil">
+<meta property="og:locale" content="nb_NO">
+<meta property="og:title" content="Regnskap på din egen maskin: hva som blir hos deg | Bodil">
+<meta property="og:description" content="Alt ligger i en mappe på maskinen din. Appen kobler seg ikke til noe. Fødselsnummer skrives aldri i regnskapet, protokollen eller loggen. Og hva som skjer når du sender inn.">
+<meta property="og:url" content="https://mmichelli.github.io/bodil/personvern/">
+<meta property="og:image" content="https://mmichelli.github.io/bodil/img/share/private.jpg?v=1">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Alt blir hos deg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F5F6F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12161E" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../img/favicon.svg?v=1" type="image/svg+xml">
+<link rel="alternate icon" href="../img/favicon.png?v=1" sizes="32x32">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png?v=1">
+<link rel="preload" href="../fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css?v=1">
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="../"><img src="../img/mark.svg?v=1" alt="" width="40" height="40"><span>Bodil</span></a>
+  <nav>
+    <a href="../passer-det/">Passer det?</a><a href="../slik-gar-et-ar/">Slik går et år</a><a href="../regnskap-for-holdingselskap/">Regnskapsguiden</a><a href="../personvern/" aria-current="page">Personvern</a><a href="../sporsmal/">Spørsmål</a>
+    <a class="nav-get" href="../kom-i-gang/">Kom i gang</a>
+    <a class="lang-switch" href="../en/" hreflang="en" lang="en"><img class="flag" src="../img/flag-gb.svg" alt="" width="22" height="16">English</a>
+  </nav>
+</header>
+
+<main>
+<section class="page-head"><div><h1>Alt blir hos deg</h1><p class="lede">Regnskapet ditt er en mappe på maskinen din. Appen har ingen konto, og kobler seg ikke til noe.</p></div><picture class="scene"><source srcset="../img/scene-private-evening.svg?v=1" media="(prefers-color-scheme: dark)"><img src="../img/scene-private-day.svg?v=1" alt="Beveren ved en bærbar med et skjold på skjermen, persiennen er trukket for og en låst eske står på hylla" width="1200" height="896"></picture></section>
+<p class="job">«Når det gjelder min egen formue, vil jeg at regnskapet og fødselsnummeret mitt blir hos meg.»</p>
+<section class="entry antler">
+  <div class="entry-text">
+    <h2>Hva som ligger hvor</h2>
+    <p>Bankfila, regnskapet, bilagene, protokollen og loggen ligger i mappa du valgte. Ingenting sendes ut av maskinen av appen.</p>
+  </div>
+  <figure class="panel"><p class="panel-title">Hvor ting ligger</p><dl class="kv"><div><dt>Regnskapet og bankfila</dt><dd class="on">En mappe på din maskin</dd></div><div><dt>Bilagene</dt><dd class="on">Samme mappe</dd></div><div><dt>Fødselsnummer</dt><dd class="on">Aldri i regnskap, protokoll eller logg</dd></div><div><dt>Nettilkobling</dt><dd class="on">Appen bruker ingen</dd></div><div><dt>Innsending</dt><dd>Du sender selv</dd></div></dl><p class="fine">Sender du inn med den hostede utgaven av Wenche, laster du opp en fil med fødselsnummer dit. <a href="../personvern/">Les hva det betyr</a>.</p></figure>
+</section>
+<section class="more"><h2>Fødselsnummeret</h2><dl class="facts"><div><dt>Bare der det må stå</dt><dd>Fødselsnummer står i <code>selskap.yaml</code>, i tallgrunnlaget <code>&lt;år&gt;/config.yaml</code> og i filene til aksjonærregisteret. Aksjonærregisteroppgaven krever det.</dd></div><div><dt>Aldri i resten</dt><dd>Det skrives ikke i regnskapet, protokollen, loggen eller gjennomgangen til regnskapsføreren.</dd></div><div><dt>Holdt utenfor git</dt><dd>Bruker du git, holder <code>.gitignore</code> fra <code>bodil start</code> de sensitive filene, bilagene og bankfila ute.</dd></div><div><dt>Bilag sjekkes</dt><dd>En fil som inneholder et fødselsnummer fra <code>selskap.yaml</code>, legges ikke ved som bilag.</dd></div></dl></section>
+<section class="more"><h2>Når noe forlater maskinen</h2><dl class="facts"><div><dt>Når du sender inn</dt><dd>Innsendingen gjør du selv. Bruker du den hostede utgaven av Wenche, laster du opp <code>config.yaml</code>, som inneholder fødselsnummer. Kjører du Wenche lokalt, forlater det aldri maskinen. <a href="../sende-inn/">Sende inn</a>.</dd></div><div><dt>Når noen ser over</dt><dd>Gjennomgangsfila er laget for å deles, og inneholder ikke fødselsnummer. Den inneholder regnskapstallene.</dd></div><div><dt>Når du sikrer året</dt><dd>Kopien er kryptert med <a href="https://age-encryption.org">age</a> og en nøkkel bare du har. Den som har fila uten nøkkelen, kan ikke lese noe.</dd></div><div><dt>Hvis du bruker en AI-assistent</dt><dd>Da leser assistenten det du lar den lese, og det går til leverandøren av den. Appen trenger ingen assistent.</dd></div></dl></section>
+<section class="more"><h2>Nøkkelen er ditt ansvar</h2><div><p>Den krypterte kopien kan bare leses med nøkkelen fra <code>bodil ny-nokkel</code>. Mister du den, kan ingen lese kopien, heller ikke vi. Skriv den ut, og legg den i en passordbehandler. Legg den aldri sammen med kopiene.</p>
+<p>Dette nettstedet setter ingen informasjonskapsler og har ingen sporing.</p></div></section>
+<section class="get-it">
+  <div class="get-it-inner">
+    <h2>Få året ferdig</h2>
+    <p class="get"><a class="button" href="../passer-det/">Sjekk om selskapet passer</a><a href="../kom-i-gang/">Kom i gang: bygg fra kildekoden</a></p>
+    <ul class="promise">
+      <li><strong>Gratis.</strong> Ingen konto, intet abonnement.</li>
+      <li><strong>På din maskin.</strong> Appen kobler seg ikke til noe.</li>
+      <li><strong>Åpen kildekode.</strong> Hvem som helst kan sjekke hva den gjør.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p class="motto">Bygger det som holder. <span>Holder orden i hytta.</span></p>
+  <div class="footer-cols">
+    <div><p class="footer-h">Hva bringer deg hit?</p><a href="../forste-ar/">Første år med holdingselskap</a><a href="../ma-jeg-ha-regnskapsforer/">Må jeg ha regnskapsfører?</a><a href="../fristen-naermer-seg/">Fristen nærmer seg</a><a href="../mottatt-utbytte/">Selskapet har fått utbytte</a><a href="../lan-mellom-deg-og-selskapet/">Lån mellom deg og selskapet</a><a href="../utbytte-til-deg-selv/">Utbytte til deg selv</a><a href="../regnskapsforeren-ser-over/">Regnskapsføreren skal se over</a></div>
+    <div><p class="footer-h">Bodil</p><a href="../passer-det/">Passer det?</a><a href="../slik-gar-et-ar/">Slik går et år</a><a href="../regnskap-for-holdingselskap/">Regnskapsguiden</a><a href="../personvern/">Personvern</a><a href="../sporsmal/">Spørsmål</a><a href="../veiledning/">Appen i bilder</a><a href="../sende-inn/">Sende inn</a><a href="../alternativer/">Bodil og alternativene</a><a href="../for-regnskapsforer/">For regnskapsføreren</a><a href="../kom-i-gang/">Kom i gang</a></div>
+    <div><p class="footer-h">Det med liten skrift</p><a href="../grenser/">Grenser og ansvar</a><a href="../takk/">Takk til</a><a href="../vilkar/">Vilkår</a><a href="https://github.com/mmichelli/bodil">Kildekode</a><a href="https://github.com/mmichelli/bodil/blob/main/DEVELOPERS.md">For utviklere</a></div>
+  </div>
+  <p class="fine">Bodil er gratis og åpen kildekode, med MIT-lisens. Bodil er et hjelpeverktøy, ikke en regnskapsfører: det appen lager må kontrolleres før det sendes inn. Dette nettstedet setter ingen informasjonskapsler og har ingen sporing.</p>
+</footer>
+
+</body>
+</html>

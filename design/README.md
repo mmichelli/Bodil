@@ -1,0 +1,128 @@
+# The pictures
+
+The website uses the theme of its sister project (a meeting-notes app with a
+moose for a mascot): the same stylesheet, fonts, layout and page parts. Only
+the mascot is different. Here it is a **beaver**: tidy, builds things that
+hold, keeps its lodge in order.
+
+This file says how the sister project makes its pictures, which of those steps
+were followed here, which were not, and what is needed to finish them.
+
+## The honest summary
+
+The sister project's scenes are **drawn by an image generator** and stored as
+raster pictures (`.webp`). No image generator was available when this site was
+built, so **every picture here is a hand-written vector drawing**, produced by
+`design/draw.py`. They follow the same brief and stand in the same places with
+the same sizes, so each can be swapped for a generated picture later without
+touching a page's layout.
+
+## The sister project's process, step by step
+
+| # | Step there | Here | Status |
+|---|---|---|---|
+| 1 | A written brief: flat shapes, no outlines, dot eyes, a nearly empty room (cream wall, pale floor, one window, three props), no humans, one small joke, no text or logos, night is only a colour | The same brief, followed by `draw.py` | Followed |
+| 2 | Each scene drawn by an image generator from the front page's picture of the mascot, so it is always the same character | Drawn from one `beaver()` function, so it is the same character by construction | Replaced: code, not a generator |
+| 3 | Every scene exists twice, `-day` and `-evening`; the page shows the one that fits the reader's colour scheme | Same: `scene-<name>-day.svg` and `-evening.svg`, same `<picture>` markup | Followed |
+| 4 | Scenes saved as `.webp`, 1200 × 896 | Saved as `.svg`, viewBox 1200 × 896 | Different format, same size and place |
+| 5 | Three small cut-outs of the mascot lead sections on the front page, with clean edges | `pose-papers.svg`, `pose-lock.svg`, `pose-calendar.svg` (transparent by nature) | Followed |
+| 6 | The mark is a vector: the face in a circle, breaking out over it; a larger-drawn version for 40 px and below | `mark.svg` and `favicon.svg`, drawn the same way | Followed |
+| 7 | PNG icons made from the mark | `favicon.png`, `apple-touch-icon.png`, made by `design/render.js` | Followed |
+| 8 | Three band backgrounds (night, birch, birch at dusk) and the fjord that closes a page: flat sky in the band colour, scenery in the bottom fifth | `bg-night.svg`, `bg-birch.svg`, `bg-birch-dusk.svg`, `bg-fjord.svg`, same brief. The beaver's lodge sits in the fjord | Followed, as vectors |
+| 9 | A share picture per page (1200 × 630), made by a script with an imaging library | `site/img/share/<page>.jpg`, made by `design/render.js` in a headless browser | Followed, with a different tool |
+| 10 | A few scenes move a little (`animate.py` puts frames together); people who ask for less motion get the still | Nothing moves | **Not done** |
+| 11 | Screenshots of the app in the guide, taken from the app's own design files | `site/img/guide/*.webp`, converted from the real screenshots in `docs/*.png` | Followed, from real screenshots |
+| 12 | Every picture has one plain sentence describing it, shown in its place if the picture cannot be fetched | Same: the `alt` texts in `web/pages.py`, `web/guide.py`, `web/en.py` | Followed |
+| 13 | Every scene checked side by side before it goes out | Contact sheets of all scenes, poses, the mark and the backgrounds were looked at once | Followed once |
+
+Not used on purpose: the design tool connected to the session can generate
+images, but doing so creates files in the owner's account. That was not asked
+for, so it was left alone.
+
+## Making the pictures
+
+```bash
+python3 design/draw.py     # every .svg in site/img/
+python3 web/build.py       # the pages (render.js reads them)
+node design/render.js      # the two PNG icons and the share pictures
+```
+
+`draw.py` is standard-library Python. `render.js` needs Playwright with Chromium.
+
+## The character
+
+- **The beaver**: round brown body, cream tummy, cream muzzle with a dark nose
+  and two white front teeth, small round ears, dot eyes with one white light at
+  the upper left, a flat cross-hatched tail to one side. Its one accessory is a
+  **pencil behind the ear** (the sister project's moose has headphones).
+- **The accountant** is an **owl** with round glasses. A **magpie** peeks in
+  at the window in some scenes.
+- **The small joke**: the pencil cup on the desk is a gnawed log.
+- Nobody looks at the viewer. No humans. No text, on screens too: a screen
+  shows rows with ticks.
+
+Colours come from `site/style.css`: navy `#1B2A4A`, tick blue, cream, and the
+browns defined at the top of `draw.py`.
+
+## The scenes, and a brief for each
+
+To finish the job the sister project's way, give an image generator the style
+brief below plus one scene line, with the current SVG as the reference for
+composition, and save the result under the same name with `.webp` (then change
+the extension in `scene()` in `web/build.py`).
+
+**Style brief (same for all):** *Flat vector-style illustration, solid areas of
+colour meeting each other with no outlines, no gradients, no texture. A nearly
+empty room: plain cream wall, pale floor, one window at the left with a snowy
+spruce outside, a simple wooden desk. A friendly brown beaver with a cream
+tummy, dot eyes, two white front teeth and a pencil behind one ear sits behind
+the desk, facing forward but not looking at the viewer. No humans, no text, no
+letters, no logos anywhere. 4:3, 1200 × 896. Evening version: identical, but
+the wall is blue-grey and the window navy; characters exactly as bright as by
+day, no lamplight, no glow.*
+
+| File | Used on | Scene line |
+|---|---|---|
+| `scene-home` | Front page, hvorfor, loans between owner and company, the model chapter, English front page | A laptop with ticked rows on the left, a ticked sheet of paper on the right, a gnawed-log pencil cup, binders on a shelf, a magpie at the window |
+| `scene-how` | Slik går et år, first year, the year step by step, English how-it-works | The beaver points at a wall chart of seven boxes, the top three ticked; a neat stack of paper on the desk |
+| `scene-guide` | The guide's front page, alternativer | A stack of three books with a small owl in glasses sitting on it, an open book in front of the beaver, binders on a shelf |
+| `scene-deadline` | Fristen nærmer seg | The beaver points at a wall calendar with one day circled; an hourglass on the desk |
+| `scene-receipts` | Receipts chapter | Receipts dropping into an open cardboard box on the desk, two closed boxes on a shelf |
+| `scene-lock` | Locking and keeping chapter | A cardboard box with a padlock on the desk, a key beside it, two locked boxes on a shelf, a magpie at the window |
+| `scene-accountant` | Questions, passer det, the accountant pages | An owl with round glasses stands on the desk reading a ticked sheet; the beaver waits; a magpie at the window |
+| `scene-dividend` | Dividend pages and chapters, fritaksmetoden | Three stacks of coins, tallest to shortest, and a sheet with one tick |
+| `scene-private` | Privacy, backup chapter | The window blind is down; a laptop showing a shield; a key on the desk; one locked box on the shelf |
+| `scene-download` | Kom i gang, veiledning | A laptop showing a downward arrow, an open box beside it |
+| `scene-filings` | Sende inn, situasjoner, the three filings chapter | Three envelopes on the desk, two ticked and one not; a small calendar on the wall |
+
+**Cut-outs** (transparent background, 580 × 520, the beaver standing, holding
+the thing): `pose-papers` a ticked sheet; `pose-lock` a box with a padlock;
+`pose-calendar` a small calendar.
+
+**Backgrounds** (1584 × 672, flat sky in the band colour, scenery only in the
+bottom fifth): `bg-night` spruce silhouettes on navy; `bg-birch` birch trunks
+on sand; `bg-birch-dusk` the same at dusk; `bg-fjord` a fjord at dusk with a
+jetty and a beaver lodge on the water.
+
+**Moving scenes** (not made): the sister project animates four or five scenes
+with one small movement and long rests. Good candidates here: a box ticking on
+the wall chart (`how`), the magpie peeking (`home`), sand in the hourglass
+(`deadline`).
+
+## Where the name is
+
+The project's name may change. It is deliberately kept out of every picture,
+file name and folder name on the site.
+
+| Where | What to change |
+|---|---|
+| `web/build.py`: `NAME`, `MASCOT` | The name on every page (texts use a placeholder), the header, titles, the share pictures' brand line |
+| `web/build.py`: `REPO`, `SITE` | The repository and the site's address |
+| `node design/render.js` | Run again: the share pictures have the name written on them |
+| Alt texts | Say "Beveren", not the name: nothing to change |
+| Commands in the texts (`bodil`, `bodil-app`), the status panel on the front page | Follow the program. Change when the binaries are renamed (search `web/*.py` for `bodil`) |
+| `site/img/guide/*.webp` | Real screenshots of the app; its window title shows the name. Take new ones after a rename |
+| `README.md`, `DEVELOPERS.md`, `docs/` | Plain text |
+| Credits | `olefredrik/Bodil` is the name of the original project and stays |
+
+Pages without a scene of their own (limits, credits, terms, most guide chapters) show no picture at the top; their share picture uses the front page's scene.
