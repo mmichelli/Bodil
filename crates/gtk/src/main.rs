@@ -101,6 +101,8 @@ pub struct Ui {
     meldinger: RefCell<HashMap<i32, (String, bool)>>,
     startmelding: RefCell<Option<(String, bool)>>,
     laasmelding: RefCell<Option<(String, bool)>>,
+    /// Om fristene som har gått ut, er foldet ut i sidefeltet.
+    forfalt_aapen: Cell<bool>,
     sikremappe: RefCell<Option<PathBuf>>,
     /// Det siste som skjedde på skjermen som er åpen (svar lagret, angret, bilag lagt ved), vist øverst.
     pub kvittering: RefCell<Option<(String, bool)>>,
@@ -254,12 +256,15 @@ impl Ui {
         boks.set_spacing(deler::luft(12));
         // Frister som har gått ut for et år som ikke er låst, står øverst.
         let forfalte = kjerne::forfalte(&self.rot, i_dag());
+        // Frister som har gått ut, ligger sammenfoldet og dempet: fristene som kommer, er
+        // det som skal gjøres nå.
         if !forfalte.is_empty() {
-            boks.append(&sidetekst(&tr!("Har gått ut"), &["heading", "error"]));
+            let indre = gtk::Box::new(gtk::Orientation::Vertical, deler::luft(12));
+            indre.set_margin_top(8);
             for f in &forfalte {
                 for (dato, navn, dager) in &f.frister {
                     let rad = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-                    let tall = gtk::Label::builder().label(dager.to_string()).width_chars(3).xalign(1.0).valign(gtk::Align::Start).css_classes(["dager", "numeric", "error"]).build();
+                    let tall = gtk::Label::builder().label(dager.to_string()).width_chars(3).xalign(1.0).valign(gtk::Align::Start).css_classes(["dager", "numeric", "dim-label"]).build();
                     let (dager, aar) = (dager.to_string(), f.aar.to_string());
                     tall.set_tooltip_text(Some(&tr!("Gikk ut for {dager} dager siden", dager)));
                     let tekst = gtk::Box::new(gtk::Orientation::Vertical, 2);
@@ -267,12 +272,20 @@ impl Ui {
                     tekst.append(&sidetekst(&tr!("For {dager} dager siden ({dato}), for {aar}", dager, dato = dato.format("%d.%m.%Y"), aar), &["caption", "dim-label"]));
                     rad.append(&tall);
                     rad.append(&tekst);
-                    boks.append(&rad);
+                    indre.append(&rad);
                 }
             }
             let hva = sidetekst(&tr!("Er det sendt inn et annet sted, er alt i orden. Hvis ikke: lever så snart du kan."), &["caption"]);
             hva.set_wrap(true);
-            boks.append(&hva);
+            indre.append(&hva);
+            let antall: usize = forfalte.iter().map(|f| f.frister.len()).sum();
+            let aar = forfalte.iter().map(|f| f.aar.to_string()).collect::<Vec<_>>().join(", ");
+            let tittel = if antall == 1 { tr!("1 frist for {aar} har gått ut", aar) } else { tr!("{n} frister for {aar} har gått ut", n = antall, aar) };
+            let etikett = sidetekst(&tittel, &["heading", "dim-label"]);
+            let ekspander = gtk::Expander::builder().label_widget(&etikett).child(&indre).expanded(self.forfalt_aapen.get()).build();
+            let ui = self.clone();
+            ekspander.connect_expanded_notify(move |e| ui.forfalt_aapen.set(e.is_expanded()));
+            boks.append(&ekspander);
         }
         let kommende = sidetekst(&t("side.frister"), &["heading", "dim-label"]);
         if !forfalte.is_empty() {
@@ -460,7 +473,7 @@ impl Ui {
         if let Some(f) = kjerne::forfalte(&self.rot, i_dag()).into_iter().find(|f| f.aar == aar) {
             let n = f.frister.len();
             let tekst = if n == 1 { tr!("1 frist for {aar} har gått ut. Se sidefeltet.", aar) } else { tr!("{n} frister for {aar} har gått ut. Se sidefeltet.", n, aar) };
-            kort.append(&etikett(&tekst, &["caption", "error"]));
+            kort.append(&etikett(&tekst, &["caption", "dim-label"]));
         }
 
         // Stegene året går gjennom: gjort, det som er neste, og det som venter.
@@ -735,6 +748,7 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
         meldinger: RefCell::default(),
         startmelding: RefCell::default(),
         laasmelding: RefCell::default(),
+        forfalt_aapen: Cell::new(false),
         sikremappe: RefCell::default(),
         kvittering: RefCell::default(),
         svarknapp: RefCell::default(),

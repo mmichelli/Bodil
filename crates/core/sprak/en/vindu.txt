@@ -1023,8 +1023,6 @@ en: The annual accounts are not sent again from here. If something must be corre
 nb: Sendes fra et annet vindu eller terminalen. Vent til den sendingen er ferdig.
 en: Being sent from another window or the terminal. Wait until it has finished.
 
-nb: Har gått ut
-en: Overdue
 
 nb: Gikk ut for {dager} dager siden
 en: Passed {dager} days ago
@@ -1055,3 +1053,9 @@ en: Open in calendar
 
 nb: Fant ingen kalender som kan åpne fila. Den ligger i {fil}: importer den i kalenderen din.
 en: Couldn't find a calendar app to open the file. It's in {fil}: import it into your calendar.
+
+nb: 1 frist for {aar} har gått ut
+en: 1 deadline for {aar} has passed
+
+nb: {n} frister for {aar} har gått ut
+en: {n} deadlines for {aar} have passed
