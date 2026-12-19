@@ -1,0 +1,16 @@
+[package]
+name = "bodil-mcp"
+description = "Lar en KI-assistent lede eieren gjennom regnskapet i Bodil."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bodil-core = { path = "../core" }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"

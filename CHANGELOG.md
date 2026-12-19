@@ -20,6 +20,9 @@ Bodil er testet mot. Den versjonen er også pinnet i CI
 - **`bodil maskinporten nokkel`** lager nøkkelen for innlogging hos myndighetene i `~/.config/bodil/` (aldri i regnskapsmappa), og **`bodil maskinporten test`** prøver innloggingen uten å sende noe. Veiledning i `docs/maskinporten.md`.
 - **`bodil send <år> aksjonaerregister|aarsregnskap`** sender filene fra `<år>/innsending/`. Bare mot myndighetenes testmiljø i denne versjonen: produksjon er sperret til flyten er prøvd der. Kommandoen viser hva som sendes og spør først, nekter utdaterte filer og låste år, viser hvert kall i en journal uten tokener, filinnhold eller fødselsnummer, og lagrer en kvittering. Årsregnskap for selskap med «andre aksjer» sendes ikke før Bodil lager aksjenoten.
 
+- **`bodil-mcp`: en assistent kan lede deg gjennom året.** En Model Context Protocol-tjener med ti verktøy: status, veiviserens spørsmål, svar, angre, skriv, kontroller, bilag, lovoppslag, lovsøk og logg. Den kan ikke låse, lage innsendingsfiler, sende, legge ved bilag eller lese filer med fødselsnummer, og alt den gjør føres i loggen. Se `docs/assistent.md`.
+- **Python-skriptene appen har erstattet er fjernet** (`bodil.py`, `laas.py`, `sikre.py`, `lov.py`, `frister.py`). Kommandoene heter det samme i appen.
+
 ### Tredje runde brukertester
 
 - **Gebyr til det offentlige er ikke et bankgebyr.** «Forsinkelsesgebyr Regnskapsregisteret» og «Gebyr Statens innkrevingssentral» ble ført uten spørsmål fordi teksten inneholder «gebyr». Nå spør veiviseren, og en kostnad merkes.
