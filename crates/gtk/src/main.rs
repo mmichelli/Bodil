@@ -256,15 +256,15 @@ impl Ui {
         boks.set_spacing(deler::luft(12));
         // Frister som har gått ut for et år som ikke er låst, står øverst.
         let forfalte = kjerne::forfalte(&self.rot, i_dag());
-        // Frister som har gått ut, ligger sammenfoldet og dempet: fristene som kommer, er
-        // det som skal gjøres nå.
+        // Frister som har gått ut, ligger sammenfoldet bak en dempet linje: fristene som
+        // kommer, er det som skal gjøres nå. Foldet ut er dagene røde.
         if !forfalte.is_empty() {
             let indre = gtk::Box::new(gtk::Orientation::Vertical, deler::luft(12));
             indre.set_margin_top(8);
             for f in &forfalte {
                 for (dato, navn, dager) in &f.frister {
                     let rad = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-                    let tall = gtk::Label::builder().label(dager.to_string()).width_chars(3).xalign(1.0).valign(gtk::Align::Start).css_classes(["dager", "numeric", "dim-label"]).build();
+                    let tall = gtk::Label::builder().label(dager.to_string()).width_chars(3).xalign(1.0).valign(gtk::Align::Start).css_classes(["dager", "numeric", "error"]).build();
                     let (dager, aar) = (dager.to_string(), f.aar.to_string());
                     tall.set_tooltip_text(Some(&tr!("Gikk ut for {dager} dager siden", dager)));
                     let tekst = gtk::Box::new(gtk::Orientation::Vertical, 2);
