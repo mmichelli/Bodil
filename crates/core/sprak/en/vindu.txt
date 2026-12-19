@@ -83,7 +83,7 @@ nb: Før året fra bankens transaksjoner, ett spørsmål om gangen
 en: Do the books for the year from the bank transactions, one question at a time
 
 nb: Legg ved bilag
-en: Attach receipts
+en: Attach documents
 
 nb: Se hva året trenger av dokumentasjon, og legg det ved
 en: See what documentation the year needs, and attach it
@@ -185,7 +185,7 @@ nb: {aar} er låst
 en: {aar} is locked
 
 nb: Året er sendt inn og låst, og endres ikke. En feil rettes med et bilag i det åpne året.
-en: The year is submitted and locked, and does not change. A mistake is corrected with a receipt in the open year.
+en: The year is submitted and locked, and does not change. A mistake is corrected with a correcting entry in the open year.
 
 nb: Veiviseren kan ikke starte
 en: The guide cannot start
@@ -266,7 +266,7 @@ nb: Dette gjenstår
 en: Still to do
 
 nb: Legg ved bilagene: {paakrevd} påkrevde og {anbefalt} anbefalte (knappen «Legg ved bilag»).
-en: Attach the receipts: {paakrevd} required and {anbefalt} recommended (the button "Attach receipts").
+en: Attach the supporting documents: {paakrevd} required and {anbefalt} recommended (the button "Attach documents").
 
 nb: La gjerne regnskapsføreren se over året (knappen «Vis gjennomgangen» på årskortet).
 en: Consider having your accountant check the year (the button "Show the review" on the year card).
@@ -287,22 +287,22 @@ nb: Avgjort av regelen: {grunn}
 en: Decided by the rule: {grunn}
 
 nb: Bilag for {aar}
-en: Receipts for {aar}
+en: Supporting documents for {aar}
 
 nb: Dokumentasjonen bak regnskapet
 en: The documentation behind the accounts
 
 nb: Det som er bokført skal kunne dokumenteres (bokføringsloven § 10), og bilagene skal oppbevares i 5 år etter regnskapsårets slutt (§ 13). Bankgebyrer og bankrenter er dokumentert av bankens utskrifter, og trenger ikke eget bilag.
-en: Everything that is booked must be documented (bokføringsloven, the Bookkeeping Act, § 10), and receipts must be kept for 5 years after the end of the financial year (§ 13). Bank fees and bank interest are documented by the bank statements, and need no receipt of their own.
+en: Everything that is booked must be documented (bokføringsloven, the Bookkeeping Act, § 10), and the supporting documents must be kept for 5 years after the end of the financial year (§ 13). Bank fees and bank interest are documented by the bank statements, and need no document of their own.
 
 nb: Ekorn kopierer fila til {aar}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien. Originalen røres ikke.
 en: Ekorn copies the file to {aar}/bilag/. That folder is not in git, but it is included in the lock and in the backup. The original is not touched.
 
 nb: Ingen bilag å vise: året er ikke ført med veiviseren ennå.
-en: No receipts to show: the books for the year have not been done with the guide yet.
+en: No documents to show: the books for the year have not been done with the guide yet.
 
 nb: Alle påkrevde bilag er lagt ved.
-en: All required receipts are attached.
+en: All required documents are attached.
 
 nb: Påkrevd
 en: Required
@@ -320,7 +320,7 @@ nb: Legg ved en fil til …
 en: Attach another file …
 
 nb: Velg bilaget
-en: Choose the receipt
+en: Choose the document
 
 nb: Til veiviseren
 en: Go to the guide
@@ -383,10 +383,10 @@ nb: Hva vil du gjøre?
 en: What do you want to do?
 
 nb: Regnskapet er skrevet. Bilagene er neste: det som er ført skal kunne dokumenteres.
-en: The accounts are written. Receipts are next: everything that is booked must be documented.
+en: The accounts are written. Supporting documents are next: everything that is booked must be documented.
 
 nb: Åpne bilagene
-en: Open the receipts
+en: Open the documents
 
 nb: Språk
 en: Language
@@ -606,7 +606,7 @@ nb: Gjennomgangen er skrevet til {sti}. Den inneholder ikke fødselsnummer.
 en: The review is written to {sti}. It contains no national identity numbers.
 
 nb: Gjør dette først når året er sendt inn og bekreftet. En lås kan ikke skrives på nytt: feil rettes etterpå med bilag i det åpne året.
-en: Only do this when the year is submitted and confirmed. A lock cannot be written again: mistakes are corrected afterwards with a receipt in the open year.
+en: Only do this when the year is submitted and confirmed. A lock cannot be written again: mistakes are corrected afterwards with a correcting entry in the open year.
 
 nb: Gjør låsen varig: commit, tagg innsendt/{aar} og push.
 en: Make the lock permanent: commit, tag innsendt/{aar} and push.

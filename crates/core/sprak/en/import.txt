@@ -185,7 +185,7 @@ en: The balance is not available from Folio (the account was not open on that da
 # --- Forslag til bilag ---
 
 nb: Fila er ikke en PDF, så Ekorn kan ikke foreslå en linje. Legg den ved selv, eller lagre bilaget som PDF.
-en: The file is not a PDF, so Ekorn can't suggest a line. Attach it yourself, or save the receipt as a PDF.
+en: The file is not a PDF, so Ekorn can't suggest a line. Attach it yourself, or save the document as a PDF.
 
 nb: PDF-en kunne ikke leses, så Ekorn kan ikke foreslå en linje. Se selv hvilken linje den hører til.
 en: The PDF could not be read, so Ekorn can't suggest a line. Check yourself which line it belongs to.
