@@ -277,7 +277,7 @@ def how():
     <p>Hvert år har et kort med stegene, og knappen for neste steg er framhevet. Fristene står ved siden av, med antall dager igjen. I terminalen gir <code>ekorn</code> det samme.</p>
     {more("app", "Appen i bilder")}
   </div>
-  <figure class="panel">{shot("app", "Årskortet i appen: 2025 er ført og kontrollert, neste steg er protokollen, og fristene står til høyre")}</figure>
+  <figure class="panel">{shot("app", "Årskortet i appen: 2025 er ført og kontrollert, neste steg er protokollen, og fristene står til venstre")}</figure>
 </section>
 <section class="more">
   <h2>Trenger jeg en AI?</h2>
@@ -301,8 +301,8 @@ def app():
     def step(n, name, title, text, pic, alt):
         return (f'<li id="{name}"><div class="guide-text"><h2><span>{n}</span>{title}</h2>{"".join(f"<p>{x}</p>" for x in text)}</div>{shot(pic, alt)}</li>')
     steps = [
-        ("arskortet", "Årskortet viser hvor du står", ["Hvert regnskapsår har et kort. De grønne punktene er gjort, og knappen for neste steg er blå. Til høyre står fristene, med dager igjen.",
-                                                   "I terminalen: <code>ekorn</code>."], "app", "Appens hovedvindu med årskortet for 2025, knapper for hvert steg og fristene til høyre"),
+        ("arskortet", "Årskortet viser hvor du står", ["Hvert regnskapsår har et kort. De grønne punktene er gjort, og knappen for neste steg er blå. Til venstre står fristene, med dager igjen.",
+                                                   "I terminalen: <code>ekorn</code>."], "app", "Appens hovedvindu med årskortet for 2025, knapper for hvert steg og fristene til venstre"),
         ("veiviseren", "Veiviseren spør om én ting", ["<b>Åpne veiviseren</b> går gjennom året linje for linje. Den spør bare om det den ikke kan avgjøre selv, og hvert valg sier hva det gjør med regnskapet. Valg som stopper året, er merket.",
                                                   "I terminalen: <code>ekorn foer 2025 --bank kontoutskrift.csv</code>."], "veiviser", "Veiviseren spør hva en utbetaling på 10 000 kr til eier var"),
         ("ferdig", "Nøkkeltallene før noe skrives", ["Når alle spørsmål er besvart, ser du resultatet, balansen og skatten. Først når du bekrefter, skrives regnskapet, og det kontrolleres mot modellen.",
@@ -499,7 +499,7 @@ def private():
 <section class="entry antler">
   <div class="entry-text">
     <h2>Hva som ligger hvor</h2>
-    <p>Bankfila, regnskapet, bilagene, protokollen og loggen ligger i mappa du valgte. Ingenting sendes ut av maskinen av appen.</p>
+    <p>Bankfila, regnskapet, bilagene, protokollen og loggen ligger i mappa du valgte. Appen sender ingenting uten at du ber om det.</p>
   </div>
   {where_panel()}
 </section>
@@ -868,7 +868,7 @@ review = entry(
     "accountant", "En ugle med briller holder en sjekkliste, ekornet sitter ved skrivebordet ved siden av",
     "«Jeg vil at noen som kan dette, ser over én gang. Jeg vil betale for en time, ikke for et år.»",
     [("Slik gjør du det", f"""<pre style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace">ekorn gjennomgang 2025 --til gjennomgang-2025.md</pre>
-<p>Eller knappen <strong>Gjennomgang</strong> på årskortet i appen. Send fila, og gjerne lenken til {a(u("accountant"), "siden for regnskapsføreren")}, som forklarer hva de har fått.</p>"""),
+<p>Eller knappen <strong>Vis gjennomgangen</strong> på årskortet i appen. Send fila, og gjerne lenken til {a(u("accountant"), "siden for regnskapsføreren")}, som forklarer hva de har fått.</p>"""),
      ("Hva fila inneholder", f"<div>{review_panel()}</div>"),
      ("Når i året", [
         ("Etter bilagene, før protokollen", "Da kan det som blir funnet, rettes før noe er vedtatt eller sendt."),

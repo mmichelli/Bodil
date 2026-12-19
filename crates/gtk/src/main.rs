@@ -32,6 +32,16 @@ use flyt::Flyt;
 use utseende::uts;
 
 /// Teksten med denne id-en: Ekorns egen, eller den eieren har satt i `look.json`.
+/// En sti slik folk kjenner den igjen: hjemmemappa som `~`.
+pub fn kort_sti(sti: &std::path::Path) -> String {
+    let hjem = std::env::var_os("HOME").map(std::path::PathBuf::from).filter(|h| h.as_os_str().len() > 1);
+    match hjem.as_ref().and_then(|h| sti.strip_prefix(h).ok()) {
+        Some(rest) if rest.as_os_str().is_empty() => "~".into(),
+        Some(rest) => format!("~/{}", rest.display()),
+        None => sti.display().to_string(),
+    }
+}
+
 pub fn t(id: &str) -> String {
     uts(|u| u.tekst_paa_spraaket(id))
 }
@@ -241,7 +251,7 @@ impl Ui {
             boks.append(&melding(tekst, *feil));
         }
         if !uts(|u| u.skjult("mappe")) {
-            let mappe = sidetekst(&tf("side.mappe", &[("sti", &self.rot.display().to_string())]), &["caption", "dim-label"]);
+            let mappe = sidetekst(&tf("side.mappe", &[("sti", &kort_sti(&self.rot))]), &["caption", "dim-label"]);
             mappe.set_wrap_mode(gtk::pango::WrapMode::WordChar);
             mappe.set_vexpand(true);
             mappe.set_valign(gtk::Align::End);
