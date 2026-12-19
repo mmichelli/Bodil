@@ -16,7 +16,7 @@ def home():
       <p class="lede">A shareholder register statement, a tax return and annual accounts, even when the bank shows a few fees and one dividend. {NAME} asks about what only you know, books the rest, and gets the files ready.</p>
       <p class="get"><a class="button get-here" href="{u("download")}">Get started</a><span class="fine">Free. Runs on your own computer. The app itself is in Norwegian.</span></p>
     </div>
-    {scene("home", "A beaver at a desk with a laptop and a checklist, three binders on the shelf and a magpie at the window", eager=True)}
+    {scene("home", "A squirrel at a desk with a laptop and a checklist, three binders on the shelf and a magpie at the window", eager=True)}
   </div>
 </section>
 
@@ -70,7 +70,7 @@ META[("en", "how")] = (f"How {NAME} works: from bank export to a locked year in 
 
 
 def how():
-    return page_head("From bank export to a locked year, in seven steps", "You do one financial year at a time, after it has ended. You do what only you can. The app does the rest, and shows what it did.", "how", "A beaver pointing at a list of seven items on the wall, the first three ticked") + f"""
+    return page_head("From bank export to a locked year, in seven steps", "You do one financial year at a time, after it has ended. You do what only you can. The app does the rest, and shows what it did.", "how", "A squirrel pointing at a list of seven items on the wall, the first three ticked") + f"""
   {phase("Book", [
     ("1. Get the bank file", "Download the year's transactions as CSV from your bank. The app reads commas and semicolons, Norwegian dates and amounts, and one amount column or separate in and out columns."),
     ("2. Answer the questions", "The wizard goes through the year line by line. Bank fees, interest and dividends from companies you own it books itself. It asks about the rest: what a transfer to you was, the balance on 31 December, unpaid bills, and whether the board proposes a dividend."),

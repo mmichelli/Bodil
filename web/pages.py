@@ -196,7 +196,7 @@ def home():
 """ + closing()
 
 
-MASCOT_ALT = "Beveren"
+MASCOT_ALT = "Ekornet"
 
 # ---- Passer det? -----------------------------------------------------------
 
@@ -230,7 +230,7 @@ def check():
          "Ja: bruk regnskapsfører. Nei: da passer selskapet."),
     ]
     items = "".join(f'<li><h3>{q}</h3><p>{why}</p><p class="yes">{yes}</p></li>' for q, why, yes in qs)
-    return page_head("Passer det for selskapet ditt?", f"Sju spørsmål. De tar to minutter, og sparer deg for å finne det ut halvveis i året.", "accountant", "Beveren og en ugle med briller ser over en sjekkliste sammen") + f"""
+    return page_head("Passer det for selskapet ditt?", f"Sju spørsmål. De tar to minutter, og sparer deg for å finne det ut halvveis i året.", "accountant", "Ekornet og en ugle med briller ser over en sjekkliste sammen") + f"""
 <ol class="check">{items}</ol>
 <div class="verdict">
   <div><h3>Bare «nei» fra spørsmål to og ut</h3><p>Da er selskapet et passivt holdingselskap, og {NAME} kan føre det. Utbytte inn, utbytte ut, kjøp og salg av norske aksjeposter og lån fra deg til selskapet er alt sammen innenfor.</p><p>{a(u("download"), "Kom i gang")} · {a(u("how"), "Se hvordan et år går")}</p></div>
@@ -254,7 +254,7 @@ META[("no", "how")] = (f"Slik går et år med {NAME}: fra bankfil til låst år 
 
 
 def how():
-    return page_head("Fra bankfil til låst år, i sju steg", "Du fører ett år av gangen, etter at året er slutt. Du gjør det bare du kan. Resten gjør appen, og den viser hva den gjorde.", "how", "Beveren peker på en liste med sju punkter på veggen, der de tre første er krysset av") + f"""
+    return page_head("Fra bankfil til låst år, i sju steg", "Du fører ett år av gangen, etter at året er slutt. Du gjør det bare du kan. Resten gjør appen, og den viser hva den gjorde.", "how", "Ekornet peker på en liste med sju punkter på veggen, der de tre første er krysset av") + f"""
   {phase("Føre", [
     ("1. Hent bankfila", "Last ned årets transaksjoner som CSV fra nettbanken. Appen leser komma og semikolon, norske datoer og beløp, og både én beløpskolonne og egne kolonner for inn og ut."),
     ("2. Svar på spørsmålene", "Veiviseren går gjennom året linje for linje. Bankgebyrer, renter og utbytte fra selskaper du eier, fører den selv. Den spør om resten: hva en overføring til deg var, saldoen 31.12, ubetalte regninger, og om styret foreslår utbytte."),
@@ -326,7 +326,7 @@ def app():
         ("<code>ekorn les-kopi &lt;fil&gt;</code> · <code>ekorn kontroller</code>", "Prøv at en kopi kan leses, og at ingen låste år er endret"),
         ("<code>ekorn logg [&lt;år&gt;]</code>", "Hva som er gjort, kontrollert og skrevet"),
     ]
-    return page_head(f"Slik bruker du {NAME}", "Fire bilder av appen, og kommandoene som gjør det samme i terminalen. Appen og terminalen leser de samme filene, så du kan bytte fritt.", "download", "Beveren ved en bærbar med en pil ned på skjermen og en eske ved siden av") + f"""
+    return page_head(f"Slik bruker du {NAME}", "Fire bilder av appen, og kommandoene som gjør det samme i terminalen. Appen og terminalen leser de samme filene, så du kan bytte fritt.", "download", "Ekornet ved en bærbar med en pil ned på skjermen og en eske ved siden av") + f"""
 <section class="guide-index"><ol>{index}</ol><p class="fine guide-note">Bildene er fra Linux-appen, med eksempelselskapet som følger med. Mac- og Windows-app finnes ikke ennå.</p></section>
 <ol class="guide">{"".join(step(i + 1, *s) for i, s in enumerate(steps))}</ol>
 <section class="more"><h2>Alle kommandoene</h2><div>{table(["Kommando", "Hva den gjør"], cmds)}<p class="fine table-note"><code>ekorn hjelp</code> viser alt, med valgene. <code>--mappe &lt;mappe&gt;</code> bruker en annen mappe enn den du står i.</p></div></section>""" + closing()
@@ -356,7 +356,7 @@ def uses():
         ("Når et gebyr allerede løper", f"{NAME} sender ikke inn selv. Løper det forsinkelsesgebyr, bruk den raskeste veien som faktisk leverer i dag.", ""),
         ("Når du vil ha noen å holde ansvarlig", "En regnskapsfører har faglig ansvar. Et gratis verktøy har ikke det.", ""),
     ]
-    return page_head("Hva bringer deg hit?", "Ingen våkner og vil føre regnskap. Det er alltid noe som har skjedd, eller en dato som nærmer seg.", "filings", "Beveren ved et skrivebord med tre konvolutter, to av dem krysset av, og en kalender på veggen") + f"""
+    return page_head("Hva bringer deg hit?", "Ingen våkner og vil føre regnskap. Det er alltid noe som har skjedd, eller en dato som nærmer seg.", "filings", "Ekornet ved et skrivebord med tre konvolutter, to av dem krysset av, og en kalender på veggen") + f"""
 <section class="more wide"><h2>Situasjonene</h2>{cards(items)}</section>
 <section class="more wide"><h2>Når {NAME} er feil verktøy</h2>{cards(wrong, "cards four")}{more("check", "Ta sjekken: passer selskapet?")}</section>""" + closing()
 
@@ -379,7 +379,7 @@ def why():
         ("Når det gjelder min egen formue", "vil jeg at regnskapet og fødselsnummeret mitt blir hos meg.", a(u("private"), "Personvern")),
         ("Når noe er utenfor det verktøyet kan", "vil jeg få beskjed, i stedet for å få lov til å gjette.", a(u("limits"), "Grenser og ansvar")),
     ]
-    return page_head(f"Hvorfor {NAME}", "Et holdingselskap er ikke jobben din. Du tenker på det fire ganger i året, hver gang fordi en dato nærmer seg.", "home", "Beveren ved skrivebordet med en bærbar og en sjekkliste") + f"""
+    return page_head(f"Hvorfor {NAME}", "Et holdingselskap er ikke jobben din. Du tenker på det fire ganger i året, hver gang fordi en dato nærmer seg.", "home", "Ekornet ved skrivebordet med en bærbar og en sjekkliste") + f"""
 {job("«Selskapet eier noen aksjer og har en bankkonto. Jeg vil ha det levert, riktig, uten at det koster mer enn det er verdt.»")}
 <section class="more wide"><h2>Jobbene</h2>{rows(jobs)}</section>
 <section class="more"><h2>Tre ting {NAME} lover</h2>{facts([
@@ -413,7 +413,7 @@ def faq():
         ("Hva om prosjektet stopper?", "Året ditt er en mappe med lesbare filer: regnskapet og protokollen som tekst, bilagene som de er, og hovedboken som SAF-T, et standardformat andre systemer kan lese. Ingenting er låst inne i appen."),
         ("Hvem lager det?", f"Et åpent prosjekt fra Norge, laget åpent på {a(REPO, 'GitHub')}. Det bygger på ideer og kode fra {a(UPSTREAM, 'olefredrik/Bodil')} og {a(WENCHE, 'Wenche')}. Feil og ideer tas imot med takk der. {a(u('credits'), 'Takk til')}."),
     ]
-    return page_head("Spørsmål", "Det folk spør om først.", "accountant", "Beveren og en ugle med briller ved skrivebordet, uglen holder en sjekkliste") + faq_block(qa) + closing()
+    return page_head("Spørsmål", "Det folk spør om først.", "accountant", "Ekornet og en ugle med briller ved skrivebordet, uglen holder en sjekkliste") + faq_block(qa) + closing()
 
 
 # ---- Kom i gang (download) --------------------------------------------------
@@ -424,7 +424,7 @@ META[("no", "download")] = (f"Kom i gang med {NAME}: bygg fra kildekoden",
 
 
 def download():
-    return page_head(f"Kom i gang", f"Det finnes ikke ferdige nedlastinger ennå, så du bygger fra kildekoden. Det tar noen minutter, og gjøres én gang.", "download", "Beveren ved en bærbar med en pil ned på skjermen og en eske ved siden av") + f"""
+    return page_head(f"Kom i gang", f"Det finnes ikke ferdige nedlastinger ennå, så du bygger fra kildekoden. Det tar noen minutter, og gjøres én gang.", "download", "Ekornet ved en bærbar med en pil ned på skjermen og en eske ved siden av") + f"""
 <section class="download">
   <h2>Hva som finnes nå</h2>
   <ul class="platforms">
@@ -466,7 +466,7 @@ META[("no", "send")] = (f"Sende inn: {NAME} fører, du sender",
 
 
 def send():
-    return page_head(f"{NAME} fører. Du sender inn.", f"Appen lager filene til myndighetene, men ekte innsending fra appen er ikke åpnet ennå: den prøves bare mot myndighetenes testmiljø. Til da sender du med Wenche, et annet åpent verktøy.", "filings", "Beveren ved et skrivebord med tre konvolutter, to av dem krysset av") + f"""
+    return page_head(f"{NAME} fører. Du sender inn.", f"Appen lager filene til myndighetene, men ekte innsending fra appen er ikke åpnet ennå: den prøves bare mot myndighetenes testmiljø. Til da sender du med Wenche, et annet åpent verktøy.", "filings", "Ekornet ved et skrivebord med tre konvolutter, to av dem krysset av") + f"""
 <section class="more"><h2>To verktøy, hver sin jobb</h2>{facts([
     (f"{NAME} fører bøkene", "Fra bankfil til regnskap, protokoll og tallgrunnlaget <code>config.yaml</code>, og de tre innsendingene som filer du kan se på."),
     ("Wenche sender inn", f"{a(WENCHE, 'Wenche')} tar tallene og rapporterer årsregnskap, skattemelding og aksjonærregisteroppgave til myndighetene. Wenche lager også notene til årsregnskapet."),
@@ -494,7 +494,7 @@ META[("no", "private")] = (f"Regnskap på din egen maskin: hva som blir hos deg 
 
 
 def private():
-    return page_head("Alt blir hos deg", "Regnskapet ditt er en mappe på maskinen din. Appen har ingen konto, og kobler seg ikke til noe.", "private", "Beveren ved en bærbar med et skjold på skjermen, persiennen er trukket for og en låst eske står på hylla") + f"""
+    return page_head("Alt blir hos deg", "Regnskapet ditt er en mappe på maskinen din. Appen har ingen konto, og kobler seg ikke til noe.", "private", "Ekornet ved en bærbar med et skjold på skjermen, persiennen er trukket for og en låst eske står på hylla") + f"""
 {job("«Når det gjelder min egen formue, vil jeg at regnskapet og fødselsnummeret mitt blir hos meg.»")}
 <section class="entry antler">
   <div class="entry-text">
@@ -584,7 +584,7 @@ def credits():
     ("Bilag, logg, lås og kryptert kopi", "Det som trengs for å kunne legge fram året fem år senere."),
 ])}</section>
 <section class="more wide"><h2>Data, skjemaer og verktøy</h2>{table(["Hva", "Av", "Brukt til", "Lisens"], data)}</section>
-<section class="more"><h2>Tegningene</h2><div><p>Beveren og rommene er tegnet for dette prosjektet, i samme stil og med samme farger som søsterprosjektet <a href="https://github.com/mmichelli/elg">Elg</a>. Nettstedets oppsett og stilark er hentet derfra.</p></div></section>""" + closing()
+<section class="more"><h2>Tegningene</h2><div><p>Ekornet og rommene er tegnet for dette prosjektet, i samme stil og med samme farger som søsterprosjektet <a href="https://github.com/mmichelli/elg">Elg</a>. Nettstedets oppsett og stilark er hentet derfra.</p></div></section>""" + closing()
 
 
 # ---- Vilkår -----------------------------------------------------------------
@@ -618,7 +618,7 @@ def alt():
         ("Ha tallene hos deg selv", "Lokalt, ingen konto", "I skyen", "I skyen", "Hos regnskapsføreren"),
         ("Bruke det i dag, uten å bygge noe", "Nei: bygges fra kildekoden", "Ja", "Ja", "Ja"),
     ]
-    return page_head(f"{NAME} og alternativene", "Du har fire veier. Alle kan være riktige, og denne siden prøver å si når.", "guide", "Beveren leser i en oppslått bok, med en stabel bøker og en liten ugle ved siden av") + f"""
+    return page_head(f"{NAME} og alternativene", "Du har fire veier. Alle kan være riktige, og denne siden prøver å si når.", "guide", "Ekornet leser i en oppslått bok, med en stabel bøker og en liten ugle ved siden av") + f"""
 <section class="more wide"><h2>Hvem som er best på hva</h2>{table(head, body)}
 <p class="fine table-note">Vi oppgir ikke priser for andre: de endrer seg, og vi har ikke kunnet kontrollere dem. Sjekk hos hver leverandør. Tabellen beskriver typer av løsninger, ikke enkeltprodukter.</p></section>
 <section class="more"><h2>Velg noe annet når</h2>{facts([
@@ -644,7 +644,7 @@ META[("no", "accountant")] = (f"For regnskapsføreren: hva gjennomgangsfila fra 
 
 
 def accountant():
-    return page_head("For regnskapsføreren", f"En kunde har ført holdingselskapet sitt med {NAME} og bedt deg se over. Dette er hva du har fått, og hva verktøyet ikke gjør.", "accountant", "En ugle med briller holder en sjekkliste, beveren sitter ved skrivebordet ved siden av") + f"""
+    return page_head("For regnskapsføreren", f"En kunde har ført holdingselskapet sitt med {NAME} og bedt deg se over. Dette er hva du har fått, og hva verktøyet ikke gjør.", "accountant", "En ugle med briller holder en sjekkliste, ekornet sitter ved skrivebordet ved siden av") + f"""
 <section class="more"><h2>Kort om verktøyet</h2>{facts([
     ("En låst modell", f"Regnskapet føres fra bankens CSV etter en fast liste med hendelser. Det finnes ingen fri kontering. {g('bokforingsmodellen', 'Hele modellen')}."),
     ("Eieren svarer, modellen regner", "Det modellen ikke kan avgjøre, spør en veiviser eieren om. Svarene er lagret og står i fila du har fått."),
@@ -694,7 +694,7 @@ first = entry(
     "Du har stiftet et holdingselskap. Hva det må levere det første året, hva du trenger fra stiftelsen, og hvorfor du bør begynne i februar.",
     "Første år med holdingselskap",
     "Første år med holdingselskap", "Selskapet er et aksjeselskap. Det har regnskapsplikt og bokføringsplikt uansett hvor lite som skjer i det.",
-    "how", "Beveren peker på en liste med sju punkter på veggen",
+    "how", "Ekornet peker på en liste med sju punkter på veggen",
     "«Jeg stiftet et holdingselskap fordi noen sa jeg burde. Hva har jeg egentlig sagt ja til?»",
     [("Hva du har sagt ja til", [
         ("Føre regnskap", "Hver krone inn og ut av kontoen skal bokføres og kunne dokumenteres, også bankgebyrene."),
@@ -725,7 +725,7 @@ needacc = entry(
     "Loven krever ikke at et aksjeselskap bruker ekstern regnskapsfører. Styret har ansvaret uansett. Når du likevel bør bruke en, og hva en gjennomgang på én time dekker.",
     "Må jeg ha regnskapsfører?",
     "Må jeg ha regnskapsfører?", "Nei, loven krever det ikke. Men ansvaret er styrets uansett hvem som fører, og det finnes år der du bør bruke en.",
-    "accountant", "Beveren og en ugle med briller ved skrivebordet, uglen holder en sjekkliste",
+    "accountant", "Ekornet og en ugle med briller ved skrivebordet, uglen holder en sjekkliste",
     "«Tjue linjer i banken i året. Trenger jeg virkelig å betale noen for dette?»",
     [("Hva loven sier", [
         ("Ingen plikt til ekstern regnskapsfører", "Vi har ikke funnet noen regel som pålegger et aksjeselskap å bruke regnskapsfører. Plikten er å føre regnskap, ikke å kjøpe det."),
@@ -755,7 +755,7 @@ deadline = entry(
     "Frist om få uker for holdingselskapet, eller allerede forsinket? Hva som må gjøres først, hva forsinkelsesgebyr og tvangsmulkt er, og når du bør velge en annen vei enn Ekorn.",
     "Fristen nærmer seg",
     "Fristen nærmer seg", "Lever først. Alt annet kan vente. Løper det allerede et gebyr, bruk den veien som faktisk leverer i dag.",
-    "deadline", "Beveren peker på en kalender der én dag er ringet inn, med et timeglass på skrivebordet",
+    "deadline", "Ekornet peker på en kalender der én dag er ringet inn, med et timeglass på skrivebordet",
     "«Jeg bare må få levert dette før fristen.»",
     [("De fire datoene", f"<div>{deadlines_panel()}</div>"),
      ("Hvis du er forsinket", [
@@ -781,7 +781,7 @@ received = entry(
     "Holdingselskapet har mottatt utbytte. Hva fritaksmetoden betyr, når tre prosent likevel er skattepliktig, og hvorfor eierandelen over 90 prosent avgjør.",
     "Selskapet har fått utbytte",
     "Selskapet har fått utbytte", "Utbytte til et aksjeselskap er i hovedsak skattefritt. Det er grunnen til at holdingselskaper finnes. Men tre prosent av det er ofte skattepliktig likevel.",
-    "dividend", "Beveren ved et skrivebord med tre stabler mynter og en liste",
+    "dividend", "Ekornet ved et skrivebord med tre stabler mynter og en liste",
     "«Det kom utbytte inn på selskapets konto. Blir det skatt av det?»",
     [("Hovedregelen", [
         ("Fritaksmetoden", "Et aksjeselskap er fritatt for skatt på lovlig utdelt utbytte og på gevinst ved salg av aksjer, og har ikke fradrag for tap (skatteloven § 2-38 første og andre ledd)."),
@@ -809,7 +809,7 @@ loan = entry(
     "Du har satt penger inn i holdingselskapet eller tatt noen ut. Lån fra deg til selskapet, nedbetaling, utbytte eller lån til deg: hva hvert valg betyr, og hva som er utenfor.",
     "Lån mellom deg og selskapet",
     "Lån mellom deg og selskapet", "Penger inn fra deg er vanligvis et lån til selskapet. Penger ut er én av fire ting, og bare du vet hvilken.",
-    "home", "Beveren ved skrivebordet med en bærbar og en sjekkliste",
+    "home", "Ekornet ved skrivebordet med en bærbar og en sjekkliste",
     "«Jeg flyttet penger mellom meg og selskapet. Hva var det, egentlig?»",
     [("Penger inn fra deg", [
         ("Et lån til selskapet", "Det vanlige. Selskapet skylder deg pengene. Det rører verken resultatet eller egenkapitalen."),
@@ -836,7 +836,7 @@ payout = entry(
     "Du vil ta ut utbytte fra holdingselskapet. Hva aksjeloven § 8-1 tillater, hvem som vedtar det, hvorfor protokollen aldri dateres tilbake, og hva som skjer med din egen skatt.",
     "Utbytte til deg selv",
     "Utbytte til deg selv", "Selskapet kan dele ut det som er igjen etter at aksjekapitalen og annen bundet egenkapital er dekket, regnet fra sist godkjente balanse.",
-    "dividend", "Beveren ved et skrivebord med tre stabler mynter og en liste",
+    "dividend", "Ekornet ved et skrivebord med tre stabler mynter og en liste",
     "«Kan jeg ta ut utbytte i år, og hvor mye?»",
     [("Hvor mye", [
         ("Dekning i sist godkjente balanse", "Selskapet kan bare dele ut utbytte så langt det etterpå har netto eiendeler som dekker aksjekapitalen og øvrig bundet egenkapital. Beregningen bygger på balansen i sist godkjente årsregnskap (aksjeloven § 8-1 første ledd)."),
@@ -865,7 +865,7 @@ review = entry(
     "Du har ført holdingselskapet selv og vil at en regnskapsfører ser over. Ekorn samler svarene dine, reglene, skatteberegningen og bilagene i én fil uten fødselsnummer.",
     "Regnskapsføreren skal se over",
     "Regnskapsføreren skal se over", "Gi dem én fil. Den viser hva du svarte, hva reglene avgjorde, hvordan skatten er regnet, og hva som er dokumentert.",
-    "accountant", "En ugle med briller holder en sjekkliste, beveren sitter ved skrivebordet ved siden av",
+    "accountant", "En ugle med briller holder en sjekkliste, ekornet sitter ved skrivebordet ved siden av",
     "«Jeg vil at noen som kan dette, ser over én gang. Jeg vil betale for en time, ikke for et år.»",
     [("Slik gjør du det", f"""<pre style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace">ekorn gjennomgang 2025 --til gjennomgang-2025.md</pre>
 <p>Eller knappen <strong>Gjennomgang</strong> på årskortet i appen. Send fila, og gjerne lenken til {a(u("accountant"), "siden for regnskapsføreren")}, som forklarer hva de har fått.</p>"""),

@@ -1,7 +1,7 @@
 /* The site's one stylesheet.  The theme is the sister project Elg's, kept as it
    is: every page opens on a drawn scene from the same room, by day or by
    evening; the words sit beside it on the plain page.
-   Colours: snow, navy, a warm band (--antler) and the beaver's brown.
+   Colours: snow, navy, a warm band (--antler) and the squirrel's russet.
    The last block ("Added for this site") is what is not in Elg's sheet. */
 
 @font-face { font-family: "Space Grotesk"; font-weight: 500; font-display: swap; src: url(fonts/space-grotesk-500.woff2) format("woff2"); }

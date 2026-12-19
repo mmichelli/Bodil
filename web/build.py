@@ -16,12 +16,12 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site")
-V = "1"  # bump when style.css or a picture changes, so browsers fetch them again
+V = "2"  # bump when style.css or a picture changes, so browsers fetch them again
 
 # The name may change.  It is written here and nowhere else in the pages'
 # frame; the texts use {N}.  See design/README.md for the other places.
 NAME = "Ekorn"
-MASCOT = "Ekorn Bever"
+MASCOT = "ekornet"  # the mascot has no name of its own; alt texts say "Ekornet"
 REPO = "https://github.com/mmichelli/ekorn"
 SITE = os.environ.get("SITE_URL", "https://mmichelli.github.io/ekorn").rstrip("/")
 LOOKED_UP = "18. desember 2026"  # the day the paragraphs were read, with the law lookup (`ekorn lov`)
@@ -84,7 +84,7 @@ def shell(lang, page, body, path=None):
                       f'<link rel="alternate" hreflang="x-default" href="{SITE}{url("no", page)}">\n')
     share = page.replace("guide:", "guide-") + ("-en" if lang == "en" else "")
     if lang == "no":
-        foot = f"""<p class="motto">Bygger det som holder. <span>Holder orden i hytta.</span></p>
+        foot = f"""<p class="motto">Legger hver nøtt på plass. <span>Holder orden i forrådet.</span></p>
   <div class="footer-cols">
     <div><p class="footer-h">Hva bringer deg hit?</p>{"".join(a(u(p), n) for p, n in ENTRIES)}</div>
     <div><p class="footer-h">{NAME}</p>{"".join(a(u(p), n) for p, n in NAV)}{a(u("app"), "Appen i bilder")}{a(u("send"), "Sende inn")}{a(u("alt"), f"{NAME} og alternativene")}{a(u("accountant"), "For regnskapsføreren")}{a(u("download"), "Kom i gang")}</div>
@@ -92,7 +92,7 @@ def shell(lang, page, body, path=None):
   </div>
   <p class="fine">{NAME} er gratis og åpen kildekode, med MIT-lisens. {NAME} er et hjelpeverktøy, ikke en regnskapsfører: det appen lager må kontrolleres før det sendes inn. Dette nettstedet setter ingen informasjonskapsler og har ingen sporing.</p>"""
     else:
-        foot = f"""<p class="motto">Builds things that hold. <span>Keeps its lodge in order.</span></p>
+        foot = f"""<p class="motto">Puts every nut in its place. <span>Keeps its store in order.</span></p>
   <div class="footer-cols">
     <div><p class="footer-h">{NAME}</p>{a(url("en", "home"), "Front page")}{a(url("en", "how"), "How it works")}{a(u("guide"), "The bookkeeping guide (Norwegian)")}{a(u("download"), "Get started (Norwegian)")}</div>
     <div><p class="footer-h">Fine print</p>{a(u("limits"), "Limits and responsibility (Norwegian)")}{a(u("credits"), "Credits (Norwegian)")}{a(REPO, "Source")}{a(REPO + "/blob/main/DEVELOPERS.md", "For developers")}</div>

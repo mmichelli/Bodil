@@ -13,8 +13,8 @@ import os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site", "img")
 W, H = 1200, 896
 
-# The beaver, the same everywhere.
-FUR, FUR_DARK, FUR_DEEP, TUMMY, MUZZLE, NOSE = "#8A5A3C", "#7A4D32", "#5B3A29", "#EBD3A8", "#C99A6E", "#2E2019"
+# The squirrel, the same everywhere: the russet coat of the Norwegian red squirrel.
+FUR, FUR_DARK, FUR_DEEP, FUR_LIGHT, TUMMY, MUZZLE, NOSE = "#B5552E", "#9C4526", "#7A3420", "#C4673A", "#F3E2C4", "#E9B48C", "#2E2019"
 NAVY, TICK, PAPER, RED = "#1D3159", "#2F63B0", "#FBF8F1", "#C2453B"
 WOOD, WOOD_DARK = "#B9895B", "#96693F"
 
@@ -39,50 +39,60 @@ def tick(x, y, s=1, colour=TICK):
     return f'<path d="M{x} {y + 9 * s}l{7 * s} {8 * s}l{14 * s} -{18 * s}" fill="none" stroke="{colour}" stroke-width="{5 * s}" stroke-linecap="round" stroke-linejoin="round"/>'
 
 
-def beaver(arms="desk", pencil=True, smile=True):
-    """Drawn around (0, 0) = the middle of where it sits.  About 330 wide, 470 tall."""
+TAILS = {  # the middle line of the plume; drawn as a fat round stroke
+    "side": "M70 -55C262 -40 262 -190 232 -264C212 -318 244 -356 286 -330",   # stays under the shelf
+    "up": "M40 -150C250 -150 262 -330 214 -420C186 -474 226 -520 272 -492",    # the mark: curls over the head
+}
+
+
+def squirrel(arms="desk", pencil=True, smile=True, tail="side"):
+    """Drawn around (0, 0) = the middle of where it sits.  About 460 wide with the tail, 530 tall."""
     o = []
-    # tail: a flat paddle behind, to the right
-    o.append(g(el("ellipse", cx=0, cy=0, rx=112, ry=50, fill=FUR_DEEP)
-               + "".join(f'<path d="M{x} -22q14 22 0 44" fill="none" stroke="#6E4936" stroke-width="5" stroke-linecap="round"/>' for x in (-40, 0, 40)),
-               168, -52, 1, -24))
-    o.append(el("ellipse", cx=-72, cy=-10, rx=52, ry=22, fill=FUR_DEEP))
-    o.append(el("ellipse", cx=62, cy=-10, rx=52, ry=22, fill=FUR_DEEP))
-    o.append(el("ellipse", cx=0, cy=-150, rx=138, ry=158, fill=FUR))
-    o.append(el("ellipse", cx=-6, cy=-122, rx=84, ry=108, fill=TUMMY))
-    # ears, head, cheeks
-    for x in (-104, 92):
-        o.append(el("circle", cx=x, cy=-428, r=31, fill=FUR))
-        o.append(el("circle", cx=x, cy=-426, r=15, fill=FUR_DEEP))
-    o.append(el("ellipse", cx=-6, cy=-348, rx=124, ry=104, fill=FUR))
-    o.append(el("ellipse", cx=-6, cy=-312, rx=142, ry=80, fill=FUR))
-    o.append(el("ellipse", cx=-6, cy=-300, rx=74, ry=52, fill=MUZZLE))
-    # teeth under the muzzle line, then nose
-    o.append(el("rect", x=-29, y=-290, width=21, height=30, rx=5, fill="#FFFFFF"))
-    o.append(el("rect", x=-5, y=-290, width=21, height=30, rx=5, fill="#FFFFFF"))
+    # tail: a bushy plume behind, to the right, the tip curling outward
+    o.append(f'<path d="{TAILS[tail]}" fill="none" stroke="{FUR_DARK}" stroke-width="122" stroke-linecap="round"/>')
+    o.append(f'<path d="{TAILS[tail]}" fill="none" stroke="{FUR_LIGHT}" stroke-width="56" stroke-linecap="round"/>')
+    o.append(el("ellipse", cx=-66, cy=-10, rx=48, ry=21, fill=FUR_DEEP))
+    o.append(el("ellipse", cx=56, cy=-10, rx=48, ry=21, fill=FUR_DEEP))
+    o.append(el("ellipse", cx=-4, cy=-146, rx=122, ry=154, fill=FUR))
+    o.append(el("ellipse", cx=-8, cy=-120, rx=76, ry=106, fill=TUMMY))
+    # ears: narrow and pointed, with a dark tuft at the tip
+    for x, d in ((-80, -1), (68, 1)):
+        o.append(f'<path d="M{x + 2 * d} -480Q{x + 8 * d} -520 {x + 24 * d} -548Q{x + 34 * d} -510 {x + 36 * d} -470z" fill="{FUR_DEEP}"/>')
+        o.append(f'<path d="M{x - 30 * d} -404Q{x - 6 * d} -470 {x + 17 * d} -506Q{x + 40 * d} -460 {x + 44 * d} -392z" fill="{FUR_DARK}"/>')
+        o.append(f'<path d="M{x - 8 * d} -410Q{x + 6 * d} -446 {x + 18 * d} -468Q{x + 30 * d} -440 {x + 32 * d} -398z" fill="{MUZZLE}"/>')
+    # head, cheeks, muzzle
+    o.append(el("ellipse", cx=-6, cy=-344, rx=116, ry=100, fill=FUR))
+    o.append(el("ellipse", cx=-6, cy=-314, rx=128, ry=74, fill=FUR))
+    o.append(el("ellipse", cx=-6, cy=-292, rx=84, ry=50, fill=TUMMY))
+    o.append(el("rect", x=-17, y=-292, width=11, height=17, rx=3, fill="#FFFFFF") + el("rect", x=-5, y=-292, width=11, height=17, rx=3, fill="#FFFFFF"))
     if smile:
-        o.append(f'<path d="M-52 -296q46 22 92 0" fill="none" stroke="{FUR_DEEP}" stroke-width="7" stroke-linecap="round"/>')
-    o.append(el("ellipse", cx=-6, cy=-330, rx=25, ry=17, fill=NOSE))
-    for x in (-58, 46):
-        o.append(el("circle", cx=x, cy=-368, r=13, fill=NOSE))
-        o.append(el("circle", cx=x - 4, cy=-373, r=4.5, fill="#FFFFFF"))
+        o.append(f'<path d="M-40 -296q17 14 34 0q17 14 34 0" fill="none" stroke="{FUR_DEEP}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>')
+    o.append(el("ellipse", cx=-6, cy=-316, rx=17, ry=12, fill=NOSE))
+    for x in (-60, 48):
+        o.append(el("circle", cx=x, cy=-360, r=15, fill=NOSE))
+        o.append(el("circle", cx=x - 5, cy=-366, r=5, fill="#FFFFFF"))
     if pencil:  # behind the right ear, the way a carpenter keeps it
         o.append(g(el("rect", x=-40, y=-7, width=66, height=14, rx=3, fill=TICK) + '<path d="M26 -7l20 7l-20 7z" fill="#EBD3A8"/><path d="M38 -3l8 3l-8 3z" fill="#2E2019"/>'
-                   + el("rect", x=-48, y=-7, width=10, height=14, rx=3, fill=RED), 112, -398, 1, -28))
+                   + el("rect", x=-48, y=-7, width=10, height=14, rx=3, fill=RED), 104, -400, 1, -28))
     if arms == "desk":      # both paws resting forward on the desk
-        o.append(f'<path d="M-112 -238q-38 44 -38 96" fill="none" stroke="{FUR_DARK}" stroke-width="46" stroke-linecap="round"/>')
-        o.append(f'<path d="M104 -238q36 46 36 96" fill="none" stroke="{FUR_DARK}" stroke-width="46" stroke-linecap="round"/>')
-        o.append(el("circle", cx=-150, cy=-138, r=25, fill=FUR_DEEP) + el("circle", cx=140, cy=-138, r=25, fill=FUR_DEEP))
+        o.append(f'<path d="M-100 -238q-44 44 -50 96" fill="none" stroke="{FUR_DARK}" stroke-width="42" stroke-linecap="round"/>')
+        o.append(f'<path d="M92 -238q42 46 48 96" fill="none" stroke="{FUR_DARK}" stroke-width="42" stroke-linecap="round"/>')
+        o.append(paws(-150, 140))
     elif arms == "point":   # left paw up, pointing at the wall
-        o.append(f'<path d="M-112 -240q-80 -40 -120 -120" fill="none" stroke="{FUR_DARK}" stroke-width="46" stroke-linecap="round"/>')
-        o.append(el("circle", cx=-236, cy=-366, r=25, fill=FUR_DEEP))
-        o.append(f'<path d="M104 -238q36 46 36 96" fill="none" stroke="{FUR_DARK}" stroke-width="46" stroke-linecap="round"/>')
-        o.append(el("circle", cx=140, cy=-138, r=25, fill=FUR_DEEP))
+        o.append(f'<path d="M-100 -240q-90 -40 -132 -120" fill="none" stroke="{FUR_DARK}" stroke-width="42" stroke-linecap="round"/>')
+        o.append(el("circle", cx=-236, cy=-366, r=23, fill=FUR_DEEP))
+        o.append(f'<path d="M92 -238q42 46 48 96" fill="none" stroke="{FUR_DARK}" stroke-width="42" stroke-linecap="round"/>')
+        o.append(paws(140))
     elif arms == "hold":    # both paws together in front, holding something
-        o.append(f'<path d="M-112 -238q-30 70 40 96" fill="none" stroke="{FUR_DARK}" stroke-width="46" stroke-linecap="round"/>')
-        o.append(f'<path d="M104 -238q30 70 -52 96" fill="none" stroke="{FUR_DARK}" stroke-width="46" stroke-linecap="round"/>')
-        o.append(el("circle", cx=-66, cy=-140, r=25, fill=FUR_DEEP) + el("circle", cx=48, cy=-140, r=25, fill=FUR_DEEP))
+        o.append(f'<path d="M-100 -238q-36 70 34 96" fill="none" stroke="{FUR_DARK}" stroke-width="42" stroke-linecap="round"/>')
+        o.append(f'<path d="M92 -238q36 70 -44 96" fill="none" stroke="{FUR_DARK}" stroke-width="42" stroke-linecap="round"/>')
+        o.append(el("circle", cx=-66, cy=-140, r=23, fill=FUR_DEEP) + el("circle", cx=48, cy=-140, r=23, fill=FUR_DEEP))
     return "".join(o)
+
+
+def paws(*xs):
+    """The paws that rest on the desk; drawn again in front of the desk's edge."""
+    return "".join(el("circle", cx=x, cy=-138, r=23, fill=FUR_DEEP) for x in xs)
 
 
 def owl(c):
@@ -179,16 +189,19 @@ def shelf(c, x, y, w=260):
     return el("rect", x=x, y=y, width=w, height=14, rx=4, fill=WOOD_DARK)
 
 
-def stump(x, y):
-    """The small joke: a gnawed log as a pencil cup."""
+def acorn(x, y, r=0):
+    """Around (x, y) = where it rests."""
+    return g(el("ellipse", cx=0, cy=-17, rx=13, ry=17, fill="#C8964F") + '<path d="M-15 -22a15 13 0 0 1 30 0z" fill="#7A5230"/>'
+             + el("rect", x=-2, y=-41, width=4, height=8, rx=2, fill="#7A5230"), x, y, 1, r)
+
+
+def cup(x, y):
+    """The small joke: beside the pencil cup, three acorns put away in a neat row."""
     o = [el("rect", x=x + 14, y=y - 108, width=10, height=70, rx=3, fill=TICK, transform=f"rotate(-8 {x + 19} {y - 40})"),
          el("rect", x=x + 34, y=y - 112, width=10, height=70, rx=3, fill=RED, transform=f"rotate(7 {x + 39} {y - 40})"),
-         el("rect", x=x, y=y - 62, width=62, height=62, rx=8, fill=WOOD_DARK), el("ellipse", cx=x + 31, cy=y - 60, rx=31, ry=9, fill="#E6C99A"),
-         f'<path d="M{x} {y - 30}q10 -10 0 -22" fill="{c_none}" stroke="#E6C99A" stroke-width="6" stroke-linecap="round"/>']
+         el("rect", x=x, y=y - 62, width=62, height=62, rx=8, fill=WOOD_DARK), el("ellipse", cx=x + 31, cy=y - 60, rx=31, ry=9, fill="#E6C99A")]
+    o += [acorn(x + 84 + i * 31, y) for i in range(3)]
     return "".join(o)
-
-
-c_none = "none"
 
 
 def calendar(c, x, y, mark=(4, 3)):
@@ -271,20 +284,20 @@ def magpie(c, x, y):
 
 # ---- The scenes. -----------------------------------------------------------
 
-BX, BY = 650, 716  # where the beaver sits, behind the desk
+BX, BY = 650, 716  # where the squirrel sits, behind the desk
 
 
 def scene(c, name):
     behind, front, arms, win = "", "", "desk", {}
     if name == "home":       # the whole job: bank file in, three things out
-        behind = shelf(c, 870, 330) + binders(900, 330)
-        front = laptop(c, 222, 596) + sheet(826, 462, 8, ticks=2) + stump(606, 596)
+        behind = shelf(c, 870, 290) + binders(900, 290)
+        front = laptop(c, 222, 596) + sheet(826, 462, 8, ticks=2) + cup(560, 596)
     elif name == "how":      # the year in seven steps, ticked from the top
         behind = chart(c, 215, 120, done=3)
         arms = "point"
-        front = papers(830, 596, 4, 140) + stump(606, 596)
+        front = papers(830, 596, 4, 140) + cup(560, 596)
     elif name == "guide":    # everything we know, in books
-        behind = shelf(c, 850, 300) + binders(880, 300, (TICK, NAVY, "#C99A6E", RED))
+        behind = shelf(c, 850, 290) + binders(880, 290, (TICK, NAVY, "#C99A6E", RED))
         front = book(225, 596, 200, 36, NAVY) + book(239, 560, 180, 32, "#C99A6E") + book(231, 528, 190, 32, TICK) + g(owl(c), 327, 496, .62) + open_book(645, 600)
     elif name == "deadline":  # the date is circled, the sand is running
         behind = calendar(c, 215, 130)
@@ -292,29 +305,28 @@ def scene(c, name):
         front = hourglass(860, 596) + papers(240, 596, 3, 130)
     elif name == "receipts":  # every receipt in its box
         front = (receipt(262, 400, -8) + receipt(350, 412, 6) + box(225, 596, 220, 130) + receipt(842, 486, 12) + receipt(908, 470, -10) + papers(835, 596, 2, 130))
-        behind = shelf(c, 880, 320, 220) + box(900, 320, 90, 70) + box(1000, 320, 90, 70)
+        behind = shelf(c, 880, 290, 220) + box(900, 290, 90, 70) + box(1000, 290, 90, 70)
     elif name == "lock":     # a finished year, locked and put away
-        behind = shelf(c, 860, 330, 300) + box(880, 330, 110, 84, True) + box(1010, 330, 110, 84, True)
+        behind = shelf(c, 860, 290, 300) + box(880, 290, 110, 84, True) + box(1010, 290, 110, 84, True)
         front = box(225, 596, 230, 150, True) + key(850, 572, -20)
     elif name == "accountant":  # the owl reads it through
         front = g(owl(c), 356, 596, 1.0) + sheet(196, 446, -8, ticks=3, w=118, h=150) + papers(835, 596, 4, 140)
-        behind = shelf(c, 880, 330, 220) + binders(910, 330, (NAVY, "#C99A6E"))
+        behind = shelf(c, 880, 290, 220) + binders(910, 290, (NAVY, "#C99A6E"))
     elif name == "dividend":  # what may be paid out, counted first
         front = coins(262, 590, 5) + coins(346, 590, 3) + coins(430, 590, 1) + sheet(826, 470, 8, ticks=1, rows=2, h=170)
-        behind = shelf(c, 880, 330, 220) + binders(910, 330, (TICK, NAVY))
+        behind = shelf(c, 880, 290, 220) + binders(910, 290, (TICK, NAVY))
     elif name == "private":  # nothing leaves the room
         win = dict(blind=True)
         front = laptop(c, 222, 596, "shield") + key(850, 572, -20)
-        behind = shelf(c, 880, 330, 220) + box(900, 330, 110, 84, True)
+        behind = shelf(c, 880, 290, 220) + box(900, 290, 110, 84, True)
     elif name == "download":
         front = laptop(c, 222, 596, "down") + box(832, 596, 150, 100)
     elif name == "filings":  # three envelopes, sent one by one
-        front = envelope(214, 506, -8) + envelope(344, 512, 4) + envelope(842, 512, 8, sent=False) + stump(606, 596)
-        behind = calendar(c, 870, 110, (2, 1))
+        front = envelope(214, 506, -8) + envelope(344, 512, 4) + envelope(842, 512, 8, sent=False) + cup(560, 596)
+        behind = calendar(c, 890, 50, (2, 1))
     joke = "" if win.get("blind") else magpie(c, 60, 428) if name in ("home", "lock", "accountant") else ""
-    return (room(c, **win) + joke + behind + g(beaver(arms), BX, BY) + desk(c) + front
-            + (g(el("circle", cx=-150, cy=-138, r=25, fill=FUR_DEEP) + el("circle", cx=140, cy=-138, r=25, fill=FUR_DEEP), BX, BY) if arms == "desk" else
-               g(el("circle", cx=140, cy=-138, r=25, fill=FUR_DEEP), BX, BY) if arms == "point" else ""))
+    return (room(c, **win) + joke + behind + g(squirrel(arms), BX, BY) + desk(c) + front
+            + g(paws(-150, 140) if arms == "desk" else paws(140) if arms == "point" else "", BX, BY))
 
 
 SCENES = ["home", "how", "guide", "deadline", "receipts", "lock", "accountant", "dividend", "private", "download", "filings"]
@@ -328,27 +340,21 @@ def svg(inner, w=W, h=H, title=""):
 
 def pose(name):
     if name == "papers":
-        inner = g(beaver("hold"), 250, 500) + sheet(160, 268, -6, ticks=2, w=150, h=170)
+        inner = g(squirrel("hold"), 250, 500) + sheet(160, 268, -6, ticks=2, w=150, h=170)
     elif name == "lock":
-        inner = g(beaver("hold"), 250, 500) + box(150, 440, 190, 120, True)
+        inner = g(squirrel("hold"), 250, 500) + box(150, 440, 190, 120, True)
     else:  # calendar: a small one under the arm
-        inner = g(beaver("hold"), 250, 500) + g(calendar(ROOM["day"], 0, 0, (3, 2)), 150, 290, .62)
-    return svg(inner, 580, 520)
-
-
-def face(scale=1.0):
-    """The head alone, for the mark."""
-    b = beaver(arms="none", pencil=True)
-    return g(f'<clipPath id="h"><rect x="-220" y="-480" width="440" height="262"/></clipPath><g clip-path="url(#h)">{b}</g>', 0, 0, scale)
+        inner = g(squirrel("hold"), 250, 500) + g(calendar(ROOM["day"], 0, 0, (3, 2)), 150, 290, .62)
+    return svg(g(inner, -4, 48, .93), 580, 520)  # a little smaller, so the ear tufts and the tail fit the frame
 
 
 def mark(big=False):
-    """The face in a circle of snow on navy, the ears breaking out over the circle.
-    At 40 pixels and below (the favicon) the beaver is drawn larger in the frame."""
-    r, cy, s = (430, 545, 2.05) if big else (372, 530, 1.75)
+    """The face in a circle of snow on navy, the ears and the curl of the tail breaking out over the circle.
+    At 40 pixels and below (the favicon) the squirrel is drawn larger in the frame."""
+    r, cy, s = (430, 560, 1.86) if big else (372, 545, 1.6)
     clip = f'<clipPath id="c"><path d="M0 0H1024V{cy}H{512 + r}A{r} {r} 0 0 1 {512 - r} {cy}H0z"/></clipPath>'
     inner = (el("rect", width=1024, height=1024, rx=200 if big else 230, fill=NAVY) + el("circle", cx=512, cy=cy, r=r, fill="#F5F6F3")
-             + clip + '<g clip-path="url(#c)">' + g(beaver(arms="none"), 512 + 6 * s, cy + 330 * s, s) + "</g>")
+             + clip + '<g clip-path="url(#c)">' + g(squirrel(arms="none", tail="up"), 512 - 62 * s, cy + 318 * s, s) + "</g>")
     return svg(inner, 1024, 1024)
 
 
@@ -374,7 +380,7 @@ def background(name):
             o.append(el("rect", x=x, y=top, width=tw, height=672 - top, fill=trunk))
             o += [el("rect", x=x + (0 if j % 2 else tw - 12), y=top + 30 + j * 38, width=12, height=5, rx=2, fill=mark_) for j in range(4)]
         return svg("".join(o), w, h)
-    # the closing band: a still pond at dusk, with the lodge and the dam
+    # the closing band: a fjord at dusk, with a jetty and an islet of spruces
     sky = "#163460"
     o = [el("rect", width=w, height=h, fill=sky),
          '<defs><linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#163460"/><stop offset=".55" stop-color="#3C5A8C"/><stop offset=".86" stop-color="#E9A988"/></linearGradient></defs>',
@@ -383,11 +389,11 @@ def background(name):
          '<path d="M0 520q200 -70 420 -10t340 60H0z" fill="#16284C"/><path d="M1584 500q-220 -60 -420 10t-300 60h720z" fill="#16284C"/>',
          el("rect", y=568, width=w, height=104, fill="#2C4470"),
          '<path d="M700 568h190l60 104H640z" fill="#E9A988" opacity=".35"/>',
-         # the lodge: a mound of sticks, and the dam running off to the right
-         '<path d="M1010 572q20 -64 96 -64t96 64z" fill="#16284C"/>',
-         "".join(f'<path d="M{x} 572l{dx} -{dy}" stroke="#16284C" stroke-width="7" stroke-linecap="round"/>' for x, dx, dy in ((1030, -8, 40), (1070, 4, 74), (1110, -4, 80), (1150, 10, 70), (1186, 12, 38))),
-         el("rect", x=1196, y=560, width=388, height=14, rx=6, fill="#16284C"),
-         "".join(f'<path d="M{x} 566l{dx} -16" stroke="#16284C" stroke-width="6" stroke-linecap="round"/>' for x, dx in ((1240, 6), (1300, -6), (1370, 8), (1440, -4), (1510, 6))),
+         # the islet: a low mound with three spruces, and the jetty running off to the right
+         '<path d="M1000 572q30 -30 106 -30t106 30z" fill="#16284C"/>',
+         "".join(f'<path d="M{x} 552l{hw} -{hh}l{hw} {hh}z" fill="#16284C"/>' for x, hw, hh in ((1034, 24, 78), (1078, 30, 112), (1136, 22, 66))),
+         el("rect", x=1196, y=560, width=388, height=10, rx=4, fill="#16284C"),
+         "".join(el("rect", x=x, y=560, width=8, height=30, fill="#16284C") for x in (1250, 1340, 1430, 1520)),
          el("rect", x=1010, y=600, width=180, height=4, rx=2, fill="#3C5A8C") + el("rect", x=420, y=620, width=220, height=4, rx=2, fill="#3C5A8C") + el("rect", x=1250, y=640, width=160, height=4, rx=2, fill="#3C5A8C")]
     return svg("".join(o), w, h)
 
