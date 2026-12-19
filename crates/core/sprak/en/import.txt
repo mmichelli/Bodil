@@ -164,20 +164,20 @@ nb: Folio har ingen transaksjoner på kontoen i {aar}. Ingenting er skrevet.
 en: Folio has no transactions on the account in {aar}. Nothing was written.
 
 nb: 1 transaksjon i {aar}. Inn {inn}, ut {ut}, netto {netto}.
-en: 1 transaction in {aar}. In {inn}, out {ut}, net {netto}.
+en: 1 transaction in {aar}. Money in {inn}, money out {ut}, net {netto}.
 
 nb: {n} transaksjoner i {aar}. Inn {inn}, ut {ut}, netto {netto}.
-en: {n} transactions in {aar}. In {inn}, out {ut}, net {netto}.
+en: {n} transactions in {aar}. Money in {inn}, money out {ut}, net {netto}.
 
 nb: Konto i Folio: {navn} ({nr})
 en: Account in Folio: {navn} ({nr})
 
 nb: OK: saldo 01.01 ({saldo_inn}) pluss netto er saldo 31.12 ({saldo_ut}).
-en: OK: the balance on 01.01 ({saldo_inn}) plus net is the balance on 31.12 ({saldo_ut}).
+en: OK: the balance on 01.01 ({saldo_inn}) plus the net amount gives the balance on 31.12 ({saldo_ut}).
 
 # «AVVIK» står først også på engelsk: appen plukker ut linjer som begynner slik.
 nb: AVVIK: saldo 01.01 ({saldo_inn}) pluss netto gir {gir}, men Folio oppgir {saldo_ut} per 31.12. Forskjellen er {forskjell}. En transaksjon mangler eller har et uventet beløp: kontroller mot kontoutskriften før du fører.
-en: AVVIK (DISCREPANCY): the balance on 01.01 ({saldo_inn}) plus net gives {gir}, but Folio states {saldo_ut} on 31.12. The difference is {forskjell}. A transaction is missing or has an unexpected amount: check against the bank statement before you do the books.
+en: AVVIK (DISCREPANCY): the balance on 01.01 ({saldo_inn}) plus the net amount gives {gir}, but Folio states {saldo_ut} on 31.12. The difference is {forskjell}. A transaction is missing or has an unexpected amount: check against the bank statement before you do the books.
 
 nb: Saldoen er ikke tilgjengelig fra Folio (kontoen var ikke åpen på datoen, eller året er ikke over). Kontroller mot kontoutskriften selv.
 en: The balance is not available from Folio (the account was not open on that date, or the year is not over). Check against the bank statement yourself.

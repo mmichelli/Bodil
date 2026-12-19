@@ -352,7 +352,7 @@ nb: stiftelsesaar ({stiftet}) kan ikke være etter regnskapsåret ({aar}).
 en: stiftelsesaar ({stiftet}) can't be after the financial year ({aar}).
 
 nb: innbetalt_kapital_per_aksje må være > 0 for {navn} når selskapet er stiftet i inntektsåret ({aar}).
-en: innbetalt_kapital_per_aksje must be > 0 for {navn} when the company was incorporated in the income year ({aar}).
+en: innbetalt_kapital_per_aksje must be more than 0 for {navn} when the company was incorporated in the income year ({aar}).
 
 nb: Sum innbetalt kapital fra aksjonærer ({innbetalt} kr) må matche selskapets aksjekapital pluss innbetalt overkurs ({innskutt} kr) ved nyemisjon. Juster antall_aksjer eller innbetalt_kapital_per_aksje per aksjonær slik at summen blir lik.
 en: The total capital paid in by shareholders ({innbetalt} kr) must match the company's share capital plus paid-in share premium ({innskutt} kr) on a share issue. Adjust antall_aksjer or innbetalt_kapital_per_aksje for each shareholder so the totals are equal.
@@ -361,10 +361,10 @@ nb: Utbytte utbetalt for {navn} kan ikke være negativt.
 en: The dividend paid to {navn} can't be negative.
 
 nb: Vedtaksdato for utbytte mangler. Skatteetaten krever datoen generalforsamlingen vedtok utbyttet når det er utbetalt utbytte (utbytte_vedtaksdato i config.yaml).
-en: The dividend resolution date is missing. When a dividend has been paid, Skatteetaten requires the date the general meeting resolved it (utbytte_vedtaksdato in config.yaml).
+en: The dividend decision date is missing. When a dividend has been paid, Skatteetaten requires the date the general meeting decided it (utbytte_vedtaksdato in config.yaml).
 
 nb: Vedtaksdatoen for utbytte ({dato}) må ligge i inntektsåret ({aar}). Aksjonærregisteroppgaven rapporterer utbytte vedtatt i løpet av året.
-en: The dividend resolution date ({dato}) must be in the income year ({aar}). The shareholder register return reports dividends resolved during the year.
+en: The dividend decision date ({dato}) must be in the income year ({aar}). The shareholder register return reports dividends decided during the year.
 
 nb: Utbyttet til {navn} ({utbetalt} kr) stemmer ikke med aksjene. Med {per_aksje} kr per aksje og {aksjer} aksjer skulle det vært {forventet} kr. Ekorn støtter én aksjeklasse, så alle aksjonærer må ha fått like mye per aksje.
 en: The dividend to {navn} ({utbetalt} kr) doesn't match the shares. With {per_aksje} kr per share and {aksjer} shares it should have been {forventet} kr. Ekorn supports one share class, so all shareholders must have received the same amount per share.
@@ -425,13 +425,13 @@ nb: Svaret manglet id-en til innsendingen. Ingenting er lastet opp, og skattemel
 en: The response did not include the submission's id. Nothing was uploaded, and the tax return has not been delivered.
 
 nb: Det ligger en uferdig innsending uten skattemeldingen i Altinn. Skattemeldingen er ikke levert. Send på nytt, eller slett den uferdige i Altinn.
-en: An unfinished submission without the tax return is in Altinn. The tax return has not been delivered. Send again, or delete the unfinished one in Altinn.
+en: An unfinished submission without the tax return is in Altinn. The tax return has not been delivered. Submit again, or delete the unfinished one in Altinn.
 
 nb: Innsendingen i Altinn mangler dataelementet «{slag}». {uferdig}
 en: The submission in Altinn is missing the data element "{slag}". {uferdig}
 
 nb: Skattemeldingen er lastet opp i Altinn, men ikke klargjort for bekreftelse, og er ikke levert. Send på nytt, eller fullfør i Altinn.
-en: The tax return is uploaded to Altinn, but not prepared for confirmation, and has not been delivered. Send again, or finish in Altinn.
+en: The tax return is uploaded to Altinn, but not prepared for confirmation, and has not been delivered. Submit again, or finish in Altinn.
 
 nb: Skatteetaten validerte skattemeldingen uten feil (validertOK).
 en: Skatteetaten validated the tax return without errors (validertOK).
@@ -470,7 +470,7 @@ nb: Innsendingen ble forsøkt bekreftet av et program. Det siste steget gjør du
 en: A program tried to confirm the submission. You do the last step yourself: log in to Altinn with BankID and press "Send inn".
 
 nb: Ingenting er sendt inn. Rett avvikene, lag tallgrunnlaget på nytt (ekorn config {aar}) og send igjen.
-en: Nothing was submitted. Correct the discrepancies, make the figures again (ekorn config {aar}) and send again.
+en: Nothing was submitted. Correct the discrepancies, make the figures again (ekorn config {aar}) and submit again.
 
 nb: Skattemeldingen kunne ikke bygges, så ingenting er sendt inn:
     - {feil}
@@ -512,16 +512,16 @@ en: A submission for {aar} is in progress, so the year is not locked. Wait until
 # --- Forhåndsvisningen, porten og sendingen (kjerne.rs) ---
 
 nb: Dette sendes til testmiljøet til Skatteetaten (ikke på ordentlig): skattemeldingen og næringsspesifikasjonen for {aar}, bygget fra {aar}/config.yaml.
-en: This is sent to Skatteetaten's test environment (not for real): the tax return and the business specification for {aar}, built from {aar}/config.yaml.
+en: This will be sent to Skatteetaten's test environment (not for real): the tax return and the business specification for {aar}, built from {aar}/config.yaml.
 
 nb: Dette sendes til Skatteetaten på ordentlig, fra {aar}/innsending/:
-en: This is sent to Skatteetaten for real, from {aar}/innsending/:
+en: This will be sent to Skatteetaten for real, from {aar}/innsending/:
 
 nb: Dette sendes til Regnskapsregisteret (Altinn) på ordentlig, fra {aar}/innsending/:
-en: This is sent to the Register of Company Accounts (Altinn) for real, from {aar}/innsending/:
+en: This will be sent to the Register of Company Accounts (Altinn) for real, from {aar}/innsending/:
 
 nb: Dette sendes til Skatteetaten på ordentlig: skattemeldingen og næringsspesifikasjonen for {aar}, bygget fra {aar}/config.yaml.
-en: This is sent to Skatteetaten for real: the tax return and the business specification for {aar}, built from {aar}/config.yaml.
+en: This will be sent to Skatteetaten for real: the tax return and the business specification for {aar}, built from {aar}/config.yaml.
 
 nb: Årsregnskapet er ikke levert før du har signert det i Altinn med BankID.
 en: The annual accounts are not delivered until you have signed them in Altinn with BankID.
@@ -542,7 +542,7 @@ nb: DETTE ER DEN EKTE INNSENDINGEN TIL MYNDIGHETENE ({mottaker}). Den kan ikke t
 en: THIS IS THE REAL SUBMISSION TO THE AUTHORITIES ({mottaker}). It cannot be taken back.
 
 nb: Skriv selskapets organisasjonsnummer ({org}) for å sende på ordentlig, eller noe annet for å avbryte:
-en: Type the company's organisation number ({org}) to send for real, or anything else to stop:
+en: Type the company's organisation number ({org}) to submit for real, or anything else to stop:
 
 nb: Det du skrev er ikke selskapets organisasjonsnummer ({org}).
 en: What you typed is not the company's organisation number ({org}).
@@ -566,14 +566,14 @@ en: {mangler} (ekorn bilag {aar}): {liste}
 
 nb: Sending til produksjon, altså til myndighetene på ordentlig, krever at {aar} er uten avvik og har alle påkrevde dokumenter. Ingenting er sendt. Rett dette først:
     - {liste}
-en: Sending to production, that is to the real authorities, requires that {aar} has no discrepancies and has all required documents. Nothing was sent. Correct these first:
+en: Sending to production, that is to the real authorities, requires that {aar} has no discrepancies and has all its required supporting documents. Nothing was sent. Correct these first:
     - {liste}
 
 nb: Det er usikkert om årsregnskapet for {aar} kom fram til signering i Altinn. Ekorn sender det ikke på nytt før du har sett etter, så du ikke får to til signering. Ingenting er sendt. Se i Altinn-innboksen, og si fra hva du fant: ekorn send {aar} aarsregnskap --funnet eller --ikke-funnet
 en: It is uncertain whether the annual accounts for {aar} arrived for signing in Altinn. Ekorn does not send them again until you have looked, so you do not get two to sign. Nothing was sent. Look in the Altinn inbox, and say what you found: ekorn send {aar} aarsregnskap --funnet or --ikke-funnet
 
 nb: Årsregnskapet for {aar} er allerede sendt og ligger til signering i Altinn (kvittering_aarsregnskap.json). Ekorn sender det ikke på nytt, så du ikke får to til signering. Ingenting er sendt. Skal det sendes på nytt, slett det i Altinn og flytt kvitteringen ut av {aar}/innsending.
-en: The annual accounts for {aar} are already sent and waiting for signing in Altinn (kvittering_aarsregnskap.json). Ekorn does not send them again, so you do not get two to sign. Nothing was sent. To send them again, delete them in Altinn and move the receipt out of {aar}/innsending.
+en: The annual accounts for {aar} have already been sent, and are waiting to be signed in Altinn (kvittering_aarsregnskap.json). Ekorn does not send them again, so you do not get two to sign. Nothing was sent. To send them again, delete them in Altinn and move the receipt out of {aar}/innsending.
 
 nb: Innsending av {hva} ({miljo}).
 en: Submission of {hva} ({miljo}).
@@ -600,13 +600,13 @@ nb: Eieren fant innsendingen i Altinn-innboksen.
 en: The owner found the submission in the Altinn inbox.
 
 nb: Kvitteringen er skrevet til {aar}/innsending/kvittering_{hva}.json, fordi du fant innsendingen i Altinn.
-en: The receipt is written to {aar}/innsending/kvittering_{hva}.json, because you found the submission in Altinn.
+en: The receipt has been written to {aar}/innsending/kvittering_{hva}.json, because you found the submission in Altinn.
 
 nb: Merket er fjernet: {hva} for {aar} regnes som ikke sendt, og kan sendes på nytt (ekorn send {aar} {hva}).
-en: The mark is removed: {hva} for {aar} counts as not sent, and can be sent again (ekorn send {aar} {hva}).
+en: The mark has been removed: {hva} for {aar} counts as not sent, and can be sent again (ekorn send {aar} {hva}).
 
 nb: Ingenting er sendt. Send inn med Wenche (last opp config.yaml på wenche.cloud) eller i Altinn. Ekorn kan også sende selv: ekorn send {aar} <dokument> (docs/maskinporten.md).
-en: Nothing was sent. Submit with Wenche (upload config.yaml at wenche.cloud) or in Altinn. Ekorn can also send itself: ekorn send {aar} <dokument> (docs/maskinporten.md).
+en: Nothing was sent. Submit with Wenche (upload config.yaml at wenche.cloud) or in Altinn. Ekorn can also submit them directly: ekorn send {aar} <dokument> (docs/maskinporten.md).
 
 # --- ekorn send (crates/cli) ---
 

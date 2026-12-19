@@ -33,7 +33,7 @@ nb: Erstatt et regnskap som ikke er ført med veiviseren.
 en: Replace accounts that were not made with the guide.
 
 nb: Samme veiviser uten tastaturdialog, for en språkmodell eller et skript.
-en: The same guide without keyboard dialogue, for a language model or a script.
+en: The same guide without the interactive prompts, for a language model or a script.
 
 nb: Kontroller regnskapet på nytt, og skriv spesifikasjoner og SAF-T.
 en: Check the accounts again, and write the specifications and SAF-T.
@@ -66,7 +66,7 @@ nb: Lag tallgrunnlaget for innsendingen (<år>/config.yaml).
 en: Make the figures for the submission (<year>/config.yaml).
 
 nb: Oppgi formuesverdien av aksjene selskapet eier i stedet for å bli spurt.
-en: Give the wealth tax value of the shares the company owns instead of being asked.
+en: Enter the wealth tax value of the shares the company owns, instead of being asked.
 
 nb: Datoen for vedtaket om utbytte utbetalt i året, når Ekorn ikke finner den.
 en: The date of the decision on a dividend paid during the year, when Ekorn cannot find it.
@@ -284,7 +284,7 @@ en: Locking {a} cannot be undone. Only do it when the year has been submitted an
   afterwards no files in {a}/ can be changed, and mistakes are corrected with a supporting document in the open year.
 
 nb: Skriv {a} for å låse, eller noe annet for å la være:
-en: Type {a} to lock, or anything else to leave it:
+en: Type {a} to lock, or anything else to leave it unlocked:
 
 nb: {a} er ikke låst. Ingenting er endret.
 en: {a} is not locked. Nothing was changed.
@@ -296,7 +296,7 @@ nb: Offentlig del: {offentlig}
 en: Public part: {offentlig}
 
 nb: Skriv ut nøkkelfila og lagre den i en passordbehandler. Mister du den, kan ingen sikrede år leses.
-en: Print the key file and store it in a password manager. If you lose it, no backed-up year can be read.
+en: Print the key file, and keep a copy in a password manager. If you lose it, no backed-up year can be read.
 
 nb: Oppgi mappa kopien skal til: ekorn sikre <år> --til <mappe>
 en: Give the folder for the copy: ekorn sikre <year> --til <folder>
@@ -343,7 +343,7 @@ nb: --konto trenger kontonummeret eller navnet på kontoen.
 en: --konto needs the account number or the name of the account.
 
 nb: Dette sendes til testmiljøet til Skatteetaten (ikke på ordentlig), fra {aar}/innsending/:
-en: This will be sent to the test environment of Skatteetaten (not for real), from {aar}/innsending/:
+en: This will be sent to Skatteetaten's test environment (not for real), from {aar}/innsending/:
 
 nb: Dette sendes til testmiljøet til Regnskapsregisteret (Altinn) (ikke på ordentlig), fra {aar}/innsending/:
 en: This will be sent to the test environment of the Register of Company Accounts (Altinn) (not for real), from {aar}/innsending/:
@@ -360,10 +360,10 @@ en: Stopped. Nothing was sent.
 # ekorn bilag
 
 nb: Ekorn har lest 1 PDF og sammenlignet beløp og dato med linjene som mangler bilag.
-en: Ekorn has read 1 PDF and compared amount and date with the lines that are missing a document.
+en: Ekorn has read 1 PDF and compared the amounts and dates with the lines that still need a document.
 
 nb: Ekorn har lest {n} PDF-er og sammenlignet beløp og dato med linjene som mangler bilag.
-en: Ekorn has read {n} PDFs and compared amount and date with the lines that are missing a document.
+en: Ekorn has read {n} PDFs and compared the amounts and dates with the lines that still need a document.
 
 nb: Ingenting er lagt ved: se over forslagene, og legg ved selv.
 en: Nothing was attached: look through the suggestions, and attach them yourself.
@@ -440,20 +440,20 @@ nb: --formuesverdi trenger et beløp i kroner, 0 eller mer.
 en: --formuesverdi needs an amount in kroner, 0 or more.
 
 nb: Tallgrunnlaget for innsendingen lages fra det kontrollerte regnskapet. Ett tall står ikke der:
-en: The figures for the submission are made from the checked accounts. One figure is not in them:
+en: The figures for the submission are made from the checked accounts. One figure is missing from them:
 
 nb: Formuesverdien av aksjene selskapet eier per 31.12.{a}. Den skal i skattemeldingen, og står i
   aksjeoppgaven (RF-1088) fra hvert selskap det eier aksjer i. Eier selskapet ingen aksjer, er den 0.
   Er du usikker, spør regnskapsføreren: ikke gjett.
-en: The wealth tax value of the shares the company owns at 31.12.{a}. It goes in the tax return, and is
-  shown in the shareholder statement (RF-1088) from each company it owns shares in. If the company owns no
+en: The wealth tax value of the shares the company owns on 31.12.{a}. It is reported in the tax return, and
+  is shown in the share statement (RF-1088) from each company it owns shares in. If the company owns no
   shares, it is 0. If you are unsure, ask your accountant: do not guess.
 
 nb: Formuesverdien av aksjene (kroner):
 en: Wealth tax value of the shares (kroner):
 
 nb: «{v}» er ikke et beløp. Skriv det i kroner, for eksempel 50000. Vet du det ikke ennå, avbryt med Ctrl+C: bilag, gjennomgang og protokoll kan gjøres i mellomtiden.
-en: "{v}" is not an amount. Write it in kroner, for example 50000. If you do not know it yet, stop with Ctrl+C: supporting documents, review and minutes can be done in the meantime.
+en: "{v}" is not an amount. Write it in kroner, for example 50000. If you do not know it yet, stop with Ctrl+C: the supporting documents, the review and the minutes can be done in the meantime.
 
 nb: Ingen formuesverdi oppgitt. config.yaml er ikke skrevet.
 en: No wealth tax value given. config.yaml has not been written.
@@ -670,7 +670,7 @@ nb: Ingenting er skrevet. Svarene står i {fil}. Skriv regnskapet senere med: ek
 en: Nothing was written. Your answers are in {fil}. Write the accounts later with: ekorn foer {aar} --skriv
 
 nb: Alt er besvart, regnskapet er ikke skrevet.
-en: Everything is answered, the accounts have not been written.
+en: Everything is answered, but the accounts have not been written.
 
 nb: Svar j, n eller a.
 en: Answer y, n or u.

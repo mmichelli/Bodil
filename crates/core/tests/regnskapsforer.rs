@@ -264,7 +264,7 @@ fn en_fil_som_ikke_kan_leses_gir_en_klar_melding() {
         merknader(&rot, "merknader:\n  - gjelder: generelt\n    status: kanskje\n");
         regnskapsforer::aapne(&rot, 2025).unwrap_err()
     });
-    assert!(e.contains("Nothing has been changed") && e.contains("«kanskje»") || e.contains("\"kanskje\""), "{e}");
+    assert!(e.contains("Nothing was changed") && e.contains("«kanskje»") || e.contains("\"kanskje\""), "{e}");
 }
 
 struct IngenNett;

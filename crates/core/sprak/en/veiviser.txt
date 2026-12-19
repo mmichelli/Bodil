@@ -115,7 +115,7 @@ nb: svar.yaml: et svar mangler id eller valg.
 en: svar.yaml: an answer has no id or valg.
 
 nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10).
-en: What is entered in the books must be documented (bokføringsloven, the Bookkeeping Act, § 10).
+en: Everything in the books must be documented (bokføringsloven, the Bookkeeping Act, § 10).
 
 nb: Faktura eller kvittering
 en: Invoice or receipt
@@ -136,7 +136,7 @@ nb: Kjøpsavtale eller sluttseddel for aksjene
 en: Purchase agreement or contract note for the shares
 
 nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kostprisen er også inngangsverdien den dagen aksjene selges.
-en: What is entered in the books must be documented (bokføringsloven, the Bookkeeping Act, § 10). The cost price is also the tax base on the day the shares are sold.
+en: Everything in the books must be documented (bokføringsloven, the Bookkeeping Act, § 10). The cost price is also the tax base on the day the shares are sold.
 
 nb: Salgsavtale eller sluttseddel for aksjene
 en: Sale agreement or contract note for the shares
@@ -157,7 +157,7 @@ nb: Anbefalt: viser at innbetalingen er utbytte, og hvilket år det gjelder.
 en: Recommended: shows that the payment is a dividend, and which year it is for.
 
 nb: Betalingen ser ut til å gå til det offentlige, og er ført som en vanlig kostnad med fradrag. Skatt, tilleggsskatt, renter på skatt, forsinkelsesgebyr og tvangsmulkt gir ikke alltid fradrag, og Ekorn trekker fra alle driftskostnader. Avklar med regnskapsfører hva betalingen var, og om skattemeldingen må rettes.
-en: The payment seems to go to a public authority, and is entered as an ordinary deductible expense. Tax, additional tax, interest on tax, late filing fees and coercive fines are not always deductible, and Ekorn deducts all operating expenses. Check with an accountant what the payment was, and whether the tax return must be corrected.
+en: The payment seems to have gone to a public authority, and is entered as an ordinary deductible expense. Tax, additional tax, interest on tax, late filing fees and coercive fines are not always deductible, but Ekorn deducts all operating expenses. Check with your accountant what the payment was for, and whether the tax return needs correcting.
 
 nb: Hvilken linje i balansen står aksjene på?
 en: Which line of the balance sheet are the shares on?
@@ -235,7 +235,7 @@ nb: Vedtaket er datert {vedtak}, som ikke er i {aar}. «Utbytte vedtatt i år» 
 en: The decision is dated {vedtak}, which is not in {aar}. "Dividend decided this year" is for a decision made in the same year as the payment. If the dividend was decided when last year's accounts were approved, it is a payment of dividend payable.
 
 nb: Vedtaket er datert {vedtak}, etter utbetalingen {utbetalt}. Et utbytte må være vedtatt før det betales ut (aksjeloven § 8-2). Var det ikke vedtatt da, er utbetalingen noe annet: avklar med regnskapsfører.
-en: The decision is dated {vedtak}, after the payment on {utbetalt}. A dividend must be decided before it is paid out (aksjeloven, the Limited Liability Companies Act, § 8-2). If it was not decided by then, the payment is something else: check with an accountant.
+en: The decision is dated {vedtak}, after the payment on {utbetalt}. A dividend must be decided before it is paid out (aksjeloven, the Limited Liability Companies Act, § 8-2). If it was not decided by then, the payment is something else: check with your accountant.
 
 nb: Oppgi hvor mye av {belop} som er utbytte: mer enn 0 og mindre enn hele beløpet.
 en: Enter how much of {belop} is dividend: more than 0 and less than the whole amount.
@@ -265,10 +265,10 @@ nb: Derfor kan ikke {belop} føres som utbytte vedtatt i år: et slikt utbytte m
 en: So {belop} can't be booked as a dividend approved this year: such a dividend must be covered by what was left in the last approved annual accounts, not by this year's result (aksjeloven, the Limited Liability Companies Act, § 8-1).
 
 nb: Var det nedbetaling av lånet selskapet har fra deg, velg det. Ellers: snakk med en regnskapsfører.
-en: If it was a repayment of the loan you gave the company, choose that. Otherwise, talk to an accountant.
+en: If it was a repayment of the loan you gave the company, choose that. Otherwise, talk to your accountant.
 
 nb: Snakk med en regnskapsfører om hva utbetalingen var.
-en: Talk to an accountant about what the payment was.
+en: Talk to your accountant about what the payment was.
 
 nb: Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Forskuddsskatt og skatt utover det som er avsatt er utenfor modellen.
 en: Tax payable in the balance sheet is {skatt}, and the amount is {belop}. Advance tax and tax beyond what was set aside are outside what Ekorn can do.
@@ -277,7 +277,7 @@ nb: Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan
 en: Accounts payable from last year is {lev}, and the amount is {belop}. The payment can't be larger than what was unpaid.
 
 nb: Selskapet har i år både utbytte som er helt fritatt (eierandel over 90 %) og utbytte med 3 %-sjablon fra en eierpost på 20 % eller mer. Den kombinasjonen avgjør ikke Ekorn: avklar med regnskapsfører.
-en: This year the company has both a fully exempt dividend (holding over 90 %) and a dividend with the 3 % taxable portion from a holding of 20 % or more. Ekorn doesn't decide that combination: check with an accountant.
+en: This year the company has both a fully exempt dividend (holding over 90 %) and a dividend with the 3 % taxable portion from a holding of 20 % or more. Ekorn doesn't decide that combination: check with your accountant.
 
 nb: Ekorn kan ikke føre dette valget slik regnskapet står nå.
 en: Ekorn can't enter this choice with the books as they are now.
@@ -286,16 +286,16 @@ nb: Utbetaling av utbyttet som ble avsatt i fjor
 en: Payment of the dividend set aside last year
 
 nb: Gjør opp gjelden «avsatt utbytte». Egenkapitalen ble redusert i fjor og endres ikke nå. Utbyttet går i aksjonærregisteroppgaven.
-en: Settles the debt "dividend payable". Equity was reduced last year and doesn't change now. The dividend goes in the shareholder register return (RF-1086).
+en: Settles the debt "dividend payable". Equity was reduced last year and doesn't change now. The dividend is reported in the shareholder register return (RF-1086).
 
 nb: Nedbetaling av lånet selskapet har fra deg
-en: Repayment of the loan the company has from you
+en: Repayment of the loan the company owes you
 
 nb: Reduserer «lån fra aksjonær». Verken resultat eller egenkapital endres, og det er ikke utbytte.
 en: Reduces "shareholder loan". Neither the result nor equity changes, and it is not a dividend.
 
 nb: Delt: noe er utbytte, resten er nedbetaling av lån
-en: Split: part is dividend, the rest is loan repayment
+en: Split: part dividend, part loan repayment
 
 nb: Føres som to linjer: utbyttet mot avsetningen, resten mot lånet.
 en: Entered as two lines: the dividend against the amount set aside, the rest against the loan.
@@ -307,7 +307,7 @@ nb: Utbytte vedtatt i år, med vedtak datert senest {dato}
 en: Dividend decided this year, with a decision dated {dato} or earlier
 
 nb: Reduserer egenkapitalen i år og går i aksjonærregisteroppgaven. Generalforsamlingen må ha vedtatt utbyttet før det ble betalt ut, og protokollen fra det møtet er bilaget.
-en: Reduces equity this year and goes in the shareholder register return (RF-1086). The general meeting must have decided the dividend before it was paid out, and the minutes of that meeting are the supporting document.
+en: Reduces equity this year and is reported in the shareholder register return (RF-1086). The general meeting must have decided the dividend before it was paid out, and the minutes of that meeting are the supporting document.
 
 nb: Datoen generalforsamlingen vedtok utbyttet
 en: The date the general meeting decided the dividend
@@ -316,16 +316,16 @@ nb: Lån fra selskapet til deg
 en: A loan from the company to you
 
 nb: Et lån til aksjonær er utenfor det Ekorn fører, og har egne skatteregler. Året stopper, og en regnskapsfører må føre det.
-en: A loan to a shareholder is outside what Ekorn can do, and has its own tax rules. The year stops here, and an accountant must do the books for it.
+en: A loan to a shareholder is outside what Ekorn can do, and has its own tax rules. The year stops here, and your accountant must do the books for it.
 
 nb: Tilbakebetaling av innbetalt kapital
 en: Repayment of paid-in capital
 
 nb: Krever egne vedtak og er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
-en: Needs its own decisions and is outside what Ekorn can do. The year stops here, and an accountant must do the books for it.
+en: Needs its own decisions and is outside what Ekorn can do. The year stops here, and your accountant must do the books for it.
 
 nb: Inn {belop} {dato}
-en: In {belop} {dato}
+en: Payment in: {belop} on {dato}
 
 nb: {dato} kom det inn {belop} med teksten «{tekst}». Hva er dette?
 en: On {dato}, {belop} came into the account, with the text "{tekst}". What was it?
@@ -334,7 +334,7 @@ nb: Penger fra eier til selskapet (lån)
 en: Money from the owner to the company (loan)
 
 nb: Føres som «lån fra aksjonær». Selskapet skylder deg pengene, og kan betale dem tilbake uten skatt.
-en: Entered as "shareholder loan". The company owes you the money, and can pay it back without tax.
+en: Entered as "shareholder loan". The company owes you the money, and can pay it back to you tax-free.
 
 nb: Utbytte fra {selskap}
 en: Dividend from {selskap}
@@ -346,7 +346,7 @@ nb: Renter fra banken
 en: Interest from the bank
 
 nb: Føres som «andre finansinntekter», og er skattepliktig fullt ut.
-en: Entered as "other financial income", and is fully taxable.
+en: Entered as "other financial income". It is fully taxable.
 
 nb: Oppgjør for aksjer selskapet har solgt
 en: Payment for shares the company has sold
@@ -364,7 +364,7 @@ nb: Kapitalforhøyelse eller annet innskudd av egenkapital
 en: Share capital increase or other equity contribution
 
 nb: Endrer aksjekapitalen og aksjonærregisteret, og er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
-en: Changes the share capital and the shareholder register, and is outside what Ekorn can do. The year stops here, and an accountant must do the books for it.
+en: Changes the share capital and the shareholder register, and is outside what Ekorn can do. The year stops here, and your accountant must do the books for it.
 
 nb: en kapitalforhøyelse eller tilleggsinnbetaling
 en: a share capital increase or an additional capital contribution
@@ -406,10 +406,10 @@ nb: Noe annet
 en: Something else
 
 nb: Andre inntekter enn utbytte, renter og salg av aksjer er utenfor et passivt holdingselskap. Året stopper, og en regnskapsfører må føre det.
-en: Income other than dividends, interest and sales of shares is outside a passive holding company. The year stops here, and an accountant must do the books for it.
+en: Income other than dividends, interest and sales of shares is outside a passive holding company. The year stops here, and your accountant must do the books for it.
 
 nb: Ut {belop} {dato}
-en: Out {belop} {dato}
+en: Payment out: {belop} on {dato}
 
 nb: {dato} gikk det ut {belop} med teksten «{tekst}». Hva er dette?
 en: On {dato}, {belop} went out of the account, with the text "{tekst}". What was it?
@@ -421,19 +421,19 @@ nb: Føres som «andre driftskostnader».
 en: Entered as "other operating expenses".
 
 nb: Teksten tyder på en betaling til det offentlige. Er det selskapets skatt, velg det. Er det et gebyr eller en mulkt, er det en kostnad i regnskapet, men ikke alltid med fradrag i skattemeldingen: Ekorn merker den, så regnskapsføreren ser den.
-en: The text suggests a payment to a public authority. If it is the company's tax, choose that. If it is a fee or a fine, it is an expense in the accounts, but not always deductible in the tax return: Ekorn marks it, so the accountant sees it.
+en: The text suggests a payment to a public authority. If it is the company's tax, choose that. If it is a fee or a fine, it is an expense in the accounts, but not always deductible in the tax return: Ekorn marks it so that your accountant sees it.
 
 nb: {belop} er en uvanlig stor post for et passivt holdingselskap. Se over at den hører hjemme i selskapet.
 en: {belop} is an unusually large item for a passive holding company. Check that it belongs in the company.
 
 nb: Selskapet har både avsatt utbytte og lån fra deg, så utbetalingen kan være begge deler. Utbytte er skattepliktig for deg og går i aksjonærregisteroppgaven. En nedbetaling av lån gjør ikke det.
-en: The company has both dividend payable and a loan from you, so the payment could be either. A dividend is taxable for you and goes in the shareholder register return (RF-1086). A loan repayment is not and does not.
+en: The company has both dividend payable and a loan from you, so the payment could be either. A dividend is taxable for you and is reported in the shareholder register return (RF-1086). A loan repayment is neither.
 
 nb: Penger ut til eier, opp til utestående avsatt utbytte, gjør opp avsetningen. Selskapet har ikke lån fra aksjonær.
 en: Money out to the owner, up to the outstanding dividend payable, settles the dividend payable. The company has no shareholder loan.
 
 nb: Pengene gikk til deg, og ikke noe utbytte vedtatt i fjor dekker dem. Bare du vet hva utbetalingen er, så Ekorn gjetter ikke.
-en: Money went to you, and no dividend approved last year covers it. Only you know what the payment is, so Ekorn doesn't guess.
+en: Money went to you, and no dividend approved last year covers it. Only you know what the payment was, so Ekorn doesn't guess.
 
 nb: Renter banken har belastet kontoen (overtrekk)
 en: Interest the bank charged to the account (overdraft)
@@ -463,7 +463,7 @@ nb: Noe annet (renter på lån, renter til Skatteetaten, utlån, forskuddsbetali
 en: Something else (interest on a loan, interest to Skatteetaten, a loan made, an advance payment)
 
 nb: Utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
-en: Outside what Ekorn can do. The year stops here, and an accountant must do the books for it.
+en: Outside what Ekorn can do. The year stops here, and your accountant must do the books for it.
 
 nb: Renter banken belaster kontoen er rentekostnad.
 en: Interest the bank charges to the account is interest expense.
@@ -514,43 +514,43 @@ nb: Åpningsbalansen går ikke opp: eiendeler er {eiendeler}, egenkapital og gje
 en: The opening balance doesn't balance: assets are {eiendeler}, equity and liabilities are {ek_gjeld}. Correct aapningsbalanse and eierposter in selskap.yaml before doing the books for the year.
 
 nb: Svaret på {id} gjelder ikke lenger: bankeksporten er endret på den linja. Spørsmålet stilles på nytt.
-en: The answer to {id} no longer applies: the bank export has changed on that line. The question is asked again.
+en: The answer to {id} no longer applies: the bank export has changed on that line. The question will be asked again.
 
 nb: Svaret «{valg}» på {id} passer ikke lenger med regnskapet slik det står nå. Spørsmålet stilles på nytt.
-en: The answer "{valg}" to {id} no longer fits the books as they are now. The question is asked again.
+en: The answer "{valg}" to {id} no longer fits the books as they are now. The question will be asked again.
 
 nb: Ditt svar.
 en: Your answer.
 
 nb: Ja, selskapet har underskudd til fremføring
-en: Yes, the company has a tax loss carried forward
+en: Yes, the company has a tax loss brought forward
 
 nb: Underskuddet trekkes fra når selskapet får skattepliktig inntekt, så det betaler mindre skatt.
 en: The loss is deducted when the company has taxable income, so it pays less tax.
 
 nb: Fremførbart underskudd 01.01, fra fjorårets skattemelding
-en: Tax loss carried forward on 01.01, from last year's tax return
+en: Tax loss brought forward on 1 January, from last year's tax return
 
 nb: Underskudd fra tidligere år
 en: Losses from earlier years
 
 nb: Hadde selskapet underskudd til fremføring ved inngangen til {aar}?
-en: Did the company have a tax loss carried forward at the start of {aar}?
+en: Did the company have a tax loss brought forward at the start of {aar}?
 
 nb: Tallet står i fjorårets skattemelding. Et feil tall gir feil skatt. Fra neste år finner Ekorn det selv.
-en: The figure is in last year's tax return. A wrong figure gives the wrong tax. From next year Ekorn finds it on its own.
+en: The figure is in last year's tax return. A wrong figure gives the wrong tax. From next year, Ekorn finds it itself.
 
 nb: Nei, ikke noe underskudd til fremføring
-en: No, no tax loss carried forward
+en: No, there is no tax loss brought forward
 
 nb: Fremførbart underskudd 01.01 settes til 0.
-en: Tax loss carried forward on 01.01 is set to 0.
+en: Tax loss brought forward on 1 January is set to 0.
 
 nb: Skriv underskuddet som et beløp i kroner, 0 eller mer, for eksempel 12500.
 en: Write the loss as an amount in kroner, 0 or more, for example 12500.
 
 nb: Fremførbart underskudd 01.01: {belop}
-en: Tax loss carried forward on 01.01: {belop}
+en: Tax loss brought forward on 1 January: {belop}
 
 nb: Selskapet hadde inntekter eller kostnader i fjor
 en: The company had income or expenses last year
@@ -571,7 +571,7 @@ nb: Ble selskapet stiftet i {aar}, har det ikke noe fjorår: skriv stiftelsesaar
 en: If the company was founded in {aar}, it has no last year: write stiftelsesaar: {aar} in selskap.yaml, and this question is not asked.
 
 nb: Balansen per 31.12 i fjor er hentet fra selskap.yaml. Resultatregnskapet finnes ikke i noen fil, så det må oppgis her. Et tomt felt er 0.
-en: The balance sheet on 31.12 last year comes from selskap.yaml. The income statement is not in any file, so it must be entered here. An empty field is 0.
+en: The balance sheet on 31.12 last year comes from selskap.yaml. The income statement is not in any file, so it must be entered here. An empty field counts as zero.
 
 nb: Selskapet hadde verken inntekter eller kostnader i {fjoraar}
 en: The company had neither income nor expenses in {fjoraar}
@@ -600,7 +600,7 @@ nb: Dette skjer nå:
   - Var svaret feil, ta det tilbake og svar på nytt.
 en: What happens now:
   - Your answers are saved, and nothing is lost.
-  - If the answer is right, an accountant must do the books for {aar}. Give them what Ekorn has worked out so far: ekorn gjennomgang {aar}.
+  - If the answer is right, your accountant must do the books for {aar}. Give them what Ekorn has worked out so far: ekorn gjennomgang {aar}.
   - If the answer was wrong, take it back and answer again.
 
 nb: Kostprisen {kost} er større enn det som står på linjen ({linja}). Sjekk kostprisen i kjøpsavtalen.
@@ -641,7 +641,7 @@ nb: Dette skjer nå:
 en: What happens now:
   - Your answers are saved, and nothing is lost.
   - If the account was not overdrawn, a payment is missing from the bank export, or the opening balance in selskap.yaml is wrong. Correct it and run the guide again.
-  - If it was overdrawn, an accountant must do the books for {aar}: ekorn gjennomgang {aar} shows what Ekorn has worked out so far.
+  - If it was overdrawn, your accountant must do the books for {aar}: ekorn gjennomgang {aar} shows what Ekorn has worked out so far.
 
 nb: Oppgi saldoen
 en: Enter the balance
@@ -668,10 +668,10 @@ nb: Åpningssaldoen 01.01.{aar} er {saldo}, {kilde}.
 en: The opening balance on 01.01.{aar} is {saldo}, {kilde}.
 
 nb: Ekorn regner saldoen fra åpningssaldoen og linjene i bankeksporten. Stemmer den ikke med banken, mangler det en transaksjon, eller åpningssaldoen er feil. Da skal ikke året føres før det er funnet.
-en: Ekorn works out the balance from the opening balance and the lines in the bank export. If it doesn't match the bank, a transaction is missing, or the opening balance is wrong. Then the books for the year should not be done until it is found.
+en: Ekorn works out the balance from the opening balance and the lines in the bank export. If it doesn't match the bank, a transaction is missing, or the opening balance is wrong. Then hold off on the books for the year until it is found.
 
 nb: {svar} stemmer ikke med åpningssaldoen ({aapning}) pluss linjene i bankeksporten. Les tallet en gang til på årsoppgaven fra banken. Er det riktig, mangler en linje i bankeksporten eller står dobbelt, eller åpningssaldoen er feil: da skal ikke året føres før det er funnet.
-en: {svar} doesn't match the opening balance ({aapning}) plus the lines in the bank export. Read the figure on the bank's annual statement once more. If it is right, a line is missing from the bank export or is there twice, or the opening balance is wrong: then the books for the year should not be done until it is found.
+en: {svar} doesn't match the opening balance ({aapning}) plus the lines in the bank export. Read the figure on the bank's annual statement once more. If it is right, a line is missing from the bank export or is there twice, or the opening balance is wrong: then hold off on the books for the year until it is found.
 
 nb: Skriv saldoen som et beløp i kroner, for eksempel 67413 eller 67 413,50.
 en: Write the balance as an amount in kroner, for example 67413 or 67 413,50.
@@ -692,7 +692,7 @@ nb: Legg til en ubetalt regning
 en: Add an unpaid bill
 
 nb: Regnes som en kostnad i år, og som penger selskapet skylder (leverandørgjeld). Når regningen betales neste år, er det ikke en ny kostnad.
-en: Counted as a cost this year, and as money the company owes (accounts payable). When the bill is paid next year, it is not a new cost.
+en: Counted as an expense this year, and as money the company owes (accounts payable). When the bill is paid next year, it is not a new expense.
 
 nb: Leverandør
 en: Supplier
@@ -725,7 +725,7 @@ nb: Nei, ingen ubetalte regninger
 en: No, no unpaid bills
 
 nb: Leverandørgjelden fra i år blir 0.
-en: Accounts payable from this year is 0.
+en: Accounts payable for this year is 0.
 
 nb: Leverandør mangler: skriv hvem regningen er fra.
 en: Supplier is missing: write who the bill is from.
@@ -734,7 +734,7 @@ nb: Fakturadato: «{dato}» er ikke en dato. Skriv den som DD.MM.ÅÅÅÅ, for e
 en: Invoice date: "{dato}" is not a date. Write it as DD.MM.YYYY, for example 15.12.{aar}.
 
 nb: Fakturadato: {dato} er verken i {aar} eller tidlig i {neste}. En ubetalt regning her er en kostnad for {aar} som sto ubetalt 31.12.{aar}. En eldre regning hører til et tidligere år: avklar med regnskapsfører.
-en: Invoice date: {dato} is neither in {aar} nor early in {neste}. An unpaid bill here is an expense for {aar} that was unpaid on 31.12.{aar}. An older bill belongs to an earlier year: check with an accountant.
+en: Invoice date: {dato} is neither in {aar} nor early in {neste}. An unpaid bill here is an expense for {aar} that was unpaid on 31.12.{aar}. An older bill belongs to an earlier year: check with your accountant.
 
 nb: Beløp: «{belop}» er ikke et beløp over 0. Skriv det i kroner, for eksempel 6250 eller 6 250,50.
 en: Amount: "{belop}" is not an amount above 0. Write it in kroner, for example 6250 or 6 250,50.
@@ -746,7 +746,7 @@ nb: Fakturaen
 en: The invoice
 
 nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Fakturaen viser også at kostnaden hører til {aar}.
-en: What is entered in the books must be documented (bokføringsloven, the Bookkeeping Act, § 10). The invoice also shows that the expense belongs to {aar}.
+en: Everything in the books must be documented (bokføringsloven, the Bookkeeping Act, § 10). The invoice also shows that the expense belongs to {aar}.
 
 nb: Ingen ubetalte regninger.
 en: No unpaid bills.
@@ -797,7 +797,7 @@ nb: Ditt svar, kontrollert mot fri egenkapital.
 en: Your answer, checked against free equity.
 
 nb: Året kan ikke avsluttes: utbyttet som er vedtatt og utbetalt i året ({utbytte}) gir negativ fri egenkapital per 31.12 ({fri}). Utdelingen kan være ulovlig (aksjeloven §§ 8-1 og 3-7). Avklar med regnskapsfører.
-en: The year can't be closed: the dividend decided and paid during the year ({utbytte}) gives negative free equity on 31.12 ({fri}). The distribution may be unlawful (aksjeloven, the Limited Liability Companies Act, §§ 8-1 and 3-7). Check with an accountant.
+en: The year can't be closed: the dividend decided and paid during the year ({utbytte}) leaves free equity negative on 31.12 ({fri}). The distribution may be unlawful (aksjeloven, the Limited Liability Companies Act, §§ 8-1 and 3-7). Check with your accountant.
 
 nb: Intern feil: regnskapet veiviseren skrev kan ikke leses ({feil}). Ingenting er skrevet.
 en: Internal error: the accounts the guide wrote can't be read ({feil}). Nothing was written.
@@ -824,10 +824,10 @@ nb: Underskudd til fremføring neste år
 en: Tax loss carried forward to next year
 
 nb: Året kan ikke føres med Ekorn slik det står. Forklar eieren hvorfor, med teksten i «utenfor». Var svaret feil, ta det tilbake med: ekorn foer {aar} --angre {id}. Ellers må regnskapsfører føre året: ekorn gjennomgang {aar} lager det de trenger.
-en: Ekorn can't do the books for the year as things stand. Explain to the owner why, using the text in "utenfor". If the answer was wrong, take it back with: ekorn foer {aar} --angre {id}. Otherwise an accountant must do the books for the year: ekorn gjennomgang {aar} makes what they need.
+en: Ekorn can't do the books for the year as things stand. Explain to the owner why, using the text in "utenfor". If the answer was wrong, take it back with: ekorn foer {aar} --angre {id}. Otherwise your accountant must do the books for the year: ekorn gjennomgang {aar} prepares what they need.
 
 nb: Året kan ikke føres med Ekorn slik det står. Forklar eieren hvorfor, med teksten i «utenfor». Ellers må regnskapsfører føre året: ekorn gjennomgang {aar} lager det de trenger.
-en: Ekorn can't do the books for the year as things stand. Explain to the owner why, using the text in "utenfor". Otherwise an accountant must do the books for the year: ekorn gjennomgang {aar} makes what they need.
+en: Ekorn can't do the books for the year as things stand. Explain to the owner why, using the text in "utenfor". Otherwise your accountant must do the books for the year: ekorn gjennomgang {aar} prepares what they need.
 
 nb: ekorn foer {aar} --svar {id} <valg-id> [felt=verdi ...]. Still spørsmålet til eieren, og svar aldri på eierens vegne.
 en: ekorn foer {aar} --svar {id} <valg-id> [felt=verdi ...]. Ask the owner the question, and never answer on the owner's behalf.

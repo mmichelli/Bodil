@@ -34,7 +34,7 @@
 <header class="bar">
   <a class="brand" href="../en/"><img src="../img/mark.svg?v=3" alt="" width="40" height="40"><span>Ekorn</span></a>
   <nav>
-    <a href="../en/how-it-works/">How it works</a><a href="../regnskap-for-holdingselskap/" hreflang="no">Bookkeeping guide (Norwegian)</a>
+    <a href="../en/how-it-works/">How it works</a><a href="../regnskap-for-holdingselskap/" hreflang="no">Bookkeeping guide (in Norwegian)</a>
     <a class="nav-get" href="../en/get-started/">Get started</a>
     <a class="lang-switch" href="../" hreflang="no" lang="no"><img class="flag" src="../img/flag-no.svg" alt="" width="22" height="16">Norsk</a>
   </nav>
@@ -45,7 +45,7 @@
   <div class="hero-text">
     <div class="hero-copy">
     <h1>Your holding company must file three things a&nbsp;year.</h1>
-      <p class="lede">The shareholder register return, the tax return and the annual accounts, even when the bank shows little more than a few fees and one dividend. Ekorn asks about what only you know, does the books for the rest, and submits the filings when you say so.</p>
+      <p class="lede">The shareholder register return, the tax return and the annual accounts, even when the bank shows little more than a few fees and one dividend. Ekorn asks about what only you know, does the books for the rest, and sends the filings when you say so.</p>
       <p class="get"><a class="button get-here" href="../en/get-started/">Get started</a><span class="fine">Free. Runs on your own computer, in English or Norwegian.</span></p>
     </div>
     <picture class="scene"><source srcset="../img/scene-home-evening.svg?v=3" media="(prefers-color-scheme: dark)"><img src="../img/scene-home-day.svg?v=3" alt="A squirrel at a desk with a laptop and a checklist, three binders on the shelf and a magpie at the window" width="1200" height="896"></picture>
@@ -60,14 +60,14 @@
 
 <section class="more">
   <h2>What it is</h2>
-  <dl class="facts"><div><dt>For passive holding companies</dt><dd>A Norwegian limited company (AS) that owns shares in other companies and otherwise has only bank fees and bank interest, and perhaps receives and pays dividends.</dd></div><div><dt>A guided walk-through, not a ledger</dt><dd>It reads your bank’s export and asks plain questions about what it cannot decide. Each choice explains what it does. A choice the law does not allow is blocked, with the reason.</dd></div><div><dt>It does not guess</dt><dd>The bookkeeping model is small and locked. Anything that does not fit stops the year, and the app tells you that an accountant needs to take it on.</dd></div><div><dt>It submits, when you say so</dt><dd>Ekorn sends the three filings to the authorities itself. You see exactly what will be sent and confirm it first. The annual accounts are then signed in Altinn with BankID.</dd></div><div><dt>It keeps the year safe</dt><dd>Once a year is locked, encrypted copies go to at least three storage places you choose, and are checked every year.</dd></div><div><dt>Everything stays with you</dt><dd>The books live in a folder on your computer. The app contacts nothing on its own, only when you ask it to: to submit to the authorities, to copy the year to your storage places, or to fetch law text from Lovdata. No account, no tracking.</dd></div></dl>
+  <dl class="facts"><div><dt>For passive holding companies</dt><dd>A Norwegian limited company (AS) that owns shares in other companies and otherwise has only bank fees and bank interest, and perhaps receives and pays dividends.</dd></div><div><dt>A guided walk-through, not a ledger</dt><dd>It reads your bank’s export and asks plain questions about what it cannot decide. Each choice explains what it does. A choice the law does not allow is blocked, with the reason.</dd></div><div><dt>It does not guess</dt><dd>The bookkeeping model is small and locked. Anything that does not fit stops the year, and the app tells you that your accountant needs to take it on.</dd></div><div><dt>It submits, when you say so</dt><dd>You see exactly what will be sent, and confirm it first. Ekorn then sends the shareholder register return to Skatteetaten, and that one is done. The annual accounts and the tax return go to Altinn, where you finish them with BankID: you sign the annual accounts, and press “Send inn” for the tax return.</dd></div><div><dt>It keeps the year safe</dt><dd>Once a year is locked, encrypted copies go to at least three storage places you choose, and are checked every year.</dd></div><div><dt>Everything stays with you</dt><dd>The books live in a folder on your computer. The app contacts nothing on its own, only when you ask it to: to submit to the authorities, to fetch the year's transactions from Folio if that is your bank, to copy the year to your storage places, or to fetch the text of a law from Lovdata. No account, no tracking.</dd></div></dl>
 </section>
 
 <section class="more">
   <h2>What it is not</h2>
   <div>
-  <p>Ekorn is a tool, <strong>not an accountant</strong>. It covers <strong>only passive holding companies</strong>, and submitting from the app is <strong>new</strong>: try it against the authorities’ test environment first. <a href="https://github.com/olefredrik/Wenche">Wenche</a>, another open tool, remains an alternative for submitting. Have an accountant review the first year.</p>
-  <div class="table-wrap status"><table><thead><tr><th></th><th>Where it stands</th></tr></thead><tbody><tr><td>The guide, supporting documents, the review, the minutes, the files for the authorities, locking</td><td>Done, in the terminal (<code>ekorn</code>) and the Linux app (<code>ekorn-app</code>)</td></tr><tr><td>Submitting from the app</td><td>Done: the shareholder register return, the annual accounts and the tax return, from the terminal (<code>ekorn send</code>) and the window (“Submit”). Try the test environment first. The real submission is open once you have seen exactly what will be sent and typed the organisation number. Needs a one-off set-up with Maskinporten. You finish the annual accounts and the tax return in Altinn with BankID</td></tr><tr><td>Storage</td><td>Done: encrypted copies of every locked year in at least three storage places you choose (folders, S3-compatible storage in Norway, or a friend’s storage place), with a yearly check and a recovery sheet</td></tr><tr><td>The note on shares in the annual accounts</td><td>Not built. If the company owns “other shares”, submit the annual accounts with Wenche, which writes the notes</td></tr><tr><td>Mac and Windows app</td><td>Not built. The terminal program can be built there</td></tr><tr><td>Ready-made downloads</td><td>Coming with the next release, under Releases on GitHub: Linux with the window, and the terminal program for Mac and Windows. Until then, you build from source</td></tr></tbody></table></div>
+  <p>Ekorn is a tool, <strong>not an accountant</strong>. It covers <strong>only passive holding companies</strong>, and submitting from the app is <strong>new</strong>: it has not yet been tried against the live services, so try it against the authorities’ test environment first. <a href="https://github.com/olefredrik/Wenche">Wenche</a>, another open tool, remains an alternative for submitting. Have an accountant review the first year.</p>
+  <div class="table-wrap status"><table><thead><tr><th></th><th>Where it stands</th></tr></thead><tbody><tr><td>The guide, supporting documents, the review, the minutes, the files for the authorities, locking</td><td>Done, in the terminal (<code>ekorn</code>) and the Linux app (<code>ekorn-app</code>)</td></tr><tr><td>Submitting from the app</td><td>Built, and tried against recorded replies from the services. Not yet tried against the authorities’ test environment or for real, so try the test environment first. It covers the shareholder register return, the annual accounts and the tax return, from the terminal (<code>ekorn send</code>) and the window (“Submit”). The real submission opens only once you have seen exactly what will be sent and typed the organisation number. Needs a one-off set-up with Maskinporten. You finish the annual accounts and the tax return yourself in Altinn with BankID</td></tr><tr><td>Storage</td><td>Done: encrypted copies of every locked year in at least three storage places you choose (folders, S3-compatible storage in Norway, or a friend’s storage place), with a yearly check and a recovery sheet</td></tr><tr><td>The note on shares in the annual accounts</td><td>Not built. If the company owns “other shares”, submit the annual accounts with Wenche, which writes the notes</td></tr><tr><td>Mac and Windows app</td><td>Not built. The terminal program can be built there</td></tr><tr><td>Ready-made downloads</td><td>Coming with the next release, under Releases on GitHub: Linux with the window, and the terminal program for Mac and Windows. Until then, you build from source</td></tr></tbody></table></div>
   </div>
 </section>
 
@@ -83,13 +83,13 @@
 
 <section class="more">
   <h2>Credit</h2>
-  <div><p>Ekorn is its own project. It builds on ideas and MIT-licensed code from <a href="https://github.com/olefredrik/Bodil">olefredrik/Bodil</a>, the original bookkeeping template, and <a href="https://github.com/olefredrik/Wenche">olefredrik/Wenche</a>, the submission tool whose filings and submission flow were ported to Rust. <a href="../takk/">Credits (Norwegian)</a>.</p></div>
+  <div><p>Ekorn is its own project. It builds on ideas and MIT-licensed code from <a href="https://github.com/olefredrik/Bodil">olefredrik/Bodil</a>, the original bookkeeping template, and <a href="https://github.com/olefredrik/Wenche">olefredrik/Wenche</a>, the submission tool whose filings and submission flow were ported to Rust. <a href="../takk/">Credits (in Norwegian)</a>.</p></div>
 </section>
 
 <section class="get-it">
   <div class="get-it-inner">
     <h2>Get the year done</h2>
-    <p class="get"><a class="button" href="../en/get-started/">Get started</a><a href="../passer-det/">Does it suit your company? (Norwegian)</a></p>
+    <p class="get"><a class="button" href="../en/get-started/">Get started</a><a href="../passer-det/">Does it suit your company? (in Norwegian)</a></p>
     <ul class="promise">
       <li><strong>Free.</strong> No account, no subscription.</li>
       <li><strong>On your computer.</strong> The books stay with you, and the app contacts nothing until you ask it to.</li>
@@ -100,12 +100,12 @@
 </main>
 
 <footer>
-  <p class="motto">Every nut in its place. <span>The larder in order.</span></p>
+  <p class="motto">Every nut squirrelled away. <span>Nothing lost when winter comes.</span></p>
   <div class="footer-cols">
-    <div><p class="footer-h">Ekorn</p><a href="../en/">Front page</a><a href="../en/how-it-works/">How it works</a><a href="../en/get-started/">Get started</a><a href="https://github.com/mmichelli/ekorn/blob/main/docs/maskinporten.en.md">Submitting: the Maskinporten set-up</a><a href="../regnskap-for-holdingselskap/">The bookkeeping guide (Norwegian)</a></div>
-    <div><p class="footer-h">Fine print</p><a href="../grenser/">Limits and responsibility (Norwegian)</a><a href="../takk/">Credits (Norwegian)</a><a href="https://github.com/mmichelli/ekorn">Source</a><a href="https://github.com/mmichelli/ekorn/blob/main/DEVELOPERS.md">For developers</a></div>
+    <div><p class="footer-h">Ekorn</p><a href="../en/">Front page</a><a href="../en/how-it-works/">How it works</a><a href="../en/get-started/">Get started</a><a href="https://github.com/mmichelli/ekorn/blob/main/docs/maskinporten.en.md">Submitting: the Maskinporten set-up</a><a href="../regnskap-for-holdingselskap/">The bookkeeping guide (in Norwegian)</a></div>
+    <div><p class="footer-h">Fine print</p><a href="../grenser/">Limits and responsibility (in Norwegian)</a><a href="../takk/">Credits (in Norwegian)</a><a href="https://github.com/mmichelli/ekorn">Source</a><a href="https://github.com/mmichelli/ekorn/blob/main/DEVELOPERS.md">For developers (in Norwegian)</a></div>
   </div>
-  <p class="fine">Ekorn is free and open source under the MIT licence. It is a tool, not an accountant: check what it produces before you file it. This site sets no cookies and runs no analytics.</p>
+  <p class="fine">Ekorn is free and open source under the MIT licence. It is a tool, not an accountant: check what it produces before you file it. Ekorn is Norwegian for squirrel. This site sets no cookies and runs no analytics.</p>
 </footer>
 
 </body>

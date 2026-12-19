@@ -88,7 +88,7 @@ fn paa_engelsk_er_linjene_engelske_og_fila_den_samme() {
     let en = sprak::med(Sprak::En, || folio::hent(&mut opptak(&svar), "n", 2025, None).unwrap());
     assert_eq!(nb.csv, en.csv, "bankeksport.csv er den samme på alle språk");
     let tekst = en.linjer.join("\n");
-    assert!(tekst.contains("Account in Folio: Drift (36061234567)") && tekst.contains("2 transactions in 2025. In 1626,50, out -1000,00, net 626,50."), "{tekst}");
+    assert!(tekst.contains("Account in Folio: Drift (36061234567)") && tekst.contains("2 transactions in 2025. Money in 1626,50, money out -1000,00, net 626,50."), "{tekst}");
     // Avviket kan ikke overses: det står først i linja, og i `avvik`, på begge språk.
     assert_eq!(en.avvik.len(), 1);
     assert!(en.avvik[0].starts_with("AVVIK") && en.avvik[0].contains("26,50") && en.linjer.contains(&en.avvik[0]), "{:?}", en.avvik);

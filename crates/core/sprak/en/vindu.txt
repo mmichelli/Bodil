@@ -125,10 +125,10 @@ nb: Gjør dette når året er sendt inn og bekreftet
 en: Do this when the year is submitted and confirmed
 
 nb: Lag nøkkel
-en: Create key
+en: Create the key
 
 nb: Velg mappe for kopien …
-en: Choose folder for the backup …
+en: Choose a folder for the backup …
 
 nb: Sikre kryptert kopi
 en: Back up (encrypted copy)
@@ -215,13 +215,13 @@ nb: Svar
 en: Answer
 
 nb: Lagre svaret og gå videre. Velg et alternativ først.
-en: Save the answer and go on. Choose an option first.
+en: Save the answer and carry on. Choose an option first.
 
 nb: Angre forrige svar
 en: Undo last answer
 
 nb: Ta tilbake det siste svaret. Spørsmålet stilles på nytt.
-en: Take back the last answer. The question is asked again.
+en: Take back the last answer. The question will be asked again.
 
 nb: Ta tilbake svaret
 en: Take back the answer
@@ -248,10 +248,10 @@ nb: Se over tallene. Stemmer de, skriver Ekorn {aar}/regnskap.md og kontrollerer
 en: Check the figures. If they are right, Ekorn writes {aar}/regnskap.md and checks it against the bookkeeping model.
 
 nb: Regnskapet er skrevet
-en: The accounts are written
+en: The accounts have been written
 
 nb: {aar}/regnskap.md er skrevet fra disse svarene og kontrollert mot bokføringsmodellen.
-en: {aar}/regnskap.md is written from these answers and checked against the bookkeeping model.
+en: {aar}/regnskap.md has been written from these answers and checked against the bookkeeping model.
 
 nb: Skriv regnskapet
 en: Write the accounts
@@ -284,7 +284,7 @@ nb: Det som er gjort så langt ({n} steg)
 en: Done so far ({n} steps)
 
 nb: Avgjort av regelen: {grunn}
-en: Decided by the rule: {grunn}
+en: Booked by rule: {grunn}
 
 nb: Bilag for {aar}
 en: Supporting documents for {aar}
@@ -293,7 +293,7 @@ nb: Dokumentasjonen bak regnskapet
 en: The documentation behind the accounts
 
 nb: Det som er bokført skal kunne dokumenteres (bokføringsloven § 10), og bilagene skal oppbevares i 5 år etter regnskapsårets slutt (§ 13). Bankgebyrer og bankrenter er dokumentert av bankens utskrifter, og trenger ikke eget bilag.
-en: Everything that is booked must be documented (bokføringsloven, the Bookkeeping Act, § 10), and the supporting documents must be kept for 5 years after the end of the financial year (§ 13). Bank fees and bank interest are documented by the bank statements, and need no document of their own.
+en: Everything in the books must be documented (bokføringsloven, the Bookkeeping Act, § 10), and the supporting documents must be kept for 5 years after the end of the financial year (§ 13). Bank fees and bank interest are documented by the bank statements, and need no document of their own.
 
 nb: Ekorn kopierer fila til {aar}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien. Originalen røres ikke.
 en: Ekorn copies the file to {aar}/bilag/. That folder is not in git, but it is included in the lock and in the backup. The original is not touched.
@@ -329,7 +329,7 @@ nb: Gjennomgang {aar}
 en: Review {aar}
 
 nb: Alt en regnskapsfører trenger for å se over året. Den inneholder ikke fødselsnummer. Ingenting sendes: lagre den som fil, og send den selv.
-en: Everything an accountant needs to check the year. It contains no national identity numbers. Nothing is sent: save it as a file, and send it yourself.
+en: Everything your accountant needs to check the year. It contains no national identity numbers. Nothing is sent: save it as a file, and send it yourself.
 
 nb: Lagre som fil …
 en: Save as file …
@@ -365,10 +365,10 @@ nb: Tallgrunnlag for {aar}
 en: Figures for {aar}
 
 nb: Tallene til innsendingen hentes fra det kontrollerte regnskapet. Ett tall står ikke der: formuesverdien av aksjene selskapet eier per 31.12.{aar}. Den står i aksjeoppgaven (RF-1088) fra hvert selskap det eier aksjer i. Eier selskapet ingen aksjer, er den 0. Er du usikker, spør regnskapsfører: ikke gjett.
-en: The figures for the submission come from the checked accounts. One figure is not there: the tax value of the shares the company owns at 31.12.{aar}. It is in the shareholder statement (RF-1088) from each company it owns shares in. If the company owns no shares, it is 0. If you are unsure, ask your accountant: do not guess.
+en: The figures for the submission come from the checked accounts. One figure is missing: the wealth tax value of the shares the company owns on 31.12.{aar}. It is on the share statement (RF-1088) from each company it owns shares in. If the company owns no shares, it is 0. If you are unsure, ask your accountant: do not guess.
 
 nb: Formuesverdi i kroner
-en: Tax value in kroner
+en: Wealth tax value in kroner
 
 nb: Lag tallgrunnlaget
 en: Prepare the figures
@@ -383,7 +383,7 @@ nb: Hva vil du gjøre?
 en: What do you want to do?
 
 nb: Regnskapet er skrevet. Bilagene er neste: det som er ført skal kunne dokumenteres.
-en: The accounts are written. Supporting documents are next: everything that is booked must be documented.
+en: The accounts have been written. The supporting documents come next: everything in the books must be documented.
 
 nb: Åpne bilagene
 en: Open the documents
@@ -549,7 +549,7 @@ nb: Angre forrige svar i veiviseren
 en: Undo the last answer in the guide
 
 nb: Angret: svaret på {id} er tatt tilbake. Spørsmålet stilles på nytt.
-en: Undone: the answer to {id} is taken back. The question is asked again.
+en: Undone: the answer to {id} has been taken back. The question will be asked again.
 
 nb: Bredden teksten er satt i, i punkter
 en: The width the text is set in, in points
@@ -603,7 +603,7 @@ nb: Fila: {sti}
 en: File: {sti}
 
 nb: Gjennomgangen er skrevet til {sti}. Den inneholder ikke fødselsnummer.
-en: The review is written to {sti}. It contains no national identity numbers.
+en: The review has been written to {sti}. It contains no national identity numbers.
 
 nb: Gjør dette først når året er sendt inn og bekreftet. En lås kan ikke skrives på nytt: feil rettes etterpå med bilag i det åpne året.
 en: Only do this when the year is submitted and confirmed. A lock cannot be written again: mistakes are corrected afterwards with a correcting entry in the open year.
@@ -645,7 +645,7 @@ nb: Låst: {fil}
 en: Locked: {fil}
 
 nb: Merk særlig
-en: Pay attention to
+en: Worth checking
 
 nb: Merk:
 en: Note:
@@ -705,7 +705,7 @@ nb: Utseendet kunne ikke skrives: {e}. Ingenting er endret.
 en: The appearance could not be saved: {e}. Nothing was changed.
 
 nb: Velger du dette, stopper veiviseren: det er utenfor det Ekorn kan føre, og en regnskapsfører må føre året.
-en: If you choose this, the guide stops: it is outside what Ekorn can do, and an accountant must do the books for the year.
+en: If you choose this, the guide stops: it is outside what Ekorn can do, and your accountant must do the books for the year.
 
 nb: Vinduets bredde når det åpnes, i punkter
 en: The width of the window when it opens, in points
@@ -789,18 +789,18 @@ nb: «{t}» skriver i tekstfeltene, og kan ikke være tasten for «{handling}».
 en: "{t}" types in the text fields, and cannot be the key for "{handling}". Use it with ctrl or alt.
 
 nb: «{verdi}» er ikke et beløp. Skriv formuesverdien i kroner, for eksempel 50000. config.yaml er ikke skrevet.
-en: "{verdi}" is not an amount. Enter the tax value in kroner, for example 50000. config.yaml was not written.
+en: "{verdi}" is not an amount. Enter the wealth tax value in kroner, for example 50000. config.yaml was not written.
 
 nb: Nøkkelen er laget: {sti}
   Offentlig del: {offentlig}
-en: The key is created: {sti}
+en: The key has been created: {sti}
   Public part: {offentlig}
 
 nb: VIKTIG: Mister du nøkkelfila, kan ingen sikrede år leses igjen.
   Skriv den ut, og lagre den i en passordbehandler.
   Legg den aldri i git eller sammen med kopiene.
 en: IMPORTANT: If you lose the key file, no backed-up year can be read again.
-  Print it, and store it in a password manager.
+  Print it, and keep it in a password manager.
   Never put it in git or next to the backups.
 
 # Siden «Send inn» (crates/gtk/src/sende.rs).
@@ -808,13 +808,13 @@ nb: Send inn
 en: Submit
 
 nb: Send filene til myndighetene fra appen, med Maskinporten
-en: Send the files to the authorities from the app, with Maskinporten
+en: Submit the files to the authorities from the app, through Maskinporten
 
 nb: Send inn {aar}
 en: Submit {aar}
 
 nb: Ekorn sender filene i {aar}/innsending slik de ligger. Hvert kall vises her mens det skjer, og føres i loggen.
-en: Ekorn sends the files in {aar}/innsending as they are. Each call is shown here as it happens, and is written to the log.
+en: Nothing is sent until you choose to send it. Ekorn then sends the files in {aar}/innsending exactly as they are, and each call is shown here as it happens and written to the log.
 
 nb: Maskinporten
 en: Maskinporten
@@ -859,7 +859,7 @@ nb: 4. Prøv innloggingen. Ingenting sendes til myndighetene.
 en: 4. Test the login. Nothing is sent to the authorities.
 
 nb: Klient {klient}, mot {miljo}.
-en: Client {klient}, against {miljo}.
+en: Client {klient}, in {miljo}.
 
 nb: Nøkkelen og oppsettet ligger i {mappe}.
 en: The key and the settings are in {mappe}.
@@ -922,13 +922,13 @@ nb: Filene i {aar}/innsending som sendes:
 en: The files in {aar}/innsending that are sent:
 
 nb: Mottaker: testmiljøet. En prøve, ikke levert på ordentlig.
-en: Recipient: the test environment. A trial, not actually submitted.
+en: Recipient: the test environment. This is a trial: nothing is actually filed.
 
 nb: Mottaker: produksjon. Dette er den ekte innsendingen.
 en: Recipient: production. This is the real submission.
 
 nb: Sett opp Maskinporten over før du sender.
-en: Set up Maskinporten above before you send.
+en: Set up Maskinporten above before you submit.
 
 nb: Send
 en: Send
@@ -955,7 +955,7 @@ nb: Send inn: {hva}
 en: Submit: {hva}
 
 nb: Dette sendes til testmiljøet til {mottaker}, ikke på ordentlig. Skriv send for å sende.
-en: This goes to the test environment of {mottaker}, not for real. Type send to send.
+en: This goes to the test environment of {mottaker}, not for real. Type send to go ahead.
 
 nb: Skriv send
 en: Type send
@@ -994,7 +994,7 @@ nb: Lagret i {fil}. Prøv innloggingen.
 en: Saved in {fil}. Test the login.
 
 nb: Dette er den ekte innsendingen til {mottaker}. Den kan ikke angres. Skriv organisasjonsnummeret {org} for å sende.
-en: This is the real submission to {mottaker}. It cannot be undone. Type the organisation number {org} to send.
+en: This is the real submission to {mottaker}. It cannot be undone. Type the organisation number {org} to go ahead.
 
 nb: Sendes nå
 en: Being sent now
@@ -1015,13 +1015,13 @@ nb: Den ligger ikke der
 en: It is not there
 
 nb: Du har sett at den ligger i Altinn.
-en: You have seen that it is in Altinn.
+en: You have confirmed that it is in Altinn.
 
 nb: Årsregnskapet sendes ikke på nytt herfra. Må noe rettes, gjør du det i Altinn.
 en: The annual accounts are not sent again from here. If something must be corrected, do it in Altinn.
 
 nb: Sendes fra et annet vindu eller terminalen. Vent til den sendingen er ferdig.
-en: Being sent from another window or the terminal. Wait until that sending has finished.
+en: Being sent from another window or the terminal. Wait until it has finished.
 
 nb: Har gått ut
 en: Overdue

@@ -30,10 +30,12 @@ DOCS = REPO + "/blob/main/docs/"  # the docs on GitHub: maskinporten.md, lagring
 # What the app does on the network, said the same way everywhere.  Long form for
 # the pages about privacy, short form for the promise at the foot of each page.
 NET_NO = ("Regnskapet ligger i en mappe på maskinen din. Appen kontakter ingen av seg selv, bare når du ber om det: "
-          "når du sender inn til myndighetene, lager kopier på lagringsstedene dine, eller henter lovtekst fra Lovdata. "
+          "når du sender inn til myndighetene, henter årets transaksjoner fra banken Folio, lager kopier på lagringsstedene dine, "
+          "eller henter lovtekst fra Lovdata. "
           "Ingen konto, ingen sporing.")
 NET_EN = ("The books live in a folder on your computer. The app contacts nothing on its own, only when you ask it to: "
-          "to submit to the authorities, to copy the year to your storage places, or to fetch law text from Lovdata. "
+          "to submit to the authorities, to fetch the year's transactions from Folio if that is your bank, to copy the year "
+          "to your storage places, or to fetch the text of a law from Lovdata. "
           "No account, no tracking.")
 
 SLUG = {
@@ -86,7 +88,7 @@ def shell(lang, page, body, path=None):
     if lang == "no":
         nav = "".join(f'<a href="{u(p)}"{" aria-current=\"page\"" if p == page or (p == "guide" and page.startswith("guide")) else ""}>{n}</a>' for p, n in NAV)
     else:
-        nav = f'<a href="{url("en", "how")}"{" aria-current=\"page\"" if page == "how" else ""}>How it works</a><a href="{u("guide")}" hreflang="no">Bookkeeping guide (Norwegian)</a>'
+        nav = f'<a href="{url("en", "how")}"{" aria-current=\"page\"" if page == "how" else ""}>How it works</a><a href="{u("guide")}" hreflang="no">Bookkeeping guide (in Norwegian)</a>'
     switch = f'<a class="lang-switch" href="{url(other, page)}" hreflang="{other}" lang="{other}">{flag(other)}{"English" if other == "en" else "Norsk"}</a>'
     alternates = ""
     if twin:
@@ -102,12 +104,12 @@ def shell(lang, page, body, path=None):
   </div>
   <p class="fine">{NAME} er gratis og åpen kildekode, med MIT-lisens. {NAME} er et hjelpeverktøy, ikke en regnskapsfører: det appen lager må kontrolleres før det sendes inn. Dette nettstedet setter ingen informasjonskapsler og har ingen sporing.</p>"""
     else:
-        foot = f"""<p class="motto">Every nut in its place. <span>The larder in order.</span></p>
+        foot = f"""<p class="motto">Every nut squirrelled away. <span>Nothing lost when winter comes.</span></p>
   <div class="footer-cols">
-    <div><p class="footer-h">{NAME}</p>{a(url("en", "home"), "Front page")}{a(url("en", "how"), "How it works")}{a(url("en", "download"), "Get started")}{a(DOCS + "maskinporten.en.md", "Submitting: the Maskinporten set-up")}{a(u("guide"), "The bookkeeping guide (Norwegian)")}</div>
-    <div><p class="footer-h">Fine print</p>{a(u("limits"), "Limits and responsibility (Norwegian)")}{a(u("credits"), "Credits (Norwegian)")}{a(REPO, "Source")}{a(REPO + "/blob/main/DEVELOPERS.md", "For developers")}</div>
+    <div><p class="footer-h">{NAME}</p>{a(url("en", "home"), "Front page")}{a(url("en", "how"), "How it works")}{a(url("en", "download"), "Get started")}{a(DOCS + "maskinporten.en.md", "Submitting: the Maskinporten set-up")}{a(u("guide"), "The bookkeeping guide (in Norwegian)")}</div>
+    <div><p class="footer-h">Fine print</p>{a(u("limits"), "Limits and responsibility (in Norwegian)")}{a(u("credits"), "Credits (in Norwegian)")}{a(REPO, "Source")}{a(REPO + "/blob/main/DEVELOPERS.md", "For developers (in Norwegian)")}</div>
   </div>
-  <p class="fine">{NAME} is free and open source under the MIT licence. It is a tool, not an accountant: check what it produces before you file it. This site sets no cookies and runs no analytics.</p>"""
+  <p class="fine">{NAME} is free and open source under the MIT licence. It is a tool, not an accountant: check what it produces before you file it. {NAME} is Norwegian for squirrel. This site sets no cookies and runs no analytics.</p>"""
     return f"""<!doctype html>
 <html lang="{"nb" if lang == "no" else "en"}">
 <head>
@@ -257,7 +259,7 @@ def closing(lang="no"):
 <section class="get-it">
   <div class="get-it-inner">
     <h2>Get the year done</h2>
-    <p class="get"><a class="button" href="{url("en", "download")}">Get started</a><a href="{u("check")}">Does it suit your company? (Norwegian)</a></p>
+    <p class="get"><a class="button" href="{url("en", "download")}">Get started</a><a href="{u("check")}">Does it suit your company? (in Norwegian)</a></p>
     <ul class="promise">
       <li><strong>Free.</strong> No account, no subscription.</li>
       <li><strong>On your computer.</strong> The books stay with you, and the app contacts nothing until you ask it to.</li>
