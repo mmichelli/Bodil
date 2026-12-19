@@ -130,7 +130,7 @@ nb: Protokoll fra generalforsamlingen som vedtok utbyttet
 en: Minutes of the general meeting that decided the dividend
 
 nb: Utbytte vedtas av generalforsamlingen, og vedtaket skal stå i en signert protokoll (aksjeloven § 5-16 og § 8-2). Den er bilaget for utbetalingen.
-en: A dividend is decided by the general meeting, and the decision must be in signed minutes (aksjeloven, the Limited Liability Companies Act, § 5-16 and § 8-2). The minutes are the receipt for the payment.
+en: A dividend is decided by the general meeting, and the decision must be in signed minutes (aksjeloven, the Limited Liability Companies Act, § 5-16 and § 8-2). The minutes are the supporting document for the payment.
 
 nb: Kjøpsavtale eller sluttseddel for aksjene
 en: Purchase agreement or contract note for the shares
@@ -252,11 +252,23 @@ en: The outstanding shareholder loan is {laan}, and the amount is {belop}. A rep
 nb: Utestående avsatt utbytte er {avsatt}, og beløpet er {belop}. Utbetalingen kan ikke være større enn avsetningen.
 en: The outstanding dividend payable is {avsatt}, and the amount is {belop}. The payment can't be larger than what was set aside.
 
-nb: Fri egenkapital i sist godkjente balanse er {fri}, hvorav {delt} allerede er delt ut i år, og beløpet er {belop}. Et utbytte vedtatt i året må ha dekning der, ikke i årets resultat (aksjeloven § 8-1).
-en: Free equity in the last approved balance sheet is {fri}, of which {delt} has already been paid out this year, and the amount is {belop}. A dividend decided during the year must be covered there, not by this year's result (aksjeloven, the Limited Liability Companies Act, § 8-1).
+nb: Ved forrige årsavslutning hadde selskapet ikke noe overskudd igjen å dele ut ({fri}).
+en: At the last year-end, the company had no profit left to pay out ({fri}).
 
-nb: Fri egenkapital i sist godkjente balanse er {fri}, og beløpet er {belop}. Et utbytte vedtatt i året må ha dekning der, ikke i årets resultat (aksjeloven § 8-1).
-en: Free equity in the last approved balance sheet is {fri}, and the amount is {belop}. A dividend decided during the year must be covered there, not by this year's result (aksjeloven, the Limited Liability Companies Act, § 8-1).
+nb: Ved forrige årsavslutning hadde selskapet bare {fri} igjen å dele ut.
+en: At the last year-end, the company had only {fri} left to pay out.
+
+nb: Av det er {delt} allerede delt ut i år.
+en: Of that, {delt} has already been paid out this year.
+
+nb: Derfor kan ikke {belop} føres som utbytte vedtatt i år: et slikt utbytte må dekkes av det som var igjen i sist godkjente årsregnskap, ikke av årets resultat (aksjeloven § 8-1).
+en: So {belop} can't be booked as a dividend approved this year: such a dividend must be covered by what was left in the last approved annual accounts, not by this year's result (aksjeloven, the Limited Liability Companies Act, § 8-1).
+
+nb: Var det nedbetaling av lånet selskapet har fra deg, velg det. Ellers: snakk med en regnskapsfører.
+en: If it was a repayment of the loan you gave the company, choose that. Otherwise, talk to an accountant.
+
+nb: Snakk med en regnskapsfører om hva utbetalingen var.
+en: Talk to an accountant about what the payment was.
 
 nb: Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Forskuddsskatt og skatt utover det som er avsatt er utenfor modellen.
 en: Tax payable in the balance sheet is {skatt}, and the amount is {belop}. Advance tax and tax beyond what was set aside are outside what Ekorn can do.
@@ -295,7 +307,7 @@ nb: Utbytte vedtatt i år, med vedtak datert senest {dato}
 en: Dividend decided this year, with a decision dated {dato} or earlier
 
 nb: Reduserer egenkapitalen i år og går i aksjonærregisteroppgaven. Generalforsamlingen må ha vedtatt utbyttet før det ble betalt ut, og protokollen fra det møtet er bilaget.
-en: Reduces equity this year and goes in the shareholder register return (RF-1086). The general meeting must have decided the dividend before it was paid out, and the minutes of that meeting are the receipt.
+en: Reduces equity this year and goes in the shareholder register return (RF-1086). The general meeting must have decided the dividend before it was paid out, and the minutes of that meeting are the supporting document.
 
 nb: Datoen generalforsamlingen vedtok utbyttet
 en: The date the general meeting decided the dividend
@@ -369,6 +381,15 @@ en: The text says dividend and names the shareholding {selskap}. A dividend from
 nb: Teksten sier utbytte og navngir eierposten {selskap}. Utbytte fra en eierpost er finansinntekt.
 en: The text says dividend and names the shareholding {selskap}. A dividend from a shareholding is financial income.
 
+nb: Står i resultatet på linjen «Utbytte fra datterselskap», fordi du eier 20 % eller mer.
+en: Goes on the line "Utbytte fra datterselskap" (dividend from subsidiary) in the income statement, because you own 20 % or more.
+
+nb: Står i resultatet på linjen «Utbytte fra andre aksjer», fordi du eier under 20 %.
+en: Goes on the line "Utbytte fra andre aksjer" (dividend from other shares) in the income statement, because you own less than 20 %.
+
+nb: Utbytte fra {selskap} (du eier {prosent} %)
+en: Dividend from {selskap} (you own {prosent} %)
+
 nb: Teksten tyder på utbytte eller oppgjør fra en eierpost, men Ekorn kan ikke se hvilken.
 en: The text suggests a dividend or a payment from a shareholding, but Ekorn can't tell which one.
 
@@ -411,8 +432,8 @@ en: The company has both dividend payable and a loan from you, so the payment co
 nb: Penger ut til eier, opp til utestående avsatt utbytte, gjør opp avsetningen. Selskapet har ikke lån fra aksjonær.
 en: Money out to the owner, up to the outstanding dividend payable, settles the dividend payable. The company has no shareholder loan.
 
-nb: Det går penger til eier uten at et avsatt utbytte fra i fjor dekker dem. Bare du vet hva utbetalingen er, så Ekorn gjetter ikke.
-en: Money goes to the owner without a dividend payable from last year to cover it. Only you know what the payment is, so Ekorn doesn't guess.
+nb: Pengene gikk til deg, og ikke noe utbytte vedtatt i fjor dekker dem. Bare du vet hva utbetalingen er, så Ekorn gjetter ikke.
+en: Money went to you, and no dividend approved last year covers it. Only you know what the payment is, so Ekorn doesn't guess.
 
 nb: Renter banken har belastet kontoen (overtrekk)
 en: Interest the bank charged to the account (overdraft)
@@ -543,6 +564,12 @@ en: Last year's result
 nb: Årsregnskapet viser tallene for {fjoraar} ved siden av årets. Hva sto i resultatregnskapet for {fjoraar}?
 en: The annual accounts show the figures for {fjoraar} next to this year's. What was in the income statement for {fjoraar}?
 
+nb: Tallene står i resultatregnskapet i årsregnskapet for {fjoraar}, slik det ble sendt inn. Har du det ikke, finnes det i Regnskapsregisteret hos Brønnøysundregistrene.
+en: The figures are in the income statement in the annual accounts for {fjoraar}, as they were submitted. If you don't have them, they are in the Register of Company Accounts (Regnskapsregisteret) at the Brønnøysund Register Centre.
+
+nb: Ble selskapet stiftet i {aar}, har det ikke noe fjorår: skriv stiftelsesaar: {aar} i selskap.yaml, så stilles ikke dette spørsmålet.
+en: If the company was founded in {aar}, it has no last year: write stiftelsesaar: {aar} in selskap.yaml, and this question is not asked.
+
 nb: Balansen per 31.12 i fjor er hentet fra selskap.yaml. Resultatregnskapet finnes ikke i noen fil, så det må oppgis her. Et tomt felt er 0.
 en: The balance sheet on 31.12 last year comes from selskap.yaml. The income statement is not in any file, so it must be entered here. An empty field is 0.
 
@@ -561,8 +588,8 @@ en: The bank text suggests {hva}, but the owner answered "{svar}".
 nb: Ekorns regel ville ført linja som «{regel}», men eieren svarte «{svar}».
 en: Ekorn's rule would have entered the line as "{regel}", but the owner answered "{svar}".
 
-nb: Teksten i banken sier utbytte, men eieren svarte nedbetaling av lån. Det er eierens svar som er ført. Var det utbytte, skal det ha et vedtak i generalforsamlingen, og svaret rettes med angre.
-en: The bank text says dividend, but the owner answered loan repayment. The owner's answer is what is entered. If it was a dividend, it needs a decision by the general meeting, and the answer is corrected with undo.
+nb: Teksten i banken sier utbytte, men du svarte nedbetaling av lån, og det er ført slik. Var det utbytte, må generalforsamlingen ha vedtatt det. Ta da tilbake svaret med ekorn foer {aar} --angre {id} og svar på nytt. Er det det siste svaret ditt, kan du også trykke a i veiviseren eller «Angre forrige svar» i appen.
+en: The bank text says dividend, but you answered repayment of a loan, and that is how it is booked. If it was a dividend, the general meeting must have approved it. Then take the answer back with ekorn foer {aar} --angre {id} and answer again. If it is your last answer, you can also press a in the guide or "Undo last answer" in the app.
 
 nb: {dato} «{tekst}» ({belop}) er besvart med «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.
 en: {dato} "{tekst}" ({belop}) was answered with "{svar}". {forklaring} So Ekorn can't do the books for {aar} for you.
@@ -664,8 +691,8 @@ en: Your answer, checked against the bank export.
 nb: Legg til en ubetalt regning
 en: Add an unpaid bill
 
-nb: Føres som kostnad i år, med leverandørgjeld som motpost. Betalingen neste år er da ikke en ny kostnad.
-en: Entered as an expense this year, with accounts payable on the other side. The payment next year is then not a new expense.
+nb: Regnes som en kostnad i år, og som penger selskapet skylder (leverandørgjeld). Når regningen betales neste år, er det ikke en ny kostnad.
+en: Counted as a cost this year, and as money the company owes (accounts payable). When the bill is paid next year, it is not a new cost.
 
 nb: Leverandør
 en: Supplier
@@ -686,7 +713,7 @@ nb: Har selskapet regninger som gjelder {aar}, men som ikke var betalt 31.12.{aa
 en: Does the company have bills for {aar} that were not paid by 31.12.{aar}?
 
 nb: Bankeksporten viser bare det som er betalt. En regning fra regnskapsfører eller et gebyr fakturert i desember skal likevel med i årets regnskap. Fakturaen er bilaget.
-en: The bank export only shows what has been paid. A bill from an accountant or a fee invoiced in December still belongs in this year's accounts. The invoice is the receipt.
+en: The bank export only shows what has been paid. A bill from an accountant or a fee invoiced in December still belongs in this year's accounts. The invoice is the supporting document.
 
 nb: Nei, det var alle
 en: No, that was all
@@ -811,6 +838,9 @@ en: Show the key figures to the owner. When the owner says yes: ekorn foer {aar}
 nb: «{felt}» mangler. Fyll det ut for å gå videre.
 en: "{felt}" is missing. Fill it in to continue.
 
+nb: «{verdi}» kan leses på to måter: som tusen eller som kroner og øre. Skriv tusen uten skilletegn eller med mellomrom, for eksempel 1250 eller 1 250. Øre skrives med komma eller punktum og to sifre, for eksempel 1250,50.
+en: "{verdi}" can be read in two ways: as thousands or as kroner with decimals. Write thousands without a separator or with a space, for example 1250 or 1 250. Write decimals with a comma or a point and two digits, for example 1250,50.
+
 nb: «{verdi}» er ikke et beløp. Skriv det i kroner, for eksempel 1250 eller 1 250,50.
 en: "{verdi}" is not an amount. Write it in kroner, for example 1250 or 1 250,50.
 
@@ -822,3 +852,18 @@ en: "{verdi}" is not a date. Write it as DD.MM.YYYY, for example 15.12.2025.
 
 nb: «{verdi}» er ikke et av alternativene.
 en: "{verdi}" is not one of the options.
+
+nb: Veiviseren har {i_alt} steg: 1 linje i bankeksporten, og {slutt} til slutt (saldoen 31.12, ubetalte regninger og utbytte).
+en: The guide has {i_alt} steps: 1 line in the bank export, and {slutt} at the end (the balance on 31.12, unpaid bills and dividend).
+
+nb: Veiviseren har {i_alt} steg: ett for hver av de {n} linjene i bankeksporten, og {slutt} til slutt (saldoen 31.12, ubetalte regninger og utbytte).
+en: The guide has {i_alt} steps: one for each of the {n} lines in the bank export, and {slutt} at the end (the balance on 31.12, unpaid bills and dividend).
+
+nb: Veiviseren har {i_alt} steg: {fjor} spørsmål om fjoråret, 1 linje i bankeksporten, og {slutt} til slutt (saldoen 31.12, ubetalte regninger og utbytte).
+en: The guide has {i_alt} steps: {fjor} questions about last year, 1 line in the bank export, and {slutt} at the end (the balance on 31.12, unpaid bills and dividend).
+
+nb: Veiviseren har {i_alt} steg: {fjor} spørsmål om fjoråret, ett for hver av de {n} linjene i bankeksporten, og {slutt} til slutt (saldoen 31.12, ubetalte regninger og utbytte).
+en: The guide has {i_alt} steps: {fjor} questions about last year, one for each of the {n} lines in the bank export, and {slutt} at the end (the balance on 31.12, unpaid bills and dividend).
+
+nb: Ekorn fører det reglene avgjør (merket ✓), og spør deg om resten.
+en: Ekorn books what the rules decide (marked ✓), and asks you about the rest.

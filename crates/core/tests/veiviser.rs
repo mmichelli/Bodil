@@ -69,7 +69,7 @@ fn det_modellen_kan_avgjoere_spoer_den_ikke_om() {
         auto,
         [
             ("linje-1", "Andre driftskostnader"),
-            ("linje-2", "Utbytte fra datterselskap (25 %)"),
+            ("linje-2", "Utbytte fra Fjordheim Teknologi AS (du eier 25 %)"),
             ("linje-3", "Lån fra aksjonær (innskudd)"),
         ]
     );
@@ -584,7 +584,9 @@ fn felt_kan_kontrolleres_ett_om_gangen() {
 fn utbytte_fra_tilknyttet_selskap_forklarer_linjen() {
     let (vv, _) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
     let f = vv.ferdige.iter().find(|f| f.id == "linje-2").unwrap();
-    assert!(f.grunn.contains("20 %") && f.grunn.contains("Andre aksjer"), "{}", f.grunn);
+    assert!(f.grunn.contains("20 %") && f.grunn.contains("Utbytte fra datterselskap"), "{}", f.grunn);
+    let mer = f.forklaring.as_deref().unwrap();
+    assert!(mer.contains("20 %") && mer.contains("Andre aksjer"), "{mer}");
 }
 
 // --- Engelsk --------------------------------------------------------------------------
@@ -628,6 +630,7 @@ fn sjekk_engelsk(vv: &Veiviser, verdier: &[&str]) {
     for f in &vv.ferdige {
         uten_norsk(&f.utfall, verdier, &f.id);
         uten_norsk(&f.grunn, verdier, &f.id);
+        f.forklaring.iter().for_each(|x| uten_norsk(x, verdier, &f.id));
         f.flagg.iter().for_each(|x| uten_norsk(x, verdier, &f.id));
     }
     for b in &vv.bilag {
