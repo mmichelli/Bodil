@@ -360,3 +360,67 @@ fn autorisert_regnskapsfoerer_kan_oppgis_i_aarsregnskapet() {
     fs::write(rot.join("selskap.yaml"), format!("{SELSKAP}\nregnskapsforer:\n  bistand: litt\n")).unwrap();
     assert!(kjerne::skriv_innsending(&rot, 2025, None, None, "2026-12-18").unwrap_err().contains("«litt»"));
 }
+
+// --- Sjette runde: Kari, regnskapsføreren som fikk pakken ------------------------------
+
+/// Åpne merknader stopper innsendingen før Ekorn ber om tallgrunnlaget: det er det
+/// regnskapsføreren venter på som er neste steg.
+#[test]
+fn aapne_merknader_sies_foer_et_manglende_tallgrunnlag() {
+    let t = klart_aar();
+    let rot = rot(&t);
+    fs::remove_file(rot.join("2025/config.yaml")).unwrap();
+    merknader(&rot, "merknader:\n  - gjelder: generelt\n    status: spørsmål\n    kommentar: Har selskapet andre bankkontoer?\n");
+    let e = kjerne::skriv_innsending(&rot, 2025, None, None, "2026-12-19").unwrap_err();
+    assert!(e.contains("1 åpen merknad") && !e.contains("config.yaml"), "{e}");
+}
+
+/// En merknad på en linje reglene førte, har ikke noe svar å ta tilbake. Eieren får vite
+/// hvor linja kommer fra og hva som kan rettes.
+#[test]
+fn en_merknad_paa_en_linje_ført_etter_regel_sier_hva_eieren_kan_rette() {
+    let t = klart_aar();
+    let rot = rot(&t);
+    let i = regnskapsforer::Innhold::les(&rot, 2025);
+    let (linje, _) = i.linjer.first().expect("en linje ført etter regel").clone();
+    merknader(&rot, &format!("merknader:\n  - gjelder: \"{linje}\"\n    status: endre\n    kommentar: Bekreft eierandelen.\n"));
+    let a = regnskapsforer::aapne(&rot, 2025).unwrap();
+    let ut = regnskapsforer::utfyllende(&a[0], 2025).join("\n");
+    assert!(ut.contains("ingen svar å ta tilbake") && ut.contains("selskap.yaml") && ut.contains("bankeksport") && ut.contains("ekorn foer 2025"), "{ut}");
+}
+
+/// Kari trodde pakken var en prøvefil: eksempeldataene sto i den uten et ord om det.
+#[test]
+fn pakke_med_eksempeldata_sier_fra_oeverst_i_readme_og_til_eieren() {
+    let t = klart_aar();
+    let rot = rot(&t);
+    let til = t.path().join("pakke");
+    let k = regnskapsforer::skriv_pakke(&rot, 2025, Maal::Mappe(&til), "2026-12-19", false).unwrap();
+    assert!(k.linjer.join("\n").contains("eksempeldataene"), "{:?}", k.linjer);
+    let readme = fs::read_to_string(til.join("README.md")).unwrap();
+    let advarsel = readme.find("eksempeldataene").expect("README sier fra om eksempeldata");
+    assert!(advarsel < readme.find("## Innhold").unwrap(), "advarselen står øverst");
+}
+
+/// Utkastet til uttalelse påstår ikke at saldoen stemmer med en årsoppgave ingen har sett.
+#[test]
+fn uttalelsen_lar_styret_krysse_av_for_aarsoppgaven() {
+    let t = klart_aar();
+    let rot = rot(&t);
+    let til = t.path().join("pakke");
+    regnskapsforer::skriv_pakke(&rot, 2025, Maal::Mappe(&til), "2026-12-19", false).unwrap();
+    let u = fs::read_to_string(til.join("uttalelse-fra-styret.md")).unwrap();
+    assert!(!u.contains("som i bankens årsoppgave"), "{u}");
+    assert!(u.contains("☐ ja") && u.contains("☐ nei"), "{u}");
+}
+
+/// «Gjennomgått» med åpne merknader er ikke en godkjenning, og skal ikke se ut som en.
+#[test]
+fn gjennomgaatt_med_aapne_merknader_sier_at_de_er_aapne() {
+    let t = klart_aar();
+    let rot = rot(&t);
+    let versjon = regnskapsforer::versjon(&rot, 2025).unwrap();
+    merknader(&rot, &format!("gjennomgatt:\n  dato: 2026-12-19\n  navn: Kari\n  versjon: {versjon}\nmerknader:\n  - gjelder: generelt\n    status: spørsmål\n    kommentar: Andre kontoer?\n"));
+    let s = regnskapsforer::statuslinjer(&rot, 2025).join("\n");
+    assert!(s.contains("1 merknad er fortsatt åpen") && s.contains("ikke godkjent ennå"), "{s}");
+}

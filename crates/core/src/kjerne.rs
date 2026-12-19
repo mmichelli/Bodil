@@ -294,6 +294,13 @@ pub fn kontroller_aar(rot: &Path, aar: i32, i_dag: &str) -> Result<Kontroll, Str
 /// skattemeldingen.
 pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: Option<u64>, i_dag: &str) -> Result<Kontroll, String> {
     use crate::innsending::{aarsregnskap, aksjonaerregister, config, skattemelding};
+    // Det regnskapsføreren venter svar på kommer først: ellers ber Ekorn om et tallgrunnlag
+    // som ikke kan brukes før merknadene er avklart.
+    if !laas::er_laast(rot, aar) {
+        if let Some(grunn) = crate::regnskapsforer::sperre(rot, aar) {
+            return Err(tr!("{grunn}\nIngen filer er skrevet.", grunn));
+        }
+    }
     let yaml = std::fs::read_to_string(rot.join(aar.to_string()).join("config.yaml")).map_err(|_| tr!("Fant ikke {aar}/config.yaml, tallgrunnlaget for innsendingen. Lag det fra det ferdige regnskapet (ekorn config {aar}). Ingen filer er skrevet.", aar))?;
     if !laas::er_laast(rot, aar) {
         if let Some(grunn) = std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).ok().and_then(|md| veiviser_avvik(rot, aar, &md)) {

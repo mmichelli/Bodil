@@ -25,6 +25,7 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **Assistenten kan skrive protokollen** med datoen eieren oppgir (verktøyet `protokoll`), og **se hva som er sendt inn** (`kvitteringer`). Den sender fortsatt ingenting.
 - **Ferdige nedlastinger til hver utgivelse** (`.github/workflows/nedlasting.yml`): Linux med vinduet, og terminalprogrammet for Mac og Windows, med sjekksum. Testene kjøres på hver plattform før noe legges ved.
 - **`ekorn start <mappe>`** lager mappa og legger malen der, og sier hvor du skal gå. Før ble mappenavnet oversett og malen lagt i mappa du sto i.
+- **Pakken til regnskapsføreren, etter en regnskapsfører prøvde den:** åpne merknader sies før Ekorn ber om tallgrunnlaget; en merknad på en linje ført etter regel sier hva eieren kan rette (selskap.yaml eller bankeksporten); eksempeldata står øverst i README; uttalelsen lar styret krysse av for årsoppgaven i stedet for å påstå at saldoen stemmer; og «gjennomgått» med åpne merknader sier at året ikke er godkjent ennå.
 - Stegene i statuslinja merkes ✓ eller ○, så de ikke leses som en liste over ting som er gjort.
 
 ### Til regnskapsføreren og tilbake
