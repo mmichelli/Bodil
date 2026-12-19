@@ -294,6 +294,13 @@ pub fn kontroller_aar(rot: &Path, aar: i32, i_dag: &str) -> Result<Kontroll, Str
 /// skattemeldingen.
 pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: Option<u64>, i_dag: &str) -> Result<Kontroll, String> {
     use crate::innsending::{aarsregnskap, aksjonaerregister, config, skattemelding};
+    // Det regnskapsføreren venter svar på kommer først: ellers ber Ekorn om et tallgrunnlag
+    // som ikke kan brukes før merknadene er avklart.
+    if !laas::er_laast(rot, aar) {
+        if let Some(grunn) = crate::regnskapsforer::sperre(rot, aar) {
+            return Err(tr!("{grunn}\nIngen filer er skrevet.", grunn));
+        }
+    }
     let yaml = std::fs::read_to_string(rot.join(aar.to_string()).join("config.yaml")).map_err(|_| tr!("Fant ikke {aar}/config.yaml, tallgrunnlaget for innsendingen. Lag det fra det ferdige regnskapet (ekorn config {aar}). Ingen filer er skrevet.", aar))?;
     if !laas::er_laast(rot, aar) {
         if let Some(grunn) = std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).ok().and_then(|md| veiviser_avvik(rot, aar, &md)) {
@@ -735,6 +742,7 @@ pub fn forfalt_linjer(f: &Forfalt) -> Vec<String> {
     } else {
         tr!("Er {aar} sendt inn et annet sted, er alt i orden. Hvis ikke: lever så snart du kan, og begynn med å føre året (ekorn foer {aar} --bank <fila fra banken>). Gebyret for et årsregnskap som kommer for sent løper til det er levert.", aar)
     });
+    ut.push(tr!("Har du fått et brev om gebyr eller tvangsmulkt: lever først, og søk om å slippe etterpå. Mer på mmichelli.github.io/ekorn/fristen-naermer-seg/"));
     ut
 }
 

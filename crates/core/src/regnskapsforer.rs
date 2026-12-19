@@ -329,6 +329,14 @@ pub fn utfyllende(m: &Merknad, aar: i32) -> Vec<String> {
             }
         }
         Gjelder::Bilag { nr, .. } if m.status == Status::ManglerDokument => ut.push(tr!("Legg ved dokumentet: ekorn bilag {aar} {nr} <fil>", aar, nr)),
+        Gjelder::Linje(_) => {
+            if let Some(f) = &m.forslag {
+                ut.push(tr!("Regnskapsførerens forslag: {forslag}", forslag = f));
+            }
+            if m.status != Status::Ok {
+                ut.push(tr!("Linja er ført etter en fast regel, så det er ingen svar å ta tilbake. Den bygger på banklinja og selskap.yaml (eierposter, eierandel, kostpris). Er noe av det feil, rett det i selskap.yaml eller bankeksporten, og kjør veiviseren på nytt (ekorn foer {aar}). Passer ikke linja i Ekorns regler, må regnskapsføreren føre året.", aar));
+            }
+        }
         _ => {
             if let Some(f) = &m.forslag {
                 ut.push(tr!("Regnskapsførerens forslag: {forslag}", forslag = f));
@@ -386,7 +394,14 @@ pub fn statuslinjer(rot: &Path, aar: i32) -> Vec<String> {
         ut.extend(aapne.iter().map(|m| format!("  - {}", kort(m))));
     }
     if let Some(g) = &t.gjennomgatt {
-        ut.push(gjennomgang_tekst(rot, aar, g));
+        let (navn, dato) = (g.navn.clone(), g.dato.clone());
+        // Gjennomgått er ikke godkjent så lenge noe står åpent.
+        ut.push(match (aapne.len(), endret_siden(rot, aar, &g.versjon)) {
+            (0, _) => gjennomgang_tekst(rot, aar, g),
+            (1, Ok(None)) => tr!("Regnskapsføreren ({navn}) har gått gjennom {aar} ({dato}), men 1 merknad er fortsatt åpen, så året er ikke godkjent ennå.", navn, aar, dato),
+            (n, Ok(None)) => tr!("Regnskapsføreren ({navn}) har gått gjennom {aar} ({dato}), men {n} merknader er fortsatt åpne, så året er ikke godkjent ennå.", navn, aar, dato, n),
+            (_, _) => gjennomgang_tekst(rot, aar, g),
+        });
     }
     ut
 }
@@ -708,7 +723,7 @@ fn uttalelse(rot: &Path, aar: i32, s: Option<&spor::Sjekk>, i_dag: chrono::Naive
         format!("Styret har ansvaret for årsregnskapet for {aar}, og for at det gir et rettvisende bilde etter regnskapsloven og god regnskapsskikk for små foretak."),
         "Vi har gitt deg alle opplysninger og dokumenter vi kjenner til som har betydning for regnskapet, og svarene i Ekorns veiviser (gjennomgang.md) er riktige og fullstendige.".into(),
         format!("Alle transaksjoner i {aar} er bokført. Selskapet har ingen andre bankkontoer enn den bankeksporten gjelder (kontonummer: ______________), og ingen kontanter."),
-        format!("Saldoen på bankkontoen 31.12.{aar} er {}, som i bankens årsoppgave.", kr(ub(1920))),
+        format!("Saldoen på bankkontoen 31.12.{aar} er {}. Vi har sammenlignet den med bankens årsoppgave, og den stemmer: ☐ ja ☐ nei", kr(ub(1920))),
         "Selskapet har ingen andre eiendeler, ingen annen gjeld, og ingen garantier, pantsettelser eller andre forpliktelser enn det som står i balansen.".into(),
         format!("Selskapet har ikke hatt ansatte i {aar}, og har ikke utbetalt lønn eller styrehonorar."),
     ];
@@ -937,7 +952,14 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
     }
 
     let navn = selskapsfelt(rot, "navn");
-    let lesmeg = readme(aar, &navn, &versjon, dato, &filer, &utelatt, med_fnr && filer.iter().any(|(n, _)| n.starts_with(MED_FNR)), &funn);
+    let mut lesmeg = readme(aar, &navn, &versjon, dato, &filer, &utelatt, med_fnr && filer.iter().any(|(n, _)| n.starts_with(MED_FNR)), &funn);
+    // Står eksempeldataene igjen, skal det første regnskapsføreren leser si det.
+    if let Some(e) = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| crate::spor::Selskap::les(&t).ok()).and_then(|s| crate::kjerne::eksempeldata(&s)) {
+        let advarsel = format!("> **Merk:** selskap.yaml har fortsatt eksempeldataene fra Ekorn. {e} Navn, org.nr. og personer i pakken kan derfor være eksempler, ikke selskapets egne.\n\n");
+        let etter_tittel = lesmeg.find("\n\n").map(|i| i + 2).unwrap_or(0);
+        lesmeg.insert_str(etter_tittel, &advarsel);
+        merknader.push(tr!("selskap.yaml har fortsatt eksempeldataene, og pakken har dem med. README sier fra øverst. Fyll inn selskapets egne opplysninger og lag pakken på nytt."));
+    }
     filer.insert(0, ("README.md".into(), lesmeg.into_bytes()));
     let mut summer = format!("# Sjekksummen (sha256) av hver fil i pakken. Kontroller med: sha256sum -c {SJEKKSUMMER}\n");
     for (f, innhold) in &filer {

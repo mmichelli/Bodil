@@ -230,3 +230,15 @@ en: Read each note to the owner, with the accountant's comment and suggestion. T
 
 nb: banklinja {tekst} (ført etter regel)
 en: the bank line {tekst} (booked by rule)
+
+nb: selskap.yaml har fortsatt eksempeldataene, og pakken har dem med. README sier fra øverst. Fyll inn selskapets egne opplysninger og lag pakken på nytt.
+en: selskap.yaml still holds the example data, and the package includes it. The README says so at the top. Fill in your company's own details and make the package again.
+
+nb: Linja er ført etter en fast regel, så det er ingen svar å ta tilbake. Den bygger på banklinja og selskap.yaml (eierposter, eierandel, kostpris). Er noe av det feil, rett det i selskap.yaml eller bankeksporten, og kjør veiviseren på nytt (ekorn foer {aar}). Passer ikke linja i Ekorns regler, må regnskapsføreren føre året.
+en: This line was booked by a fixed rule, so there is no answer to take back. It rests on the bank line and selskap.yaml (holdings, ownership share, cost price). If any of that is wrong, correct it in selskap.yaml or the bank export, then run the guide again (ekorn foer {aar}). If the line doesn't fit Ekorn's rules at all, the accountant needs to keep the books for the year.
+
+nb: Regnskapsføreren ({navn}) har gått gjennom {aar} ({dato}), men 1 merknad er fortsatt åpen, så året er ikke godkjent ennå.
+en: Your accountant ({navn}) has reviewed {aar} ({dato}), but one note is still open, so the year isn't signed off yet.
+
+nb: Regnskapsføreren ({navn}) har gått gjennom {aar} ({dato}), men {n} merknader er fortsatt åpne, så året er ikke godkjent ennå.
+en: Your accountant ({navn}) has reviewed {aar} ({dato}), but {n} notes are still open, so the year isn't signed off yet.

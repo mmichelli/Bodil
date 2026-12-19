@@ -390,7 +390,7 @@ fn et_lager_utenfor_norge_gir_advarsel_og_brev_og_utenfor_eoes_avvises() {
 fn lagrene_ligger_aldri_i_regnskapsmappa_og_kopien_er_adskilt_fra_originalen() {
     let m = miljo();
     let inni = Oppsett { mappe: m.rot.join(".config"), nokkel: m.oppsett.nokkel.clone() };
-    assert!(lager::legg_til(&m.rot, &inni, mappe(&m, "usb"), None, I_DAG).unwrap_err().contains("ikke i regnskapsmappa"));
+    assert!(lager::legg_til(&m.rot, &inni, mappe(&m, "usb"), None, I_DAG).unwrap_err().contains("ligger i regnskapsmappa"));
     assert!(!m.rot.join(".config").exists());
     let p = Plass { navn: "inni".into(), slag: Slag::Mappe { sti: m.rot.join("2025") }, land: "NO".into(), drift: String::new() };
     assert!(lager::legg_til(&m.rot, &m.oppsett, p, None, I_DAG).unwrap_err().contains("ikke adskilt fra regnskapsmappa"));
@@ -704,14 +704,14 @@ fn sammendraget_og_fargene_sier_hvor_trygt_det_er() {
     let sammendrag = |d: &str| lager::sammendrag(&m.rot, &m.oppsett, dag(d));
     assert_eq!(sammendrag(I_DAG), "Ingen kopier ennå. Velg hvor de skal ligge.");
     med_mapper(&m, &["usb", "nas", "jotta"]);
-    assert_eq!(sammendrag(I_DAG), "3 lagringssteder er klare. Ingen år er kopiert ennå.");
+    assert_eq!(sammendrag(I_DAG), "3 lagringssteder er lagt til, men ikke prøvd ennå. Ingen år er kopiert ennå.");
     assert!(lager::plasstatus(&m.rot, &m.oppsett, dag(I_DAG)).iter().all(|s| s.farge == Farge::Gul && s.tekst == "Ikke prøvd ennå."));
     sikre(&m, 2025);
     assert_eq!(sammendrag(I_DAG), "3 kopier, alle kontrollert 02.06.2026. Ingen kan lese dem uten nøkkelen din.");
     assert!(lager::plasstatus(&m.rot, &m.oppsett, dag(I_DAG)).iter().all(|s| s.farge == Farge::Gronn && s.gjor.is_none()));
     // Over et år etter: gult, med hva som må gjøres.
     let s = lager::plasstatus(&m.rot, &m.oppsett, dag("2027-07-01"));
-    assert!(s.iter().all(|s| s.farge == Farge::Gul && s.gjor.as_deref() == Some("Trykk Kontroller nå.")), "{s:?}");
+    assert!(s.iter().all(|s| s.farge == Farge::Gul && s.hva_vindu().as_deref() == Some("Trykk Kontroller nå.")), "{s:?}");
     // Et sted som svikter: rødt, og sammendraget sier det.
     fs::rename(m.base.join("usb"), m.base.join("usb-borte")).unwrap();
     laast_aar(&m.rot, 2027);
@@ -742,7 +742,7 @@ fn hent_tilbake_pakker_ut_i_en_egen_mappe_og_endrer_ingenting() {
     assert_eq!(fs::read(m.rot.join("2025/regnskap.md")).unwrap(), foer);
     fs::remove_dir_all(mappe).unwrap();
     let feil = lager::hent_tilbake_med(&m.rot, &m.oppsett, &lagre, 2019).unwrap_err();
-    assert!(feil.contains("originalen ligger fortsatt på maskinen din"), "{feil}");
+    assert!(feil.terminal().contains("2019 er ikke kopiert ennå") && feil.terminal().contains("Originalen ligger"), "{feil:?}");
 }
 
 #[test]
@@ -750,7 +750,7 @@ fn gjenopprettingsarket_har_noekkelen_men_ligger_ikke_i_regnskapsmappa() {
     let m = miljo();
     med_mapper(&m, &["usb", "nas", "jotta"]);
     sikre(&m, 2025);
-    let fil = lager::gjenopprettingsark(&m.rot, &m.oppsett, I_DAG).unwrap();
+    let fil = lager::gjenopprettingsark(&m.rot, &m.oppsett, I_DAG, None).unwrap();
     assert!(!fil.starts_with(&m.rot));
     let ark = fs::read_to_string(&fil).unwrap();
     assert!(ark.contains(&m.eier_hemmelig) && ark.contains("age -d -i nokkel.txt") && ark.contains("- usb:"), "{ark}");
@@ -763,4 +763,152 @@ fn gjenopprettingsarket_har_noekkelen_men_ligger_ikke_i_regnskapsmappa() {
     for f in walk(&m.rot) {
         assert!(!String::from_utf8_lossy(&fs::read(&f).unwrap()).contains(&m.eier_hemmelig), "{}", f.display());
     }
+}
+
+// ---------------------------------------------------------------------------------------
+// Brukertestene av lagringen.
+
+#[test]
+fn uten_noekkel_er_stedet_lagt_til_og_noekkelen_er_neste_steg() {
+    let m = miljo();
+    med_mapper(&m, &["usb"]);
+    fs::remove_file(&m.oppsett.nokkel).unwrap();
+    // Etter legg-til og bli-med: stedet er lagt til, og neste steg er krypteringsnøkkelen.
+    let neste = lager::etter_legg_til(&m.rot, &m.oppsett, "usb", I_DAG);
+    assert!(neste.contains("usb er lagt til") && neste.contains("krypteringsnøkkelen") && neste.contains("ekorn ny-nokkel") && neste.contains("ekorn lager test usb"), "{neste}");
+    for ord in ["virker ikke", "Ingenting er tapt", "Sjekk", ".."] {
+        assert!(!neste.contains(ord), "{neste}");
+    }
+    // Et sted som ikke er prøvd, er ikke et sted som har sviktet.
+    let feil = lager::proev_navn(&m.rot, &m.oppsett, "usb", I_DAG).unwrap_err();
+    assert!(feil.contains("krypteringsnøkkelen finnes ikke ennå") && !feil.contains("Sjekk at disken") && !feil.contains(".."), "{feil}");
+    assert_eq!(lager::plasstatus(&m.rot, &m.oppsett, dag(I_DAG))[0].tekst, "Ikke prøvd ennå.");
+}
+
+#[test]
+fn en_feil_sier_aldri_punktum_to_ganger() {
+    let m = miljo();
+    med_mapper(&m, &["usb"]);
+    fs::rename(m.base.join("usb"), m.base.join("usb-borte")).unwrap();
+    let feil = lager::proev_navn(&m.rot, &m.oppsett, "usb", I_DAG).unwrap_err();
+    assert!(!feil.contains("..") && !feil.contains("?."), "{feil}");
+}
+
+#[test]
+fn bare_steder_som_virker_telles_som_klare_og_steget_peker_ikke_paa_et_som_svikter() {
+    use lager::Steg;
+    let m = miljo();
+    med_mapper(&m, &["usb", "nas"]);
+    lager::proev_navn(&m.rot, &m.oppsett, "nas", I_DAG).unwrap();
+    fs::rename(m.base.join("usb"), m.base.join("usb-borte")).unwrap();
+    lager::proev_navn(&m.rot, &m.oppsett, "usb", I_DAG).unwrap_err();
+    assert_eq!(lager::sammendrag(&m.rot, &m.oppsett, dag(I_DAG)), "1 av 2 lagringssteder er klare. Ett virker ikke. Ingen år er kopiert ennå.");
+    // nas virker: da er neste steg den første kopien, ikke å prøve usb igjen.
+    assert_eq!(lager::steg(&m.rot, &m.oppsett, dag(I_DAG)), Steg::ForsteKopi { aar: 2025 });
+    // Et sted som ikke er prøvd, prøves før noe annet.
+    med_mapper(&m, &["jotta"]);
+    assert_eq!(lager::steg(&m.rot, &m.oppsett, dag(I_DAG)), Steg::Proev { navn: "jotta".into() });
+    assert_eq!(lager::sammendrag(&m.rot, &m.oppsett, dag(I_DAG)), "1 av 3 lagringssteder er klare. Ett virker ikke. Ett er ikke prøvd ennå. Ingen år er kopiert ennå.");
+}
+
+/// En tjener som aldri nås: feilen er den klienten gir når en proxy avviser forbindelsen.
+struct Utilgjengelig;
+
+impl Http for Utilgjengelig {
+    fn send(&self, _: &str, _: &str, _: &[(String, String)], _: &[u8]) -> Result<Svar, String> {
+        Err("CONNECT proxy failed: proxy server responded 403/403".into())
+    }
+}
+
+#[test]
+fn en_feil_i_forbindelsen_sies_med_vanlige_ord_og_detaljen_staar_bare_i_loggen() {
+    let m = miljo();
+    let konfig = Konfig { plasser: vec![s3_plass()], original_land: "NO".into() };
+    konfig.lagre(&m.oppsett).unwrap();
+    fs::write(lager::hemmelig_fil(&m.oppsett, "venn"), format!("{S3_HEMMELIG}\n")).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(lager::hemmelig_fil(&m.oppsett, "venn"), fs::Permissions::from_mode(0o600)).unwrap();
+    }
+    let lagre = lager::aapne_med(&m.oppsett, &konfig, Arc::new(Utilgjengelig));
+    let feil = lager::proev(&m.rot, &m.oppsett, &lagre[0], I_DAG).unwrap_err();
+    assert!(feil.contains("Ekorn fikk ikke kontakt med s3.example.no"), "{feil}");
+    for ord in ["proxy", "CONNECT", "403", ".."] {
+        assert!(!feil.contains(ord), "{feil}");
+    }
+    assert!(lager::ta_detaljer().iter().any(|d| d.contains("s3.example.no") && d.contains("proxy server responded 403")));
+}
+
+#[test]
+fn ekorn_maser_ikke_om_kopier_av_et_aar_som_ikke_er_laast() {
+    let m = miljo();
+    med_mapper(&m, &["usb", "nas", "jotta"]);
+    // Et selskap der ingenting er låst ennå.
+    let rot = m.base.join("nytt");
+    skriv(&rot, "selskap.yaml", "selskap:\n  navn: \"Ny Holding AS\"\n  org_nummer: \"923609016\"\n");
+    skriv(&rot, "2026/regnskap.md", REGNSKAP);
+    let linje = lager::statuslinje(&rot, &m.oppsett, dag(I_DAG)).unwrap();
+    assert_eq!(linje, "Lagring: 3 lagringssteder er klare. Den første kopien lages når et år er sendt inn og låst.");
+    let feil = lager::sikre(&rot, &m.oppsett, 2026, I_DAG).unwrap_err();
+    assert!(feil.contains("sendt inn og låst") && feil.contains("du trenger ikke gjøre noe"), "{feil}");
+    assert!(!feil.contains("Lås året først") && !feil.contains("ekorn laas"), "{feil}");
+    assert!(lager::oversikt(&rot, &m.oppsett, dag(I_DAG)).advarsler.is_empty());
+}
+
+#[test]
+fn aarskontrollen_uten_kopier_sier_at_ingenting_er_kopiert_ennaa() {
+    let m = miljo();
+    med_mapper(&m, &["usb", "nas", "jotta"]);
+    let r = lager::kontroller(&m.rot, &m.oppsett, I_DAG).unwrap();
+    assert_eq!(r.kontrollert, 0);
+    assert!(r.funn.is_empty(), "{:?}", r.funn);
+    assert!(r.linjer[0].starts_with("Ingen år er kopiert ennå, så det er ingenting å kontrollere."), "{:?}", r.linjer);
+    assert!(r.linjer.iter().any(|l| l.contains("ekorn lager sikre 2025")), "{:?}", r.linjer);
+    // Det teller ikke som en årskontroll.
+    assert_eq!(Kontroll::les(&m.rot).sist, None);
+}
+
+#[test]
+fn hva_du_gjoer_sies_med_knappen_i_vinduet_og_kommandoen_i_terminalen() {
+    let m = miljo();
+    let konfig = med_mapper(&m, &["usb", "nas", "jotta"]);
+    sikre(&m, 2025);
+    let lagre = lager::aapne(&m.oppsett, &konfig);
+    // Året er kopiert, men ingen hel kopi finnes lenger: da er årskontrollen neste steg.
+    for sted in ["usb", "nas", "jotta"] {
+        fs::remove_file(kopi(&m, sted, 2025)).unwrap();
+    }
+    let stopp = lager::hent_tilbake_med(&m.rot, &m.oppsett, &lagre, 2025).unwrap_err();
+    assert!(stopp.vindu().contains("Trykk Kontroller nå"), "{}", stopp.vindu());
+    assert!(stopp.terminal().contains("ekorn lager kontroller") && !stopp.terminal().contains("Trykk"), "{}", stopp.terminal());
+    let s = lager::plasstatus(&m.rot, &m.oppsett, dag("2027-07-01"));
+    assert_eq!(s[0].hva_vindu().as_deref(), Some("Trykk Kontroller nå."));
+    assert_eq!(s[0].hva_terminal().as_deref(), Some("Kjør årskontrollen med ekorn lager kontroller."));
+}
+
+#[test]
+fn gjenopprettingsarket_kan_legges_i_en_valgt_mappe_men_aldri_i_regnskapsmappa() {
+    let m = miljo();
+    med_mapper(&m, &["usb", "nas", "jotta"]);
+    let ut = m.base.join("papir");
+    fs::create_dir_all(&ut).unwrap();
+    let fil = lager::gjenopprettingsark(&m.rot, &m.oppsett, I_DAG, Some(&ut)).unwrap();
+    assert_eq!(fil.parent().unwrap(), ut);
+    assert!(fs::read_to_string(&fil).unwrap().contains(&m.eier_hemmelig));
+    let feil = lager::gjenopprettingsark(&m.rot, &m.oppsett, I_DAG, Some(&m.rot.join("2025"))).unwrap_err();
+    assert!(feil.contains("regnskapsmappa") && feil.contains("git") && feil.contains("Ingenting er skrevet"), "{feil}");
+    let feil = lager::gjenopprettingsark(&m.rot, &m.oppsett, I_DAG, Some(&m.base.join("finnes-ikke"))).unwrap_err();
+    assert!(feil.contains("Fant ikke mappa"), "{feil}");
+    for f in walk(&m.rot) {
+        assert!(!String::from_utf8_lossy(&fs::read(&f).unwrap()).contains(&m.eier_hemmelig), "{}", f.display());
+    }
+}
+
+#[test]
+fn konfigurasjonen_i_regnskapsmappa_avvises_med_en_grunn() {
+    let m = miljo();
+    let inni = Oppsett { mappe: m.rot.join(".config/ekorn"), nokkel: m.oppsett.nokkel.clone() };
+    let feil = lager::legg_til(&m.rot, &inni, mappe(&m, "usb"), None, I_DAG).unwrap_err();
+    assert!(feil.contains("git") && feil.contains("Ingenting er endret"), "{feil}");
 }

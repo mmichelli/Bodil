@@ -1029,9 +1029,14 @@ en: Overdue
 nb: Gikk ut for {dager} dager siden
 en: Passed {dager} days ago
 
-nb: Gikk ut {dato}, for {aar}
-en: Passed on {dato}, for {aar}
+nb: For {dager} dager siden ({dato}), for {aar}
+en: {dager} days ago ({dato}), for {aar}
 
 nb: Er det sendt inn et annet sted, er alt i orden. Hvis ikke: lever så snart du kan.
 en: If it was filed elsewhere, all is well. If not, file as soon as you can.
 
+nb: 1 frist for {aar} har gått ut. Se sidefeltet.
+en: One deadline for {aar} has passed. See the sidebar.
+
+nb: {n} frister for {aar} har gått ut. Se sidefeltet.
+en: {n} deadlines for {aar} have passed. See the sidebar.

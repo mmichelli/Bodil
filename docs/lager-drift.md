@@ -57,7 +57,7 @@ Ekorn skriver koden **én gang**, og fører den ikke i loggen. Den ser slik ut: 
 
 ## Gi koden til vennen
 
-**Koden er et passord**: den gir tilgang til bøtta. Gi den på en trygg måte: i en delt passordbehandler, i en melding som slettes etterpå, eller ansikt til ansikt. Ikke i en vanlig e-post, og ikke i en gruppechat.
+**Koden er et passord**: den gir tilgang til bøtta. Den er omkodet, ikke kryptert, så den som har den, kan legge filer i bøtta, hente dem og slette dem (men ikke lese kopiene: de er kryptert med vennens egen nøkkel). Gi den på en trygg måte: i en delt passordbehandler, i en melding som slettes etterpå, eller ansikt til ansikt. Ikke i en vanlig e-post, og ikke i en gruppechat.
 
 Vennen limer den inn i vinduet under «Lagring», eller kjører `ekorn lager bli-med` og limer den inn når Ekorn spør. Ekorn prøver lagringsstedet med en gang. Den hemmelige nøkkelen lagres bare i en fil på vennens maskin som bare vennen kan lese, aldri i `lager.yaml` eller i regnskapsmappa.
 

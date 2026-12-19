@@ -131,7 +131,7 @@ fn sikring_fra_noekkel_til_kontrollert_kopi() {
     foert_aar(&rot, 2025);
     skriv(&rot, "2025/bilag/faktura.pdf", "pdf");
 
-    assert!(sikre::sikre(&rot, 2025, &maal, "2026-06-02").unwrap_err().contains("ikke låst"));
+    assert!(sikre::sikre(&rot, 2025, &maal, "2026-06-02").unwrap_err().contains("ikke sendt inn og låst"));
     laas::laas(&rot, 2025, "2026-06-01").unwrap();
     assert!(sikre::sikre(&rot, 2025, &maal, "2026-06-02").unwrap_err().contains("Lag en nøkkel først"));
 

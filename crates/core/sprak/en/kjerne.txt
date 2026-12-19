@@ -632,9 +632,6 @@ en: {navn} in the copy does not match the lock.
 nb: Låsen i kopien er ikke den samme som {aar}/{fil}.
 en: The lock in the copy is not the same as {aar}/{fil}.
 
-nb: {aar} er ikke låst, og sikres ikke. Lås året først (ekorn laas {aar}).
-en: {aar} is not locked, and is not backed up. Lock the year first (ekorn laas {aar}).
-
 nb: {fil} har ingen mottakere, så kopien kan ikke krypteres. Lag en nøkkel først (ekorn ny-nokkel).
 en: {fil} has no recipients, so the copy cannot be encrypted. Create a key first (ekorn ny-nokkel).
 
@@ -983,3 +980,6 @@ en: The dividend "{tekst}" on {dato} is booked with a holding of {andel} %, but 
 
 nb: ingen eierandel
 en: no holding
+
+nb: Har du fått et brev om gebyr eller tvangsmulkt: lever først, og søk om å slippe etterpå. Mer på mmichelli.github.io/ekorn/fristen-naermer-seg/
+en: If you've had a letter about a late fee or a coercive fine, file first and apply to have it waived afterwards. More at mmichelli.github.io/ekorn/fristen-naermer-seg/ (in Norwegian).

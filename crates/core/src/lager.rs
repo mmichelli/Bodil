@@ -88,7 +88,13 @@ impl Oppsett {
         let mut m = m.canonicalize().unwrap_or(m);
         rest.iter().rev().for_each(|n| m.push(n));
         if m.starts_with(&rot) {
-            return Err(tr!("Lagringsstedene og nøklene skal ligge i konfigurasjonsmappa, ikke i regnskapsmappa ({fil}). Sett EKORN_LAGER til en mappe utenfor. Ingenting er endret.", fil = self.mappe.display()));
+            let fil = self.mappe.display();
+            // EKORN_LAGER er bare til testing. Uten den er det regnskapsmappa som ligger feil.
+            return Err(if std::env::var_os("EKORN_LAGER").is_some() {
+                tr!("Konfigurasjonsmappa {fil} ligger i regnskapsmappa, og der kan nøklene havne ved siden av regnskapet og i git. EKORN_LAGER er bare til testing: fjern den, så bruker Ekorn ~/.config/ekorn. Ingenting er endret.", fil)
+            } else {
+                tr!("Konfigurasjonsmappa {fil} ligger i regnskapsmappa, og der kan nøklene havne ved siden av regnskapet og i git. Legg regnskapet i en egen mappe, for eksempel ~/regnskap, ikke i hjemmemappa. Ingenting er endret.", fil)
+            });
         }
         Ok(())
     }
@@ -118,6 +124,32 @@ fn skriv_privat(sti: &Path, innhold: &[u8], ny: bool) -> Result<(), String> {
         let _ = fs::set_permissions(sti, fs::Permissions::from_mode(0o600));
     }
     f.write_all(innhold).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = sti.display(), e))
+}
+
+// ---------------------------------------------------------------------------------------
+// Detaljene til loggen.
+
+/// Feilen klienten ga når et lagringssted ikke svarte, ordrett. Den vises ikke (eieren ser
+/// «Ekorn fikk ikke kontakt med …»), men føres i loggen av den som kjørte handlingen.
+static DETALJER: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+pub(crate) fn noter_detalj(d: String) {
+    let mut v = DETALJER.lock().unwrap_or_else(|e| e.into_inner());
+    if v.len() >= 50 {
+        v.remove(0);
+    }
+    v.push(d);
+}
+
+/// Detaljene siden sist, til loggen. Tømmer lista.
+pub fn ta_detaljer() -> Vec<String> {
+    std::mem::take(&mut *DETALJER.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
+/// Setter sammen to deler til én tekst, uten å gi punktum to ganger.
+fn med_punktum(s: &str) -> String {
+    let s = s.trim_end();
+    if s.ends_with(['.', '?', ':', '!']) { s.to_string() } else { format!("{s}.") }
 }
 
 // ---------------------------------------------------------------------------------------
@@ -594,6 +626,11 @@ impl Kontroll {
         fs::write(mappe.join(KONTROLL), serde_json::to_string_pretty(&v).unwrap() + "\n").map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = KONTROLL, e))
     }
 
+    /// Gikk siste kontakt med lagringsstedet bra, og har det ikke sviktet siden?
+    pub fn virker(&self, navn: &str) -> bool {
+        matches!(self.lagre.get(navn), Some((_, true))) && !self.svikt.iter().any(|s| s.lager == navn)
+    }
+
     fn meld_svikt(&mut self, lager: &str, dato: &str, hva: &str) {
         self.svikt.push(Svikt { lager: lager.into(), dato: dato.into(), hva: hva.into() });
         self.lagre.insert(lager.into(), (dato.into(), false));
@@ -748,6 +785,12 @@ pub fn statuslinje(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Option<St
         return noe_laast.then(|| tr!("Lagring: ingen lagringssteder er satt opp. Legg til tre (ekorn lager legg-til mappe <sti> --land NO)."));
     }
     let mut deler = Vec::new();
+    if !noe_laast && o.aar.is_empty() {
+        // Ingenting å kopiere ennå: lagringsstedene venter, og eieren trenger ikke gjøre noe.
+        deler.push(if n < MINST { tr!("Lagring: {n} av minst {minst} lagringssteder er satt opp", n, minst = MINST) } else { tr!("Lagring: {n} lagringssteder er klare", n) });
+        deler.push(tr!("Den første kopien lages når et år er sendt inn og låst"));
+        return Some(deler.join(". ") + ".");
+    }
     if n < MINST {
         deler.push(tr!("Lagring: bare {n} av minst {minst} lagringssteder", n, minst = MINST));
     } else {
@@ -932,7 +975,7 @@ pub fn legg_til(rot: &Path, oppsett: &Oppsett, plass: Plass, hemmelig: Option<He
     }
     let n = konfig.plasser.len();
     if n < MINST {
-        linjer.push(tr!("Du har {n} av minst {minst} lagringssteder. Legg til {mangler} til.", n, minst = MINST, mangler = MINST - n));
+        linjer.push(tr!("Dette er {n} av minst {minst} lagringssteder. Legg til {mangler} til: med tre kan ett forsvinne uten at du mister noe.", n, minst = MINST, mangler = MINST - n));
     }
     if let Ok(liste) = Liste::fra_json(&fs::read_to_string(rot.join(SIKRING).join(LISTE)).unwrap_or_default()).ok_or(()) {
         if !liste.aar.is_empty() {
@@ -1047,11 +1090,17 @@ fn gjeldende_liste(rot: &Path, oppsett: &Oppsett, lagre: &[Aapnet], funn: &mut V
     }
 }
 
+/// Hvorfor et år som ikke er låst, ikke kopieres. Eieren skal aldri låse et år for å få en
+/// kopi: låsen er for et år som er sendt inn, og skrives ikke på nytt.
+pub fn ikke_laast(aar: i32) -> String {
+    tr!("{aar} er ikke sendt inn og låst ennå, så Ekorn lager ingen kopi av det. Et år kopieres når det er sendt inn og låst, for da endres det ikke lenger. Til da er lagringsstedene klare, og du trenger ikke gjøre noe. Ingenting er endret.", aar)
+}
+
 /// Sikrer et låst år til alle lagrene, og leser hver kopi tilbake.
 pub fn sikre_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[Aapnet], aar: i32, i_dag: &str) -> Result<Vec<String>, String> {
     oppsett.sjekk(rot)?;
     if !er_laast(rot, aar) {
-        return Err(tr!("{aar} er ikke låst, og sikres ikke. Lås året først (ekorn laas {aar}).", aar));
+        return Err(ikke_laast(aar));
     }
     if lagre.is_empty() {
         return Err(tr!("Ingen lagringssteder er satt opp, så ingenting er sikret. Legg til minst tre (ekorn lager legg-til mappe <sti> --land NO)."));
@@ -1131,6 +1180,8 @@ pub struct Rapport {
     pub linjer: Vec<String>,
     /// Det som var galt. Tom: alt var i orden.
     pub funn: Vec<String>,
+    /// Hvor mange år som ble kontrollert. 0: ingen år er kopiert ennå.
+    pub kontrollert: usize,
 }
 
 #[derive(PartialEq)]
@@ -1145,12 +1196,22 @@ enum Funnet {
 /// signerte lista, og kopierer på nytt der den mangler eller er endret. Sletter ingenting.
 pub fn kontroller_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[Aapnet], i_dag: &str) -> Result<Rapport, String> {
     oppsett.sjekk(rot)?;
-    if !oppsett.nokkel.exists() {
-        return Err(tr!("Årskontrollen låser opp hver kopi, og trenger nøkkelen {fil}. Den finnes ikke på denne maskinen. Ingenting er kontrollert.", fil = oppsett.nokkel.display()));
-    }
     let idag = dato(i_dag);
     let mut r = Rapport::default();
     let mut liste = gjeldende_liste(rot, oppsett, lagre, &mut r.funn);
+    if liste.aar.is_empty() && r.funn.is_empty() {
+        // Ingenting er kopiert: det er ingen kontroll, og den skrives ikke ned som en.
+        r.linjer.push(tr!("Ingen år er kopiert ennå, så det er ingenting å kontrollere."));
+        let laast = crate::laas::aarsmapper(rot).into_iter().find(|a| er_laast(rot, *a) && !kan_slettes(*a, idag));
+        r.linjer.push(match laast {
+            Some(aar) => tr!("{aar} er låst og kan kopieres nå (ekorn lager sikre {aar}).", aar),
+            None => tr!("Den første kopien lages når et år er sendt inn og låst. Til da er lagringsstedene klare, og du trenger ikke gjøre noe."),
+        });
+        return Ok(r);
+    }
+    if !oppsett.nokkel.exists() {
+        return Err(tr!("Årskontrollen låser opp hver kopi, og trenger nøkkelen {fil}. Den finnes ikke på denne maskinen. Ingenting er kontrollert.", fil = oppsett.nokkel.display()));
+    }
     let k = konto(rot);
     let mut kontroll = Kontroll::les(rot);
     kontroll.svikt.clear();
@@ -1237,6 +1298,7 @@ pub fn kontroller_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[A
         oppf.lagre = hele.clone();
         nye.push(oppf);
         kontroll.aar.insert(aar, Aarssjekk { sjekket: hele.clone(), tapt: false, dato: i_dag.into() });
+        r.kontrollert += 1;
         let t = tilstand(Some(&(Liste { aar: vec![o.clone()], ..Liste::default() }, true)), &kontroll, konfig, aar, idag);
         r.linjer.push(tilstandstekst(aar, &t));
     }
@@ -1422,24 +1484,36 @@ pub fn steg(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Steg {
         return Steg::VelgSted { har: 0 };
     }
     let kontroll = Kontroll::les(rot);
-    if let Some(p) = konfig.plasser.iter().find(|p| !matches!(kontroll.lagre.get(&p.navn), Some((_, true)))) {
+    // Et sted som ikke er prøvd, prøves først. Et sted som har sviktet, prøves på nytt bare
+    // når ingen andre virker: ellers står det som skal rettes, ved stedet.
+    if let Some(p) = konfig.plasser.iter().find(|p| !kontroll.lagre.contains_key(&p.navn)) {
         return Steg::Proev { navn: p.navn.clone() };
+    }
+    let virker = konfig.plasser.iter().filter(|p| kontroll.virker(&p.navn)).count();
+    if virker == 0 {
+        return Steg::Proev { navn: konfig.plasser[0].navn.clone() };
     }
     let i_lista: BTreeSet<i32> = les_liste(rot, oppsett).map(|(l, _)| l.aar.iter().map(|o| o.aar).collect()).unwrap_or_default();
     if let Some(aar) = crate::laas::aarsmapper(rot).into_iter().find(|a| er_laast(rot, *a) && !i_lista.contains(a) && !kan_slettes(*a, i_dag)) {
         return Steg::ForsteKopi { aar };
     }
-    if konfig.plasser.len() < MINST {
-        return Steg::VelgSted { har: konfig.plasser.len() };
+    if virker < MINST {
+        return Steg::VelgSted { har: virker };
     }
     Steg::Ferdig
+}
+
+/// At det trengs minst tre lagringssteder, sagt med en gang så lenge det er færre.
+pub fn minst_tekst(oppsett: &Oppsett) -> Option<String> {
+    let n = Konfig::les(oppsett).map(|k| k.plasser.len()).unwrap_or(0);
+    (n < MINST).then(|| tr!("Du trenger minst {minst} lagringssteder, så ett kan forsvinne uten at du mister noe. Du har {n}.", minst = MINST, n))
 }
 
 /// Stegets nummer (av tre), tittel og én setning.
 pub fn stegtekst(s: &Steg) -> (usize, String, String) {
     match s {
         Steg::VelgSted { har: 0 } => (1, tr!("Velg hvor kopiene skal ligge"), tr!("Lim inn en invitasjon du har fått, velg en mappe som Jottacloud, Syncthing eller en USB-disk, eller legg inn en S3-lagring.")),
-        Steg::VelgSted { har } => (1, tr!("Legg til et lagringssted til"), tr!("Du har {har} av {minst}. Med tre kan ett forsvinne uten at du mister noe.", har, minst = MINST)),
+        Steg::VelgSted { har } => (1, tr!("Legg til et lagringssted til"), tr!("Du har {har} som virker, og trenger minst {minst}. Med tre kan ett forsvinne uten at du mister noe.", har, minst = MINST)),
         Steg::Proev { navn } => (2, tr!("Prøv {navn}", navn), tr!("Ekorn skriver en prøvefil, leser den tilbake, låser den opp og sletter den, så du vet at det virker.")),
         Steg::ForsteKopi { aar } => (3, tr!("Lag den første kopien"), tr!("Ekorn krypterer {aar} og legger en kopi i hvert lagringssted. Ingen kan lese den uten nøkkelen din.", aar)),
         Steg::Ferdig => (3, tr!("Lagringen er på plass"), tr!("Ekorn kontrollerer kopiene en gang i året og sier fra hvis noe er galt.")),
@@ -1450,19 +1524,17 @@ pub fn stegtekst(s: &Steg) -> (usize, String, String) {
 /// sletter den. Rører ingen kopier.
 pub fn proev(rot: &Path, oppsett: &Oppsett, a: &Aapnet, i_dag: &str) -> Result<String, String> {
     let navn = a.plass.navn.clone();
+    // Uten krypteringsnøkkelen prøves ingenting: stedet har ikke sviktet, og ingen kontaktes.
+    if mangler_noekkel(rot, oppsett) {
+        return Err(tr!("{navn} er ikke prøvd: krypteringsnøkkelen finnes ikke ennå. Ekorn prøver med den, så du vet at kopiene kan låses opp. Lag den med ekorn ny-nokkel, og prøv igjen (ekorn lager test {navn}). Ingenting er endret.", navn));
+    }
     let mut kontroll = Kontroll::les(rot);
     let raad = match a.plass.slag {
         Slag::Mappe { .. } => tr!("Sjekk at disken er koblet til og at du kan skrive i mappa."),
         Slag::S3 { .. } => tr!("Sjekk nettet, adressen og nøkkelen, eller spør den som driver lagringsstedet."),
     };
     let resultat = (|| {
-        if !oppsett.nokkel.exists() {
-            return Err(tr!("Nøkkelen din finnes ikke ennå. Lag den først (ekorn ny-nokkel)."));
-        }
         let mottakere = sikre::les_mottakere(rot);
-        if mottakere.is_empty() {
-            return Err(tr!("Nøkkelen din finnes ikke ennå. Lag den først (ekorn ny-nokkel)."));
-        }
         let innhold = format!("ekorn-test {i_dag} {}", std::process::id()).into_bytes();
         let kryptert = sikre::krypter(&innhold, &mottakere)?;
         let fil = format!("{}/ekorn-test.age", konto(rot));
@@ -1487,9 +1559,24 @@ pub fn proev(rot: &Path, oppsett: &Oppsett, a: &Aapnet, i_dag: &str) -> Result<S
         Err(e) => {
             kontroll.lagre.insert(navn.clone(), (i_dag.into(), false));
             kontroll.skriv(rot)?;
-            Err(tr!("{navn} virker ikke ennå: {e}. Ingenting er tapt: originalen ligger på maskinen din. {raad}", navn, e, raad))
+            let e = med_punktum(&e);
+            Err(tr!("{navn} virker ikke ennå: {e} Ingenting er tapt: originalen ligger på maskinen din. {raad}", navn, e, raad))
         }
     }
+}
+
+/// Mangler krypteringsnøkkelen (fra `ekorn ny-nokkel`), eller står den ikke i `mottakere.txt`?
+pub fn mangler_noekkel(rot: &Path, oppsett: &Oppsett) -> bool {
+    !oppsett.nokkel.exists() || sikre::les_mottakere(rot).is_empty()
+}
+
+/// Det som vises etter at et lagringssted er lagt til (legg-til og bli-med): resultatet av
+/// prøven, eller, før krypteringsnøkkelen finnes, at den er neste steg. Da prøves ingenting.
+pub fn etter_legg_til(rot: &Path, oppsett: &Oppsett, navn: &str, i_dag: &str) -> String {
+    if mangler_noekkel(rot, oppsett) {
+        return tr!("{navn} er lagt til. Neste steg er krypteringsnøkkelen: den låser kopiene, så bare du kan lese dem. Den er ikke det samme som passordet eller nøkkelen til selve lagringsstedet. Lag den med ekorn ny-nokkel, og prøv så lagringsstedet med ekorn lager test {navn}.", navn);
+    }
+    proev_navn(rot, oppsett, navn, i_dag).unwrap_or_else(|e| e)
 }
 
 pub fn proev_navn(rot: &Path, oppsett: &Oppsett, navn: &str, i_dag: &str) -> Result<String, String> {
@@ -1510,6 +1597,38 @@ pub enum Farge {
     Rod,
 }
 
+/// Det eieren gjør til slutt. Vinduet sier knappen, terminalen kommandoen.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Handling {
+    /// Prøv lagringsstedet (knappen «Prøv», `ekorn lager test <navn>`).
+    Proev(String),
+    /// Årskontrollen (knappen «Kontroller nå», `ekorn lager kontroller`).
+    Kontroller,
+}
+
+impl Handling {
+    pub fn vindu(&self) -> String {
+        match self {
+            Handling::Proev(_) => tr!("Trykk Prøv."),
+            Handling::Kontroller => tr!("Trykk Kontroller nå."),
+        }
+    }
+
+    pub fn terminal(&self) -> String {
+        match self {
+            Handling::Proev(navn) => tr!("Prøv det med ekorn lager test {navn}.", navn = navn),
+            Handling::Kontroller => tr!("Kjør årskontrollen med ekorn lager kontroller."),
+        }
+    }
+}
+
+fn sammen(foer: Option<&String>, h: &str) -> String {
+    match foer {
+        Some(f) => format!("{f} {h}"),
+        None => h.to_string(),
+    }
+}
+
 /// Et lagringssted slik eieren ser det: farge, når det sist ble sjekket, og hva som må gjøres.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Plasstatus {
@@ -1517,8 +1636,45 @@ pub struct Plasstatus {
     pub farge: Farge,
     pub dato: Option<String>,
     pub tekst: String,
-    /// Hva eieren gjør, når det ikke er grønt.
+    /// Hva som må rettes før handlingen, når det ikke er grønt.
     pub gjor: Option<String>,
+    /// Handlingen til slutt, når det ikke er grønt.
+    pub handling: Option<Handling>,
+}
+
+impl Plasstatus {
+    /// Hva eieren gjør, slik vinduet sier det.
+    pub fn hva_vindu(&self) -> Option<String> {
+        self.handling.as_ref().map(|h| sammen(self.gjor.as_ref(), &h.vindu()))
+    }
+
+    /// Hva eieren gjør, slik terminalen sier det.
+    pub fn hva_terminal(&self) -> Option<String> {
+        self.handling.as_ref().map(|h| sammen(self.gjor.as_ref(), &h.terminal()))
+    }
+}
+
+/// Når et år ikke kan hentes tilbake: hva som er galt, og handlingen som hjelper.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Stopp {
+    pub tekst: String,
+    pub handling: Option<Handling>,
+}
+
+impl Stopp {
+    pub fn vindu(&self) -> String {
+        self.handling.as_ref().map_or_else(|| self.tekst.clone(), |h| format!("{} {}", self.tekst, h.vindu()))
+    }
+
+    pub fn terminal(&self) -> String {
+        self.handling.as_ref().map_or_else(|| self.tekst.clone(), |h| format!("{} {}", self.tekst, h.terminal()))
+    }
+}
+
+impl From<String> for Stopp {
+    fn from(tekst: String) -> Self {
+        Stopp { tekst, handling: None }
+    }
 }
 
 /// Fargen og teksten for hvert lagringssted.
@@ -1536,29 +1692,31 @@ pub fn plasstatus(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Vec<Plasst
             let kontakt = kontroll.lagre.get(&navn).cloned();
             let sist = kontakt.as_ref().map(|(d, _)| d.clone());
             let raad = match p.slag {
-                Slag::Mappe { .. } => tr!("Koble til disken, eller sjekk at mappa finnes. Trykk så Kontroller nå."),
-                Slag::S3 { .. } => tr!("Sjekk nettet, eller spør den som driver lagringsstedet. Trykk så Kontroller nå."),
+                Slag::Mappe { .. } => tr!("Koble til disken, eller sjekk at mappa finnes."),
+                Slag::S3 { .. } => tr!("Sjekk nettet, eller spør den som driver lagringsstedet."),
             };
+            // Har ingen år kopier ennå, er det prøven som viser at stedet virker igjen.
+            let paa_nytt = if aarene.is_empty() { Handling::Proev(navn.clone()) } else { Handling::Kontroller };
             if let Some(s) = sviktet {
                 let d = norsk(dato(&s.dato));
-                return Plasstatus { navn, farge: Farge::Rod, dato: sist.clone(), tekst: tr!("Sviktet {d}.", d), gjor: Some(raad) };
+                return Plasstatus { navn, farge: Farge::Rod, dato: sist.clone(), tekst: tr!("Sviktet {d}.", d), gjor: Some(raad), handling: Some(paa_nytt) };
             }
             match kontakt {
-                None => Plasstatus { navn, farge: Farge::Gul, dato: sist.clone(), tekst: tr!("Ikke prøvd ennå."), gjor: Some(tr!("Trykk Prøv.")) },
+                None => Plasstatus { navn: navn.clone(), farge: Farge::Gul, dato: sist.clone(), tekst: tr!("Ikke prøvd ennå."), gjor: None, handling: Some(Handling::Proev(navn)) },
                 Some((d, false)) => {
                     let d = norsk(dato(&d));
-                    Plasstatus { navn, farge: Farge::Rod, dato: sist.clone(), tekst: tr!("Svarte ikke {d}.", d), gjor: Some(raad) }
+                    Plasstatus { navn, farge: Farge::Rod, dato: sist.clone(), tekst: tr!("Svarte ikke {d}.", d), gjor: Some(raad), handling: Some(paa_nytt) }
                 }
                 Some((d, true)) => {
                     let mangler: Vec<String> = aarene.iter().filter(|a| !kontroll.aar.get(a).is_some_and(|s| s.sjekket.contains(&navn))).map(|a| a.to_string()).collect();
                     let gammel = dato(&d).checked_add_months(chrono::Months::new(12)).is_some_and(|f| f < i_dag);
                     let dn = norsk(dato(&d));
                     if !mangler.is_empty() {
-                        Plasstatus { navn, farge: Farge::Gul, dato: sist.clone(), tekst: tr!("Mangler kopi av {aar}.", aar = mangler.join(", ")), gjor: Some(tr!("Trykk Kontroller nå, så kopierer Ekorn den dit.")) }
+                        Plasstatus { navn, farge: Farge::Gul, dato: sist.clone(), tekst: tr!("Mangler kopi av {aar}.", aar = mangler.join(", ")), gjor: Some(tr!("Årskontrollen kopierer den dit.")), handling: Some(Handling::Kontroller) }
                     } else if gammel {
-                        Plasstatus { navn, farge: Farge::Gul, dato: sist.clone(), tekst: tr!("Sist kontrollert {d}, for over et år siden.", d = dn), gjor: Some(tr!("Trykk Kontroller nå.")) }
+                        Plasstatus { navn, farge: Farge::Gul, dato: sist.clone(), tekst: tr!("Sist kontrollert {d}, for over et år siden.", d = dn), gjor: None, handling: Some(Handling::Kontroller) }
                     } else {
-                        Plasstatus { navn, farge: Farge::Gronn, dato: sist.clone(), tekst: tr!("I orden, kontrollert {d}.", d = dn), gjor: None }
+                        Plasstatus { navn, farge: Farge::Gronn, dato: sist.clone(), tekst: tr!("I orden, kontrollert {d}.", d = dn), gjor: None, handling: None }
                     }
                 }
             }
@@ -1576,10 +1734,36 @@ pub fn sammendrag(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> String {
         return tr!("Ingen kopier ennå. Velg hvor de skal ligge.");
     }
     if liste.as_ref().is_none_or(|(l, _)| l.aar.is_empty()) {
-        return tr!("{n} lagringssteder er klare. Ingen år er kopiert ennå.", n = status.len());
+        // Bare steder der siste prøve gikk bra, er klare.
+        let kontroll = Kontroll::les(rot);
+        let konfig = Konfig::les(oppsett).unwrap_or_default();
+        let n = konfig.plasser.len();
+        let ok = konfig.plasser.iter().filter(|p| kontroll.virker(&p.navn)).count();
+        let uproevd = konfig.plasser.iter().filter(|p| !kontroll.lagre.contains_key(&p.navn)).count();
+        let feil = n - ok - uproevd;
+        let ingen = tr!("Ingen år er kopiert ennå.");
+        if ok == n {
+            return format!("{} {ingen}", tr!("{n} lagringssteder er klare.", n));
+        }
+        if uproevd == n {
+            return format!("{} {ingen}", tr!("{n} lagringssteder er lagt til, men ikke prøvd ennå.", n));
+        }
+        let mut deler = vec![tr!("{ok} av {n} lagringssteder er klare.", ok, n)];
+        match feil {
+            0 => {}
+            1 => deler.push(tr!("Ett virker ikke.")),
+            _ => deler.push(tr!("{feil} virker ikke.", feil)),
+        }
+        match uproevd {
+            0 => {}
+            1 => deler.push(tr!("Ett er ikke prøvd ennå.")),
+            _ => deler.push(tr!("{n} er ikke prøvd ennå.", n = uproevd)),
+        }
+        deler.push(ingen);
+        return deler.join(" ");
     }
     if let Some((_, false)) = liste {
-        return tr!("Lista over kopiene er endret av noen andre enn deg. Trykk Kontroller nå.");
+        return tr!("Lista over kopiene er endret av noen andre enn deg. Årskontrollen henter den signerte lista igjen (ekorn lager kontroller).");
     }
     let gronne: Vec<&Plasstatus> = status.iter().filter(|s| s.farge == Farge::Gronn).collect();
     let n = status.len();
@@ -1593,10 +1777,19 @@ pub fn sammendrag(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> String {
 
 /// Prøver å hente et år tilbake: henter en hel kopi, låser den opp og pakker den ut i en
 /// midlertidig mappe. Skriver ingenting i regnskapsmappa. Gir (mappa, filene, lagringsstedet).
-pub fn hent_tilbake_med(rot: &Path, oppsett: &Oppsett, lagre: &[Aapnet], aar: i32) -> Result<(PathBuf, Vec<String>, String), String> {
-    let ingen = || tr!("Fant ingen hel kopi av {aar} å hente. Ingenting er endret, og originalen ligger fortsatt på maskinen din. Trykk Kontroller nå.", aar);
-    let Some((liste, true)) = les_liste(rot, oppsett) else { return Err(ingen()) };
-    let o = liste.finn(aar).ok_or_else(ingen)?;
+pub fn hent_tilbake_med(rot: &Path, oppsett: &Oppsett, lagre: &[Aapnet], aar: i32) -> Result<(PathBuf, Vec<String>, String), Stopp> {
+    let ingen = || Stopp { tekst: tr!("Fant ingen hel kopi av {aar} å hente. Ingenting er endret, og originalen ligger fortsatt på maskinen din.", aar), handling: Some(Handling::Kontroller) };
+    // Er året aldri kopiert, er det ingenting å kontrollere heller: si hvorfor i stedet.
+    let aldri = || Stopp {
+        tekst: if crate::laas::er_laast(rot, aar) {
+            tr!("{aar} er ikke kopiert ennå. Lag kopiene nå (ekorn lager sikre {aar}). Originalen ligger fortsatt på maskinen din.", aar)
+        } else {
+            tr!("{aar} er ikke kopiert ennå: et år kopieres når det er sendt inn og låst. Originalen ligger på maskinen din, og ingenting er endret.", aar)
+        },
+        handling: None,
+    };
+    let Some((liste, true)) = les_liste(rot, oppsett) else { return Err(aldri()) };
+    let o = liste.finn(aar).ok_or_else(aldri)?;
     let fil = format!("{}/{}", konto(rot), o.fil);
     for l in lagre {
         let Ok(Some(b)) = l.lager.hent(&fil) else { continue };
@@ -1608,7 +1801,7 @@ pub fn hent_tilbake_med(rot: &Path, oppsett: &Oppsett, lagre: &[Aapnet], aar: i3
             continue;
         }
         let til = std::env::temp_dir().join(format!("ekorn-hent-tilbake-{aar}-{}", chrono::Utc::now().format("%Y%m%d%H%M%S")));
-        fs::create_dir_all(&til).map_err(|e| e.to_string())?;
+        fs::create_dir_all(&til).map_err(|e| Stopp::from(e.to_string()))?;
         let mappe = sikre::pakk_ut_data(&tar, &til).map_err(|_| ingen())?;
         let filer = crate::laas::filer_i_aar(&mappe);
         return Ok((til, filer, l.plass.navn.clone()));
@@ -1616,15 +1809,34 @@ pub fn hent_tilbake_med(rot: &Path, oppsett: &Oppsett, lagre: &[Aapnet], aar: i3
     Err(ingen())
 }
 
-pub fn hent_tilbake(rot: &Path, oppsett: &Oppsett, aar: i32) -> Result<(PathBuf, Vec<String>, String), String> {
+pub fn hent_tilbake(rot: &Path, oppsett: &Oppsett, aar: i32) -> Result<(PathBuf, Vec<String>, String), Stopp> {
     let konfig = Konfig::les(oppsett)?;
     hent_tilbake_med(rot, oppsett, &aapne(oppsett, &konfig), aar)
 }
 
+/// Mappa gjenopprettingsarket legges i når eieren ikke velger: hjemmemappa, der eieren finner
+/// det igjen. Den midlertidige mappa kan tømmes når som helst.
+pub fn standardmappe_for_ark() -> Option<PathBuf> {
+    std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from).filter(|h| h.is_dir())
+}
+
 /// Skriver gjenopprettingsarket: nøkkelen og hvordan et år hentes tilbake uten Ekorn. Det
-/// legges i maskinens midlertidige mappe (aldri i regnskapsmappa), og bare eieren kan lese det.
-/// Gir stien. Selve nøkkelen vises aldri på skjermen.
-pub fn gjenopprettingsark(rot: &Path, oppsett: &Oppsett, i_dag: &str) -> Result<PathBuf, String> {
+/// legges i `til` (appen sender hjemmemappa når eieren ikke velger), ellers i maskinens midlertidige mappe, aldri i regnskapsmappa (den kan
+/// ligge i git), og bare eieren kan lese det. Gir stien. Selve nøkkelen vises aldri på skjermen.
+pub fn gjenopprettingsark(rot: &Path, oppsett: &Oppsett, i_dag: &str, til: Option<&Path>) -> Result<PathBuf, String> {
+    let r = rot.canonicalize().unwrap_or_else(|_| rot.to_path_buf());
+    let mappe = match til {
+        Some(m) => {
+            if !m.is_dir() {
+                return Err(tr!("Fant ikke mappa {sti}. Lag den, eller velg en annen. Ingenting er skrevet.", sti = m.display()));
+            }
+            m.canonicalize().unwrap_or_else(|_| m.to_path_buf())
+        }
+        None => std::env::temp_dir(),
+    };
+    if mappe.starts_with(&r) {
+        return Err(tr!("Gjenopprettingsarket har den hemmelige nøkkelen din, og skal ikke ligge i regnskapsmappa: den kan havne i git. Velg en mappe utenfor, for eksempel ~/Dokumenter. Ingenting er skrevet."));
+    }
     let nokkel = fs::read_to_string(&oppsett.nokkel).map_err(|_| tr!("Nøkkelen din finnes ikke ennå. Lag den først (ekorn ny-nokkel)."))?;
     let hemmelig = nokkel.lines().map(str::trim).find(|l| l.starts_with("AGE-SECRET-KEY-")).ok_or_else(|| tr!("Fant ikke nøkkelen i {fil}.", fil = oppsett.nokkel.display()))?;
     let offentlig = nokkel.lines().find_map(|l| l.strip_prefix("# public key: ")).unwrap_or("").trim();
@@ -1643,11 +1855,7 @@ pub fn gjenopprettingsark(rot: &Path, oppsett: &Oppsett, i_dag: &str) -> Result<
     }
     ut += &format!("\nKopiene ligger i mappa `{}` på hvert lagringssted, en fil per år: `<år>.tar.gz.age`.\n\n", konto(rot));
     ut += "## Hente et år tilbake uten Ekorn\n\n1. Skriv nøkkelen over i en fil, `nokkel.txt`.\n2. Hent `2025.tar.gz.age` (eller året du trenger) fra et lagringssted.\n3. Kjør `age -d -i nokkel.txt 2025.tar.gz.age | tar xz`. Programmet age finnes på age-encryption.org.\n\nMed Ekorn: legg nøkkelen i `~/.config/ekorn/nokkel.txt` og kjør `ekorn les-kopi 2025.tar.gz.age`.\n";
-    let fil = std::env::temp_dir().join(format!("ekorn-gjenopprettingsark-{}.md", konto(rot).replace('/', "-")));
-    let r = rot.canonicalize().unwrap_or_else(|_| rot.to_path_buf());
-    if fil.starts_with(&r) {
-        return Err(tr!("Gjenopprettingsarket skal ikke ligge i regnskapsmappa. Ingenting er skrevet."));
-    }
+    let fil = mappe.join(format!("ekorn-gjenopprettingsark-{}.md", konto(rot).replace('/', "-")));
     skriv_privat(&fil, ut.as_bytes(), false)?;
     Ok(fil)
 }

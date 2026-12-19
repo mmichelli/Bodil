@@ -235,7 +235,7 @@ impl Ui {
                     tall.set_tooltip_text(Some(&tr!("Gikk ut for {dager} dager siden", dager)));
                     let tekst = gtk::Box::new(gtk::Orientation::Vertical, 2);
                     tekst.append(&sidetekst(&sprak::tr(navn), &["heading"]));
-                    tekst.append(&sidetekst(&tr!("Gikk ut {dato}, for {aar}", dato = dato.format("%d.%m.%Y"), aar), &["caption", "dim-label"]));
+                    tekst.append(&sidetekst(&tr!("For {dager} dager siden ({dato}), for {aar}", dager, dato = dato.format("%d.%m.%Y"), aar), &["caption", "dim-label"]));
                     rad.append(&tall);
                     rad.append(&tekst);
                     boks.append(&rad);
@@ -418,6 +418,12 @@ impl Ui {
         };
         hode.append(&gtk::Label::builder().label(tekst).css_classes(["caption", klasse]).build());
         kort.append(&hode);
+        // Frister som har gått ut for året står på kortet, ikke bare i sidefeltet.
+        if let Some(f) = kjerne::forfalte(&self.rot, i_dag()).into_iter().find(|f| f.aar == aar) {
+            let n = f.frister.len();
+            let tekst = if n == 1 { tr!("1 frist for {aar} har gått ut. Se sidefeltet.", aar) } else { tr!("{n} frister for {aar} har gått ut. Se sidefeltet.", n, aar) };
+            kort.append(&etikett(&tekst, &["caption", "error"]));
+        }
 
         // Stegene året går gjennom: gjort, det som er neste, og det som venter.
         let steg = Flyt::ny("brikker", 6);

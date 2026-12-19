@@ -65,16 +65,27 @@ fn landvalg() -> gtk::DropDown {
 }
 
 impl Lagring {
+    /// Viser en melding. Kommandoene fra terminalen står ikke i vinduet: her er det knapper.
     fn meld(self: &Rc<Self>, tekst: String, feil: bool) {
+        let tekst = tekst.lines().map(crate::uten_kommandoer).collect::<Vec<_>>().join("\n");
         *self.melding.borrow_mut() = Some((tekst, feil));
         self.tegn();
     }
 
     fn meld_resultat(self: &Rc<Self>, r: Result<Vec<String>, String>) {
         let _ = ekorn_core::logg::foer_svar(&self.rot, "lager", None, &r.clone().map(|l| l.join("\n")));
+        self.foer_detaljer();
         match r {
             Ok(l) => self.meld(l.join("\n"), false),
             Err(e) => self.meld(e, true),
+        }
+    }
+
+    /// Feilene fra forbindelsen ordrett, som ikke vises, føres i loggen for seg.
+    fn foer_detaljer(&self) {
+        let d = lager::ta_detaljer();
+        if !d.is_empty() {
+            let _ = ekorn_core::logg::foer(&self.rot, "lager-detaljer", None, &ekorn_core::logg::Utfall::Ok, &d, &[]);
         }
     }
 
@@ -122,7 +133,9 @@ impl Lagring {
             move || {
                 lager::kontroller(&rot, &oppsett, &i_dag().to_string()).map(|r| {
                     let mut l = Vec::new();
-                    if r.funn.is_empty() {
+                    if r.kontrollert == 0 && r.funn.is_empty() {
+                        // Ingen år er kopiert ennå: linjene sier det.
+                    } else if r.funn.is_empty() {
                         l.push(tr!("Årskontrollen fant ingenting galt."));
                     } else {
                         l.extend(r.funn.iter().map(|f| format!("• {f}")));
@@ -149,7 +162,10 @@ impl Lagring {
                 d.add_response("ok", &tr!("Lukk"));
                 d.present(Some(&s.dialog));
             }
-            Err(e) => s.meld(e, true),
+            Err(e) => {
+                s.foer_detaljer();
+                s.meld(e.vindu(), true)
+            }
         });
     }
 
@@ -279,7 +295,10 @@ impl Lagring {
         }
         let idag = i_dag();
         // Det viktigste først, alltid: hvor trygt det er.
-        b.append(&etikett(&lager::sammendrag(&self.rot, &self.oppsett, idag), &["title-3"]));
+        b.append(&etikett(&crate::uten_kommandoer(&lager::sammendrag(&self.rot, &self.oppsett, idag)), &["title-3"]));
+        if let Some(t) = lager::minst_tekst(&self.oppsett) {
+            b.append(&etikett(&t, &[]));
+        }
         if let Some((tekst, feil)) = &*self.melding.borrow() {
             b.append(&melding(tekst, *feil));
         }
@@ -316,7 +335,7 @@ impl Lagring {
         if !konfig.plasser.is_empty() {
             let gruppe = adw::PreferencesGroup::builder().title(tr!("Lagringssteder")).build();
             for (p, st) in konfig.plasser.iter().zip(lager::plasstatus(&self.rot, &self.oppsett, idag)) {
-                let undertekst = match &st.gjor {
+                let undertekst = match &st.hva_vindu() {
                     Some(g) => format!("{}, {}\n{} {g}", p.hvor(), lager::landnavn(&p.land), st.tekst),
                     None => format!("{}, {}\n{}", p.hvor(), lager::landnavn(&p.land), st.tekst),
                 };
@@ -371,7 +390,7 @@ impl Lagring {
         if !o.advarsler.is_empty() {
             b.append(&overskrift(&tr!("Merk")));
             for a in &o.advarsler {
-                b.append(&etikett(a, &["warning"]));
+                b.append(&etikett(&crate::uten_kommandoer(a), &["warning"]));
             }
         }
         if steg == Steg::Ferdig {
@@ -383,7 +402,7 @@ impl Lagring {
     fn ark_knapp(self: &Rc<Self>) -> gtk::Button {
         let k = knapp(&tr!("Skriv ut gjenopprettingsark"), false);
         let s = self.clone();
-        k.connect_clicked(move |_| match lager::gjenopprettingsark(&s.rot, &s.oppsett, &i_dag().to_string()) {
+        k.connect_clicked(move |_| match lager::gjenopprettingsark(&s.rot, &s.oppsett, &i_dag().to_string(), lager::standardmappe_for_ark().as_deref()) {
             Ok(fil) => {
                 s.meld(tr!("Gjenopprettingsarket er åpnet fra {fil}. Skriv det ut, legg det et trygt sted, og slett fila: den inneholder nøkkelen din.", fil = crate::kort_sti(&fil)), false);
                 gtk::FileLauncher::new(Some(&gio::File::for_path(&fil))).launch(Some(&s.ui.win), gio::Cancellable::NONE, |_| {});
