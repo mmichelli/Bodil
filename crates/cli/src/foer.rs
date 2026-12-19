@@ -6,6 +6,7 @@ use std::path::Path;
 
 use ekorn_core::kjerne::{self, Kontroll};
 use ekorn_core::regnskap::kr;
+use ekorn_core::tr;
 use ekorn_core::veiviser::{self, Feltslag, Spoersmaal, Veiviser};
 
 /// Det som skal vises og føres i loggen når kommandoen er ferdig.
@@ -41,18 +42,23 @@ fn lovnavn(henvisning: &str) -> String {
     }
 }
 
-/// Ja og nei som svar, når spørsmålet har nettopp de to valgene.
+/// Det første ordet i et valg, uten tegn etter: «Ja, …» gir «ja».
+fn foerste_ord(tekst: &str) -> String {
+    tekst.split(|c: char| !c.is_alphanumeric()).next().unwrap_or_default().to_lowercase()
+}
+
+/// Ja og nei som svar, når spørsmålet har nettopp de to valgene (på bokmål eller engelsk).
 fn ja_nei(s: &Spoersmaal) -> Option<(usize, usize)> {
     if s.valg.len() != 2 {
         return None;
     }
-    let ja = s.valg.iter().position(|v| v.tekst.starts_with("Ja"))?;
-    let nei = s.valg.iter().position(|v| v.tekst.starts_with("Nei"))?;
+    let ja = s.valg.iter().position(|v| matches!(foerste_ord(&v.tekst).as_str(), "ja" | "yes"))?;
+    let nei = s.valg.iter().position(|v| matches!(foerste_ord(&v.tekst).as_str(), "nei" | "no"))?;
     Some((ja, nei))
 }
 
 fn vis_spoersmaal(s: &Spoersmaal, nr: usize, i_alt: usize) {
-    println!("\nSteg {nr} av {i_alt}: {}", s.tittel);
+    println!("\n{}", tr!("Steg {nr} av {i_alt}: {tittel}", nr, i_alt, tittel = s.tittel));
     println!("{}", brekk(&s.tekst, ""));
     for h in &s.hjelp {
         println!("\n{}", brekk(h, "  "));
@@ -65,12 +71,12 @@ fn vis_spoersmaal(s: &Spoersmaal, nr: usize, i_alt: usize) {
         println!("  {}) {}", i + 1, v.tekst);
         println!("{}", brekk(&v.forklaring, "       "));
         if let Some(grunn) = &v.sperret {
-            println!("{}", brekk(&format!("Kan ikke velges: {grunn}"), "       "));
+            println!("{}", brekk(&tr!("Kan ikke velges: {grunn}", grunn), "       "));
         }
     }
     if !s.lov.is_empty() {
         let navn: Vec<String> = s.lov.iter().map(|l| lovnavn(l)).collect();
-        println!("\n  Loven: {}. Slå opp teksten med f.eks. ekorn lov {}", navn.join(", "), s.lov[0]);
+        println!("\n  {}", tr!("Loven: {lover}. Slå opp teksten med for eksempel ekorn lov {forste}", lover = navn.join(", "), forste = s.lov[0]));
     }
 }
 
@@ -78,10 +84,10 @@ fn vis_nye_ferdige(vv: &Veiviser, vist: &mut usize) {
     for f in &vv.ferdige[(*vist).min(vv.ferdige.len())..] {
         println!("  ✓ {} → {}", f.tittel, f.utfall);
         if f.automatisk {
-            println!("{}", brekk(&format!("Ført etter regel: {}", f.grunn), "      "));
+            println!("{}", brekk(&tr!("Ført etter regel: {grunn}", grunn = f.grunn), "      "));
         }
         if let Some(flagg) = &f.flagg {
-            println!("{}", brekk(&format!("Merk: {flagg}"), "      "));
+            println!("{}", brekk(&tr!("Merk: {m}", m = flagg), "      "));
         }
     }
     *vist = vv.ferdige.len();
@@ -90,30 +96,36 @@ fn vis_nye_ferdige(vv: &Veiviser, vist: &mut usize) {
 /// Det som gjenstår etter at regnskapet er skrevet, med fristene.
 fn gjenstaar(rot: &Path, aar: i32, vv: &Veiviser) -> String {
     let frist = |navn: &str| kjerne::frister_for(aar).into_iter().find(|(_, n)| n.contains(navn)).map(|(d, _)| d.format("%d.%m.%Y").to_string()).unwrap_or_default();
-    let mut ut = format!("\nDette gjenstår for {aar}:\n");
+    let mut ut = format!("\n{}\n", tr!("Dette gjenstår for {aar}:", aar));
     let paakrevd = vv.bilag.iter().filter(|b| b.paakrevd).count();
     // Kjøres --skriv på nytt, kan bilagene allerede være lagt ved.
     let mangler = kjerne::bilag(rot, aar).map(|r| r.iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count()).unwrap_or(paakrevd);
     if vv.bilag.is_empty() {
-        ut += "  1. Bilag: året trenger ingen utover bankens egne utskrifter.\n";
+        ut += &format!("  1. {}\n", tr!("Bilag: året trenger ingen utover bankens egne utskrifter."));
     } else if mangler == 0 {
-        ut += &format!("  1. Bilagene: alle påkrevde er lagt ved (ekorn bilag {aar} viser lista).\n");
+        ut += &format!("  1. {}\n", tr!("Bilagene: alle påkrevde er lagt ved (ekorn bilag {aar} viser lista).", aar));
     } else {
-        ut += &format!("  1. Legg ved bilagene ({mangler} påkrevde mangler, {} anbefalte): ekorn bilag {aar}\n", vv.bilag.len() - paakrevd);
+        let anbefalte = vv.bilag.len() - paakrevd;
+        ut += &format!("  1. {}\n", tr!("Legg ved bilagene ({mangler} påkrevde mangler, {anbefalte} anbefalte): ekorn bilag {aar}", mangler, anbefalte, aar));
     }
     let flagg: Vec<&str> = vv.ferdige.iter().filter_map(|f| f.flagg.as_deref()).collect();
     if !flagg.is_empty() {
-        ut = format!("\nMerk, og ta det med regnskapsføreren:\n{}\n{ut}", flagg.iter().map(|f| brekk(&format!("- {f}"), "  ")).collect::<Vec<_>>().join("\n"));
+        ut = format!("\n{}\n{}\n{ut}", tr!("Merk, og ta det med regnskapsføreren:"), flagg.iter().map(|f| brekk(&format!("- {f}"), "  ")).collect::<Vec<_>>().join("\n"));
     }
-    ut += &format!("  2. La gjerne regnskapsføreren se over: ekorn gjennomgang {aar} --til gjennomgang-{aar}.md\n");
-    ut += &format!("  3. Protokoll for generalforsamlingen (frist {}): ekorn protokoll {aar}\n", frist("generalforsamling"));
-    ut += &format!("  4. Tallgrunnlag og filer til myndighetene: ekorn config {aar}, så ekorn innsending {aar}\n");
-    ut += &format!("       Aksjonærregisteroppgaven: frist {}\n       Skattemeldingen: frist {}\n       Årsregnskapet til Regnskapsregisteret: frist {}\n", frist("Aksjonærregister"), frist("Skattemeldingen"), frist("Årsregnskapet"));
-    ut += &format!("  5. Lås året når alt er sendt inn og bekreftet: ekorn laas {aar}\n");
-    if let Some((_, skatt)) = vv.noekkeltall.iter().find(|(n, v)| n == "Skattekostnad" && *v > 0) {
-        ut += &format!("\nBetalbar skatt for {aar} er {}. Den står som gjeld i balansen til den er betalt til Skatteetaten.\n", kr(*skatt));
+    ut += &format!("  2. {}\n", tr!("La gjerne regnskapsføreren se over: ekorn gjennomgang {aar} --til gjennomgang-{aar}.md", aar));
+    ut += &format!("  3. {}\n", tr!("Protokoll for generalforsamlingen (frist {frist}): ekorn protokoll {aar}", frist = frist("generalforsamling"), aar));
+    ut += &format!("  4. {}\n", tr!("Tallgrunnlag og filer til myndighetene: ekorn config {aar}, så ekorn innsending {aar}", aar));
+    ut += &format!("       {}\n", tr!("Aksjonærregisteroppgaven: frist {frist}", frist = frist("Aksjonærregister")));
+    ut += &format!("       {}\n", tr!("Skattemeldingen: frist {frist}", frist = frist("Skattemeldingen")));
+    ut += &format!("       {}\n", tr!("Årsregnskapet til Regnskapsregisteret: frist {frist}", frist = frist("Årsregnskapet")));
+    ut += &format!("  5. {}\n", tr!("Lås året når alt er sendt inn og bekreftet: ekorn laas {aar}", aar));
+    // Navnet på nøkkeltallet kan være oversatt; skatten står uansett på samme plass i lista.
+    let skattekostnad = ["Skattekostnad", "Tax expense"].map(String::from).into_iter().chain([ekorn_core::sprak::tr("Skattekostnad")]).collect::<Vec<_>>();
+    if let Some((_, skatt)) = vv.noekkeltall.iter().find(|(n, v)| skattekostnad.contains(n) && *v > 0) {
+        let skatt = kr(*skatt);
+        ut += &format!("\n{}\n", tr!("Betalbar skatt for {aar} er {skatt}. Den står som gjeld i balansen til den er betalt til Skatteetaten.", aar, skatt));
     }
-    ut += "\nekorn (uten noe mer) viser når som helst hvor du står.";
+    ut += &format!("\n{}", tr!("ekorn (uten noe mer) viser når som helst hvor du står."));
     ut
 }
 
@@ -132,13 +144,14 @@ fn skriv(rot: &Path, aar: i32, overskriv: bool, dato: &str) -> Result<Utfall, St
 pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall, String> {
     let har = |flagg: &str| args.iter().any(|a| a == flagg);
     if dato.get(..4).and_then(|a| a.parse::<i32>().ok()).is_some_and(|i_aar| aar >= i_aar) {
-        return Err(format!("{aar} er ikke over. Et regnskapsår føres når det er slutt, etter 31.12.{aar}."));
+        return Err(tr!("{aar} er ikke over. Et regnskapsår føres når det er slutt, etter 31.12.{aar}.", aar));
     }
     if let Some(i) = args.iter().position(|a| a == "--bank") {
-        let fil = args.get(i + 1).ok_or("--bank trenger fila fra banken.")?;
+        let fil = args.get(i + 1).ok_or_else(|| tr!("--bank trenger fila fra banken, for eksempel --bank ~/Nedlastinger/transaksjoner.csv."))?;
         let h = kjerne::veiviser_hent_bankfil(rot, aar, Path::new(fil))?;
         // Med --neste og --svar er standard ut bare JSON.
-        let melding = format!("{} er lagt i {aar}/bankeksport.csv. Fila fra banken står urørt.\n{}", if h.antall == 1 { "1 linje".to_string() } else { format!("{} linjer", h.antall) }, h.merknader.iter().map(|m| format!("Merk: {m}\n")).collect::<String>());
+        let lagt = if h.antall == 1 { tr!("1 linje er lagt i {aar}/bankeksport.csv. Fila fra banken står urørt.", aar) } else { tr!("{n} linjer er lagt i {aar}/bankeksport.csv. Fila fra banken står urørt.", n = h.antall, aar) };
+        let melding = format!("{lagt}\n{}", h.merknader.iter().map(|m| format!("{}\n", tr!("Merk: {m}", m))).collect::<String>());
         if args.iter().any(|a| a == "--neste" || a == "--svar") {
             eprintln!("{melding}");
         } else {
@@ -147,13 +160,13 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
     }
     let g = kjerne::veiviser_grunnlag(rot, aar)?;
     if let Some(i) = args.iter().position(|a| a == "--angre") {
-        let id = args.get(i + 1).ok_or("--angre trenger id-en til svaret, f.eks. linje-4.")?;
+        let id = args.get(i + 1).ok_or_else(|| tr!("--angre trenger id-en til svaret, for eksempel linje-4. Id-ene står i {aar}/svar.yaml.", aar))?;
         return match kjerne::veiviser_angre(rot, aar, Some(id))? {
             Some(_) => {
-                println!("Svaret på {id} er tatt tilbake. Kjør ekorn foer {aar} for å svare på nytt.");
-                Ok(Utfall { kode: 0, linjer: vec![format!("Svaret på {id} er tatt tilbake.")], avvik: Vec::new(), filer: Vec::new() })
+                println!("{}", tr!("Svaret på {id} er tatt tilbake. Kjør ekorn foer {aar} for å svare på nytt.", id, aar));
+                Ok(Utfall { kode: 0, linjer: vec![tr!("Svaret på {id} er tatt tilbake.", id)], avvik: Vec::new(), filer: Vec::new() })
             }
-            None => Err(format!("Det finnes ikke noe svar med id «{id}». Id-ene står i {aar}/{}.", kjerne::SVARFIL)),
+            None => Err(tr!("Det finnes ikke noe svar med id «{id}». Id-ene står i {fil}. Ingenting er endret.", id, fil = format!("{aar}/{}", kjerne::SVARFIL))),
         };
     }
     if har("--neste") {
@@ -165,20 +178,20 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
         let vv = veiviser::kjor(&g)?;
         let avvis = |vv: &Veiviser, grunn: String| {
             println!("{:#}", veiviser::til_json(vv, Some(&grunn)));
-            Ok(Utfall { kode: 1, linjer: vec![format!("Svaret ble avvist: {grunn}")], avvik: vec![grunn], filer: Vec::new() })
+            Ok(Utfall { kode: 1, linjer: vec![tr!("Svaret ble avvist: {grunn}", grunn)], avvik: vec![grunn], filer: Vec::new() })
         };
         let (Some(id), Some(valg)) = (args.get(i + 1), args.get(i + 2)) else {
-            return avvis(&vv, format!("--svar trenger spørsmålets id og valgets id: ekorn foer {aar} --svar <id> <valg-id> [felt=verdi ...]"));
+            return avvis(&vv, tr!("--svar trenger spørsmålets id og valgets id: ekorn foer {aar} --svar <id> <valg-id> [felt=verdi ...]", aar));
         };
         let Some(s) = vv.neste.as_ref().filter(|s| &s.id == id) else {
-            let venter = vv.neste.as_ref().map(|s| format!("Spørsmålet som venter er «{}».", s.id)).unwrap_or_else(|| "Ingen spørsmål venter.".into());
-            return avvis(&vv, format!("Svaret gjelder «{id}». {venter}"));
+            let venter = vv.neste.as_ref().map(|s| tr!("Spørsmålet som venter er «{id}».", id = s.id)).unwrap_or_else(|| tr!("Ingen spørsmål venter."));
+            return avvis(&vv, tr!("Svaret gjelder «{id}». {venter}", id, venter));
         };
         let mut felt: Vec<(&str, &str)> = Vec::new();
         for a in args[i + 3..].iter().take_while(|a| !a.starts_with("--")) {
             match a.split_once('=') {
                 Some((k, v)) => felt.push((k, v)),
-                None => return avvis(&vv, format!("«{a}» er ikke på formen felt=verdi.")),
+                None => return avvis(&vv, tr!("«{a}» er ikke på formen felt=verdi.", a)),
             }
         }
         return match kjerne::veiviser_svar(rot, aar, s, valg, &felt)? {
@@ -186,14 +199,16 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
             kjerne::Svarutfall::Lagret(etter) => {
                 println!("{:#}", veiviser::til_json(&etter, None));
                 let felt = felt.iter().map(|(k, v)| format!(" {k}={v}")).collect::<String>();
-                Ok(Utfall { kode: 0, linjer: vec![format!("Svar på {id}: {valg}{felt}")], avvik: Vec::new(), filer: Vec::new() })
+                Ok(Utfall { kode: 0, linjer: vec![tr!("Svar på {id}: {valg}{felt}", id, valg, felt)], avvik: Vec::new(), filer: Vec::new() })
             }
         };
     }
     if har("--skriv") {
         return skriv(rot, aar, har("--overskriv"), dato);
     }
-    println!("Regnskap {aar} for {}\n{} linjer i bankeksporten. Ekorn fører det reglene avgjør (merket ✓), og spør deg om resten. Alle linjene teller som steg.", g.selskap.navn, g.bank.len());
+    let (navn, n) = (&g.selskap.navn, g.bank.len());
+    println!("{}", tr!("Regnskap {aar} for {navn}", aar, navn));
+    println!("{}", if n == 1 { tr!("1 linje i bankeksporten. Ekorn fører det reglene avgjør (merket ✓), og spør deg om resten. Hver linje teller som et steg.") } else { tr!("{n} linjer i bankeksporten. Ekorn fører det reglene avgjør (merket ✓), og spør deg om resten. Hver linje teller som et steg.", n) });
     if let Some(merk) = kjerne::eksempeldata(&g.selskap) {
         println!("\n{}", brekk(&merk, ""));
     }
@@ -214,12 +229,12 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
     let mut svart: Vec<String> = Vec::new();
     let pause = |svart: Vec<String>, vv: &Veiviser| {
         if vv.ferdige.iter().any(|f| !f.automatisk) {
-            println!("\nSvarene er lagret i {aar}/{}. Kjør ekorn foer {aar} for å fortsette.", kjerne::SVARFIL);
+            println!("\n{}", tr!("Svarene er lagret i {fil}. Kjør ekorn foer {aar} for å fortsette.", fil = format!("{aar}/{}", kjerne::SVARFIL), aar));
         } else {
-            println!("\nIngen svar er gitt ennå. Kjør ekorn foer {aar} når du vil begynne.");
+            println!("\n{}", tr!("Ingen svar er gitt ennå. Kjør ekorn foer {aar} når du vil begynne.", aar));
         }
         let mut linjer = svart;
-        linjer.push(format!("{} av {} steg er ferdige.", vv.ferdige.len(), vv.steg_i_alt.max(vv.ferdige.len())));
+        linjer.push(tr!("{ferdige} av {i_alt} steg er ferdige.", ferdige = vv.ferdige.len(), i_alt = vv.steg_i_alt.max(vv.ferdige.len())));
         Ok(Utfall { kode: 0, linjer, avvik: Vec::new(), filer: Vec::new() })
     };
     // Tar tilbake det siste svaret, og viser lista på nytt bare fra det steget.
@@ -227,56 +242,56 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
         match kjerne::veiviser_angre(rot, aar, None)? {
             Some(id) => {
                 let tittel = vv.ferdige.iter().find(|f| f.id == id).map(|f| f.tittel.clone()).or_else(|| vv.neste.as_ref().filter(|s| s.id == id).map(|s| s.tittel.clone())).unwrap_or(id.clone());
-                println!("Svaret på «{tittel}» er tatt tilbake.");
-                svart.push(format!("Angret svaret på «{tittel}»."));
+                println!("{}", tr!("Svaret på «{tittel}» er tatt tilbake.", tittel));
+                svart.push(tr!("Angret svaret på «{tittel}».", tittel));
                 *vist = vv.ferdige.iter().position(|f| f.id == id).unwrap_or(vv.ferdige.len()).min(*vist);
             }
-            None => println!("Det er ingen svar å angre."),
+            None => println!("{}", tr!("Det er ingen svar å angre.")),
         }
         Ok(())
     };
     loop {
         let vv = kjerne::veiviser_naa(rot, aar)?;
         vis_nye_ferdige(&vv, &mut vist);
-        vv.merknader.iter().for_each(|m| println!("{}", brekk(&format!("Merk: {m}"), "  ")));
+        vv.merknader.iter().for_each(|m| println!("{}", brekk(&tr!("Merk: {m}", m), "  ")));
         if let Some(grunn) = &vv.utenfor {
             println!();
             grunn.lines().for_each(|l| println!("{}", brekk(l, "")));
             if let Some(id) = &vv.utenfor_svar {
-                println!("\nTa tilbake svaret med: ekorn foer {aar} --angre {id}");
+                println!("\n{}", tr!("Ta tilbake svaret med: ekorn foer {aar} --angre {id}", aar, id));
             }
             svart.push(grunn.lines().next().unwrap_or_default().to_string());
             return Ok(Utfall { kode: 1, linjer: svart, avvik: vec![grunn.lines().next().unwrap_or_default().to_string()], filer: Vec::new() });
         }
         let Some(s) = &vv.neste else {
-            println!("\nAlt er besvart. Slik blir {aar}:");
+            println!("\n{}", tr!("Alt er besvart. Slik blir {aar}:", aar));
             for (navn, verdi) in &vv.noekkeltall {
                 println!("  {navn:<38}{:>16}", kr(*verdi));
             }
             if std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).ok() == vv.regnskap_md {
-                println!("\n{aar}/regnskap.md er allerede skrevet fra disse svarene, og er uendret.\nVil du endre et svar: ekorn foer {aar} --angre <id> (id-ene står i {aar}/{}).", kjerne::SVARFIL);
+                println!("\n{}", tr!("{aar}/regnskap.md er allerede skrevet fra disse svarene, og er uendret.\nVil du endre et svar: ekorn foer {aar} --angre <id> (id-ene står i {fil}).", aar, fil = format!("{aar}/{}", kjerne::SVARFIL)));
                 println!("{}", gjenstaar(rot, aar, &vv));
-                svart.push(format!("{aar}/regnskap.md er allerede skrevet fra disse svarene."));
+                svart.push(tr!("{aar}/regnskap.md er allerede skrevet fra disse svarene.", aar));
                 return Ok(Utfall { kode: 0, linjer: svart, avvik: Vec::new(), filer: Vec::new() });
             }
             loop {
-                match les(&format!("\nSkrive {aar}/regnskap.md og kontrollere det? (j = ja, n = ikke nå, a = angre forrige svar) ")).as_deref() {
-                    Some("j" | "J" | "ja" | "Ja") => {
+                match les(&format!("\n{} ", tr!("Skrive {aar}/regnskap.md og kontrollere det? (j = ja, n = ikke nå, a = angre forrige svar)", aar))).map(|s| s.to_lowercase()).as_deref() {
+                    Some("j" | "ja" | "y" | "yes") => {
                         let mut u = skriv(rot, aar, har("--overskriv"), dato)?;
                         svart.append(&mut u.linjer);
                         u.linjer = svart;
                         return Ok(u);
                     }
-                    Some("a" | "A") => {
+                    Some("a" | "u") => {
                         angre(&vv, &mut vist, &mut svart)?;
                         break;
                     }
-                    Some("n" | "N" | "nei" | "Nei" | "q" | "Q") | None => {
-                        println!("Ingenting er skrevet. Svarene står i {aar}/{}. Skriv regnskapet senere med: ekorn foer {aar} --skriv", kjerne::SVARFIL);
-                        svart.push("Alt er besvart, regnskapet er ikke skrevet.".into());
+                    Some("n" | "nei" | "no" | "q") | None => {
+                        println!("{}", tr!("Ingenting er skrevet. Svarene står i {fil}. Skriv regnskapet senere med: ekorn foer {aar} --skriv", fil = format!("{aar}/{}", kjerne::SVARFIL), aar));
+                        svart.push(tr!("Alt er besvart, regnskapet er ikke skrevet."));
                         return Ok(Utfall { kode: 0, linjer: svart, avvik: Vec::new(), filer: Vec::new() });
                     }
-                    Some(_) => println!("  Svar j, n eller a."),
+                    Some(_) => println!("  {}", tr!("Svar j, n eller a.")),
                 }
             }
             continue;
@@ -289,20 +304,22 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
             if bare_ett {
                 break Some(&s.valg[0]);
             }
-            let Some(svar) = les(&format!("\nSvar med et tall fra 1 til {}{} (a = angre forrige svar, q = avslutt): ", s.valg.len(), if ja_nei.is_some() { " (eller ja/nei)" } else { "" })) else {
+            let antall = s.valg.len();
+            let ledetekst = if ja_nei.is_some() { tr!("Svar med et tall fra 1 til {antall} (eller ja/nei) (a = angre forrige svar, q = avslutt):", antall) } else { tr!("Svar med et tall fra 1 til {antall} (a = angre forrige svar, q = avslutt):", antall) };
+            let Some(svar) = les(&format!("\n{ledetekst} ")) else {
                 return pause(svart, &vv);
             };
             let nr = match (svar.to_lowercase().as_str(), ja_nei) {
                 ("q", _) => return pause(svart, &vv),
-                ("a", _) => break None,
-                ("ja" | "j", Some((ja, _))) => Some(ja),
-                ("nei" | "n", Some((_, nei))) => Some(nei),
+                ("a" | "u", _) => break None,
+                ("ja" | "j" | "yes" | "y", Some((ja, _))) => Some(ja),
+                ("nei" | "n" | "no", Some((_, nei))) => Some(nei),
                 (tall, _) => tall.parse::<usize>().ok().and_then(|n| n.checked_sub(1)),
             };
             match nr.and_then(|n| s.valg.get(n).map(|v| (n, v))) {
-                Some((n, v)) if v.sperret.is_some() => println!("{}", brekk(&format!("Valg {} kan ikke brukes: {}", n + 1, v.sperret.as_deref().unwrap_or_default()), "  ")),
+                Some((n, v)) if v.sperret.is_some() => println!("{}", brekk(&tr!("Valg {nr} kan ikke brukes: {grunn}", nr = n + 1, grunn = v.sperret.as_deref().unwrap_or_default()), "  ")),
                 Some((_, v)) => break Some(v),
-                None => println!("  «{svar}» er ikke et av valgene."),
+                None => println!("  {}", tr!("«{svar}» er ikke et av valgene.", svar)),
             }
         };
         let Some(valgt) = valgt else {
@@ -314,9 +331,9 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
         let mut avbrutt = false;
         'felt: for f in &valgt.felt {
             let hint = match &f.slag {
-                Feltslag::Belop => " (kroner)",
-                Feltslag::Dato => " (DD.MM.ÅÅÅÅ)",
-                _ => "",
+                Feltslag::Belop => format!(" {}", tr!("(kroner)")),
+                Feltslag::Dato => format!(" {}", tr!("(DD.MM.ÅÅÅÅ)")),
+                _ => String::new(),
             };
             if let Feltslag::Valg(alternativer) = &f.slag {
                 println!("  {}", f.ledetekst);
@@ -324,12 +341,20 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
             }
             let verdi = loop {
                 let ledetekst = match &f.slag {
-                    Feltslag::Valg(a) => format!("  Svar med et tall fra 1 til {} (a = tilbake): ", a.len()),
-                    _ => format!("  {}{hint}{} (a = tilbake{}): ", f.ledetekst, if f.valgfritt { ", tomt = 0" } else { "" }, if bare_ett { ", q = avslutt" } else { "" }),
+                    Feltslag::Valg(a) => format!("  {} ", tr!("Svar med et tall fra 1 til {antall} (a = tilbake):", antall = a.len())),
+                    _ => {
+                        let taster = match (f.valgfritt, bare_ett) {
+                            (true, true) => tr!("(a = tilbake, tomt = 0, q = avslutt)"),
+                            (true, false) => tr!("(a = tilbake, tomt = 0)"),
+                            (false, true) => tr!("(a = tilbake, q = avslutt)"),
+                            (false, false) => tr!("(a = tilbake)"),
+                        };
+                        format!("  {}{hint} {taster}: ", f.ledetekst)
+                    }
                 };
                 let Some(svar) = les(&ledetekst) else { return pause(svart, &vv) };
                 match svar.to_lowercase().as_str() {
-                    "a" => {
+                    "a" | "u" => {
                         avbrutt = true;
                         break 'felt;
                     }
@@ -340,7 +365,7 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
                     Feltslag::Valg(a) => match svar.parse::<usize>().ok().and_then(|n| n.checked_sub(1)).and_then(|n| a.get(n)) {
                         Some((id, _)) => id.clone(),
                         None => {
-                            println!("    «{svar}» er ikke et av alternativene.");
+                            println!("    {}", tr!("«{svar}» er ikke et av alternativene.", svar));
                             continue;
                         }
                     },
@@ -362,12 +387,12 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
         }
         let felt_ref: Vec<(&str, &str)> = felt.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
         match kjerne::veiviser_svar(rot, aar, s, &valgt.id, &felt_ref)? {
-            kjerne::Svarutfall::Avvist(grunn) => println!("\n{}", brekk(&format!("Svaret kunne ikke brukes: {grunn}"), "  ")),
+            kjerne::Svarutfall::Avvist(grunn) => println!("\n{}", brekk(&tr!("Svaret kunne ikke brukes: {grunn} Ingenting er lagret.", grunn), "  ")),
             kjerne::Svarutfall::Lagret(_) => {
                 let verdier = felt.iter().filter(|(_, v)| !v.is_empty()).map(|(k, v)| format!(" {k}={v}")).collect::<String>();
-                svart.push(format!("Svar på «{}»: {}{verdier}", s.tittel, valgt.tekst));
+                svart.push(tr!("Svar på «{tittel}»: {valg}{verdier}", tittel = s.tittel, valg = valgt.tekst, verdier));
                 if s.id == "ubetalte" && valgt.id == "legg_til" {
-                    println!("  ✓ Lagt til: {}", felt.iter().map(|(_, v)| v.as_str()).collect::<Vec<_>>().join(", "));
+                    println!("  ✓ {}", tr!("Lagt til: {regning}", regning = felt.iter().map(|(_, v)| v.as_str()).collect::<Vec<_>>().join(", ")));
                 }
             }
         }

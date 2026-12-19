@@ -1,1 +1,91 @@
 # Engelsk for Ekorn: assistent. Se docs/sprak.md.
+# Det assistenttjenesten (crates/mcp) svarer. Beskrivelsene av verktøyene står på bokmål:
+# de leses av språkmodellen. Tekster som også terminalen bruker, står i terminal.txt.
+
+nb: «{felt}» mangler. Ingenting er endret.
+en: "{felt}" is missing. Nothing was changed.
+
+nb: «{felt}» skal være tekst. Ingenting er endret.
+en: "{felt}" must be text. Nothing was changed.
+
+nb: «aar» skal være et årstall, for eksempel 2025. Ingenting er endret.
+en: "aar" must be a year, for example 2025. Nothing was changed.
+
+nb: Det finnes ingen selskap.yaml i {mappe}. Eieren starter med ekorn start, eller «Start» i appen, og fyller inn selskapet selv: fila inneholder fødselsnummer, og du skal ikke be om eller skrive dem.
+en: There is no selskap.yaml in {mappe}. The owner starts with ekorn start, or "Start" in the app, and fills in the company themselves: the file contains national identity numbers (fødselsnummer), and you must not ask for them or write them.
+
+nb: ET LÅST ÅR ER ENDRET. Si fra til eieren før noe annet:
+en: A LOCKED YEAR HAS BEEN CHANGED. Tell the owner before anything else:
+
+nb: Ingen år er påbegynt. Eieren laster ned transaksjonene for året fra nettbanken som CSV og henter dem inn i appen, eller med ekorn foer <år> --bank <fil>.
+en: No year has been started. The owner downloads the transactions for the year from the online bank as CSV and imports them in the app, or with ekorn foer <year> --bank <file>.
+
+nb: {mangler} (verktøyet bilag viser hvilke).
+en: {mangler} (the bilag tool shows which).
+
+nb: Året kan ikke føres med Ekorn slik svarene står. Forklar eieren hvorfor (se «utenfor»), og bruk angre hvis et svar var feil.
+en: The books for the year cannot be done with Ekorn as the answers stand. Explain to the owner why (see "utenfor"), and use angre if an answer was wrong.
+
+nb: Still spørsmålet til eieren med valgene slik de står, og send svaret med verktøyet svar (spoersmaal: "{id}"). Svar aldri på eierens vegne.
+en: Ask the owner the question with the choices as they stand, and send the answer with the svar tool (spoersmaal: "{id}"). Never answer on the owner's behalf.
+
+nb: Regnskapet for {aar} er skrevet og stemmer med svarene. Neste: verktøyet status viser hva som gjenstår, og bilag viser dokumentene som mangler.
+en: The accounts for {aar} are written and match the answers. Next: the status tool shows what is left, and bilag shows the missing documents.
+
+nb: Alle spørsmål er besvart. Vis nøkkeltallene til eieren. Når eieren sier ja: verktøyet skriv_regnskap. Vil eieren endre et svar: verktøyet angre.
+en: Every question is answered. Show the key figures to the owner. When the owner says yes: the skriv_regnskap tool. If the owner wants to change an answer: the angre tool.
+
+nb: «{ukjent}» er ikke et felt i verktøyet {navn}. Ingenting er endret.
+en: "{ukjent}" is not a field of the {navn} tool. Nothing was changed.
+
+nb: Argumentene skal være et objekt. Ingenting er endret.
+en: The arguments must be an object. Nothing was changed.
+
+nb: {aar} er ikke over. Et regnskapsår føres når det er slutt, etter 31.12.{aar}. Ingenting er endret.
+en: {aar} is not over. The books for a financial year are done when it has ended, after 31.12.{aar}. Nothing was changed.
+
+nb: Avvik:
+en: Discrepancies:
+
+nb: Feltet «{k}» skal være tekst, slik eieren skrev det. Ingenting er endret.
+en: The field "{k}" must be text, as the owner wrote it. Nothing was changed.
+
+nb: «felt» skal være et objekt med tekstverdier. Ingenting er endret.
+en: "felt" must be an object with text values. Nothing was changed.
+
+nb: Svaret gjelder «{id}». {venter} Ingenting er endret.
+en: The answer is for "{id}". {venter} Nothing was changed.
+
+nb: Svaret ble avvist: {grunn} Ingenting er endret.
+en: The answer was rejected: {grunn} Nothing was changed.
+
+nb: Svaret på {id} er tatt tilbake, med alle regningene som var lagt til. Spørsmålet stilles på nytt.
+en: The answer to {id} has been undone, with all the bills that were added. The question will be asked again.
+
+nb: Svaret på {id} er tatt tilbake. Spørsmålet stilles på nytt.
+en: The answer to {id} has been undone. The question will be asked again.
+
+nb: Det finnes ikke noe svar med id «{id}». Ingenting er endret.
+en: There is no answer with the id "{id}". Nothing was changed.
+
+nb: Året trenger ingen bilag ennå: ingenting er ført.
+en: The year needs no receipts yet: nothing has been booked.
+
+nb: FEIL: {f}
+en: ERROR: {f}
+
+nb: mangler
+en: missing
+
+nb: {nr}. {dokument} ({krav}) [{tilstand}]
+     Gjelder: {gjelder}
+     Hvorfor: {hvorfor}
+en: {nr}. {dokument} ({krav}) [{tilstand}]
+     Concerns: {gjelder}
+     Why: {hvorfor}
+
+nb: Dette er lov og forskrift, ikke en tolkning. Er svaret uklart, si det og be eieren ta det med regnskapsføreren.
+en: This is the law and regulations, not an interpretation. If the answer is unclear, say so and ask the owner to take it up with their accountant.
+
+nb: Det finnes ikke noe verktøy som heter «{annet}». Ingenting er endret.
+en: There is no tool called "{annet}". Nothing was changed.

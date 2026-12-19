@@ -6,7 +6,7 @@
 //! Det den ikke kan er med vilje: den kan ikke låse et år, lage filene til myndighetene,
 //! sende noe, lese `selskap.yaml` eller noe annet med fødselsnummer, eller røre nøkler.
 //! Det gjør eieren selv, i appen. Alt assistenten gjør står i loggen (`ekorn logg`).
-use ekorn_core::{kjerne, laas, logg, lov, veiviser};
+use ekorn_core::{kjerne, laas, logg, lov, sprak, tr, veiviser};
 use serde_json::{json, Value};
 use std::{io::Write, path::PathBuf};
 
@@ -14,6 +14,9 @@ struct Tjener {
     rot: PathBuf,
 }
 
+/// Beskrivelsene av verktøyene og argumentene står på bokmål på begge språk: de leses av
+/// språkmodellen, ikke av eieren, og den forstår dem. Navn, argumenter og JSON-nøkler er
+/// faste. Det verktøyene svarer, følger språket eieren har valgt.
 fn verktoy() -> Value {
     let v = |navn: &str, om: &str, felt: Value, paakrevd: &[&str]| json!({"name": navn, "description": om,
         "inputSchema": {"type": "object", "properties": felt, "required": paakrevd, "additionalProperties": false}});
@@ -38,51 +41,57 @@ fn verktoy() -> Value {
 fn tekst<'a>(a: &'a Value, felt: &str) -> Result<&'a str, String> {
     match &a[felt] {
         Value::String(s) if !s.trim().is_empty() => Ok(s.trim()),
-        Value::Null => Err(format!("«{felt}» mangler. Ingenting er endret.")),
-        _ => Err(format!("«{felt}» skal være tekst. Ingenting er endret.")),
+        Value::Null => Err(tr!("«{felt}» mangler. Ingenting er endret.", felt)),
+        _ => Err(tr!("«{felt}» skal være tekst. Ingenting er endret.", felt)),
     }
 }
 
 fn aar(a: &Value) -> Result<i32, String> {
     match a["aar"].as_i64() {
         Some(n) if (2000..=2100).contains(&n) => Ok(n as i32),
-        _ => Err("«aar» skal være et årstall, f.eks. 2025. Ingenting er endret.".into()),
+        _ => Err(tr!("«aar» skal være et årstall, for eksempel 2025. Ingenting er endret.")),
     }
 }
 
 impl Tjener {
     fn status(&self) -> String {
         if !self.rot.join("selskap.yaml").exists() {
-            return format!("Det finnes ingen selskap.yaml i {}. Eieren starter med ekorn start, eller «Start» i appen, og fyller inn selskapet selv: fila inneholder fødselsnummer, og du skal ikke be om eller skrive dem.", self.rot.display());
+            return tr!("Det finnes ingen selskap.yaml i {mappe}. Eieren starter med ekorn start, eller «Start» i appen, og fyller inn selskapet selv: fila inneholder fødselsnummer, og du skal ikke be om eller skrive dem.", mappe = self.rot.display());
         }
         let i_dag = ekorn_core::i_dag();
         let mut ut = String::new();
         let (funn, _) = laas::kontroller(&self.rot, false);
         if !funn.is_empty() {
-            ut += &format!("ET LÅST ÅR ER ENDRET. Si fra til eieren før noe annet:\n{}\n\n", funn.iter().map(|f| format!("  - {f}")).collect::<Vec<_>>().join("\n"));
+            ut += &format!("{}\n{}\n\n", tr!("ET LÅST ÅR ER ENDRET. Si fra til eieren før noe annet:"), funn.iter().map(|f| format!("  - {f}")).collect::<Vec<_>>().join("\n"));
         }
         let aarene = laas::aarsmapper(&self.rot);
         if aarene.is_empty() {
-            ut += "Ingen år er påbegynt. Eieren laster ned årets transaksjoner fra nettbanken som CSV og henter dem inn i appen, eller med ekorn foer <år> --bank <fil>.\n";
+            ut += &format!("{}\n", tr!("Ingen år er påbegynt. Eieren laster ned transaksjonene for året fra nettbanken som CSV og henter dem inn i appen, eller med ekorn foer <år> --bank <fil>."));
         }
         for a in aarene {
             let s = kjerne::status(&self.rot, a);
-            let steg: Vec<String> = s.steg.iter().map(|t| format!("{} {}", if t.ferdig { "✓" } else { "·" }, t.navn)).collect();
+            let steg: Vec<String> = s.steg.iter().map(|t| format!("{} {}", if t.ferdig { "✓" } else { "·" }, sprak::tr(t.navn))).collect();
             ut += &format!("{a}: {}\n", steg.join("  "));
             if let Some(n) = &s.neste {
-                ut += &format!("  Neste: {n}\n");
+                ut += &format!("  {}\n", tr!("Neste: {neste}", neste = n));
             }
             let mangler = kjerne::bilag(&self.rot, a).map(|r| r.iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count()).unwrap_or(0);
             if mangler > 0 && !s.laast {
-                ut += &format!("  {} (verktøyet bilag viser hvilke).\n", kjerne::bilag_mangler(mangler));
+                ut += &format!("  {}\n", tr!("{mangler} (verktøyet bilag viser hvilke).", mangler = kjerne::bilag_mangler(mangler)));
             }
             if let Some(f) = kjerne::forfalt(&self.rot, a, i_dag) {
-                ut += &format!("  Merk: {f}\n");
+                ut += &format!("  {}\n", tr!("Merk: {m}", m = f));
             }
         }
-        ut += "\nFrister:\n";
+        ut += &format!("\n{}\n", tr!("Frister:"));
         for f in kjerne::frister(i_dag) {
-            ut += &format!("  {}  {} for {} (om {} dager)\n", f.dato.format("%d.%m.%Y"), f.navn, f.for_aar, f.dager);
+            let (dato, navn, aar, n) = (f.dato.format("%d.%m.%Y"), sprak::tr(f.navn), f.for_aar, f.dager);
+            let naar = match n {
+                0 => tr!("i dag"),
+                1 => tr!("om {n} dag", n),
+                _ => tr!("om {n} dager", n),
+            };
+            ut += &format!("  {}\n", tr!("{dato}  {navn} for {aar} ({naar})", dato, navn, aar, naar));
         }
         ut
     }
@@ -100,13 +109,13 @@ impl Tjener {
         let skrevet = s.foert && vv.neste.is_none() && std::fs::read_to_string(self.rot.join(aar.to_string()).join("regnskap.md")).ok().is_some_and(|md| kjerne::veiviser_avvik(&self.rot, aar, &md).is_none());
         j["regnskapet_er_skrevet"] = json!(skrevet);
         j["slik_svarer_du"] = json!(if vv.utenfor.is_some() {
-            "Året kan ikke føres med Ekorn slik svarene står. Forklar eieren hvorfor (se «utenfor»), og bruk angre hvis et svar var feil.".to_string()
+            tr!("Året kan ikke føres med Ekorn slik svarene står. Forklar eieren hvorfor (se «utenfor»), og bruk angre hvis et svar var feil.")
         } else if let Some(n) = &vv.neste {
-            format!("Still spørsmålet til eieren med valgene slik de står, og send svaret med verktøyet svar (spoersmaal: \"{}\"). Svar aldri på eierens vegne.", n.id)
+            tr!("Still spørsmålet til eieren med valgene slik de står, og send svaret med verktøyet svar (spoersmaal: \"{id}\"). Svar aldri på eierens vegne.", id = n.id)
         } else if skrevet {
-            format!("Regnskapet for {aar} er skrevet og stemmer med svarene. Neste: verktøyet status viser hva som gjenstår, og bilag viser dokumentene som mangler.")
+            tr!("Regnskapet for {aar} er skrevet og stemmer med svarene. Neste: verktøyet status viser hva som gjenstår, og bilag viser dokumentene som mangler.", aar)
         } else {
-            "Alle spørsmål er besvart. Vis nøkkeltallene til eieren. Når eieren sier ja: verktøyet skriv_regnskap. Vil eieren endre et svar: verktøyet angre.".to_string()
+            tr!("Alle spørsmål er besvart. Vis nøkkeltallene til eieren. Når eieren sier ja: verktøyet skriv_regnskap. Vil eieren endre et svar: verktøyet angre.")
         });
         format!("{j:#}")
     }
@@ -120,23 +129,23 @@ impl Tjener {
             Value::Object(m) => {
                 if let Some(ukjent) = m.keys().find(|k| !kjente.contains(k)) {
                     if verktoy().as_array().into_iter().flatten().any(|v| v["name"] == navn) {
-                        return Err(format!("«{ukjent}» er ikke et felt i verktøyet {navn}. Ingenting er endret."));
+                        return Err(tr!("«{ukjent}» er ikke et felt i verktøyet {navn}. Ingenting er endret.", ukjent, navn));
                     }
                 }
             }
-            _ => return Err("Argumentene skal være et objekt. Ingenting er endret.".into()),
+            _ => return Err(tr!("Argumentene skal være et objekt. Ingenting er endret.")),
         }
         // Et år som ikke er over kan ikke føres.
         if ["neste_spoersmaal", "svar", "angre", "skriv_regnskap"].contains(&navn) {
             if let Ok(aaret) = aar(a) {
                 if dato.get(..4).and_then(|x| x.parse::<i32>().ok()).is_some_and(|naa| aaret >= naa) {
-                    return Err(format!("{aaret} er ikke over. Et regnskapsår føres når det er slutt, etter 31.12.{aaret}. Ingenting er endret."));
+                    return Err(tr!("{aar} er ikke over. Et regnskapsår føres når det er slutt, etter 31.12.{aar}. Ingenting er endret.", aar = aaret));
                 }
             }
         }
         let kontroll = |k: kjerne::Kontroll| {
             let linjer = k.linjer.join("\n");
-            if k.avvik.is_empty() { Ok(linjer) } else { Err(format!("{linjer}\nAvvik:\n{}", k.avvik.iter().map(|x| format!("  - {x}")).collect::<Vec<_>>().join("\n"))) }
+            if k.avvik.is_empty() { Ok(linjer) } else { Err(format!("{linjer}\n{}\n{}", tr!("Avvik:"), k.avvik.iter().map(|x| format!("  - {x}")).collect::<Vec<_>>().join("\n"))) }
         };
         match navn {
             "status" => Ok(self.status()),
@@ -151,29 +160,30 @@ impl Tjener {
                     Value::Null => {}
                     Value::Object(m) => {
                         for (k, v) in m {
-                            felt.push((k.as_str(), v.as_str().ok_or_else(|| format!("Feltet «{k}» skal være tekst, slik eieren skrev det. Ingenting er endret."))?));
+                            felt.push((k.as_str(), v.as_str().ok_or_else(|| tr!("Feltet «{k}» skal være tekst, slik eieren skrev det. Ingenting er endret.", k))?));
                         }
                     }
-                    _ => return Err("«felt» skal være et objekt med tekstverdier. Ingenting er endret.".into()),
+                    _ => return Err(tr!("«felt» skal være et objekt med tekstverdier. Ingenting er endret.")),
                 }
                 let vv = kjerne::veiviser_naa(&self.rot, aar)?;
                 let Some(s) = vv.neste.as_ref().filter(|s| s.id == id) else {
-                    let venter = vv.neste.as_ref().map(|s| format!("Spørsmålet som venter er «{}».", s.id)).unwrap_or_else(|| "Ingen spørsmål venter.".into());
-                    return Err(format!("Svaret gjelder «{id}». {venter} Ingenting er endret."));
+                    let venter = vv.neste.as_ref().map(|s| tr!("Spørsmålet som venter er «{id}».", id = s.id)).unwrap_or_else(|| tr!("Ingen spørsmål venter."));
+                    return Err(tr!("Svaret gjelder «{id}». {venter} Ingenting er endret.", id, venter));
                 };
                 let ut = match kjerne::veiviser_svar(&self.rot, aar, s, valg, &felt)? {
-                    kjerne::Svarutfall::Avvist(grunn) => Err(format!("Svaret ble avvist: {grunn} Ingenting er endret.")),
+                    kjerne::Svarutfall::Avvist(grunn) => Err(tr!("Svaret ble avvist: {grunn} Ingenting er endret.", grunn)),
                     kjerne::Svarutfall::Lagret(etter) => Ok(self.tilstand(aar, &etter)),
                 };
                 let felt_tekst: String = felt.iter().map(|(k, v)| format!(" {k}={v}")).collect();
-                self.logg("svar", aar, &ut.as_ref().map(|_| format!("Svar på {id}: {valg}{felt_tekst}")).map_err(Clone::clone));
+                self.logg("svar", aar, &ut.as_ref().map(|_| tr!("Svar på {id}: {valg}{felt}", id, valg, felt = felt_tekst)).map_err(Clone::clone));
                 ut
             }
             "angre" => {
                 let (aar, id) = (aar(a)?, tekst(a, "spoersmaal")?);
                 let ut = match kjerne::veiviser_angre(&self.rot, aar, Some(id))? {
-                    Some(_) => Ok(format!("Svaret på {id} er tatt tilbake{}. Spørsmålet stilles på nytt.", if id == "ubetalte" { ", med alle regningene som var lagt til" } else { "" })),
-                    None => Err(format!("Det finnes ikke noe svar med id «{id}». Ingenting er endret.")),
+                    Some(_) if id == "ubetalte" => Ok(tr!("Svaret på {id} er tatt tilbake, med alle regningene som var lagt til. Spørsmålet stilles på nytt.", id)),
+                    Some(_) => Ok(tr!("Svaret på {id} er tatt tilbake. Spørsmålet stilles på nytt.", id)),
+                    None => Err(tr!("Det finnes ikke noe svar med id «{id}». Ingenting er endret.", id)),
                 };
                 self.logg("angre", aar, &ut);
                 ut
@@ -193,15 +203,16 @@ impl Tjener {
             "bilag" => {
                 let rader = kjerne::bilag(&self.rot, aar(a)?)?;
                 if rader.is_empty() {
-                    return Ok("Året trenger ingen bilag ennå: ingenting er ført.".into());
+                    return Ok(tr!("Året trenger ingen bilag ennå: ingenting er ført."));
                 }
                 Ok(rader.iter().map(|r| {
                     let tilstand = match (&r.feil, r.filer.is_empty()) {
-                        (Some(f), _) => format!("FEIL: {f}"),
-                        (None, true) => "mangler".to_string(),
-                        (None, false) => format!("lagt ved: {}", r.filer.join(", ")),
+                        (Some(f), _) => tr!("FEIL: {f}", f),
+                        (None, true) => tr!("mangler"),
+                        (None, false) => tr!("lagt ved: {filer}", filer = r.filer.join(", ")),
                     };
-                    format!("{}. {} ({}) [{}]\n   Gjelder: {}\n   Hvorfor: {}", r.nr, r.krav.dokument, if r.krav.paakrevd { "påkrevd" } else { "anbefalt" }, tilstand, r.krav.gjelder, r.krav.hvorfor)
+                    let (nr, dokument, krav, gjelder, hvorfor) = (&r.nr, &r.krav.dokument, if r.krav.paakrevd { tr!("påkrevd") } else { tr!("anbefalt") }, &r.krav.gjelder, &r.krav.hvorfor);
+                    tr!("{nr}. {dokument} ({krav}) [{tilstand}]\n   Gjelder: {gjelder}\n   Hvorfor: {hvorfor}", nr, dokument, krav, tilstand, gjelder, hvorfor)
                 }).collect::<Vec<_>>().join("\n"))
             }
             "lov" | "lov_sok" => {
@@ -209,10 +220,10 @@ impl Tjener {
                 let (en, to) = if navn == "lov" { (tekst(a, "lov")?, Some(tekst(a, "paragraf")?)) } else { (tekst(a, "ord")?, a["lov"].as_str()) };
                 lov::hent(&self.rot, false, &dato, |_| {})?;
                 let ut = if navn == "lov" { lov::vis(&self.rot, en, to.unwrap_or(""))? } else { lov::sok(&self.rot, en, to)? };
-                Ok(format!("{ut}\nDette er lov og forskrift, ikke en tolkning. Er svaret uklart, si det og be eieren ta det med regnskapsfører."))
+                Ok(format!("{ut}\n{}", tr!("Dette er lov og forskrift, ikke en tolkning. Er svaret uklart, si det og be eieren ta det med regnskapsføreren.")))
             }
             "logg" => Ok(logg::vis(&self.rot, if a["aar"].is_null() { None } else { Some(aar(a)?) }, 50)),
-            annet => Err(format!("Det finnes ikke noe verktøy som heter «{annet}». Ingenting er endret.")),
+            annet => Err(tr!("Det finnes ikke noe verktøy som heter «{annet}». Ingenting er endret.", annet)),
         }
     }
 
@@ -275,8 +286,8 @@ mod tests {
     use super::*;
     use std::fs;
 
-    const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
-    const BANK: &str = include_str!("../../../bankeksport.example.csv");
+    const SELSKAP: &str = include_str!(concat!("../../../", "selskap.example.yaml"));
+    const BANK: &str = include_str!(concat!("../../../", "bankeksport.example.csv"));
     const FNR: &str = "24847799354";
 
     fn mappe() -> (tempfile::TempDir, Tjener) {
@@ -365,6 +376,32 @@ mod tests {
             let (feil, ut) = kall(&t, verktoy, json!({"aar": i_aar}));
             assert!(feil && ut.contains("ikke over"), "{verktoy}: {ut}");
         }
+    }
+
+    #[test]
+    fn svarene_foelger_spraaket_men_navn_og_noekler_er_de_samme() {
+        use ekorn_core::sprak::Sprak;
+        let (_m, t) = mappe();
+        sprak::med(Sprak::En, || {
+            let liste = t.svar(&json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})).unwrap()["result"]["tools"].clone();
+            assert_eq!(liste.as_array().unwrap().len(), 10);
+            let (feil, ut) = kall(&t, "laas", json!({"aar": 2025}));
+            assert!(feil && ut == "There is no tool called \"laas\". Nothing was changed.", "{ut}");
+            let (feil, ut) = kall(&t, "neste_spoersmaal", json!({"aar": "2025"}));
+            assert!(feil && ut == "\"aar\" must be a year, for example 2025. Nothing was changed.", "{ut}");
+            let (feil, ut) = kall(&t, "neste_spoersmaal", json!({"aar": 2025}));
+            assert!(!feil, "{ut}");
+            let j: Value = serde_json::from_str(&ut).unwrap();
+            let id = j["neste"]["id"].as_str().unwrap().to_string();
+            assert!(j["slik_svarer_du"].as_str().unwrap().starts_with("Ask the owner the question"), "{ut}");
+            assert_eq!(j["regnskapet_er_skrevet"], false);
+            let (feil, ut) = kall(&t, "svar", json!({"aar": 2025, "spoersmaal": "noe-annet", "valg": "x"}));
+            assert!(feil && ut.starts_with("The answer is for \"noe-annet\". The question waiting is") && ut.contains(&id) && ut.ends_with("Nothing was changed."), "{ut}");
+            let (feil, ut) = kall(&t, "angre", json!({"aar": 2025, "spoersmaal": "finnes-ikke"}));
+            assert!(feil && ut == "There is no answer with the id \"finnes-ikke\". Nothing was changed.", "{ut}");
+            let (_, ut) = kall(&t, "status", json!({}));
+            assert!(ut.contains("Deadlines:") && !ut.contains("Frister:"), "{ut}");
+        });
     }
 
     #[test]
