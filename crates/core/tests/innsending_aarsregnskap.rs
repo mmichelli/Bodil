@@ -1,5 +1,7 @@
 //! Årsregnskapet til Brønnøysund (RR-0002 og RR-0002U). Fasiten i tests/fixtures/innsending/
-//! er skrevet av Wenche 1.19.0 (MIT) fra de samme config-filene. Rust skal gi de samme filene.
+//! er skrevet av Wenche 1.19.0 (MIT) fra de samme config-filene. Rust skal gi de samme filene,
+//! med ett unntak: linjen for utbytte heter «Utbytte fra datterselskap og tilknyttet selskap»,
+//! som posten i regnskapsloven § 6-1 nr. 11 (Wenche skriver bare «datterselskap»).
 
 use ekorn_core::innsending::{aarsregnskap, config};
 

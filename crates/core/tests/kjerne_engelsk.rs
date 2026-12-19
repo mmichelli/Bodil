@@ -28,8 +28,12 @@ fn foert() -> tempfile::TempDir {
     fs::write(rot.join("2025/bankeksport.csv"), BANK.to_string() + "2025-11-03,Faktura 1042 Regnskapshjelp AS,-2500\n").unwrap();
     svar(rot, "ingen", &[]);
     svar(rot, "tall", &[("andre_driftskostnader", "100")]);
-    svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01")]);
+    svar(rot, "stemmer", &[]);
+    svar(rot, "laan_inn", &[]);
+    svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]);
     svar(rot, "kostnad", &[]);
+    svar(rot, "nei", &[]);
+    svar(rot, "langsiktig", &[]);
     svar(rot, "oppgi", &[("belop", "64913")]);
     svar(rot, "legg_til", &[("leverandoer", "Revisor AS"), ("fakturadato", "2025-12-15"), ("belop", "6250")]);
     svar(rot, "ferdig", &[]);

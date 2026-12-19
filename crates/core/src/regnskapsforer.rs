@@ -308,7 +308,10 @@ pub fn kort(m: &Merknad) -> String {
     if m.kommentar.is_empty() {
         tr!("{status}: {hva}", status, hva)
     } else {
-        tr!("{status}: {hva}. {kommentar}", status, hva, kommentar = m.kommentar.trim_end_matches('.').to_string() + ".")
+        // Et spørsmål eller utrop beholder tegnet sitt: ikke «?.».
+        let k = m.kommentar.trim();
+        let kommentar = if k.ends_with(['.', '?', '!', '…']) { k.to_string() } else { format!("{k}.") };
+        tr!("{status}: {hva}. {kommentar}", status, hva, kommentar)
     }
 }
 
@@ -618,7 +621,14 @@ fn hovedbok(bilag: &[saft::Bilag], dokumentasjon: &BTreeMap<usize, Vec<usize>>) 
 }
 
 /// Hvilke bilag i hovedboken et bilagskrav (`linje-N`, `ubetalt-N`, `saldo`) hører til.
-fn hovedboksbilag(id: &str, bilag: &[saft::Bilag], spor: &[spor::Post]) -> Vec<usize> {
+fn hovedboksbilag(id: &str, bilag: &[saft::Bilag], spor: &[spor::Post], bank: &[crate::veiviser::Banklinje]) -> Vec<usize> {
+    // En id som er et avtrykk av banklinja: bilaget med samme dato og tekst. Står den samme
+    // linja flere ganger, hører den n-te til det n-te bilaget.
+    if let Some(i) = crate::veiviser::linje_ider(bank).iter().position(|x| x == id) {
+        let l = &bank[i];
+        let n = bank[..i].iter().filter(|x| x.dato == l.dato && x.beskrivelse == l.beskrivelse).count();
+        return bilag.iter().filter(|b| b.dato == l.dato && b.tekst == l.beskrivelse && !matches!(b.hendelse, crate::modell::Hendelse::Aarsslutt { .. })).nth(n).map(|b| vec![b.nr]).unwrap_or_default();
+    }
     if let Some(n) = id.strip_prefix("linje-").and_then(|n| n.parse::<usize>().ok()) {
         // Banklinje n er den n-te transaksjonen fra banken i transaksjonsloggen.
         let fra_banken: Vec<&spor::Post> = spor.iter().filter(|p| !matches!(p.hendelse, crate::modell::Hendelse::Aarsslutt { .. })).collect();
@@ -886,10 +896,11 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
         filer.push(("saldobalanse.csv".into(), saldobalanse(s)));
         let hb = saft::bilagsliste(s).unwrap_or_default();
         let rader = kjerne::bilag(rot, aar).unwrap_or_default();
+        let bank = kjerne::veiviser_les(rot, aar).map(|g| g.bank).unwrap_or_default();
         let mut dokumentasjon: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
-        let mut oversikt = format!("# Bilag for {aar}\n\nÉn nummerering: nummeret er det samme som i `ekorn bilag {aar}` og først i filnavnet i `bilag/`. «Hovedbok» er bilagsnummeret i `hovedbok.csv` og `saf-t.xml`. Bankgebyrer og bankrenter er dokumentert av bankens utskrifter og har ikke eget bilag.\n\n| Nr | Gjelder | Dokument | Krav | Fil | Sha256 | Hovedbok |\n|---|---|---|---|---|---|---|\n");
+        let mut oversikt = format!("# Bilag for {aar}\n\nTo nummer: «Nr» er dokumentets nummer, det samme som i `ekorn bilag {aar}` og først i filnavnet i `bilag/`. «Hovedbok» er bilagsnummeret posteringen har i `hovedbok.csv` og `saf-t.xml`, og siste kolonne i `hovedbok.csv` viser tilbake til «Nr». Bankgebyrer og bankrenter er dokumentert av bankens utskrifter og har ikke eget bilag.\n\n| Nr | Gjelder | Dokument | Krav | Fil | Sha256 | Hovedbok |\n|---|---|---|---|---|---|---|\n");
         for r in &rader {
-            let hbnr = hovedboksbilag(&r.krav.id, &hb, &s.spor);
+            let hbnr = hovedboksbilag(&r.krav.id, &hb, &s.spor, &bank);
             for n in &hbnr {
                 dokumentasjon.entry(*n).or_default().push(r.nr);
             }

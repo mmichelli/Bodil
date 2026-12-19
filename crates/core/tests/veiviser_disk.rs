@@ -33,7 +33,11 @@ fn lagret(u: Svarutfall) -> v::Veiviser {
 fn til_saldo(rot: &std::path::Path) {
     lagret(svar(rot, "ingen", &[]));
     lagret(svar(rot, "tall", &[("andre_driftskostnader", "100")]));
-    let vv = lagret(svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01")]));
+    lagret(svar(rot, "stemmer", &[]));
+    lagret(svar(rot, "laan_inn", &[]));
+    lagret(svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]));
+    lagret(svar(rot, "nei", &[]));
+    let vv = lagret(svar(rot, "langsiktig", &[]));
     assert_eq!(vv.neste.unwrap().id, "saldo");
 }
 
@@ -81,8 +85,11 @@ fn angre_tar_bare_det_siste_svaret() {
     let y = fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap();
     assert!(y.contains("A AS") && !y.contains("B AS"), "{y}");
     // Med id: alle svar på det spørsmålet.
-    assert_eq!(kjerne::veiviser_angre(t.path(), 2025, Some("linje-4")).unwrap().as_deref(), Some("linje-4"));
-    assert_eq!(kjerne::veiviser_naa(t.path(), 2025).unwrap().neste.unwrap().id, "linje-4");
+    // «linje-4» er linje 4 i bankeksporten, slik id-ene var før. Id-en nå er et avtrykk av linja.
+    let linje4 = v::los_id(&v::les_bankeksport(BANK, 2025).unwrap(), "linje-4");
+    assert!(linje4.starts_with("linje-") && linje4 != "linje-4", "{linje4}");
+    assert_eq!(kjerne::veiviser_angre(t.path(), 2025, Some("linje-4")).unwrap().as_deref(), Some(linje4.as_str()));
+    assert_eq!(kjerne::veiviser_naa(t.path(), 2025).unwrap().neste.unwrap().id, linje4);
     assert_eq!(kjerne::veiviser_angre(t.path(), 2025, Some("tull")).unwrap(), None);
 }
 
@@ -101,7 +108,11 @@ fn et_laast_aar_tar_verken_svar_eller_angring() {
 const ALLE: &[(&str, &[(&str, &str)])] = &[
     ("ingen", &[]),
     ("tall", &[("andre_driftskostnader", "100")]),
-    ("vedtatt", &[("vedtaksdato", "2025-06-01")]),
+    ("stemmer", &[]),
+    ("laan_inn", &[]),
+    ("vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]),
+    ("nei", &[]),
+    ("langsiktig", &[]),
     ("oppgi", &[("belop", "67413")]),
     ("ingen", &[]),
     ("ingen", &[]),
@@ -134,7 +145,7 @@ fn kontrollen_oppdager_at_fjoraaret_er_endret() {
     let t = skrevet();
     fs::create_dir(t.path().join("2026")).unwrap();
     fs::write(t.path().join("2026/bankeksport.csv"), "dato,beskrivelse,belop\n2026-01-15,Gebyr kontohold,-50\n").unwrap();
-    for (valg, felt) in [("oppgi", &[("belop", "67363")][..]), ("ingen", &[]), ("ingen", &[])] {
+    for (valg, felt) in [("nei", &[][..]), ("langsiktig", &[]), ("oppgi", &[("belop", "67363")]), ("ingen", &[]), ("ingen", &[])] {
         let s = kjerne::veiviser_naa(t.path(), 2026).unwrap().neste.unwrap();
         assert!(matches!(kjerne::veiviser_svar(t.path(), 2026, &s, valg, felt).unwrap(), Svarutfall::Lagret(_)));
     }
@@ -153,8 +164,9 @@ fn status_viser_hvor_langt_veiviseren_er_kommet() {
     assert!(kjerne::status(t.path(), 2025).neste.unwrap().contains("ekorn foer 2025"));
     lagret(svar(t.path(), "ingen", &[]));
     let n = kjerne::status(t.path(), 2025).neste.unwrap();
-    assert!(n.contains("1 av 12") && n.contains("Fjorårets resultat"), "{n}");
+    assert!(n.contains("1 av 14") && n.contains("Fjorårets resultat"), "{n}");
     lagret(svar(t.path(), "ingen", &[]));
+    lagret(svar(t.path(), "laan_inn", &[]));
     lagret(svar(t.path(), "laan_til_eier", &[]));
     let n = kjerne::status(t.path(), 2025).neste.unwrap();
     assert!(n.contains("stoppet") && n.contains("regnskapsfører"), "{n}");

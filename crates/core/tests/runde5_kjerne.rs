@@ -29,7 +29,11 @@ fn foert_med(selskap: &str) -> tempfile::TempDir {
     let rot = t.path();
     svar(rot, "ingen", &[]);
     svar(rot, "tall", &[("andre_driftskostnader", "100")]);
-    svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01")]);
+    svar(rot, "stemmer", &[]);
+    svar(rot, "laan_inn", &[]);
+    svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]);
+    svar(rot, "nei", &[]);
+    svar(rot, "langsiktig", &[]);
     svar(rot, "oppgi", &[("belop", "67413")]);
     svar(rot, "ingen", &[]);
     svar(rot, "ingen", &[]);
@@ -251,4 +255,42 @@ fn bare_fristene_som_har_gaatt_ut_vises() {
     assert!(kjerne::forfalte(senere.path(), dato("2026-12-19")).is_empty());
     // En mappe uten selskap.yaml er ikke en regnskapsmappe.
     assert!(kjerne::forfalte(tempfile::tempdir().unwrap().path(), dato("2026-12-19")).is_empty());
+}
+
+/// Gjennomgangen sier fra når eierandelen et utbytte er ført med, ikke finnes i selskap.yaml.
+#[test]
+fn gjennomgangen_kontrollerer_eierandelen_utbyttet_er_ført_med() {
+    use ekorn_core::spor;
+    let md = include_str!("../../../tests/fixtures/regnskap/regnskap.2025.md");
+    let riktig = spor::Selskap::les(SELSKAP).unwrap();
+    let s = spor::sjekk(md, Some(&riktig)).unwrap();
+    assert!(gjennomgang::eierandelfunn(&s, Some(&riktig)).is_empty());
+    // Står det 15 % i selskap.yaml, stemmer ikke 25 % i regnskapet.
+    let feil = spor::Selskap::les(&SELSKAP.replace("eierandel_prosent: 25", "eierandel_prosent: 15")).unwrap();
+    let f = gjennomgang::eierandelfunn(&s, Some(&feil));
+    assert!(f.len() == 1 && f[0].contains("25 %") && f[0].contains("15 %") && f[0].contains("Fjordheim Teknologi AS"), "{f:?}");
+    // Ingen eierpost har navnet: en eierpost med samme eierandel godtas, ellers er det et funn.
+    let annen = SELSKAP.replace("Fjordheim Teknologi AS", "Et annet selskap AS");
+    assert!(gjennomgang::eierandelfunn(&s, Some(&spor::Selskap::les(&annen).unwrap())).is_empty());
+    let ingen = spor::Selskap::les(&annen.replace("eierandel_prosent: 25", "eierandel_prosent: 15")).unwrap();
+    let f = gjennomgang::eierandelfunn(&s, Some(&ingen));
+    assert!(f.len() == 1 && f[0].contains("selskap.yaml") && f[0].contains("25 %"), "{f:?}");
+    // Uten selskap.yaml kan det ikke kontrolleres, og det sies.
+    assert!(gjennomgang::eierandelfunn(&s, None)[0].contains("selskap.yaml"));
+}
+
+/// Skatten er 22 % av skattepliktig inntekt rundet opp til hele kroner (288 kr gir 63,36, ført
+/// som 64). Kontrollen regner den selv, så et tall for hånd etter en annen regel er et avvik.
+#[test]
+fn kontrollen_regner_skatten_selv_og_godtar_ikke_en_annen_avrunding() {
+    use ekorn_core::spor;
+    let md = include_str!("../../../tests/fixtures/regnskap/regnskap.2025.md");
+    let sel = spor::Selskap::les(SELSKAP).unwrap();
+    let s = spor::sjekk(md, Some(&sel)).unwrap();
+    assert!(s.avvik.is_empty(), "{:?}", s.avvik);
+    assert_eq!(s.beregnet.iter().find(|(k, _)| *k == "skattekostnad").unwrap().1, 6400);
+    let vanlig = md.replace("| Skattekostnad | 64 | 0 |", "| Skattekostnad | 63 | 0 |").replace("| Betalbar skatt | 64 | 0 |", "| Betalbar skatt | 63 | 0 |");
+    assert_ne!(vanlig, md);
+    let s = spor::sjekk(&vanlig, Some(&sel)).unwrap();
+    assert!(s.avvik.iter().any(|a| a.contains("Skattekostnad") || a.contains("skattekostnad")), "{:?}", s.avvik);
 }

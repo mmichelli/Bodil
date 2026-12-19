@@ -772,9 +772,6 @@ en: The opening balance is taken from selskap.yaml (no previous-year figures in 
 nb: Fant ikke «Fremførbart underskudd 01.01» under «Skattemessig» i regnskap.md. Ekorn regner med 0.
 en: Could not find "Fremførbart underskudd 01.01" under "Skattemessig" in regnskap.md. Ekorn uses 0.
 
-nb: Utbyttet «{beskrivelse}» kan ikke knyttes til en eierandel. Skriv eierandelen i «Klassifisert som», for eksempel «Utbytte fra datterselskap (25 %)».
-en: The dividend "{beskrivelse}" cannot be linked to an ownership share. Write the share in the "Klassifisert som" column, for example "Utbytte fra datterselskap (25 %)".
-
 nb: «{beskrivelse}» er klassifisert som «{klass}», men beløpet går inn.
 en: "{beskrivelse}" is classified as "{klass}", but the money comes in.
 
@@ -871,9 +868,6 @@ en: selskap.yaml has no styreleder (chair of the board).
 nb: Det ble utbetalt {belop} i utbytte som ble vedtatt i løpet av {aar}. Protokollen må si når det ble vedtatt: oppgi datoen i vedtaket. Ekorn lager ikke det vedtaket i ettertid.
 en: {belop} was paid out as dividend decided during {aar}. The minutes must say when it was decided: give the date of the decision. Ekorn does not create that decision after the fact.
 
-nb: Oppgi formuesverdien av aksjene selskapet eier per 31.12 (formuesverdi_aksjer). Den står i aksjeoppgaven selskapet får fra selskapene det eier aksjer i (RF-1088), og kan ikke utledes fra bankeksporten. Er den 0, oppgi 0.
-en: Enter the wealth tax value of the shares the company owns on 31.12 (formuesverdi_aksjer). It is on the share statement (RF-1088) the company gets from the companies it owns shares in, and cannot be worked out from the bank export. If it is 0, enter 0.
-
 nb: selskap.yaml mangler selskap.kontakt_epost. Skatteetaten sender tilbakemeldingen på aksjonærregisteroppgaven dit.
 en: selskap.yaml has no selskap.kontakt_epost. The Norwegian Tax Administration (Skatteetaten) sends its response to the shareholder register return there.
 
@@ -928,10 +922,16 @@ en: selskap.yaml has no valid org_nummer (9 digits), so the SAF-T file was not w
 nb: Ingenting er lagret.
 en: Nothing was saved.
 
+nb: Formuesverdien av aksjene selskapet eier per 31.12 mangler, og config.yaml er ikke skrevet. Den kan ikke utledes fra bankeksporten. Verdien per aksje fastsettes for selskapet du eier aksjer i, og står i aksjonærregisteroppgaven (RF-1086) det selskapet sender. Selskapet ditt finner den i aksjeoppgaven (RF-1088) i sin skattemelding, eller kan spørre selskapet. Eier selskapet ingen aksjer, er den 0.
+  Finnes tallet ikke ennå, vent med config: de andre stegene kan gjøres først. Oppgi det så med ekorn config <år> --formuesverdi <kroner>.
+en: The wealth tax value of the shares the company owns at 31.12 is missing, and config.yaml has not been written. It cannot be worked out from the bank export. The value per share is set for the company you own shares in, and appears in the shareholder register return (RF-1086) that company files. Your company finds it in the share statement (RF-1088) in its tax return, or can ask that company. If the company owns no shares, it is 0.
+  If the figure is not available yet, leave config for now: the other steps can be done first. Then give it with ekorn config <year> --formuesverdi <kroner>.
+
+nb: Utbyttet «{beskrivelse}» kan ikke knyttes til en eierandel. Skriv eierandelen i «Klassifisert som», for eksempel «Utbytte fra datterselskap og tilknyttet selskap (25 %)».
+en: The dividend "{beskrivelse}" cannot be linked to a holding. Write the holding in "Klassifisert som", for example "Utbytte fra datterselskap og tilknyttet selskap (25 %)".
+
 nb: Aksjonærregisteroppgaven
 en: The shareholder register return
-
-
 
 nb: {dokument} sendes nå. Vent til Ekorn sier hvordan det gikk.
 en: {dokument} is being sent now. Wait for Ekorn to tell you how it went.
@@ -968,6 +968,18 @@ en: If it was filed elsewhere, all is well. If not, file as soon as you can: the
 
 nb: Er {aar} sendt inn et annet sted, er alt i orden. Hvis ikke: lever så snart du kan, og begynn med å føre året (ekorn foer {aar} --bank <fila fra banken>). Gebyret for et årsregnskap som kommer for sent løper til det er levert.
 en: If {aar} was filed elsewhere, all is well. If not, file as soon as you can, starting with the books (ekorn foer {aar} --bank <the file from your bank>). The fee for late annual accounts keeps running until they are in.
+
+nb: Utbyttet «{tekst}» {dato} er ført med eierandel {andel} %, men selskap.yaml mangler, så eierandelen er ikke kontrollert.
+en: The dividend "{tekst}" on {dato} is booked with a holding of {andel} %, but selskap.yaml is missing, so the holding has not been checked.
+
+nb: Utbyttet «{tekst}» {dato} er ført med eierandel {andel} %, men selskap.yaml sier {der} for {selskap}. Eierandelen avgjør linja i resultatet og skatten på utbyttet: avklar hva som er riktig.
+en: The dividend "{tekst}" on {dato} is booked with a holding of {andel} %, but selskap.yaml gives {der} for {selskap}. The holding decides the line in the income statement and the tax on the dividend, so please establish which is correct.
+
+nb: Utbyttet «{tekst}» {dato} er ført med eierandel {andel} %, men ingen eierpost i selskap.yaml har den eierandelen. Eierandelen avgjør linja i resultatet og skatten på utbyttet: avklar hva som er riktig.
+en: The dividend "{tekst}" on {dato} is booked with a holding of {andel} %, but no holding in selskap.yaml has that percentage. The holding decides the line in the income statement and the tax on the dividend, so please establish which is correct.
+
+nb: ingen eierandel
+en: no holding
 
 nb: Har du fått et brev om gebyr eller tvangsmulkt: lever først, og søk om å slippe etterpå. Mer på mmichelli.github.io/ekorn/fristen-naermer-seg/
 en: If you've had a letter about a late fee or a coercive fine, file first and apply to have it waived afterwards. More at mmichelli.github.io/ekorn/fristen-naermer-seg/ (in Norwegian).

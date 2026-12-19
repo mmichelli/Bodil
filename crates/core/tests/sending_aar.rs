@@ -38,7 +38,11 @@ fn klart_aar() -> tempfile::TempDir {
     fs::write(rot.join("2025/bankeksport.csv"), BANK).unwrap();
     svar(rot, "ingen", &[]);
     svar(rot, "tall", &[("andre_driftskostnader", "100")]);
-    svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01")]);
+    svar(rot, "stemmer", &[]);
+    svar(rot, "laan_inn", &[]);
+    svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]);
+    svar(rot, "nei", &[]);
+    svar(rot, "langsiktig", &[]);
     svar(rot, "oppgi", &[("belop", "67413")]);
     svar(rot, "ingen", &[]);
     svar(rot, "ingen", &[]);

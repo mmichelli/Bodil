@@ -26,7 +26,9 @@ fn standardposter(r: &Aarsregnskap) -> Vec<NaeringsPost> {
         post("annenDriftskostnad", "6000", res.avskrivninger),
         post("annenDriftskostnad", "7700", res.andre_driftskostnader),
         post("finansinntekt", "8090", res.sum_utbytte()),
-        post("finansinntekt", "8079", res.andre_finansinntekter),
+        // Ekorns andre finansinntekter er bare renter fra banken: 8050 «Annen renteinntekt»,
+        // samme kode som SAF-T-fila bruker for konto 8050. (Wenche bruker 8079.)
+        post("finansinntekt", "8050", res.andre_finansinntekter),
         post("finansinntekt", "8074", res.gevinst_ved_realisasjon_av_aksjer),
         post("finanskostnad", "8150", res.rentekostnader),
         post("finanskostnad", "8179", res.andre_finanskostnader),

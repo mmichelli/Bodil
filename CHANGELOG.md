@@ -14,6 +14,18 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 
 ## [1.5.0]
 
+### Regnskapsførerens funn i veiviseren og dokumentene
+
+- **Utbytte vedtatt i året:** veiviseren spør om det var ordinært utbytte for fjoråret eller tilleggsutbytte, og når fjorårets årsregnskap ble godkjent (aksjeloven § 5-5). Finnes ikke vedtaket, eller er protokollen ikke skrevet, er det et eget svar som stopper uten å gjette. Protokollen sier bare det eieren har svart, og sier at bilaget for utdelingen er protokollen fra møtet som vedtok den.
+- **Innskudd fra eier:** veiviseren spør om pengene er lån eller egenkapital når teksten ikke sier lån, og til slutt om lånet er langsiktig eller kan kreves tilbake innen ett år (da står det som annen kortsiktig gjeld). Låneavtalen er påkrevd bilag.
+- **Fremført underskudd:** svarer eieren «ingen» og fjoråret har underskudd, spør veiviseren om det stemmer. Fjorårets årsregnskap og skattemelding er påkrevde bilag når tallene er skrevet inn for hånd.
+- **Andre bankkontoer** er et eget spørsmål til slutt, og årsoppgaven fra banken er bilaget for saldoen.
+- **Protokollen** følger forenklet behandling etter aksjeloven § 5-7 når selskapet har én aksjeeier, og har møteleder og en til som signerer når det er flere. Revisjon «er valgt bort», ikke «fritatt», og protokollen ber om kontroll mot Enhetsregisteret.
+- **Noter** står i regnskap.md, og utbytte fra et selskap selskapet eier 20 til 50 % av står på linjen «Utbytte fra datterselskap og tilknyttet selskap».
+- **Banklinjene har stabile id-er** (et avtrykk av dato, beløp og tekst), og svar.yaml viser beløpet i kroner. Svar lagret med de gamle id-ene `linje-N` og beløp i øre leses fortsatt.
+- **Gjennomgangen** sier fra når et utbytte er ført med en eierandel som ikke står i selskap.yaml. **Bilagsoversikten** til regnskapsføreren sier at dokumentnummeret og hovedboksbilaget er to nummer, og kobler dem også for de nye id-ene.
+- Renteinntekt har kode 8050 i næringsspesifikasjonen, og `ekorn foer --skriv` sier at en frist har gått ut i stedet for å vise den som kommende.
+
 ### Nettsted og dokumentasjon
 
 - **Nettstedet, README og dokumentasjonen sier det appen gjør nå:** Ekorn sender inn selv (testmiljøet først, produksjon bak porten, signering i Altinn, usikkert svar), har lagring på minst tre lagringssteder, og kontakter ingen før du ber om det (i stedet for «kobler seg ikke til noe»). Statustabellene er oppdatert, siden om fristen forklarer brev om forsinkelsesgebyr og tvangsmulkt (lever først), det engelske nettstedet er skrevet om og har fått en egen kom-i-gang-side, og `docs/maskinporten.en.md` er ny. Ferdige nedlastinger står som noe som kommer med neste utgivelse.

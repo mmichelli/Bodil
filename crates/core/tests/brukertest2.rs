@@ -40,7 +40,11 @@ fn foert(selskap: &str) -> tempfile::TempDir {
     let rot = t.path();
     ok(svar(rot, "ingen", &[]));
     ok(svar(rot, "tall", &[("andre_driftskostnader", "100")]));
-    ok(svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01")]));
+    ok(svar(rot, "stemmer", &[]));
+    ok(svar(rot, "laan_inn", &[]));
+    ok(svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]));
+    ok(svar(rot, "nei", &[]));
+    ok(svar(rot, "langsiktig", &[]));
     ok(svar(rot, "oppgi", &[("belop", "67413")]));
     ok(svar(rot, "ingen", &[]));
     ok(svar(rot, "ingen", &[]));
@@ -108,9 +112,13 @@ fn datoer_i_feil_aar_avvises() {
     let rot = t.path();
     ok(svar(rot, "ingen", &[]));
     ok(svar(rot, "tall", &[("andre_driftskostnader", "100")]));
-    let f = avvist(svar(rot, "vedtatt", &[("vedtaksdato", "1999-12-01")]));
+    ok(svar(rot, "stemmer", &[]));
+    ok(svar(rot, "laan_inn", &[]));
+    let f = avvist(svar(rot, "vedtatt", &[("vedtaksdato", "1999-12-01"), ("slag", "ordinaert"), ("fjor_godkjent", "1999-12-01")]));
     assert!(f.contains("ikke er i 2025"), "{f}");
-    ok(svar(rot, "vedtatt", &[("vedtaksdato", "1. juni 2025")]));
+    ok(svar(rot, "vedtatt", &[("vedtaksdato", "1. juni 2025"), ("slag", "ordinaert"), ("fjor_godkjent", "1. juni 2025")]));
+    ok(svar(rot, "nei", &[]));
+    ok(svar(rot, "langsiktig", &[]));
     ok(svar(rot, "oppgi", &[("belop", "67413")]));
     for dato in ["1999-03-05", "2027-01-10", "2024-12-31"] {
         let f = avvist(svar(rot, "legg_til", &[("leverandoer", "A AS"), ("fakturadato", dato), ("belop", "100")]));
@@ -138,13 +146,19 @@ fn betaling_til_det_offentlige_foert_som_kostnad_flagges() {
     let rot = t.path();
     ok(svar(rot, "ingen", &[]));
     ok(svar(rot, "tall", &[("andre_driftskostnader", "100")]));
-    ok(svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01")]));
+    ok(svar(rot, "stemmer", &[]));
+    ok(svar(rot, "laan_inn", &[]));
+    ok(svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]));
     let s = kjerne::veiviser_naa(rot, 2025).unwrap().neste.unwrap();
     assert!(s.hjelp.iter().any(|h| h.contains("det offentlige")), "{:?}", s.hjelp);
     ok(svar(rot, "kostnad", &[]));
     let vv = kjerne::veiviser_naa(rot, 2025).unwrap();
-    let flagg = vv.ferdige.iter().find_map(|f| f.flagg.clone()).expect("flagget");
+    let flagg = vv.ferdige.iter().filter_map(|f| f.flagg.clone()).find(|f| f.contains("fradrag")).expect("flagget");
     assert!(flagg.contains("fradrag") && flagg.contains("regnskapsfører"), "{flagg}");
+    assert_eq!(vv.neste.as_ref().unwrap().id, "kontoer");
+    ok(svar(rot, "nei", &[]));
+    ok(svar(rot, "langsiktig", &[]));
+    let vv = kjerne::veiviser_naa(rot, 2025).unwrap();
     // Saldospørsmålet viser åpningssaldoen og hvor den kommer fra.
     assert!(vv.neste.unwrap().hjelp.iter().any(|h| h.contains("Åpningssaldoen 01.01.2025 er 45 000 kr") && h.contains("selskap.yaml")));
 }

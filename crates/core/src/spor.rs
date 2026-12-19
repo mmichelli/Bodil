@@ -259,7 +259,7 @@ fn finn_andel(klass: &str, beskrivelse: &str, selskap: Option<&Selskap>) -> Resu
     let treff: Vec<&Eierpost> = selskap.map(|s| s.eierposter.iter().filter(|p| !p.selskap.is_empty() && b.contains(&norm(&p.selskap))).collect()).unwrap_or_default();
     match treff.as_slice() {
         [p] if p.eierandel.is_some() => Ok(p.eierandel.unwrap_or(0)),
-        _ => Err(tr!("Utbyttet «{beskrivelse}» kan ikke knyttes til en eierandel. Skriv eierandelen i «Klassifisert som», for eksempel «Utbytte fra datterselskap (25 %)».", beskrivelse)),
+        _ => Err(tr!("Utbyttet «{beskrivelse}» kan ikke knyttes til en eierandel. Skriv eierandelen i «Klassifisert som», for eksempel «Utbytte fra datterselskap og tilknyttet selskap (25 %)».", beskrivelse)),
     }
 }
 
@@ -293,7 +293,7 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
         krev(true, Renteinntekt { belop: b })?;
         let andel = finn_andel(klass, beskrivelse, selskap)?;
         if k.contains("datterselskap") != (andel >= 2000) {
-            let linje = if andel >= 2000 { "Utbytte fra datterselskap" } else { "Utbytte fra andre aksjer" };
+            let linje = if andel >= 2000 { "Utbytte fra datterselskap og tilknyttet selskap" } else { "Utbytte fra andre aksjer" };
             return Err(tr!("«{beskrivelse}»: eierandel {andel} % hører hjemme på linjen «{linje}», men er klassifisert som «{klass}».", beskrivelse, andel = prosenttekst(andel), linje, klass));
         }
         return Ok(UtbytteMottatt { belop: b, andel });

@@ -18,15 +18,42 @@ fn grunnlag(aar: i32, selskap: &str, bank: &str, fjor: Option<&str>) -> Grunnlag
 /// Ett svar: spørsmålets id, valget og feltene.
 type Svarsett<'a> = (&'a str, &'a str, &'a [(&'a str, &'a str)]);
 
-fn kjor(mut g: Grunnlag, svar: &[Svarsett]) -> (Veiviser, Grunnlag) {
+fn kjor(g: Grunnlag, svar: &[Svarsett]) -> (Veiviser, Grunnlag) {
+    kjor_med(g, svar, true)
+}
+
+/// Spørsmålene som kom til i runde 6 (kontroll av fremført underskudd, innskuddet fra eier,
+/// andre bankkontoer og vilkårene for lånet), med svaret eksempelåret har. `kjor` svarer
+/// dem selv når en test ikke nevner dem, så eldre tester tester det de alltid har testet.
+/// `kjor_med(.., false)` svarer bare det testen sier.
+fn selvsvar(s: &v::Spoersmaal) -> Option<&'static str> {
+    match s.id.as_str() {
+        "fremfoert_kontroll" => Some("stemmer"),
+        "kontoer" => Some("nei"),
+        "laan" => Some("langsiktig"),
+        _ if s.gjelder.ends_with("Innskudd fra eier") => Some("laan_inn"),
+        _ => None,
+    }
+}
+
+fn kjor_med(mut g: Grunnlag, svar: &[Svarsett], selv: bool) -> (Veiviser, Grunnlag) {
+    let svar_selv = |g: &mut Grunnlag, unntatt: Option<&str>| loop {
+        let vv = v::kjor(g).unwrap();
+        let Some(s) = vv.neste.as_ref() else { return };
+        let Some(valg) = selvsvar(s).filter(|_| selv && unntatt.is_none_or(|u| v::los_id(&g.bank, u) != s.id)) else { return };
+        g.svar.legg_til(Svar::ny(s, valg, &[]));
+    };
     for (id, valg, felt) in svar {
+        svar_selv(&mut g, Some(id));
         let vv = v::kjor(&g).unwrap();
         let s = vv.neste.as_ref().unwrap_or_else(|| panic!("ventet spørsmålet {id}, men veiviseren er ferdig eller stoppet: {:?}", vv.utenfor));
-        assert_eq!(s.id, *id, "feil spørsmål: {} / {}", s.tittel, s.tekst);
+        // «linje-N» er linje N i bankeksporten; id-en spørsmålet har er et avtrykk av linja.
+        assert_eq!(s.id, v::los_id(&g.bank, id), "feil spørsmål ({id}): {} / {}", s.tittel, s.tekst);
         let valgt = s.valg.iter().find(|x| x.id == *valg).unwrap_or_else(|| panic!("{id}: valget {valg} finnes ikke blant {:?}", s.valg.iter().map(|x| &x.id).collect::<Vec<_>>()));
         assert!(valgt.sperret.is_none(), "{id}: {valg} er sperret: {:?}", valgt.sperret);
         g.svar.legg_til(Svar::ny(s, valg, felt));
     }
+    svar_selv(&mut g, None);
     (v::kjor(&g).unwrap(), g)
 }
 
@@ -34,11 +61,19 @@ fn kjor(mut g: Grunnlag, svar: &[Svarsett]) -> (Veiviser, Grunnlag) {
 const EKSEMPEL: &[Svarsett] = &[
     ("fremfoert", "ingen", &[]),
     ("fjor", "tall", &[("andre_driftskostnader", "100")]),
-    ("linje-4", "vedtatt", &[("vedtaksdato", "2025-06-01")]),
+    ("linje-4", "vedtatt", VEDTATT),
     ("saldo", "oppgi", &[("belop", "67413")]),
     ("ubetalte", "ingen", &[]),
     ("utbytte", "ingen", &[]),
 ];
+
+/// Utbyttet i eksempelåret: ordinært utbytte for 2024, vedtatt da 2024 ble godkjent.
+const VEDTATT: &[(&str, &str)] = &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")];
+
+/// Id-en spørsmålet om linje `nr` i bankeksporten har.
+fn id(g: &Grunnlag, nr: usize) -> String {
+    v::los_id(&g.bank, &format!("linje-{nr}"))
+}
 
 fn tall(md: &str) -> Vec<(&'static str, i64)> {
     spor::rapportert(&spor::les_regnskap(md).unwrap())
@@ -63,19 +98,14 @@ fn eksempelaaret_gir_samme_tall_som_fasiten() {
 
 #[test]
 fn det_modellen_kan_avgjoere_spoer_den_ikke_om() {
-    let (vv, _) = kjor(grunnlag(2025, SELSKAP, BANK, None), &EKSEMPEL[..2]);
+    let (vv, _g) = kjor(grunnlag(2025, SELSKAP, BANK, None), &EKSEMPEL[..2]);
     let auto: Vec<(&str, &str)> = vv.ferdige.iter().filter(|f| f.automatisk).map(|f| (f.id.as_str(), f.utfall.as_str())).collect();
-    assert_eq!(
-        auto,
-        [
-            ("linje-1", "Andre driftskostnader"),
-            ("linje-2", "Utbytte fra Fjordheim Teknologi AS (du eier 25 %)"),
-            ("linje-3", "Lån fra aksjonær (innskudd)"),
-        ]
-    );
+    assert_eq!(auto, [(id(&_g, 1).as_str(), "Andre driftskostnader"), (id(&_g, 2).as_str(), "Utbytte fra Fjordheim Teknologi AS (du eier 25 %)")]);
+    // «Innskudd fra eier» kan være lån eller egenkapital: det spør veiviseren om.
+    assert!(vv.ferdige.iter().any(|f| f.id == id(&_g, 3) && !f.automatisk && f.utfall == "Lån fra aksjonær (innskudd)"));
     // Hver automatisk føring sier hvilken regel som avgjorde den.
     assert!(vv.ferdige.iter().all(|f| !f.grunn.is_empty()));
-    assert_eq!(vv.neste.unwrap().id, "linje-4");
+    assert_eq!(vv.neste.unwrap().id, id(&_g, 4));
 }
 
 #[test]
@@ -84,10 +114,11 @@ fn utbetaling_til_eier_uten_avsetning_gir_de_fire_svarene() {
     let s = vv.neste.unwrap();
     assert!(s.tekst.contains("10 000 kr") && s.tekst.contains("15.06.2025"), "{}", s.tekst);
     let valg: Vec<&str> = s.valg.iter().map(|x| x.id.as_str()).collect();
-    assert_eq!(valg, ["nedbetaling", "vedtatt", "laan_til_eier", "kapital_tilbake", "kostnad"]);
+    assert_eq!(valg, ["nedbetaling", "vedtatt", "vedtak_ukjent", "laan_til_eier", "kapital_tilbake", "kostnad"]);
     assert!(s.lov.contains(&"asl 8-1".to_string()), "{:?}", s.lov);
-    // Utlån til eier og tilbakebetaling av kapital er utenfor modellen.
-    assert!(s.valg[2].utenfor && s.valg[3].utenfor);
+    // Et vedtak som ikke finnes, utlån til eier og tilbakebetaling av kapital er utenfor modellen.
+    assert!(s.valg[2].utenfor && s.valg[3].utenfor && s.valg[4].utenfor);
+    assert!(s.valg[2].forklaring.contains("Skriv ikke en protokoll nå med en tidligere dato"), "{}", s.valg[2].forklaring);
     assert!(s.valg.iter().all(|x| !x.tekst.is_empty() && !x.forklaring.is_empty()));
 }
 
@@ -118,9 +149,9 @@ fn utbytte_vedtatt_i_aaret_krever_dekning_i_fjoraarets_balanse() {
 fn nedbetaling_kan_ikke_overstige_laanet() {
     let selskap = SELSKAP.replace("laan_fra_aksjonaer: 50000", "laan_fra_aksjonaer: 0").replace("annen_egenkapital: 15000", "annen_egenkapital: 65000");
     let bank = BANK.replace("2025-04-02,Innskudd fra eier,20000\n", "");
-    let (vv, _) = kjor(grunnlag(2025, &selskap, &bank, None), &EKSEMPEL[..2]);
+    let (vv, _g) = kjor(grunnlag(2025, &selskap, &bank, None), &EKSEMPEL[..2]);
     let s = vv.neste.unwrap();
-    assert_eq!(s.id, "linje-3");
+    assert_eq!(s.id, id(&_g, 3));
     let grunn = s.valg.iter().find(|x| x.id == "nedbetaling").unwrap().sperret.clone().unwrap();
     assert!(grunn.contains("0 kr"), "{grunn}");
 }
@@ -128,9 +159,9 @@ fn nedbetaling_kan_ikke_overstige_laanet() {
 #[test]
 fn med_baade_avsetning_og_laan_spoer_den_alltid() {
     let selskap = SELSKAP.replace("avsatt_utbytte: 0 ", "avsatt_utbytte: 10000 ").replace("annen_egenkapital: 15000", "annen_egenkapital: 5000");
-    let (vv, _) = kjor(grunnlag(2025, &selskap, BANK, None), &EKSEMPEL[..2]);
+    let (vv, _g) = kjor(grunnlag(2025, &selskap, BANK, None), &EKSEMPEL[..2]);
     let s = vv.neste.unwrap();
-    assert_eq!(s.id, "linje-4");
+    assert_eq!(s.id, id(&_g, 4));
     let valg: Vec<&str> = s.valg.iter().map(|x| x.id.as_str()).collect();
     assert_eq!(&valg[..3], ["avsetning", "nedbetaling", "delt"]);
     assert!(s.tekst.contains("både") || s.hjelp.iter().any(|h| h.contains("både")), "{s:?}");
@@ -153,8 +184,8 @@ fn delt_utbetaling_foeres_som_to_linjer() {
 fn med_bare_avsetning_gjoer_utbetalingen_opp_avsetningen_uten_spoersmaal() {
     let selskap = SELSKAP.replace("avsatt_utbytte: 0 ", "avsatt_utbytte: 10000 ").replace("annen_egenkapital: 15000", "annen_egenkapital: 55000").replace("laan_fra_aksjonaer: 50000", "laan_fra_aksjonaer: 0");
     let bank = BANK.replace("2025-04-02,Innskudd fra eier,20000\n", "");
-    let (vv, _) = kjor(grunnlag(2025, &selskap, &bank, None), &EKSEMPEL[..2]);
-    let f = vv.ferdige.iter().find(|f| f.id == "linje-3").expect("ført uten spørsmål");
+    let (vv, _g) = kjor(grunnlag(2025, &selskap, &bank, None), &EKSEMPEL[..2]);
+    let f = vv.ferdige.iter().find(|f| f.id == id(&_g, 3)).expect("ført uten spørsmål");
     assert!(f.automatisk);
     assert_eq!(f.utfall, "Avsatt utbytte (utbetaling)");
 }
@@ -204,13 +235,13 @@ fn utbytte_for_aaret_maa_ha_dekning() {
 
 #[test]
 fn aar_to_bygger_paa_aar_en() {
-    let (vv, _) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
+    let (vv, _g) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
     let aar1 = vv.regnskap_md.unwrap();
     let bank = "dato,beskrivelse,belop\n2026-01-15,Gebyr kontohold,-50\n2026-05-20,Skatteetaten skatt 2025,-64\n2026-12-31,Renter,12.50\n";
     // Fjoråret finnes, så verken fremført underskudd eller fjorårets tall spørres om.
     let (vv, g) = kjor(grunnlag(2026, SELSKAP, bank, Some(&aar1)), &[("saldo", "oppgi", &[("belop", "67311,50")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
     let md = vv.regnskap_md.unwrap();
-    assert!(vv.ferdige.iter().any(|f| f.id == "linje-2" && f.automatisk && f.utfall == "Betalbar skatt"));
+    assert!(vv.ferdige.iter().any(|f| f.id == id(&g, 2) && f.automatisk && f.utfall == "Betalbar skatt"));
     assert!(md.contains("| Bankinnskudd | 67 311,50 | 67 413 |"), "{md}");
     assert!(md.contains("| Betalbar skatt | 0 | 64 |"));
     assert!(md.contains("| **Årsresultat** | -37,50 | 12 349 |"));
@@ -228,16 +259,18 @@ fn en_aapningsbalanse_som_ikke_gaar_opp_stopper_alt() {
 #[test]
 fn foerste_aar_for_et_nystiftet_selskap_spoer_ikke_om_fjoraaret() {
     let selskap = SELSKAP.replace("stiftelsesaar: 2022", "stiftelsesaar: 2025");
-    let vv = v::kjor(&grunnlag(2025, &selskap, BANK, None)).unwrap();
-    assert_eq!(vv.neste.unwrap().id, "linje-4");
+    let g = grunnlag(2025, &selskap, BANK, None);
+    let vv = v::kjor(&g).unwrap();
+    // Første spørsmål er innskuddet fra eier: lån eller egenkapital.
+    assert_eq!(vv.neste.unwrap().id, id(&g, 3));
 }
 
 #[test]
 fn kapitalforhoyelse_flagges() {
     let bank = BANK.replace("Innskudd fra eier", "Kapitalforhøyelse fra eier");
-    let (vv, _) = kjor(grunnlag(2025, SELSKAP, &bank, None), &EKSEMPEL[..2]);
+    let (vv, _g) = kjor(grunnlag(2025, SELSKAP, &bank, None), &EKSEMPEL[..2]);
     let s = vv.neste.unwrap();
-    assert_eq!(s.id, "linje-3");
+    assert_eq!(s.id, id(&_g, 3));
     assert!(s.hjelp.iter().any(|h| h.contains("kapitalforhøyelse")), "{:?}", s.hjelp);
     let valg: Vec<(&str, bool)> = s.valg.iter().map(|x| (x.id.as_str(), x.utenfor)).collect();
     assert!(valg.contains(&("laan_inn", false)) && valg.contains(&("kapitalforhoyelse", true)), "{valg:?}");
@@ -249,7 +282,7 @@ fn ukjent_innbetaling_spoer_hvem_pengene_kom_fra() {
     let (vv, _) = kjor(grunnlag(2025, SELSKAP, &bank, None), &EKSEMPEL[..2]);
     let s = vv.neste.unwrap();
     let valg: Vec<&str> = s.valg.iter().map(|x| x.id.as_str()).collect();
-    assert_eq!(valg, ["laan_inn", "utbytte:0", "rente_inn", "salg", "annet_inn"]);
+    assert_eq!(valg, ["laan_inn", "utbytte:0", "rente_inn", "salg", "kapitalforhoyelse", "annet_inn"]);
     assert!(s.valg[1].tekst.contains("Fjordheim Teknologi AS"));
     // Selskapet eier ingen aksjer i datterselskap, så bare andre aksjer kan selges.
     assert!(s.valg[3].sperret.is_none());
@@ -269,9 +302,9 @@ fn renter_ut_er_ikke_entydige() {
 #[test]
 fn stor_utbetaling_foeres_ikke_som_kostnad_uten_aa_spoerre() {
     let bank = BANK.replace("2025-09-30,Gebyr betaling,-25", "2025-09-30,Gebyr,-30000");
-    let (vv, _) = kjor(grunnlag(2025, SELSKAP, &bank, None), &EKSEMPEL[..3]);
+    let (vv, _g) = kjor(grunnlag(2025, SELSKAP, &bank, None), &EKSEMPEL[..3]);
     let s = vv.neste.unwrap();
-    assert_eq!(s.id, "linje-5");
+    assert_eq!(s.id, id(&_g, 5));
     assert!(s.hjelp.iter().any(|h| h.contains("uvanlig stor")), "{:?}", s.hjelp);
 }
 
@@ -296,8 +329,8 @@ fn et_svar_som_ikke_lenger_passer_bankeksporten_forkastes() {
     // Linje 4 får et annet beløp: svaret gjaldt en annen transaksjon.
     g.bank = v::les_bankeksport(&BANK.replace("-10000", "-9000"), 2025).unwrap();
     let vv = v::kjor(&g).unwrap();
-    assert_eq!(vv.neste.unwrap().id, "linje-4");
-    assert!(vv.merknader.iter().any(|m| m.contains("linje-4") && m.contains("gjelder ikke lenger")), "{:?}", vv.merknader);
+    assert_eq!(vv.neste.unwrap().id, id(&g, 4));
+    assert!(vv.merknader.iter().any(|m| m.contains("Utbytte til aksjonaer") && m.contains("ikke lenger står i bankeksporten")), "{:?}", vv.merknader);
 }
 
 #[test]
@@ -311,8 +344,8 @@ fn svarene_kan_lagres_og_leses() {
     g2.svar = lest;
     assert_eq!(v::kjor(&g2).unwrap().regnskap_md, v::kjor(&g).unwrap().regnskap_md);
     // Angre fjerner svaret, og spørsmålet kommer igjen.
-    g2.svar.angre("linje-4");
-    assert_eq!(v::kjor(&g2).unwrap().neste.unwrap().id, "linje-4");
+    g2.svar.angre(&id(&g, 4));
+    assert_eq!(v::kjor(&g2).unwrap().neste.unwrap().id, id(&g, 4));
 }
 
 #[test]
@@ -453,7 +486,8 @@ fn tilfeldige_aar_gir_alltid_et_kontrollert_regnskap_eller_et_tydelig_stopp() {
         }
     }
     eprintln!("tilfeldige år: {ferdige} ferdige ({toaar} i år to), {stoppet} stoppet utenfor modellen, {spoersmaal} spørsmål");
-    assert!(ferdige >= 300 && toaar >= 50 && stoppet >= 100, "{ferdige} {toaar} {stoppet}");
+    // Runde 6 la til spørsmål (andre kontoer, vilkår for lånet) som kan stoppe året, så færre kommer til år to.
+    assert!(ferdige >= 300 && toaar >= 40 && stoppet >= 100, "{ferdige} {toaar} {stoppet}");
 }
 
 
@@ -500,9 +534,9 @@ fn utbytte_vedtatt_i_aaret_trenger_datoen_for_vedtaket() {
         assert!(f.contains(feil), "{dato}: {f}");
     }
     let mut g = g;
-    g.svar.legg_til(Svar::ny(&s, "vedtatt", &[("vedtaksdato", "01.06.2025")]));
+    g.svar.legg_til(Svar::ny(&s, "vedtatt", &[("vedtaksdato", "01.06.2025"), ("slag", "ordinaert"), ("fjor_godkjent", "01.06.2025")]));
     let vv = v::kjor(&g).unwrap();
-    let f = vv.ferdige.iter().find(|f| f.id == "linje-4").unwrap();
+    let f = vv.ferdige.iter().find(|f| f.id == id(&g, 4)).unwrap();
     assert!(f.utfall.contains("vedtak datert 01.06.2025"), "{}", f.utfall);
 }
 
@@ -520,21 +554,22 @@ fn utbytte_for_aaret_er_sperret_uten_fri_egenkapital() {
 #[test]
 fn et_svar_som_strider_mot_teksten_i_banken_flagges() {
     let bank = "dato,beskrivelse,belop\n2025-10-03,Innbetaling emisjon kapitalforhøyelse,40000\n";
-    let (vv, _) = kjor(grunnlag(2025, SELSKAP, bank, None), &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("linje-1", "laan_inn", &[])]);
-    let f = vv.ferdige.iter().find(|f| f.id == "linje-1").unwrap();
+    let (vv, _g) = kjor(grunnlag(2025, SELSKAP, bank, None), &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("linje-1", "laan_inn", &[])]);
+    let f = vv.ferdige.iter().find(|f| f.id == id(&_g, 1)).unwrap();
     assert!(f.flagg.as_ref().unwrap().contains("kapitalforhøyelse"), "{:?}", f.flagg);
     // Et svar som følger teksten flagges ikke.
-    let (vv, _) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
-    assert!(vv.ferdige.iter().all(|f| f.flagg.is_none()));
+    // (Utbyttet i eksempelåret flagges for åpningsbalansen, ikke for teksten.)
+    let (vv, _g) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
+    assert!(vv.ferdige.iter().filter(|f| f.id != id(&_g, 4)).all(|f| f.flagg.is_none()));
 }
 
 #[test]
 fn et_stopp_utenfor_modellen_sier_hva_som_skjer_videre() {
     let bank = "dato,beskrivelse,belop\n2025-10-03,Innbetaling emisjon kapitalforhøyelse,40000\n";
-    let (vv, _) = kjor(grunnlag(2025, SELSKAP, bank, None), &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("linje-1", "kapitalforhoyelse", &[])]);
+    let (vv, _g) = kjor(grunnlag(2025, SELSKAP, bank, None), &[("fremfoert", "ingen", &[]), ("fjor", "ingen", &[]), ("linje-1", "kapitalforhoyelse", &[])]);
     let grunn = vv.utenfor.unwrap();
     assert!(grunn.contains("Svarene dine er lagret") && grunn.contains("regnskapsfører") && grunn.contains("ekorn gjennomgang 2025"), "{grunn}");
-    assert_eq!(vv.utenfor_svar.as_deref(), Some("linje-1"));
+    assert_eq!(vv.utenfor_svar.as_deref(), Some(id(&_g, 1).as_str()));
 }
 
 #[test]
@@ -582,8 +617,8 @@ fn felt_kan_kontrolleres_ett_om_gangen() {
 
 #[test]
 fn utbytte_fra_tilknyttet_selskap_forklarer_linjen() {
-    let (vv, _) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
-    let f = vv.ferdige.iter().find(|f| f.id == "linje-2").unwrap();
+    let (vv, _g) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
+    let f = vv.ferdige.iter().find(|f| f.id == id(&_g, 2)).unwrap();
     assert!(f.grunn.contains("20 %") && f.grunn.contains("Utbytte fra datterselskap"), "{}", f.grunn);
     let mer = f.forklaring.as_deref().unwrap();
     assert!(mer.contains("20 %") && mer.contains("Andre aksjer"), "{mer}");
@@ -767,4 +802,188 @@ fn datoer_med_maanedsnavn_paa_norsk_og_engelsk() {
     assert_eq!(v::iso_dato("3 mai 2025"), v::iso_dato("3 May 2025"));
     assert_eq!(v::iso_dato("i går"), None);
     assert_eq!(v::iso_dato("15 Juno 2025"), None);
+}
+
+// --- Runde 6: det regnskapsføreren fant ------------------------------------------------
+
+/// Eksempelåret fram til utbetalingen til eier, uten å svare på noe selv.
+fn til_utbetalingen() -> (Veiviser, Grunnlag) {
+    kjor_med(grunnlag(2025, SELSKAP, BANK, None), &[EKSEMPEL[0], EKSEMPEL[1], ("fremfoert_kontroll", "stemmer", &[]), ("linje-3", "laan_inn", &[])], false)
+}
+
+#[test]
+fn utbytte_vedtatt_i_aaret_spoer_om_ordinaert_eller_tillegg_og_naar_fjoraaret_ble_godkjent() {
+    let (vv, g) = til_utbetalingen();
+    let s = vv.neste.unwrap();
+    let vedtatt = s.valg.iter().find(|x| x.id == "vedtatt").unwrap();
+    let felt: Vec<&str> = vedtatt.felt.iter().map(|f| f.id.as_str()).collect();
+    assert_eq!(felt, ["vedtaksdato", "slag", "fjor_godkjent"]);
+    assert!(s.lov.contains(&"asl 5-5".to_string()), "{:?}", s.lov);
+    let svar = |felt: &[(&str, &str)]| {
+        let mut g = g.clone();
+        g.svar.legg_til(Svar::ny(&s, "vedtatt", felt));
+        v::kjor(&g).unwrap()
+    };
+    // Et ordinært utbytte vedtas på generalforsamlingen som godkjenner årsregnskapet (asl § 5-5).
+    let f = svar(&[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-05-20")]).neste.unwrap().feil.unwrap();
+    assert!(f.contains("§ 5-5") && f.contains("tilleggsutbytte"), "{f}");
+    // Et tilleggsutbytte bygger på et årsregnskap som allerede er godkjent.
+    let f = svar(&[("vedtaksdato", "2025-06-01"), ("slag", "tillegg"), ("fjor_godkjent", "2025-06-10")]).neste.unwrap().feil.unwrap();
+    assert!(f.contains("§ 8-1") && f.contains("regnskapsfører"), "{f}");
+    let f = svar(&[("vedtaksdato", "2025-06-01"), ("slag", "tillegg"), ("fjor_godkjent", "2024-12-20")]).neste.unwrap().feil.unwrap();
+    assert!(f.contains("i 2025"), "{f}");
+    // Ordinært utbytte uten avsetning i fjor: ført, men flagget, for åpningsbalansen kan være feil.
+    let vv = svar(&[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]);
+    let ferdig = vv.ferdige.iter().find(|f| f.id == id(&g, 4)).unwrap();
+    assert!(ferdig.utfall.contains("ordinært utbytte for 2024"), "{}", ferdig.utfall);
+    assert!(ferdig.flagg.as_ref().unwrap().contains("avsatt_utbytte"), "{:?}", ferdig.flagg);
+    let vv = svar(&[("vedtaksdato", "2025-06-01"), ("slag", "tillegg"), ("fjor_godkjent", "2025-05-20")]);
+    assert!(vv.ferdige.iter().find(|f| f.id == id(&g, 4)).unwrap().flagg.is_none());
+}
+
+#[test]
+fn transaksjonsloggen_sier_hva_slags_utbytte_det_var() {
+    let (vv, _) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
+    let md = vv.regnskap_md.unwrap();
+    assert!(md.contains("| 2025-06-15 | Utbytte til aksjonaer | -10 000 | Utbytte vedtatt i året (ordinært utbytte for 2024) |"), "{md}");
+}
+
+#[test]
+fn et_eldre_svar_uten_slag_brukes_men_flagges() {
+    let (vv, mut g) = til_utbetalingen();
+    let s = vv.neste.unwrap();
+    g.svar.legg_til(Svar::ny(&s, "vedtatt", &[("vedtaksdato", "2025-06-01")]));
+    let vv = v::kjor(&g).unwrap();
+    let f = vv.ferdige.iter().find(|f| f.id == id(&g, 4)).unwrap();
+    assert!(f.flagg.as_ref().unwrap().contains("Protokollen sier derfor bare når det ble vedtatt"), "{:?}", f.flagg);
+}
+
+#[test]
+fn innskudd_fra_eier_spoer_om_laan_eller_egenkapital() {
+    let (vv, g) = kjor_med(grunnlag(2025, SELSKAP, BANK, None), &[EKSEMPEL[0], EKSEMPEL[1], ("fremfoert_kontroll", "stemmer", &[])], false);
+    let s = vv.neste.unwrap();
+    assert_eq!(s.id, id(&g, 3));
+    let valg: Vec<&str> = s.valg.iter().map(|x| x.id.as_str()).collect();
+    assert!(valg.contains(&"laan_inn") && valg.contains(&"kapitalforhoyelse"), "{valg:?}");
+    assert!(s.valg.iter().find(|x| x.id == "kapitalforhoyelse").unwrap().utenfor);
+    assert!(s.hjelp.iter().any(|h| h.contains("lån") && h.contains("egenkapital")), "{:?}", s.hjelp);
+    // Står det lån i teksten, er det lån.
+    let bank = BANK.replace("Innskudd fra eier", "Lån fra eier");
+    let (vv, g) = kjor_med(grunnlag(2025, SELSKAP, &bank, None), &[EKSEMPEL[0], EKSEMPEL[1], ("fremfoert_kontroll", "stemmer", &[])], false);
+    assert!(vv.ferdige.iter().any(|f| f.id == id(&g, 3) && f.automatisk));
+}
+
+#[test]
+fn laaneavtalen_er_et_paakrevd_bilag() {
+    let (vv, g) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
+    let k = vv.bilag.iter().find(|b| b.id == id(&g, 3)).unwrap();
+    assert!(k.paakrevd && k.dokument.contains("Låneavtale") && k.hvorfor.contains("§ 10"), "{k:?}");
+}
+
+#[test]
+fn vilkaarene_for_laanet_avgjoer_om_det_er_kortsiktig_gjeld() {
+    let mut svar = EKSEMPEL[..3].to_vec();
+    svar.extend_from_slice(&[("kontoer", "nei", &[]), ("laan", "kortsiktig", &[]), EKSEMPEL[3], EKSEMPEL[4], EKSEMPEL[5]]);
+    let (vv, g) = kjor(grunnlag(2025, SELSKAP, BANK, None), &svar);
+    let md = vv.regnskap_md.unwrap();
+    assert!(md.contains("| Lån fra aksjonær (kortsiktig) | 70 000 | 50 000 |") && !md.contains("| Lån fra aksjonær | "), "{md}");
+    let rader: Vec<&str> = md.lines().filter(|l| l.starts_with("| Avsatt utbytte |") || l.starts_with("| Lån fra aksjonær")).collect();
+    assert!(rader[0].starts_with("| Avsatt utbytte"), "kortsiktig: etter avsatt utbytte {rader:?}");
+    assert!(md.contains("Lånet er rentefritt, kan kreves tilbake når som helst"), "{md}");
+    assert!(spor::sjekk(&md, Some(&g.selskap)).unwrap().avvik.is_empty());
+    // Med rente: utenfor modellen.
+    let mut svar = EKSEMPEL[..3].to_vec();
+    svar.extend_from_slice(&[("kontoer", "nei", &[]), ("laan", "rente", &[])]);
+    let (vv, _) = kjor(grunnlag(2025, SELSKAP, BANK, None), &svar);
+    assert!(vv.utenfor.unwrap().contains("regnskapsfører"));
+}
+
+#[test]
+fn andre_bankkontoer_stopper_aaret_og_aarsoppgaven_er_bilaget() {
+    let mut svar = EKSEMPEL[..3].to_vec();
+    svar.push(("kontoer", "ja", &[]));
+    let (vv, _) = kjor(grunnlag(2025, SELSKAP, BANK, None), &svar);
+    assert!(vv.utenfor.unwrap().contains("regnskapsfører"));
+    assert_eq!(vv.utenfor_svar.as_deref(), Some("kontoer"));
+    let (vv, _) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
+    let k = vv.bilag.iter().find(|b| b.id == "saldo").unwrap();
+    assert!(k.paakrevd && k.dokument.contains("Årsoppgaven fra banken for 2025") && k.hvorfor.contains("§ 11"), "{k:?}");
+}
+
+#[test]
+fn fjoraarets_tall_skrevet_inn_for_haand_krever_regnskapet_og_skattemeldingen() {
+    let (vv, _) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
+    let ider: Vec<&str> = vv.bilag.iter().filter(|b| b.paakrevd).map(|b| b.id.as_str()).collect();
+    assert!(ider.contains(&"fjor-aarsregnskap") && ider.contains(&"fjor-skattemelding"), "{ider:?}");
+}
+
+#[test]
+fn underskudd_i_fjor_og_ingen_fremfoering_spoerres_om() {
+    let (vv, _) = kjor_med(grunnlag(2025, SELSKAP, BANK, None), &EKSEMPEL[..2], false);
+    let s = vv.neste.unwrap();
+    assert_eq!(s.id, "fremfoert_kontroll");
+    assert!(s.tekst.contains("-100 kr"), "{}", s.tekst);
+    // Svarer eieren med et underskudd, brukes det.
+    let mut svar = EKSEMPEL[..2].to_vec();
+    svar.push(("fremfoert_kontroll", "oppgi", &[("belop", "1250")]));
+    svar.extend_from_slice(&EKSEMPEL[2..]);
+    let (vv, _) = kjor(grunnlag(2025, SELSKAP, BANK, None), &svar);
+    assert!(vv.regnskap_md.unwrap().contains("| Fremførbart underskudd 01.01 (fjorårets «Underskudd til fremføring neste år», eller fjorårets skattemelding) | 1 250 |"));
+    // Uten underskudd i fjor stilles ikke spørsmålet.
+    let (vv, _) = kjor_med(grunnlag(2025, SELSKAP, BANK, None), &[EKSEMPEL[0], ("fjor", "ingen", &[])], false);
+    assert_ne!(vv.neste.unwrap().id, "fremfoert_kontroll");
+}
+
+#[test]
+fn id_ene_foelger_linja_og_eldre_svar_virker() {
+    let g = grunnlag(2025, SELSKAP, BANK, None);
+    let ider = v::linje_ider(&g.bank);
+    assert!(ider.iter().all(|i| i.starts_with("linje-") && i.len() == "linje-".len() + 8), "{ider:?}");
+    // En ny linje først: de andre beholder id-en.
+    let ny = BANK.replacen("\n", "\n2025-01-02,Gebyr nettbank,-10\n", 1);
+    let ider2 = v::linje_ider(&v::les_bankeksport(&ny, 2025).unwrap());
+    assert_eq!(&ider2[1..], &ider[..]);
+    // To like linjer får hver sin id.
+    let to = BANK.to_string() + "2025-12-01,Gebyr,-50\n2025-12-01,Gebyr,-50\n";
+    let ider3 = v::linje_ider(&v::les_bankeksport(&to, 2025).unwrap());
+    assert!(ider3[ider3.len() - 1].ends_with("-2") && ider3[ider3.len() - 1].starts_with(&ider3[ider3.len() - 2]), "{ider3:?}");
+    // Svaret sier hvilken linje det gjelder med beløpet i kroner, slik banken skriver det.
+    let (_, ferdig) = kjor(g, EKSEMPEL);
+    let utbytte = ferdig.svar.0.iter().find(|s| s.id == ider[3]).unwrap();
+    assert_eq!(utbytte.gjelder, "2025-06-15 -10000 Utbytte til aksjonaer");
+    // Et svar lagret som «linje-4» (før id-ene ble avtrykk, med beløpet i øre) brukes for den samme linja.
+    let mut gammel = ferdig.clone();
+    for s in &mut gammel.svar.0 {
+        if let Some(n) = ider.iter().position(|i| *i == s.id) {
+            s.id = format!("linje-{}", n + 1);
+            let l = &gammel.bank[n];
+            s.gjelder = format!("{} {} {}", l.dato, l.belop, l.beskrivelse);
+        }
+    }
+    assert!(gammel.svar.0.iter().any(|s| s.id == "linje-4" && s.gjelder == "2025-06-15 -1000000 Utbytte til aksjonaer"));
+    assert_eq!(v::kjor(&gammel).unwrap().regnskap_md, v::kjor(&ferdig).unwrap().regnskap_md);
+    // Og kan angres med begge id-ene.
+    let mut a = gammel.svar.clone();
+    assert_eq!(a.angre_i(&gammel.bank, "linje-4"), Some(ider[3].clone()));
+    assert!(!a.0.iter().any(|s| s.id == "linje-4"));
+}
+
+#[test]
+fn notene_staar_i_regnskapet_og_kan_limes_inn() {
+    let (vv, _) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
+    let md = vv.regnskap_md.unwrap();
+    for del in [
+        "## Noter",
+        "**Note 1 Regnskapsprinsipper**",
+        "god regnskapsskikk for små foretak",
+        "vurdert til kostpris",
+        "Utsatt skatt og utsatt skattefordel er ikke regnskapsført.",
+        "**Note 2 Ansatte og godtgjørelser**",
+        "Selskapet har ikke hatt ansatte i 2025",
+        "Selskapet skylder aksjonær 70 000 kr per 31.12.2025. Lånet er rentefritt, skal ikke betales tilbake innen ett år",
+        "- Fjordheim Teknologi AS: eierandel 25 %, kostpris 50 000 kr, tilknyttet selskap (regnskapsloven § 1-4), ført under andre aksjer.",
+        "Aksjekapitalen er 30 000 kr. Egenkapitalen var 45 000 kr ved inngangen til året. Årsresultatet er 12 349 kr",
+    ] {
+        assert!(md.contains(del), "mangler «{del}»:\n{md}");
+    }
 }

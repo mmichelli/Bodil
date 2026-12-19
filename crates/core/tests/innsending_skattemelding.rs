@@ -1,7 +1,9 @@
 //! Skattemeldingen for AS: skatteberegning, næringsspesifikasjon (RF-1167), skattemelding
 //! (RF-1028) og konvolutten de sendes i. Fasiten i tests/fixtures/innsending/skattemelding/
 //! er skrevet av Wenche 1.19.0 (MIT), som har fått hver post rundet til hele kroner slik
-//! Ekorn gjør før noe regnes (se scripts-notatet i skjema/skattemelding/README.md): for hver `<navn>.yaml` står feilmeldingene i
+//! Ekorn gjør før noe regnes (se scripts-notatet i skjema/skattemelding/README.md), og der
+//! configen ikke har egne poster, har renteinntektene kode 8050 «Annen renteinntekt» i stedet
+//! for Wenches 8079, som i SAF-T-fila: for hver `<navn>.yaml` står feilmeldingene i
 //! `<navn>.feil.txt` og, når det ikke er feil, de tre dokumentene og tallene fra
 //! skatteberegningen i `<navn>.skatt.txt`. Rust skal gi det samme, og dokumentene skal være
 //! gyldige etter Skatteetatens skjema i skjema/skattemelding/.

@@ -82,6 +82,7 @@ fn bygg_her(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
     let selskap = std::fs::read_to_string(rot.join("selskap.yaml")).ok().map(|t| spor::Selskap::les(&t)).transpose()?;
     let sjekk = spor::sjekk(&md, selskap.as_ref())?;
     let mut funn: Vec<String> = sjekk.avvik.clone();
+    funn.extend(eierandelfunn(&sjekk, selskap.as_ref()));
     let laast = laas::er_laast(rot, aar);
     let mut ut = format!("# Gjennomgang {aar}, {}\n\nLaget {i_dag} av Ekorn {}. Org.nr. {}.{}\n\n", sjekk.navn, env!("CARGO_PKG_VERSION"), selskap.as_ref().map(|s| s.org_nummer.as_str()).unwrap_or("ukjent"), if laast { format!(" {aar} er låst: året er sendt inn, og filene kan ikke endres.") } else { String::new() });
 
@@ -179,7 +180,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 ("Fradrag: driftskostnader og rentekostnader", tall("andre_driftskostnader") + tall("rentekostnader")),
                 ("Skattepliktig inntekt før fremført underskudd", tall("skattepliktig_inntekt_foer_fradrag")),
                 ("Anvendt fremført underskudd", tall("anvendt_fremfoert_underskudd")),
-                ("Skattekostnad (22 %, rundet opp)", tall("skattekostnad")),
+                ("Skattekostnad (22 %, rundet opp til hele kroner: regnskapsfører bør bekrefte avrundingen)", tall("skattekostnad")),
                 ("Underskudd til fremføring neste år", tall("underskudd_til_fremfoering_neste_aar")),
                 ("Utbytte utbetalt til eier i året (til aksjonærregisteroppgaven)", tall("utbytte_utbetalt")),
             ]
@@ -218,6 +219,31 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
     ut += &logg::vis_for_gjennomgang(rot, aar, 30);
     ut += "```\n";
     Ok(Gjennomgang { tekst: ut, funn })
+}
+
+/// Et mottatt utbytte er ført med en eierandel, som avgjør linja i resultatet og skatten.
+/// Står ikke den eierandelen i selskap.yaml, er det et funn: regnskapet bygger da på noe
+/// Ekorn ikke har grunnlag for.
+pub fn eierandelfunn(sjekk: &spor::Sjekk, selskap: Option<&spor::Selskap>) -> Vec<String> {
+    let prosent = |a: i64| if a % 100 == 0 { format!("{}", a / 100) } else { format!("{},{:02}", a / 100, a % 100).trim_end_matches('0').to_string() };
+    let mut ut = Vec::new();
+    for p in &sjekk.spor {
+        let crate::modell::Hendelse::UtbytteMottatt { andel: fast, .. } = p.hendelse else { continue };
+        let (dato, tekst, andel) = (&p.dato, &p.beskrivelse, prosent(fast));
+        let Some(s) = selskap else {
+            ut.push(tr!("Utbyttet «{tekst}» {dato} er ført med eierandel {andel} %, men selskap.yaml mangler, så eierandelen er ikke kontrollert.", tekst, dato, andel));
+            continue;
+        };
+        let b = crate::regnskap::norm(tekst);
+        let navngitt: Vec<&spor::Eierpost> = s.eierposter.iter().filter(|e| !e.selskap.is_empty() && b.contains(&crate::regnskap::norm(&e.selskap))).collect();
+        match navngitt.as_slice() {
+            [e] if e.eierandel == Some(fast) => {}
+            [e] => ut.push(tr!("Utbyttet «{tekst}» {dato} er ført med eierandel {andel} %, men selskap.yaml sier {der} for {selskap}. Eierandelen avgjør linja i resultatet og skatten på utbyttet: avklar hva som er riktig.", tekst, dato, andel, der = e.eierandel.map(|a| format!("{} %", prosent(a))).unwrap_or_else(|| tr!("ingen eierandel")), selskap = e.selskap)),
+            _ if s.eierposter.iter().any(|e| e.eierandel == Some(fast)) => {}
+            _ => ut.push(tr!("Utbyttet «{tekst}» {dato} er ført med eierandel {andel} %, men ingen eierpost i selskap.yaml har den eierandelen. Eierandelen avgjør linja i resultatet og skatten på utbyttet: avklar hva som er riktig.", tekst, dato, andel)),
+        }
+    }
+    ut
 }
 
 const IKKE_KONTROLLERT: &str = "\n## Det Ekorn ikke kan kontrollere\n\n\

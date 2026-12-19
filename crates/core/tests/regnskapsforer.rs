@@ -28,7 +28,11 @@ fn klart_aar() -> tempfile::TempDir {
     fs::write(rot.join("2025/bankeksport.csv"), BANK).unwrap();
     svar(&rot, "ingen", &[]);
     svar(&rot, "tall", &[("andre_driftskostnader", "100")]);
-    svar(&rot, "vedtatt", &[("vedtaksdato", "2025-06-01")]);
+    svar(&rot, "stemmer", &[]);
+    svar(&rot, "laan_inn", &[]);
+    svar(&rot, "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]);
+    svar(&rot, "nei", &[]);
+    svar(&rot, "langsiktig", &[]);
     svar(&rot, "oppgi", &[("belop", "67413")]);
     svar(&rot, "ingen", &[]);
     svar(&rot, "ingen", &[]);
@@ -38,7 +42,7 @@ fn klart_aar() -> tempfile::TempDir {
     kjerne::skriv_innsending(&rot, 2025, None, None, "2026-12-18").unwrap();
     let pdf = t.path().join("laaneavtale.pdf");
     fs::write(&pdf, b"%PDF-1.4 laaneavtale").unwrap();
-    let nr = kjerne::bilag(&rot, 2025).unwrap()[0].nr.to_string();
+    let nr = kjerne::bilag(&rot, 2025).unwrap().iter().find(|r| r.krav.gjelder.contains("Innskudd fra eier")).unwrap().nr.to_string();
     kjerne::legg_ved_bilag(&rot, 2025, &nr, &pdf).unwrap();
     t
 }
@@ -82,7 +86,9 @@ fn pakken_har_det_regnskapsfoereren_trenger_uten_foedselsnummer_og_uten_selskap_
         assert!(navn.contains(&f), "{f} mangler: {navn:?}");
     }
     assert!(navn.iter().any(|n| n.starts_with("innsending/aarsregnskap_") && n.ends_with("_hovedskjema.xml")), "{navn:?}");
-    assert!(navn.iter().any(|n| n.starts_with("bilag/01 ")), "bilaget har nummeret fra ekorn bilag: {navn:?}");
+    let nr = kjerne::bilag(&rot, 2025).unwrap().iter().find(|r| r.krav.gjelder.contains("Innskudd fra eier")).unwrap().nr;
+    let prefiks = format!("bilag/{nr:02} ");
+    assert!(navn.iter().any(|n| n.starts_with(&prefiks)), "bilaget har nummeret fra ekorn bilag: {navn:?}");
     assert!(!navn.iter().any(|n| n.contains("selskap.yaml") || n.contains("config.yaml") || n.contains("underskjema_") || n.ends_with(".pem")), "{navn:?}");
     assert!(!navn.iter().any(|n| n.starts_with("med-fodselsnummer")), "{navn:?}");
     for (n, innhold) in &filer {
@@ -110,12 +116,13 @@ fn pakken_har_det_regnskapsfoereren_trenger_uten_foedselsnummer_og_uten_selskap_
     }
     // Bilagsoversikten viser fila med sjekksum, og hvilket bilag i hovedboken den hører til.
     let oversikt = String::from_utf8_lossy(&filer.iter().find(|(n, _)| n == "bilagsoversikt.md").unwrap().1).into_owned();
-    let bilagsfil = filer.iter().find(|(n, _)| n.starts_with("bilag/01 ")).unwrap();
+    let bilagsfil = filer.iter().find(|(n, _)| n.starts_with(&prefiks)).unwrap();
     assert!(oversikt.contains(&sha(&bilagsfil.1)), "{oversikt}");
-    let rad = oversikt.lines().find(|l| l.starts_with("| 1 |")).unwrap();
+    let rad = oversikt.lines().find(|l| l.contains("laaneavtale.pdf")).unwrap();
+    let nr = rad.split('|').nth(1).unwrap().trim().to_string();
     assert!(!rad.ends_with("| – |"), "bilaget er knyttet til et bilag i hovedboken: {rad}");
     let hb = String::from_utf8_lossy(&filer.iter().find(|(n, _)| n == "hovedbok.csv").unwrap().1).into_owned();
-    assert!(hb.lines().any(|l| l.ends_with(";1")), "hovedboken viser til bilag 1: {hb}");
+    assert!(hb.lines().any(|l| l.ends_with(&format!(";{nr}"))), "hovedboken viser til bilag {nr}: {hb}");
     // Den skrives over neste gang, men ikke en mappe som ikke er en pakke.
     regnskapsforer::skriv_pakke(&rot, 2025, Maal::Mappe(&til), "2026-12-19", false).unwrap();
     let annen = t.path().join("annet");
@@ -229,11 +236,12 @@ fn merknader_leses_paa_innholdet_og_viser_hva_eieren_kan_gjoere() {
     assert!(matches!(regnskapsforer::aapne(&rot, 2025).unwrap()[0].gjelder, Gjelder::Svar { .. }));
     // En linje reglene førte, kan også få en merknad.
     let i = regnskapsforer::Innhold::les(&rot, 2025);
-    let (linje, _) = i.linjer.iter().find(|(k, _)| k.contains("Innskudd fra eier")).expect("innskuddet er ført etter regel").clone();
-    merknader(&rot, &format!("merknader:\n  - gjelder: \"{linje}\"\n    status: spørsmål\n    kommentar: Er dette et lån?\n"));
+    let (linje, _) = i.linjer.iter().find(|(k, _)| k.contains("Utbytte fra Fjordheim")).expect("utbyttet er ført etter regel").clone();
+    merknader(&rot, &format!("merknader:\n  - gjelder: \"{linje}\"\n    status: spørsmål\n    kommentar: Er dette utbytte for 2024?\n"));
     let a = regnskapsforer::aapne(&rot, 2025).unwrap();
     assert_eq!(a[0].gjelder, Gjelder::Linje(linje.clone()));
-    assert!(regnskapsforer::kort(&a[0]).contains("ført etter regel"));
+    let k = regnskapsforer::kort(&a[0]);
+    assert!(k.contains("ført etter regel") && k.ends_with("Er dette utbytte for 2024?"), "{k}");
     // Status viser de åpne merknadene, og neste steg sier fra.
     merknader(&rot, "merknader:\n  - gjelder: generelt\n    status: mangler_dokument\n    kommentar: Send bankens årsoppgave.\n");
     let s = regnskapsforer::statuslinjer(&rot, 2025).join("\n");

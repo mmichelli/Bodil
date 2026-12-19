@@ -20,7 +20,7 @@ På engelsk heter kommandoen også `ekorn accountant`. I vinduet er det knappen 
 | `regnskap.md`, `spesifikasjoner.md`, `saf-t.xml` | Regnskapet, spesifikasjonene og hovedboken i SAF-T |
 | `saldobalanse.csv` | Konto, navn, inngående, bevegelse, utgående. Debet positivt, kredit negativt |
 | `hovedbok.csv` | Én rad per postering: bilag, dato, konto, kontonavn, tekst, debet, kredit, referanse, og nummeret i `ekorn bilag` |
-| `bilagsoversikt.md`, `bilag/` | Bilagene med én nummerering (nummeret i `ekorn bilag`, også først i filnavnet), sjekksum, og bilaget i hovedboken |
+| `bilagsoversikt.md`, `bilag/` | Bilagene med nummeret i `ekorn bilag` (også først i filnavnet), sjekksum, og bilagsnummeret posteringen har i hovedboken og SAF-T. Det er to nummer, og `hovedbok.csv` viser fra hovedboksbilaget tilbake til dokumentet |
 | `protokoll.md` | Protokollen fra generalforsamlingen |
 | `innsendingsstatus.md` | Hva som er sendt inn fra Ekorn, når, med kvitteringen, og fristene. En frist som har gått ut, står rett ut |
 | `uttalelse-fra-styret.md` | Utkast til uttalelse fra styret (representasjonsbrev), til gjennomlesing og signering |

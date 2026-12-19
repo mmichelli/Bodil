@@ -9,7 +9,7 @@ use std::process::{Command, Stdio};
 
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");
-const SVAR: &str = "1\n2\n100\n\n\n\n\n\n\n\n2\n01.06.2025\n67413\n1\n1\nj\n";
+const SVAR: &str = "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n67413\n1\n1\nj\n";
 
 fn kjor(rot: &Path, args: &[&str], inn: &str) -> (i32, String) {
     let mut barn = Command::new(env!("CARGO_BIN_EXE_ekorn")).arg("--mappe").arg(rot).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
@@ -121,7 +121,7 @@ fn et_aar_som_er_stoppet_gir_likevel_noe_aa_ta_med_til_regnskapsfoerer() {
     fs::create_dir(t.path().join("2025")).unwrap();
     fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
     fs::write(t.path().join("2025/bankeksport.csv"), format!("{BANK}2025-10-03,Innbetaling emisjon kapitalforhøyelse,40000\n")).unwrap();
-    for s in [vec!["fremfoert", "ingen"], vec!["fjor", "ingen"], vec!["linje-4", "nedbetaling"], vec!["linje-8", "kapitalforhoyelse"]] {
+    for s in [vec!["fremfoert", "ingen"], vec!["fjor", "ingen"], vec!["linje-3", "laan_inn"], vec!["linje-4", "nedbetaling"], vec!["linje-8", "kapitalforhoyelse"]] {
         let mut a = vec!["foer", "2025", "--svar"];
         a.extend(s);
         kjor(t.path(), &a, "");
@@ -142,7 +142,7 @@ fn et_svar_som_strider_mot_teksten_i_banken_staar_oeverst() {
     fs::create_dir(t.path().join("2025")).unwrap();
     fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
     fs::write(t.path().join("2025/bankeksport.csv"), "dato,beskrivelse,belop\n2025-10-03,Innbetaling emisjon kapitalforhøyelse,40000\n").unwrap();
-    for s in [vec!["fremfoert", "ingen"], vec!["fjor", "ingen"], vec!["linje-1", "laan_inn"], vec!["saldo", "oppgi", "belop=85000"], vec!["ubetalte", "ingen"], vec!["utbytte", "ingen"]] {
+    for s in [vec!["fremfoert", "ingen"], vec!["fjor", "ingen"], vec!["linje-1", "laan_inn"], vec!["kontoer", "nei"], vec!["laan", "langsiktig"], vec!["saldo", "oppgi", "belop=85000"], vec!["ubetalte", "ingen"], vec!["utbytte", "ingen"]] {
         let mut a = vec!["foer", "2025", "--svar"];
         a.extend(s);
         assert_eq!(kjor(t.path(), &a, "").0, 0);

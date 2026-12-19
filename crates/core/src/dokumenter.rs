@@ -103,7 +103,7 @@ impl Grunnlag {
 /// Protokollen fra ordinær generalforsamling. `moetedato` er den faktiske møtedatoen.
 /// `vedtak_i_aaret` er datoen for et utbytte som ble vedtatt og utbetalt i løpet av året:
 /// protokollen omtaler det som et faktum, og vedtar det ikke i ettertid.
-pub fn protokoll(md: &str, selskap_yaml: &str, moetedato: &str, vedtak_i_aaret: Option<&str>) -> Result<String, String> {
+pub fn protokoll(md: &str, selskap_yaml: &str, moetedato: &str, vedtak_i_aaret: &[Vedtak]) -> Result<String, String> {
     let g = Grunnlag::les(md, selskap_yaml)?;
     let aar = g.aar;
     let dato = iso(moetedato).ok_or_else(|| tr!("«{moetedato}» er ikke en dato. Oppgi møtedatoen for generalforsamlingen som DD.MM.ÅÅÅÅ.", moetedato))?;
@@ -113,6 +113,7 @@ pub fn protokoll(md: &str, selskap_yaml: &str, moetedato: &str, vedtak_i_aaret: 
     let (resultat, avsetning, vedtatt) = (g.tall("aarsresultat"), g.tall("avsatt_for_aaret"), g.tall("utbytte_vedtatt_i_aaret"));
     let fri_ek = g.tall("overkursfond") + g.tall("annen_egenkapital");
     let styreleder = [g.selskapsfelt("styreleder"), g.selskapsfelt("daglig_leder")].into_iter().find(|n| !n.is_empty()).ok_or_else(|| tr!("selskap.yaml mangler styreleder."))?;
+    let no = |d: &str| iso(d).map(|d| d.format("%d.%m.%Y").to_string()).unwrap_or_else(|| d.to_string());
 
     let mut punkt3: Vec<String> = Vec::new();
     if avsetning > 0 {
@@ -129,10 +130,20 @@ pub fn protokoll(md: &str, selskap_yaml: &str, moetedato: &str, vedtak_i_aaret: 
         ));
     }
     if vedtatt > 0 {
-        let naar = vedtak_i_aaret.filter(|d| !d.trim().is_empty()).ok_or_else(|| tr!("Det ble utbetalt {belop} i utbytte som ble vedtatt i løpet av {aar}. Protokollen må si når det ble vedtatt: oppgi datoen i vedtaket. Ekorn lager ikke det vedtaket i ettertid.", belop = kr(vedtatt), aar))?;
-        // Datoene står som DD.MM.ÅÅÅÅ, slik resten av protokollen.
-        let naar = naar.split(" og ").map(|d| iso(d).map(|d| d.format("%d.%m.%Y").to_string()).unwrap_or_else(|| d.to_string())).collect::<Vec<_>>().join(" og ");
-        punkt3.push(format!("Det ble i løpet av regnskapsåret utdelt et utbytte på {}, vedtatt {naar} på grunnlag av det godkjente årsregnskapet for {}. Utdelingen framgår av årsregnskapet som nå godkjennes. Denne protokollen er ikke bilaget for det vedtaket.", kr(vedtatt), aar - 1));
+        if vedtak_i_aaret.is_empty() {
+            return Err(tr!("Det ble utbetalt {belop} i utbytte som ble vedtatt i løpet av {aar}. Protokollen må si når det ble vedtatt: oppgi datoen i vedtaket. Ekorn lager ikke det vedtaket i ettertid.", belop = kr(vedtatt), aar));
+        }
+        // Protokollen sier bare det eieren har svart: uten svar om slaget står bare datoen.
+        let fjor = aar - 1;
+        let hvert: Vec<String> = vedtak_i_aaret
+            .iter()
+            .map(|v| match (v.slag.as_deref(), v.fjor_godkjent.as_deref()) {
+                (Some("ordinaert"), _) => format!("{} som ordinært utbytte for {fjor}, på generalforsamlingen som godkjente årsregnskapet for {fjor}", no(&v.dato)),
+                (Some("tillegg"), Some(godkjent)) => format!("{} som tilleggsutbytte på grunnlag av årsregnskapet for {fjor}, godkjent {}", no(&v.dato), no(godkjent)),
+                _ => no(&v.dato),
+            })
+            .collect();
+        punkt3.push(format!("Det ble i løpet av regnskapsåret utdelt utbytte på {}, vedtatt {}. Utdelingen framgår av årsregnskapet som nå godkjennes. Bilaget for utdelingen er protokollen fra generalforsamlingen som vedtok den, ikke denne protokollen.", kr(vedtatt), hvert.join(" og ")));
     }
     if avsetning == 0 {
         punkt3.push(if resultat >= 0 {
@@ -141,38 +152,75 @@ pub fn protokoll(md: &str, selskap_yaml: &str, moetedato: &str, vedtak_i_aaret: 
             format!("Generalforsamlingen vedtok at årets underskudd på {} dekkes av annen egenkapital. Det avsettes ikke utbytte.", kr(-resultat))
         });
     }
-    let aksjonaerer: Vec<String> = g.aksjonaerer()?.iter().map(|(navn, antall)| format!("- {navn}, {antall} aksjer")).collect();
+    let liste = g.aksjonaerer()?;
+    let aksjonaerer: Vec<String> = liste.iter().map(|(navn, antall)| format!("- {navn}, {antall} aksjer")).collect();
+    // Én aksjeeier: forenklet generalforsamling uten møte (aksjeloven §§ 5-7 og 5-7 a), signert
+    // av styreleder. Flere: møte, med møteleder og en til som signerer (§§ 5-12 og 5-16).
+    let en = liste.len() == 1;
+    let (punkt1, signatur) = if en {
+        (
+            format!(
+                "## 1. Behandlingsmåte\n\
+Sakene ble behandlet som forenklet generalforsamling uten møte etter aksjeloven § 5-7, {dato}. Selskapet har én aksjeeier, som deltok i behandlingen og ikke motsatte seg forenklet behandling. Styret og daglig leder fikk anledning til å uttale seg. Kravene i aksjeloven §§ 5-8 til 5-16, blant annet om innkalling og møte, gjelder derfor ikke.\n\n\
+Aksjeeier som deltok:\n\
+{}",
+                aksjonaerer.join("\n"),
+                dato = dato.format("%d.%m.%Y")
+            ),
+            format!("Sted og dato: ___________________________\n\n___________________________\n{styreleder}, styreleder\n\nProtokollen sendes til aksjeeieren (aksjeloven § 5-7 a)."),
+        )
+    } else {
+        (
+            format!(
+                "## 1. Åpning og konstituering\n\
+Generalforsamlingen ble åpnet av styrets leder, {styreleder}. Følgende aksjonærer var representert:\n\
+{}\n\n\
+{styreleder} ble valgt til møteleder. ___________________________ ble valgt til å signere protokollen sammen med møteleder.\n\n\
+Innkalling og dagsorden ble godkjent.",
+                aksjonaerer.join("\n")
+            ),
+            format!("___________________________\n{styreleder}, møteleder\n\n___________________________\nValgt til å signere sammen med møteleder"),
+        )
+    };
     let tekst = format!(
         "# Protokoll fra ordinær generalforsamling, {navn}\n\n\
 **Org.nr.:** {org}\n\
 **Regnskapsår:** {aar}\n\
 **Dato for generalforsamling:** {dato}\n\
 **Sted:** {sted}\n\n\
-## 1. Åpning og konstituering\n\
-Generalforsamlingen ble åpnet av {styreleder}. Følgende aksjonærer var representert:\n\
-{aksjonaerer}\n\n\
-Innkalling og dagsorden ble godkjent.\n\n\
+{punkt1}\n\n\
 ## 2. Godkjenning av årsregnskapet\n\
 Årsregnskapet for {aar} ble fremlagt, med et **årsresultat på {resultat}**. Generalforsamlingen vedtok å godkjenne resultatregnskapet og balansen.\n\n\
 ## 3. Disponering av årsresultatet\n\
 {punkt3}\n\n\
 ## 4. Revisjon\n\
-Selskapet er fritatt for revisjonsplikt, og årsregnskapet er fastsatt uten revisor.\n\n\
+Selskapet har valgt bort revisjon (aksjeloven § 7-6), og årsregnskapet er fastsatt uten revisor.\n\n\
 ## 5. Avslutning\n\
-Det forelå ingen øvrige saker. Møtet ble hevet.\n\n\
-___________________________\n\
-{styreleder}, møteleder\n\n\
-*{PROTOKOLLMERKE} {versjon} fra det kontrollerte regnskapet for {aar}. Les gjennom, rett det som ikke stemmer med møtet, og signer. Har selskapet revisor, stemmer ikke punkt 4.*\n",
+Det forelå ingen øvrige saker.{hevet}\n\n\
+{signatur}\n\n\
+*{PROTOKOLLMERKE} {versjon} fra det kontrollerte regnskapet for {aar}. Les gjennom, rett det som ikke stemmer med det som ble besluttet, og signer. Kontroller mot det som er registrert i Enhetsregisteret og Foretaksregisteret (brreg.no): navn, org.nr., styreleder ({styreleder}), aksjekapital ({aksjekapital}), og at revisjon er valgt bort. Ekorn har ikke hentet noe derfra. Har selskapet revisor, stemmer ikke punkt 4.*\n",
         navn = g.sjekk.navn,
         org = g.selskap.org_nummer,
         dato = dato.format("%d.%m.%Y"),
-        sted = g.selskapsfelt("forretningsadresse"),
-        aksjonaerer = aksjonaerer.join("\n"),
+        sted = if en { "Forenklet behandling uten møte".to_string() } else { g.selskapsfelt("forretningsadresse") },
         resultat = kr(resultat),
         punkt3 = punkt3.iter().map(|p| format!("- {p}")).collect::<Vec<_>>().join("\n"),
+        hevet = if en { "" } else { " Møtet ble hevet." },
+        aksjekapital = kr(g.selskap.aksjekapital),
         versjon = env!("CARGO_PKG_VERSION"),
     );
     Ok(med_kontrollkode(&tekst))
+}
+
+/// Et utbyttevedtak i året, slik eieren svarte i veiviseren.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Vedtak {
+    /// ISO-dato for vedtaket.
+    pub dato: String,
+    /// «ordinaert» eller «tillegg», når eieren er spurt.
+    pub slag: Option<String>,
+    /// ISO-dato fjorårets årsregnskap ble godkjent, når eieren er spurt.
+    pub fjor_godkjent: Option<String>,
 }
 
 /// Kontrollkoden står i siste linje av en protokoll Ekorn har laget, og er et avtrykk av
@@ -225,7 +273,15 @@ fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64) -> String {
     linjer.iter().map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
 
-fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64) -> String {
+/// `kortsiktig`: lånet fra aksjonær står under kortsiktig gjeld i regnskap.md
+/// («Lån fra aksjonær (kortsiktig)»), og føres da som annen kortsiktig gjeld.
+fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool) -> String {
+    let f = |k: &str| match k {
+        "laan_fra_aksjonaer" if kortsiktig => 0,
+        "annen_kortsiktig_gjeld" if kortsiktig => f("laan_fra_aksjonaer"),
+        "annen_kortsiktig_gjeld" => 0,
+        k => f(k),
+    };
     let linjer = [
         ("eiendeler:", None),
         ("  anleggsmidler:", None),
@@ -248,7 +304,7 @@ fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64) -> String {
         ("    betalbar_skatt: ", Some("betalbar_skatt")),
         ("    skyldige_offentlige_avgifter: 0", None),
         ("    avsatt_utbytte: ", Some("avsatt_utbytte")),
-        ("    annen_kortsiktig_gjeld: 0", None),
+        ("    annen_kortsiktig_gjeld: ", Some("annen_kortsiktig_gjeld")),
     ];
     linjer.iter().map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
@@ -257,7 +313,7 @@ fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64) -> String {
 pub fn config(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, String> {
     let g = Grunnlag::les(md, selskap_yaml)?;
     let aar = g.aar;
-    let formue = inn.formuesverdi_aksjer.filter(|f| *f >= 0).ok_or_else(|| tr!("Oppgi formuesverdien av aksjene selskapet eier per 31.12 (formuesverdi_aksjer). Den står i aksjeoppgaven selskapet får fra selskapene det eier aksjer i (RF-1088), og kan ikke utledes fra bankeksporten. Er den 0, oppgi 0."))?;
+    let formue = inn.formuesverdi_aksjer.filter(|f| *f >= 0).ok_or_else(|| tr!("Formuesverdien av aksjene selskapet eier per 31.12 mangler, og config.yaml er ikke skrevet. Den kan ikke utledes fra bankeksporten. Verdien per aksje fastsettes for selskapet du eier aksjer i, og står i aksjonærregisteroppgaven (RF-1086) det selskapet sender. Selskapet ditt finner den i aksjeoppgaven (RF-1088) i sin skattemelding, eller kan spørre selskapet. Eier selskapet ingen aksjer, er den 0.\nFinnes tallet ikke ennå, vent med config: de andre stegene kan gjøres først. Oppgi det så med ekorn config <år> --formuesverdi <kroner>."))?;
     let epost = g.selskapsfelt("kontakt_epost");
     if epost.is_empty() {
         return Err(tr!("selskap.yaml mangler selskap.kontakt_epost. Skatteetaten sender tilbakemeldingen på aksjonærregisteroppgaven dit."));
@@ -305,7 +361,8 @@ pub fn config(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, S
     ut += "\nresultatregnskap:\n";
     ut += &resultat_yaml("  ", &|f| g.tall(f));
     ut += "\nbalanse:\n";
-    ut += &balanse_yaml("  ", &|f| g.tall(f));
+    let kortsiktig = md.contains("| Lån fra aksjonær (kortsiktig) |");
+    ut += &balanse_yaml("  ", &|f| g.tall(f), kortsiktig);
 
     if !foerste_aar {
         let r = &g.regnskap;
@@ -331,7 +388,7 @@ pub fn config(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, S
         ut += "\nforegaaende_aar:\n  resultatregnskap:\n";
         ut += &resultat_yaml("    ", &fjor_resultat);
         ut += "  balanse:\n";
-        ut += &balanse_yaml("    ", &fjor_balanse);
+        ut += &balanse_yaml("    ", &fjor_balanse, kortsiktig);
     }
 
     // Eierandelen i selskapet utbyttet kom fra: en eierpost på 20 % eller mer hvis det
