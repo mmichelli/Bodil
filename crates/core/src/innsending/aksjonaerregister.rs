@@ -11,9 +11,8 @@ use super::aarsregnskap::heltall;
 use super::config::{Aksjonaer, Aksjonaerregisteroppgave, Selskap};
 use crate::tr;
 
-// `concat!` så språktesten (som leter etter `tr!(`) ikke leser filnavnet som en tekst.
-const HOVEDSKJEMA: &str = include_str!(concat!("rf1086_hovedskjema.xml.mal"));
-const UNDERSKJEMA: &str = include_str!(concat!("rf1086_underskjema.xml.mal"));
+const HOVEDSKJEMA: &str = include_str!("rf1086_hovedskjema.xml.mal");
+const UNDERSKJEMA: &str = include_str!("rf1086_underskjema.xml.mal");
 
 /// Tekst klar for XML: &, < og > escapes.
 fn t(verdi: &str) -> String {

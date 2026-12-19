@@ -52,7 +52,7 @@ fn feil_i_configen_vises_paa_engelsk_uten_foedselsnummer() {
     assert!(!feil[0].contains("24847799355"), "{}", feil[0]);
     let e = sprak::med(Sprak::En, || config::les_aarsregnskap(&golden().replace("regnskapsaar: 2025", "regnskapsaar: i fjor")).unwrap_err());
     assert_eq!(e.felt, "regnskapsaar", "feltet er en nøkkel og oversettes ikke");
-    assert!(e.melding.starts_with("Financial year must be a number"), "{}", e.melding);
+    assert!(e.melding.starts_with("The financial year must be a number"), "{}", e.melding);
     let e = sprak::med(Sprak::En, || config::les_aarsregnskap("regnskapsaar: 2025\n").unwrap_err());
     assert_eq!(e.melding, "Missing from the config: the company details.");
 }

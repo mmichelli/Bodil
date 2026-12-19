@@ -182,9 +182,6 @@ en: {etikett} is missing {hvor}.
 nb: i selskapsopplysningene
 en: in the company details
 
-nb: i configen
-en: in the config
-
 nb: {etikett} må være et tall (fikk «{verdi}»).
 en: {etikett} must be a number (got "{verdi}").
 
@@ -230,8 +227,11 @@ en: Year of incorporation
 nb: Aksjekapital
 en: Share capital
 
-nb: Regnskapsår
-en: Financial year
+nb: Regnskapsår mangler i configen.
+en: The financial year is missing from the config.
+
+nb: Regnskapsår må være et tall (fikk «{verdi}»).
+en: The financial year must be a number (got "{verdi}").
 
 nb: aksjonaerer i configen må være en liste.
 en: aksjonaerer in the config must be a list.

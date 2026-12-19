@@ -354,6 +354,14 @@ fn paakrevd_tall(y: &Yaml, felt: &str, etikett: &str, hvor: &str, hel: bool) -> 
     som_tall(y).filter(|v| !hel || v.fract() == 0.0).ok_or(()).or_else(|()| feil(tr!("{etikett} må være et tall (fikk «{verdi}»).", etikett, verdi = vist(y)), felt))
 }
 
+/// Regnskapsåret i configen. Egne tekster, så ordet ikke deles med andre steder i appen.
+fn regnskapsaar_fra(y: &Yaml) -> Result<i32, KonfigFeil> {
+    if er_tom(y) {
+        return feil(tr!("Regnskapsår mangler i configen."), "regnskapsaar");
+    }
+    som_tall(y).filter(|v| v.fract() == 0.0).map(|v| v as i32).ok_or(()).or_else(|()| feil(tr!("Regnskapsår må være et tall (fikk «{verdi}»).", verdi = vist(y)), "regnskapsaar"))
+}
+
 fn dato(y: &Yaml, felt: &str) -> Result<Option<NaiveDate>, KonfigFeil> {
     if er_tom(y) {
         return Ok(None);
@@ -485,7 +493,7 @@ fn aarsregnskap_fra(rot: &Yaml) -> Result<Aarsregnskap, KonfigFeil> {
     // Seksjoner som mangler gir tomme modeller (første regnskapsår).
     let fjor_resultat = les_resultat(hent(fa, "resultatregnskap"), "foregaaende_aar.resultatregnskap")?;
     let fjor_balanse = les_balanse(hent(fa, "balanse"), "foregaaende_aar.balanse")?;
-    let regnskapsaar = paakrevd_tall(hent(rot, "regnskapsaar"), "regnskapsaar", &tr!("Regnskapsår"), &tr!("i configen"), true)? as i32;
+    let regnskapsaar = regnskapsaar_fra(hent(rot, "regnskapsaar"))?;
     let mut utbytte_utbetalt = 0.0;
     for (i, a) in hent(rot, "aksjonaerer").as_vec().into_iter().flatten().enumerate() {
         if a.as_hash().is_some() {
@@ -509,7 +517,7 @@ fn aarsregnskap_fra(rot: &Yaml) -> Result<Aarsregnskap, KonfigFeil> {
         antall_ansatte: heltall(hent(noter, "antall_ansatte"), "noter.antall_ansatte")?,
     };
     if NaiveDate::from_ymd_opt(r.regnskapsaar, 1, 1).is_none() || !(1000..=9999).contains(&r.periode_slutt().year()) {
-        return feil(tr!("{etikett} må være et tall (fikk «{verdi}»).", etikett = tr!("Regnskapsår"), verdi = r.regnskapsaar), "regnskapsaar");
+        return feil(tr!("Regnskapsår må være et tall (fikk «{verdi}»).", verdi = r.regnskapsaar), "regnskapsaar");
     }
     Ok(r)
 }
@@ -550,7 +558,7 @@ fn les_aksjonaerer(rot: &Yaml) -> Result<Vec<Aksjonaer>, KonfigFeil> {
 
 /// Året configen gjelder.
 pub fn les_regnskapsaar(yaml: &str) -> Result<i32, KonfigFeil> {
-    Ok(paakrevd_tall(hent(&les_raa(yaml)?, "regnskapsaar"), "regnskapsaar", &tr!("Regnskapsår"), &tr!("i configen"), true)? as i32)
+    Ok(regnskapsaar_fra(hent(&les_raa(yaml)?, "regnskapsaar"))?)
 }
 
 /// Aksjonærregisteroppgaven fra `config.yaml`.
@@ -558,7 +566,7 @@ pub fn les_aksjonaerregisteroppgave(yaml: &str) -> Result<Aksjonaerregisteroppga
     let rot = les_raa(yaml)?;
     Ok(Aksjonaerregisteroppgave {
         selskap: les_selskap(&rot)?,
-        regnskapsaar: paakrevd_tall(hent(&rot, "regnskapsaar"), "regnskapsaar", &tr!("Regnskapsår"), &tr!("i configen"), true)? as i32,
+        regnskapsaar: regnskapsaar_fra(hent(&rot, "regnskapsaar"))?,
         aksjonaerer: les_aksjonaerer(&rot)?,
         utbytte_vedtaksdato: dato(hent(&rot, "utbytte_vedtaksdato"), "utbytte_vedtaksdato")?,
     })
