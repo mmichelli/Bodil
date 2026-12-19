@@ -447,6 +447,8 @@ pub struct Sjekk {
     pub beregnet: Vec<(&'static str, i64)>,
     pub avvik: Vec<String>,
     pub merknader: Vec<String>,
+    /// Lånet fra aksjonær er kortsiktig («Lån fra aksjonær (kortsiktig)» i balansen).
+    pub laan_kortsiktig: bool,
 }
 
 /// Kjører `regnskap.md` gjennom modellen. `Err` betyr at regnskapet ikke kan tolkes,
@@ -493,5 +495,6 @@ pub fn sjekk(regnskap_md: &str, selskap: Option<&Selskap>) -> Result<Sjekk, Stri
     if let Some(siste) = tilstander.last().filter(|t| t.bal.bank < 0) {
         avvik.push(tr!("Bankinnskuddet er i minus 31.12 ({saldo}). En konto i minus er gjeld til banken (kassekreditt eller overtrekk), og et lån i banken er utenfor det Ekorn kan føre.", saldo = kr(siste.bal.bank)));
     }
-    Ok(Sjekk { aar: r.aar, navn: r.navn, aapning, spor, tilstander, journal, beregnet, avvik, merknader })
+    let laan_kortsiktig = regnskap_md.contains("| Lån fra aksjonær (kortsiktig) |");
+    Ok(Sjekk { aar: r.aar, navn: r.navn, aapning, spor, tilstander, journal, beregnet, avvik, merknader, laan_kortsiktig })
 }

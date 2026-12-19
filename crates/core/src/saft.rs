@@ -163,6 +163,19 @@ pub fn bygg(s: &Sjekk, selskap: &Selskap, versjon: &str, i_dag: &str) -> Result<
         let (_, navn, kategori, kode) = KONTOPLAN.iter().find(|p| p.0 == *k).expect("kontoen står i kontoplanen");
         // Negativ egenkapital (udekket tap) har egen kode.
         let kode = if *k == 2050 && saldo(ub, *k) > 0 { "2080" } else { kode };
+        // Lån fra aksjonær: kortsiktig eller langsiktig etter vilkårene, og til personlige
+        // eiere eller «annen» gjeld når et selskap er blant eierne (konsern vet Ekorn ikke).
+        let (kategori, kode) = if *k == 2250 {
+            let personlige = selskap.eiere.iter().all(|(_, org)| siffer(org).len() != 9);
+            match (s.laan_kortsiktig, personlige) {
+                (false, true) => ("langsiktigGjeld", "2250"),
+                (false, false) => ("langsiktigGjeld", "2290"),
+                (true, true) => ("kortsiktigGjeld", "2910"),
+                (true, false) => ("kortsiktigGjeld", "2990"),
+            }
+        } else {
+            (*kategori, kode)
+        };
         let (i, u) = (saldo(ib, *k), saldo(ub, *k));
         ut.extend([
             "<Account>".into(),

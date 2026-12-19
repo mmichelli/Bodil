@@ -218,6 +218,7 @@ def les_regnskap(sti: Path) -> dict:
         "utbytte": finn_seksjon(tab, "utbytte"),
         "ubetalte": finn_seksjon(tab, "ubetalte regninger"),
         "logg": finn_seksjon(tab, "transaksjonslogg"),
+        "laan_kortsiktig": "| Lån fra aksjonær (kortsiktig) |" in tekst,
     }
 
 
@@ -754,6 +755,14 @@ def bygg_saft(r: dict, selskap: dict, spor: list[dict], res: dict, versjon: str)
         navn, kategori, kode = KONTOER[k]
         if k == 2050 and ub.get(k, 0) > 0:
             kode = "2080"  # negativ egenkapital (udekket tap)
+        if k == 2250:
+            # Kortsiktig eller langsiktig etter vilkårene; «annen» gjeld når et selskap er
+            # blant eierne (som saft.rs).
+            personlige = all(len(re.sub(r"\D", "", str(a.get("org_nummer") or ""))) != 9
+                             for a in (selskap.get("aksjonaerer") or []))
+            kategori, kode = {(False, True): ("langsiktigGjeld", "2250"), (False, False): ("langsiktigGjeld", "2290"),
+                              (True, True): ("kortsiktigGjeld", "2910"), (True, False): ("kortsiktigGjeld", "2990")}[
+                (bool(r.get("laan_kortsiktig")), personlige)]
         ut += ["<Account>", el("AccountID", k), el("AccountDescription", navn),
                el("GroupingCategory", kategori), el("GroupingCode", kode),
                el("AccountType", "GL"),

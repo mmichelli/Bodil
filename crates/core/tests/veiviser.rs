@@ -987,3 +987,29 @@ fn notene_staar_i_regnskapet_og_kan_limes_inn() {
         assert!(md.contains(del), "mangler «{del}»:\n{md}");
     }
 }
+
+/// SAF-T-koden for lånet følger vilkårene: kortsiktig gjeld til personlige eiere er 2910
+/// i Skatteetatens kodeliste (`skjema/saf-t/naeringsspesifikasjon.2025-2026.csv`),
+/// langsiktig er 2250. Med et selskap blant eierne brukes «annen» gjeld (2290/2990), fordi
+/// Ekorn ikke vet om eieren er i samme konsern.
+#[test]
+fn saft_koden_for_laanet_foelger_vilkaarene() {
+    let konto = |xml: &str| {
+        let i = xml.find("<AccountID>2250</AccountID>").expect("konto 2250");
+        let blokk = &xml[i..i + xml[i..].find("</Account>").unwrap()];
+        let hent = |tag: &str| blokk.split(&format!("<{tag}>")).nth(1).unwrap().split('<').next().unwrap().to_string();
+        (hent("GroupingCategory"), hent("GroupingCode"))
+    };
+    let saft = |md: &str, g: &Grunnlag| ekorn_core::saft::bygg(&spor::sjekk(md, Some(&g.selskap)).unwrap(), &g.selskap, "1.30", "2026-01-15").unwrap();
+    let (vv, g) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
+    assert_eq!(konto(&saft(&vv.regnskap_md.unwrap(), &g)), ("langsiktigGjeld".into(), "2250".into()));
+    let mut svar = EKSEMPEL[..3].to_vec();
+    svar.extend_from_slice(&[("kontoer", "nei", &[]), ("laan", "kortsiktig", &[]), EKSEMPEL[3], EKSEMPEL[4], EKSEMPEL[5]]);
+    let (vv, g) = kjor(grunnlag(2025, SELSKAP, BANK, None), &svar);
+    let md = vv.regnskap_md.unwrap();
+    assert_eq!(konto(&saft(&md, &g)), ("kortsiktigGjeld".into(), "2910".into()));
+    // Et selskap blant eierne.
+    let mut g2 = g.clone();
+    g2.selskap.eiere.push(("Morselskap Holding AS".into(), "999888777".into()));
+    assert_eq!(konto(&saft(&md, &g2)), ("kortsiktigGjeld".into(), "2990".into()));
+}
