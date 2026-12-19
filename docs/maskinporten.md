@@ -1,9 +1,15 @@
 # Innsending fra Ekorn: Maskinporten
 
-Ekorn kan sende aksjonærregisteroppgaven og årsregnskapet selv, uten Wenche. I denne
-versjonen er det **bare åpnet mot myndighetenes testmiljø**. Koden er skrevet mot
-dokumentasjonen og prøvd mot opptak av svar, ikke mot de ekte tjenestene. Til den er
-prøvd der, sender du på ordentlig med Wenche (`docs/arbeidsflyt.md`).
+Ekorn kan sende aksjonærregisteroppgaven, årsregnskapet og skattemeldingen selv, uten
+Wenche. Flyten er portet fra Wenche, med de samme adressene, tilgangene og app-ene, og er
+prøvd mot opptak av svar, ikke mot de ekte tjenestene. Prøv den mot testmiljøet først.
+Produksjon er åpent, men bare gjennom porten under.
+
+| Dokument | Kommando | Levert når |
+|---|---|---|
+| Aksjonærregisteroppgaven (RF-1086) | `ekorn send 2025 aksjonaerregister` | Skatteetaten har godtatt bekreftelsen |
+| Årsregnskapet | `ekorn send 2025 aarsregnskap` | Du har signert i Altinn med BankID |
+| Skattemeldingen med næringsspesifikasjon | `ekorn send 2025 skattemelding` | Du har trykket «Send inn» i Altinn med BankID |
 
 Myndighetene slipper ikke inn et program uten at selskapet har gitt det en nøkkel.
 Ordningen heter Maskinporten og drives av Digdir. Dette gjøres én gang.
@@ -18,6 +24,12 @@ Ordningen heter Maskinporten og drives av Digdir. Dette gjøres én gang.
    - `skatteetaten:innrapporteringaksjonaerregisteroppgave` for aksjonærregisteroppgaven.
      Skatteetaten må gi selskapet tilgang før scopet kan velges.
    - `altinn:instances.read` og `altinn:instances.write` for årsregnskapet.
+   - `skatteetaten:formueinntekt/skattemelding`, `altinn:instances.read` og
+     `altinn:instances.write` for skattemeldingen (som Wenche). Ekorn ber om ett token med
+     alle tre, og et systembruker-token for selskapet (`authorization_details` med
+     `urn:altinn:systemuser` og selskapets org.nr.), slik Wenche gjør. Systembrukeren må
+     være godkjent for selskapet i Altinn, med tilgang til Altinn-appen
+     `skd/formueinntekt-skattemelding-v2`. Det oppsettet gjør ikke Ekorn.
 3. **En nøkkel.** Den lager Ekorn.
 
 ## Stegene
@@ -48,19 +60,74 @@ ekorn innsending 2025
 ekorn send 2025 aksjonaerregister
 ```
 
-viser hvilke filer som sendes, og sender først når du har skrevet `send`. Hvert kall
-vises med mottaker, steg og svar, og havner i loggen (`ekorn logg 2025`). Tokener,
-innholdet i filene og fødselsnummer skrives aldri til skjerm eller logg. Kvitteringen
-lagres i `2025/innsending/kvittering_aksjonaerregister.json`.
+viser hva som sendes, og sender først når du har bekreftet. Hvert kall vises med mottaker,
+steg og svar, og hvert forsøk havner i loggen (`ekorn logg 2025`), også de som feiler eller
+avbrytes. Tokener, innholdet i filene og fødselsnummer skrives aldri til skjerm eller logg.
+Kvitteringen lagres i `2025/innsending/kvittering_<dokument>.json`, med sjekksummen av det
+som ble sendt.
+
+## Skattemeldingen
+
+`ekorn send 2025 skattemelding` gjør det samme som Wenche:
+
+1. Henter den forhåndsutfylte skattemeldingen hos Skatteetaten
+   (`GET /api/skattemelding/v2/2025/<orgnr>`), for partsnummeret og dokument-id-en.
+2. Bygger skattemeldingen og næringsspesifikasjonen fra `2025/config.yaml`, med dem.
+3. Validerer hos Skatteetaten (`POST /api/skattemelding/v2/valider/2025/<orgnr>`).
+   Valideringen lagrer ingenting. Avvises den, vises avvikene med kode og forklaring, og
+   ingenting lastes opp.
+4. Oppretter en innsending i Altinn-appen `skd/formueinntekt-skattemelding-v2`, setter
+   inntektsåret, laster opp konvolutten og fører den fram til bekreftelse.
+5. Du logger inn i Altinn med BankID og trykker «Send inn». Skatteetaten krever personlig
+   innlogging for det siste steget. Før det er skattemeldingen ikke levert.
+
+Er skattemeldingen skjønnsfastsatt (ikke levert i tide), blir en ny innsending en klage.
+Den sender ikke Ekorn: lever den med Wenche eller i Altinn.
+
+## Produksjon
+
+`miljo: produksjon` i `~/.config/ekorn/maskinporten.yaml` sender til myndighetene på
+ordentlig. Ekorn sender da bare når alt dette holder:
+
+- Året har ingen avvik (det samme som `ekorn sjekk` og status viser), og er ikke låst.
+- Protokollen og alle påkrevde bilag finnes (`ekorn bilag 2025`).
+- `selskap.yaml` har ikke eksempeldataene.
+- Du har lest forhåndsvisningen, som sier tydelig at dette er den ekte innsendingen og
+  ikke kan tas tilbake, og skrevet **selskapets organisasjonsnummer**. `send` er ikke nok.
+
+I testmiljøet bekrefter du med `send`.
+
+## Når noe går galt underveis
+
+- **Én innsending om gangen.** Mens en innsending pågår, ligger `2025/innsending/.sender`.
+  En ny innsending for året, fra terminalen eller vinduet, og `ekorn laas`, venter til den
+  er borte. En `.sender` etter et avbrutt forsøk (eldre enn 15 minutter) gjøres om til
+  «usikker».
+- **Feil før siste steg:** ingenting er levert, og meldingen sier hva som er gjort. Et
+  hovedskjema uten bekreftelse, eller en innsending i Altinn som ikke er ført fram, regnes
+  ikke som levert.
+- **Svaret på siste steg kom ikke fram** (bekreftelsen av RF-1086, eller «neste» i
+  Altinn): dokumentet kan ha kommet fram. Ekorn merker det som usikkert
+  (`usikker_<dokument>.json`) og ber deg se i Altinn-innboksen. Si så fra hva du fant:
+
+  ```
+  ekorn send 2025 aarsregnskap --funnet       # kvitteringen skrives
+  ekorn send 2025 aarsregnskap --ikke-funnet  # kan sendes på nytt
+  ```
+- **Et nytt forsøk som feiler** sletter eller overskriver aldri en kvittering fra før.
+- **Årsregnskapet sendes ikke på nytt** mens det er usikkert eller har en kvittering, så
+  du ikke får to til signering.
+- **Status:** hvert dokument er `sender`, `usikker`, `ikke_sendt`, `sendt_men_endret`
+  (filene er laget på nytt etter at de ble sendt) eller `sendt`.
 
 ## Det som ikke er med ennå
 
-- **Produksjon.** Sperret til flyten er prøvd mot testmiljøet.
-- **Skattemeldingen.** Filene lages (`ekorn innsending`), men sendes med Wenche.
+- **Klage på skjønnsfastsatt skattemelding.**
 - **Årsregnskap når selskapet eier «andre aksjer».** Da kreves en note som vedlegg, og
   den lager ikke Ekorn ennå.
-- **Signeringen av årsregnskapet.** Den gjør du selv i Altinn med BankID. Et program kan
-  ikke gjøre det for deg.
+- **Oppsett av systembrukeren i Altinn** for skattemeldingen. Wenche har kommandoer for det.
+- **Signeringen av årsregnskapet og «Send inn» for skattemeldingen.** Det gjør du selv i
+  Altinn med BankID. Et program kan ikke gjøre det for deg.
 
 ## Testdata
 

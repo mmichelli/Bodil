@@ -86,9 +86,6 @@ en: Show what would be fetched, without writing anything.
 nb: Velg kontoen når selskapet har flere i Folio.
 en: Choose the account when the company has more than one in Folio.
 
-nb: Send aksjonaerregister eller aarsregnskap fra <år>/innsending/. I denne versjonen bare til myndighetenes testmiljø. Viser hva som sendes, og spør først.
-en: Submit aksjonaerregister (shareholder register return) or aarsregnskap (annual accounts) from <year>/innsending/. In this version only to the authorities' test environment. Shows what will be sent, and asks first.
-
 nb: Lag nøkkelen for innlogging hos myndighetene (én gang). Se docs/maskinporten.md.
 en: Create the key for logging in with the authorities (once). See docs/maskinporten.md.
 
@@ -344,9 +341,6 @@ en: Type ekorn maskinporten nokkel to create the key, or ekorn maskinporten test
 
 nb: --konto trenger kontonummeret eller navnet på kontoen.
 en: --konto needs the account number or the name of the account.
-
-nb: Oppgi hva som skal sendes: ekorn send {aar} aksjonaerregister, eller ekorn send {aar} aarsregnskap. Skattemeldingen sendes ikke herfra ennå.
-en: Say what to submit: ekorn send {aar} aksjonaerregister, or ekorn send {aar} aarsregnskap. The tax return cannot be submitted from here yet.
 
 nb: Dette sendes til testmiljøet til Skatteetaten (ikke på ordentlig), fra {aar}/innsending/:
 en: This will be sent to the test environment of Skatteetaten (not for real), from {aar}/innsending/:

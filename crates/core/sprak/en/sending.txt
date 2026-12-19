@@ -388,3 +388,236 @@ en: The business specification's {kategori} adds up to {faktisk}, but the accoun
 
 nb: {felt} ser ikke ut som en id fra Digdirs selvbetjening: den har bare bokstaver, tall, bindestrek, punktum og kolon. Ingenting er endret.
 en: {felt} does not look like an ID from Digdir's self-service portal: it has only letters, digits, hyphens, full stops and colons. Nothing was changed.
+
+# --- Skattemeldingen (sending/skattemelding.rs) ---
+
+nb: henting av den forhåndsutfylte skattemeldingen
+en: fetching the pre-filled tax return
+
+nb: validering av skattemeldingen
+en: validating the tax return
+
+nb: innstilling av inntektsåret
+en: setting the income year
+
+nb: opplasting av skattemeldingen
+en: uploading the tax return
+
+nb: klargjøring for bekreftelse
+en: preparing for confirmation
+
+nb: Ingenting er sendt inn.
+en: Nothing was submitted.
+
+nb: Valideringen lagrer ingenting, og ingenting er sendt inn.
+en: Validation stores nothing, and nothing was submitted.
+
+nb: Skatteetaten ga ingen forhåndsutfylt skattemelding med partsnummer for {org} (inntektsår {aar}). Ingenting er sendt inn. Skattemeldingen for året er kanskje ikke klargjort hos Skatteetaten ennå. Prøv igjen senere.
+en: Skatteetaten gave no pre-filled tax return with a party number (partsnummer) for {org} (income year {aar}). Nothing was submitted. The tax return for the year may not be ready at Skatteetaten yet. Try again later.
+
+nb: Svaret fra valideringen kunne ikke leses. Ingenting er sendt inn.
+en: The validation response could not be read. Nothing was submitted.
+
+nb: Ingenting er lastet opp, og skattemeldingen er ikke levert.
+en: Nothing was uploaded, and the tax return has not been delivered.
+
+nb: Svaret manglet id-en til innsendingen. Ingenting er lastet opp, og skattemeldingen er ikke levert.
+en: The response did not include the submission's id. Nothing was uploaded, and the tax return has not been delivered.
+
+nb: Det ligger en uferdig innsending uten skattemeldingen i Altinn. Skattemeldingen er ikke levert. Send på nytt, eller slett den uferdige i Altinn.
+en: An unfinished submission without the tax return is in Altinn. The tax return has not been delivered. Send again, or delete the unfinished one in Altinn.
+
+nb: Innsendingen i Altinn mangler dataelementet «{slag}». {uferdig}
+en: The submission in Altinn is missing the data element "{slag}". {uferdig}
+
+nb: Skattemeldingen er lastet opp i Altinn, men ikke klargjort for bekreftelse, og er ikke levert. Send på nytt, eller fullfør i Altinn.
+en: The tax return is uploaded to Altinn, but not prepared for confirmation, and has not been delivered. Send again, or finish in Altinn.
+
+nb: Skatteetaten validerte skattemeldingen uten feil (validertOK).
+en: Skatteetaten validated the tax return without errors (validertOK).
+
+nb: Skatteetaten avviste skattemeldingen ved validering ({resultat}).
+en: Skatteetaten rejected the tax return in validation ({resultat}).
+
+nb: Årsak: {kode}
+en: Reason: {kode}
+
+nb: sendt {mottatt}, beregnet {beregnet}
+en: sent {mottatt}, calculated {beregnet}
+
+nb: Avvik som stopper innsendingen ({n}):
+en: Discrepancies that stop the submission ({n}):
+
+nb: Avvik etter Skatteetatens beregning ({n}). De stopper ikke innsendingen, men se over dem:
+en: Discrepancies after Skatteetaten's calculation ({n}). They do not stop the submission, but look them over:
+
+nb: Merknader fra Skatteetaten ({n}):
+en: Notes from Skatteetaten ({n}):
+
+nb: Hva {kode} betyr: {forklaring}
+en: What {kode} means: {forklaring}
+
+nb: Skattemeldingen har ingen skattepliktige poster, mens næringsspesifikasjonen har innhold. For et passivt holdingselskap mangler som regel formuesverdien av aksjene selskapet eier: lag tallgrunnlaget på nytt med den (ekorn config {aar} --formuesverdi <kr>).
+en: The tax return has no taxable items, while the business specification has content. For a passive holding company, the wealth value of the shares the company owns is usually missing: make the figures again with it (ekorn config {aar} --formuesverdi <kr>).
+
+nb: En av kodene i næringsspesifikasjonen finnes ikke i Skatteetatens kodeliste. Kommer koden fra naeringsspesifikasjon.poster i selskap.yaml, rett eller fjern den posten. Ellers er det en feil i Ekorn.
+en: One of the codes in the business specification is not in Skatteetaten's code list. If the code comes from naeringsspesifikasjon.poster in selskap.yaml, correct or remove that item. Otherwise it is a bug in Ekorn.
+
+nb: Innsendingen mangler referansen til den forhåndsutfylte skattemeldingen. Prøv igjen. Skjer det igjen, er det en feil i Ekorn.
+en: The submission is missing the reference to the pre-filled tax return. Try again. If it happens again, it is a bug in Ekorn.
+
+nb: Innsendingen ble forsøkt bekreftet av et program. Det siste steget gjør du selv: logg inn i Altinn med BankID og trykk «Send inn».
+en: A program tried to confirm the submission. You do the last step yourself: log in to Altinn with BankID and press "Send inn".
+
+nb: Ingenting er sendt inn. Rett avvikene, lag tallgrunnlaget på nytt (ekorn config {aar}) og send igjen.
+en: Nothing was submitted. Correct the discrepancies, make the figures again (ekorn config {aar}) and send again.
+
+nb: Skattemeldingen kunne ikke bygges, så ingenting er sendt inn:
+    - {feil}
+en: The tax return could not be built, so nothing was submitted:
+    - {feil}
+
+nb: Skatteetaten har skjønnsfastsatt skattemeldingen for {aar}, som regel fordi den ikke ble levert innen fristen. En innsending nå blir en klage på skjønnsfastsettingen, og den sender ikke Ekorn. Ingenting er sendt inn. Lever klagen med Wenche eller i Altinn.
+en: Skatteetaten has made a discretionary assessment of the tax return for {aar}, usually because it was not delivered by the deadline. A submission now becomes an appeal against the assessment, and Ekorn does not send that. Nothing was submitted. Deliver the appeal with Wenche or in Altinn.
+
+# --- Tilstanden til hver innsending (sending/tilstand.rs) ---
+
+nb: sendes nå
+en: being sent now
+
+nb: usikkert om det kom fram: se i Altinn-innboksen
+en: uncertain whether it arrived: look in the Altinn inbox
+
+nb: ikke sendt
+en: not sent
+
+nb: sendt, men filene er endret siden
+en: sent, but the files have changed since
+
+nb: sendt
+en: sent
+
+nb: En innsending for {aar} pågår ({hva}, startet {tid}). Bare én innsending om gangen: vent til den er ferdig. Ingenting er sendt eller endret.
+en: A submission for {aar} is in progress ({hva}, started {tid}). Only one submission at a time: wait until it is finished. Nothing was sent or changed.
+
+nb: Innsendingen ble avbrutt underveis.
+en: The submission was interrupted part way.
+
+nb: Forrige innsending av {hva} for {aar} (startet {tid}) ble avbrutt underveis, så det er usikkert om den kom fram. Ingenting er sendt nå. Se i Altinn-innboksen, og si fra hva du fant: ekorn send {aar} {hva} --funnet eller --ikke-funnet
+en: The previous submission of {hva} for {aar} (started {tid}) was interrupted part way, so it is uncertain whether it arrived. Nothing was sent now. Look in the Altinn inbox, and say what you found: ekorn send {aar} {hva} --funnet or --ikke-funnet
+
+nb: En innsending for {aar} pågår, så året er ikke låst. Vent til den er ferdig, og lås så.
+en: A submission for {aar} is in progress, so the year is not locked. Wait until it is finished, then lock.
+
+# --- Forhåndsvisningen, porten og sendingen (kjerne.rs) ---
+
+nb: Dette sendes til testmiljøet til Skatteetaten (ikke på ordentlig): skattemeldingen og næringsspesifikasjonen for {aar}, bygget fra {aar}/config.yaml.
+en: This is sent to Skatteetaten's test environment (not for real): the tax return and the business specification for {aar}, built from {aar}/config.yaml.
+
+nb: Dette sendes til Skatteetaten på ordentlig, fra {aar}/innsending/:
+en: This is sent to Skatteetaten for real, from {aar}/innsending/:
+
+nb: Dette sendes til Regnskapsregisteret (Altinn) på ordentlig, fra {aar}/innsending/:
+en: This is sent to the Register of Company Accounts (Altinn) for real, from {aar}/innsending/:
+
+nb: Dette sendes til Skatteetaten på ordentlig: skattemeldingen og næringsspesifikasjonen for {aar}, bygget fra {aar}/config.yaml.
+en: This is sent to Skatteetaten for real: the tax return and the business specification for {aar}, built from {aar}/config.yaml.
+
+nb: Årsregnskapet er ikke levert før du har signert det i Altinn med BankID.
+en: The annual accounts are not delivered until you have signed them in Altinn with BankID.
+
+nb: Beregnet skatt: {beregnet}.
+en: Calculated tax: {beregnet}.
+
+nb: Ekorn henter partsnummeret og dokument-id-en fra den forhåndsutfylte skattemeldingen, og Skatteetaten validerer før noe lastes opp.
+en: Ekorn fetches the party number (partsnummer) and document id from the pre-filled tax return, and Skatteetaten validates before anything is uploaded.
+
+nb: Skattemeldingen er ikke levert før du har logget inn i Altinn med BankID og trykket «Send inn».
+en: The tax return is not delivered until you have logged in to Altinn with BankID and pressed "Send inn".
+
+nb: Merk: det er usikkert om forrige innsending kom fram. Se i Altinn-innboksen før du sender på nytt.
+en: Note: it is uncertain whether the previous submission arrived. Look in the Altinn inbox before you send again.
+
+nb: DETTE ER DEN EKTE INNSENDINGEN TIL MYNDIGHETENE ({mottaker}). Den kan ikke tas tilbake.
+en: THIS IS THE REAL SUBMISSION TO THE AUTHORITIES ({mottaker}). It cannot be taken back.
+
+nb: Skriv selskapets organisasjonsnummer ({org}) for å sende på ordentlig, eller noe annet for å avbryte:
+en: Type the company's organisation number ({org}) to send for real, or anything else to stop:
+
+nb: Det du skrev er ikke selskapets organisasjonsnummer ({org}).
+en: What you typed is not the company's organisation number ({org}).
+
+nb: Skattemeldingen kan ikke bygges fra {aar}/config.yaml, så ingenting er sendt:
+    - {feil}
+en: The tax return cannot be built from {aar}/config.yaml, so nothing was sent:
+    - {feil}
+
+nb: selskap.yaml finnes ikke eller kan ikke leses (ekorn start).
+en: selskap.yaml does not exist or cannot be read (ekorn start).
+
+nb: {aar}/regnskap.md finnes ikke. Før regnskapet først.
+en: {aar}/regnskap.md does not exist. Do the books first.
+
+nb: {aar}/protokoll.md finnes ikke (ekorn protokoll {aar}).
+en: {aar}/protokoll.md does not exist (ekorn protokoll {aar}).
+
+nb: {mangler} (ekorn bilag {aar}): {liste}
+en: {mangler} (ekorn bilag {aar}): {liste}
+
+nb: Sending til produksjon, altså til myndighetene på ordentlig, krever at {aar} er uten avvik og har alle påkrevde dokumenter. Ingenting er sendt. Rett dette først:
+    - {liste}
+en: Sending to production, that is to the real authorities, requires that {aar} has no discrepancies and has all required documents. Nothing was sent. Correct these first:
+    - {liste}
+
+nb: Det er usikkert om årsregnskapet for {aar} kom fram til signering i Altinn. Ekorn sender det ikke på nytt før du har sett etter, så du ikke får to til signering. Ingenting er sendt. Se i Altinn-innboksen, og si fra hva du fant: ekorn send {aar} aarsregnskap --funnet eller --ikke-funnet
+en: It is uncertain whether the annual accounts for {aar} arrived for signing in Altinn. Ekorn does not send them again until you have looked, so you do not get two to sign. Nothing was sent. Look in the Altinn inbox, and say what you found: ekorn send {aar} aarsregnskap --funnet or --ikke-funnet
+
+nb: Årsregnskapet for {aar} er allerede sendt og ligger til signering i Altinn (kvittering_aarsregnskap.json). Ekorn sender det ikke på nytt, så du ikke får to til signering. Ingenting er sendt. Skal det sendes på nytt, slett det i Altinn og flytt kvitteringen ut av {aar}/innsending.
+en: The annual accounts for {aar} are already sent and waiting for signing in Altinn (kvittering_aarsregnskap.json). Ekorn does not send them again, so you do not get two to sign. Nothing was sent. To send them again, delete them in Altinn and move the receipt out of {aar}/innsending.
+
+nb: Innsending av {hva} ({miljo}).
+en: Submission of {hva} ({miljo}).
+
+nb: Skattemeldingen er lastet opp og venter på at du bekrefter. Den er ikke levert før du har logget inn i Altinn med BankID og trykket «Send inn»: {innboks}
+en: The tax return is uploaded and waiting for you to confirm. It is not delivered until you have logged in to Altinn with BankID and pressed "Send inn": {innboks}
+
+nb: Svaret på siste steg ({steg}) kom ikke fram, så Ekorn vet ikke om {mottaker} fikk det. Det kan ha kommet fram. Se i Altinn-innboksen ({innboks}) før du gjør noe mer, og si så fra hva du fant: ekorn send {aar} {hva} --funnet eller --ikke-funnet
+en: The response to the last step ({steg}) did not arrive, so Ekorn does not know whether {mottaker} got it. It may have arrived. Look in the Altinn inbox ({innboks}) before you do anything else, then say what you found: ekorn send {aar} {hva} --funnet or --ikke-funnet
+
+nb: Svaret på siste steg kom ikke fram.
+en: The response to the last step did not arrive.
+
+nb: PRODUKSJON: dette er sendt til {mottaker} på ordentlig.
+en: PRODUCTION: this was sent to {mottaker} for real.
+
+nb: {aar} er låst, og ingenting skrives i årsmappa. Ingenting er endret.
+en: {aar} is locked, and nothing is written in the year folder. Nothing was changed.
+
+nb: {hva} for {aar} er ikke merket som usikker. Ingenting er endret.
+en: {hva} for {aar} is not marked as uncertain. Nothing was changed.
+
+nb: Eieren fant innsendingen i Altinn-innboksen.
+en: The owner found the submission in the Altinn inbox.
+
+nb: Kvitteringen er skrevet til {aar}/innsending/kvittering_{hva}.json, fordi du fant innsendingen i Altinn.
+en: The receipt is written to {aar}/innsending/kvittering_{hva}.json, because you found the submission in Altinn.
+
+nb: Merket er fjernet: {hva} for {aar} regnes som ikke sendt, og kan sendes på nytt (ekorn send {aar} {hva}).
+en: The mark is removed: {hva} for {aar} counts as not sent, and can be sent again (ekorn send {aar} {hva}).
+
+nb: Ingenting er sendt. Send inn med Wenche (last opp config.yaml på wenche.cloud) eller i Altinn. Ekorn kan også sende selv: ekorn send {aar} <dokument> (docs/maskinporten.md).
+en: Nothing was sent. Submit with Wenche (upload config.yaml at wenche.cloud) or in Altinn. Ekorn can also send itself: ekorn send {aar} <dokument> (docs/maskinporten.md).
+
+# --- ekorn send (crates/cli) ---
+
+nb: Send aksjonaerregister, aarsregnskap eller skattemelding. Viser hva som sendes, og spør først. Se docs/maskinporten.md.
+en: Submit aksjonaerregister (shareholder register return), aarsregnskap (annual accounts) or skattemelding (tax return). Shows what will be sent, and asks first. See docs/maskinporten.md.
+
+nb: Etter en usikker innsending: si om du fant den i Altinn-innboksen.
+en: After an uncertain submission: say whether you found it in the Altinn inbox.
+
+nb: Oppgi hva som skal sendes: ekorn send {aar} aksjonaerregister, ekorn send {aar} aarsregnskap eller ekorn send {aar} skattemelding.
+en: Say what to submit: ekorn send {aar} aksjonaerregister, ekorn send {aar} aarsregnskap or ekorn send {aar} skattemelding.
+
+nb: Velg én: --funnet eller --ikke-funnet. Ingenting er endret.
+en: Choose one: --funnet or --ikke-funnet. Nothing was changed.
