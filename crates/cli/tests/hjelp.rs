@@ -279,3 +279,15 @@ fn frister_for_et_aar_viser_det_aarets_frister() {
     assert_eq!(kode, 2);
     assert!(ut.contains("«202x» er ikke et årstall"), "{ut}");
 }
+
+/// Hege: ekorn start <mappe> la malen i mappa hun sto i, ikke i den nye.
+#[test]
+fn start_med_mappe_lager_mappa_og_legger_malen_der() {
+    let t = tempfile::tempdir().unwrap();
+    let (kode, ut) = kjor(t.path(), &["start", "holding"], "");
+    assert_eq!(kode, 0, "{ut}");
+    assert!(t.path().join("holding/selskap.yaml").exists(), "{ut}");
+    assert!(!t.path().join("selskap.yaml").exists(), "{ut}");
+    assert!(ut.contains("cd ") && ut.contains("holding"), "{ut}");
+}
+

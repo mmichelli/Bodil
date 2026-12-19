@@ -36,7 +36,7 @@ const HJELP: &[Rad] = &[
     Rad::Tekst(n_!("Slik går et år, i denne rekkefølgen:")),
     Rad::Tom,
     Rad::Kommando("ekorn", n_!("Vis hvor hvert år står, neste steg og fristene.")),
-    Rad::Kommando("ekorn start", n_!("Lag selskap.yaml i en ny mappe: en mal med forklaring til hvert felt.")),
+    Rad::Kommando("ekorn start [mappe]", n_!("Lag selskap.yaml i en ny mappe: en mal med forklaring til hvert felt. Uten mappe brukes mappa du står i.")),
     Rad::Kommando("ekorn foer <år>", n_!("Før året fra bankens transaksjoner, ett spørsmål om gangen. Svarene lagres underveis, så du kan avslutte og fortsette.")),
     Rad::Valg("--bank <fil>", n_!("Hent inn fila fra banken. Den legges i <år>/bankeksport.csv.")),
     Rad::Valg("--angre <id>", n_!("Ta tilbake et svar. Id-ene står i <år>/svar.yaml.")),
@@ -500,14 +500,22 @@ fn main() {
                 }
             })
         }
-        "start" => kjerne::start(&rot).map(|k| {
+        "start" => {
+            // ekorn start <mappe> lager mappa og legger malen der, ikke i mappa du står i.
+            let ny = args.get(1).filter(|a| !a.starts_with("--")).map(|m| if Path::new(m).is_absolute() { PathBuf::from(m) } else { rot.join(m) });
+            let maal = ny.clone().unwrap_or_else(|| rot.clone());
+            std::fs::create_dir_all(&maal).map_err(|e| tr!("Kunne ikke lage mappa {mappe}: {e}. Ingenting er laget.", mappe = maal.display(), e)).and_then(|_| kjerne::start(&maal)).map(|k| {
             k.linjer.into_iter().for_each(&mut si);
             filer = k.filer;
+            if let Some(m) = &ny {
+                si(tr!("Regnskapsmappa er {mappe}. Gå dit før neste kommando: cd {mappe}", mappe = m.display()));
+            }
             if let Some(l) = paa_engelsk() {
                 println!("{l}");
             }
             0
-        }),
+        })
+        }
         "bilag" => {
             let a = aar(1);
             match (args.get(2), args.get(3)) {

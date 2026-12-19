@@ -20,6 +20,7 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **Neste steg når året er klart er å sende fra Ekorn**, ett dokument om gangen i fristenes rekkefølge, med `ekorn send`. En usikker innsending sier hva som gjøres, og når alt er sendt, er neste steg å signere og låse.
 - **Assistenten kan skrive protokollen** med datoen eieren oppgir (verktøyet `protokoll`), og **se hva som er sendt inn** (`kvitteringer`). Den sender fortsatt ingenting.
 - **Ferdige nedlastinger til hver utgivelse** (`.github/workflows/nedlasting.yml`): Linux med vinduet, og terminalprogrammet for Mac og Windows, med sjekksum. Testene kjøres på hver plattform før noe legges ved.
+- **`ekorn start <mappe>`** lager mappa og legger malen der, og sier hvor du skal gå. Før ble mappenavnet oversett og malen lagt i mappa du sto i.
 - Stegene i statuslinja merkes ✓ eller ○, så de ikke leses som en liste over ting som er gjort.
 
 ### Lov, frister og innsending fra appen

@@ -14,8 +14,8 @@ en: A year goes like this, in this order:
 nb: Vis hvor hvert år står, neste steg og fristene.
 en: Show where each year stands, the next step and the deadlines.
 
-nb: Lag selskap.yaml i en ny mappe: en mal med forklaring til hvert felt.
-en: Create selskap.yaml in a new folder: a template that explains each field.
+nb: Lag selskap.yaml i en ny mappe: en mal med forklaring til hvert felt. Uten mappe brukes mappa du står i.
+en: Create selskap.yaml in a new folder: a template that explains every field. Without a folder, it uses the one you are in.
 
 nb: Før året fra bankens transaksjoner, ett spørsmål om gangen. Svarene lagres underveis, så du kan avslutte og fortsette.
 en: Do the books for the year from the bank transactions, one question at a time. Answers are saved as you go, so you can stop and continue later.
@@ -777,3 +777,9 @@ en: --ics makes the calendar file without a year: ekorn frister --ics. Its deadl
 
 nb: Ingen år er låst ennå, så det er ingenting å kontrollere. Et år låses med ekorn laas <år> når innsendingen er bekreftet.
 en: No year is locked yet, so there is nothing to check. A year is locked with ekorn laas <year> once the submission is confirmed.
+
+nb: Kunne ikke lage mappa {mappe}: {e}. Ingenting er laget.
+en: Couldn't create the folder {mappe}: {e}. Nothing was created.
+
+nb: Regnskapsmappa er {mappe}. Gå dit før neste kommando: cd {mappe}
+en: Your accounts folder is {mappe}. Go there before the next command: cd {mappe}
