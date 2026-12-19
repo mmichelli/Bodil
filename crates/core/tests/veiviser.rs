@@ -1147,3 +1147,13 @@ fn nøyaktig_50_prosent_og_manglende_eierandel_gir_hver_sin_beskjed() {
     let uten = les(&SELSKAP.replace("    eierandel_prosent: 25\n", ""));
     assert!(uten.contains("mangler eierandelen") && uten.contains("eierandel_prosent:"), "{uten}");
 }
+
+#[test]
+fn ordinaert_utbytte_uten_avsetning_sier_hva_som_sjekkes_og_at_det_kan_vaere_i_orden() {
+    let (vv, _) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
+    let flagg = vv.ferdige.iter().filter_map(|f| f.flagg.clone()).find(|f| f.contains("ordinært utbytte")).expect("flagget");
+    // Først hva som sjekkes, så de to utfallene: i orden, eller rett selskap.yaml.
+    let (se, orden, rett) = (flagg.find("Se i årsregnskapet for 2024").expect(&flagg), flagg.find("er alt i orden").expect(&flagg), flagg.find("avsatt_utbytte").expect(&flagg));
+    assert!(se < orden && orden < rett, "{flagg}");
+    assert!(!flagg.contains("styrets forslag"), "uten fagord eieren ikke trenger: {flagg}");
+}

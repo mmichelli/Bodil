@@ -1284,7 +1284,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             _ => tekst,
         };
         let flagg = flagg.or_else(|| match utbytteslag.as_deref() {
-            Some("ordinaert") if aapning.avsatt == 0 => Some(tr!("Du svarte at utbyttet var ordinært utbytte for {fjoraar}. Et slikt utbytte er styrets forslag i årsregnskapet for {fjoraar}, og står normalt som avsatt utbytte i fjorårets balanse. Her var det ikke avsatt, så det er ført som utbytte vedtatt i {aar}. Står det som avsatt utbytte i årsregnskapet for {fjoraar} som ble sendt inn, er åpningsbalansen feil: rett avsatt_utbytte og annen_egenkapital i selskap.yaml. Avklar med regnskapsfører.", fjoraar, aar)),
+            Some("ordinaert") if aapning.avsatt == 0 => Some(tr!("Du svarte at utbyttet var ordinært utbytte for {fjoraar}. Det står normalt som avsatt utbytte i balansen for {fjoraar}, men åpningsbalansen i selskap.yaml har ikke noe avsatt utbytte. Se i årsregnskapet for {fjoraar} som ble sendt inn. Står det ikke avsatt utbytte der, er alt i orden: utbyttet er ført som vedtatt i {aar}. Står det avsatt utbytte der, er åpningsbalansen feil: rett avsatt_utbytte og annen_egenkapital i selskap.yaml, og kjør veiviseren igjen.", fjoraar, aar)),
             None if valgt == "vedtatt" && svar.as_ref().is_some_and(|s| !s.felt.contains_key("slag")) => Some(tr!("Svaret ble gitt før Ekorn spurte om utbyttet var ordinært utbytte for {fjoraar} eller tilleggsutbytte. Protokollen sier derfor bare når det ble vedtatt. Svar på nytt for å få det med: ekorn foer {aar} --angre {id}.", fjoraar, aar, id = s.id)),
             _ => None,
         });
