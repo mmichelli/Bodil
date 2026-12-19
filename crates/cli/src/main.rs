@@ -933,7 +933,14 @@ fn main() {
             Ok(0)
         }
         ukjent => {
-            let naermest = KOMMANDOER.iter().min_by_key(|k| avstand(k, ukjent)).filter(|k| avstand(k, ukjent) <= 2);
+            // Både de norske og de engelske navnene kan være feilskrevet. Forslaget bruker navnet
+            // på språket Ekorn snakker.
+            let engelsk = sprak::naa() != Sprak::Nb;
+            let navn = KOMMANDOER.iter().copied().chain(ENGELSKE_NAVN.iter().map(|(en, _)| *en));
+            let naermest = navn.min_by_key(|k| avstand(k, ukjent)).filter(|k| avstand(k, ukjent) <= 2).map(|k| {
+                let norsk = ENGELSKE_NAVN.iter().find(|(en, _)| *en == k).map_or(k, |(_, nb)| *nb);
+                if engelsk { ENGELSKE_NAVN.iter().find(|(_, nb)| *nb == norsk).map_or(norsk, |(en, _)| *en) } else { norsk }
+            });
             let forslag = naermest.map(|k| format!(" {}", tr!("Mente du ekorn {k}?", k))).unwrap_or_default();
             eprintln!("{}", tr!("Ukjent kommando «{ukjent}».{forslag} ekorn hjelp viser alle kommandoene.", ukjent, forslag));
             Ok(2)

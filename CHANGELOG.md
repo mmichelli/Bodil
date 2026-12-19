@@ -57,6 +57,7 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **`--help` etter en kommando** (`ekorn guide --help`) viser hjelpen i stedet for en feil, og et ukjent valg på engelsk nevner kommandoen med det engelske navnet.
 - **Engelsk:** «u = back» overalt i veiviseren (og «press u», ikke «press a»), *forsinkelsesgebyr* og *tvangsmulkt* forklares, skattemeldingen heter «Company tax return», og «Booked by rule.» står som egen setning.
 - **Bilagene på engelsk:** lista over bilag viser åpningsbalansen, fremførbart underskudd, bankinnskudd, skatt som ikke kreves inn og ubetalte regninger på engelsk. I `bilag.yaml` står de fortsatt på bokmål, så et vedlagt bilag finnes igjen på begge språk. Protokollen og gjennomgangen sier på engelsk at de er på norsk med vilje.
+- **Feilskrevne kommandoer på engelsk** får forslag (`giude` → «Did you mean ekorn guide?»), og forslaget bruker navnet på språket Ekorn snakker.
 
 ### Regnskapsførerens funn i veiviseren og dokumentene
 

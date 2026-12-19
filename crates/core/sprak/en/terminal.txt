@@ -184,7 +184,7 @@ nb: Mente du ekorn {k}?
 en: Did you mean ekorn {k}?
 
 nb: Ukjent kommando «{ukjent}».{forslag} ekorn hjelp viser alle kommandoene.
-en: Unknown command "{ukjent}".{forslag} ekorn hjelp (or ekorn help) shows all the commands.
+en: Unknown command "{ukjent}".{forslag} ekorn help shows all the commands.
 
 nb: Skriv svaret og trykk Enter. Ctrl+C avbryter uten at noe skrives.
 en: Type your answer and press Enter. Ctrl+C stops without writing anything.

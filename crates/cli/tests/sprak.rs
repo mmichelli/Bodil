@@ -102,7 +102,7 @@ fn status_og_veiviseren_paa_engelsk() {
     assert!(ut.contains("Start here:") && ut.contains("ekorn guide <year> --bank") && ut.contains("Deadlines:"), "{ut}");
     let (kode, ut) = kjor(rot.path(), uts.path(), Some("en"), &["fore"], "");
     assert_eq!(kode, 2);
-    assert!(ut.contains("Unknown command \"fore\". Did you mean ekorn foer?"), "{ut}");
+    assert!(ut.contains("Unknown command \"fore\". Did you mean ekorn guide?"), "{ut}");
 
     fs::write(rot.path().join("selskap.yaml"), SELSKAP).unwrap();
     fs::write(rot.path().join("bank.csv"), BANK).unwrap();
@@ -146,7 +146,7 @@ fn den_som_ikke_leser_norsk_finner_veien_til_engelsk() {
     let (_, ut) = kjor(rot.path(), uts.path(), None, &["sprak", "nb"], "");
     assert!(ut.contains("Ekorn snakker nå bokmål.") && !ut.contains("nb til"), "{ut}");
     let (_, ut) = kjor(rot.path(), uts.path(), Some("en"), &["fore"], "");
-    assert!(ut.contains("ekorn hjelp (or ekorn help) shows all the commands."), "{ut}");
+    assert!(ut.contains("ekorn help shows all the commands."), "{ut}");
 }
 
 #[test]
@@ -168,4 +168,17 @@ fn et_ukjent_valg_paa_engelsk_bruker_det_engelske_navnet() {
     let (kode, ut) = kjor(t.path(), uts.path(), Some("en"), &["guide", "--bnak"], "");
     assert_ne!(kode, 0);
     assert!(ut.contains("ekorn guide") && !ut.contains("ekorn foer"), "{ut}");
+}
+
+#[test]
+fn en_feilskrevet_kommando_faar_forslag_paa_begge_spraak() {
+    let t = tempfile::tempdir().unwrap();
+    let uts = tempfile::tempdir().unwrap();
+    let (kode, ut) = kjor(t.path(), uts.path(), Some("en"), &["giude"], "");
+    assert_eq!(kode, 2);
+    assert!(ut.contains("Did you mean ekorn guide?") && ut.contains("ekorn help shows"), "{ut}");
+    let (_, ut) = kjor(t.path(), uts.path(), Some("en"), &["foeer"], "");
+    assert!(ut.contains("Did you mean ekorn guide?"), "{ut}");
+    let (_, ut) = kjor(t.path(), uts.path(), Some("nb"), &["reciepts"], "");
+    assert!(ut.contains("Mente du ekorn bilag?"), "{ut}");
 }
