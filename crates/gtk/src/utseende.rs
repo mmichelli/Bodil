@@ -5,6 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::SystemTime;
 
+use ekorn_core::sprak::Sprak;
 use ekorn_core::utseende::{mappe, Utseende, FIL};
 use gtk::glib;
 
@@ -71,6 +72,7 @@ fn ha_paa(ui: &Rc<Ui>, u: &Utseende) {
         }
     });
     let foer = NAA.replace(u.clone());
+    ekorn_core::sprak::sett(spraak(u));
     if foer.sidebar != u.sidebar {
         ui.sett_sidefelt(u.sidebar);
     }
@@ -80,6 +82,22 @@ fn ha_paa(ui: &Rc<Ui>, u: &Utseende) {
     }
     // Ordlyd, knapper og taster står i det som tegnes: alt tegnes på nytt.
     ui.tegn();
+}
+
+/// Språket vinduet skal snakke: `EKORN_SPRAK` først, så `language` i utseendet, så maskinens
+/// språk. Samme rekkefølge som i `ekorn_core::sprak`, men med utseendet som nettopp er lest.
+fn spraak(u: &Utseende) -> Sprak {
+    let miljo = |navn: &str| std::env::var(navn).ok().filter(|v| !v.is_empty());
+    if let Some(s) = miljo(ekorn_core::sprak::MILJO).as_deref().and_then(Sprak::fra_kode) {
+        return s;
+    }
+    if let Some(s) = Sprak::fra_kode(&u.language) {
+        return s;
+    }
+    match ["LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(|n| miljo(n)) {
+        Some(v) if Sprak::fra_kode(&v) == Some(Sprak::En) => Sprak::En,
+        _ => Sprak::Nb,
+    }
 }
 
 /// Les fila nå og ha på det som står der. Det som er galt med fila sies som en melding.
@@ -93,7 +111,9 @@ pub fn les(ui: &Rc<Ui>) {
 
 /// Utseendet i fila før vinduet finnes: størrelsen vinduet åpnes i står der.
 pub fn foer_vinduet() {
-    NAA.set(Utseende::les(&mappe()).0);
+    let u = Utseende::les(&mappe()).0;
+    ekorn_core::sprak::sett(spraak(&u));
+    NAA.set(u);
 }
 
 /// Ha på utseendet i fila, og følg fila når den endres.

@@ -14,7 +14,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use ekorn_core::utseende::{fyll, HANDLINGER};
-use ekorn_core::{i_dag, kjerne, laas, logg, sikre};
+use ekorn_core::{i_dag, kjerne, laas, logg, sikre, tr};
 use gtk::{gdk, gio, glib};
 
 mod deler;
@@ -172,7 +172,8 @@ impl Ui {
     pub fn meld(self: &Rc<Self>, hva: &str, aar: i32, resultat: Result<String, String>) {
         let mut resultat = resultat;
         if let Err(e) = logg::foer_svar(&self.rot, hva, Some(aar), &resultat) {
-            resultat = resultat.map(|t| format!("{t}\nMerk: {e}")).map_err(|t| format!("{t}\nMerk: {e}"));
+            let merk = tr!("Merk: {e}", e);
+            resultat = resultat.map(|t| format!("{t}\n{merk}")).map_err(|t| format!("{t}\n{merk}"));
         }
         let (tekst, feil) = match resultat {
             Ok(t) => (t, false),
@@ -225,12 +226,12 @@ impl Ui {
         let ui = self.clone();
         sjekk.connect_clicked(move |_| {
             let (funn, merknader) = laas::kontroller(&ui.rot, false);
-            let mut linjer: Vec<String> = merknader.iter().map(|m| format!("Merk: {m}")).collect();
+            let mut linjer: Vec<String> = merknader.iter().map(|m| tr!("Merk: {m}", m)).collect();
             let feil = !funn.is_empty();
             if feil {
                 linjer.extend(funn.iter().map(|f| format!("- {f}")));
             } else {
-                linjer.push("OK: låste år er uendret.".into());
+                linjer.push(tr!("OK: ingen låste år er endret."));
             }
             *ui.laasmelding.borrow_mut() = Some((linjer.join("\n"), feil));
             ui.oppdater();
@@ -254,12 +255,12 @@ impl Ui {
         side.toem();
         side.legg(&tittel(kjerne::selskapsnavn(rot).as_deref().unwrap_or("Ekorn")));
         // Siste setning står alltid: appen er et hjelpeverktøy, og ingenting sendes.
-        side.legg(&etikett(&format!("{} Kjører bare på denne maskinen. Ingenting sendes ut. Ekorn er et hjelpeverktøy, ikke en regnskapsfører.", t("oversikt.undertittel")), &["dim-label"]));
+        side.legg(&etikett(&format!("{} {}", t("oversikt.undertittel"), tr!("Kjører bare på denne maskinen. Ingenting sendes ut. Ekorn er et hjelpeverktøy, ikke en regnskapsfører.")), &["dim-label"]));
 
         let (funn, _) = laas::kontroller(rot, false);
         if !funn.is_empty() {
             let boks = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(4).css_classes(["card", "kort"]).build();
-            boks.append(&etikett("Et låst år er endret", &["heading", "error"]));
+            boks.append(&etikett(&tr!("Et låst år er endret"), &["heading", "error"]));
             for f in &funn {
                 boks.append(&etikett(&format!("•  {f}"), &[]));
             }
@@ -422,7 +423,7 @@ impl Ui {
                 let ui = self.clone();
                 k.connect_clicked(move |_| {
                     let r = sikre::ny_nokkel(&ui.rot, &i_dag().to_string()).map(|(sti, offentlig)| {
-                        format!("Nøkkel laget: {}\nOffentlig del: {offentlig}\n\nVIKTIG: Mister du nøkkelfila, kan ingen sikrede år leses igjen.\nSkriv den ut, og lagre den i en passordbehandler.\nLegg den aldri i git eller sammen med kopiene.", sti.display())
+                        format!("{}\n\n{}", tr!("Nøkkelen er laget: {sti}\nOffentlig del: {offentlig}", sti = sti.display(), offentlig), tr!("VIKTIG: Mister du nøkkelfila, kan ingen sikrede år leses igjen.\nSkriv den ut, og lagre den i en passordbehandler.\nLegg den aldri i git eller sammen med kopiene."))
                     });
                     ui.meld("ny-nokkel", aar, r);
                 });
@@ -471,9 +472,9 @@ impl Ui {
             Err(e) => return self.meld("laas", aar, Err(e)),
         };
         // Advarselen er Ekorns egen, og kan ikke byttes ut i look.json.
-        let mut tekst = "Gjør dette først når året er sendt inn og bekreftet. En lås kan ikke skrives på nytt: feil rettes etterpå med bilag i det åpne året.".to_string();
+        let mut tekst = tr!("Gjør dette først når året er sendt inn og bekreftet. En lås kan ikke skrives på nytt: feil rettes etterpå med bilag i det åpne året.");
         if !mangler.is_empty() {
-            tekst += &format!("\n\nMerk:\n{}", mangler.iter().map(|m| format!("•  {m}")).collect::<Vec<_>>().join("\n"));
+            tekst += &format!("\n\n{}\n{}", tr!("Merk:"), mangler.iter().map(|m| format!("•  {m}")).collect::<Vec<_>>().join("\n"));
         }
         let aar_tekst = aar.to_string();
         let dialog = adw::AlertDialog::new(Some(&tf("laas.tittel", &[("aar", &aar_tekst)])), Some(&deler::uten_fnr(&tekst)));
@@ -485,9 +486,9 @@ impl Ui {
         dialog.connect_response(None, move |_, svar| {
             if svar == "laas" {
                 let r = laas::laas(&ui.rot, aar, &i_dag().to_string()).map(|merknader| {
-                    let mut linjer = vec![format!("Låst: {aar}/{}", laas::LAASFIL)];
-                    linjer.extend(merknader.iter().map(|m| format!("Merk: {m}")));
-                    linjer.push(format!("Gjør låsen varig: commit, tagg innsendt/{aar} og push."));
+                    let mut linjer = vec![tr!("Låst: {fil}", fil = format!("{aar}/{}", laas::LAASFIL))];
+                    linjer.extend(merknader.iter().map(|m| tr!("Merk: {m}", m)));
+                    linjer.push(tr!("Gjør låsen varig: commit, tagg innsendt/{aar} og push.", aar));
                     linjer.join("\n")
                 });
                 ui.meld("laas", aar, r);
@@ -559,7 +560,7 @@ fn kontroller_regnskap(rot: &std::path::Path, aar: i32) -> Result<String, String
     if k.avvik.is_empty() {
         return Ok(linjer.join("\n"));
     }
-    linjer.push(format!("{} avvik:", k.avvik.len()));
+    linjer.push(tr!("{n} avvik:", n = k.avvik.len()));
     linjer.extend(k.avvik.iter().map(|a| format!("- {a}")));
     Err(linjer.join("\n"))
 }
@@ -718,10 +719,10 @@ fn utseende_fra_terminalen(argumenter: &[String]) -> glib::ExitCode {
     match argumenter {
         [] => {
             vis(&naa);
-            println!("\nFila: {}\n", mappe.join(FIL).display());
+            println!("\n{}\n", tr!("Fila: {sti}", sti = mappe.join(FIL).display()));
             for (navn, hva, slag) in FELT {
-                println!("{navn}: {hva}{}", match slag {
-                    Slag::Tall(minst, mest) => format!(", fra {minst} til {mest}"),
+                println!("{navn}: {}{}", ekorn_core::sprak::tr(hva), match slag {
+                    Slag::Tall(minst, mest) => tr!(", fra {minst} til {mest}", minst, mest),
                     Slag::Valg(mulige) | Slag::Liste(mulige) => format!(" ({})", mulige.join(", ")),
                     _ => String::new(),
                 });
@@ -739,19 +740,19 @@ fn utseende_fra_terminalen(argumenter: &[String]) -> glib::ExitCode {
                 [json] if flagg == "--sett" => match serde_json::from_str(json) {
                     Ok(serde_json::Value::Object(o)) => o,
                     _ => {
-                        eprintln!("Endringene skal være JSON i krøllparenteser, for eksempel '{{\"text\": 19}}'. Ingenting er endret.");
+                        eprintln!("{}", tr!("Endringene skal være JSON i krøllparenteser, for eksempel '{{\"text\": 19}}'. Ingenting er endret."));
                         return glib::ExitCode::FAILURE;
                     }
                 },
                 _ => {
-                    eprintln!("Bruk: ekorn-app utseende [--sett '<json>' | --tilbakestill]");
+                    eprintln!("{}", tr!("Bruk: ekorn-app utseende [--sett '<json>' | --tilbakestill]"));
                     return glib::ExitCode::FAILURE;
                 }
             };
-            match fra.med(&endringer).map_err(|e| format!("{e} Ingenting er endret.")).and_then(|u| u.lagre(&mappe).map(|()| u).map_err(|e| format!("Utseendet kunne ikke skrives: {e}"))) {
+            match fra.med(&endringer).map_err(|e| tr!("{e} Ingenting er endret.", e)).and_then(|u| u.lagre(&mappe).map(|()| u).map_err(|e| tr!("Utseendet kunne ikke skrives: {e}. Ingenting er endret.", e))) {
                 Ok(u) => {
                     vis(&u);
-                    println!("\nSkrevet til {}. Appen følger etter i løpet av et sekund eller to.", mappe.join(FIL).display());
+                    println!("\n{}", tr!("Skrevet til {sti}. Appen følger etter i løpet av et sekund eller to.", sti = mappe.join(FIL).display()));
                     glib::ExitCode::SUCCESS
                 }
                 Err(e) => {
@@ -761,7 +762,7 @@ fn utseende_fra_terminalen(argumenter: &[String]) -> glib::ExitCode {
             }
         }
         _ => {
-            eprintln!("Bruk: ekorn-app utseende [--sett '<json>' | --tilbakestill]");
+            eprintln!("{}", tr!("Bruk: ekorn-app utseende [--sett '<json>' | --tilbakestill]"));
             glib::ExitCode::FAILURE
         }
     }
@@ -774,7 +775,7 @@ fn main() -> glib::ExitCode {
     }
     let rot = std::env::var_os("EKORN_MAPPE").map(PathBuf::from).or_else(|| std::env::current_dir().ok()).and_then(|m| m.canonicalize().ok());
     let Some(rot) = rot else {
-        eprintln!("Fant ikke mappa.");
+        eprintln!("{}", tr!("Fant ikke mappa med regnskapet. Start appen i den mappa, eller sett EKORN_MAPPE."));
         return glib::ExitCode::FAILURE;
     };
     let app = adw::Application::builder().application_id("no.michelli.Ekorn").flags(gio::ApplicationFlags::NON_UNIQUE).build();

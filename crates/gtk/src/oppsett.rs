@@ -6,8 +6,10 @@
 use std::rc::Rc;
 
 use adw::prelude::*;
+use ekorn_core::tr;
 use ekorn_core::utseende::{mappe, Utseende, FIL};
-use gtk::gio;
+use ekorn_core::sprak::Sprak;
+use gtk::{gio, glib};
 use serde_json::{json, Value};
 
 use crate::utseende::uts;
@@ -21,9 +23,9 @@ fn endre(ui: &Rc<Ui>, endring: Value) {
     match Utseende::les(&mappe).0.med(&endring) {
         Ok(u) => match u.lagre(&mappe) {
             Ok(()) => crate::utseende::les(ui),
-            Err(e) => ui.toast(&format!("Utseendet kunne ikke skrives: {e}")),
+            Err(e) => ui.toast(&tr!("Utseendet kunne ikke skrives: {e}. Ingenting er endret.", e)),
         },
-        Err(e) => ui.toast(&format!("{e} Ingenting er endret.")),
+        Err(e) => ui.toast(&tr!("{e} Ingenting er endret.", e)),
     }
 }
 
@@ -75,6 +77,29 @@ pub fn aapne(ui: &Rc<Ui>) {
     let dialog = adw::PreferencesDialog::builder().title(t("oppsett.tittel")).build();
     let side = adw::PreferencesPage::new();
 
+    // Språket: hele vinduet, også denne siden, tegnes på nytt med en gang.
+    let g = adw::PreferencesGroup::new();
+    let spraak: &'static [&'static str] = &["system", "nb", "en"];
+    let navn = [t("oppsett.spraak.system"), Sprak::Nb.navn().to_string(), Sprak::En.navn().to_string()];
+    let navn: Vec<&str> = navn.iter().map(String::as_str).collect();
+    let rad = adw::ComboRow::builder().title(t("oppsett.spraak")).subtitle(t("oppsett.spraak.hjelp")).model(&gtk::StringList::new(&navn)).selected(spraak.iter().position(|v| *v == naa.language).unwrap_or(0) as u32).build();
+    let (u, d) = (ui.clone(), dialog.clone());
+    rad.connect_selected_notify(move |r| {
+        let valgt = spraak[r.selected() as usize % spraak.len()];
+        if uts(|uts| uts.language == valgt) {
+            return;
+        }
+        endre(&u, json!({ "language": valgt }));
+        // Siden selv er tegnet på det gamle språket: åpne den på nytt, når GTK er ledig.
+        let (u, d) = (u.clone(), d.clone());
+        glib::idle_add_local_once(move || {
+            d.close();
+            aapne(&u);
+        });
+    });
+    g.add(&rad);
+    side.add(&g);
+
     let g = adw::PreferencesGroup::builder().title(t("oppsett.utseende")).build();
     valg(ui, &g, "colours", &t("oppsett.farger"), &t("oppsett.farger.hjelp"), &["ekorn", "computer"], &[t("oppsett.farger.ekorn"), t("oppsett.farger.maskinen")], &naa.colours);
     valg(ui, &g, "theme", &t("oppsett.tema"), "", &["system", "light", "dark"], &[t("oppsett.tema.system"), t("oppsett.tema.lys"), t("oppsett.tema.mork")], &naa.theme);
@@ -109,7 +134,7 @@ pub fn aapne(ui: &Rc<Ui>) {
         // Første gang finnes ikke fila: den lages med det som gjelder nå.
         if !sti.exists() {
             if let Err(e) = uts(|uts| uts.lagre(&mappe())) {
-                return u.toast(&format!("Utseendet kunne ikke skrives: {e}"));
+                return u.toast(&tr!("Utseendet kunne ikke skrives: {e}. Ingenting er endret.", e));
             }
         }
         let (u2, sti2) = (u.clone(), sti.clone());

@@ -79,7 +79,7 @@ fn kommandoer(ui: &Rc<Ui>) -> Vec<Kommando> {
     let mut ut: Vec<Kommando> = Vec::new();
     for (id, navn, _) in HANDLINGER {
         if id != "kommandoer" && kan(ui, id) {
-            ut.push(Kommando { navn: navn.to_string(), tast: uts(|u| u.tast(id)).map(|t| t.vist()).unwrap_or_default(), gjoer: Box::new(move |ui| kjoer(ui, id)) });
+            ut.push(Kommando { navn: ekorn_core::sprak::tr(navn), tast: uts(|u| u.tast(id)).map(|t| t.vist()).unwrap_or_default(), gjoer: Box::new(move |ui| kjoer(ui, id)) });
         }
     }
     for a in laas::aarsmapper(&ui.rot).into_iter().rev().map(|a| kjerne::status(&ui.rot, a)).filter(|a| !a.laast) {
