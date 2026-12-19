@@ -7,7 +7,7 @@ use adw::prelude::*;
 use ekorn_core::kjerne::{self, Svarutfall};
 use ekorn_core::regnskap::kr;
 use ekorn_core::veiviser::{Felt, Feltslag, Spoersmaal, Veiviser};
-use ekorn_core::{i_dag, laas, logg};
+use ekorn_core::{i_dag, laas, logg, tr};
 use gtk::gio;
 
 use crate::deler::{alle_aar, etikett, framhev, luft, med_tast, melding, overskrift, pille, tittel};
@@ -51,8 +51,8 @@ fn angreknapp(ui: &Rc<Ui>, id: Option<String>, tekst: &str) -> gtk::Button {
     let u = ui.clone();
     k.connect_clicked(move |_| {
         let r = kjerne::veiviser_angre(&u.rot, u.aar.get(), id.as_deref()).map(|angret| match angret {
-            Some(id) => format!("Angret: svaret på {id} er tatt tilbake. Spørsmålet stilles på nytt."),
-            None => "Ingen svar å angre.".to_string(),
+            Some(id) => tr!("Angret: svaret på {id} er tatt tilbake. Spørsmålet stilles på nytt.", id),
+            None => tr!("Det er ingen svar å angre. Ingenting er endret."),
         });
         kvitter(&u, r);
     });
@@ -142,7 +142,8 @@ fn tegn_bank(ui: &Rc<Ui>) {
         dialog.open(Some(&u.win), gio::Cancellable::NONE, move |valgt| {
             if let Some(sti) = valgt.ok().and_then(|f| f.path()) {
                 let aar = u2.aar.get();
-                let r = kjerne::veiviser_hent_bank(&u2.rot, aar, &sti).map(|n| format!("{n} linjer er hentet fra {} og lagt i {aar}/bankeksport.csv.", sti.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()));
+                let fil = sti.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                let r = kjerne::veiviser_hent_bank(&u2.rot, aar, &sti).map(|n| if n == 1 { tr!("1 linje er hentet fra {fil} og lagt i {aar}/bankeksport.csv.", fil, aar) } else { tr!("{n} linjer er hentet fra {fil} og lagt i {aar}/bankeksport.csv.", n, fil, aar) });
                 kvitter(&u2, r);
             }
         });
@@ -153,7 +154,7 @@ fn tegn_bank(ui: &Rc<Ui>) {
 
 fn tegn_utenfor(ui: &Rc<Ui>, vv: &Veiviser, grunn: &str) {
     let side = &ui.veiviser;
-    side.legg(&etikett(&format!("{} kan ikke føres med Ekorn slik det står", ui.aar.get()), &["section", "warning"]));
+    side.legg(&etikett(&tr!("{aar} kan ikke føres med Ekorn slik det står", aar = ui.aar.get()), &["section", "warning"]));
     side.legg(&etikett(grunn, &[]));
     let mut knapper = vec![alle_aar()];
     if let Some(id) = &vv.utenfor_svar {
@@ -204,13 +205,13 @@ fn tegn_spoersmaal(ui: &Rc<Ui>, vv: &Veiviser, s: &Spoersmaal) {
         kort.append(&forklaring);
         // Advarslene på et valg er Ekorns egne, og står alltid.
         if valg.utenfor {
-            let l = etikett("Velger du dette, stopper veiviseren: det er utenfor det Ekorn kan føre, og en regnskapsfører må føre året.", &["caption", "warning"]);
+            let l = etikett(&tr!("Velger du dette, stopper veiviseren: det er utenfor det Ekorn kan føre, og en regnskapsfører må føre året."), &["caption", "warning"]);
             l.set_margin_start(28);
             kort.append(&l);
         }
         if let Some(grunn) = &valg.sperret {
             knapp.set_sensitive(false);
-            let l = etikett(&format!("Kan ikke velges: {grunn}"), &["caption", "warning"]);
+            let l = etikett(&tr!("Kan ikke velges: {grunn}", grunn), &["caption", "warning"]);
             l.set_margin_start(28);
             kort.append(&l);
         }
@@ -279,11 +280,11 @@ fn tegn_spoersmaal(ui: &Rc<Ui>, vv: &Veiviser, s: &Spoersmaal) {
             Ok(Svarutfall::Lagret(_)) => {
                 let valgt = s2.valg.iter().find(|x| x.id == rad.id).map(|x| x.tekst.clone()).unwrap_or_default();
                 let med = if verdier.iter().any(|(_, v)| !v.is_empty()) { format!(" ({})", verdier.iter().filter(|(_, v)| !v.is_empty()).map(|(k, v)| format!("{k}: {v}")).collect::<Vec<_>>().join(", ")) } else { String::new() };
-                kvitter(&u, Ok(format!("Lagret: «{}» er besvart med «{valgt}»{med}.", s2.tittel)));
+                kvitter(&u, Ok(tr!("Lagret: «{sporsmal}» er besvart med «{valgt}»{med}.", sporsmal = s2.tittel, valgt, med)));
             }
             // Et svar som ikke kan brukes lagres ikke, og skjemaet står som det var.
             Ok(Svarutfall::Avvist(grunn)) => {
-                feil.set_label(&format!("Svaret er ikke lagret. {grunn}"));
+                feil.set_label(&tr!("Svaret er ikke lagret. {grunn}", grunn));
                 feil.set_visible(true);
             }
             Err(e) => kvitter(&u, Err(e)),
@@ -321,7 +322,7 @@ fn tegn_ferdig(ui: &Rc<Ui>, vv: &Veiviser) {
     // Flagg og merknader er Ekorns egne, og står alltid.
     let flagg: Vec<&String> = vv.ferdige.iter().filter_map(|f| f.flagg.as_ref()).collect();
     if !flagg.is_empty() {
-        side.legg(&overskrift("Merk særlig"));
+        side.legg(&overskrift(&tr!("Merk særlig")));
         for f in flagg {
             side.legg(&etikett(&format!("•  {f}"), &["warning"]));
         }
@@ -337,7 +338,7 @@ fn tegn_ferdig(ui: &Rc<Ui>, vv: &Veiviser) {
     if !i_takt {
         let fremmed = skrevet.as_deref().is_some_and(|md| !md.contains("Ført med Ekorns veiviser"));
         let skriv = if fremmed {
-            let k = pille("Erstatt regnskapet som ligger der", "");
+            let k = pille(&tr!("Erstatt regnskapet som ligger der"), "");
             k.remove_css_class("flat");
             k.add_css_class("destructive-action");
             k
@@ -352,7 +353,7 @@ fn tegn_ferdig(ui: &Rc<Ui>, vv: &Veiviser) {
                 if k.avvik.is_empty() {
                     Ok(linjer.join("\n"))
                 } else {
-                    linjer.push(format!("{} avvik:", k.avvik.len()));
+                    linjer.push(tr!("{n} avvik:", n = k.avvik.len()));
                     linjer.extend(k.avvik.iter().map(|a| format!("- {a}")));
                     Err(linjer.join("\n"))
                 }
@@ -364,7 +365,7 @@ fn tegn_ferdig(ui: &Rc<Ui>, vv: &Veiviser) {
             }
         });
         if fremmed {
-            side.legg(&etikett(&format!("{aar}/regnskap.md finnes fra før og er ikke ført med veiviseren. Det erstattes hvis du skriver."), &["warning"]));
+            side.legg(&etikett(&tr!("{aar}/regnskap.md finnes fra før og er ikke ført med veiviseren. Den erstattes hvis du skriver regnskapet nå.", aar), &["warning"]));
         } else {
             *ui.svarknapp.borrow_mut() = Some(skriv.clone());
         }

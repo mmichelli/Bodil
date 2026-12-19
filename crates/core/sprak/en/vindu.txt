@@ -1,1 +1,804 @@
 # Engelsk for Ekorn: vindu. Se docs/sprak.md.
+
+# Vinduets tekster (TEKSTER i crates/core/src/utseende.rs). Eieren kan bytte dem i look.json.
+nb: Regnskap for passivt holdingselskap.
+en: Bookkeeping for a passive holding company.
+
+nb: Regnskapsår
+en: Financial years
+
+nb: Ingen regnskapsår ennå. Lag en mappe med årstallet og legg bankeksporten der.
+en: No financial years yet. Make a folder named after the year and put the bank export in it.
+
+nb: Start her: knappen «Lag selskap.yaml» lager en mal med forklaring til hvert felt. Åpne den i et tekstprogram og fyll inn selskapet ditt.
+en: Start here: the button "Create selskap.yaml" makes a template that explains every field. Open it in a text editor and fill in your company.
+
+nb: Lag selskap.yaml
+en: Create selskap.yaml
+
+nb: Neste steg
+en: Next step
+
+nb: Status
+en: Status
+
+nb: Ferdig. Året er låst og sikret.
+en: Done. The year is locked and backed up.
+
+nb: Åpent
+en: Open
+
+nb: Låst
+en: Locked
+
+nb: Låst og sikret
+en: Locked and backed up
+
+nb: Gjort
+en: Done
+
+nb: Ikke gjort
+en: Not done
+
+nb: Logg
+en: Log
+
+nb: Vis hva som er gjort, kontrollert og skrevet
+en: Show what has been done, checked and written
+
+nb: Innstillinger
+en: Settings
+
+nb: Språk, farger, tekststørrelse og hva som vises
+en: Language, colours, text size and what is shown
+
+nb: Les mappa på nytt
+en: Reload the folder
+
+nb: Tegn alt på nytt fra det som ligger i mappa
+en: Redraw everything from what is in the folder
+
+nb: Kommandoer
+en: Commands
+
+nb: Søk i alt som kan gjøres nå
+en: Search everything you can do now
+
+nb: Neste steg for {aar}
+en: Next step for {aar}
+
+nb: Åpner det som står som neste steg på årskortet
+en: Opens the next step shown on the year card
+
+nb: Vis eller skjul fristene
+en: Show or hide the deadlines
+
+nb: Åpne veiviseren
+en: Open the guide
+
+nb: Før året
+en: Do the books
+
+nb: Før året fra bankens transaksjoner, ett spørsmål om gangen
+en: Do the books for the year from the bank transactions, one question at a time
+
+nb: Legg ved bilag
+en: Attach receipts
+
+nb: Se hva året trenger av dokumentasjon, og legg det ved
+en: See what documentation the year needs, and attach it
+
+nb: Vis gjennomgangen
+en: Show the review
+
+nb: Alt regnskapsføreren trenger for å se over året, samlet på ett sted
+en: Everything your accountant needs to check the year, in one place
+
+nb: Lag protokoll
+en: Write the minutes
+
+nb: Lag protokollen for generalforsamlingen
+en: Write the minutes of the general meeting
+
+nb: Lag tallgrunnlag
+en: Prepare the figures
+
+nb: Lag config.yaml med tallene til innsendingen
+en: Write config.yaml with the figures for the submission
+
+nb: Lag filene til myndighetene
+en: Make the submission files
+
+nb: Lag filene som sendes inn. Ingenting sendes.
+en: Make the files to submit. Nothing is sent.
+
+nb: Kontroller regnskapet
+en: Check the accounts
+
+nb: Kjør kontrollen på nytt, og skriv spesifikasjoner og SAF-T
+en: Run the check again, and write the specifications and SAF-T
+
+nb: Lås året
+en: Lock the year
+
+nb: Gjør dette når året er sendt inn og bekreftet
+en: Do this when the year is submitted and confirmed
+
+nb: Lag nøkkel
+en: Create key
+
+nb: Velg mappe for kopien …
+en: Choose folder for the backup …
+
+nb: Sikre kryptert kopi
+en: Back up (encrypted copy)
+
+nb: Mappe for sikkerhetskopier
+en: Folder for backups
+
+nb: Kopien legges i {sti}
+en: The backup goes in {sti}
+
+nb: Frister
+en: Deadlines
+
+nb: {dato} · for {aar} · om {dager} dager
+en: {dato} · for {aar} · in {dager} days
+
+nb: {dager} dager igjen
+en: {dager} days left
+
+nb: Låste år
+en: Locked years
+
+nb: Kontroller låste år
+en: Check locked years
+
+nb: Mappe: {sti}
+en: Folder: {sti}
+
+nb: Alle år
+en: All years
+
+nb: Tilbake til oversikten
+en: Back to the overview
+
+nb: Avbryt
+en: Cancel
+
+nb: Kopier
+en: Copy
+
+nb: Kopiert til utklippstavla
+en: Copied to the clipboard
+
+nb: Før {aar}
+en: Books for {aar}
+
+nb: Veiviseren
+en: The guide
+
+nb: {gjort} av {alt} steg
+en: {gjort} of {alt} steps
+
+nb: {aar} er låst
+en: {aar} is locked
+
+nb: Året er sendt inn og låst, og endres ikke. En feil rettes med et bilag i det åpne året.
+en: The year is submitted and locked, and does not change. A mistake is corrected with a receipt in the open year.
+
+nb: Veiviseren kan ikke starte
+en: The guide cannot start
+
+nb: Hent transaksjonene fra banken
+en: Get the transactions from the bank
+
+nb: Logg inn i nettbanken og last ned alle transaksjonene på selskapets konto fra 01.01.{aar} til 31.12.{aar} som CSV-fil. Velg så fila her. Ekorn kopierer den inn i mappa for {aar}, og fila fra banken blir stående urørt.
+en: Log in to online banking and download every transaction on the company account from 01.01.{aar} to 31.12.{aar} as a CSV file. Then choose the file here. Ekorn copies it into the folder for {aar}, and the file from the bank is left untouched.
+
+nb: Ekorn leser fila på denne maskinen. Ingenting sendes noe sted.
+en: Ekorn reads the file on this computer. Nothing is sent anywhere.
+
+nb: Velg fila fra banken …
+en: Choose the bank file …
+
+nb: Fila fra banken
+en: The bank file
+
+nb: CSV-filer
+en: CSV files
+
+nb: Lov: {lov}
+en: Law: {lov}
+
+nb: Svar
+en: Answer
+
+nb: Lagre svaret og gå videre. Velg et alternativ først.
+en: Save the answer and go on. Choose an option first.
+
+nb: Angre forrige svar
+en: Undo last answer
+
+nb: Ta tilbake det siste svaret. Spørsmålet stilles på nytt.
+en: Take back the last answer. The question is asked again.
+
+nb: Ta tilbake svaret
+en: Take back the answer
+
+nb: Svarene lagres etter hvert. Du kan gå ut av veiviseren og fortsette senere.
+en: Your answers are saved as you go. You can leave the guide and continue later.
+
+nb: {ledetekst} (kroner)
+en: {ledetekst} (kroner)
+
+nb: {ledetekst} (kroner, kan stå tomt)
+en: {ledetekst} (kroner, optional)
+
+nb: {ledetekst} (DD.MM.ÅÅÅÅ)
+en: {ledetekst} (DD.MM.YYYY)
+
+nb: {ledetekst} (kan stå tomt)
+en: {ledetekst} (optional)
+
+nb: Alle spørsmål er besvart
+en: All questions are answered
+
+nb: Se over tallene. Stemmer de, skriver Ekorn {aar}/regnskap.md og kontrollerer det mot bokføringsmodellen.
+en: Check the figures. If they are right, Ekorn writes {aar}/regnskap.md and checks it against the bookkeeping model.
+
+nb: Regnskapet er skrevet
+en: The accounts are written
+
+nb: {aar}/regnskap.md er skrevet fra disse svarene og kontrollert mot bokføringsmodellen.
+en: {aar}/regnskap.md is written from these answers and checked against the bookkeeping model.
+
+nb: Skriv regnskapet
+en: Write the accounts
+
+nb: Skriv regnskap.md og kontroller det mot bokføringsmodellen
+en: Write regnskap.md and check it against the bookkeeping model
+
+nb: Merknader
+en: Notes
+
+nb: Dette gjenstår
+en: Still to do
+
+nb: Legg ved bilagene: {paakrevd} påkrevde og {anbefalt} anbefalte (knappen «Legg ved bilag»).
+en: Attach the receipts: {paakrevd} required and {anbefalt} recommended (the button "Attach receipts").
+
+nb: La gjerne regnskapsføreren se over året (knappen «Vis gjennomgangen» på årskortet).
+en: Consider having your accountant check the year (the button "Show the review" on the year card).
+
+nb: Lag protokollen for generalforsamlingen.
+en: Write the minutes of the general meeting.
+
+nb: Lag tallgrunnlaget og filene til myndighetene.
+en: Prepare the figures and the submission files.
+
+nb: Lås {aar} når alt er sendt inn og bekreftet.
+en: Lock {aar} when everything is submitted and confirmed.
+
+nb: Det som er gjort så langt ({n} steg)
+en: Done so far ({n} steps)
+
+nb: Avgjort av regelen: {grunn}
+en: Decided by the rule: {grunn}
+
+nb: Bilag for {aar}
+en: Receipts for {aar}
+
+nb: Dokumentasjonen bak regnskapet
+en: The documentation behind the accounts
+
+nb: Det som er bokført skal kunne dokumenteres (bokføringsloven § 10), og bilagene skal oppbevares i 5 år etter regnskapsårets slutt (§ 13). Bankgebyrer og bankrenter er dokumentert av bankens utskrifter, og trenger ikke eget bilag.
+en: Everything that is booked must be documented (bokføringsloven, the Bookkeeping Act, § 10), and receipts must be kept for 5 years after the end of the financial year (§ 13). Bank fees and bank interest are documented by the bank statements, and need no receipt of their own.
+
+nb: Ekorn kopierer fila til {aar}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien. Originalen røres ikke.
+en: Ekorn copies the file to {aar}/bilag/. That folder is not in git, but it is included in the lock and in the backup. The original is not touched.
+
+nb: Ingen bilag å vise: året er ikke ført med veiviseren ennå.
+en: No receipts to show: the books for the year have not been done with the guide yet.
+
+nb: Alle påkrevde bilag er lagt ved.
+en: All required receipts are attached.
+
+nb: Påkrevd
+en: Required
+
+nb: Anbefalt
+en: Recommended
+
+nb: Lagt ved: {fil}
+en: Attached: {fil}
+
+nb: Legg ved …
+en: Attach …
+
+nb: Legg ved en fil til …
+en: Attach another file …
+
+nb: Velg bilaget
+en: Choose the receipt
+
+nb: Til veiviseren
+en: Go to the guide
+
+nb: Gjennomgang {aar}
+en: Review {aar}
+
+nb: Alt en regnskapsfører trenger for å se over året. Den inneholder ikke fødselsnummer. Ingenting sendes: lagre den som fil, og send den selv.
+en: Everything an accountant needs to check the year. It contains no national identity numbers. Nothing is sent: save it as a file, and send it yourself.
+
+nb: Lagre som fil …
+en: Save as file …
+
+nb: Skriv gjennomgangen til en fil du kan sende til regnskapsfører
+en: Write the review to a file you can send to your accountant
+
+nb: Lagre gjennomgangen
+en: Save the review
+
+nb: Kopier gjennomgangen som Markdown
+en: Copy the review as Markdown
+
+nb: Hva som er gjort, kontrollert og skrevet, nyeste først. Hele loggen ligger i {fil}.
+en: What has been done, checked and written, newest first. The full log is in {fil}.
+
+nb: Kopier loggen som tekst
+en: Copy the log as text
+
+nb: Protokoll for {aar}
+en: Minutes for {aar}
+
+nb: Protokollen godkjenner årsregnskapet for {aar} og vedtar hva som skjer med resultatet. Den bygger på det kontrollerte regnskapet. Det eneste Ekorn ikke vet, er når generalforsamlingen ble holdt. Fristen er 30.06.{neste}.
+en: The minutes approve the annual accounts for {aar} and decide what happens with the result. They are based on the checked accounts. The only thing Ekorn does not know is when the general meeting was held. The deadline is 30.06.{neste}.
+
+nb: Møtedato (DD.MM.ÅÅÅÅ)
+en: Meeting date (DD.MM.YYYY)
+
+nb: Lag protokollen
+en: Write the minutes
+
+nb: Tallgrunnlag for {aar}
+en: Figures for {aar}
+
+nb: Tallene til innsendingen hentes fra det kontrollerte regnskapet. Ett tall står ikke der: formuesverdien av aksjene selskapet eier per 31.12.{aar}. Den står i aksjeoppgaven (RF-1088) fra hvert selskap det eier aksjer i. Eier selskapet ingen aksjer, er den 0. Er du usikker, spør regnskapsfører: ikke gjett.
+en: The figures for the submission come from the checked accounts. One figure is not there: the tax value of the shares the company owns at 31.12.{aar}. It is in the shareholder statement (RF-1088) from each company it owns shares in. If the company owns no shares, it is 0. If you are unsure, ask your accountant: do not guess.
+
+nb: Formuesverdi i kroner
+en: Tax value in kroner
+
+nb: Lag tallgrunnlaget
+en: Prepare the figures
+
+nb: Låse {aar}?
+en: Lock {aar}?
+
+nb: Lås {aar}
+en: Lock {aar}
+
+nb: Hva vil du gjøre?
+en: What do you want to do?
+
+nb: Regnskapet er skrevet. Bilagene er neste: det som er ført skal kunne dokumenteres.
+en: The accounts are written. Receipts are next: everything that is booked must be documented.
+
+nb: Åpne bilagene
+en: Open the receipts
+
+nb: Språk
+en: Language
+
+nb: Det som går til myndighetene og regnskapsføreren er alltid på bokmål.
+en: What goes to the authorities and your accountant is always in Norwegian.
+
+nb: Som maskinen
+en: Automatic
+
+nb: Utseende
+en: Appearance
+
+nb: Farger
+en: Colours
+
+nb: Ekorns egne, som på nettsiden, eller maskinens.
+en: Ekorn's own, as on the website, or the computer's.
+
+nb: Ekorn
+en: Ekorn
+
+nb: Denne maskinen
+en: This computer
+
+nb: Lyst eller mørkt
+en: Light or dark
+
+nb: Følger maskinen
+en: Same as the computer
+
+nb: Lyst
+en: Light
+
+nb: Mørkt
+en: Dark
+
+nb: Aksentfarge, f.eks. #2F63B0 (tom for Ekorns egen)
+en: Accent colour, e.g. #2F63B0 (empty for Ekorn's own)
+
+nb: Tekst
+en: Text
+
+nb: Appen er mest tekst, så hvordan teksten er satt er det meste av hvordan den ser ut.
+en: The app is mostly text, so how the text is set is most of how it looks.
+
+nb: Tekststørrelse
+en: Text size
+
+nb: I punkter. Ekorns egen er 17.
+en: In points. Ekorn's own is 17.
+
+nb: Linjeavstand
+en: Line spacing
+
+nb: Som et multiplum av tekststørrelsen. Ekorns egen er 1,5.
+en: As a multiple of the text size. Ekorn's own is 1.5.
+
+nb: Overskrifter
+en: Headings
+
+nb: Hvor mye større hver overskrift er enn den under. Ekorns egen er 1,2.
+en: How much larger each heading is than the one below. Ekorn's own is 1.2.
+
+nb: Bredde på teksten
+en: Text width
+
+nb: I punkter. Ekorns egen er 640.
+en: In points. Ekorn's own is 640.
+
+nb: Skrift, ved navnet den har på maskinen (tom for systemets egen)
+en: Font, by its name on this computer (empty for the system font)
+
+nb: Tetthet
+en: Density
+
+nb: Hvor mye luft det er mellom delene.
+en: How much space there is between the parts.
+
+nb: Kompakt
+en: Compact
+
+nb: Normal
+en: Normal
+
+nb: Luftig
+en: Airy
+
+nb: Hva som vises
+en: What is shown
+
+nb: Stegene året må gjennom kan ikke skjules, og advarsler og avvik vises alltid.
+en: The steps the year must go through cannot be hidden, and warnings and discrepancies are always shown.
+
+nb: Tastene ved siden av knappene
+en: Keys next to the buttons
+
+nb: Tips
+en: Tips
+
+nb: Korte forslag i hjørnet. De forsvinner av seg selv.
+en: Short suggestions in the corner. They go away on their own.
+
+nb: Fristene i sidefeltet
+en: Deadlines in the sidebar
+
+nb: Av: sidefeltet åpnes med knappen øverst til venstre.
+en: Off: open the sidebar with the button at the top left.
+
+nb: Knappen «Vis gjennomgangen»
+en: The button "Show the review"
+
+nb: Den samlede oversikten til regnskapsfører.
+en: The summary for your accountant.
+
+nb: Knappen «Kontroller regnskapet»
+en: The button "Check the accounts"
+
+nb: Regnskapet kontrolleres uansett hver gang det skrives.
+en: The accounts are checked every time they are written anyway.
+
+nb: Mappa regnskapet ligger i
+en: The folder the accounts are in
+
+nb: Det som er gjort så langt står utbrettet i veiviseren
+en: Expand "Done so far" in the guide
+
+nb: For en AI-assistent, eller for hånd
+en: For an AI assistant, or by hand
+
+nb: Alt over, og mer til (rekkefølgen på knappene, taster, ordlyden på knapper og hjelpetekster), står i én fil. Appen følger den mens den kjører. Fila kan bare endre det appen tegner: aldri regnskapet, og aldri skjule en advarsel eller et avvik.
+en: Everything above, and more (the order of the buttons, keys, the wording of buttons and help texts), is in one file. The app follows it while it runs. The file can only change what the app draws: never the accounts, and never hide a warning or a discrepancy.
+
+nb: Utseendefila
+en: Appearance file
+
+nb: Åpne …
+en: Open …
+
+nb: Hvert felt er forklart i docs/ui-innstillinger.md
+en: Every field is explained in docs/ui-innstillinger.md
+
+nb: Fra terminalen: ekorn-app utseende viser feltene, og --sett endrer dem.
+en: From the terminal: ekorn-app utseende shows the fields, and --sett changes them.
+
+# Vinduet, utseendet og ekorn-app utseende.
+nb: (mangler tekst)
+en: (missing text)
+
+nb: , fra {minst} til {mest}
+en: , from {minst} to {mest}
+
+nb: 1 linje er hentet fra {fil} og lagt i {aar}/bankeksport.csv.
+en: 1 line was read from {fil} and saved in {aar}/bankeksport.csv.
+
+nb: {n} linjer er hentet fra {fil} og lagt i {aar}/bankeksport.csv.
+en: {n} lines were read from {fil} and saved in {aar}/bankeksport.csv.
+
+nb: Angre forrige svar i veiviseren
+en: Undo the last answer in the guide
+
+nb: Angret: svaret på {id} er tatt tilbake. Spørsmålet stilles på nytt.
+en: Undone: the answer to {id} is taken back. The question is asked again.
+
+nb: Bredden teksten er satt i, i punkter
+en: The width the text is set in, in points
+
+nb: Bruk: ekorn-app utseende [--sett '<json>' | --tilbakestill]
+en: Usage: ekorn-app utseende [--sett '<json>' | --tilbakestill]
+
+nb: Det er ingen svar å angre. Ingenting er endret.
+en: There is no answer to undo. Nothing was changed.
+
+nb: Det finnes ikke noe «{navn}» i utseendet. Det som kan settes: {felt}.
+en: The appearance has no "{navn}". What can be set: {felt}.
+
+nb: Det finnes ingen handling «{handling}». Mulige: {mulige}.
+en: There is no action "{handling}". Possible: {mulige}.
+
+nb: Det finnes ingen tast «{t}». Skriv for eksempel "ctrl+l" eller "f5"; "-" for ingen tast.
+en: There is no key "{t}". Write for example "ctrl+l" or "f5"; "-" for no key.
+
+nb: Det finnes ingen tekst med id «{id}». Advarsler, avvik og det som føres i loggen kan ikke byttes.
+en: There is no text with the id "{id}". Warnings, discrepancies and what is written to the log cannot be replaced.
+
+nb: Det som skjules; stegene året må gjennom, advarsler og avvik kan ikke skjules
+en: What is hidden; the steps the year must go through, warnings and discrepancies cannot be hidden
+
+nb: Egen ordlyd på knapper, overskrifter og hjelpetekster: tekst-id og tekst; tom for Ekorns egen
+en: Your own wording on buttons, headings and help texts: text id and text; empty for Ekorn's own
+
+nb: Egne taster: handling og tast, som {"logg": "ctrl+l"}; "-" for ingen tast, tom for Ekorns egen
+en: Your own keys: action and key, like {"logg": "ctrl+l"}; "-" for no key, empty for Ekorn's own
+
+nb: Ekorns egne farger, eller maskinens
+en: Ekorn's own colours, or the computer's
+
+nb: Endringene skal være JSON i krøllparenteser, for eksempel '{{"text": 19}}'. Ingenting er endret.
+en: The changes must be JSON in curly braces, for example '{{"text": 19}}'. Nothing was changed.
+
+nb: Erstatt regnskapet som ligger der
+en: Replace the existing accounts
+
+nb: Et låst år er endret
+en: A locked year has been changed
+
+nb: Fant ikke mappa med regnskapet. Start appen i den mappa, eller sett EKORN_MAPPE.
+en: Could not find the folder with the accounts. Start the app in that folder, or set EKORN_MAPPE.
+
+nb: Fargen på knapper, lenker og merker, som #rrggbb; tom for Ekorns egen
+en: The colour of buttons, links and badges, as #rrggbb; empty for Ekorn's own
+
+nb: Fila: {sti}
+en: File: {sti}
+
+nb: Gjennomgangen er skrevet til {sti}. Den inneholder ikke fødselsnummer.
+en: The review is written to {sti}. It contains no national identity numbers.
+
+nb: Gjør dette først når året er sendt inn og bekreftet. En lås kan ikke skrives på nytt: feil rettes etterpå med bilag i det åpne året.
+en: Only do this when the year is submitted and confirmed. A lock cannot be written again: mistakes are corrected afterwards with a receipt in the open year.
+
+nb: Gjør låsen varig: commit, tagg innsendt/{aar} og push.
+en: Make the lock permanent: commit, tag innsendt/{aar} and push.
+
+nb: Gå til neste steg
+en: Go to the next step
+
+nb: Hvor mye luft det er mellom delene
+en: How much space there is between the parts
+
+nb: Hvor mye større hver overskrift er enn den under
+en: How much larger each heading is than the one below
+
+nb: Ingen møtedato er skrevet inn. Protokollen er ikke laget.
+en: No meeting date was entered. The minutes were not written.
+
+nb: Kan ikke velges: {grunn}
+en: Cannot be chosen: {grunn}
+
+nb: Kjører bare på denne maskinen. Ingenting sendes ut. Ekorn er et hjelpeverktøy, ikke en regnskapsfører.
+en: Runs only on this computer. Nothing is sent out. Ekorn is a tool, not an accountant.
+
+nb: Knappene i linja nederst i oversikten, i rekkefølge; innstillinger er alltid med
+en: The buttons in the bar at the bottom of the overview, in order; settings is always included
+
+nb: Lagret: «{sporsmal}» er besvart med «{valgt}»{med}.
+en: Saved: "{sporsmal}" is answered with "{valgt}"{med}.
+
+nb: Linjeavstanden, som et multiplum av tekststørrelsen
+en: The line spacing, as a multiple of the text size
+
+nb: Lyst eller mørkt: system følger maskinen
+en: Light or dark: system follows the computer
+
+nb: Låst: {fil}
+en: Locked: {fil}
+
+nb: Merk særlig
+en: Pay attention to
+
+nb: Merk:
+en: Note:
+
+nb: Merk: {e}
+en: Note: {e}
+
+nb: Merk: {m}
+en: Note: {m}
+
+nb: OK: ingen låste år er endret.
+en: OK: no locked year has been changed.
+
+nb: Om Ekorn gir tips
+en: Whether Ekorn gives tips
+
+nb: Om fristene står framme i sidefeltet når vinduet åpnes
+en: Whether the deadlines are shown in the sidebar when the window opens
+
+nb: Om knappene viser tastene sine ved siden av navnet
+en: Whether the buttons show their keys next to the name
+
+nb: Om lista over det som er gjort står utbrettet i veiviseren
+en: Whether the list of what is done is expanded in the guide
+
+nb: Rekkefølgen på knappene på årskortet; de som ikke nevnes kommer til slutt
+en: The order of the buttons on the year card; those not listed come last
+
+nb: Skrevet til {sti}. Appen følger etter i løpet av et sekund eller to.
+en: Written to {sti}. The app follows within a second or two.
+
+nb: Skriften, ved navnet den har på maskinen; tom for systemets egen
+en: The font, by its name on this computer; empty for the system font
+
+nb: Språket appen snakker: system følger maskinen, nb er bokmål, en er engelsk. Det som går til myndighetene og regnskapsføreren er alltid på bokmål
+en: The language the app speaks: system follows the computer, nb is Norwegian, en is English. What goes to the authorities and the accountant is always in Norwegian
+
+nb: Størrelsen på teksten du leser, i punkter
+en: The size of the text you read, in points
+
+nb: Svar på spørsmålet i veiviseren
+en: Answer the question in the guide
+
+nb: Svaret er ikke lagret. {grunn}
+en: The answer was not saved. {grunn}
+
+nb: Teksten for «{id}» er for lang (over 400 tegn) eller har linjeskift.
+en: The text for "{id}" is too long (over 400 characters) or has line breaks.
+
+nb: Teksten for «{id}» må ha de samme plassholderne som Ekorns egen: {plassholdere}.
+en: The text for "{id}" must have the same placeholders as Ekorn's own: {plassholdere}.
+
+nb: Tilbake til alle år
+en: Back to all years
+
+nb: Utseendet kunne ikke skrives: {e}. Ingenting er endret.
+en: The appearance could not be saved: {e}. Nothing was changed.
+
+nb: Velger du dette, stopper veiviseren: det er utenfor det Ekorn kan føre, og en regnskapsfører må føre året.
+en: If you choose this, the guide stops: it is outside what Ekorn can do, and an accountant must do the books for the year.
+
+nb: Vinduets bredde når det åpnes, i punkter
+en: The width of the window when it opens, in points
+
+nb: Vinduets høyde når det åpnes, i punkter
+en: The height of the window when it opens, in points
+
+nb: Vis alle kommandoer
+en: Show all commands
+
+nb: Vis loggen
+en: Show the log
+
+nb: {aar} kan ikke føres med Ekorn slik det står
+en: Ekorn cannot do the books for {aar} as things stand
+
+nb: {aar}/regnskap.md finnes fra før og er ikke ført med veiviseren. Den erstattes hvis du skriver regnskapet nå.
+en: {aar}/regnskap.md already exists and was not made with the guide. It is replaced if you write the accounts now.
+
+nb: {e} Ingenting er endret.
+en: {e} Nothing was changed.
+
+nb: {fil} kan ikke leses: den skal være ett JSON-objekt i krøllparenteser. Til den er rettet, er utseendet Ekorns eget.
+en: {fil} cannot be read: it must be one JSON object in curly braces. Until it is fixed, the appearance is Ekorn's own.
+
+nb: {hvorfor} Til {fil} er rettet, er utseendet Ekorns eget.
+en: {hvorfor} Until {fil} is fixed, the appearance is Ekorn's own.
+
+nb: {n} avvik:
+en: Discrepancies ({n}):
+
+nb: {n} funn:
+en: Findings ({n}):
+
+nb: «accent» er en farge som "#2F63B0"; tom for Ekorns egen.
+en: "accent" is a colour like "#2F63B0"; empty for Ekorn's own.
+
+nb: «accent» er en farge som #rrggbb, for eksempel "#2F63B0"; tom for Ekorns egen.
+en: "accent" is a colour as #rrggbb, for example "#2F63B0"; empty for Ekorn's own.
+
+nb: «font» er det rene navnet på en skrift: bokstaver, tall, mellomrom og bindestrek.
+en: "font" is just the name of a font: letters, digits, spaces and hyphens.
+
+nb: «font» er navnet på en skrift, som "Inter"; tom for systemets egen.
+en: "font" is the name of a font, like "Inter"; empty for the system font.
+
+nb: «{e}» er et steg året må gjennom, og kan ikke skjules. Det som kan skjules: {mulige}.
+en: "{e}" is a step the year must go through, and cannot be hidden. What can be hidden: {mulige}.
+
+nb: «{id}» i «{navn}» skal være en tekst; tom for Ekorns egen.
+en: "{id}" in "{navn}" must be a text; empty for Ekorn's own.
+
+nb: «{navn}» er en liste med navn. Mulige: {mulige}.
+en: "{navn}" is a list of names. Possible: {mulige}.
+
+nb: «{navn}» er en liste, som ["{forste}"]. Mulige: {mulige}.
+en: "{navn}" is a list, like ["{forste}"]. Possible: {mulige}.
+
+nb: «{navn}» er et tall fra {minst} til {mest}.
+en: "{navn}" is a number from {minst} to {mest}.
+
+nb: «{navn}» er navn og tekst i krøllparenteser, som {eksempel}.
+en: "{navn}" is names and texts in curly braces, like {eksempel}.
+
+nb: «{navn}» er true eller false.
+en: "{navn}" is true or false.
+
+nb: «{navn}» kan være fra {minst} til {mest}; {n} ville blitt vanskelig å lese.
+en: "{navn}" can be from {minst} to {mest}; {n} would be hard to read.
+
+nb: «{navn}» kan være {mulige}.
+en: "{navn}" can be {mulige}.
+
+nb: «{navn}» kjenner ikke «{e}». Mulige: {mulige}.
+en: "{navn}" does not know "{e}". Possible: {mulige}.
+
+nb: «{tast}» kan ikke være tasten for både «{annen}» og «{id}». Gi den ene en annen tast, eller "-" for ingen.
+en: "{tast}" cannot be the key for both "{annen}" and "{id}". Give one of them another key, or "-" for none.
+
+nb: «{t}» skriver i tekstfeltene, og kan ikke være tasten for «{handling}». Bruk den sammen med ctrl eller alt.
+en: "{t}" types in the text fields, and cannot be the key for "{handling}". Use it with ctrl or alt.
+
+nb: «{verdi}» er ikke et beløp. Skriv formuesverdien i kroner, for eksempel 50000. config.yaml er ikke skrevet.
+en: "{verdi}" is not an amount. Enter the tax value in kroner, for example 50000. config.yaml was not written.
+
+nb: Nøkkelen er laget: {sti}
+  Offentlig del: {offentlig}
+en: The key is created: {sti}
+  Public part: {offentlig}
+
+nb: VIKTIG: Mister du nøkkelfila, kan ingen sikrede år leses igjen.
+  Skriv den ut, og lagre den i en passordbehandler.
+  Legg den aldri i git eller sammen med kopiene.
+en: IMPORTANT: If you lose the key file, no backed-up year can be read again.
+  Print it, and store it in a password manager.
+  Never put it in git or next to the backups.

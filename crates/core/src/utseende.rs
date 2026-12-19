@@ -128,40 +128,40 @@ pub enum Slag {
 /// Det som kan settes: navnet, hva det er, og hva slags verdi. De åtte første er de
 /// samme som i Elg, med de samme områdene.
 pub const FELT: &[(&str, &str, Slag)] = &[
-    ("text", "Størrelsen på teksten du leser, i punkter", Slag::Tall(13.0, 26.0)),
-    ("line", "Linjeavstanden, som et multiplum av tekststørrelsen", Slag::Tall(1.2, 2.0)),
-    ("scale", "Hvor mye større hver overskrift er enn den under", Slag::Tall(1.1, 1.5)),
-    ("column", "Bredden teksten er satt i, i punkter", Slag::Tall(420.0, 1100.0)),
-    ("font", "Skriften, ved navnet den har på maskinen; tom for systemets egen", Slag::Tekst),
-    ("accent", "Fargen på knapper, lenker og merker, som #rrggbb; tom for Ekorns egen", Slag::Tekst),
-    ("keys", "Om knappene viser tastene sine ved siden av navnet", Slag::Bryter),
-    ("tips", "Om Ekorn gir tips", Slag::Bryter),
-    ("theme", "Lyst eller mørkt: system følger maskinen", Slag::Valg(&["system", "light", "dark"])),
-    ("colours", "Ekorns egne farger, eller maskinens", Slag::Valg(&["ekorn", "computer"])),
-    ("density", "Hvor mye luft det er mellom delene", Slag::Valg(&["compact", "normal", "airy"])),
-    ("width", "Vinduets bredde når det åpnes, i punkter", Slag::Tall(720.0, 4000.0)),
-    ("height", "Vinduets høyde når det åpnes, i punkter", Slag::Tall(520.0, 3000.0)),
-    ("sidebar", "Om fristene står framme i sidefeltet når vinduet åpnes", Slag::Bryter),
-    ("done_open", "Om lista over det som er gjort står utbrettet i veiviseren", Slag::Bryter),
-    ("buttons", "Rekkefølgen på knappene på årskortet; de som ikke nevnes kommer til slutt", Slag::Liste(&KNAPPER)),
-    ("bar", "Knappene i linja nederst i oversikten, i rekkefølge; innstillinger er alltid med", Slag::Liste(&LINJE)),
-    ("hide", "Det som skjules; stegene året må gjennom, advarsler og avvik kan ikke skjules", Slag::Liste(&SKJULBARE)),
-    ("shortcuts", "Egne taster: handling og tast, som {\"logg\": \"ctrl+l\"}; \"-\" for ingen tast, tom for Ekorns egen", Slag::Ord),
-    ("language", "Språket appen snakker: system følger maskinen, nb er bokmål, en er engelsk. Det som går til myndighetene og regnskapsføreren er alltid på bokmål", Slag::Valg(&["system", "nb", "en"])),
-    ("words", "Egen ordlyd på knapper, overskrifter og hjelpetekster: tekst-id og tekst; tom for Ekorns egen", Slag::Ord),
+    ("text", crate::n_!("Størrelsen på teksten du leser, i punkter"), Slag::Tall(13.0, 26.0)),
+    ("line", crate::n_!("Linjeavstanden, som et multiplum av tekststørrelsen"), Slag::Tall(1.2, 2.0)),
+    ("scale", crate::n_!("Hvor mye større hver overskrift er enn den under"), Slag::Tall(1.1, 1.5)),
+    ("column", crate::n_!("Bredden teksten er satt i, i punkter"), Slag::Tall(420.0, 1100.0)),
+    ("font", crate::n_!("Skriften, ved navnet den har på maskinen; tom for systemets egen"), Slag::Tekst),
+    ("accent", crate::n_!("Fargen på knapper, lenker og merker, som #rrggbb; tom for Ekorns egen"), Slag::Tekst),
+    ("keys", crate::n_!("Om knappene viser tastene sine ved siden av navnet"), Slag::Bryter),
+    ("tips", crate::n_!("Om Ekorn gir tips"), Slag::Bryter),
+    ("theme", crate::n_!("Lyst eller mørkt: system følger maskinen"), Slag::Valg(&["system", "light", "dark"])),
+    ("colours", crate::n_!("Ekorns egne farger, eller maskinens"), Slag::Valg(&["ekorn", "computer"])),
+    ("density", crate::n_!("Hvor mye luft det er mellom delene"), Slag::Valg(&["compact", "normal", "airy"])),
+    ("width", crate::n_!("Vinduets bredde når det åpnes, i punkter"), Slag::Tall(720.0, 4000.0)),
+    ("height", crate::n_!("Vinduets høyde når det åpnes, i punkter"), Slag::Tall(520.0, 3000.0)),
+    ("sidebar", crate::n_!("Om fristene står framme i sidefeltet når vinduet åpnes"), Slag::Bryter),
+    ("done_open", crate::n_!("Om lista over det som er gjort står utbrettet i veiviseren"), Slag::Bryter),
+    ("buttons", crate::n_!("Rekkefølgen på knappene på årskortet; de som ikke nevnes kommer til slutt"), Slag::Liste(&KNAPPER)),
+    ("bar", crate::n_!("Knappene i linja nederst i oversikten, i rekkefølge; innstillinger er alltid med"), Slag::Liste(&LINJE)),
+    ("hide", crate::n_!("Det som skjules; stegene året må gjennom, advarsler og avvik kan ikke skjules"), Slag::Liste(&SKJULBARE)),
+    ("shortcuts", crate::n_!("Egne taster: handling og tast, som {\"logg\": \"ctrl+l\"}; \"-\" for ingen tast, tom for Ekorns egen"), Slag::Ord),
+    ("language", crate::n_!("Språket appen snakker: system følger maskinen, nb er bokmål, en er engelsk. Det som går til myndighetene og regnskapsføreren er alltid på bokmål"), Slag::Valg(&["system", "nb", "en"])),
+    ("words", crate::n_!("Egen ordlyd på knapper, overskrifter og hjelpetekster: tekst-id og tekst; tom for Ekorns egen"), Slag::Ord),
 ];
 
 /// Det appen kan gjøres med tastaturet: (id, navn, Ekorns egen tast).
 pub const HANDLINGER: [(&str, &str, &str); 9] = [
-    ("kommandoer", "Vis alle kommandoer", "ctrl+shift+p"),
-    ("neste", "Gå til neste steg", "ctrl+n"),
-    ("oversikt", "Tilbake til alle år", "escape"),
-    ("logg", "Vis loggen", "ctrl+l"),
-    ("innstillinger", "Innstillinger", "ctrl+,"),
-    ("oppdater", "Les mappa på nytt", "f5"),
-    ("frister", "Vis eller skjul fristene", "ctrl+b"),
-    ("svar", "Svar på spørsmålet i veiviseren", "ctrl+enter"),
-    ("angre", "Angre forrige svar i veiviseren", "ctrl+z"),
+    ("kommandoer", crate::n_!("Vis alle kommandoer"), "ctrl+shift+p"),
+    ("neste", crate::n_!("Gå til neste steg"), "ctrl+n"),
+    ("oversikt", crate::n_!("Tilbake til alle år"), "escape"),
+    ("logg", crate::n_!("Vis loggen"), "ctrl+l"),
+    ("innstillinger", crate::n_!("Innstillinger"), "ctrl+,"),
+    ("oppdater", crate::n_!("Les mappa på nytt"), "f5"),
+    ("frister", crate::n_!("Vis eller skjul fristene"), "ctrl+b"),
+    ("svar", crate::n_!("Svar på spørsmålet i veiviseren"), "ctrl+enter"),
+    ("angre", crate::n_!("Angre forrige svar i veiviseren"), "ctrl+z"),
 ];
 
 /// Erstatter `{navn}` i en tekst.
@@ -203,13 +203,13 @@ impl Utseende {
         let mut u = self.clone();
         for (navn, verdi) in endringer {
             let Some((_, _, slag)) = FELT.iter().find(|(n, ..)| n == navn) else {
-                return Err(format!("Det finnes ikke noe «{navn}» i utseendet. Det som kan settes: {}.", FELT.iter().map(|(n, ..)| *n).collect::<Vec<_>>().join(", ")));
+                return Err(crate::tr!("Det finnes ikke noe «{navn}» i utseendet. Det som kan settes: {felt}.", navn, felt = FELT.iter().map(|(n, ..)| *n).collect::<Vec<_>>().join(", ")));
             };
             match *slag {
                 Slag::Tall(minst, mest) => {
-                    let Some(n) = verdi.as_f64().filter(|n| n.is_finite()) else { return Err(format!("«{navn}» er et tall fra {} til {}.", tall(minst), tall(mest))) };
+                    let Some(n) = verdi.as_f64().filter(|n| n.is_finite()) else { return Err(crate::tr!("«{navn}» er et tall fra {minst} til {mest}.", navn, minst = tall(minst), mest = tall(mest))) };
                     if n < minst || n > mest {
-                        return Err(format!("«{navn}» kan være fra {} til {}; {} ville blitt vanskelig å lese.", tall(minst), tall(mest), tall(n)));
+                        return Err(crate::tr!("«{navn}» kan være fra {minst} til {mest}; {n} ville blitt vanskelig å lese.", navn, minst = tall(minst), mest = tall(mest), n = tall(n)));
                     }
                     *match navn.as_str() {
                         "text" => &mut u.text,
@@ -221,7 +221,7 @@ impl Utseende {
                     } = n;
                 }
                 Slag::Bryter => {
-                    let Some(paa) = verdi.as_bool() else { return Err(format!("«{navn}» er true eller false.")) };
+                    let Some(paa) = verdi.as_bool() else { return Err(crate::tr!("«{navn}» er true eller false.", navn)) };
                     *match navn.as_str() {
                         "keys" => &mut u.keys,
                         "tips" => &mut u.tips,
@@ -230,22 +230,22 @@ impl Utseende {
                     } = paa;
                 }
                 Slag::Tekst if navn == "font" => {
-                    let Some(skrift) = verdi.as_str().map(str::trim) else { return Err("«font» er navnet på en skrift, som \"Inter\"; tom for systemets egen.".into()) };
+                    let Some(skrift) = verdi.as_str().map(str::trim) else { return Err(crate::tr!("«font» er navnet på en skrift, som \"Inter\"; tom for systemets egen.")) };
                     // Et navn, og ingenting som kan leses som mer stil enn et navn.
                     if skrift.chars().count() > 60 || !skrift.chars().all(|c| c.is_alphanumeric() || " -_.".contains(c)) {
-                        return Err("«font» er det rene navnet på en skrift: bokstaver, tall, mellomrom og bindestrek.".into());
+                        return Err(crate::tr!("«font» er det rene navnet på en skrift: bokstaver, tall, mellomrom og bindestrek."));
                     }
                     u.font = skrift.to_string();
                 }
                 Slag::Tekst => {
-                    let Some(farge) = verdi.as_str().map(str::trim) else { return Err("«accent» er en farge som \"#2F63B0\"; tom for Ekorns egen.".into()) };
+                    let Some(farge) = verdi.as_str().map(str::trim) else { return Err(crate::tr!("«accent» er en farge som \"#2F63B0\"; tom for Ekorns egen.")) };
                     if !farge.is_empty() && !er_farge(farge) {
-                        return Err("«accent» er en farge som #rrggbb, for eksempel \"#2F63B0\"; tom for Ekorns egen.".into());
+                        return Err(crate::tr!("«accent» er en farge som #rrggbb, for eksempel \"#2F63B0\"; tom for Ekorns egen."));
                     }
                     u.accent = farge.to_lowercase();
                 }
                 Slag::Valg(mulige) => {
-                    let Some(valgt) = verdi.as_str().and_then(|v| mulige.iter().find(|m| **m == v.trim())) else { return Err(format!("«{navn}» kan være {}.", mulige.join(", "))) };
+                    let Some(valgt) = verdi.as_str().and_then(|v| mulige.iter().find(|m| **m == v.trim())) else { return Err(crate::tr!("«{navn}» kan være {mulige}.", navn, mulige = mulige.join(", "))) };
                     *match navn.as_str() {
                         "theme" => &mut u.theme,
                         "colours" => &mut u.colours,
@@ -254,15 +254,15 @@ impl Utseende {
                     } = valgt.to_string();
                 }
                 Slag::Liste(mulige) => {
-                    let Some(liste) = verdi.as_array() else { return Err(format!("«{navn}» er en liste, som [\"{}\"]. Mulige: {}.", mulige[0], mulige.join(", "))) };
+                    let Some(liste) = verdi.as_array() else { return Err(crate::tr!("«{navn}» er en liste, som [\"{forste}\"]. Mulige: {mulige}.", navn, forste = mulige[0], mulige = mulige.join(", "))) };
                     let mut valgt: Vec<String> = Vec::new();
                     for e in liste {
-                        let Some(e) = e.as_str().map(str::trim) else { return Err(format!("«{navn}» er en liste med navn. Mulige: {}.", mulige.join(", "))) };
+                        let Some(e) = e.as_str().map(str::trim) else { return Err(crate::tr!("«{navn}» er en liste med navn. Mulige: {mulige}.", navn, mulige = mulige.join(", "))) };
                         if navn == "hide" && !mulige.contains(&e) && KNAPPER.contains(&e) {
-                            return Err(format!("«{e}» er et steg året må gjennom, og kan ikke skjules. Det som kan skjules: {}.", mulige.join(", ")));
+                            return Err(crate::tr!("«{e}» er et steg året må gjennom, og kan ikke skjules. Det som kan skjules: {mulige}.", e, mulige = mulige.join(", ")));
                         }
                         if !mulige.contains(&e) {
-                            return Err(format!("«{navn}» kjenner ikke «{e}». Mulige: {}.", mulige.join(", ")));
+                            return Err(crate::tr!("«{navn}» kjenner ikke «{e}». Mulige: {mulige}.", navn, e, mulige = mulige.join(", ")));
                         }
                         if !valgt.iter().any(|v| v == e) {
                             valgt.push(e.to_string());
@@ -286,9 +286,9 @@ impl Utseende {
                     }
                 }
                 Slag::Ord => {
-                    let Some(ord) = verdi.as_object() else { return Err(format!("«{navn}» er navn og tekst i krøllparenteser, som {}.", if navn == "words" { "{\"kort.bilag\": \"Kvitteringer\"}" } else { "{\"logg\": \"ctrl+l\"}" })) };
+                    let Some(ord) = verdi.as_object() else { return Err(crate::tr!("«{navn}» er navn og tekst i krøllparenteser, som {eksempel}.", navn, eksempel = if navn == "words" { "{\"kort.bilag\": \"Kvitteringer\"}" } else { "{\"logg\": \"ctrl+l\"}" })) };
                     for (id, tekst) in ord {
-                        let Some(tekst) = tekst.as_str().map(str::trim) else { return Err(format!("«{id}» i «{navn}» skal være en tekst; tom for Ekorns egen.")) };
+                        let Some(tekst) = tekst.as_str().map(str::trim) else { return Err(crate::tr!("«{id}» i «{navn}» skal være en tekst; tom for Ekorns egen.", id, navn)) };
                         if navn == "shortcuts" {
                             u.sett_tast(id, tekst)?;
                         } else {
@@ -302,7 +302,7 @@ impl Utseende {
         for (n, (id, ..)) in HANDLINGER.iter().enumerate() {
             let Some(tast) = u.tast(id) else { continue };
             if let Some((annen, ..)) = HANDLINGER[..n].iter().find(|(annen, ..)| u.tast(annen).as_ref() == Some(&tast)) {
-                return Err(format!("«{}» kan ikke være tasten for både «{annen}» og «{id}». Gi den ene en annen tast, eller \"-\" for ingen.", tast.vist()));
+                return Err(crate::tr!("«{tast}» kan ikke være tasten for både «{annen}» og «{id}». Gi den ene en annen tast, eller \"-\" for ingen.", tast = tast.vist(), annen, id));
             }
         }
         Ok(u)
@@ -310,7 +310,7 @@ impl Utseende {
 
     fn sett_tast(&mut self, handling: &str, tast: &str) -> Result<(), String> {
         if !HANDLINGER.iter().any(|(id, ..)| *id == handling) {
-            return Err(format!("Det finnes ingen handling «{handling}». Mulige: {}.", HANDLINGER.map(|(id, ..)| id).join(", ")));
+            return Err(crate::tr!("Det finnes ingen handling «{handling}». Mulige: {mulige}.", handling, mulige = HANDLINGER.map(|(id, ..)| id).join(", ")));
         }
         match tast {
             "" => {
@@ -320,11 +320,11 @@ impl Utseende {
                 self.shortcuts.insert(handling.into(), "-".into());
             }
             t => match Tast::les(t) {
-                Some(lest) if lest.skriver() => return Err(format!("«{t}» skriver i tekstfeltene, og kan ikke være tasten for «{handling}». Bruk den sammen med ctrl eller alt.")),
+                Some(lest) if lest.skriver() => return Err(crate::tr!("«{t}» skriver i tekstfeltene, og kan ikke være tasten for «{handling}». Bruk den sammen med ctrl eller alt.", t, handling)),
                 Some(_) => {
                     self.shortcuts.insert(handling.into(), t.to_lowercase());
                 }
-                None => return Err(format!("Det finnes ingen tast «{t}». Skriv for eksempel \"ctrl+l\" eller \"f5\"; \"-\" for ingen tast.")),
+                None => return Err(crate::tr!("Det finnes ingen tast «{t}». Skriv for eksempel \"ctrl+l\" eller \"f5\"; \"-\" for ingen tast.", t)),
             },
         }
         Ok(())
@@ -332,14 +332,14 @@ impl Utseende {
 
     fn sett_ord(&mut self, id: &str, tekst: &str) -> Result<(), String> {
         let Some((_, egen)) = TEKSTER.iter().find(|(kjent, _)| *kjent == id) else {
-            return Err(format!("Det finnes ingen tekst med id «{id}». Advarsler, avvik og det som føres i loggen kan ikke byttes."));
+            return Err(crate::tr!("Det finnes ingen tekst med id «{id}». Advarsler, avvik og det som føres i loggen kan ikke byttes.", id));
         };
         if tekst.is_empty() {
             self.words.remove(id);
         } else if tekst.chars().count() > 400 || tekst.chars().any(char::is_control) {
-            return Err(format!("Teksten for «{id}» er for lang (over 400 tegn) eller har linjeskift."));
+            return Err(crate::tr!("Teksten for «{id}» er for lang (over 400 tegn) eller har linjeskift.", id));
         } else if plassholdere(tekst) != plassholdere(egen) {
-            return Err(format!("Teksten for «{id}» må ha de samme plassholderne som Ekorns egen: {}.", plassholdere(egen).iter().map(|p| format!("{{{p}}}")).collect::<Vec<_>>().join(", ")));
+            return Err(crate::tr!("Teksten for «{id}» må ha de samme plassholderne som Ekorns egen: {plassholdere}.", id, plassholdere = plassholdere(egen).iter().map(|p| format!("{{{p}}}")).collect::<Vec<_>>().join(", ")));
         } else {
             self.words.insert(id.into(), tekst.into());
         }
@@ -352,11 +352,11 @@ impl Utseende {
         let Ok(tekst) = std::fs::read_to_string(mappe.join(FIL)) else { return (Utseende::default(), None) };
         let endringer = match serde_json::from_str::<Value>(&tekst) {
             Ok(Value::Object(endringer)) => endringer,
-            _ => return (Utseende::default(), Some(format!("{FIL} er ikke en liste med innstillinger i krøllparenteser, så utseendet er Ekorns eget."))),
+            _ => return (Utseende::default(), Some(crate::tr!("{fil} kan ikke leses: den skal være ett JSON-objekt i krøllparenteser. Til den er rettet, er utseendet Ekorns eget.", fil = FIL))),
         };
         match Utseende::default().med(&endringer) {
             Ok(u) => (u, None),
-            Err(hvorfor) => (Utseende::default(), Some(format!("{hvorfor} Til {FIL} er rettet, er utseendet Ekorns eget."))),
+            Err(hvorfor) => (Utseende::default(), Some(crate::tr!("{hvorfor} Til {fil} er rettet, er utseendet Ekorns eget.", hvorfor, fil = FIL))),
         }
     }
 
@@ -417,7 +417,7 @@ impl Utseende {
     pub fn tekst_paa_spraaket(&self, id: &str) -> String {
         match self.words.get(id) {
             Some(t) => t.clone(),
-            None => TEKSTER.iter().find(|(i, _)| *i == id).map_or_else(|| "(mangler tekst)".to_string(), |(_, t)| crate::sprak::tr(t)),
+            None => TEKSTER.iter().find(|(i, _)| *i == id).map_or_else(|| crate::tr!("(mangler tekst)"), |(_, t)| crate::sprak::tr(t)),
         }
     }
 }
@@ -515,11 +515,11 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("oversikt.logg", "Logg"),
     ("oversikt.logg.hjelp", "Vis hva som er gjort, kontrollert og skrevet"),
     ("oversikt.innstillinger", "Innstillinger"),
-    ("oversikt.innstillinger.hjelp", "Farger, tekststørrelse og hva som vises"),
+    ("oversikt.innstillinger.hjelp", "Språk, farger, tekststørrelse og hva som vises"),
     ("oversikt.oppdater", "Les mappa på nytt"),
     ("oversikt.oppdater.hjelp", "Tegn alt på nytt fra det som ligger i mappa"),
     ("oversikt.kommandoer", "Kommandoer"),
-    ("oversikt.kommandoer.hjelp", "Alt som kan gjøres nå, funnet ved å skrive"),
+    ("oversikt.kommandoer.hjelp", "Søk i alt som kan gjøres nå"),
     ("oversikt.neste", "Neste steg for {aar}"),
     ("oversikt.neste.hjelp", "Åpner det som står som neste steg på årskortet"),
     ("oversikt.frister.hjelp", "Vis eller skjul fristene"),
@@ -527,22 +527,22 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("kort.veiviser", "Åpne veiviseren"),
     ("kort.veiviser.ny", "Før året"),
     ("kort.veiviser.hjelp", "Før året fra bankens transaksjoner, ett spørsmål om gangen"),
-    ("kort.bilag", "Bilag"),
+    ("kort.bilag", "Legg ved bilag"),
     ("kort.bilag.hjelp", "Se hva året trenger av dokumentasjon, og legg det ved"),
-    ("kort.gjennomgang", "Gjennomgang"),
-    ("kort.gjennomgang.hjelp", "Se en samlet gjennomgang av året, til regnskapsfører"),
-    ("kort.protokoll", "Protokoll"),
+    ("kort.gjennomgang", "Vis gjennomgangen"),
+    ("kort.gjennomgang.hjelp", "Alt regnskapsføreren trenger for å se over året, samlet på ett sted"),
+    ("kort.protokoll", "Lag protokoll"),
     ("kort.protokoll.hjelp", "Lag protokollen for generalforsamlingen"),
-    ("kort.tallgrunnlag", "Tallgrunnlag"),
+    ("kort.tallgrunnlag", "Lag tallgrunnlag"),
     ("kort.tallgrunnlag.hjelp", "Lag config.yaml med tallene til innsendingen"),
-    ("kort.filer", "Filer til myndighetene"),
+    ("kort.filer", "Lag filene til myndighetene"),
     ("kort.filer.hjelp", "Lag filene som sendes inn. Ingenting sendes."),
     ("kort.kontroller", "Kontroller regnskapet"),
     ("kort.kontroller.hjelp", "Kjør kontrollen på nytt, og skriv spesifikasjoner og SAF-T"),
     ("kort.laas", "Lås året"),
-    ("kort.laas.hjelp", "Når året er sendt inn og bekreftet"),
+    ("kort.laas.hjelp", "Gjør dette når året er sendt inn og bekreftet"),
     ("kort.lag_nokkel", "Lag nøkkel"),
-    ("kort.velg_mappe", "Velg mappe …"),
+    ("kort.velg_mappe", "Velg mappe for kopien …"),
     ("kort.sikre", "Sikre kryptert kopi"),
     ("kort.sikre.velg", "Mappe for sikkerhetskopier"),
     ("kort.sikre.legges", "Kopien legges i {sti}"),
@@ -558,7 +558,7 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("felles.alle_aar.hjelp", "Tilbake til oversikten"),
     ("felles.avbryt", "Avbryt"),
     ("felles.kopier", "Kopier"),
-    ("felles.kopiert", "Kopiert"),
+    ("felles.kopiert", "Kopiert til utklippstavla"),
     // Veiviseren
     ("veiviser.tittel", "Før {aar}"),
     ("veiviser.undertittel", "Veiviseren"),
@@ -591,8 +591,8 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("veiviser.skriv.hjelp", "Skriv regnskap.md og kontroller det mot bokføringsmodellen"),
     ("veiviser.merknader", "Merknader"),
     ("veiviser.gjenstaar", "Dette gjenstår"),
-    ("veiviser.gjenstaar.bilag", "Legg ved bilagene: {paakrevd} påkrevde og {anbefalt} anbefalte (knappen «Bilag»)."),
-    ("veiviser.gjenstaar.gjennomgang", "La gjerne regnskapsføreren se over (knappen «Gjennomgang» på årskortet)."),
+    ("veiviser.gjenstaar.bilag", "Legg ved bilagene: {paakrevd} påkrevde og {anbefalt} anbefalte (knappen «Legg ved bilag»)."),
+    ("veiviser.gjenstaar.gjennomgang", "La gjerne regnskapsføreren se over året (knappen «Vis gjennomgangen» på årskortet)."),
     ("veiviser.gjenstaar.protokoll", "Lag protokollen for generalforsamlingen."),
     ("veiviser.gjenstaar.filer", "Lag tallgrunnlaget og filene til myndighetene."),
     ("veiviser.gjenstaar.laas", "Lås {aar} når alt er sendt inn og bekreftet."),
@@ -611,7 +611,7 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("bilag.legg_ved", "Legg ved …"),
     ("bilag.legg_ved_til", "Legg ved en fil til …"),
     ("bilag.velg", "Velg bilaget"),
-    ("bilag.veiviser", "Veiviseren"),
+    ("bilag.veiviser", "Til veiviseren"),
     // Gjennomgang
     ("gjennomgang.tittel", "Gjennomgang {aar}"),
     ("gjennomgang.undertittel", "Alt en regnskapsfører trenger for å se over året. Den inneholder ikke fødselsnummer. Ingenting sendes: lagre den som fil, og send den selv."),
@@ -642,7 +642,10 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("tips.skrevet.knapp", "Åpne bilagene"),
     // Innstillingene
     ("oppsett.tittel", "Innstillinger"),
-    ("oppsett.utseende", "Farger"),
+    ("oppsett.spraak", "Språk"),
+    ("oppsett.spraak.hjelp", "Det som går til myndighetene og regnskapsføreren er alltid på bokmål."),
+    ("oppsett.spraak.system", "Som maskinen"),
+    ("oppsett.utseende", "Utseende"),
     ("oppsett.farger", "Farger"),
     ("oppsett.farger.hjelp", "Ekorns egne, som på nettsiden, eller maskinens."),
     ("oppsett.farger.ekorn", "Ekorn"),
@@ -672,12 +675,12 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("oppsett.vises.hjelp", "Stegene året må gjennom kan ikke skjules, og advarsler og avvik vises alltid."),
     ("oppsett.vis.taster", "Tastene ved siden av knappene"),
     ("oppsett.vis.tips", "Tips"),
-    ("oppsett.vis.tips.hjelp", "Små tilbud i hjørnet, som går bort av seg selv."),
+    ("oppsett.vis.tips.hjelp", "Korte forslag i hjørnet. De forsvinner av seg selv."),
     ("oppsett.vis.frister", "Fristene i sidefeltet"),
     ("oppsett.vis.frister.hjelp", "Av: sidefeltet åpnes med knappen øverst til venstre."),
-    ("oppsett.vis.gjennomgang", "Knappen Gjennomgang"),
+    ("oppsett.vis.gjennomgang", "Knappen «Vis gjennomgangen»"),
     ("oppsett.vis.gjennomgang.hjelp", "Den samlede oversikten til regnskapsfører."),
-    ("oppsett.vis.kontroller", "Knappen Kontroller regnskapet"),
+    ("oppsett.vis.kontroller", "Knappen «Kontroller regnskapet»"),
     ("oppsett.vis.kontroller.hjelp", "Regnskapet kontrolleres uansett hver gang det skrives."),
     ("oppsett.vis.mappe", "Mappa regnskapet ligger i"),
     ("oppsett.vis.ferdige", "Det som er gjort så langt står utbrettet i veiviseren"),
@@ -854,7 +857,7 @@ mod tester {
         assert_eq!(u, Utseende::default());
         assert_eq!(hvorfor.unwrap(), "«text» kan være fra 13 til 26; 99 ville blitt vanskelig å lese. Til look.json er rettet, er utseendet Ekorns eget.");
         std::fs::write(t.path().join(FIL), "ikke json").unwrap();
-        assert_eq!(Utseende::les(t.path()).1.unwrap(), "look.json er ikke en liste med innstillinger i krøllparenteser, så utseendet er Ekorns eget.");
+        assert_eq!(Utseende::les(t.path()).1.unwrap(), "look.json kan ikke leses: den skal være ett JSON-objekt i krøllparenteser. Til den er rettet, er utseendet Ekorns eget.");
         // Ekorns eget utseende er en tom fil.
         Utseende::default().lagre(t.path()).unwrap();
         assert_eq!(std::fs::read_to_string(t.path().join(FIL)).unwrap(), "{}\n");
@@ -869,6 +872,36 @@ mod tester {
             assert!(id.chars().all(|c| c.is_ascii_lowercase() || c == '.' || c == '_'), "{id}");
             sett.push(id);
         }
+    }
+
+    /// På engelsk er feilmeldingene, feltene, handlingene og vinduets tekster engelske, og
+    /// eierens egen ordlyd står som den er skrevet.
+    #[test]
+    fn paa_engelsk_er_alt_engelsk_utenom_eierens_egne_ord() {
+        use crate::sprak::{self, Sprak};
+        let norsk = |t: &str| t.replace("bokføringsloven", "").contains(['æ', 'ø', 'å', 'Æ', 'Ø', 'Å', '«', '»']);
+        sprak::med(Sprak::En, || {
+            let eget = Utseende::default();
+            assert_eq!(eget.med(&endringer(json!({"text": 99}))).unwrap_err(), "\"text\" can be from 13 to 26; 99 would be hard to read.");
+            assert_eq!(eget.med(&endringer(json!({"hide": ["laas"]}))).unwrap_err(), "\"laas\" is a step the year must go through, and cannot be hidden. What can be hidden: gjennomgang, kontroller, mappe.");
+            let t = tempfile::tempdir().unwrap();
+            std::fs::write(t.path().join(FIL), "ikke json").unwrap();
+            assert_eq!(Utseende::les(t.path()).1.unwrap(), "look.json cannot be read: it must be one JSON object in curly braces. Until it is fixed, the appearance is Ekorn's own.");
+            for (id, _) in TEKSTER {
+                let tekst = eget.tekst_paa_spraaket(id);
+                assert!(!norsk(&tekst), "{id}: {tekst}");
+            }
+            assert_eq!(eget.tekst_paa_spraaket("kort.bilag"), "Attach receipts");
+            assert_eq!(fyll(&eget.tekst_paa_spraaket("oversikt.neste"), &[("aar", "2025")]), "Next step for 2025");
+            for (navn, hva, _) in FELT {
+                assert!(!norsk(&sprak::tr(hva)), "{navn}");
+            }
+            for (id, navn, _) in HANDLINGER {
+                assert!(!norsk(&sprak::tr(navn)), "{id}");
+            }
+            let u = eget.med(&endringer(json!({"words": {"kort.bilag": "Kvitteringer på bordet"}}))).unwrap();
+            assert_eq!(u.tekst_paa_spraaket("kort.bilag"), "Kvitteringer på bordet");
+        });
     }
 
     /// Dokumentet en språkmodell leser nevner hvert felt, hver verdi, hver handling og hver tekst-id.

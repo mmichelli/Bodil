@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use adw::prelude::*;
-use ekorn_core::{gjennomgang, i_dag, kjerne};
+use ekorn_core::{gjennomgang, i_dag, kjerne, tr};
 use gtk::{gio, glib};
 
 use crate::deler::{alle_aar, etikett, framhev, luft, melding, pille, tittel};
@@ -15,7 +15,7 @@ fn tekst_av(k: kjerne::Kontroll) -> Result<String, String> {
     if k.avvik.is_empty() {
         return Ok(linjer.join("\n"));
     }
-    linjer.push(format!("{} avvik:", k.avvik.len()));
+    linjer.push(tr!("{n} avvik:", n = k.avvik.len()));
     linjer.extend(k.avvik.iter().map(|a| format!("- {a}")));
     Err(linjer.join("\n"))
 }
@@ -41,7 +41,7 @@ pub fn protokoll(ui: &Rc<Ui>, aar: i32) {
     let u = ui.clone();
     let (aar_tekst, neste) = (aar.to_string(), (aar + 1).to_string());
     spoer(ui, &tf("protokoll.tittel", &[("aar", &aar_tekst)]), &tf("protokoll.tekst", &[("aar", &aar_tekst), ("neste", &neste)]), &t("protokoll.felt"), &t("protokoll.knapp"), move |dato| {
-        u.meld("protokoll", aar, if dato.is_empty() { Err("Ingen dato oppgitt. Protokollen er ikke skrevet.".into()) } else { kjerne::skriv_protokoll(&u.rot, aar, &dato).and_then(tekst_av) })
+        u.meld("protokoll", aar, if dato.is_empty() { Err(tr!("Ingen møtedato er skrevet inn. Protokollen er ikke laget.")) } else { kjerne::skriv_protokoll(&u.rot, aar, &dato).and_then(tekst_av) })
     });
 }
 
@@ -50,7 +50,7 @@ pub fn config(ui: &Rc<Ui>, aar: i32) {
     let aar_tekst = aar.to_string();
     spoer(ui, &tf("tallgrunnlag.tittel", &[("aar", &aar_tekst)]), &tf("tallgrunnlag.tekst", &[("aar", &aar_tekst)]), &t("tallgrunnlag.felt"), &t("tallgrunnlag.knapp"), move |verdi| {
         let r = match ekorn_core::regnskap::til_ore(&verdi).filter(|v| *v >= 0) {
-            None => Err(format!("«{verdi}» er ikke et beløp. Skriv formuesverdien i kroner, for eksempel 50000. config.yaml er ikke skrevet.")),
+            None => Err(tr!("«{verdi}» er ikke et beløp. Skriv formuesverdien i kroner, for eksempel 50000. config.yaml er ikke skrevet.", verdi)),
             Some(ore) => kjerne::skriv_config(&u.rot, aar, Some(ore), None).and_then(tekst_av),
         };
         u.meld("config", aar, r);
@@ -85,7 +85,7 @@ pub fn tegn_gjennomgang(ui: &Rc<Ui>) {
         Ok(g) => {
             // Funnene står øverst, og kan ikke skjules.
             if !g.funn.is_empty() {
-                side.legg(&melding(&format!("{} funn:\n{}", g.funn.len(), g.funn.iter().map(|f| format!("- {f}")).collect::<Vec<_>>().join("\n")), true));
+                side.legg(&melding(&format!("{}\n{}", tr!("{n} funn:", n = g.funn.len()), g.funn.iter().map(|f| format!("- {f}")).collect::<Vec<_>>().join("\n")), true));
             }
             side.legg(&markdown::vis(resten));
             let lagre = framhev(pille(&t("gjennomgang.lagre"), &t("gjennomgang.lagre.hjelp")));
@@ -103,11 +103,11 @@ fn gjennomgang_til_fil(ui: &Rc<Ui>, aar: i32) {
     dialog.save(Some(&ui.win), gio::Cancellable::NONE, move |valgt| {
         let Some(sti) = valgt.ok().and_then(|f| f.path()) else { return };
         let r = kjerne::skriv_gjennomgang(&u.rot, aar, &sti, &i_dag().to_string()).and_then(|g| {
-            let hode = format!("Gjennomgangen er skrevet til {}. Den inneholder ikke fødselsnummer.", sti.display());
+            let hode = tr!("Gjennomgangen er skrevet til {sti}. Den inneholder ikke fødselsnummer.", sti = sti.display());
             if g.funn.is_empty() {
                 Ok(hode)
             } else {
-                Err(format!("{hode}\n{} funn:\n{}", g.funn.len(), g.funn.iter().map(|f| format!("- {f}")).collect::<Vec<_>>().join("\n")))
+                Err(format!("{hode}\n{}\n{}", tr!("{n} funn:", n = g.funn.len()), g.funn.iter().map(|f| format!("- {f}")).collect::<Vec<_>>().join("\n")))
             }
         });
         // Det som skjedde står både her og på årskortet.
