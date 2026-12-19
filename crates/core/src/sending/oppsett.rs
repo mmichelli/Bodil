@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use super::maskinporten::{self, Klientdata};
 use super::Miljo;
+use crate::tr;
 
 pub const NOEKKELFIL: &str = "maskinporten_privat.pem";
 pub const OFFENTLIGFIL: &str = "maskinporten_offentlig.pem";
@@ -25,11 +26,11 @@ pub fn mappe() -> PathBuf {
 pub fn ny_noekkel(mappe: &Path) -> Result<PathBuf, String> {
     let privat = mappe.join(NOEKKELFIL);
     if privat.exists() {
-        return Err(format!("{} finnes allerede. En nøkkel overskrives aldri: den som er lastet opp hos Digdir ville sluttet å virke.", privat.display()));
+        return Err(tr!("{fil} finnes allerede, og ingenting er endret. En nøkkel overskrives aldri: den som er lastet opp hos Digdir ville sluttet å virke.", fil = privat.display()));
     }
     let par = maskinporten::ny_noekkel(2048)?;
     std::fs::create_dir_all(mappe).map_err(|e| format!("{}: {e}", mappe.display()))?;
-    // Mappa er eierens alene.
+    // Mappa er eierens alene. Malen under er en fil eieren fyller ut, og står på bokmål.
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -55,16 +56,16 @@ pub fn ny_noekkel(mappe: &Path) -> Result<PathBuf, String> {
 /// Leser klientopplysningene og nøkkelen. Meldingene sier hva som mangler, uten innhold fra nøkkelfila.
 pub fn les(mappe: &Path) -> Result<(Klientdata, Miljo), String> {
     let oppsett = mappe.join(OPPSETTFIL);
-    let tekst = std::fs::read_to_string(&oppsett).map_err(|_| format!("Fant ikke {}. Lag nøkkel og oppsett først: ekorn maskinporten nokkel", oppsett.display()))?;
-    let y = yaml_rust2::YamlLoader::load_from_str(&tekst).ok().and_then(|d| d.into_iter().next()).ok_or_else(|| format!("{} kan ikke leses som YAML.", oppsett.display()))?;
-    let felt = |navn: &str| y[navn].as_str().map(str::trim).filter(|v| !v.is_empty()).map(str::to_string).ok_or_else(|| format!("{} mangler {navn}. Verdien står i Digdirs selvbetjening, på klienten du har laget.", oppsett.display()));
+    let tekst = std::fs::read_to_string(&oppsett).map_err(|_| tr!("Fant ikke {fil}. Lag nøkkel og oppsett først (ekorn maskinporten nokkel)", fil = oppsett.display()))?;
+    let y = yaml_rust2::YamlLoader::load_from_str(&tekst).ok().and_then(|d| d.into_iter().next()).ok_or_else(|| tr!("{fil} kan ikke leses som YAML. Rett fila, eller slett den og lag oppsettet på nytt (ekorn maskinporten nokkel)", fil = oppsett.display()))?;
+    let felt = |navn: &str| y[navn].as_str().map(str::trim).filter(|v| !v.is_empty()).map(str::to_string).ok_or_else(|| tr!("{fil} mangler {felt}. Verdien står i Digdirs selvbetjening, på klienten du har laget.", fil = oppsett.display(), felt = navn));
     let (klient_id, kid) = (felt("klient_id")?, felt("kid")?);
     let miljo = match y["miljo"].as_str().unwrap_or("test").trim() {
         "test" => Miljo::Test,
         "produksjon" | "prod" => Miljo::Prod,
-        annet => return Err(format!("{}: miljo er «{annet}». Skriv test eller produksjon.", oppsett.display())),
+        annet => return Err(tr!("{fil}: miljo er «{verdi}». Skriv test eller produksjon.", fil = oppsett.display(), verdi = annet)),
     };
     let privat = mappe.join(NOEKKELFIL);
-    let privat_pem = std::fs::read_to_string(&privat).map_err(|_| format!("Fant ikke nøkkelen {}. Den lages med: ekorn maskinporten nokkel", privat.display()))?;
+    let privat_pem = std::fs::read_to_string(&privat).map_err(|_| tr!("Fant ikke nøkkelen {fil}. Lag den først (ekorn maskinporten nokkel)", fil = privat.display()))?;
     Ok((Klientdata { klient_id, kid, privat_pem }, miljo))
 }

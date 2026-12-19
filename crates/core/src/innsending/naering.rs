@@ -10,6 +10,7 @@ use super::config::{Aarsregnskap, Balanse, NaeringsPost, Resultatregnskap, Skatt
 use super::skatt::{beregn_skatt, Skatteberegning};
 use super::skattemelding::Skjema;
 use super::xml::El;
+use crate::tr;
 
 
 type Poster = Vec<(String, Vec<(f64, String)>)>;
@@ -56,7 +57,7 @@ fn poster_per_kategori(r: &Aarsregnskap, konfig: &SkattemeldingKonfig) -> Result
     let poster = if egne { konfig.naeringsspesifikasjonsposter.clone() } else { standardposter(r) };
     let mut per: Poster = NAERINGSKATEGORIER.iter().map(|k| (k.to_string(), Vec::new())).collect();
     for p in poster {
-        let plass = per.iter_mut().find(|(k, _)| *k == p.kategori).ok_or_else(|| format!("Ukjent næringsspesifikasjonskategori: {}", p.kategori))?;
+        let plass = per.iter_mut().find(|(k, _)| *k == p.kategori).ok_or_else(|| tr!("Ukjent næringsspesifikasjonskategori: {kategori}", kategori = p.kategori))?;
         plass.1.push((p.beloep, p.kode));
     }
     if egne {
@@ -80,7 +81,8 @@ fn poster_per_kategori(r: &Aarsregnskap, konfig: &SkattemeldingKonfig) -> Result
             // Udekket tap (2080) står som positivt beløp, men trekker egenkapitalen ned.
             let faktisk = i_kategori.iter().fold(0.0, |sum, (beloep, kode)| sum + if kategori == "egenkapital" && kode == "2080" { -beloep.abs() } else { *beloep });
             if (faktisk - forventet_sum).abs() > 0.01 {
-                return Err(format!("Næringsspesifikasjonens {kategori} summerer til {faktisk:.2}, men regnskapet viser {forventet_sum:.2}."));
+                let (faktisk, forventet) = (format!("{faktisk:.2}"), format!("{forventet_sum:.2}"));
+                return Err(tr!("Næringsspesifikasjonens {kategori} summerer til {faktisk}, men regnskapet viser {forventet}.", kategori, faktisk, forventet));
             }
         }
     }

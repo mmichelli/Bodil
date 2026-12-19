@@ -79,3 +79,21 @@ fn noekkelen_leses_fra_env_fila_og_vises_aldri() {
     assert_eq!(folio::les_noekkel(t.path(), None).unwrap(), "abc123");
     assert_eq!(folio::les_noekkel(t.path(), Some("fra-miljoet".into())).unwrap(), "fra-miljoet");
 }
+
+#[test]
+fn paa_engelsk_er_linjene_engelske_og_fila_den_samme() {
+    use ekorn_core::sprak::{self, Sprak};
+    let svar = [(200, KONTO), (200, TRANS), (200, r#"{"incomingBalance":"100.00"}"#), (200, r#"{"outgoingBalance":"700.00"}"#)];
+    let nb = sprak::med(Sprak::Nb, || folio::hent(&mut opptak(&svar), "n", 2025, None).unwrap());
+    let en = sprak::med(Sprak::En, || folio::hent(&mut opptak(&svar), "n", 2025, None).unwrap());
+    assert_eq!(nb.csv, en.csv, "bankeksport.csv er den samme på alle språk");
+    let tekst = en.linjer.join("\n");
+    assert!(tekst.contains("Account in Folio: Drift (36061234567)") && tekst.contains("2 transactions in 2025. In 1626,50, out -1000,00, net 626,50."), "{tekst}");
+    // Avviket kan ikke overses: det står først i linja, og i `avvik`, på begge språk.
+    assert_eq!(en.avvik.len(), 1);
+    assert!(en.avvik[0].starts_with("AVVIK") && en.avvik[0].contains("26,50") && en.linjer.contains(&en.avvik[0]), "{:?}", en.avvik);
+    assert!(nb.avvik[0].starts_with("AVVIK"), "{:?}", nb.avvik);
+    assert!(!tekst.contains(['æ', 'ø', 'å']), "{tekst}");
+    let e = sprak::med(Sprak::En, || folio::hent(&mut opptak(&[(401, "")]), "hemmelig", 2025, None).unwrap_err());
+    assert!(e.contains("HTTP 401") && e.contains("Nothing was written") && !e.contains("hemmelig"), "{e}");
+}

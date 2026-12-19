@@ -5,6 +5,7 @@
 use chrono::Datelike;
 
 use super::config::{Aarsregnskap, Balanse, Resultatregnskap};
+use crate::tr;
 
 /// Navnet systemet oppgir til Brønnøysund.
 const SYSTEMNAVN: &str = "Ekorn";
@@ -363,10 +364,10 @@ pub fn bygg_filer(r: &Aarsregnskap, i_dag: &str, rad_id: &mut dyn FnMut() -> Str
 pub fn valider(r: &Aarsregnskap) -> Vec<String> {
     let mut feil = Vec::new();
     if !r.balanse.er_i_balanse() {
-        feil.push(format!("Balansen går ikke opp: eiendeler og egenkapital+gjeld avviker med {} NOK.", nok(r.balanse.differanse(), true)));
+        feil.push(tr!("Balansen går ikke opp: eiendeler og egenkapital+gjeld avviker med {belop} NOK.", belop = nok(r.balanse.differanse(), true)));
     }
     if r.selskap.org_nummer.replace(' ', "").chars().count() != 9 {
-        feil.push("Organisasjonsnummeret må være 9 siffer.".into());
+        feil.push(tr!("Organisasjonsnummeret må være 9 siffer."));
     }
     feil.extend(valider_periode(r));
     feil.extend(valider_tinginnskudd(r));
@@ -378,17 +379,17 @@ pub fn valider(r: &Aarsregnskap) -> Vec<String> {
 pub fn valider_periode(r: &Aarsregnskap) -> Vec<String> {
     let (start, slutt) = (r.periode_start(), r.periode_slutt());
     if slutt < start {
-        return vec![format!("Regnskapsperioden slutter før den starter ({start} til {slutt}). Kontroller regnskapsstart og regnskapsslutt.")];
+        return vec![tr!("Regnskapsperioden slutter før den starter ({start} til {slutt}). Kontroller regnskapsstart og regnskapsslutt.", start, slutt)];
     }
     let mut feil = Vec::new();
     if start.year() != slutt.year() {
-        feil.push(format!("Regnskapsperioden går over to kalenderår ({start} til {slutt}). Ekorn støtter ikke forlenget første regnskapsår, fordi skattemeldingen skal leveres for hvert kalenderår. Bruk et kort første regnskapsår fra stiftelsesdatoen til 31. desember samme år."));
+        feil.push(tr!("Regnskapsperioden går over to kalenderår ({start} til {slutt}). Ekorn støtter ikke forlenget første regnskapsår, fordi skattemeldingen skal leveres for hvert kalenderår. Bruk et kort første regnskapsår fra stiftelsesdatoen til 31. desember samme år.", start, slutt));
     }
     if (slutt.month(), slutt.day()) != (12, 31) {
-        feil.push(format!("Regnskapsperioden slutter {slutt}, ikke 31. desember. Ekorn støtter bare regnskapsår som avsluttes ved kalenderårets slutt."));
+        feil.push(tr!("Regnskapsperioden slutter {slutt}, ikke 31. desember. Ekorn støtter bare regnskapsår som avsluttes ved kalenderårets slutt.", slutt));
     }
     if slutt.year() != r.regnskapsaar {
-        feil.push(format!("Regnskapsåret er oppgitt som {}, men perioden avsluttes i {}. Regnskapsåret skal være året perioden avsluttes.", r.regnskapsaar, slutt.year()));
+        feil.push(tr!("Regnskapsåret er oppgitt som {aar}, men perioden avsluttes i {slutt_aar}. Regnskapsåret skal være året perioden avsluttes.", aar = r.regnskapsaar, slutt_aar = slutt.year()));
     }
     feil
 }
@@ -400,7 +401,7 @@ fn valider_tinginnskudd(r: &Aarsregnskap) -> Vec<String> {
         return Vec::new();
     }
     if ting < 0.0 {
-        return vec![format!("Tinginnskudd ved stiftelse kan ikke være negativt ({} NOK).", nok(ting, false))];
+        return vec![tr!("Tinginnskudd ved stiftelse kan ikke være negativt ({belop} NOK).", belop = nok(ting, false))];
     }
     if !r.er_foerste_regnskapsaar() {
         // En config som bæres videre fra år til år tar feltet med seg. Da skal innsendingen gå.
@@ -408,10 +409,10 @@ fn valider_tinginnskudd(r: &Aarsregnskap) -> Vec<String> {
     }
     let innskudd = (r.balanse.aksjekapital + r.balanse.overkursfond) - (r.fjor_balanse.aksjekapital + r.fjor_balanse.overkursfond);
     if ting > innskudd + 0.01 {
-        return vec![format!(
-            "Tinginnskudd ved stiftelse ({} NOK) er større enn økningen i innskutt egenkapital ({} NOK). Tinginnskuddet er den delen av aksjekapital og overkursfond som ble skutt inn som ting, ikke et beløp i tillegg til den.",
-            nok(ting, false),
-            nok(innskudd, false)
+        return vec![tr!(
+            "Tinginnskudd ved stiftelse ({ting} NOK) er større enn økningen i innskutt egenkapital ({innskudd} NOK). Tinginnskuddet er den delen av aksjekapital og overkursfond som ble skutt inn som ting, ikke et beløp i tillegg til den.",
+            ting = nok(ting, false),
+            innskudd = nok(innskudd, false)
         )];
     }
     Vec::new()

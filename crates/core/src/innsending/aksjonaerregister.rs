@@ -9,9 +9,11 @@ use chrono::Datelike;
 
 use super::aarsregnskap::heltall;
 use super::config::{Aksjonaer, Aksjonaerregisteroppgave, Selskap};
+use crate::tr;
 
-const HOVEDSKJEMA: &str = include_str!("rf1086_hovedskjema.xml.mal");
-const UNDERSKJEMA: &str = include_str!("rf1086_underskjema.xml.mal");
+// `concat!` så språktesten (som leter etter `tr!(`) ikke leser filnavnet som en tekst.
+const HOVEDSKJEMA: &str = include_str!(concat!("rf1086_hovedskjema.xml.mal"));
+const UNDERSKJEMA: &str = include_str!(concat!("rf1086_underskjema.xml.mal"));
 
 /// Tekst klar for XML: &, < og > escapes.
 fn t(verdi: &str) -> String {
@@ -235,39 +237,40 @@ pub fn valider(o: &Aksjonaerregisteroppgave) -> Vec<String> {
     let aar = o.regnskapsaar;
 
     if o.aksjonaerer.is_empty() {
-        feil.push("Minst én aksjonær må være registrert.".to_string());
+        feil.push(tr!("Minst én aksjonær må være registrert."));
     }
     if s.kontakt_epost.is_empty() {
-        feil.push("kontakt_epost mangler i config.yaml under selskap. Påkrevd av SKDs API.".to_string());
+        feil.push(tr!("kontakt_epost mangler i config.yaml under selskap. Påkrevd av SKDs API."));
     }
     // Org.nummeret går inn i filnavnene, så det må være ni siffer og ikke noe annet.
     if s.org_nummer.len() != 9 || !s.org_nummer.bytes().all(|b| b.is_ascii_digit()) {
-        feil.push("Organisasjonsnummer må være 9 siffer.".to_string());
+        feil.push(tr!("Organisasjonsnummer må være 9 siffer."));
     }
     for a in &o.aksjonaerer {
         let fnr = fnr_uten_mellomrom(a);
         if fnr.len() != 11 || !fnr.bytes().all(|b| b.is_ascii_digit()) {
-            feil.push(format!("Ugyldig fødselsnummer for {}: må være 11 siffer.", a.navn));
+            // Meldingen viser navnet, aldri fødselsnummeret.
+            feil.push(tr!("Ugyldig fødselsnummer for {navn}: må være 11 siffer.", navn = a.navn));
         } else if !fnr_modulus11_ok(&fnr) {
-            feil.push(format!("Fødselsnummeret for {} har ugyldige kontrollsifre. Dobbeltsjekk at sifrene er korrekt skrevet inn.", a.navn));
+            feil.push(tr!("Fødselsnummeret for {navn} har ugyldige kontrollsifre. Dobbeltsjekk at sifrene er korrekt skrevet inn.", navn = a.navn));
         }
     }
     for a in &o.aksjonaerer {
         if a.antall_aksjer < 0 {
-            feil.push(format!("Antall aksjer for {} kan ikke være negativt.", a.navn));
+            feil.push(tr!("Antall aksjer for {navn} kan ikke være negativt.", navn = a.navn));
         }
     }
     if o.totalt_antall_aksjer() <= 0 {
-        feil.push("Totalt antall aksjer må være større enn 0.".to_string());
+        feil.push(tr!("Totalt antall aksjer må være større enn 0."));
     }
     if s.innbetalt_overkurs < 0.0 {
-        feil.push("Innbetalt overkurs kan ikke være negativ.".to_string());
+        feil.push(tr!("Innbetalt overkurs kan ikke være negativ."));
     }
     if s.innbetalt_aksjekapital.is_some_and(|v| v < 0.0) {
-        feil.push("Innbetalt aksjekapital kan ikke være negativ.".to_string());
+        feil.push(tr!("Innbetalt aksjekapital kan ikke være negativ."));
     }
     if s.stiftelsesaar > aar {
-        feil.push(format!("stiftelsesaar ({}) kan ikke være etter regnskapsåret ({aar}).", s.stiftelsesaar));
+        feil.push(tr!("stiftelsesaar ({stiftet}) kan ikke være etter regnskapsåret ({aar}).", stiftet = s.stiftelsesaar, aar));
     }
 
     // Ved stiftelse i inntektsåret må innbetalt kapital per aksje være over 0, ellers blir
@@ -275,17 +278,17 @@ pub fn valider(o: &Aksjonaerregisteroppgave) -> Vec<String> {
     if s.stiftelsesaar == aar {
         for a in &o.aksjonaerer {
             if a.innbetalt_kapital_per_aksje <= 0.0 {
-                feil.push(format!("innbetalt_kapital_per_aksje må være > 0 for {} når selskapet er stiftet i inntektsåret ({aar}).", a.navn));
+                feil.push(tr!("innbetalt_kapital_per_aksje må være > 0 for {navn} når selskapet er stiftet i inntektsåret ({aar}).", navn = a.navn, aar));
             }
         }
         // Post 9 (selskapet) skal være lik post 23 (aksjonærene), MAKH_053.
         let sum_innbetalt = o.aksjonaerer.iter().fold(0.0, |sum, a| sum + a.innbetalt_kapital_per_aksje * a.antall_aksjer as f64);
         let innskutt = s.aksjekapital + s.innbetalt_overkurs;
         if heltall(sum_innbetalt) != heltall(innskutt) {
-            feil.push(format!(
-                "Sum innbetalt kapital fra aksjonærer ({} kr) må matche selskapets aksjekapital pluss innbetalt overkurs ({} kr) ved nyemisjon. Juster antall_aksjer eller innbetalt_kapital_per_aksje per aksjonær slik at summen blir lik.",
-                med_tusenskille(heltall(sum_innbetalt) as f64, 0),
-                med_tusenskille(heltall(innskutt) as f64, 0)
+            feil.push(tr!(
+                "Sum innbetalt kapital fra aksjonærer ({innbetalt} kr) må matche selskapets aksjekapital pluss innbetalt overkurs ({innskutt} kr) ved nyemisjon. Juster antall_aksjer eller innbetalt_kapital_per_aksje per aksjonær slik at summen blir lik.",
+                innbetalt = med_tusenskille(heltall(sum_innbetalt) as f64, 0),
+                innskutt = med_tusenskille(heltall(innskutt) as f64, 0)
             ));
         }
     }
@@ -301,7 +304,7 @@ fn valider_utbytte(o: &Aksjonaerregisteroppgave) -> Vec<String> {
     let aar = o.regnskapsaar;
     for a in &o.aksjonaerer {
         if a.utbytte_utbetalt < 0.0 {
-            feil.push(format!("Utbytte utbetalt for {} kan ikke være negativt.", a.navn));
+            feil.push(tr!("Utbytte utbetalt for {navn} kan ikke være negativt.", navn = a.navn));
         }
     }
     let totalt = o.totalt_utbytte_utbetalt();
@@ -309,8 +312,8 @@ fn valider_utbytte(o: &Aksjonaerregisteroppgave) -> Vec<String> {
         return feil;
     }
     match o.utbytte_vedtaksdato {
-        None => feil.push("Vedtaksdato for utbytte mangler. Skatteetaten krever datoen generalforsamlingen vedtok utbyttet når det er utbetalt utbytte (utbytte_vedtaksdato i config.yaml).".to_string()),
-        Some(d) if d.year() != aar => feil.push(format!("Vedtaksdatoen for utbytte ({}) må ligge i inntektsåret ({aar}). Aksjonærregisteroppgaven rapporterer utbytte vedtatt i løpet av året.", d.format("%Y-%m-%d"))),
+        None => feil.push(tr!("Vedtaksdato for utbytte mangler. Skatteetaten krever datoen generalforsamlingen vedtok utbyttet når det er utbetalt utbytte (utbytte_vedtaksdato i config.yaml).")),
+        Some(d) if d.year() != aar => feil.push(tr!("Vedtaksdatoen for utbytte ({dato}) må ligge i inntektsåret ({aar}). Aksjonærregisteroppgaven rapporterer utbytte vedtatt i løpet av året.", dato = d.format("%Y-%m-%d"), aar)),
         Some(_) => {}
     }
     let aksjer = o.totalt_antall_aksjer();
@@ -322,13 +325,13 @@ fn valider_utbytte(o: &Aksjonaerregisteroppgave) -> Vec<String> {
         let forventet = per * a.antall_aksjer as f64;
         // Én krone slingringsmonn for avrunding til hele kroner per aksjonær.
         if (a.utbytte_utbetalt - forventet).abs() > 1.0 {
-            feil.push(format!(
-                "Utbyttet til {} ({} kr) stemmer ikke med aksjene. Med {} kr per aksje og {} aksjer skulle det vært {} kr. Ekorn støtter én aksjeklasse, så alle aksjonærer må ha fått like mye per aksje.",
-                a.navn,
-                med_tusenskille(a.utbytte_utbetalt, 2),
-                med_tusenskille(per, 6),
-                a.antall_aksjer,
-                med_tusenskille(forventet, 2)
+            feil.push(tr!(
+                "Utbyttet til {navn} ({utbetalt} kr) stemmer ikke med aksjene. Med {per_aksje} kr per aksje og {aksjer} aksjer skulle det vært {forventet} kr. Ekorn støtter én aksjeklasse, så alle aksjonærer må ha fått like mye per aksje.",
+                navn = a.navn,
+                utbetalt = med_tusenskille(a.utbytte_utbetalt, 2),
+                per_aksje = med_tusenskille(per, 6),
+                aksjer = a.antall_aksjer,
+                forventet = med_tusenskille(forventet, 2)
             ));
         }
     }

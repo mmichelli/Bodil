@@ -121,3 +121,26 @@ fn aarsregnskap_med_andre_aksjer_sendes_ikke_foer_noten_finnes() {
     assert!(e.contains("note") && e.contains("Wenche"), "{e}");
     assert!(o.1.is_empty());
 }
+
+/// På engelsk sendes de samme filene, og kvitteringen har de samme nøklene og verdiene.
+#[test]
+fn paa_engelsk_sendes_de_samme_filene_og_kvitteringen_har_de_samme_noeklene() {
+    use ekorn_core::sprak::{self, Sprak};
+    let t = klart_aar();
+    let rot = t.path();
+    let mut o = Opptak(vec![TOKEN, (200, r#"{"hovedskjemaid":"h1"}"#), (200, ""), (200, r#"{"forsendelseId":"f-1","dialogId":"d-1"}"#)], Vec::new());
+    let k = sprak::med(Sprak::En, || kjerne::send(rot, 2025, Sendes::Aksjonaerregister, &klient(), Miljo::Test, &mut o).unwrap());
+    assert!(k.avvik.is_empty(), "{:?}", k.avvik);
+    let hoved = fs::read(rot.join("2025/innsending/aksjonaerregister_2025_123456789_hovedskjema.xml")).unwrap();
+    let under = fs::read(rot.join("2025/innsending/aksjonaerregister_2025_123456789_underskjema_1.xml")).unwrap();
+    assert_eq!((&o.1[1].kropp, &o.1[2].kropp), (&hoved, &under));
+    let tekst = k.linjer.join("\n");
+    assert!(tekst.contains("Maskinporten: login (") && tekst.contains("Skatteetaten: submitting sub-form 1 of 1 (") && tekst.contains("bytes sent): HTTP 200"), "{tekst}");
+    assert!(!tekst.contains(FNR) && !tekst.contains("hemmelig-token"), "{tekst}");
+    let kvittering: serde_json::Value = serde_json::from_str(&fs::read_to_string(rot.join("2025/innsending/kvittering_aksjonaerregister.json")).unwrap()).unwrap();
+    let mut noekler: Vec<&str> = kvittering.as_object().unwrap().keys().map(String::as_str).collect();
+    noekler.sort();
+    assert_eq!(noekler, ["aar", "filer", "hva", "miljo", "svar", "tid"]);
+    assert_eq!((kvittering["hva"].as_str(), kvittering["miljo"].as_str(), kvittering["aar"].as_i64()), (Some("aksjonaerregister"), Some("test"), Some(2025)));
+    assert!(!kvittering.to_string().contains(FNR));
+}

@@ -3,6 +3,8 @@
 
 use chrono::NaiveDate;
 
+use crate::tr;
+
 /// En banklinje som mangler bilag.
 #[derive(Debug, Clone)]
 pub struct Kandidat {
@@ -38,12 +40,12 @@ const DAGER_FOER: i64 = 90;
 /// Teksten i en PDF. En skannet side uten tekstlag gir en forklaring, ikke tom tekst.
 pub fn tekst_fra_pdf(bytes: &[u8]) -> Result<String, String> {
     if !bytes.starts_with(b"%PDF") {
-        return Err("Fila er ikke en PDF.".into());
+        return Err(tr!("Fila er ikke en PDF, så Ekorn kan ikke foreslå en linje. Legg den ved selv, eller lagre bilaget som PDF."));
     }
     // Biblioteket kan få panikk på uvanlige filer. Det skal ikke velte appen.
-    let tekst = std::panic::catch_unwind(|| pdf_extract::extract_text_from_mem(bytes)).map_err(|_| "PDF-en kunne ikke leses.".to_string())?.map_err(|_| "PDF-en kunne ikke leses.".to_string())?;
+    let tekst = std::panic::catch_unwind(|| pdf_extract::extract_text_from_mem(bytes)).map_err(|_| tr!("PDF-en kunne ikke leses, så Ekorn kan ikke foreslå en linje. Se selv hvilken linje den hører til."))?.map_err(|_| tr!("PDF-en kunne ikke leses, så Ekorn kan ikke foreslå en linje. Se selv hvilken linje den hører til."))?;
     if tekst.split_whitespace().next().is_none() {
-        return Err("PDF-en har ingen tekst Ekorn kan lese. Den er trolig skannet som bilde: da må du selv se hvilken linje den hører til.".into());
+        return Err(tr!("PDF-en har ingen tekst Ekorn kan lese. Den er trolig skannet som bilde: se selv hvilken linje den hører til."));
     }
     Ok(tekst)
 }
