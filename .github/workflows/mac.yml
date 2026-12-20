@@ -73,6 +73,15 @@ jobs:
           bilde lagring "Eksempel Holding" lagring
           bilde nytt "Nytt selskap" oversikt
           bilde skjema "Nytt selskap" dialog:skjema
+          # Selskapsskjemaet: «Lagre» på et tomt skjema, to aksjonærer, og åpningsbalansen som ikke går opp.
+          export EKORN_SKJEMA_LAGRE=1
+          bilde skjema-feil "Nytt selskap" dialog:skjema
+          bilde skjema-feil-aksjonaer "Nytt selskap" dialog:skjema aksjonaerer
+          unset EKORN_SKJEMA_LAGRE
+          bilde skjema-aksjonaerer "Fjellbekk Invest" dialog:skjema aksjonaerer
+          bilde skjema-balanse "Fjellbekk Invest" dialog:skjema balanse
+          bilde uferdig "Fjellbekk Invest" oversikt
+          bilde uferdig-veiviser "Fjellbekk Invest" veiviser:2025
           bilde innstillinger "Eksempel Holding" innstillinger
           bilde kommandoer "Eksempel Holding" kommandoer
           bilde protokoll "Eksempel Holding" dialog:protokoll:2025

@@ -11,6 +11,7 @@ miljøet appen skal startes med.
   Eksempel Holding/   2024 låst og sikret, 2025 ført, med aksjonærregisteret sendt i testmiljøet
   Nordlys Invest/     2025 midt i veiviseren
   Nytt selskap/       tom mappe
+  Fjellbekk Invest/   lagret fra skjemaet med to aksjonærer og en åpningsbalanse som ikke går opp
 """
 import json, os, shutil, subprocess, sys
 
@@ -143,6 +144,22 @@ os.makedirs(mappe2)
 open(f"{mappe2}/selskap.yaml", "w", encoding="utf-8").write(SELSKAP.replace("Eksempel Holding AS", "Nordlys Invest AS"))
 o = Okt(mappe2)
 foer(o, mappe2, 2025, 67413, stopp_etter=3)
+o.slutt()
+
+# --- Fjellbekk Invest: lagret fra skjemaet, åpningsbalansen er ikke ferdig ----------------
+# Fødselsnumrene er de oppdiktede fra testene.
+mappe3 = f"{rot}/Fjellbekk Invest"
+os.makedirs(mappe3)
+o = Okt(mappe3)
+o.ok(cmd="skjema_lagre",
+     felt={"navn": "Fjellbekk Invest AS", "org_nummer": "915429882", "stiftelsesdato": "01.06.2019", "aksjekapital": "30000",
+           "antall_aksjer": "300", "adresse": "Bekkveien 2, 0450 Oslo", "leder": "Jonas Fjell", "epost": "jonas@example.no",
+           "bankinnskudd": "100000", "annen_egenkapital": "40000"},
+     aksjonaerer=[{"navn": "Jonas Fjell", "fodselsnummer": "24847799354", "antall_aksjer": "150"},
+                  {"navn": "Kari Fjell", "fodselsnummer": "15876510089", "antall_aksjer": "150"}],
+     poster=[])
+if o.ok(cmd="dialog", hva="skjema")["result"]["lagret"] is None:
+    sys.exit("Skjemaet skulle åpnes igjen for åpningsbalansen")
 o.slutt()
 
 for k, v in miljo.items():

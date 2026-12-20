@@ -234,15 +234,19 @@ struct Felt: View {
     @Binding var verdi: String
     var hemmelig = false
     var feil: String?
+    /// Rammen i feilfargen uten en melding under: meldingen står et annet sted.
+    var merket = false
     var body: some View {
+        let rod = merket || !(feil ?? "").isEmpty
         VStack(alignment: .leading, spacing: 4) {
-            Text(ledetekst).font(look.liten).foregroundStyle(look.dempet)
+            Text(ledetekst).font(look.liten).foregroundStyle(rod ? look.feil : look.dempet)
             Group {
                 if hemmelig { SecureField("", text: $verdi) } else { TextField("", text: $verdi) }
             }
             .textFieldStyle(.roundedBorder)
             .font(look.brod)
             .controlSize(.large)
+            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(look.feil, lineWidth: rod ? 1.5 : 0))
             if let feil, !feil.isEmpty { Text(feil).font(look.liten).foregroundStyle(look.feil).fixedSize(horizontal: false, vertical: true) }
         }
     }
