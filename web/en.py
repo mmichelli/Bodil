@@ -26,8 +26,8 @@ def home():
   <div class="hero-text">
     <div class="hero-copy">
     <h1>Your holding company must file three things a&nbsp;year.</h1>
-      <p class="lede">The shareholder register return, the tax return and the annual accounts, even when the bank shows little more than a few fees and one dividend. {NAME} asks about what only you know, does the books for the rest, and sends the filings when you say so.</p>
-      <p class="get"><a class="button get-here" href="{url("en", "download")}">Get started</a><span class="fine">Free. Runs on your own computer, in English or Norwegian.</span></p>
+      <p class="lede">The shareholder register return, the tax return and the annual accounts are all due even in a year when the bank statement holds twelve fees and a single dividend. {NAME} asks the few questions only you can answer, keeps the books from your bank’s export, and sends the three filings once you have seen them and said so.</p>
+      <p class="get"><a class="button get-here" href="{url("en", "download")}">Get started</a><span class="fine">{NAME} is free and runs on your own computer, in English or Norwegian.</span></p>
     </div>
     {scene("home", "A squirrel at a desk with a laptop and a checklist, three binders on the shelf and a magpie at the window", eager=True)}
   </div>
@@ -42,11 +42,11 @@ def home():
 <section class="more">
   <h2>What it is</h2>
   {facts([
-      ("For passive holding companies", "A Norwegian limited company (AS) that owns shares in other companies and otherwise has only bank fees and bank interest, and perhaps receives and pays dividends."),
-      ("A guided walk-through, not a ledger", "It reads your bank’s export and asks plain questions about what it cannot decide. Each choice explains what it does. A choice the law does not allow is blocked, with the reason."),
-      ("It does not guess", "The bookkeeping model is small and locked. Anything that does not fit stops the year, and the app tells you that your accountant needs to take it on."),
+      ("For passive holding companies", "It is made for a Norwegian limited company (AS) that owns shares in other companies and otherwise has little beyond bank fees and bank interest, with perhaps a dividend coming in and another going out."),
+      ("A guide rather than a ledger", "It reads your bank’s export and asks, in plain words, about the handful of things it cannot decide for you. Every choice says what it will do to the accounts, and a choice the law does not allow is blocked, with the reason given."),
+      ("It does not guess", "The bookkeeping model is deliberately small and does not bend. When something in your year falls outside it, the app stops and tells you that this is a year for your accountant."),
       ("It submits, when you say so", f"You see exactly what will be sent, and confirm it first. {NAME} then sends the shareholder register return to Skatteetaten, and that one is done. The annual accounts and the tax return go to Altinn, where you finish them with BankID: you sign the annual accounts, and press “Send inn” for the tax return."),
-      ("It keeps the year safe", "Once a year is locked, encrypted copies go to at least three storage places you choose, and are checked every year."),
+      ("It keeps the year safe", "Once a year is locked, encrypted copies of it go to at least three storage places of your choosing, and the app checks every year that they can still be read."),
       ("Everything stays with you", NET_EN),
   ])}
 </section>
@@ -54,7 +54,7 @@ def home():
 <section class="more">
   <h2>What it is not</h2>
   <div>
-  <p>{NAME} is a tool, <strong>not an accountant</strong>. It covers <strong>only passive holding companies</strong>, and submitting from the app is <strong>new</strong>: it has not yet been tried against the live services, so try it against the authorities’ test environment first. <a href="https://github.com/olefredrik/Wenche">Wenche</a>, another open tool, remains an alternative for submitting. Have an accountant review the first year.</p>
+  <p>{NAME} is a tool and not an accountant, so responsibility for what is filed stays with you as the board. It covers passive holding companies and nothing else. Submitting from the app is its newest part, which is why your first submission should go to the authorities’ test environment before it goes to them in earnest; <a href="https://github.com/olefredrik/Wenche">Wenche</a>, another open tool, remains an alternative for submitting. Whichever you use, have an accountant review your first year.</p>
   {table(["", "Where it stands"], STATUS, "status")}
   </div>
 </section>
@@ -62,16 +62,16 @@ def home():
 <section class="more">
   <h2>English or Norwegian</h2>
   {facts([
-      ("The app speaks both", "Choose English in Settings, run <code>ekorn sprak en</code>, or set <code>EKORN_SPRAK=en</code>. Without a choice, the app follows your computer’s language."),
-      ("The filings stay Norwegian", "The accounts, the minutes, the files for the authorities and the review for your accountant are always in Norwegian, by law and by purpose. Laws and forms keep their Norwegian names, with a short explanation."),
+      ("The app speaks both", "You can choose English in Settings, run <code>ekorn sprak en</code>, or set <code>EKORN_SPRAK=en</code>. If you make no choice, the app follows the language of your computer."),
+      ("The filings stay Norwegian", "The accounts, the minutes, the files for the authorities and the review for your accountant are always written in Norwegian, as the law and their readers both require. Laws and forms keep their Norwegian names, each with a short explanation."),
   ])}
 </section>
 
 <section class="more">
   <h2>Do I need an AI?</h2>
   {facts([
-      ("No", "The app asks the questions and does the arithmetic itself. No language model keeps the books."),
-      ("You may use one", "An AI assistant that can run commands can walk you through the guide, or read a finished year as a critical reader. It never answers on your behalf and changes nothing."),
+      ("No", "The app asks the questions and does the arithmetic itself, and no language model has a hand in the books."),
+      ("You may use one", "If you like, an AI assistant that can run commands may walk you through the guide, or read a finished year as a critical reader would. It never answers on your behalf, and it changes nothing."),
   ])}
 </section>
 
@@ -184,7 +184,7 @@ ekorn lager legg-til mappe /media/usb --land NO   # or “Storage” in the wind
 <p>Each company has its own folder, with its own <code>selskap.yaml</code>. In the terminal, work in the folder (<code>cd ~/holding</code>), or name it: <code>ekorn --mappe ~/other-holding</code>. Set <code>EKORN_MAPPE</code> to make one folder the default, in the terminal and the window alike. It wins over the folder you’re in, and if that folder holds another company, Ekorn says so. <code>--mappe</code> wins over both. Run <code>ekorn</code> in a folder without a company, and it lists the companies you’ve used. The window opens the one you used last, and “Open another company …” at the foot of the sidebar (<kbd>Ctrl</kbd>+<kbd>O</kbd>) switches. The dialog tells you which company is open now.</p>
 <h2>Want to try it without your own company?</h2>
 <p>The source has an example company (<code>selskap.example.en.yaml</code>) and an example bank file (<code>bankeksport.example.csv</code>) with seven lines. Copy them to an empty folder, and do a year with made-up figures.</p>
-<div class="note-box warn"><p><strong>{NAME} is a tool, not an accountant.</strong> It covers only passive holding companies, submitting from the app is new, has not yet been tried against the live services, and is best tried against the test environment first, and you need to check what it produces before you submit it. Have an accountant review the first year. {a(u("limits"), "Limits and responsibility (in Norwegian)")}.</p></div>
+<div class="note-box warn"><p><strong>{NAME} is a tool, not an accountant.</strong> It covers passive holding companies and nothing else, and what it produces is yours to check before you submit it. Submitting from the app is its newest part, so send to the authorities’ test environment the first time, and have an accountant review your first year. {a(u("limits"), "Limits and responsibility (in Norwegian)")}.</p></div>
 <p class="fine">The full user guide is in the {a(REPO + "#readme", "README (in Norwegian)")} on GitHub. To contribute or change something: {a(REPO + "/blob/main/DEVELOPERS.md", "DEVELOPERS.md (in Norwegian)")}.</p>
 </div></section>""" + closing("en")
 

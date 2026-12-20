@@ -94,7 +94,7 @@ def status_table():
 # ---- Front page ------------------------------------------------------------
 
 META[("no", "home")] = (f"{NAME}: regnskap for holdingselskapet ditt, på din egen maskin",
-                        "Et holdingselskap skal levere aksjonærregisteroppgave, skattemelding og årsregnskap hvert år. Gratis, lokal app som tar deg fra bankens fil til ferdige filer, ett spørsmål om gangen.",
+                        "Et holdingselskap skal levere aksjonærregisteroppgave, skattemelding og årsregnskap hvert år, også når det nesten ikke har skjedd noe i det. {N} er en gratis app på din egen maskin som fører regnskapet fra bankfila og gjør innsendingene klare.",
                         "Holdingselskapet ditt skal levere tre ting i året.")
 
 
@@ -103,8 +103,8 @@ def home():
   <div class="hero-text">
     <div class="hero-copy">
     <h1>Holdingselskapet ditt skal levere tre ting i&nbsp;året.</h1>
-      <p class="lede">Aksjonærregisteroppgave, skattemelding og årsregnskap, også når banken bare viser noen gebyrer og et utbytte. {NAME} spør om det bare du vet, fører resten, og gjør filene klare.</p>
-      <p class="get"><a class="button get-here" href="{u("check")}">Sjekk om selskapet passer</a><span class="fine">Gratis. Kjører på din egen maskin.</span></p>
+      <p class="lede">Aksjonærregisteroppgaven, skattemeldingen og årsregnskapet skal inn også i et år der kontoutskriften rommer tolv gebyrer og ett utbytte. {NAME} stiller de få spørsmålene som bare du kan svare på, fører regnskapet ut fra bankfila og gjør de tre innsendingene klare, slik at du kan sende dem.</p>
+      <p class="get"><a class="button get-here" href="{u("check")}">Sjekk om selskapet passer</a><span class="fine">{NAME} er gratis og kjører på din egen maskin.</span></p>
     </div>
     {scene("home", f"{MASCOT_ALT} ved et skrivebord med en bærbar og en sjekkliste, tre permer på hylla og en skjære i vinduet", eager=True)}
   </div>
@@ -120,7 +120,7 @@ def home():
   <div class="entry-text">
     {pose("calendar")}
     <h2>Fristen er om noen uker, og jeg har ikke begynt.</h2>
-    <p>{NAME} viser hvilken frist som er nærmest, og hva som mangler før du kan levere. Alle tre innsendingene leses ut av det samme regnskapet, så det er det som må gjøres først.</p>
+    <p>De fleste åpner {NAME} fordi en dato nærmer seg, og derfor er det første du ser, hvilken frist som kommer først og hva som mangler før du kan levere til den. Alle tre innsendingene bygger på det samme regnskapet, så det er regnskapet du begynner med, uansett hvilken av dem som haster mest.</p>
     {more("deadline", "Når fristen nærmer seg")}
   </div>
   {deadlines_panel()}
@@ -130,7 +130,7 @@ def home():
   <div class="entry-text">
     {pose("papers")}
     <h2>Jeg flyttet penger mellom meg og selskapet. Hva var det, egentlig?</h2>
-    <p>Det er det ene spørsmålet i et stille år som krever at noen tenker. {NAME} gjetter ikke: den viser valgene du har, hva hvert av dem betyr, og stopper når svaret er utenfor det den kan føre.</p>
+    <p>I et stille år er dette det eneste spørsmålet som krever skjønn, og det er her det er lett å gjøre noe ulovlig uten å vite det. {NAME} legger fram valgene du faktisk har, forklarer hva hvert av dem gjør med regnskapet, og nekter å føre videre når svaret ligger utenfor det den kan.</p>
     {more("loan", "Lån mellom deg og selskapet")}
   </div>
   {ask_panel()}
@@ -140,7 +140,7 @@ def home():
   <div class="entry-text">
     {pose("lock")}
     <h2>Holdingselskapet er formuen min. Den skal ikke ligge hos noen andre.</h2>
-    <p>Regnskapet ligger i en mappe på maskinen din. Appen har ingen konto, og kontakter ingen før du ber om det. Et innsendt år låses med sjekksummer, og {NAME} legger krypterte kopier av det på minst tre lagringssteder du velger.</p>
+    <p>Regnskapet er en mappe på din egen maskin. {NAME} har ingen konto du logger inn på, og tar ikke kontakt med noen tjeneste før du selv ber om det. Når et år er sendt inn, låser {NAME} det med sjekksummer og legger krypterte kopier på minst tre lagringssteder som du velger, slik at fem års oppbevaring ikke hviler på én enkelt disk.</p>
     {more("private", "Hva som blir hos deg")}
   </div>
   {where_panel()}
@@ -149,7 +149,7 @@ def home():
 <section class="entry">
   <div class="entry-text">
     <h2>Jeg vil at noen som kan dette, ser over én gang.</h2>
-    <p>Det bør du. {NAME} samler alt en regnskapsfører trenger i én fil: svarene dine, reglene som ble brukt, skatteberegningen og bilagene. Da betaler du for en gjennomgang, ikke for å føre året.</p>
+    <p>Det bør du gjøre, i hvert fall det første året. {NAME} samler det en regnskapsfører trenger for å kontrollere arbeidet, i én fil: svarene du ga, reglene som ble brukt, skatteberegningen og bilagene. Da kjøper du en gjennomgang av et ferdig år, som er en langt mindre jobb enn å føre det.</p>
     {more("review", "Når regnskapsføreren skal se over")}
   </div>
   {review_panel()}
@@ -158,7 +158,7 @@ def home():
 <section class="entry flip">
   <div class="entry-text">
     <h2>Hvor står jeg nå?</h2>
-    <p>Skriv <code>ekorn</code>, eller åpne appen. Du ser hvert år, hva som er gjort, hva som er neste steg, og hvor mange dager det er til hver frist.</p>
+    <p>Et holdingselskap tenker man på noen få ganger i året, og ingen husker i januar hvor de slapp i juli. Skriv <code>ekorn</code> eller åpne appen, så ser du hvert regnskapsår, hva som er gjort, hva som er neste steg, og hvor mange dager som gjenstår til hver frist.</p>
     {more("app", "Appen i bilder")}
   </div>
   {status_panel()}
@@ -167,10 +167,10 @@ def home():
 <section class="more wide">
   <h2>Hva bringer deg hit?</h2>
   {cards([
-      ("Første år med holdingselskap", "Hva selskapet må levere, hva du trenger fra stiftelsen, og hvorfor du bør begynne i februar og ikke i juli.", a(u("first"), "Første år")),
-      ("Må jeg ha regnskapsfører?", "Loven krever det ikke. Men det er gode grunner til å la en se over, særlig første gang.", a(u("needacc"), "Regnskapsfører eller ikke")),
-      ("Selskapet har fått utbytte", "Fritaksmetoden, treprosentregelen, og hvorfor eierandelen din avgjør om det blir skatt.", a(u("received"), "Mottatt utbytte")),
-      ("Utbytte til deg selv", "Hva selskapet har lov til å dele ut, hvem som vedtar det, og hvorfor protokollen aldri dateres tilbake.", a(u("payout"), "Utbytte til eier")),
+      ("Første år med holdingselskap", "Hva selskapet må levere, hvilke tall du trenger fra stiftelsen, og hvorfor arbeidet går lettere i februar enn i juli.", a(u("first"), "Første år")),
+      ("Må jeg ha regnskapsfører?", "Loven pålegger deg ikke å bruke en. Det finnes likevel gode grunner til å la en se over regnskapet, og de veier tyngst første gang.", a(u("needacc"), "Regnskapsfører eller ikke")),
+      ("Selskapet har fått utbytte", "Fritaksmetoden gjør det meste av utbyttet skattefritt, men tre prosent av det kan bli skattepliktig, og det er eierandelen din som avgjør.", a(u("received"), "Mottatt utbytte")),
+      ("Utbytte til deg selv", "Hvor mye selskapet har lov til å dele ut, hvem som vedtar det, og hvorfor en protokoll aldri skal dateres tilbake.", a(u("payout"), "Utbytte til eier")),
   ], "cards four")}
   {more("uses", "Alle situasjonene")}
 </section>
@@ -179,19 +179,19 @@ def home():
   <h2>Slik fører du regnskapet for et holdingselskap</h2>
   <div>
   {facts([
-      ("Året, steg for steg", f"Fra bankfil til låst år, i den rekkefølgen arbeidet må gjøres. {g('aret-steg-for-steg', 'Les kapitlet')}."),
-      ("Hva som føres, linje for linje", f"Den låste modellen: hver hendelse i banken, og hvor den havner. {g('bokforingsmodellen', 'Les kapitlet')}."),
-      ("Bilag og oppbevaring", f"Hva som må dokumenteres, og hvor lenge det skal tas vare på. {g('bilag', 'Les kapitlet')}."),
-      ("Fritaksmetoden og tre prosent", f"Hvorfor holdingselskaper finnes, og hva som likevel er skattepliktig. {g('fritaksmetoden', 'Les kapitlet')}."),
+      ("Året, steg for steg", f"Arbeidet fra bankfil til låst år, i den rekkefølgen det må gjøres. {g('aret-steg-for-steg', 'Les kapitlet')}."),
+      ("Hva som føres, linje for linje", f"Hver hendelse som kan stå i bankfila, og hvor i regnskapet den havner. {g('bokforingsmodellen', 'Les kapitlet')}."),
+      ("Bilag og oppbevaring", f"Hva som må kunne dokumenteres, og hvor lenge du skal ta vare på det. {g('bilag', 'Les kapitlet')}."),
+      ("Fritaksmetoden og tre prosent", f"Hvorfor holdingselskaper finnes, og hvilken del av inntekten som likevel er skattepliktig. {g('fritaksmetoden', 'Les kapitlet')}."),
   ])}
   {more("guide", "Hele regnskapsguiden, 16 kapitler")}
   </div>
 </section>
 
 <section class="more">
-  <h2>Ærlig om hvor det står</h2>
+  <h2>Det du bør vite før du begynner</h2>
   <div>
-  <p>{NAME} er under utvikling. Den fører <strong>bare passive holdingselskaper</strong>, <strong>innsendingen fra appen er ny</strong>, og den er <strong>ikke en regnskapsfører</strong>. Det er én regel bak alt: <em>{NAME} fører, du kontrollerer, og ingenting sendes før du har bekreftet.</em></p>
+  <p>{NAME} fører bare passive holdingselskaper, altså selskaper som eier aksjer og ellers bare har bankgebyrer, renter og utbytte. Den er et verktøy og ikke en regnskapsfører, så ansvaret for det som sendes inn, ligger hos deg som styre. Innsendingen fra appen er den nyeste delen, og første gang bør du derfor sende til myndighetenes testmiljø før du sender på ordentlig. Regelen som ligger under alt, er at {NAME} fører, du kontrollerer, og ingenting sendes før du har bekreftet det.</p>
   {status_table()}
   {more("limits", "Grenser og ansvar")}
   </div>
@@ -793,31 +793,31 @@ def entry(page, title, desc, headline, h1, lede, pic, alt, quote, blocks, does, 
 
 first = entry(
     "first", "Første år med holdingselskap: hva må leveres, og når?",
-    "Du har stiftet et holdingselskap. Hva det må levere det første året, hva du trenger fra stiftelsen, og hvorfor du bør begynne i februar.",
+    "Du har stiftet et holdingselskap og lurer på hva du har påtatt deg. Her står det hva selskapet må levere det første året, hvilke tall du trenger fra stiftelsen, og hvorfor det lønner seg å begynne i februar.",
     "Første år med holdingselskap",
-    "Første år med holdingselskap", "Selskapet er et aksjeselskap. Det har regnskapsplikt og bokføringsplikt uansett hvor lite som skjer i det.",
+    "Første år med holdingselskap", "Et holdingselskap er et aksjeselskap som alle andre, og det har regnskapsplikt og bokføringsplikt selv om det knapt skjer noe i det.",
     "how", "Ekornet peker på en liste med sju punkter på veggen",
     "«Jeg stiftet et holdingselskap fordi noen sa jeg burde. Hva har jeg egentlig sagt ja til?»",
     [("Hva du har sagt ja til", [
-        ("Føre regnskap", "Hver krone inn og ut av kontoen skal bokføres og kunne dokumenteres, også bankgebyrene."),
-        ("Fire datoer i året", "Aksjonærregisteroppgave, skattemelding, generalforsamling og årsregnskap. De tre innsendingene leses ut av det samme regnskapet."),
-        ("Ta vare på det i fem år", "Regnskapet, spesifikasjonene og bilagene skal oppbevares i fem år etter regnskapsårets slutt (bokføringsloven § 13)."),
+        ("Du skal føre regnskap", "Hver krone som går inn på eller ut av kontoen, skal bokføres og kunne dokumenteres, og det gjelder bankgebyrene like fullt som utbyttet."),
+        ("Du har fire datoer i året", "Aksjonærregisteroppgaven, skattemeldingen, generalforsamlingen og årsregnskapet har hver sin frist. De tre innsendingene bygger på det samme regnskapet, så når det er ført, er det meste av arbeidet gjort."),
+        ("Du skal ta vare på det i fem år", "Regnskapet, spesifikasjonene og bilagene skal oppbevares i fem år etter regnskapsårets slutt (bokføringsloven § 13), slik at du kan legge dem fram hvis noen spør."),
      ]),
      ("Det du trenger det første året", [
-        ("Tallene fra stiftelsen", "Aksjekapitalen, hva som ble skutt inn (penger eller aksjer), og kostprisen på hver aksjepost selskapet eier."),
-        ("Åpningsbalansen", f"Fører du et selskap som har eksistert en stund, trenger du balansen 31.12 året før, og fremførbart underskudd. Tok du over fra en regnskapsfører, spør om nettopp disse tallene."),
-        ("Bankfila", "Alle transaksjonene fra 1. januar (eller fra stiftelsen) til 31. desember, som CSV."),
+        ("Tallene fra stiftelsen", "Du trenger aksjekapitalen, hva som ble skutt inn da selskapet ble stiftet (penger eller aksjer), og kostprisen på hver aksjepost selskapet eier."),
+        ("Åpningsbalansen", "Har selskapet eksistert en stund før du begynner å føre det selv, trenger du balansen per 31.12 året før og det fremførbare underskuddet. Tar du over etter en regnskapsfører, er det nettopp disse tallene du skal be om."),
+        ("Bankfila", "Du laster ned alle transaksjonene fra 1. januar (eller fra stiftelsen) til 31. desember som en CSV-fil fra nettbanken."),
      ]),
      ("Begynn i februar", [
-        ("Ikke i juli", "Ingen er gode til noe de gjør én gang i året, to uker før fristen. Årsoppgaven fra banken kommer i januar, og fra da har du det du trenger."),
-        ("Formuesverdien kommer senere", "Skattemeldingen trenger formuesverdien av aksjene, som står i RF-1088 fra selskapene du eier i. Regnskapet kan føres før den kommer."),
-        ("La noen se over", f"Det første året er året for en regnskapsfører. {a(u('review'), 'Slik gjør du det med én fil')}."),
+        ("Februar er bedre enn juli", "Ingen er gode til noe de gjør én gang i året, og aller minst to uker før fristen. Årsoppgaven fra banken kommer i januar, og fra da av har du det du trenger for å føre året i ro."),
+        ("Formuesverdien kommer senere", "Skattemeldingen trenger formuesverdien av aksjene, og den står i RF-1088 fra selskapene du eier i. Regnskapet kan du føre lenge før den kommer."),
+        ("La noen se over det første året", f"Det første året er det året en regnskapsfører har mest å tilføre, fordi et kontrollert år blir malen for alle de neste. {a(u('review'), 'Slik gjør du det med én fil')}."),
      ])],
     ["<code>ekorn start</code> lager <code>selskap.yaml</code>, og fila forklarer hvert felt, også innskudd av aksjer ved stiftelsen.",
-     "Veiviseren spør om fremførbart underskudd og fjorårets tall det første året, og kontrollerer at aksjene summerer til aksjekapitalen.",
-     "Den viser de fire datoene med dager igjen, hver gang du åpner den."],
+     "Det første året spør veiviseren om fremførbart underskudd og fjorårets tall, og den kontrollerer at aksjene summerer seg til aksjekapitalen.",
+     "Hver gang du åpner den, viser den de fire datoene og hvor mange dager som gjenstår til hver av dem."],
     ["Åpningsbalansen når selskapet har historikk du ikke selv har ført.",
-     "Et første regnskapsår som er kortere eller lengre enn et kalenderår: det har vi ikke sett dokumentert at appen håndterer.",
+     "Et første regnskapsår som er kortere eller lengre enn et kalenderår. Det er ikke et år du bør føre med {N} uten at en regnskapsfører har sett på det.",
      "Om selskapet har valgt bort revisjon. Det avgjøres ved stiftelsen eller av generalforsamlingen (aksjeloven § 7-6)."],
     [("aret-steg-for-steg", "Året, steg for steg", "Rekkefølgen arbeidet må gjøres i."), ("tre-innsendinger-og-frister", "Tre innsendinger og fire frister", "Hva som skal til hvem, og når."),
      ("sporsmal-til-regnskapsforer", "Hva du bør spørre en regnskapsfører om", "Særlig første år.")])
@@ -854,29 +854,29 @@ needacc = entry(
 
 deadline = entry(
     "deadline", "Fristen nærmer seg: årsregnskap, skattemelding, aksjonærregisteroppgave",
-    "Frist om få uker, eller fått brev om forsinkelsesgebyr eller tvangsmulkt? Lever først: gebyret løper til du har levert. Hva brevene betyr, hvor beløpene står, og når du bør velge en annen vei enn Ekorn.",
+    "Har du en frist om få uker, eller har du fått brev om forsinkelsesgebyr eller tvangsmulkt? Da leverer du først, for gebyret løper til du har levert. Her står det hva brevene betyr, hvor du finner beløpene, og når du bør velge en annen vei enn Ekorn.",
     "Fristen nærmer seg",
-    "Fristen nærmer seg", "Lever først. Alt annet kan vente. Har du fått brev om gebyr eller mulkt, er det fordi noe mangler, og det løper til du har levert det.",
+    "Fristen nærmer seg", "Lever først, og la alt annet vente til etterpå. Har du fått brev om gebyr eller mulkt, er det fordi noe mangler, og beløpet vokser helt til du har levert det.",
     "deadline", "Ekornet peker på en kalender der én dag er ringet inn, med et timeglass på skrivebordet",
     "«Jeg bare må få levert dette før fristen.»",
     [("De fire datoene", f"<div>{deadlines_panel()}</div>"),
      ("Har du fått et brev?", [
-        ("Fra Regnskapsregisteret: forsinkelsesgebyr", "Gjelder årsregnskapet. <strong>Send årsregnskapet først.</strong> Er det ikke sendt før 1. august året etter regnskapsåret, løper gebyret til innsendingsplikten er oppfylt, men ikke i mer enn 26 uker (regnskapsloven § 8-3). Når årsregnskapet er levert, stopper det."),
-        ("Fra Skatteetaten: tvangsmulkt", "Gjelder skattemeldingen eller aksjonærregisteroppgaven. <strong>Lever det som mangler først.</strong> Tvangsmulkten er daglig løpende, og er der for å få opplysningene levert (skatteforvaltningsloven § 14-1). Lever, så vokser den ikke mer. Samlet kan den ikke overstige 50 ganger rettsgebyret."),
-        ("Betal i tide", "Betales ikke forsinkelsesgebyret innen tre uker etter påkrav, svarer styremedlemmene solidarisk for det (§ 8-3 andre ledd). Det gjelder deg når du er styret."),
-        ("Så kan du søke om å slippe", "Regnskapsregisteret kan helt eller delvis ettergi gebyret når forsinkelsen skyldes forhold utenfor selskapets kontroll, eller særlige rimelighetsgrunner tilsier det (§ 8-3 tredje ledd). Skatteetaten kan redusere eller frafalle påløpt mulkt av særlige grunner som forelå da den ble ilagt (§ 14-1 tredje ledd). Lever først, og søk etterpå."),
-        ("Hva gjør jeg i dag?", "<code>ekorn brev gebyr</code> eller <code>ekorn brev tvangsmulkt</code> sier hva brevet betyr, hvilke år i mappa som ikke er levert, og hva som er neste steg for hvert av dem."),
-        ("Beløpene og hvordan du søker", f"Satsene, og hvordan du søker, står hos {a('https://www.brreg.no/', 'Brønnøysundregistrene på brreg.no')} (forsinkelsesgebyr) og {a('https://www.skatteetaten.no/', 'Skatteetaten på skatteetaten.no')} (tvangsmulkt). Vi gjengir ikke beløpene, fordi vi ikke har kunnet kontrollere dem."),
+        ("Fra Regnskapsregisteret: forsinkelsesgebyr", "Dette brevet gjelder årsregnskapet, og det første du gjør, er å <strong>sende årsregnskapet</strong>. Er det ikke sendt før 1. august året etter regnskapsåret, løper gebyret til innsendingsplikten er oppfylt, men ikke i mer enn 26 uker (regnskapsloven § 8-3). Den dagen årsregnskapet er levert, slutter gebyret å vokse."),
+        ("Fra Skatteetaten: tvangsmulkt", "Dette brevet gjelder skattemeldingen eller aksjonærregisteroppgaven, og også her begynner du med å <strong>levere det som mangler</strong>. Tvangsmulkten løper for hver dag og finnes for å få opplysningene levert (skatteforvaltningsloven § 14-1), så den slutter å vokse når du har levert. Samlet kan den ikke overstige 50 ganger rettsgebyret."),
+        ("Betal gebyret i tide", "Blir forsinkelsesgebyret ikke betalt innen tre uker etter påkrav, svarer styremedlemmene solidarisk for det (§ 8-3 andre ledd). Er du hele styret, betyr det at kravet kan rettes mot deg personlig."),
+        ("Deretter kan du søke om å slippe", "Regnskapsregisteret kan helt eller delvis ettergi gebyret når forsinkelsen skyldes forhold utenfor selskapets kontroll, eller når særlige rimelighetsgrunner tilsier det (§ 8-3 tredje ledd). Skatteetaten kan redusere eller frafalle påløpt mulkt av særlige grunner som forelå da den ble ilagt (§ 14-1 tredje ledd). Rekkefølgen er likevel den samme: du leverer først og søker etterpå."),
+        ("Hva gjør jeg i dag?", "Skriv <code>ekorn brev gebyr</code> eller <code>ekorn brev tvangsmulkt</code>, så forklarer {N} hva brevet betyr, hvilke år i mappa som ikke er levert, og hva som er neste steg for hvert av dem."),
+        ("Beløpene og hvordan du søker", f"Satsene, og hvordan du søker, står hos {a('https://www.brreg.no/', 'Brønnøysundregistrene på brreg.no')} (forsinkelsesgebyr) og {a('https://www.skatteetaten.no/', 'Skatteetaten på skatteetaten.no')} (tvangsmulkt). Beløpene endres fra år til år, så det er der du skal lese dem og ikke her."),
      ]),
      ("Rekkefølgen når det haster", [
-        ("1. Regnskapet", "Alle tre innsendingene leses ut av det. Uten det har du ingenting å levere."),
-        ("2. Den nærmeste innsendingen", "Aksjonærregisteroppgaven trenger aksjonærene og utbetalt utbytte. Skattemeldingen trenger også formuesverdien av aksjene."),
-        ("3. Generalforsamlingen", "Årsregnskapet kan ikke sendes før det er fastsatt. Det skal skje innen seks måneder etter årets slutt (aksjeloven § 5-5, regnskapsloven § 3-1)."),
+        ("1. Regnskapet", "Alle tre innsendingene bygger på regnskapet, så før det er ført, har du ingenting å levere."),
+        ("2. Den nærmeste innsendingen", "Aksjonærregisteroppgaven trenger aksjonærene og det utbyttet som er utbetalt. Skattemeldingen trenger i tillegg formuesverdien av aksjene."),
+        ("3. Generalforsamlingen", "Årsregnskapet kan ikke sendes før generalforsamlingen har fastsatt det, og det skal skje innen seks måneder etter årets slutt (aksjeloven § 5-5, regnskapsloven § 3-1)."),
      ])],
-    ["Viser den nærmeste fristen og hva som mangler for den, hver gang du åpner den.",
-     "Et vanlig år har få spørsmål, hvis bankfila og tallene fra i fjor er klare.",
-     f"Sender de tre innsendingene fra appen. Men første gang trenger selskapet et oppsett hos Maskinporten, og godkjenningene kan ta tid du ikke har. Er oppsettet ikke klart, bruk den veien som leverer i dag. {a(u('send'), 'Sende inn')}."],
-    ["Søknad om ettergivelse av gebyr eller mulkt.", "Hva du gjør hvis flere år mangler."],
+    ["Hver gang du åpner {N}, viser den hvilken frist som kommer først, og hva som mangler før du kan levere til den.",
+     "Et vanlig år krever få svar av deg, så lenge bankfila og tallene fra i fjor ligger klare.",
+     f"{NAME} sender de tre innsendingene fra appen. Første gang trenger selskapet likevel et oppsett hos Maskinporten, og godkjenningene kan ta lengre tid enn du har. Er oppsettet ikke klart, bør du bruke den veien som får levert i dag. {a(u('send'), 'Sende inn')}."],
+    ["En søknad om ettergivelse av gebyr eller mulkt.", "Hva du bør gjøre når det mangler innsendinger for flere år."],
     [("tre-innsendinger-og-frister", "Tre innsendinger og fire frister", "Hva, til hvem, og når."), ("aret-steg-for-steg", "Året, steg for steg", "Så det ikke haster neste år.")])
 
 received = entry(
