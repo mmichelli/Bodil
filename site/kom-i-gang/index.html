@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kom i gang med Ekorn: bygg fra kildekoden</title>
-<meta name="description" content="Ferdige nedlastinger kommer med neste utgivelse. Til da: slik bygger du Ekorn fra kildekoden på Linux, lager mappa for regnskapet, velger lagringssteder og starter det første året.">
+<meta name="description" content="Slik bygger du Ekorn fra kildekoden på Linux, lager mappa for regnskapet, velger lagringssteder og fører det første året, til ferdige nedlastinger kommer.">
 <link rel="canonical" href="https://ekorn.michelli.no/kom-i-gang/">
 <link rel="alternate" hreflang="no" href="https://ekorn.michelli.no/kom-i-gang/">
 <link rel="alternate" hreflang="en" href="https://ekorn.michelli.no/en/get-started/">
@@ -13,7 +13,7 @@
 <meta property="og:site_name" content="Ekorn">
 <meta property="og:locale" content="nb_NO">
 <meta property="og:title" content="Kom i gang med Ekorn: bygg fra kildekoden">
-<meta property="og:description" content="Ferdige nedlastinger kommer med neste utgivelse. Til da: slik bygger du Ekorn fra kildekoden på Linux, lager mappa for regnskapet, velger lagringssteder og starter det første året.">
+<meta property="og:description" content="Slik bygger du Ekorn fra kildekoden på Linux, lager mappa for regnskapet, velger lagringssteder og fører det første året, til ferdige nedlastinger kommer.">
 <meta property="og:url" content="https://ekorn.michelli.no/kom-i-gang/">
 <meta property="og:image" content="https://ekorn.michelli.no/img/share/download.jpg?v=9">
 <meta property="og:image:type" content="image/jpeg">
@@ -40,53 +40,53 @@
 </header>
 
 <main>
-<section class="page-head"><div><h1>Kom i gang</h1><p class="lede">Ferdige nedlastinger kommer med neste utgivelse, under Releases på GitHub. Til da bygger du fra kildekoden. Det tar noen minutter, og gjøres én gang.</p></div><picture class="scene"><source srcset="../img/scene-download-evening.webp?v=9" media="(prefers-color-scheme: dark)"><img src="../img/scene-download-day.webp?v=9" alt="Ekornet ved en bærbar med en pil ned på skjermen og en eske ved siden av" width="1200" height="896"></picture></section>
+<section class="page-head"><div><h1>Kom i gang</h1><p class="lede">Ferdige nedlastinger kommer med neste utgivelse, under Releases på GitHub. Til da bygger du programmet selv fra kildekoden, noe som tar noen minutter og bare må gjøres én gang.</p></div><picture class="scene"><source srcset="../img/scene-download-evening.webp?v=9" media="(prefers-color-scheme: dark)"><img src="../img/scene-download-day.webp?v=9" alt="Ekornet ved en bærbar med en pil ned på skjermen og en eske ved siden av" width="1200" height="896"></picture></section>
 <section class="download">
   <h2>Hva som finnes nå</h2>
   <ul class="platforms">
-    <li class="yours"><a class="button" href="https://github.com/mmichelli/ekorn">Linux</a><span class="fine">App med vindu (GTK 4 og libadwaita) og terminalprogram. Bygges fra kildekoden. Ubuntu 24.04 eller nyere.</span></li>
-    <li><a class="button" href="https://github.com/mmichelli/ekorn">Mac</a><span class="fine">Ingen app ennå. Terminalprogrammet <code>ekorn</code> kan bygges med Rust.</span></li>
-    <li><a class="button" href="https://github.com/mmichelli/ekorn">Windows</a><span class="fine">Ingen app ennå. Terminalprogrammet <code>ekorn</code> kan bygges med Rust.</span></li>
+    <li class="yours"><a class="button" href="https://github.com/mmichelli/ekorn">Linux</a><span class="fine">Appen med vindu (GTK 4 og libadwaita) og terminalprogrammet, som begge bygges fra kildekoden, for Ubuntu 24.04 eller nyere.</span></li>
+    <li><a class="button" href="https://github.com/mmichelli/ekorn">Mac</a><span class="fine">Det finnes ingen app ennå, men terminalprogrammet <code>ekorn</code> kan bygges med Rust.</span></li>
+    <li><a class="button" href="https://github.com/mmichelli/ekorn">Windows</a><span class="fine">Det finnes ingen app ennå, men terminalprogrammet <code>ekorn</code> kan bygges med Rust.</span></li>
   </ul>
-  <p class="fine">Knappene går til kildekoden på GitHub. Ferdige nedlastinger kommer med neste utgivelse, under <a href="https://github.com/mmichelli/ekorn/releases">Releases på GitHub</a>, med en sjekksum for hver fil. Er du usikker på om selskapet passer, <a href="../passer-det/">ta sjekken først</a>.</p>
+  <p class="fine">Knappene fører til kildekoden på GitHub. Ferdige nedlastinger kommer med neste utgivelse, under <a href="https://github.com/mmichelli/ekorn/releases">Releases på GitHub</a>, med en sjekksum for hver fil, slik at du kan se at fila ikke er endret. Er du usikker på om selskapet passer, <a href="../passer-det/">sjekk det først</a>.</p>
 </section>
 <section class="article solo"><div class="prose">
-<h2>1. Bygg</h2>
-<p>Du trenger <a href="https://rustup.rs">Rust</a>. For vinduet trenger du i tillegg GTK 4 og libadwaita.</p>
+<h2>1. Bygg programmet</h2>
+<p>Du trenger <a href="https://rustup.rs">Rust</a>, programmeringsspråket appen er skrevet i. For appen med vindu trenger du i tillegg GTK 4 og libadwaita.</p>
 <pre><code>sudo apt install libgtk-4-dev libadwaita-1-dev     # bare for appen med vindu
 git clone https://github.com/mmichelli/ekorn ekorn && cd ekorn
 cargo build --release</code></pre>
-<p>Du får to programmer i <code>target/release/</code>: <code>ekorn-app</code> (vinduet) og <code>ekorn</code> (terminalen). De gjør det samme og leser de samme filene. Legg dem gjerne et sted som ligger i <code>PATH</code>.</p>
+<p>Du får to programmer i <code>target/release/</code>: <code>ekorn-app</code> (vinduet) og <code>ekorn</code> (terminalen). De gjør det samme og leser de samme filene. Legg dem gjerne i en mappe som står i <code>PATH</code>, så kan du starte dem uansett hvor du står.</p>
 <h2>2. Lag mappa for regnskapet</h2>
 <pre><code>mkdir ~/holding && cd ~/holding
 ekorn start          # lager selskap.yaml (en mal) og .gitignore</code></pre>
-<p>I vinduet fyller du inn selskapet i et skjema («Fyll inn selskapet»), og Ekorn lager <code>selskap.yaml</code> av det. Skjemaet sjekker organisasjonsnummer, fødselsnummer og at åpningsbalansen går opp før noe lagres. Har selskapet flere aksjonærer, legges de til i fila etterpå.</p>
-<p>I terminalen fyller du inn <code>selskap.yaml</code> selv: navn, organisasjonsnummer, aksjekapital, aksjonærer, eierposter og åpningsbalansen, altså det som sto i balansen 31.12 året før det første året du fører. Fila forklarer hvert felt. Den inneholder fødselsnummer, og skal aldri deles eller legges i git.</p>
+<p>I vinduet fyller du inn opplysningene om selskapet i et skjema («Fyll inn selskapet»), og Ekorn lager <code>selskap.yaml</code> av det. Før noe blir lagret, kontrollerer skjemaet organisasjonsnummeret og fødselsnummeret, og at åpningsbalansen, altså balansen selskapet starter året med, går opp. Har selskapet flere aksjonærer, legger du dem til i fila etterpå.</p>
+<p>I terminalen fyller du inn <code>selskap.yaml</code> selv: navn, organisasjonsnummer, aksjekapital, aksjonærer, eierposter og åpningsbalansen, altså det som sto i balansen 31.12 året før det første året du fører. Fila forklarer hvert felt. Den inneholder fødselsnummer, og skal derfor aldri deles eller legges i git.</p>
 <h2>3. Før det første året</h2>
 <pre><code>ekorn-app                                   # vindu
 ekorn foer 2025 --bank kontoutskrift.csv    # eller terminal</code></pre>
-<p>Last ned fjorårets transaksjoner som CSV fra nettbanken først. <a href="../slik-gar-et-ar/">Slik går resten av året</a>.</p>
+<p>Før du starter, laster du ned fjorårets transaksjoner fra nettbanken som en CSV-fil. <a href="../slik-gar-et-ar/">Slik går resten av året</a>.</p>
 <h2>Flere selskaper</h2>
-<p>Hvert selskap har sin egen mappe, med sin egen <code>selskap.yaml</code>. I terminalen står du i mappa (<code>cd ~/holding</code>), eller oppgir den: <code>ekorn --mappe ~/annet-holding</code>. Med <code>EKORN_MAPPE</code> blir én mappe standard, i terminalen og i vinduet. Den går foran mappa du står i, og står du i et annet selskap, sier Ekorn fra. <code>--mappe</code> går foran begge. Kjører du <code>ekorn</code> i en mappe uten selskap, vises selskapene du har brukt. Vinduet åpner det du brukte sist, og «Åpne et annet selskap …» nederst i sidefeltet (<kbd>Ctrl</kbd>+<kbd>O</kbd>) bytter. Dialogen sier hvilket selskap som er åpent nå.</p>
+<p>Hvert selskap har sin egen mappe med sin egen <code>selskap.yaml</code>. I terminalen står du enten i mappa (<code>cd ~/holding</code>) eller oppgir den med <code>ekorn --mappe ~/annet-holding</code>. Setter du <code>EKORN_MAPPE</code>, blir én mappe standard både i terminalen og i vinduet. Den går foran mappa du står i, og står du i mappa til et annet selskap, sier Ekorn fra. <code>--mappe</code> går foran begge. Kjører du <code>ekorn</code> i en mappe uten selskap, ser du selskapene du har brukt før. Vinduet åpner selskapet du brukte sist, og med «Åpne et annet selskap …» nederst i sidefeltet (<kbd>Ctrl</kbd>+<kbd>O</kbd>) bytter du. Dialogen viser hvilket selskap som er åpent nå.</p>
 <h2>Vil du prøve uten ditt eget selskap?</h2>
-<p>Kildekoden har et eksempelselskap (<code>selskap.example.yaml</code>) og en eksempelfil fra banken (<code>bankeksport.example.csv</code>) med sju linjer. Kopier dem til en tom mappe, og før et år med oppdiktede tall.</p>
+<p>Kildekoden har et eksempelselskap (<code>selskap.example.yaml</code>) og en eksempelfil fra banken (<code>bankeksport.example.csv</code>) med sju linjer. Kopierer du dem til en tom mappe, kan du føre et år med oppdiktede tall og se hvordan det hele virker.</p>
 <h2>4. Velg lagringssteder</h2>
 <pre><code>ekorn ny-nokkel                                   # én gang: nøkkelen kopiene krypteres med
 ekorn lager legg-til mappe /media/usb --land NO   # eller «Lagring» i vinduet</code></pre>
-<p>Legg til minst tre steder kopiene av hvert låst år skal ligge: mapper, S3-lagring i Norge, eller en venns lagringssted med en invitasjonskode. Skriv ut gjenopprettingsarket (<code>ekorn lager gjenopprettingsark</code>), og legg det et trygt sted. <a href="../regnskap-for-holdingselskap/sikkerhetskopi/">Om kopiene</a>.</p>
+<p>Legg til minst tre steder der kopiene av hvert låst år skal ligge: mapper, S3-lagring i Norge eller lagringsplassen til en venn, som du får tilgang til med en invitasjonskode. Skriv så ut gjenopprettingsarket (<code>ekorn lager gjenopprettingsark</code>), som forklarer hvordan du får kopiene tilbake, og legg det et trygt sted. <a href="../regnskap-for-holdingselskap/sikkerhetskopi/">Om kopiene</a>.</p>
 <h2>5. Sett opp innsendingen</h2>
-<p>For å sende fra appen trenger selskapet en klient hos Maskinporten. Det gjøres én gang, og noe av det venter på godkjenning fra andre, så begynn i god tid før den første fristen. <a href="../sende-inn/">Slik sender du inn</a>, og hele oppsettet steg for steg i <a href="https://github.com/mmichelli/ekorn/blob/main/docs/maskinporten.md">docs/maskinporten.md</a>.</p>
+<p>For å sende fra appen trenger selskapet en klient hos Maskinporten, det vil si en registrering som lar appen logge inn hos myndighetene på selskapets vegne. Det gjøres én gang, men noe av det venter på godkjenning fra andre, så begynn i god tid før den første fristen. <a href="../sende-inn/">Slik sender du inn</a>, og hele oppsettet står steg for steg i <a href="https://github.com/mmichelli/ekorn/blob/main/docs/maskinporten.md">docs/maskinporten.md</a>.</p>
 <div class="note-box warn"><p><strong>Ekorn er et hjelpeverktøy, ikke en regnskapsfører.</strong> Den fører bare passive holdingselskaper, innsendingen fra appen er ny og bør prøves mot testmiljøet først, og det den lager må kontrolleres før innsending. La en regnskapsfører se over det første året. <a href="../grenser/">Grenser og ansvar</a>.</p></div>
-<p class="fine">Hele brukerveiledningen står også i <a href="https://github.com/mmichelli/ekorn#readme">README</a> på GitHub. Vil du bidra eller endre noe: <a href="https://github.com/mmichelli/ekorn/blob/main/DEVELOPERS.md">DEVELOPERS.md</a>.</p>
+<p class="fine">Hele brukerveiledningen står også i <a href="https://github.com/mmichelli/ekorn#readme">README</a> på GitHub. Vil du bidra eller endre noe, står det du trenger å vite i <a href="https://github.com/mmichelli/ekorn/blob/main/DEVELOPERS.md">DEVELOPERS.md</a>.</p>
 </div></section>
 <section class="get-it">
   <div class="get-it-inner">
     <h2>Få året ferdig</h2>
     <p class="get"><a class="button" href="../passer-det/">Sjekk om selskapet passer</a><a href="../kom-i-gang/">Kom i gang: bygg fra kildekoden</a></p>
     <ul class="promise">
-      <li><strong>Gratis.</strong> Ingen konto, intet abonnement.</li>
-      <li><strong>På din maskin.</strong> Regnskapet blir hos deg, og appen kontakter ingen før du ber om det.</li>
-      <li><strong>Åpen kildekode.</strong> Hvem som helst kan sjekke hva den gjør.</li>
+      <li><strong>Den koster ingenting.</strong> Du oppretter ingen konto og betaler ikke abonnement.</li>
+      <li><strong>Den kjører på din maskin.</strong> Regnskapet blir hos deg, og appen kontakter ingen før du ber om det.</li>
+      <li><strong>Koden er åpen.</strong> Hvem som helst kan lese nøyaktig hva den gjør med tallene dine.</li>
     </ul>
   </div>
 </section>
