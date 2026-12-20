@@ -246,6 +246,8 @@ if __name__ == "__main__":
             edit("pose-" + name, change, "1:1")
         for name in marks:
             edit(name, change, "1:1")
+        if want_icon:
+            edit("app-icon", change, "1:1")
     elif "--put" not in sys.argv:
         character = os.path.join(RASTER, "scene-home-day.png")
         for name in scenes:  # home first: it is the character the others are drawn from
