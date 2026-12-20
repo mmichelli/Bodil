@@ -206,14 +206,24 @@ struct Side<Innhold: View>: View {
     @Environment(\.look) var look
     @ViewBuilder let innhold: () -> Innhold
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: look.px(18)) { innhold() }
+        ScrollViewReader { rull in
+            ScrollView {
+                VStack(alignment: .leading, spacing: look.px(18)) {
+                    innhold()
+                    Color.clear.frame(height: 1).id("bunn")
+                }
                 .frame(maxWidth: look.kolonne, alignment: .leading)
                 .padding(.horizontal, look.px(32))
                 .padding(.vertical, look.px(28))
                 .frame(maxWidth: .infinity)
+            }
+            .background(look.grunn)
+            .onAppear {
+                // For skjermbildene i CI: EKORN_RULL=bunn viser slutten av siden.
+                guard ProcessInfo.processInfo.environment["EKORN_RULL"] == "bunn" else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { rull.scrollTo("bunn", anchor: .bottom) }
+            }
         }
-        .background(look.grunn)
     }
 }
 

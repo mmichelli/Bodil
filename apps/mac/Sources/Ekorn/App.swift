@@ -58,24 +58,32 @@ struct Menyer: Commands {
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
             meny("bytt_selskap")
+            Divider()
+            meny("kalender")
+            meny("brev")
+        }
+        // I veiviseren tar ⌘Z tilbake forrige svar, som i GTK-appen. Ellers er det vanlig angre.
+        CommandGroup(replacing: .undoRedo) {
+            if core.kan("angre") {
+                meny("angre")
+            } else {
+                Button(core.en ? "Undo" : "Angre") { NSApp.sendAction(Selector(("undo:")), to: nil, from: nil) }
+                    .keyboardShortcut("z")
+                Button(core.en ? "Redo" : "Gjør om") { NSApp.sendAction(Selector(("redo:")), to: nil, from: nil) }
+                    .keyboardShortcut("z", modifiers: [.command, .shift])
+            }
+            meny("svar")
         }
         CommandGroup(after: .sidebar) {
             meny("frister")
-            meny("oppdater")
-        }
-        CommandMenu(core.tx("kommandoer.tittel").isEmpty ? "Ekorn" : core.tx("kommandoer.tittel")) {
-            meny("kommandoer")
             Divider()
+            meny("kommandoer")
             meny("neste")
             meny("oversikt")
-            Divider()
-            meny("svar")
-            meny("angre")
-            Divider()
             meny("logg")
             meny("lagring")
-            meny("kalender")
-            meny("brev")
+            Divider()
+            meny("oppdater")
         }
     }
 
@@ -218,9 +226,16 @@ struct Detalj: View {
                 .help(core.tx("oversikt.kommandoer.hjelp"))
             if let aar = core.nesteAar, core.skjerm == "oversikt" {
                 Button { core.gjoer("neste") } label: {
-                    Text(core.tx("oversikt.neste").fyll(["aar": String(aar)])).fontWeight(.semibold)
+                    HStack(spacing: 6) {
+                        Text(core.tx("oversikt.neste").fyll(["aar": String(aar)])).fontWeight(.semibold)
+                        Tast(tast: core.tast("neste"))
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 5)
+                    .foregroundStyle(look.paaAksent)
+                    .background(look.aksent, in: Capsule())
+                    .contentShape(Capsule())
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.plain)
                 .help(core.tx("oversikt.neste.hjelp") + (core.tast("neste").map { " · \($0)" } ?? ""))
             }
         }
