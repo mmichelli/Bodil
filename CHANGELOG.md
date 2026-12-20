@@ -83,6 +83,7 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - Skjemaet «Fyll inn selskapet» har et søkefelt øverst. Skriv navnet eller organisasjonsnummeret, velg selskapet, og navn, nummer, forretningsadresse, stiftelsesdato, aksjekapital, antall aksjer og styrets leder (ellers daglig leder) fylles inn fra Enhetsregisteret. E-post, eieren og åpningsbalansen fyller du inn selv.
 - Søket sender bare det du skriver i søkefeltet, til `data.brreg.no`. Elleve siffer sendes ikke og gjentas ikke i meldingen: det kan være et fødselsnummer. Fødselsdatoene i registerets roller leses ikke.
 - Er selskapet ikke et AS, eller står det som konkurs, under avvikling eller slettet, sier skjemaet det. Svarer ikke registeret, fylles skjemaet inn for hånd som før.
+- Navnet søkes slik det er skrevet, ordene etter hverandre, så «Ferd Holding» gir ett treff og ikke alle selskaper med «holding» i navnet. Gir det ingenting, søkes det løsere.
 - «Lagre selskapet» og «Avbryt» står nederst i skjemaet, alltid synlige, i stedet for i tittellinja.
 
 ### Et lagringssted alle kan bruke
@@ -91,13 +92,14 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - I vinduet: «Ekorns lagringssted» står først under Lagring når Ekorn er bygget med et standardsted (`EKORN_STANDARD_LAGER`). Adressen til et åpent lagringssted kan også limes inn der invitasjonen limes inn. Ekorn viser hvem stedet er, hvor det ligger og hvor stor plassen er, før noe legges til. I terminalen: `ekorn lager bli-med --standard` eller `--adresse https://…`.
 - Grenser mot misbruk: plasser per adresse per døgn, i alt per døgn, og i alt på tjeneren. Adressene telles bare i minnet.
 - Ekorn bruker ikke en plass som ligger et annet sted enn stedet sa, eller i et land der regnskapet ikke kan oppbevares.
-- Lagring i vinduet er roligere: måtene å legge til et lagringssted på er én liste med en linje om hver, og bare den du velger, er åpen. Landet spørres det om når du velger en mappe. Rådet om nøkkelen kommer når nøkkelen finnes.
+- Lagring i vinduet er roligere: måtene å legge til et lagringssted på er én liste med en linje om hver, og bare den du velger, er åpen. Landet spørres det om når du velger en mappe. Rådet om nøkkelen kommer når nøkkelen finnes. Dialogen sier hva tre steder kan være, og hva som skjer når et sted legges til.
 
 ### Sendt, lastet opp og levert
 
 - Raden «Send inn» på årskortet viser hvert dokument med sin status når noe er sendt eller prøvd: sendt med dato, lastet opp og venter på signering i Altinn, prøvd mot testmiljøet (ikke levert), endret etter sending, eller ikke sendt.
 - Siden «Send inn» åpner med det samme på ett sted: de tre dokumentene, hvem de går til, og hvor hvert av dem står.
 - Meldingen om at regnskapet ikke lenger stemmer med grunnlaget, viser til veiviseren og ikke til en kommando i terminalen.
+- Etter brukertester: mottakeren (testmiljøet eller produksjon) står én gang, øverst på «Send inn», og dokumentene med knappene kommer rett under. Maskinporten-oppsettet står sist når det er gjort.
 
 ### Et roligere vindu
 

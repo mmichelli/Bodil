@@ -23,7 +23,8 @@ fn et_navn_sokes_og_ni_siffer_slaas_opp() {
 
 #[test]
 fn adressene_er_brregs_og_navnet_er_kodet() {
-    assert_eq!(brreg::sok_url("Fjellbekk & Sønn AS"), "https://data.brreg.no/enhetsregisteret/api/enheter?navn=Fjellbekk%20%26%20S%C3%B8nn%20AS&size=10");
+    assert_eq!(brreg::sok_url("Fjellbekk & Sønn AS"), "https://data.brreg.no/enhetsregisteret/api/enheter?navn=Fjellbekk%20%26%20S%C3%B8nn%20AS&navnMetodeForSoek=FORTLOEPENDE&size=10");
+    assert_eq!(brreg::loest_sok_url("Fjellbekk"), "https://data.brreg.no/enhetsregisteret/api/enheter?navn=Fjellbekk&size=10");
     assert_eq!(brreg::enhet_url("915429882"), "https://data.brreg.no/enhetsregisteret/api/enheter/915429882");
     assert_eq!(brreg::roller_url("915429882"), "https://data.brreg.no/enhetsregisteret/api/enheter/915429882/roller");
 }
@@ -83,6 +84,27 @@ fn skjemaet_fylles_uten_aa_roere_det_eieren_har_skrevet_selv() {
     enk.leder = None;
     let merknader = brreg::fyll(&mut Skjema::default(), &enk);
     assert!(merknader.iter().any(|m| m.contains("ikke et aksjeselskap")) && merknader.iter().any(|m| m.contains("avvikling")), "{merknader:?}");
+}
+
+/// Navnet søkes først slik det er skrevet, ordene etter hverandre: da kommer «Ferd Holding»
+/// som ett treff og ikke som alle selskaper med «holding» i navnet. Gir det ingenting,
+/// søkes det løsere.
+#[test]
+fn navnet_sokes_strengt_forst_og_loest_bare_uten_treff() {
+    let sett = std::cell::RefCell::new(Vec::new());
+    let strengt = |url: &str| -> Result<(u16, String), String> {
+        sett.borrow_mut().push(url.contains("FORTLOEPENDE"));
+        Ok((200, SOK.to_string()))
+    };
+    assert_eq!(brreg::sok_med("fjellbekk invest", strengt).unwrap().0.len(), 2);
+    assert_eq!(*sett.borrow(), [true]);
+    sett.borrow_mut().clear();
+    let tomt_forst = |url: &str| -> Result<(u16, String), String> {
+        sett.borrow_mut().push(url.contains("FORTLOEPENDE"));
+        Ok((200, if url.contains("FORTLOEPENDE") { TOMT.to_string() } else { SOK.to_string() }))
+    };
+    assert_eq!(brreg::sok_med("invest fjellbekk", tomt_forst).unwrap().0.len(), 2);
+    assert_eq!(*sett.borrow(), [true, false]);
 }
 
 #[test]

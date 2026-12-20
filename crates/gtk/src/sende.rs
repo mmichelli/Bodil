@@ -548,17 +548,24 @@ pub fn tegn(ui: &Rc<Ui>) {
         linje.append(&etikett(&tr!("Til {mottaker}", mottaker = hva.mottaker()), &["caption", "dim-label"]));
         oversikt.append(&linje);
     }
-    side.legg(&oversikt);
-
     let mappe = oppsett::mappe();
     let oppsatt = oppsett(&mappe);
     let opptatt = ui.sendes.borrow().opptatt.is_some();
-    side.legg(&oppsett_kort(ui, &mappe, &oppsatt, opptatt));
-
     let miljo = match &oppsatt {
         Oppsett::Klar { miljo, .. } => *miljo,
         _ => Miljo::Test,
     };
+    let klar = matches!(oppsatt, Oppsett::Klar { .. });
+    // Hvor det som sendes nå, havner: sagt én gang, øverst, så ingen sender på ordentlig ved et uhell.
+    if klar {
+        oversikt.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+        oversikt.append(&etikett(&if miljo == Miljo::Prod { t("send.miljo.prod") } else { t("send.miljo.test") }, if miljo == Miljo::Prod { &["warning"] } else { &["dim-label"] }));
+    }
+    side.legg(&oversikt);
+    // Uten Maskinporten kan ingenting sendes: da kommer oppsettet først. Ellers står det sist.
+    if !klar {
+        side.legg(&oppsett_kort(ui, &mappe, &oppsatt, opptatt));
+    }
     if sendes_annet_sted(&ui.rot, aar) {
         side.legg(&melding(&t("send.annet_sted"), true));
     }
@@ -595,7 +602,10 @@ pub fn tegn(ui: &Rc<Ui>) {
     hode.set_margin_top(luft(12));
     side.legg(&hode);
     for hva in ALLE {
-        side.legg(&rad(ui, aar, hva, miljo, matches!(oppsatt, Oppsett::Klar { .. }), opptatt));
+        side.legg(&rad(ui, aar, hva, miljo, klar, opptatt));
+    }
+    if klar {
+        side.legg(&oppsett_kort(ui, &mappe, &oppsatt, opptatt));
     }
 }
 
@@ -833,7 +843,6 @@ fn rad(ui: &Rc<Ui>, aar: i32, hva: Hva, miljo: Miljo, oppsatt: bool, opptatt: bo
         }
     }
     if klar != Klar::Kommer {
-        kort.append(&etikett(&if miljo == Miljo::Prod { t("send.miljo.prod") } else { t("send.miljo.test") }, &["caption", if miljo == Miljo::Prod { "warning" } else { "dim-label" }]));
     }
     match &klar {
         Klar::Sperret(grunn) => kort.append(&etikett(&crate::uten_kommandoer(&uten_fnr(grunn)), &["caption", "warning"])),

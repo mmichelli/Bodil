@@ -280,12 +280,14 @@ pub fn aapne(ui: &Rc<Ui>) {
                         Ok(t) => t,
                         Err(e) => return status(&e, true),
                     };
+                    // Tusener med mellomrom: 51 246.
+                    let tall = |n: u64| ekorn_core::regnskap::kr(n as i64 * 100).trim_end_matches(" kr").trim_end_matches(",00").to_string();
                     status(
                         &match (treff.len() as u64, i_alt) {
                             (0, _) => tr!("Ingen treff. Prøv færre ord, eller organisasjonsnummeret."),
                             (1, 1) => tr!("Ett treff. Velg det, så fylles feltene under inn."),
                             (n, alle) if n == alle => tr!("{n} treff. Velg selskapet ditt, så fylles feltene under inn.", n),
-                            (n, alle) => tr!("Viser {n} av {alle} treff. Finner du ikke selskapet, skriv mer av navnet eller organisasjonsnummeret.", n, alle),
+                            (n, alle) => tr!("Viser {n} av {alle} treff. Finner du ikke selskapet, skriv mer av navnet eller organisasjonsnummeret.", n, alle = tall(alle)),
                         },
                         false,
                     );

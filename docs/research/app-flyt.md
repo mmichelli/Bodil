@@ -116,3 +116,18 @@ error pattern, WCAG 1.4.8 and Språkrådet's rules for numbers and dates:
 - English amounts still use the Norwegian format ("6 250,00 kr").
 - These findings are one reviewer's reading plus desk research. They should go through the
   same small-model user tests as earlier rounds, with the nine entry moments above as tasks.
+
+## 7. User-test round, 20 December 2026
+
+Three small-model testers each read screenshots of one new screen with a job to do.
+
+| Screen | What they tripped on | Change |
+|---|---|---|
+| Company search | "Showing 10 of 51246": a name search matched any word | The name is searched as written first, loosely only when that finds nothing; large counts are grouped |
+| Company search | English mixed "Enhetsregisteret" and "Brønnøysund Register Centre" | The English error names the Brønnøysund register |
+| Storage | "You need at least 3" with no hint what the other two could be | One line under the list gives an example of three |
+| Storage | "Add and try" did not say what happens next | The card says a test file is tried now and the copy is made when a year is locked |
+| Send | Could not tell test from production; send buttons were below the Maskinporten card | The recipient is stated once in the top card; documents come right under it; Maskinporten moves last once set up |
+
+Not changed: jargon in the S3 row (it is for people who know S3, and now says so), and the
+folder path in the sidebar (a test artefact of the screenshot folder).

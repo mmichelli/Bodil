@@ -1088,8 +1088,8 @@ en: A folder
 nb: Gratis og uten konto. Du ser hvem som driver det, før du velger.
 en: Free, and no account. You see who runs it before you decide.
 
-nb: Hos en leverandør i Norge.
-en: With a provider in Norway.
+nb: Lagring du leier hos en leverandør i Norge. For deg som kjenner S3.
+en: Storage you rent from a provider in Norway. For those who know S3.
 
 nb: Landet mappa ligger i:
 en: The country the folder is in:
@@ -1099,3 +1099,9 @@ en: Choose the folder for your copies. Ekorn asks which country it's in, because
 
 nb: ‹ Velg en annen måte
 en: ‹ Choose another way
+
+nb: Tre steder kan for eksempel være ett på nett, en USB-disk hjemme og en mappe en skytjeneste speiler.
+en: Three places could be one online, a USB drive at home, and a folder a cloud service mirrors.
+
+nb: Når du legger det til, prøver Ekorn stedet med en liten prøvefil. Selve kopien lages når et år er sendt inn og låst, og du kan hente den tilbake når som helst.
+en: When you add it, Ekorn tries the place with a small test file. The copy itself is made once a year has been filed and locked, and you can fetch it back whenever you like.

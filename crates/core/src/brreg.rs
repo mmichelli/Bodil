@@ -75,7 +75,13 @@ fn kodet(tekst: &str) -> String {
     tekst.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-._~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
 }
 
+/// Søket slik navnet er skrevet: ordene etter hverandre.
 pub fn sok_url(navn: &str) -> String {
+    format!("{API}?navn={}&navnMetodeForSoek=FORTLOEPENDE&size={ANTALL}", kodet(navn))
+}
+
+/// Det løsere søket, der hvert ord teller for seg: brukes bare når det strenge ikke gir treff.
+pub fn loest_sok_url(navn: &str) -> String {
     format!("{API}?navn={}&size={ANTALL}", kodet(navn))
 }
 
@@ -210,10 +216,16 @@ fn nede() -> String {
 /// Søker, med hentingen som et argument (for testene): `(statuskode, innhold)`.
 pub fn sok_med(tekst: &str, hent: impl Fn(&str) -> Result<(u16, String), String>) -> Result<(Vec<Treff>, u64), String> {
     match tolk_sporsmaal(tekst)? {
-        Sok::Navn(navn) => match hent(&sok_url(&navn)).map_err(|_| nede())? {
-            (200, svar) => tolk_sok(&svar),
-            _ => Err(nede()),
-        },
+        Sok::Navn(navn) => {
+            let sok = |url: String| match hent(&url).map_err(|_| nede())? {
+                (200, svar) => tolk_sok(&svar),
+                _ => Err(nede()),
+            };
+            match sok(sok_url(&navn))? {
+                (treff, _) if treff.is_empty() => sok(loest_sok_url(&navn)),
+                funnet => Ok(funnet),
+            }
+        }
         Sok::OrgNummer(nr) => match hent(&enhet_url(&nr)).map_err(|_| nede())? {
             (200, svar) => {
                 let v = json(&svar)?;

@@ -274,8 +274,10 @@ impl Lagring {
             }
             valg(tr!("En invitasjon"), tr!("En kode eller en adresse fra noen som driver et lagringssted."), aapne("kode"));
             valg(tr!("En mappe"), tr!("En USB-disk, en NAS, eller en mappe Jottacloud eller Syncthing speiler."), aapne("mappe"));
-            valg(tr!("S3-lagring"), tr!("Hos en leverandør i Norge."), aapne("s3"));
+            valg(tr!("S3-lagring"), tr!("Lagring du leier hos en leverandør i Norge. For deg som kjenner S3."), aapne("s3"));
             boks.append(&liste);
+            // Hva de tre kan være, sagt med ting folk har.
+            boks.append(&etikett(&tr!("Tre steder kan for eksempel være ett på nett, en USB-disk hjemme og en mappe en skytjeneste speiler."), &["caption", "dim-label"]));
             return boks;
         }
         let tilbake = gtk::Button::builder().label(tr!("‹ Velg en annen måte")).css_classes(["flat", "lenke"]).halign(gtk::Align::Start).build();
@@ -334,6 +336,7 @@ impl Lagring {
                     let kort = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(8).css_classes(["card", "kort"]).build();
                     kort.append(&etikett(&lager::paamelding::omlinje(&om), &[]));
                     kort.append(&etikett(&tr!("Ekorn ber stedet om en plass, og får en nøkkel som bare gjelder den. Ingenting om selskapet sendes, og du trenger ingen konto. Det blir ett av de tre lagringsstedene du trenger."), &["caption", "dim-label"]));
+                    kort.append(&etikett(&tr!("Når du legger det til, prøver Ekorn stedet med en liten prøvefil. Selve kopien lages når et år er sendt inn og låst, og du kan hente den tilbake når som helst."), &["caption", "dim-label"]));
                     kort.append(&etikett(&tr!("Adresse: {adresse}", adresse = om.s3), &["caption", "dim-label"]));
                     let r = rad();
                     if om.aapent {

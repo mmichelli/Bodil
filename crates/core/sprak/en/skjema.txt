@@ -211,7 +211,7 @@ nb: Et organisasjonsnummer har 9 siffer. Du kan også søke på navnet.
 en: An organisation number has 9 digits. You can search by name, too.
 
 nb: Fant ikke {nr} i Enhetsregisteret. Se etter en skrivefeil, eller søk på navnet.
-en: Couldn't find {nr} in Enhetsregisteret. Look for a typo, or search by name.
+en: Couldn't find {nr} in the Brønnøysund register. Look for a typo, or search by name.
 
 nb: Fikk ikke svar fra Brønnøysundregistrene. Se at maskinen er på nett og prøv igjen. Fyll inn selv hvis det ikke går: opplysningene står på brreg.no.
 en: No answer from the Brønnøysund Register Centre. Check that you're online and try again. If it still won't work, fill the form in yourself: the details are on brreg.no.
