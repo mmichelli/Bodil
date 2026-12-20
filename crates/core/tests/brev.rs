@@ -68,7 +68,8 @@ fn et_dokument_som_er_sendt_fra_ekorn_sies_det_fra_om() {
     fs::write(rot.join("2025/bankeksport.csv"), "dato,beskrivelse,belop\n").unwrap();
     fs::write(rot.join("2025/innsending/kvittering_aarsregnskap.json"), "{}").unwrap();
     let ut = tekst(rot, Some("gebyr"));
-    assert!(ut.contains("er sendt fra Ekorn"), "{ut}");
+    // Årsregnskapet er bare lastet opp: det er ikke levert før det er signert i Altinn.
+    assert!(ut.contains("er lastet opp fra Ekorn") && ut.contains("signert i Altinn") && !ut.contains("er sendt fra Ekorn"), "{ut}");
     assert!(!ut.contains("ekorn foer 2025"), "{ut}");
     // Tvangsmulkten gjelder andre dokumenter, som ikke er sendt.
     let ut = tekst(rot, Some("tvangsmulkt"));
@@ -101,4 +102,17 @@ fn et_laast_aar_er_levert_og_nevnes_ikke() {
     let ut = tekst(rot, Some("gebyr"));
     assert!(!ut.contains("ekorn foer 2025"), "{ut}");
     assert!(ut.contains("Ekorn finner ikke noe år"), "{ut}");
+}
+
+#[test]
+fn aarsregnskapet_er_lastet_opp_ikke_sendt_til_det_er_signert() {
+    use ekorn_core::kjerne::{self, Sendes};
+    let t = selskap();
+    let rot = t.path();
+    fs::create_dir_all(rot.join("2025/innsending")).unwrap();
+    assert_eq!(kjerne::sendestatus_vist(rot, 2025, Sendes::Aarsregnskap), "ikke sendt");
+    fs::write(rot.join("2025/innsending/kvittering_aarsregnskap.json"), "{}").unwrap();
+    fs::write(rot.join("2025/innsending/kvittering_aksjonaerregister.json"), "{}").unwrap();
+    assert_eq!(kjerne::sendestatus_vist(rot, 2025, Sendes::Aarsregnskap), "lastet opp, venter på signering i Altinn");
+    assert_eq!(kjerne::sendestatus_vist(rot, 2025, Sendes::Aksjonaerregister), "sendt");
 }

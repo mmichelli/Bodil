@@ -737,6 +737,7 @@ fn innsendingsstatus(rot: &Path, aar: i32, i_dag: chrono::NaiveDate) -> String {
         let svar = kv.as_ref().and_then(|k| k["svar"].as_array().map(|a| a.iter().filter_map(|s| s.as_str()).collect::<Vec<_>>().join(" "))).unwrap_or_default();
         let statustekst = match (status, miljo.as_str()) {
             (_, "test") if kv.is_some() => "Sendt bare til testmiljøet: ikke levert".to_string(),
+            (crate::sending::tilstand::Sendestatus::Sendt, _) if hva == Sendes::Aarsregnskap => "Lastet opp fra Ekorn. Levert først når eieren har signert i Altinn".to_string(),
             (crate::sending::tilstand::Sendestatus::Sendt, _) => "Sendt fra Ekorn".to_string(),
             (crate::sending::tilstand::Sendestatus::SendtMenEndret, _) => "Sendt fra Ekorn, men filene er endret etterpå".to_string(),
             (crate::sending::tilstand::Sendestatus::Usikker, _) => "Usikkert om det kom fram: eieren må se i Altinn-innboksen".to_string(),

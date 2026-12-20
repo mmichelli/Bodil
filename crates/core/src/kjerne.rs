@@ -972,7 +972,9 @@ pub fn brev(rot: &Path, hva: Option<&str>, i_dag: NaiveDate) -> Result<Vec<Strin
         let mut mangler = false;
         for hva in dokumenter {
             let dokument = hva.vist();
-            if sendestatus(rot, aar, *hva) == Sendestatus::Sendt {
+            if sendestatus(rot, aar, *hva) == Sendestatus::Sendt && *hva == Sendes::Aarsregnskap {
+                ut.push(tr!("  {aar}: {dokument} er lastet opp fra Ekorn. Det er ikke levert før det er signert i Altinn: har du ikke signert det med BankID, gjør det nå. Er det signert og gebyret løper likevel, sier brevet hva som mangler.", aar, dokument));
+            } else if sendestatus(rot, aar, *hva) == Sendestatus::Sendt {
                 ut.push(tr!("  {aar}: {dokument} er sendt fra Ekorn. Løper gebyret eller mulkten likevel, kan noe mangle i det som er sendt: brevet sier hva.", aar, dokument));
             } else {
                 mangler = true;
@@ -1958,6 +1960,16 @@ pub use crate::sending::tilstand::Sendestatus;
 /// `Sendt`, som `Vist(d)` i `tla/Innsending.tla`. Leser bare.
 pub fn sendestatus(rot: &Path, aar: i32, hva: Sendes) -> Sendestatus {
     crate::sending::tilstand::status(&rot.join(aar.to_string()), hva.navn())
+}
+
+/// Statusen slik eieren skal lese den. Årsregnskapet lastes bare opp: det er ikke levert før
+/// det er signert i Altinn, og det ser ikke Ekorn. Så det heter aldri bare «sendt».
+pub fn sendestatus_vist(rot: &Path, aar: i32, hva: Sendes) -> String {
+    match (sendestatus(rot, aar, hva), hva) {
+        (Sendestatus::Sendt, Sendes::Aarsregnskap) => tr!("lastet opp, venter på signering i Altinn"),
+        (Sendestatus::SendtMenEndret, Sendes::Aarsregnskap) => tr!("lastet opp, men filene er endret siden"),
+        (s, _) => s.vist(),
+    }
 }
 
 /// Eieren har sett etter i Altinn-innboksen etter en usikker innsending. `funnet` skriver

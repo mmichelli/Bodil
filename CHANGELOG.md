@@ -25,6 +25,10 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
   pakke, den sender ingenting.
 - **Ingen regnskapsår ennå:** oversikten hadde bare en setning om å velge bankfila, uten knapp.
   Nå står «Begynn på {år}» ved siden av, og åpner veiviseren for det første året (Ctrl N).
+- **Årsregnskapet heter aldri bare «sendt».** Det lastes opp, og er ikke levert før eieren
+  har signert i Altinn. Statusen til assistenten sier «lastet opp, venter på signering i
+  Altinn», gjennomgangen til regnskapsføreren sier det samme, og veiledningen til et
+  gebyrbrev ber eieren signere med BankID i stedet for å si at det er sendt.
 - Feilmeldingene fra aksjonærregistervalideringen er beholdt ord for ord, så de fortsatt er
   de samme som i Wenche.
 

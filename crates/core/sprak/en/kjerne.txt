@@ -1163,3 +1163,12 @@ en: the invoice number
 
 nb: navnet på selgeren
 en: the seller's name
+
+nb: lastet opp, venter på signering i Altinn
+en: uploaded, awaiting signature in Altinn
+
+nb: lastet opp, men filene er endret siden
+en: uploaded, but the files have changed since
+
+nb:   {aar}: {dokument} er lastet opp fra Ekorn. Det er ikke levert før det er signert i Altinn: har du ikke signert det med BankID, gjør det nå. Er det signert og gebyret løper likevel, sier brevet hva som mangler.
+en:   {aar}: {dokument} was uploaded from Ekorn. It isn't filed until it is signed in Altinn: if you haven't signed it with BankID, do so now. If it is signed and the fee still runs, the letter says what is missing.

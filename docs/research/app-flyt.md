@@ -150,8 +150,9 @@ One gap was code, not copy: with a company but no years, the overview said "choo
 file" and offered no button. It now has «Begynn på {år}».
 
 Left as they were: the shareholder-register validation messages, which must match Wenche
-word for word, and the status "sendt" in the terminal, which also covers annual accounts
-uploaded but not yet signed (the year card in the window already tells the two apart).
+word for word. The status "sendt" no longer covers annual accounts that are only uploaded:
+the assistant, the accountant's review and the late-fee guidance now say "uploaded, awaiting
+signature in Altinn", as the year card in the window already did.
 The six multi-line texts the applying script skipped were rewritten by hand afterwards: the
 open-notes message now says to read and respond, and what "status: ok" means for carrying on;
 the refusal to send to production starts with "Nothing was sent".

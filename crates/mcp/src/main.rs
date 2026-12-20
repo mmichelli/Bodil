@@ -280,7 +280,7 @@ impl Tjener {
                 let aar = aar(a)?;
                 let linjer: Vec<String> = [kjerne::Sendes::Aksjonaerregister, kjerne::Sendes::Skattemelding, kjerne::Sendes::Aarsregnskap]
                     .into_iter()
-                    .map(|hva| format!("{}: {}", hva.vist(), kjerne::sendestatus(&self.rot, aar, hva).vist()))
+                    .map(|hva| format!("{}: {}", hva.vist(), kjerne::sendestatus_vist(&self.rot, aar, hva)))
                     .collect();
                 let neste = kjerne::status(&self.rot, aar).neste.map(|n| tr!("Neste: {neste}", neste = n)).unwrap_or_default();
                 Ok(format!("{}\n{neste}\n{}", linjer.join("\n"), tr!("Eieren sender selv. Du sender ingenting.")))
