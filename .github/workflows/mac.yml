@@ -43,7 +43,7 @@ jobs:
       - name: Hver skjerm, avbildet
         run: |
           source "$RUNNER_TEMP/miljo.sh"
-          APP="$PWD/target/Ekorn.app/Contents/MacOS/Ekorn"
+          APP="$PWD/target/Ekorn.app/Contents/MacOS/EkornApp"
           R="$RUNNER_TEMP/ekorn"
           mkdir -p skjermbilder
           bilde() {
@@ -52,9 +52,9 @@ jobs:
             if [ -n "$mappe" ]; then export EKORN_MAPPE="$R/$mappe"; else unset EKORN_MAPPE; fi
             EKORN_VIS="$vis" "$APP" 2> "skjermbilder/$navn.log" &
             sleep 9
-            if ! pgrep -x Ekorn >/dev/null; then echo "::error::$navn: appen stoppet"; cat "skjermbilder/$navn.log"; fi
+            if ! pgrep -x EkornApp >/dev/null; then echo "::error::$navn: appen stoppet"; cat "skjermbilder/$navn.log"; fi
             screencapture -x "skjermbilder/$navn.png" || true
-            pkill -x Ekorn || true
+            pkill -x EkornApp || true
             sleep 2
             cat "skjermbilder/$navn.log"
             if [ -f "skjermbilder/$navn.png" ]; then
