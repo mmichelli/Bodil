@@ -1,0 +1,220 @@
+using System.Text.Json.Nodes;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+
+namespace Ekorn;
+
+/// The guide: one question at a time, from the bank file to the written accounts.
+public sealed partial class MainWindow
+{
+    // What is typed and chosen in the question on screen, kept while the state is drawn again.
+    private readonly Dictionary<string, string> chosen = new();      // question → choice
+    private readonly Dictionary<string, string> typed = new();       // question/choice/field → text
+    private readonly Dictionary<string, string> answerError = new(); // question → why the answer was not saved
+    private bool? doneOpen;
+
+    private UIElement Veiviser()
+    {
+        var v = Side;
+        var page = Ui.Stack(16);
+        page.Children.Add(Ui.H1(v.S("tittel")));
+        page.Children.Add(Ui.Text(v.S("undertittel"), "EkornDim"));
+        if (v?["framdrift"] is { } f && f.I("alt") > 0)
+            page.Children.Add(new ProgressBar { Maximum = f.I("alt"), Value = f.I("gjort"), Margin = new Thickness(0, 0, 0, 4) });
+        if (Ui.Note(v?["kvittering"]) is { } k) page.Children.Add(k);
+
+        var c = v?["innhold"];
+        switch (c.S("slag"))
+        {
+            case "laast":
+                page.Children.Add(Ui.Bar(c.S("tekst"), InfoBarSeverity.Informational, c.S("tittel")));
+                break;
+            case "kan_ikke_starte":
+                page.Children.Add(Ui.Bar(c.S("feil"), InfoBarSeverity.Error, c.S("tittel")));
+                break;
+            case "bank":
+                page.Children.Add(Ui.Card(Ui.Stack(12,
+                    Ui.H3(c.S("tittel")), Ui.Para(c.S("tekst")), Ui.Small(c.S("lokalt")),
+                    Ui.Button(c.S("knapp"), async () => { if (await PickFile(".csv", ".txt") is { } p) Run("veiviser_bank", Args(("aar", Year), ("path", p))); }, accent: true))));
+                break;
+            case "utenfor":
+                var out_ = Ui.Stack(12, Ui.H3(c.S("tittel")), Ui.Para(c.S("grunn")));
+                if (c?["ta_tilbake"] is { } back) out_.Children.Add(Undo(back));
+                page.Children.Add(Ui.Card(out_));
+                break;
+            case "spoersmaal":
+                page.Children.Add(Question(c!));
+                break;
+            case "ferdig":
+                page.Children.Add(Finished(c!));
+                break;
+        }
+
+        if (v?["ferdige"] is { } done) page.Children.Add(Done(done));
+        return page;
+    }
+
+    private Button Undo(JsonNode a, bool accent = false)
+    {
+        var svar = a["svar"]?.DeepClone();
+        return Ui.Button(a.S("knapp"), () => Run("veiviser_angre", Args(("aar", Year), ("svar", svar))), accent: accent, help: a.S("hjelp"));
+    }
+
+    private UIElement Question(JsonNode q)
+    {
+        var id = q.S("id");
+        var s = Ui.Stack(14);
+        s.Children.Add(Ui.H2(q.S("tittel")));
+        s.Children.Add(Ui.Para(q.S("tekst")));
+        foreach (var h in q.Strings("hjelp")) s.Children.Add(Ui.Para(h, "EkornDim"));
+        if (q.Maybe("lov") is { } law) s.Children.Add(Ui.Small(law));
+        if (q.Maybe("feil") is { } fault) s.Children.Add(Ui.Bar(fault, InfoBarSeverity.Error));
+        if (answerError.TryGetValue(id, out var why)) s.Children.Add(Ui.Bar(why, InfoBarSeverity.Error));
+
+        var choices = Ui.Stack(10);
+        chosen.TryGetValue(id, out var picked);
+        foreach (var v in q.A("valg"))
+        {
+            var vid = v.S("id");
+            var head = Ui.Text(v.S("tekst"), null, Ui.Base, false);
+            head.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+            var words = Ui.Stack(4, head);
+            if (v.Maybe("forklaring") is { } why2) words.Children.Add(Ui.Para(why2, "EkornDim"));
+            if (v.Maybe("utenfor") is { } outside) words.Children.Add(Ui.Para(outside, "EkornWarning"));
+            if (v.Maybe("sperret") is { } blocked) words.Children.Add(Ui.Para(blocked, "EkornWarning"));
+            var radio = new RadioButton { GroupName = "valg-" + id, Content = words, IsChecked = picked == vid, IsEnabled = v.Maybe("sperret") is null, HorizontalAlignment = HorizontalAlignment.Stretch };
+            radio.Checked += (_, _) => { chosen[id] = vid; local++; Render(); };
+            var box = Ui.Stack(10, radio);
+            if (picked == vid)
+            {
+                var fields = Ui.Stack(10);
+                fields.Margin = new Thickness(30, 0, 0, 0);
+                foreach (var f in v.A("felt")) fields.Children.Add(Field(id, vid, f));
+                if (fields.Children.Count > 0) box.Children.Add(fields);
+            }
+            choices.Children.Add(Ui.Card(box, 14));
+        }
+        s.Children.Add(choices);
+
+        var answer = Ui.Button(q.S("svar"), Answer, accent: true, help: q.S("svar_hjelp"), key: KeyOf("svar"));
+        answer.IsEnabled = picked is not null;
+        var buttons = new List<UIElement> { answer };
+        if (q?["angre"] is { } a) buttons.Add(Undo(a));
+        s.Children.Add(Ui.Buttons(buttons.ToArray()));
+        if (q.Maybe("lagres") is { } saved) s.Children.Add(Ui.Small(saved));
+        return s;
+    }
+
+    private UIElement Field(string q, string choice, JsonNode f)
+    {
+        var key = $"{q}/{choice}/{f.S("id")}";
+        typed.TryGetValue(key, out var now);
+        var label = Ui.Text(f.S("ledetekst"), null, Ui.Base, false);
+        if (f.S("slag") == "valg")
+        {
+            var combo = new ComboBox { MinWidth = 280, FontSize = Ui.Base };
+            var options = f.A("alternativer").ToList();
+            foreach (var o in options) combo.Items.Add(o.S("tekst"));
+            combo.SelectedIndex = options.FindIndex(o => o.S("id") == now);
+            combo.SelectionChanged += (_, _) => { if (combo.SelectedIndex >= 0) typed[key] = options[combo.SelectedIndex].S("id"); };
+            return Ui.Stack(6, label, combo);
+        }
+        var box = new TextBox { Text = now ?? "", MaxWidth = 360, HorizontalAlignment = HorizontalAlignment.Left, MinWidth = 240, FontSize = Ui.Base };
+        if (f.S("slag") == "belop") box.InputScope = new Microsoft.UI.Xaml.Input.InputScope { Names = { new Microsoft.UI.Xaml.Input.InputScopeName(Microsoft.UI.Xaml.Input.InputScopeNameValue.Number) } };
+        if (f.S("slag") == "tekst") { box.MaxWidth = 560; box.HorizontalAlignment = HorizontalAlignment.Stretch; }
+        box.TextChanged += (_, _) => typed[key] = box.Text;
+        box.KeyDown += (_, e) => { if (e.Key == Windows.System.VirtualKey.Enter) { e.Handled = true; Answer(); } };
+        return Ui.Stack(6, label, box);
+    }
+
+    /// Sends the answer to the question on screen.  An answer that cannot be used is not saved,
+    /// and the form stays as it was with the reason over it.
+    private void Answer()
+    {
+        var q = Side?["innhold"];
+        if (q.S("slag") == "ferdig" && q?["skriv"] is { } w) { Write(w); return; }
+        if (q.S("slag") != "spoersmaal") return;
+        var id = q.S("id");
+        if (!chosen.TryGetValue(id, out var choice)) return;
+        var fields = new JsonObject();
+        foreach (var f in q.A("valg").FirstOrDefault(v => v.S("id") == choice).A("felt"))
+            if (typed.TryGetValue($"{id}/{choice}/{f.S("id")}", out var t)) fields[f.S("id")] = t.Trim();
+        core.Send("veiviser_svar", Args(("aar", Year), ("svar", id), ("valg", choice), ("felt", fields)), r =>
+        {
+            if (r.B("ok")) answerError.Remove(id);
+            else answerError[id] = r.S("error");
+            local++;
+            Render();
+        });
+    }
+
+    private void Write(JsonNode w) => Run("veiviser_skriv", Args(("aar", Year), ("erstatt", w.B("erstatt"))));
+
+    private UIElement Finished(JsonNode c)
+    {
+        var s = Ui.Stack(14);
+        s.Children.Add(Ui.H2(c.S("tittel")));
+        s.Children.Add(Ui.Para(c.S("tekst")));
+
+        var table = new Grid { ColumnSpacing = 24, RowSpacing = Ui.Px(6) };
+        table.ColumnDefinitions.Add(new ColumnDefinition());
+        table.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var row = 0;
+        foreach (var n in c.A("noekkeltall"))
+        {
+            table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var name = Ui.Text(n.S("navn"));
+            var sum = Ui.Text(n.S("belop"));
+            sum.HorizontalAlignment = HorizontalAlignment.Right;
+            Grid.SetRow(name, row); Grid.SetRow(sum, row); Grid.SetColumn(sum, 1);
+            table.Children.Add(name); table.Children.Add(sum);
+            row++;
+        }
+        if (row > 0) s.Children.Add(Ui.Card(table, 16));
+
+        if (c?["merk"] is { } merk) s.Children.Add(Ui.Bar(string.Join("\n\n", merk.Strings("linjer")), InfoBarSeverity.Warning, merk.S("tittel")));
+        if (c?["merknader"] is { } notes) s.Children.Add(Ui.Bar(string.Join("\n\n", notes.Strings("linjer")), InfoBarSeverity.Informational, notes.S("tittel")));
+
+        var buttons = new List<UIElement>();
+        if (c?["skriv"] is { } w)
+        {
+            var b = Ui.Button(w.S("knapp"), () => Write(w), accent: true, help: w.S("hjelp"), key: KeyOf("svar"));
+            buttons.Add(w.B("erstatt") ? Ui.Danger(b) : b);
+        }
+        if (c?["til_bilag"] is { } tb) buttons.Add(Ui.Button(tb.S("knapp"), () => Show("bilag", Year), accent: true, help: tb.S("hjelp")));
+        if (c?["angre"] is { } a) buttons.Add(Undo(a));
+        s.Children.Add(Ui.Buttons(buttons.ToArray()));
+        if (c?["skriv"]?.Maybe("advarsel") is { } warn) s.Children.Add(Ui.Para(warn, "EkornError"));
+
+        if (c?["gjenstaar"] is { } left)
+        {
+            var l = Ui.Stack(6, Ui.H3(left.S("tittel")));
+            foreach (var t in left.Strings("linjer")) l.Children.Add(Ui.Para("•  " + t));
+            s.Children.Add(l);
+        }
+        return s;
+    }
+
+    private UIElement Done(JsonNode done)
+    {
+        var list = Ui.Stack(12);
+        foreach (var st in done.A("steg"))
+        {
+            var head = Ui.Text(st.S("tittel"), null, Ui.Base);
+            head.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+            var one = Ui.Stack(3, head, Ui.Text(st.S("utfall")));
+            if (st.Maybe("grunn") is { } why) one.Children.Add(Ui.Small(why));
+            if (st.Maybe("flagg") is { } flag) one.Children.Add(Ui.Para(flag, "EkornWarning"));
+            if (st?["ta_tilbake"] is { } back) one.Children.Add(Gap(Undo(back), 4));
+            list.Children.Add(one);
+        }
+        var exp = new Expander
+        {
+            Header = done.S("tittel"), Content = list, IsExpanded = doneOpen ?? done.B("aapen"),
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 8, 0, 0),
+        };
+        exp.Expanding += (_, _) => doneOpen = true;
+        exp.Collapsed += (_, _) => doneOpen = false;
+        return exp;
+    }
+}

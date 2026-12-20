@@ -1063,6 +1063,12 @@ en: Choose a folder …
 nb: Mappa til selskapet
 en: The company's folder
 
+nb: Regnskapet ligger i en mappe på denne maskinen, én mappe per selskap. Velg mappa til selskapet. Til et nytt selskap: lag en ny, tom mappe og velg den.
+en: The books live in a folder on this computer, one folder per company. Choose the company's folder. For a new company: make a new, empty folder and choose it.
+
+nb: Brukt før
+en: Used before
+
 nb: Kunne ikke åpne {mappe}: {e}
 en: Couldn't open {mappe}: {e}
 

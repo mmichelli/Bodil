@@ -70,7 +70,14 @@ impl App {
         let Some(rot) = &self.rot else {
             let mut v = felles;
             v["mappe"] = Value::Null;
-            v["siste_mapper"] = json!(ekorn_core::mapper::siste().iter().map(|m| json!({"path": m, "navn": kjerne::selskapsnavn(m).unwrap_or_else(|| kort_sti(m))})).collect::<Vec<_>>());
+            v["siste_mapper"] = json!(ekorn_core::mapper::siste().iter().map(|m| json!({"path": m, "navn": kjerne::selskapsnavn(m).unwrap_or_else(|| kort_sti(m)), "vist": kort_sti(m)})).collect::<Vec<_>>());
+            // Det appen viser før en mappe er åpnet.
+            v["velkommen"] = json!({
+                "tittel": "Ekorn", "undertittel": t(u, "oversikt.undertittel"),
+                "tekst": ekorn_core::tr!("Regnskapet ligger i en mappe på denne maskinen, én mappe per selskap. Velg mappa til selskapet. Til et nytt selskap: lag en ny, tom mappe og velg den."),
+                "siste_tittel": ekorn_core::tr!("Brukt før"),
+                "velg": ekorn_core::tr!("Velg mappe …"), "velg_dialog": ekorn_core::tr!("Mappa til selskapet"),
+            });
             return v;
         };
         let mut v = felles;

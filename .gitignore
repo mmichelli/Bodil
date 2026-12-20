@@ -59,3 +59,8 @@ deploy/lager/paamelding/
 
 # Bildene fra bildegeneratoren (design/generate.py): det nettstedet bruker, er sporingen i site/img/
 design/raster/
+
+# Windows-appen: byggefilene til dotnet, og det publiserte programmet
+apps/windows/bin/
+apps/windows/obj/
+/out/
