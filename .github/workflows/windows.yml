@@ -63,6 +63,8 @@ jobs:
             $env:EKORN_VIS = $vis
             # «Lagre» på et tomt skjema: feilene ved feltene.
             $env:EKORN_SKJEMA_LAGRE = if ($navn -eq "skjema-feil") { "1" } else { "" }
+            # To aksjonærer, lagret fra skjemaet: rull ned til dem.
+            $env:EKORN_SKJEMA_VIS = if ($navn -eq "skjema-aksjonaerer") { "aksjonaerer" } else { "" }
             $env:EKORN_MAPPE = if ($skjermer[$navn]) { "C:\ekorn-demo\$($skjermer[$navn])" } else { "" }
             $p = Start-Process -FilePath out\ekorn-app.exe -PassThru
             Start-Sleep -Seconds 12
