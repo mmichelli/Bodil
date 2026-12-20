@@ -221,7 +221,7 @@ fn sikring_fra_noekkel_til_kontrollert_kopi() {
 
     // Feil nøkkel: kopien skal ikke kunne leses.
     std::env::set_var("EKORN_NOKKEL", t.path().join("annen.txt"));
-    sikre::ny_nokkel(&t.path().join("annet-selskap-finnes-ikke").parent().unwrap().to_path_buf(), "2026-06-02").unwrap();
+    sikre::ny_nokkel(t.path().join("annet-selskap-finnes-ikke").parent().unwrap(), "2026-06-02").unwrap();
     assert!(sikre::kontroller(&rot, &kopi).is_err());
 }
 

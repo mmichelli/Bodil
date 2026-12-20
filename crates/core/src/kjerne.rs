@@ -805,7 +805,7 @@ pub fn veiviser_hent_bankfil(rot: &Path, aar: i32, fil: &Path) -> Result<Hentet,
     let raa = std::fs::read(&fil).map_err(|e| if e.kind() == std::io::ErrorKind::NotFound { tr!("Fant ikke fila {fil}. Ingenting er lagt inn.", fil = vist) } else { tr!("Kunne ikke lese {fil}. Ingenting er lagt inn.", fil = vist) })?;
     // UTF-16 med merke først, så UTF-8. Norske banker eksporterer ofte i Windows-1252: det
     // leses som Latin-1 når det ikke er UTF-8.
-    let utf16 = |stor: bool| String::from_utf16_lossy(&raa[2..].chunks_exact(2).map(|b| if stor { u16::from_be_bytes([b[0], b[1]]) } else { u16::from_le_bytes([b[0], b[1]]) }).collect::<Vec<u16>>());
+    let utf16 = |stor: bool| String::from_utf16_lossy(&raa[2..].as_chunks::<2>().0.iter().map(|b| if stor { u16::from_be_bytes([b[0], b[1]]) } else { u16::from_le_bytes([b[0], b[1]]) }).collect::<Vec<u16>>());
     let tekst = if raa.starts_with(&[0xff, 0xfe]) {
         utf16(false)
     } else if raa.starts_with(&[0xfe, 0xff]) {

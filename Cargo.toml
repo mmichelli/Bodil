@@ -10,6 +10,12 @@ license = "MIT"
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
+# Koden bruker funksjoner med mange argumenter og tupler som svar med vilje: de leses
+# der de brukes, og en egen type for hver ville bare flyttet navnene et annet sted.
+[workspace.lints.clippy]
+too_many_arguments = "allow"
+type_complexity = "allow"
+
 [profile.release]
 lto = "thin"
 strip = true

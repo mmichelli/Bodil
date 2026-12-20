@@ -104,7 +104,7 @@ fn kr(ore: i64) -> String {
     let heltall = (ore / 100).to_string();
     let mut med = String::new();
     for (i, c) in heltall.chars().enumerate() {
-        if i > 0 && (heltall.len() - i) % 3 == 0 {
+        if i > 0 && (heltall.len() - i).is_multiple_of(3) {
             med.push(' ');
         }
         med.push(c);

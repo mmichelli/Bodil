@@ -1002,7 +1002,7 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
     filer.push((GRUNNLAGSINDEKS.into(), indeks.into_bytes()));
 
     if med_fnr && !fnr_filer.is_empty() {
-        let mut lesmeg = format!("# Filer med fødselsnummer\n\nFilene i denne mappa inneholder fødselsnummeret til aksjonærene. De er med fordi eieren ba om det (`--med-fodselsnummer`). Ikke legg dem i e-post uten kryptering, ikke last dem opp andre steder, og slett dem når du er ferdig.\n\n");
+        let mut lesmeg = String::from("# Filer med fødselsnummer\n\nFilene i denne mappa inneholder fødselsnummeret til aksjonærene. De er med fordi eieren ba om det (`--med-fodselsnummer`). Ikke legg dem i e-post uten kryptering, ikke last dem opp andre steder, og slett dem når du er ferdig.\n\n");
         for (f, _) in &fnr_filer {
             lesmeg += &format!("- `{f}`\n");
         }
@@ -1181,7 +1181,7 @@ mod tester {
 
     #[test]
     fn beloep_i_csv_har_desimalkomma_uten_tusenskille() {
-        assert_eq!(csv_belop(123_456_78), "123456,78");
+        assert_eq!(csv_belop(12_345_678), "123456,78");
         assert_eq!(csv_belop(-5), "-0,05");
         assert_eq!(csv_felt("a;b"), "\"a;b\"");
         let c = csv(vec![vec!["konto".into(), "navn".into()]]);

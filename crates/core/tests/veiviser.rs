@@ -334,12 +334,10 @@ fn skatt_som_ikke_er_betalt_og_er_100_kr_eller_mer_stopper_aaret() {
     assert_eq!(valg, ["betalt", "annet"]);
     let (vv, _) = kjor(g.clone(), &[("skatteoppgjoer", "betalt", &[])]);
     assert!(vv.utenfor.is_none() && vv.neste.unwrap().feil.is_some(), "betalt rettes i fila fra banken");
-    for svar in ["annet"] {
-        let (vv, _) = kjor(g.clone(), &[("skatteoppgjoer", svar, &[])]);
-        assert!(vv.regnskap_md.is_none());
-        assert_eq!(vv.utenfor_svar.as_deref(), Some("skatteoppgjoer"));
-        assert!(vv.utenfor.as_ref().unwrap().contains("regnskapsfører"), "{:?}", vv.utenfor);
-    }
+    let (vv, _) = kjor(g.clone(), &[("skatteoppgjoer", "annet", &[])]);
+    assert!(vv.regnskap_md.is_none());
+    assert_eq!(vv.utenfor_svar.as_deref(), Some("skatteoppgjoer"));
+    assert!(vv.utenfor.as_ref().unwrap().contains("regnskapsfører"), "{:?}", vv.utenfor);
 }
 
 #[test]

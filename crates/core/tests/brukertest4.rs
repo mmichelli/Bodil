@@ -66,7 +66,7 @@ fn et_aar_som_ikke_er_over_kan_ikke_skrives() {
     while kjerne::veiviser_naa(rot, 2025).unwrap().neste.is_some() {
         assert!(matches!(svar(rot, "ingen", &[]), Svarutfall::Lagret(_)));
     }
-    let e = kjerne::veiviser_skriv(rot, 2025, false, "2025-12-19").err().expect("året er ikke over");
+    let e = kjerne::veiviser_skriv(rot, 2025, false, "2025-12-19").expect_err("året er ikke over");
     assert!(e.contains("ikke over") && e.contains("31.12.2025"), "{e}");
     assert!(!rot.join("2025/regnskap.md").exists());
     assert!(kjerne::veiviser_skriv(rot, 2025, false, "2026-01-01").is_ok());

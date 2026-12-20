@@ -140,10 +140,10 @@ fn foedselsnummer_og_aksjer_kontrolleres_foer_aaret_foeres() {
     let t = mappe(BANK);
     let rot = t.path();
     fs::write(rot.join("selskap.yaml"), gyldig().replace(FNR, "24847799355")).unwrap();
-    let e = kjerne::veiviser_naa(rot, 2025).err().expect("kontrollsifferet stemmer ikke");
+    let e = kjerne::veiviser_naa(rot, 2025).expect_err("kontrollsifferet stemmer ikke");
     assert!(e.contains("fødselsnummer") && !e.contains("24847799355"), "{e}");
     fs::write(rot.join("selskap.yaml"), gyldig().replace("antall_aksjer: 1000", "antall_aksjer: 30")).unwrap();
-    let e = kjerne::veiviser_naa(rot, 2025).err().expect("30 x 30 er ikke 30 000");
+    let e = kjerne::veiviser_naa(rot, 2025).expect_err("30 x 30 er ikke 30 000");
     assert!(e.contains("aksjekapital") && e.contains("900"), "{e}");
     fs::write(rot.join("selskap.yaml"), gyldig()).unwrap();
     assert!(kjerne::veiviser_naa(rot, 2025).is_ok());
