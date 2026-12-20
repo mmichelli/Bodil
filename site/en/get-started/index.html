@@ -15,7 +15,7 @@
 <meta property="og:title" content="Get started with Ekorn: build from source">
 <meta property="og:description" content="Ready-made downloads are coming with the next release. Until then, here is how to build Ekorn from source on Linux, set up the folder for the books, choose your storage places, and get ready to submit.">
 <meta property="og:url" content="https://ekorn.michelli.no/en/get-started/">
-<meta property="og:image" content="https://ekorn.michelli.no/img/share/download-en.jpg?v=4">
+<meta property="og:image" content="https://ekorn.michelli.no/img/share/download-en.jpg?v=5">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -23,16 +23,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F5F6F3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12161E" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="../../img/favicon.svg?v=4" type="image/svg+xml">
-<link rel="alternate icon" href="../../img/favicon.png?v=4" sizes="32x32">
-<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png?v=4">
+<link rel="icon" href="../../img/favicon.png?v=5" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png?v=5">
 <link rel="preload" href="../../fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../style.css?v=4">
+<link rel="stylesheet" href="../../style.css?v=5">
 </head>
 <body>
 
 <header class="bar">
-  <a class="brand" href="../../en/"><img src="../../img/mark.svg?v=4" alt="" width="40" height="40"><span>Ekorn</span></a>
+  <a class="brand" href="../../en/"><img src="../../img/mark.webp?v=5" alt="" width="40" height="40"><span>Ekorn</span></a>
   <nav>
     <a href="../../en/how-it-works/">How it works</a><a href="../../regnskap-for-holdingselskap/" hreflang="no">Bookkeeping guide (in Norwegian)</a>
     <a class="nav-get" href="../../en/get-started/">Get started</a>
@@ -41,7 +40,7 @@
 </header>
 
 <main>
-<section class="page-head"><div><h1>Get started</h1><p class="lede">The app speaks English, and the main commands have English names. The file names and the field names in its files are Norwegian: the table below says what they mean. Ready-made downloads are coming with the next release. Until then, you build from source. It takes a few minutes, and you only do it once.</p></div><picture class="scene"><source srcset="../../img/scene-download-evening.svg?v=4" media="(prefers-color-scheme: dark)"><img src="../../img/scene-download-day.svg?v=4" alt="A squirrel at a laptop with an arrow pointing down on the screen and a box beside it" width="1200" height="896"></picture></section>
+<section class="page-head"><div><h1>Get started</h1><p class="lede">The app speaks English, and the main commands have English names. The file names and the field names in its files are Norwegian: the table below says what they mean. Ready-made downloads are coming with the next release. Until then, you build from source. It takes a few minutes, and you only do it once.</p></div><picture class="scene"><source srcset="../../img/scene-download-evening.webp?v=5" media="(prefers-color-scheme: dark)"><img src="../../img/scene-download-day.webp?v=5" alt="A squirrel at a laptop with an arrow pointing down on the screen and a box beside it" width="1200" height="896"></picture></section>
 <section class="more">
   <h2>The commands, and the Norwegian words you will see</h2>
   <div><div class="table-wrap"><table><thead><tr><th>Command or file</th><th>In English</th><th>What it does</th></tr></thead><tbody><tr><td><code>ekorn</code></td><td>squirrel</td><td>Shows where each year stands, the next step, and the deadlines</td></tr><tr><td><code>ekorn start</code></td><td>start</td><td>Creates <code>selskap.yaml</code> (the company’s details) in a new folder</td></tr><tr><td><code>ekorn guide 2025</code> (<code>foer</code>)</td><td>do the books</td><td>The guide: books the year from the bank export, one question at a time</td></tr><tr><td><code>ekorn receipts 2025</code> (<code>bilag</code>)</td><td>supporting documents</td><td>Shows which documents the year needs, and attaches them</td></tr><tr><td><code>ekorn review 2025</code> (<code>gjennomgang</code>)</td><td>review</td><td>Everything your accountant needs to check the year, in one file</td></tr><tr><td><code>ekorn accountant 2025</code> (<code>regnskapsforer</code>)</td><td>accountant</td><td>A package for your accountant, and a way to read their reply</td></tr><tr><td><code>ekorn minutes 2025</code> (<code>protokoll</code>)</td><td>minutes</td><td>Writes the minutes of the general meeting</td></tr><tr><td><code>ekorn config 2025</code>, <code>ekorn innsending 2025</code></td><td>figures, submission</td><td>Makes the figures, then the files for the authorities. Sends nothing</td></tr><tr><td><code>ekorn send 2025 …</code></td><td>send</td><td>Submits one filing, after showing you what will be sent</td></tr><tr><td><code>ekorn lock 2025</code> (<code>laas</code>)</td><td>lock</td><td>Locks the year once everything is submitted and confirmed</td></tr><tr><td><code>ekorn lager</code></td><td>storage</td><td>Your storage places, and the encrypted copies of each locked year</td></tr><tr><td><code>ekorn deadlines</code> (<code>frister</code>)</td><td>deadlines</td><td>The deadlines, with a calendar file if you want one</td></tr><tr><td><code>ekorn letter gebyr</code> (<code>brev</code>)</td><td>letter</td><td>Had a letter about a late-filing fee or a coercive fine? What it means and what to do today</td></tr><tr><td><code>ekorn sprak en</code></td><td>language</td><td>Switches the app to English</td></tr><tr><td><code>selskap.yaml</code>, <code>bankeksport.csv</code></td><td>company, bank export</td><td>The company’s details, and the year’s transactions from the bank</td></tr><tr><td><code>regnskap.md</code>, <code>protokoll.md</code></td><td>accounts, minutes</td><td>The accounts and the minutes, always in Norwegian</td></tr></tbody></table></div>

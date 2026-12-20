@@ -1,24 +1,23 @@
 #!/usr/bin/env python3
-"""Makes the scenes and the cut-outs with an image generator, then traces them to SVG.
+"""Makes the scenes, the cut-outs, the mark and the backgrounds with an image generator.
 
     GEMINI_API_KEY=... python3 design/generate.py              # everything
     GEMINI_API_KEY=... python3 design/generate.py home lock    # two scenes, day and evening
-    python3 design/generate.py --trace                         # trace the pictures already made
+    python3 design/generate.py --put                           # only fit the pictures already made to the pages again
     GEMINI_API_KEY=... python3 design/generate.py --evening lock   # keep the day picture, make the evening one again
 
 The way the sister project makes its pictures: every scene is drawn to the same
 brief, with one of its scenes as the reference for the style and the front
 page's picture as the reference for the character, so it is the same squirrel
 everywhere.  The evening picture is made from the day
-picture, so only the room changes.  The generated pictures are kept in
-design/raster/ (not in git); what the site uses is the tracing in site/img/.
+picture, so only the room changes.  The generated pictures are kept at full
+size in design/raster/ (not in git); site/img/ gets each one cut to its place.
 
-Needs: magick on the path, and `pip install vtracer`.
+Needs: magick and rsvg-convert on the path.
 """
 import base64
 import json
 import os
-import re
 import subprocess
 import sys
 import urllib.request
@@ -33,11 +32,11 @@ STYLE_REF = os.path.join(HERE, "style-reference.webp")  # a scene from the siste
 STYLE = (
     "Flat vector illustration for a website, in the style of a modern editorial picture book: solid areas "
     "of colour meeting each other, no outlines, no gradients, no texture, no grain, no soft shadows; shading is "
-    "done with a second flat tone. Crisp clean edges, so the picture can be traced to vector shapes. "
+    "done with a second flat tone. Crisp clean edges. "
     "Limited warm palette: russet red-brown fur, cream, sand, wood brown, navy #1D3159 and one clear blue #2F63B0. "
-    "No humans. No text, letters, digits or logos anywhere: paper, screens and calendars show only plain rows, "
-    "boxes and blue ticks."
+    "No humans. No text, letters, digits or logos anywhere."
 )
+PLAIN = " Paper, screens and calendars show only plain rows, boxes and blue ticks."
 ROOM = (
     "A calm, nearly empty room: plain cream wall with a few faint horizontal boards, pale floor, one window at "
     "the far left with a snowy spruce outside, a simple wooden desk across the middle."
@@ -71,6 +70,16 @@ POSES = {
     "papers": "holding a sheet of paper with two ticked boxes and one empty box in front of its tummy",
     "lock": "holding a small cardboard box closed with a padlock",
     "calendar": "holding a small wall calendar with a red top band, one day circled in red",
+}
+MARKS = {
+    "mark": "The squirrel's head and shoulders fill the circle, with the ear tufts and the curl of the tail breaking out over its edge.",
+    "favicon": "For very small sizes: the squirrel's face is drawn larger, filling almost the whole square, with fewer details; the ear tufts and the curl of the tail still break out over the circle.",
+}
+BACKGROUNDS = {  # the band's own sky colour, and what stands along the bottom edge
+    "night": ("#1A3256", "a winter night: a low line of dark spruce silhouettes in two navy tones along the bottom edge, standing on snow in a pale blue-grey, with a few small pale stars just above them; only blues, no brown"),
+    "birch": ("#EBD4AC", "an autumn birch wood: white birch trunks with dark marks and small ochre crowns along the bottom edge, standing on warm sand-coloured ground, with an open gap in the middle"),
+    "birch-dusk": ("#271D15", "a birch wood at dusk: pale grey-beige birch trunks with dark marks and dim brown crowns along the bottom edge, on dark brown ground, with an open gap in the middle"),
+    "fjord": ("#163460", "a Norwegian fjord at dusk: low navy mountains on both sides, calm slate-blue water with a faint warm peach glow at the horizon, a small islet with three spruces, and a wooden jetty running in from the right"),
 }
 
 
@@ -106,7 +115,7 @@ def save(path, data):
 
 def make_scene(name, character):
     day = os.path.join(RASTER, f"scene-{name}-day.png")
-    prompt = (f"{STYLE}\n\n{ROOM}\n\n{SQUIRREL} It is busy with what is on the desk, in a lively, natural pose, "
+    prompt = (f"{STYLE}{PLAIN}\n\n{ROOM}\n\n{SQUIRREL} It is busy with what is on the desk, in a lively, natural pose, "
               f"seen slightly from the side.\n\nThis scene: {SCENES[name]}\n\n"
               "The first reference picture is from the sister project and shows the style to match exactly: the same "
               "room, the same soft, organic way of drawing animals and things, the same amount of detail and charm. "
@@ -123,7 +132,7 @@ def make_scene(name, character):
 
 
 def make_pose(name, character):
-    prompt = (f"{STYLE}\n\n{SQUIRREL} It stands upright, whole body in view, {POSES[name]}.\n\n"
+    prompt = (f"{STYLE}{PLAIN}\n\n{SQUIRREL} It stands upright, whole body in view, {POSES[name]}.\n\n"
               "A cut-out: nothing but the squirrel and what it holds, centred, with clear space around it, on a perfectly "
               "flat pure white #FFFFFF background. No room, no floor, no ground, no shadow, no window, no bird, nothing else. "
               "The reference picture shows the squirrel as it must look: the same character, drawn the same way; take "
@@ -131,49 +140,90 @@ def make_pose(name, character):
     save(os.path.join(RASTER, f"pose-{name}.png"), ask(prompt, [character], "1:1"))
 
 
-def trace(name, w, h, cutout=False):
-    """design/raster/<name>.png -> site/img/<name>.svg, w × h."""
-    import vtracer
-    src, flat, out = os.path.join(RASTER, name + ".png"), os.path.join(RASTER, name + ".flat.png"), os.path.join(draw.OUT, name + ".svg")
-    # No grain or stray pixels before tracing (the median): fewer and cleaner shapes after.
-    if cutout:  # the white around the squirrel, reached from the corners, becomes nothing
-        fill = [a for x, y in ((0, 0), (2047, 0), (0, 2047), (2047, 2047)) for a in ("-draw", f"alpha {x},{y} floodfill")]
-        shape = ["-resize", "2048x2048!", "-statistic", "median", "5x5", "-alpha", "set", "-fuzz", "4%", "-fill", "none", *fill,
-                 "-trim", "+repage", f"PNG32:{flat}"]
+def reference(name, svg_text, width):
+    """A drawing from draw.py as a picture, to show the generator the composition."""
+    path = os.path.join(RASTER, f"ref-{name}.png")
+    subprocess.run(["rsvg-convert", "-w", str(width), "-b", "white", "-o", path], input=svg_text.encode(), check=True)
+    return path
+
+
+def make_mark(name, character):
+    prompt = (f"{STYLE}\n\n{SQUIRREL}\n\nAn app icon. A navy #1D3159 square with generously rounded corners, standing on a "
+              "perfectly flat pure white #FFFFFF background with clear space around it. In the square is a snow-white circle, "
+              f"and in the circle the squirrel, calm and friendly. {MARKS[name]} Nothing else: no text, no shadow, no border.\n\n"
+              "The squirrel is seen from the front, slightly turned, with its tail curling up at the right. The reference "
+              "picture shows the squirrel as it must look: draw its face, cheeks, ears and tail in exactly that soft way, "
+              "and take only the squirrel from it.")
+    save(os.path.join(RASTER, f"{name}.png"), ask(prompt, [character], "1:1"))
+
+
+def make_background(name):
+    sky, scenery = BACKGROUNDS[name]
+    prompt = (f"{STYLE}\n\nA very wide background band for a web page: {scenery}. The scenery stands only in the bottom fifth of "
+              f"the picture. Everything above it, four fifths of the picture, is one perfectly flat, empty sky in exactly {sky}: "
+              "no clouds, no moon, no gradient, no texture. No animals, no people, no buildings, no text.\n\n"
+              "The first reference picture is the current background: keep its composition, its colours and how low the "
+              "scenery stands, but draw the scenery with more craft, in the style of the second reference picture "
+              "(its room and its animals are not part of this picture).")
+    save(os.path.join(RASTER, f"bg-{name}.png"), ask(prompt, [reference("bg-" + name, draw.background(name), 1584), STYLE_REF], "21:9"))
+
+
+def put(name, w, h, kind="scene", sky=None, out=None):
+    """design/raster/<name>.png -> site/img/<name>.webp (or out), w × h, ready for the page.
+
+    scene: cut to the shape.  cutout: the white around the figure, reached from the corners, becomes nothing, and h
+    follows from the figure.  band: the top is faded into the band's own sky colour, so the picture meets the band
+    above it without a seam however tall the band grows.
+    """
+    src, out = os.path.join(RASTER, name + ".png"), os.path.join(draw.OUT, out or name + ".webp")
+    cover = ["-resize", f"{w}x{h}^", "-gravity", "center", "-extent", f"{w}x{h}"]
+    if kind == "cutout":
+        corners = [a for x, y in ((0, 0), (2047, 0), (0, 2047), (2047, 2047)) for a in ("-draw", f"alpha {x},{y} floodfill")]
+        # one pixel is taken off the edge before the picture is made smaller, so no white is left around the figure
+        shape = ["-resize", "2048x2048!", "-alpha", "set", "-fuzz", "4%", "-fill", "none", *corners,
+                 "-channel", "A", "-morphology", "Erode", "Disk:1.5", "+channel", "-trim", "+repage", "-resize", f"{w}x{h}"]
+    elif kind == "band":
+        size = ["-size", f"{w}x{h}"]  # the sky colour, then the picture over it where the mask is white: from halfway down
+        subprocess.run(["magick", *size, f"xc:{sky}", "(", src, *cover, ")", "(", *size, "gradient:black-white", "-level", "45%,68%", ")",
+                        "-composite", "-quality", "86", out], check=True)
+        shape = None
     else:
-        shape = ["-resize", f"{2 * w}x{2 * h}^", "-gravity", "center", "-extent", f"{2 * w}x{2 * h}", "-statistic", "median", "5x5",
-                 f"PNG24:{flat}"]
-    subprocess.run(["magick", src, *shape], check=True)
-    vtracer.convert_file(flat, out, vtracer.Config(filter_speckle=10, color_precision=6, layer_difference=16, corner_threshold=70,
-                                                   length_threshold=5.0, path_precision=0))
-    with open(out) as f:
-        text = f.read()
-    pw, ph = (int(v) for v in re.search(r'<svg[^>]*width="(\d+)" height="(\d+)"', text).groups())
-    paths = re.findall(r"<path[^>]*/>", text)
-    if not cutout:
-        pw, ph = 2 * w, 2 * h
-    with open(out, "w") as f:
-        f.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {pw} {ph}" width="{w}" height="{round(w * ph / pw)}">'
-                + "".join(paths) + "</svg>\n")
-    os.remove(flat)
-    print("traced", name + ".svg", os.path.getsize(out) // 1024, "kB")
+        shape = cover
+    if shape:
+        subprocess.run(["magick", src, *shape, "-quality", "86", out], check=True)
+    print("put", os.path.basename(out), os.path.getsize(out) // 1024, "kB")
 
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     scenes = [n for n in SCENES if not args or n in args]
     poses = [n for n in POSES if not args or "pose-" + n in args]
+    marks = [n for n in MARKS if not args or n in args]
+    backgrounds = [n for n in BACKGROUNDS if not args or "bg-" + n in args]
     os.makedirs(RASTER, exist_ok=True)
-    if "--trace" not in sys.argv:
+    if "--put" not in sys.argv:
         character = os.path.join(RASTER, "scene-home-day.png")
         for name in scenes:  # home first: it is the character the others are drawn from
             make_scene(name, None if name == "home" else character)
         for name in poses:
             make_pose(name, character)
+        for name in marks:
+            make_mark(name, character)
+        for name in backgrounds:
+            make_background(name)
+    made = lambda name: os.path.exists(os.path.join(RASTER, name + ".png"))
     for name in scenes:
         for when in ("day", "evening"):
-            if os.path.exists(os.path.join(RASTER, f"scene-{name}-{when}.png")):
-                trace(f"scene-{name}-{when}", draw.W, draw.H)
+            if made(f"scene-{name}-{when}"):
+                put(f"scene-{name}-{when}", draw.W, draw.H)
     for name in poses:
-        if os.path.exists(os.path.join(RASTER, f"pose-{name}.png")):
-            trace(f"pose-{name}", 580, 520, cutout=True)
+        if made("pose-" + name):
+            put("pose-" + name, 720, 720, "cutout")
+    if "mark" in marks and made("mark"):
+        put("mark", 256, 256, "cutout")
+        put("mark", 180, 180, "cutout", out="apple-touch-icon.png")
+    if "favicon" in marks and made("favicon"):
+        put("favicon", 64, 64, "cutout", out="favicon.png")
+    for name in backgrounds:
+        if made("bg-" + name):
+            put("bg-" + name, 1584, 672, "band", BACKGROUNDS[name][0])

@@ -1,7 +1,6 @@
-// Renders the pictures that must be bitmaps: the two PNG icons from the mark,
-// and the picture a shared link shows, one per page.
+// Renders the picture a shared link shows, one per page.
 //
-//     python3 design/draw.py && python3 web/build.py && node design/render.js
+//     python3 web/build.py && node design/render.js
 //
 // Needs Playwright with Chromium.  The headline on each share picture is the
 // page's own og:image:alt; the brand name is its og:site_name.
@@ -20,7 +19,7 @@ function pages(dir, out = []) {
 }
 const meta = (html, prop) => (html.match(new RegExp(`<meta property="${prop}" content="([^"]*)"`)) || [])[1] || '';
 // which scene stands on a page's share picture: its own, or the front page's
-const sceneOf = html => (html.match(/scene-([a-z]+)-day\.svg/) || [, 'home'])[1];
+const sceneOf = html => (html.match(/scene-([a-z]+)-day\.webp/) || [, 'home'])[1];
 
 (async () => {
   const browser = await chromium.launch();
@@ -28,13 +27,6 @@ const sceneOf = html => (html.match(/scene-([a-z]+)-day\.svg/) || [, 'home'])[1]
   // A page set with setContent may not read files: write it to a file and open that.
   const tmp = path.join(require('os').tmpdir(), `render-${process.pid}.html`);
   const show = async html => { fs.writeFileSync(tmp, '<!doctype html><meta charset="utf-8">' + html); await page.goto('file://' + tmp); await page.evaluate(() => document.fonts.ready); };
-  for (const [name, size] of [['favicon.png', 32], ['apple-touch-icon.png', 180]]) {
-    await page.setViewportSize({ width: size, height: size });
-    const svg = name === 'favicon.png' ? 'favicon.svg' : 'mark.svg';
-    await show(`<body style="margin:0"><img src="file://${img}/${svg}" width="${size}" height="${size}" style="display:block">`);
-    await page.waitForTimeout(150);
-    await page.screenshot({ path: path.join(img, name), omitBackground: true });
-  }
   await page.setViewportSize({ width: 1200, height: 630 });
   fs.mkdirSync(path.join(img, 'share'), { recursive: true });
   let n = 0;
@@ -53,12 +45,12 @@ const sceneOf = html => (html.match(/scene-([a-z]+)-day\.svg/) || [, 'home'])[1]
       .b { position: absolute; left: 54px; bottom: 56px; display: flex; gap: 18px; align-items: center; font: 700 38px G; }
       .b img { width: 72px; height: 72px; border-radius: 16px; }
       .s { height: 630px; width: 844px; }
-    </style><div class="t"><h1>${headline}</h1><div class="b"><img src="file://${img}/mark.svg">${brand}</div></div><img class="s" src="file://${img}/scene-${sceneOf(html)}-day.svg">`);
+    </style><div class="t"><h1>${headline}</h1><div class="b"><img src="file://${img}/mark.webp">${brand}</div></div><img class="s" src="file://${img}/scene-${sceneOf(html)}-day.webp">`);
     await page.waitForTimeout(120);
     await page.screenshot({ path: path.join(img, 'share', out), type: 'jpeg', quality: 86 });
     n++;
   }
   await browser.close();
   fs.rmSync(tmp, { force: true });
-  console.log('rendered 2 icons and', n, 'share pictures');
+  console.log('rendered', n, 'share pictures');
 })();

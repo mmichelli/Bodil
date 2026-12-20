@@ -69,10 +69,9 @@ Fødselsnummer, nøkler, bankeksport og bilag. `.gitignore` holder dem ute. Test
 `site/` er det ferdige nettstedet og ligger i git. GitHub Pages publiserer mappa som den er (`.github/workflows/site.yml`): ingenting bygges der. Du bygger på din egen maskin og sjekker inn resultatet.
 
 ```bash
-python3 design/draw.py        # merket, bakgrunnene og flaggene -> site/img/*.svg
-python3 design/generate.py    # scenene og utklippene: bildegenerator, så sporet til .svg (trenger GEMINI_API_KEY)
+python3 design/generate.py    # scenene, utklippene, merket og bakgrunnene, med bildegenerator (trenger GEMINI_API_KEY)
 python3 web/build.py          # sidene -> site/
-node design/render.js         # ikoner og delebilder (trenger Playwright med Chromium)
+node design/render.js         # delebilder (trenger Playwright med Chromium)
 python3 web/check_links.py    # hver intern lenke og fil. Skal gi 0 brutte
 python3 -m http.server -d site 8000
 ```
