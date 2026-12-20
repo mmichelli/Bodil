@@ -12,10 +12,13 @@ Ekorn har en app som viser hvor hvert regnskapsår står, hva som er neste steg,
 | `crates/cli` | Programmet `ekorn` for terminalen |
 | `crates/gtk` | Programmet `ekorn-app` for Linux, med GTK 4 og libadwaita |
 | `crates/tjeneste` | Hjelpeprogrammet `ekorn-tjeneste`, som appene for Mac og Windows starter og snakker med over standard inn og ut (`docs/tjeneste.md`) |
+| `apps/mac` | Mac-appen, i SwiftUI. Den har ingen logikk selv: den starter `ekorn-tjeneste` og tegner tilstanden den får |
 
 Kjernen skriver de samme filene som Python-skriptene: `laast.json` fra appen godtas av `scripts/laas.py --kontroller`, og en kopi kryptert av appen kan leses med `scripts/sikre.py` eller `age`, og omvendt.
 
-Mac og Windows er ikke bygget ennå. Planen er et eget grensesnitt per plattform (SwiftUI og WinUI 3) oppå den samme kjernen. Det vinduene viser, bygges i `crates/core/src/vindu`, og appene får det fra hjelpeprogrammet `ekorn-tjeneste` (`docs/tjeneste.md`).
+Hver plattform har sitt eget grensesnitt oppå den samme kjernen: GTK på Linux, SwiftUI på Mac (`apps/mac`) og WinUI 3 på Windows. Det vinduene viser, bygges i `crates/core/src/vindu`, og Mac og Windows får det fra hjelpeprogrammet `ekorn-tjeneste` (`docs/tjeneste.md`).
+
+**Mac.** `apps/mac/make-app.sh` bygger `target/Ekorn.app` med `ekorn-tjeneste`, `ekorn` og `ekorn-mcp` inni, og `target/Ekorn.dmg` å dra til Programmer (macOS 14 eller nyere, Xcode og Rust). CI (`.github/workflows/mac.yml`) bygger den på hver push, åpner hver skjerm med mappene fra `apps/mac/ci-seed.py` (`EKORN_VIS=<skjerm>` velger skjermen) og legger diskfila ved en utgivelse. Nøkkelen til kopiene legges også i Nøkkelring.
 
 ## Bygg og kjør
 
