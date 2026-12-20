@@ -16,7 +16,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site")
-V = "3"  # bump when style.css or a picture changes, so browsers fetch them again
+V = "5"  # bump when style.css or a picture changes, so browsers fetch them again
 
 # The name may change.  It is written here and nowhere else in the pages'
 # frame; the texts use {N}.  See design/README.md for the other places.
@@ -132,8 +132,7 @@ def shell(lang, page, body, path=None):
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F5F6F3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12161E" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="/img/favicon.svg?v={V}" type="image/svg+xml">
-<link rel="alternate icon" href="/img/favicon.png?v={V}" sizes="32x32">
+<link rel="icon" href="/img/favicon.png?v={V}" sizes="64x64" type="image/png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v={V}">
 <link rel="preload" href="/fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css?v={V}">
@@ -141,7 +140,7 @@ def shell(lang, page, body, path=None):
 <body>
 
 <header class="bar">
-  <a class="brand" href="{url(lang, "home")}"><img src="/img/mark.svg?v={V}" alt="" width="40" height="40"><span>{NAME}</span></a>
+  <a class="brand" href="{url(lang, "home")}"><img src="/img/mark.webp?v={V}" alt="" width="40" height="40"><span>{NAME}</span></a>
   <nav>
     {nav}
     <a class="nav-get" href="{url(lang, "download")}">{t("Kom i gang", "Get started")}</a>
@@ -176,12 +175,12 @@ def relative(html, path):
 def scene(name, alt="", eager=False):
     """A drawn scene: by day, or by evening in dark mode."""
     load = "" if eager else ' loading="lazy"'
-    return (f'<picture class="scene"><source srcset="/img/scene-{name}-evening.svg?v={V}" media="(prefers-color-scheme: dark)">'
-            f'<img src="/img/scene-{name}-day.svg?v={V}" alt="{alt}" width="1200" height="896"{load}></picture>')
+    return (f'<picture class="scene"><source srcset="/img/scene-{name}-evening.webp?v={V}" media="(prefers-color-scheme: dark)">'
+            f'<img src="/img/scene-{name}-day.webp?v={V}" alt="{alt}" width="1200" height="896"{load}></picture>')
 
 
 def pose(name):
-    return f'<img class="pose" src="/img/pose-{name}.svg?v={V}" alt="" loading="lazy">'
+    return f'<img class="pose" src="/img/pose-{name}.webp?v={V}" alt="" loading="lazy">'
 
 
 def shot(name, alt, caption=""):

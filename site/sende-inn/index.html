@@ -12,7 +12,7 @@
 <meta property="og:title" content="Sende inn fra Ekorn: aksjonærregisteroppgaven, årsregnskapet og skattemeldingen">
 <meta property="og:description" content="Ekorn sender de tre innsendingene selv, fra terminalen eller vinduet. Slik virker det, hva du gjør i Altinn, oppsettet hos Maskinporten, og Wenche som alternativ.">
 <meta property="og:url" content="https://ekorn.michelli.no/sende-inn/">
-<meta property="og:image" content="https://ekorn.michelli.no/img/share/send.jpg?v=3">
+<meta property="og:image" content="https://ekorn.michelli.no/img/share/send.jpg?v=5">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,16 +20,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F5F6F3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12161E" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="../img/favicon.svg?v=3" type="image/svg+xml">
-<link rel="alternate icon" href="../img/favicon.png?v=3" sizes="32x32">
-<link rel="apple-touch-icon" href="../img/apple-touch-icon.png?v=3">
+<link rel="icon" href="../img/favicon.png?v=5" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png?v=5">
 <link rel="preload" href="../fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=3">
+<link rel="stylesheet" href="../style.css?v=5">
 </head>
 <body>
 
 <header class="bar">
-  <a class="brand" href="../"><img src="../img/mark.svg?v=3" alt="" width="40" height="40"><span>Ekorn</span></a>
+  <a class="brand" href="../"><img src="../img/mark.webp?v=5" alt="" width="40" height="40"><span>Ekorn</span></a>
   <nav>
     <a href="../passer-det/">Passer det?</a><a href="../slik-gar-et-ar/">Slik går et år</a><a href="../regnskap-for-holdingselskap/">Regnskapsguiden</a><a href="../personvern/">Personvern</a><a href="../sporsmal/">Spørsmål</a>
     <a class="nav-get" href="../kom-i-gang/">Kom i gang</a>
@@ -38,7 +37,7 @@
 </header>
 
 <main>
-<section class="page-head"><div><h1>Send inn fra appen</h1><p class="lede">Ekorn sender aksjonærregisteroppgaven, årsregnskapet og skattemeldingen selv, fra terminalen eller med «Send inn» i vinduet. Du ser hva som sendes før noe går. Første gang trenger selskapet et oppsett hos Maskinporten.</p></div><picture class="scene"><source srcset="../img/scene-filings-evening.svg?v=3" media="(prefers-color-scheme: dark)"><img src="../img/scene-filings-day.svg?v=3" alt="Ekornet ved et skrivebord med tre konvolutter, to av dem krysset av" width="1200" height="896"></picture></section>
+<section class="page-head"><div><h1>Send inn fra appen</h1><p class="lede">Ekorn sender aksjonærregisteroppgaven, årsregnskapet og skattemeldingen selv, fra terminalen eller med «Send inn» i vinduet. Du ser hva som sendes før noe går. Første gang trenger selskapet et oppsett hos Maskinporten.</p></div><picture class="scene"><source srcset="../img/scene-filings-evening.webp?v=5" media="(prefers-color-scheme: dark)"><img src="../img/scene-filings-day.webp?v=5" alt="Ekornet ved et skrivebord med tre konvolutter, to av dem krysset av" width="1200" height="896"></picture></section>
 <section class="more"><h2>Slik sender du</h2><dl class="facts"><div><dt>Fra terminalen</dt><dd><code>ekorn send 2025 aksjonaerregister</code>, <code>ekorn send 2025 aarsregnskap</code> eller <code>ekorn send 2025 skattemelding</code>.</dd></div><div><dt>Fra vinduet</dt><dd>«Send inn» på årskortet, med én rad for hver innsending og hvor den står.</dd></div><div><dt>Du ser hva som sendes</dt><dd>Mottakeren, filene og hvert steg vises, og ingenting går før du har bekreftet. Hvert forsøk står i loggen, også de som feiler, uten tokener, filinnhold eller fødselsnummer. Kvitteringen lagres i årets mappe.</dd></div></dl></section>
 <section class="more"><h2>Testmiljøet først, så den ekte innsendingen</h2><dl class="facts"><div><dt>Testmiljøet</dt><dd>Myndighetene har et testmiljø med oppdiktede selskaper og personer. Prøv der først, og bekreft med <code>send</code>. Bruk aldri ekte fødselsnummer i testmiljøet.</dd></div><div><dt>Produksjon</dt><dd>Den ekte innsendingen er åpen bak en port. Året må være uten avvik og ikke låst, protokollen og de påkrevde bilagene må finnes, og <code>selskap.yaml</code> kan ikke ha eksempeldata. Du ser at dette er den ekte innsendingen og ikke kan tas tilbake, og skriver selskapets organisasjonsnummer for å bekrefte.</dd></div><div><dt>Prøvd mot opptak</dt><dd>Flyten er portet fra Wenche, med de samme adressene og tilgangene, og er prøvd mot opptak av svar fra tjenestene. Det er grunnen til at testmiljøet kommer først.</dd></div></dl></section>
 <section class="more"><h2>Det siste steget gjør du selv</h2><dl class="facts"><div><dt>Aksjonærregisteroppgaven</dt><dd>Ekorn sender den og bekrefter den. Den er levert når Skatteetaten har godtatt bekreftelsen.</dd></div><div><dt>Årsregnskapet</dt><dd>Ekorn legger det klart i Altinn. Det er levert når du har signert der med BankID.</dd></div><div><dt>Skattemeldingen</dt><dd>Ekorn henter den forhåndsutfylte skattemeldingen, validerer hos Skatteetaten og legger den klar i Altinn. Den er levert når du har trykket «Send inn» der med BankID.</dd></div><div><dt>Hvis svaret blir borte</dt><dd>Kommer ikke svaret på det siste steget fram, kan innsendingen likevel ha kommet fram. Ekorn sier at det er usikkert, og ber deg se i Altinn-innboksen. Så sier du fra hva du fant (<code>--funnet</code> eller <code>--ikke-funnet</code>). Årsregnskapet sendes ikke på nytt mens det er usikkert, så du ikke får to til signering.</dd></div></dl></section>

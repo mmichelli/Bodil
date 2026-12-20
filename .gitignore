@@ -56,3 +56,6 @@ target/
 # Et åpent lagringssted (deploy/lager/sett-opp.sh … aapent): programmet og oppsettet
 deploy/lager/ekorn
 deploy/lager/paamelding/
+
+# Bildene fra bildegeneratoren (design/generate.py): det nettstedet bruker, er sporingen i site/img/
+design/raster/

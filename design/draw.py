@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Draws the mascot, the scenes and the backgrounds as SVG, into site/img/.
+"""Draws the two flags as SVG, into site/img/.
 
     python3 design/draw.py
+
+The scenes, the cut-outs, the mark and the backgrounds on the site are made by
+generate.py.  The drawings of them here are what the site used before, and
+generate.py shows the backgrounds to the generator for their composition.
 
 Everything is flat shapes in the palette of site/style.css: no outlines, dot
 eyes, a nearly empty room, no text in any picture.  Each scene is written
@@ -414,14 +418,5 @@ def write(name, text):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for name in SCENES:
-        for when in ("day", "evening"):
-            write(f"scene-{name}-{when}.svg", svg(scene(ROOM[when], name)))
-    for name in ("papers", "lock", "calendar"):
-        write(f"pose-{name}.svg", pose(name))
-    write("mark.svg", mark())
-    write("favicon.svg", mark(big=True))
-    for name in ("night", "birch", "birch-dusk", "fjord"):
-        write(f"bg-{name}.svg", background(name))
     write("flag-no.svg", flag("no"))
     write("flag-gb.svg", flag("gb"))

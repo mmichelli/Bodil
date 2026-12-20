@@ -6,29 +6,32 @@ the mascot is different. Here it is a **squirrel**: tidy, puts things
 away carefully, keeps its store in order.
 
 This file says how the sister project makes its pictures, which of those steps
-were followed here, which were not, and what is needed to finish them.
+were followed here, and which were not.
 
 ## The honest summary
 
-The sister project's scenes are **drawn by an image generator** and stored as
-raster pictures (`.webp`). No image generator was available when this site was
-built, so **every picture here is a hand-written vector drawing**, produced by
-`design/draw.py`. They follow the same brief and stand in the same places with
-the same sizes, so each can be swapped for a generated picture later without
-touching a page's layout.
+Every picture except the two flags is **drawn by an image generator** the way
+the sister project's are, by `design/generate.py`: one of the sister project's
+scenes is the reference for the style, and the front page's picture is the
+reference for the squirrel. They are stored as raster pictures (`.webp`, and
+`.png` for the two icons), as the sister project's are.
+
+`design/draw.py` holds the hand-written vector drawings the site used before a
+generator was available. It still draws the two flags, and `generate.py` shows
+its drawing of each background to the generator, for the composition.
 
 ## The sister project's process, step by step
 
 | # | Step there | Here | Status |
 |---|---|---|---|
-| 1 | A written brief: flat shapes, no outlines, dot eyes, a nearly empty room (cream wall, pale floor, one window, three props), no humans, one small joke, no text or logos, night is only a colour | The same brief, followed by `draw.py` | Followed |
-| 2 | Each scene drawn by an image generator from the front page's picture of the mascot, so it is always the same character | Drawn from one `squirrel()` function, so it is the same character by construction | Replaced: code, not a generator |
-| 3 | Every scene exists twice, `-day` and `-evening`; the page shows the one that fits the reader's colour scheme | Same: `scene-<name>-day.svg` and `-evening.svg`, same `<picture>` markup | Followed |
-| 4 | Scenes saved as `.webp`, 1200 × 896 | Saved as `.svg`, viewBox 1200 × 896 | Different format, same size and place |
-| 5 | Three small cut-outs of the mascot lead sections on the front page, with clean edges | `pose-papers.svg`, `pose-lock.svg`, `pose-calendar.svg` (transparent by nature) | Followed |
-| 6 | The mark is a vector: the face in a circle, breaking out over it; a larger-drawn version for 40 px and below | `mark.svg` and `favicon.svg`, drawn the same way: the ear tufts and the curl of the tail break out over the circle | Followed |
-| 7 | PNG icons made from the mark | `favicon.png`, `apple-touch-icon.png`, made by `design/render.js` | Followed |
-| 8 | Three band backgrounds (night, birch, birch at dusk) and the fjord that closes a page: flat sky in the band colour, scenery in the bottom fifth | `bg-night.svg`, `bg-birch.svg`, `bg-birch-dusk.svg`, `bg-fjord.svg`, same brief. An islet of spruces sits in the fjord | Followed, as vectors |
+| 1 | A written brief: flat shapes, no outlines, dot eyes, a nearly empty room (cream wall, pale floor, one window, three props), no humans, one small joke, no text or logos, night is only a colour | The same brief, given to the generator by `generate.py` | Followed |
+| 2 | Each scene drawn by an image generator from the front page's picture of the mascot, so it is always the same character | Same: every scene is drawn with the front page's picture as the reference | Followed |
+| 3 | Every scene exists twice, `-day` and `-evening`; the page shows the one that fits the reader's colour scheme | Same: `scene-<name>-day.webp` and `-evening.webp`, same `<picture>` markup | Followed |
+| 4 | Scenes saved as `.webp`, 1200 × 896 | Same: `.webp`, 1200 × 896 | Followed |
+| 5 | Three small cut-outs of the mascot lead sections on the front page, with clean edges | `pose-papers.webp`, `pose-lock.webp`, `pose-calendar.webp`: generated on plain white, which is cut away | Followed |
+| 6 | The mark is a vector: the face in a circle, breaking out over it; a larger-drawn version for 40 px and below | `mark.webp`, generated: the squirrel in a circle of snow on navy, with a larger-drawn one for the small icon | Different format |
+| 7 | PNG icons made from the mark | `favicon.png` and `apple-touch-icon.png`, made by `generate.py` | Followed |
+| 8 | Three band backgrounds (night, birch, birch at dusk) and the fjord that closes a page: flat sky in the band colour, scenery in the bottom fifth | `bg-night.webp`, `bg-birch.webp`, `bg-birch-dusk.webp`, `bg-fjord.webp`, same brief, with the top faded into the band's colour | Followed |
 | 9 | A share picture per page (1200 × 630), made by a script with an imaging library | `site/img/share/<page>.jpg`, made by `design/render.js` in a headless browser | Followed, with a different tool |
 | 10 | A few scenes move a little (`animate.py` puts frames together); people who ask for less motion get the still | Nothing moves | **Not done** |
 | 11 | Screenshots of the app in the guide, taken from the app's own design files | `site/img/guide/*.webp`, converted from the real screenshots in `docs/*.png` | Followed, from real screenshots |
@@ -42,12 +45,22 @@ for, so it was left alone.
 ## Making the pictures
 
 ```bash
-python3 design/draw.py     # every .svg in site/img/
-python3 web/build.py       # the pages (render.js reads them)
-node design/render.js      # the two PNG icons and the share pictures
+GEMINI_API_KEY=... python3 design/generate.py   # the scenes, the cut-outs, the mark and the backgrounds
+python3 design/generate.py --put                # only fit what is already generated to the pages again
+python3 design/draw.py                          # the two flags
+python3 web/build.py                            # the pages (render.js reads them)
+node design/render.js                           # the share pictures
 ```
 
-`draw.py` is standard-library Python. `render.js` needs Playwright with Chromium.
+`draw.py` is standard-library Python. `generate.py` needs a key for the Gemini
+API (it asks the model in `GEMINI_IMAGE_MODEL`, by default `gemini-3-pro-image`),
+ImageMagick and `rsvg-convert`. It can be given names to make only
+those: `generate.py home pose-lock mark bg-night`. A scene is made as the day picture first
+and the evening picture from it; the generated pictures are kept at full size in
+`design/raster/`, which is not in git, and `site/img/` gets each one cut to its place.
+No two runs give the same picture: look at each one before it goes out, and
+write its `alt` text from what is actually in it. `render.js` needs Playwright
+with Chromium.
 
 ## The character
 
@@ -64,15 +77,13 @@ node design/render.js      # the two PNG icons and the share pictures
 - Nobody looks at the viewer. No humans. No text, on screens too: a screen
   shows rows with ticks.
 
-Colours come from `site/style.css`: navy `#1B2A4A`, tick blue, cream, and the
-russets and browns defined at the top of `draw.py`.
+Colours come from `site/style.css`: navy `#1B2A4A`, tick blue, cream, and
+russet and wood browns.
 
 ## The scenes, and a brief for each
 
-To finish the job the sister project's way, give an image generator the style
-brief below plus one scene line, with the current SVG as the reference for
-composition, and save the result under the same name with `.webp` (then change
-the extension in `scene()` in `web/build.py`).
+The brief and the scene lines are in `generate.py`, which is the place to
+change them. This is what they say:
 
 **Style brief (same for all):** *Flat vector-style illustration, solid areas of
 colour meeting each other with no outlines, no gradients, no texture. A nearly
