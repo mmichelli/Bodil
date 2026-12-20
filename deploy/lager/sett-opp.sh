@@ -28,7 +28,7 @@ NAVN=${5:-Ekorns lager}
 KONTAKT=${6:-}
 KVOTE_MB=${7:-200}
 # Der ferdige Ekorn-programmer lastes ned fra, når ./ekorn ikke ligger her fra før.
-UTGIVELSER=${UTGIVELSER:-https://github.com/mmichelli/Bodil/releases}
+UTGIVELSER=${UTGIVELSER:-https://github.com/mmichelli/ekorn/releases}
 # Hvordan garage-kommandoen kjøres. Testene setter den til et lokalt program.
 GARAGE=${GARAGE:-docker compose exec -T garage /garage}
 cd "$(dirname "$0")"

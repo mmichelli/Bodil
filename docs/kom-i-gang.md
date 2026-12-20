@@ -8,7 +8,7 @@ Ferdige nedlastinger kommer med neste utgivelse, under Releases på GitHub. Til 
 
 ```bash
 sudo apt install libgtk-4-dev libadwaita-1-dev     # Ubuntu 24.04 eller nyere, bare for appen
-git clone https://github.com/mmichelli/Ekorn && cd Ekorn
+git clone https://github.com/mmichelli/ekorn && cd ekorn
 cargo build --release
 ```
 
