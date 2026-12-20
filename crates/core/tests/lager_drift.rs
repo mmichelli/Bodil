@@ -303,8 +303,34 @@ fn paameldingen_sier_hvem_stedet_er_uten_aa_roere_tjeneren() {
     let for_kall = m.garage.0.lock().unwrap().kall.len();
     let (status, v) = spor(&m, &Regler::default(), &mut Teller::default(), "GET", "/ekorn/lager", "203.0.113.7", 1000);
     assert_eq!(status, 200);
-    assert_eq!(v, json!({"v": 1, "navn": "Hos Ola", "s3": "https://s3.example.no", "land": "NO", "kontakt": "Ola, 900 00 000", "kvote_mb": 1024, "aapent": true}));
+    assert_eq!(v, json!({"v": 1, "navn": "Hos Ola", "s3": "https://s3.example.no", "land": "NO", "kontakt": "Ola, 900 00 000", "kvote_mb": 1024, "aapent": true, "kopi": null}));
     assert_eq!(m.garage.0.lock().unwrap().kall.len(), for_kall);
+}
+
+#[test]
+fn stedet_sier_naar_det_sist_tok_sikkerhetskopi() {
+    let m = tilkoblet();
+    let p = Paamelding { m: &m, regler: Regler::default(), teller: Mutex::default(), sett: Mutex::default() };
+    let i_dag = chrono::NaiveDate::from_ymd_opt(2027, 3, 1).unwrap();
+    // Uten sikkerhetskopi: stedet sier det ikke, og Ekorn sier at det ikke er oppgitt.
+    let om = paamelding::om("https://lager.example.no", &p).unwrap();
+    assert_eq!(om.kopi, None);
+    assert!(!paamelding::omlinje(&om).contains("sikkerhetskopi"));
+    let linje = paamelding::kopilinje("Hos Ola", &om, i_dag);
+    assert!(linje.contains("Hos Ola") && linje.contains("sier ikke") && linje.contains("andre lagringsstedene"), "{linje}");
+    // Skriptet på tjeneren skriver datoen. Bare en dato slipper gjennom.
+    std::fs::write(m.oppsett.mappe.join("kopi.json"), r#"{"dato": "2027-02-28"}"#).unwrap();
+    let om = paamelding::om("https://lager.example.no", &p).unwrap();
+    assert_eq!(om.kopi.as_deref(), Some("2027-02-28"));
+    assert!(paamelding::omlinje(&om).contains("28.02.2027"), "{}", paamelding::omlinje(&om));
+    let linje = paamelding::kopilinje("Hos Ola", &om, i_dag);
+    assert!(linje.contains("28.02.2027") && !linje.contains("Spør"), "{linje}");
+    // En gammel sikkerhetskopi sies fra om.
+    let sent = chrono::NaiveDate::from_ymd_opt(2027, 6, 1).unwrap();
+    let linje = paamelding::kopilinje("Hos Ola", &om, sent);
+    assert!(linje.contains("28.02.2027") && linje.contains("Spør"), "{linje}");
+    std::fs::write(m.oppsett.mappe.join("kopi.json"), r#"{"dato": "<b>i går</b>"}"#).unwrap();
+    assert_eq!(paamelding::om("https://lager.example.no", &p).unwrap().kopi, None);
 }
 
 #[test]

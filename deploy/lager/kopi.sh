@@ -1,0 +1,45 @@
+#!/bin/sh
+# Tar sikkerhetskopi av lagringsstedet (docs/lager-drift.md), og skriver ned at det er gjort.
+#
+#   ./kopi.sh /mnt/annen-disk/ekorn-lager
+#   ./kopi.sh bruker@annen-maskin:ekorn-lager
+#
+# Målet er en mappe på en annen disk, eller en annen maskin over ssh (rsync). Kopien har
+# Garages metadata (et øyeblikksbilde tatt av Garage selv), alle datablokkene og garage.toml.
+# Det folk har lagret, er kryptert fra før. garage.toml har hemmelighetene til tjeneren, så
+# målet skal være et sted bare du kommer til.
+#
+# Ingenting slettes i målet uten at det er borte her i minst to øyeblikksbilder. Går noe galt,
+# skrives ingen dato, og Ekorn hos folk viser den forrige. Kjør skriptet hver natt:
+# ./sett-opp.sh setter det opp når KOPI_TIL er oppgitt.
+set -eu
+
+MAAL=${1:?Oppgi hvor sikkerhetskopien skal ligge: en mappe på en annen disk, eller bruker@maskin:mappe}
+cd "$(dirname "$0")"
+command -v rsync >/dev/null || { echo "Skriptet trenger rsync (apt install rsync). Ingenting er gjort."; exit 1; }
+GARAGE=${GARAGE:-docker compose exec -T garage /garage}
+DATA=${DATA:-data}
+
+[ -d "$DATA/meta" ] && [ -d "$DATA/data" ] || { echo "Fant ikke $DATA/meta og $DATA/data. Er lagringsstedet satt opp her?"; exit 1; }
+case "$MAAL" in
+*:*) ;;
+*) mkdir -p "$MAAL" ;;
+esac
+
+# Garage tar et helt øyeblikksbilde av metadataene mens tjeneren går. Det legges i
+# meta/snapshots, og Garage rydder selv bort de eldste.
+$GARAGE meta snapshot >/dev/null
+[ -n "$(ls -A "$DATA/meta/snapshots" 2>/dev/null)" ] || { echo "Garage laget ikke noe øyeblikksbilde. Ingenting er kopiert."; exit 1; }
+
+# Metadata uten den levende databasen (øyeblikksbildet er den som kan brukes), så blokkene.
+# Blokker slettes aldri i målet: en tom disk her skal ikke tømme sikkerhetskopien.
+rsync -a --delete --exclude '/db.sqlite' --exclude '/db.sqlite-*' "$DATA/meta/" "$MAAL/meta/"
+rsync -a "$DATA/data/" "$MAAL/data/"
+rsync -a garage.toml "$MAAL/garage.toml"
+
+# Datoen Ekorn hos folk får se. Bare når alt over gikk bra.
+if [ -d paamelding ]; then
+	printf '{"dato": "%s"}\n' "$(date +%Y-%m-%d)" > paamelding/kopi.json.ny
+	mv paamelding/kopi.json.ny paamelding/kopi.json
+fi
+echo "Sikkerhetskopien ligger i $MAAL."

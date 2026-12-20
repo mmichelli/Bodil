@@ -1021,6 +1021,18 @@ en: This build of Ekorn has no default storage place. Give the address: ekorn la
 nb: Drives av {kontakt}.
 en: Run by {kontakt}.
 
+nb: Stedet tar sikkerhetskopi av tjeneren, sist {dato}.
+en: The place backs up its server, most recently on {dato}.
+
+nb: {navn} sier ikke om tjeneren har sikkerhetskopi. Da er det de andre lagringsstedene dine som redder deg hvis den svikter.
+en: {navn} doesn’t say whether its server is backed up. If it fails, your other storage places are what save you.
+
+nb: {navn} tok sist sikkerhetskopi av tjeneren {dato}. Det er lenge siden. Spør den som driver stedet.
+en: {navn} last backed up its server on {dato}. That was a while ago. Ask whoever runs the place.
+
+nb: {navn} tok sist sikkerhetskopi av tjeneren {dato}.
+en: {navn} last backed up its server on {dato}.
+
 nb: Du har allerede en plass der: lagringsstedet {navn}. Ingenting er endret.
 en: You already have a place there: the storage place {navn}. Nothing has changed.
 

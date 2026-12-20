@@ -1342,7 +1342,12 @@ pub fn kontroller_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[A
 
 pub fn kontroller(rot: &Path, oppsett: &Oppsett, i_dag: &str) -> Result<Rapport, String> {
     let konfig = Konfig::les(oppsett)?;
-    kontroller_med(rot, oppsett, &konfig, &aapne(oppsett, &konfig), i_dag)
+    let mut r = kontroller_med(rot, oppsett, &konfig, &aapne(oppsett, &konfig), i_dag)?;
+    if r.kontrollert > 0 {
+        // Stedene som er en Ekorn-påmelding, sier også når tjeneren sist tok sikkerhetskopi.
+        r.linjer.extend(paamelding::kopilinjer(&konfig, &s3::Nett::default(), dato(i_dag)));
+    }
+    Ok(r)
 }
 
 /// Krypterer hvert sikret år på nytt til mottakerne i `mottakere.txt` (når regnskapsføreren

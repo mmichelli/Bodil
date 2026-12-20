@@ -14,6 +14,7 @@ use std::net::TcpStream;
 use std::path::Path;
 use std::time::Duration;
 
+use chrono::NaiveDate;
 use serde_json::{json, Value};
 
 use super::s3::Http;
@@ -21,6 +22,10 @@ use super::{drift, invitasjon, land_tillatt, landnavn, Konfig, Oppsett};
 use crate::tr;
 
 pub const STI_OM: &str = "/ekorn/lager";
+/// Fila skriptet `kopi.sh` på tjeneren skriver når en sikkerhetskopi er tatt: `{"dato": "ÅÅÅÅ-MM-DD"}`.
+pub const KOPIFIL: &str = "kopi.json";
+/// Så gammel kan sikkerhetskopien til stedet være før Ekorn sier fra, i dager.
+pub const KOPI_GAMMEL: i64 = 35;
 pub const STI_BLI_MED: &str = "/ekorn/lager/bli-med";
 /// Miljøvariabelen som peker på et annet standardsted enn det Ekorn er bygget med.
 pub const ADRESSEMILJO: &str = "EKORN_STANDARD_LAGER";
@@ -60,6 +65,16 @@ impl Teller {
     }
 }
 
+/// Datoen for tjenerens siste sikkerhetskopi, slik `kopi.sh` skrev den. Bare en dato slipper ut.
+fn sist_kopi(oppsett: &Oppsett) -> Option<String> {
+    let v: Value = serde_json::from_str(&std::fs::read_to_string(oppsett.mappe.join(KOPIFIL)).ok()?).ok()?;
+    dato(v["dato"].as_str()?).map(|d| d.to_string())
+}
+
+fn dato(s: &str) -> Option<NaiveDate> {
+    NaiveDate::parse_from_str(s.trim(), "%Y-%m-%d").ok()
+}
+
 /// Et svar: statuskoden og JSON.
 #[derive(Debug, PartialEq)]
 pub struct Ut {
@@ -84,7 +99,7 @@ pub fn svar(oppsett: &Oppsett, regler: &Regler, teller: &mut Teller, metode: &st
         _ => return feil(503, "ikke_satt_opp"),
     };
     match (metode, sti) {
-        ("GET", STI_OM) => ut(200, json!({"v": 1, "navn": d.navn, "s3": d.s3, "land": d.land.to_uppercase(), "kontakt": d.kontakt, "kvote_mb": d.kvote_mb, "aapent": !teller.fullt})),
+        ("GET", STI_OM) => ut(200, json!({"v": 1, "navn": d.navn, "s3": d.s3, "land": d.land.to_uppercase(), "kontakt": d.kontakt, "kvote_mb": d.kvote_mb, "aapent": !teller.fullt, "kopi": sist_kopi(oppsett)})),
         ("POST", STI_BLI_MED) => {
             teller.rydd(naa);
             if teller.per_adresse.get(adresse).map_or(0, Vec::len) >= regler.per_adresse {
@@ -171,6 +186,9 @@ pub struct Om {
     pub kvote_mb: u64,
     /// Om det er plass til flere.
     pub aapent: bool,
+    /// Datoen (ÅÅÅÅ-MM-DD) stedet sier det sist tok sikkerhetskopi av tjeneren. Det er
+    /// driverens ord: Ekorn kan ikke kontrollere det.
+    pub kopi: Option<String>,
 }
 
 fn nede() -> String {
@@ -202,7 +220,7 @@ pub fn om(adresse: &str, http: &dyn Http) -> Result<Om, String> {
         return Err(nede());
     }
     let s = |n: &str| v[n].as_str().unwrap_or_default().trim().to_string();
-    let om = Om { navn: s("navn"), s3: s("s3"), land: s("land").to_uppercase(), kontakt: s("kontakt"), kvote_mb: v["kvote_mb"].as_u64().unwrap_or(0), aapent: v["aapent"].as_bool().unwrap_or(false) };
+    let om = Om { navn: s("navn"), s3: s("s3"), land: s("land").to_uppercase(), kontakt: s("kontakt"), kvote_mb: v["kvote_mb"].as_u64().unwrap_or(0), aapent: v["aapent"].as_bool().unwrap_or(false), kopi: v["kopi"].as_str().and_then(dato).map(|d| d.to_string()) };
     if om.navn.is_empty() || om.s3.is_empty() || om.land.is_empty() {
         return Err(nede());
     }
@@ -213,7 +231,40 @@ pub fn om(adresse: &str, http: &dyn Http) -> Result<Om, String> {
 pub fn omlinje(om: &Om) -> String {
     let plass = drift::storrelse(om.kvote_mb * 1024 * 1024);
     let linje = tr!("{navn}, i {land}. {plass} per selskap, gratis. Kopiene krypteres på maskinen din før de sendes, så den som driver stedet, kan ikke lese dem.", navn = om.navn, land = landnavn(&om.land), plass);
-    if om.kontakt.is_empty() { linje } else { format!("{linje} {}", tr!("Drives av {kontakt}.", kontakt = om.kontakt)) }
+    let linje = if om.kontakt.is_empty() { linje } else { format!("{linje} {}", tr!("Drives av {kontakt}.", kontakt = om.kontakt)) };
+    match &om.kopi {
+        Some(d) => format!("{linje} {}", tr!("Stedet tar sikkerhetskopi av tjeneren, sist {dato}.", dato = super::norsk_dato(d))),
+        None => linje,
+    }
+}
+
+/// Hva stedet sier om sin egen sikkerhetskopi, til årskontrollen. Det er driverens ord.
+pub fn kopilinje(navn: &str, om: &Om, i_dag: NaiveDate) -> String {
+    match om.kopi.as_deref().and_then(dato) {
+        None => tr!("{navn} sier ikke om tjeneren har sikkerhetskopi. Da er det de andre lagringsstedene dine som redder deg hvis den svikter.", navn),
+        Some(d) if (i_dag - d).num_days() > KOPI_GAMMEL => tr!("{navn} tok sist sikkerhetskopi av tjeneren {dato}. Det er lenge siden. Spør den som driver stedet.", navn, dato = super::norsk_dato(&d.to_string())),
+        Some(d) => tr!("{navn} tok sist sikkerhetskopi av tjeneren {dato}.", navn, dato = super::norsk_dato(&d.to_string())),
+    }
+}
+
+/// Årskontrollen spør hvert S3-sted som er en Ekorn-påmelding, om sikkerhetskopien. Steder
+/// som ikke svarer som en påmelding, hoppes stille over. Ingenting om selskapet sendes.
+pub fn kopilinjer(konfig: &Konfig, http: &dyn Http, i_dag: NaiveDate) -> Vec<String> {
+    let mut spurt = Vec::new();
+    let mut linjer = Vec::new();
+    for p in &konfig.plasser {
+        if let super::Slag::S3 { endpoint, .. } = &p.slag {
+            let adresse = endpoint.trim_end_matches('/').to_string();
+            if spurt.contains(&adresse) {
+                continue;
+            }
+            if let Ok(om) = om(&adresse, http) {
+                linjer.push(kopilinje(&p.navn, &om, i_dag));
+            }
+            spurt.push(adresse);
+        }
+    }
+    linjer
 }
 
 /// Ber om en plass. Svaret er en invitasjon: et passord, som ikke vises og ikke føres i loggen.

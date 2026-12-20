@@ -94,6 +94,8 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - Ekorn bruker ikke en plass som ligger et annet sted enn stedet sa, eller i et land der regnskapet ikke kan oppbevares.
 - Lagring i vinduet er roligere: måtene å legge til et lagringssted på er én liste med en linje om hver, og bare den du velger, er åpen. Landet spørres det om når du velger en mappe. Rådet om nøkkelen kommer når nøkkelen finnes. Dialogen sier hva tre steder kan være, og hva som skjer når et sted legges til.
 
+- **Tjeneren tar sikkerhetskopi, og sier når.** Lagringsstedet er én maskin med nattlig sikkerhetskopi til en annen disk eller maskin (`deploy/lager/kopi.sh`, satt opp av `sett-opp.sh` når `KOPI_TIL` er oppgitt), og `hent-tilbake.sh` setter tjeneren opp igjen fra den. Stedet oppgir datoen for siste sikkerhetskopi når Ekorn spør hvem det er. Datoen vises når stedet legges til, og årskontrollen spør på nytt og sier fra når den mangler eller er eldre enn 35 dager.
+
 ### Sendt, lastet opp og levert
 
 - Raden «Send inn» på årskortet viser hvert dokument med sin status når noe er sendt eller prøvd: sendt med dato, lastet opp og venter på signering i Altinn, prøvd mot testmiljøet (ikke levert), endret etter sending, eller ikke sendt.

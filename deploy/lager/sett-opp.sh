@@ -10,6 +10,10 @@
 # De tre siste er navnet folk ser, hvem som driver og hvordan de nås, og plassen per selskap
 # i MB (200 når den ikke er oppgitt).
 #
+# Sikkerhetskopi hver natt, til en annen disk eller en annen maskin (se kopi.sh):
+#
+#   KOPI_TIL=/mnt/annen-disk/ekorn-lager ./sett-opp.sh s3.dittdomene.no admin.dittdomene.no 100G aapent …
+#
 # Begge navnene må peke på maskinen (DNS) før Caddy kan hente sertifikater. Kapasiteten er
 # hvor mye av disken Garage kan bruke. Skriptet lager garage.toml med nye hemmeligheter
 # (én gang: en fil som finnes, skrives aldri over), starter tjenesten og tildeler lagringen.
@@ -107,6 +111,21 @@ if echo "$LAYOUT" | grep -q "No nodes currently have a role"; then
 	$GARAGE layout assign -z hjemme -c "$KAPASITET" "$NODE" >/dev/null
 	$GARAGE layout apply --version 1 >/dev/null
 	echo "Tildelte $KAPASITET til lagringen."
+fi
+
+# Sikkerhetskopien: én gang nå, og så hver natt. Uten KOPI_TIL sies det fra at den mangler.
+if [ -n "${KOPI_TIL:-}" ]; then
+	./kopi.sh "$KOPI_TIL"
+	LINJE="17 3 * * * root $(pwd)/kopi.sh '$KOPI_TIL' >> $(pwd)/kopi.log 2>&1"
+	if [ -z "${UTEN_DOCKER:-}" ] && [ -d /etc/cron.d ] && [ -w /etc/cron.d ]; then
+		printf '%s\n' "$LINJE" > /etc/cron.d/ekorn-lager
+		echo "Sikkerhetskopien tas hver natt kl. 03.17 (/etc/cron.d/ekorn-lager)."
+	else
+		echo "Legg denne linja i /etc/cron.d/ekorn-lager, så tas sikkerhetskopien hver natt:"
+		echo "  $LINJE"
+	fi
+else
+	echo "Tjeneren har ingen sikkerhetskopi. Kjør skriptet igjen med KOPI_TIL=<mappe på en annen disk, eller bruker@maskin:mappe>."
 fi
 
 if [ "$AAPENT" = aapent ]; then

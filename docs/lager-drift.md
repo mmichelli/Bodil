@@ -30,7 +30,32 @@ Skriptet
 
 Det kan kjøres på nytt uten å endre noe. `garage.toml`, `.env` og `data/` holdes utenfor git.
 
-**Ta vare på `garage.toml`**: den har hemmelighetene til tjeneren. Ta sikkerhetskopi av `data/` som du vil, eller la være: vennene har uansett minst to andre lagringssteder.
+**Ta vare på `garage.toml`**: den har hemmelighetene til tjeneren.
+
+### Sikkerhetskopi av tjeneren
+
+Tjeneren er én maskin. Sikkerhetskopien er det som redder den når disken ryker. Oppgi hvor den skal ligge når du setter opp:
+
+```sh
+KOPI_TIL=/mnt/annen-disk/ekorn-lager ./sett-opp.sh s3.dittdomene.no admin.dittdomene.no 100G
+```
+
+Målet er en mappe på en annen disk, eller en annen maskin over ssh (`bruker@maskin:mappe`, med `rsync`). Velg et sted som ikke står ved siden av tjeneren, og som bare du kommer til: kopien har `garage.toml` med hemmelighetene. Det folk har lagret, er kryptert fra før.
+
+Da kjører `./kopi.sh` én gang med det samme, og deretter hver natt. Skriptet ber Garage ta et øyeblikksbilde av metadataene mens tjeneren går, og kopierer det, datablokkene og `garage.toml` til målet. Blokker slettes aldri i målet. Går noe galt, står det i `kopi.log`.
+
+Når en kopi er tatt, skriver skriptet datoen i `paamelding/kopi.json`. Et lagringssted alle kan bruke, svarer med den datoen når en Ekorn spør hvem stedet er. Folk ser den når de legger til stedet, og **årskontrollen i Ekorn spør på nytt** og sier fra når datoen mangler eller er eldre enn 35 dager. Datoen er ditt ord: Ekorn kan ikke se inn i tjeneren. Det Ekorn selv kontrollerer en gang i året, er at hver kopi kan hentes og låses opp.
+
+**Hente tilbake.** På en ny maskin, i en tom `deploy/lager`:
+
+```sh
+./hent-tilbake.sh /mnt/annen-disk/ekorn-lager
+./sett-opp.sh s3.dittdomene.no admin.dittdomene.no 100G
+```
+
+Det første henter alt og gjør det siste øyeblikksbildet til databasen. Det skriver aldri over en tjener som finnes. Det som ble lagret etter øyeblikksbildet, er ikke med: be folk kjøre årskontrollen, som legger tilbake kopiene som mangler.
+
+Uten sikkerhetskopi virker stedet også, men da sier Ekorn til folk at stedet ikke oppgir noen, og det er de andre lagringsstedene deres som redder dem.
 
 Vil du heller sette opp Garage selv, gjør det etter Garages dokumentasjon. Ekorn trenger Garage versjon 2 eller nyere, med admin-API-et bak https.
 
@@ -114,3 +139,5 @@ Ekorn skriver koden én gang, og fører den ikke i loggen. Den ser slik ut: `eko
 ## Slik er det testet
 
 `crates/core/tests/lager_drift.rs` kjører mot en falsk Garage (også påmeldingen og grensene), og, når `EKORN_GARAGE` peker på Garage-programmet, mot en ekte Garage: koble til, invitere, vennen blir med og skriver, leser og låser opp en prøvefil, ny kode stenger den gamle ute, og å stenge virker. Påmeldingen prøves på samme måte på en ekte port: en Ekorn spør, blir med og prøver stedet, får nei når grensen er nådd, og søppel på porten gir et svar og ikke en heng.
+
+Sikkerhetskopien er prøvd for hånd mot en ekte Garage uten Docker: `kopi.sh` kopierte, `hent-tilbake.sh` satte tjeneren opp i en tom mappe, og bøtta, nøkkelen og tildelingen var tilbake. Å lese et lagret objekt etter en slik gjenoppretting er ikke prøvd, og skriptene er ikke kjørt på en ekte tjener med Docker.
