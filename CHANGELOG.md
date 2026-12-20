@@ -78,6 +78,19 @@ sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
   uendret, om et åpent år fortsatt følger av grunnlaget, Maskinporten, lagringsstedene, nøkkelen og språket. Den endrer ingenting, går ikke
   på nettet og viser aldri fødselsnummer eller nøkler. Hjelpen nevner den øverst.
 
+### Ekorn på Windows
+
+- **Windows-appen** (`apps/windows`, WinUI 3) tegner tilstanden fra `ekorn-tjeneste` slik Windows 11
+  gjør det: frister i et sidefelt, kommandolinje øverst, dialoger, Windows' egne fil- og
+  mappevelgere, Mica og lyst og mørkt. Krypteringsnøkkelen sjekkes mot Windows Legitimasjonsbehandling
+  der Linux bruker nøkkelringen.
+- **`Ekorn-Setup.exe`** installerer for brukeren som er logget inn, uten administrator: vinduet
+  `ekorn-app.exe`, hjelpeprogrammet, `ekorn` og `ekorn-mcp`, med Ekorn i Start-menyen og mappa i
+  PATH. Avinstalleringen lar regnskapsmappene stå. CI bygger den og tar et skjermbilde av hver
+  skjerm (`.github/workflows/windows.yml`); ved en utgivelse legges den ved.
+- **Stier på Windows** vises uten `\\?\`-prefikset, og tilstanden uten mappe har velkomstteksten
+  (`velkommen`), så appene ikke trenger egne tekster for den.
+
 ### Linux-nedlastingen installerer seg selv
 
 - **Linux-pakken har `install.sh`**: den legger programmene i `~/.local/lib/ekorn`, `ekorn`,

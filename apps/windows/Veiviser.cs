@@ -165,7 +165,6 @@ public sealed partial class MainWindow
             table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var name = Ui.Text(n.S("navn"));
             var sum = Ui.Text(n.S("belop"));
-            sum.FontFeatures = "tnum";
             sum.HorizontalAlignment = HorizontalAlignment.Right;
             Grid.SetRow(name, row); Grid.SetRow(sum, row); Grid.SetColumn(sum, 1);
             table.Children.Add(name); table.Children.Add(sum);

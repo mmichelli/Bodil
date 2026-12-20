@@ -1,0 +1,104 @@
+name: Windows
+
+# Windows-appen (apps/windows, WinUI 3) oppå hjelpeprogrammet ekorn-tjeneste: bygger
+# programmene, åpner hver skjerm med eksempelselskapet og skriver et skjermbilde av den inn i
+# loggen, og lager installasjonsprogrammet Ekorn-Setup.exe. Ved en utgivelse legges det ved den.
+#
+# Skjermbildene tas med en egen utgave av hjelpeprogrammet med falsk-transport: ingenting sendes
+# til myndighetene. Den utgaven er aldri med i installasjonsprogrammet.
+
+on:
+  push:
+  pull_request:
+  release:
+    types: [published]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  bygg:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust-programmene
+        shell: bash
+        run: |
+          cargo build --release --locked -p ekorn -p ekorn-mcp -p ekorn-tjeneste
+          # Bare til skjermbildene: sendingen går til en falsk transport.
+          cargo build --release --locked -p ekorn-tjeneste --features falsk-transport --target-dir target/falsk
+
+      - name: Appen
+        shell: pwsh
+        run: |
+          dotnet publish apps/windows/Ekorn.csproj -c Release -p:Platform=x64 -o out
+          Copy-Item target/release/ekorn-tjeneste.exe, target/release/ekorn.exe, target/release/ekorn-mcp.exe out
+
+      - name: Hver skjerm, med skjermbilde
+        shell: pwsh
+        run: |
+          bash scripts/demo-mapper.sh target/falsk/release/ekorn-tjeneste.exe C:/ekorn-demo
+          Get-Content C:\ekorn-demo\miljo.env | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "env:$k" $v }
+          $env:EKORN_SPRAK = "nb"
+          $env:EKORN_TJENESTE = "$PWD\target\falsk\release\ekorn-tjeneste.exe"
+          $crash = "$env:LOCALAPPDATA\Ekorn\crash.txt"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $skjermer = [ordered]@{
+            "velkommen" = ""; "start" = "tom"; "oversikt" = "holding"; "laast" = "laast";
+            "veiviser-bank" = "bank"; "veiviser" = "spoersmaal"; "veiviser-ferdig" = "ferdig";
+            "bilag" = "holding"; "gjennomgang" = "holding"; "logg" = "holding"; "send" = "holding"; "lagring" = "laast";
+            "skjema" = "tom"; "innstillinger" = "holding"; "protokoll" = "holding"; "send-dialog" = "holding";
+            "til-produksjon" = "holding"; "bytt_selskap" = "holding"; "kommandoer" = "holding"; "kalender" = "holding"
+          }
+          foreach ($navn in $skjermer.Keys) {
+            $vis = switch ($navn) { "start" { "oversikt" } "laast" { "oversikt" } "veiviser-bank" { "veiviser" } "veiviser-ferdig" { "veiviser" } default { $navn } }
+            $env:EKORN_VIS = $vis
+            $env:EKORN_MAPPE = if ($skjermer[$navn]) { "C:\ekorn-demo\$($skjermer[$navn])" } else { "" }
+            $p = Start-Process -FilePath out\ekorn-app.exe -PassThru
+            Start-Sleep -Seconds 12
+            if ($p.HasExited) { Get-Content $crash -ErrorAction SilentlyContinue; throw "ekorn-app avsluttet med kode $($p.ExitCode) på $navn" }
+            if (Test-Path $crash) { Get-Content $crash; throw "ekorn-app skrev en feil på $navn" }
+            try {
+              $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+              $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+              [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+              $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq "image/jpeg" }
+              $q = New-Object System.Drawing.Imaging.EncoderParameters 1
+              $q.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality, [long]50)
+              $bmp.Save("$PWD\win-$navn.jpg", $codec, $q)
+              Write-Output "SHOT-BEGIN win-$navn"; [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\win-$navn.jpg"), "InsertLineBreaks"); Write-Output "SHOT-END"
+            } catch { Write-Output "Ikke noe skjermbilde: $_" }
+            Stop-Process -Id $p.Id -Force
+            Get-Process ekorn-tjeneste -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Seconds 2
+          }
+
+      - name: Installasjonsprogrammet
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $versjon = if ($env:TAG) { $env:TAG.TrimStart("v") } else { (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value }
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DVersjon=$versjon" packaging\windows\installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC feilet" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ekorn-windows-x64
+          path: |
+            target/Ekorn-Setup.exe
+            win-*.jpg
+
+      - name: Legg ved utgivelsen
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" target/Ekorn-Setup.exe --clobber

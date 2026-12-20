@@ -30,7 +30,8 @@ public sealed partial class MainWindow
         await oneDialog.WaitAsync();
         try
         {
-            if (Root.XamlRoot is null) return ContentDialogResult.None;
+            // The first state can come before the window is on screen.
+            while (Root.XamlRoot is null || !Root.IsLoaded) await Task.Delay(100);
             d.XamlRoot = Root.XamlRoot;
             openDialog = d;
             return await d.ShowAsync();

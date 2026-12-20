@@ -33,6 +33,8 @@ Ingen argumenter. Miljøvariablene er de samme som for `ekorn` og `ekorn-app`:
 | `EKORN_NOKKEL` | Nøkkelfila til de krypterte kopiene |
 | `EKORN_LAGER` | Mappa med oppsettet for lagringsstedene |
 
+Windows-appen (`apps/windows`) leser i tillegg `EKORN_TJENESTE`, stien til hjelpeprogrammet (ellers `ekorn-tjeneste.exe` ved siden av `ekorn-app.exe`), og `EKORN_VIS`, en skjerm eller dialog den åpner straks, til skjermbilder (`veiviser`, `bilag`, `gjennomgang`, `send`, `logg`, `lagring`, `skjema`, `innstillinger`, `bytt_selskap`, `brev`, `protokoll`, `laas`, `tallgrunnlag`, `send-dialog`, `til-produksjon`, `kommandoer`, `kalender`, `velkommen`). `scripts/demo-mapper.sh <ekorn-tjeneste> <mappe>` lager mapper med eksempelselskapet i hver tilstand.
+
 Bygget med `--features falsk-transport` svarer en falsk transport i stedet for Maskinporten og myndighetene, for skjermbilder. Ingenting sendes da. En slik utgave skal aldri gis til en eier: den skriver kvitteringer for sendinger som ikke har skjedd.
 
 ## Forespørsel og svar
@@ -85,7 +87,7 @@ Det som tar tid, går i en egen tråd: `finn_bilag`, `skjema_sok`, `skjema_hent`
 | `farger` | `null` når eieren har valgt maskinens farger (`colours: "computer"`). Ellers `{lys, mork}`, hver `{grunn, side, hevet, blekk, aksent, paa_aksent}` som `#rrggbb`: Ekorns egne, med eierens `accent`. `grunn` er vinduet, `side` der det leses, `hevet` kort og dialoger, `blekk` teksten, og `paa_aksent` teksten oppå aksenten. `utseende.theme` sier om det er lyst, mørkt eller som maskinen |
 | `mappe` | `null` uten mappe, ellers `{path, vist, selskap}`: hele stien, stien kort (`~/Regnskap`) og selskapets navn |
 
-Uten mappe har `state` også `siste_mapper`: `[{path, navn}]`, mappene som er brukt før. Med mappe har den også:
+Uten mappe har `state` også `siste_mapper`: `[{path, navn, vist}]`, mappene som er brukt før (nyeste først, `vist` er stien kort), og `velkommen`: `{tittel, undertittel, tekst, siste_tittel, velg, velg_dialog}`, det appen viser før en mappe er åpnet. `velg` åpner en mappevelger med tittelen `velg_dialog` og sender `open`. Startes appen uten `EKORN_MAPPE`, åpner den gjerne den første i `siste_mapper`, som GTK-appen gjør. Med mappe har den også:
 
 | Felt | Hva |
 |---|---|
@@ -342,7 +344,7 @@ En åpningsbalanse som ikke går opp, stopper ikke lagringen. Vis `balanse.tekst
 **`innstillinger`.**
 
 ```text
-{ tittel, hide, grupper: [{tittel, beskrivelse?, felt: [felt], fil?}] }
+{ tittel, hide, lukk, grupper: [{tittel, beskrivelse?, felt: [felt], fil?}] }
 felt = {felt, slag, navn, hjelp, verdi, …}
   slag valg:   valg: [{verdi, navn}]
   slag tall:   minst, mest, steg
@@ -351,11 +353,13 @@ felt = {felt, slag, navn, hjelp, verdi, …}
 fil = {navn, path, aapne, forklaring, terminal, cmd: "look_fil"}
 ```
 
+`lukk` er teksten på knappen som lukker innstillingene.
+
 En endring sendes med en gang den gjøres: `innstillinger` med `endring: {<felt>: <verdi>}`. For en bryter med `skjul`: send `endring: {"hide": [...]}` med lista i `hide`, med `skjul` tatt bort når bryteren slås på og lagt til når den slås av. `aapne` sender `look_fil` og åpner fila.
 
 ## Kommandoene
 
-`aar` er et årstall. `path` er en hel sti, slik plattformen skriver den.
+`aar` er et årstall. `path` er en hel sti, slik plattformen skriver den. På Windows står stiene i tilstanden uten `\\?\`-prefikset (`C:\Regnskap`, ikke `\\?\C:\Regnskap`).
 
 ### Mappa, skjermene og årskortet
 

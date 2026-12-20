@@ -108,6 +108,7 @@ fn en_hel_oekt_fra_tom_mappe_til_sendt_i_testmiljoeet() {
     // Ingen mappe ennå: tilstanden sier det, og et år kan ikke røres.
     let s = o.ok(json!({"cmd": "state"}));
     assert!(s["state"]["mappe"].is_null());
+    assert!(!s["state"]["velkommen"]["velg"].as_str().unwrap().is_empty(), "uten mappe sier tilstanden hva appen viser");
     assert!(o.feil(json!({"cmd": "kontroller", "aar": 2025})).contains("open"));
     o.feil(json!({"cmd": "open", "path": t.path().join("finnes-ikke")}));
 
@@ -236,6 +237,8 @@ fn en_hel_oekt_fra_tom_mappe_til_sendt_i_testmiljoeet() {
     let s = o.ok(json!({"cmd": "innstillinger", "endring": {"language": "nb"}}));
     assert_eq!(s["state"]["sprak"], "nb");
     o.feil(json!({"cmd": "innstillinger", "endring": {"theme": "lilla"}}));
+    let d = o.ok(json!({"cmd": "dialog", "hva": "innstillinger"}));
+    assert_eq!(d["result"]["lukk"], "Lukk");
 
     // Et låst år endres aldri.
     o.ok(json!({"cmd": "laas", "aar": 2025}));

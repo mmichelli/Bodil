@@ -87,7 +87,7 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) => { Lagring_Leave(); core.Close(); };
         core.Start();
         Render();
-        if (!core.Running) Fault("ekorn-tjeneste.exe was not found next to Ekorn.exe.");
+        if (!core.Running) Fault("ekorn-tjeneste.exe was not found next to ekorn-app.exe.");
     }
 
     /// A text from `tekster`, in the owner's language and words.
@@ -477,6 +477,7 @@ public sealed partial class MainWindow : Window
     {
         var want = Environment.GetEnvironmentVariable("EKORN_VIS");
         if (string.IsNullOrEmpty(want)) return;
+        (AppWindow.Presenter as Microsoft.UI.Windowing.OverlappedPresenter)?.Maximize();
         var year = State["oversikt"].A("aar").FirstOrDefault()?.I("aar") ?? 0;
         void Dialog(JsonObject a) => Run("dialog", a, r => { if (r.B("ok")) _ = ShowDialog(r["result"]!); });
         switch (want)

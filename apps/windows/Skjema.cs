@@ -171,8 +171,9 @@ public sealed partial class MainWindow
         Balance(d["balanse"]);
 
         var dialog = NewDialog(d.S("tittel"), new ScrollViewer { Content = form, MaxHeight = 620, Padding = new Thickness(0, 0, 16, 0) }, d.S("lagre"), d.S("avbryt"), width: 680);
-        dialog.SecondaryButtonText = d.S("bare_malen");
         var template = false;
+        // The long "only the template" choice is a link under the form, not a third button.
+        form.Children.Add(Ui.Link(d.S("bare_malen"), () => { template = true; dialog.Hide(); }));
         dialog.PrimaryButtonClick += async (_, args) =>
         {
             var wait = args.GetDeferral();
@@ -180,7 +181,6 @@ public sealed partial class MainWindow
             if (!r.B("ok")) { args.Cancel = true; note.Message = r.S("error"); note.IsOpen = true; }
             wait.Complete();
         };
-        dialog.SecondaryButtonClick += (_, _) => template = true;
         try { await ShowAsync(dialog); }
         finally { skjemaJob = null; timer.Stop(); }
         if (template) Run("lag_selskap");
