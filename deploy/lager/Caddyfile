@@ -8,7 +8,11 @@
 		reverse_proxy paamelding:8377
 	}
 	handle {
-		reverse_proxy garage:3900
+		# Garage fører hver forespørsel i loggen. Adressen til den som spør, sendes ikke
+		# videre, så den havner ikke der.
+		reverse_proxy garage:3900 {
+			header_up -X-Forwarded-For
+		}
 	}
 }
 

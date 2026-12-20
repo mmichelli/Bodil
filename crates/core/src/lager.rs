@@ -821,14 +821,14 @@ pub fn statuslinje(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Option<St
     let mut deler = Vec::new();
     if !noe_laast && o.aar.is_empty() {
         // Ingenting å kopiere ennå: lagringsstedene venter, og eieren trenger ikke gjøre noe.
-        deler.push(if o.konfig.teller() < MINST { tr!("Lagring: {n} av minst {minst} lagringssteder er satt opp", n, minst = MINST) } else { tr!("Lagring: {n} lagringssteder er klare", n) });
+        deler.push(if o.konfig.teller() < MINST { tr!("Lagring: {n} av minst {minst} lagringssteder er satt opp", n, minst = MINST) } else if n == 1 { tr!("Lagring: lagringsstedet er klart") } else { tr!("Lagring: {n} lagringssteder er klare", n) });
         deler.push(tr!("Den første kopien lages når et år er sendt inn og låst"));
         return Some(deler.join(". ") + ".");
     }
     if o.konfig.teller() < MINST {
         deler.push(tr!("Lagring: bare {n} av minst {minst} lagringssteder", n, minst = MINST));
     } else {
-        deler.push(tr!("Lagring: {n} lagringssteder", n));
+        deler.push(if n == 1 { tr!("Lagring: ett lagringssted, som tar sin egen sikkerhetskopi") } else { tr!("Lagring: {n} lagringssteder", n) });
     }
     match o.neste_kontroll {
         Some(d) if d < i_dag => deler.push(tr!("Årskontrollen er forfalt (ekorn lager kontroller)")),
@@ -1782,10 +1782,10 @@ pub fn sammendrag(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> String {
         let feil = n - ok - uproevd;
         let ingen = tr!("Ingen år er kopiert ennå.");
         if ok == n {
-            return format!("{} {ingen}", tr!("{n} lagringssteder er klare.", n));
+            return format!("{} {ingen}", if n == 1 { tr!("Lagringsstedet er klart.") } else { tr!("{n} lagringssteder er klare.", n) });
         }
         if uproevd == n {
-            return format!("{} {ingen}", tr!("{n} lagringssteder er lagt til, men ikke prøvd ennå.", n));
+            return format!("{} {ingen}", if n == 1 { tr!("Lagringsstedet er lagt til, men ikke prøvd ennå.") } else { tr!("{n} lagringssteder er lagt til, men ikke prøvd ennå.", n) });
         }
         let mut deler = vec![tr!("{ok} av {n} lagringssteder er klare.", ok, n)];
         match feil {

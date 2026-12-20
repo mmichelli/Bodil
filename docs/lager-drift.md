@@ -138,6 +138,19 @@ EKORN_S3_HEMMELIG=<den hemmelige nøkkelen> ekorn lager inviter \
 
 Ekorn skriver koden én gang, og fører den ikke i loggen. Den ser slik ut: `ekorn-lager:…` og åtte tegn sjekksum til slutt, så en skrivefeil oppdages.
 
+## Loggene på tjeneren
+
+Alt ligger på tjeneren, og ingenting sendes noe sted.
+
+| Hva | Hvor | Hva som står der |
+|---|---|---|
+| Sikkerhetskopier | `kopi.log` ved siden av skriptet | En linje med tidspunkt når en sikkerhetskopi begynner, og en når den er ferdig (størrelsen og øyeblikksbildet) eller mislyktes. De siste 2000 linjene. |
+| Tilgang til lagringen | `docker compose logs garage` | En linje per forespørsel: tidspunkt, nøkkel-ID, metode og sti (bøtte og filnavn). Slik ser du hvilken plass som ble skrevet til eller lest fra, og når. |
+| Påmeldinger | `docker compose logs paamelding` | En linje hver gang en plass gis. Aldri adressen til den som spurte. |
+| Nettet foran | `docker compose logs caddy` | Sertifikater og feil. Caddy fører ikke hver forespørsel. |
+
+Docker holder loggene til fem filer på 10 MB per tjeneste, så de fyller ikke disken. Innholdet i kopiene står aldri i noen logg: det er kryptert før det kommer til tjeneren. Caddy sender ikke adressen til den som spør, videre til Garage, så den står ikke i Garages logg.
+
 ## Slik er det testet
 
 `crates/core/tests/lager_drift.rs` kjører mot en falsk Garage (også påmeldingen og grensene), og, når `EKORN_GARAGE` peker på Garage-programmet, mot en ekte Garage: koble til, invitere, vennen blir med og skriver, leser og låser opp en prøvefil, ny kode stenger den gamle ute, og å stenge virker. Påmeldingen prøves på samme måte på en ekte port: en Ekorn spør, blir med og prøver stedet, får nei når grensen er nådd, og søppel på porten gir et svar og ikke en heng.

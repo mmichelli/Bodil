@@ -269,7 +269,9 @@ impl Lagring {
                 })
             };
             // Standardstedet først, når denne utgaven av Ekorn har ett: da trengs ingen kode.
-            if let Some(adresse) = lager::paamelding::adresse() {
+            // Har eieren det allerede, tilbys det ikke en gang til.
+            let har_standard = lager::Konfig::les(&self.oppsett).map(|k| k.standard.is_some()).unwrap_or(false);
+            if let Some(adresse) = lager::paamelding::adresse().filter(|_| !har_standard) {
                 valg(tr!("Ekorns lagringssted"), tr!("Gratis og uten konto. Du ser hvem som driver det, før du velger."), Box::new(move |s| s.spor_standard(adresse.clone())));
             }
             valg(tr!("En invitasjon"), tr!("En kode eller en adresse fra noen som driver et lagringssted."), aapne("kode"));
@@ -277,7 +279,12 @@ impl Lagring {
             valg(tr!("S3-lagring"), tr!("Lagring du leier hos en leverandør i Norge. For deg som kjenner S3."), aapne("s3"));
             boks.append(&liste);
             // Hva de tre kan være, sagt med ting folk har.
-            boks.append(&etikett(&tr!("Tre steder kan for eksempel være ett på nett, en USB-disk hjemme og en mappe en skytjeneste speiler."), &["caption", "dim-label"]));
+            let hjelp = if har_standard {
+                tr!("Ekorns lagringssted tar sin egen sikkerhetskopi, så du har det du trenger. Flere steder er valgfritt.")
+            } else {
+                tr!("Tre steder kan for eksempel være ett på nett, en USB-disk hjemme og en mappe en skytjeneste speiler.")
+            };
+            boks.append(&etikett(&hjelp, &["caption", "dim-label"]));
             return boks;
         }
         let tilbake = gtk::Button::builder().label(tr!("‹ Velg en annen måte")).css_classes(["flat", "lenke"]).halign(gtk::Align::Start).build();

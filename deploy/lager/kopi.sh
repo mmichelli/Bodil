@@ -20,6 +20,19 @@ command -v rsync >/dev/null || { echo "Skriptet trenger rsync (apt install rsync
 GARAGE=${GARAGE:-docker compose exec -T garage /garage}
 DATA=${DATA:-data}
 
+# Hver linje får tidspunkt, så kopi.log viser når hver sikkerhetskopi ble tatt, og når en
+# mislyktes. Loggen holdes kort: de siste 2000 linjene.
+naa() { date '+%Y-%m-%d %H:%M:%S'; }
+ferdig() {
+	kode=$?
+	[ "$kode" -eq 0 ] || echo "$(naa) Sikkerhetskopien til $MAAL mislyktes (kode $kode). Datoen Ekorn viser, er ikke flyttet."
+}
+trap ferdig EXIT
+if [ -f kopi.log ] && [ "$(wc -l < kopi.log)" -gt 2000 ]; then
+	tail -n 2000 kopi.log > kopi.log.ny && cat kopi.log.ny > kopi.log && rm kopi.log.ny
+fi
+echo "$(naa) Sikkerhetskopi til $MAAL begynner."
+
 [ -d "$DATA/meta" ] && [ -d "$DATA/data" ] || { echo "Fant ikke $DATA/meta og $DATA/data. Er lagringsstedet satt opp her?"; exit 1; }
 case "$MAAL" in
 *:*) ;;
@@ -42,4 +55,4 @@ if [ -d paamelding ]; then
 	printf '{"dato": "%s"}\n' "$(date +%Y-%m-%d)" > paamelding/kopi.json.ny
 	mv paamelding/kopi.json.ny paamelding/kopi.json
 fi
-echo "Sikkerhetskopien ligger i $MAAL."
+echo "$(naa) Sikkerhetskopien ligger i $MAAL: $(du -sh "$DATA/data" | cut -f1) data, øyeblikksbildet $(ls "$DATA/meta/snapshots" | sort | tail -n 1)."

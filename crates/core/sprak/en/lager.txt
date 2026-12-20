@@ -1126,3 +1126,15 @@ en: One copy, checked on {dato}, kept at a storage place that makes its own back
 
 nb: {navn} tar sin egen sikkerhetskopi av tjeneren, og teller derfor som de tre lagringsstedene du trenger. Du kan legge til flere, men du må ikke.
 en: {navn} makes its own backup of the server, so it counts as the three storage places you need. You can add more, but you don’t have to.
+
+nb: Lagringsstedet er klart.
+en: The storage place is ready.
+
+nb: Lagringsstedet er lagt til, men ikke prøvd ennå.
+en: The storage place has been added, but not tried yet.
+
+nb: Lagring: lagringsstedet er klart
+en: Storage: the storage place is ready
+
+nb: Lagring: ett lagringssted, som tar sin egen sikkerhetskopi
+en: Storage: one storage place, which makes its own backup
