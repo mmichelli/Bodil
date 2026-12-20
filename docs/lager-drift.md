@@ -55,7 +55,7 @@ Når en kopi er tatt, skriver skriptet datoen i `paamelding/kopi.json`. Et lagri
 
 Det første henter alt og gjør det siste øyeblikksbildet til databasen. Det skriver aldri over en tjener som finnes. Det som ble lagret etter øyeblikksbildet, er ikke med: be folk kjøre årskontrollen, som legger tilbake kopiene som mangler.
 
-**Ekorns eget lagringssted teller som tre.** Den som bruker stedet Ekorn foreslår, trenger ikke flere lagringssteder. Da finnes regnskapet tre steder: originalen på eierens maskin, kopien på tjeneren, og tjenerens sikkerhetskopi på en annen disk eller maskin. Tjeneren trenger altså én sikkerhetskopi, ikke tre kopier. Det er et løfte fra den som driver stedet: uten sikkerhetskopien er det bare to. Andre lagringssteder (en invitasjon, en mappe, en S3-lagring) teller som ett hver, som før.
+**Forrådet teller som tre.** Forrådet er Ekorns eget lagringssted. Den som bruker stedet Ekorn foreslår, trenger ikke flere lagringssteder. Da finnes regnskapet tre steder: originalen på eierens maskin, kopien på tjeneren, og tjenerens sikkerhetskopi på en annen disk eller maskin. Tjeneren trenger altså én sikkerhetskopi, ikke tre kopier. Det er et løfte fra den som driver stedet: uten sikkerhetskopien er det bare to. Andre lagringssteder (en invitasjon, en mappe, en S3-lagring) teller som ett hver, som før.
 
 Uten sikkerhetskopi virker stedet også, men da sier Ekorn til folk at stedet ikke oppgir noen, og det er de andre lagringsstedene deres som redder dem.
 
@@ -98,7 +98,7 @@ Ekorn rører bare bøtter som begynner med `ekorn-`.
 Vil du la hvem som helst bruke lagringsstedet, uten at du lager en invitasjon til hver, kjører du **påmeldingen** ved siden av Garage. Da spør en Ekorn om en plass og får den med en gang: en egen bøtte med tilfeldig navn, en egen nøkkel og en kvote. Ingen konto, og ingenting om selskapet sendes. Påmeldingen er Ekorn selv (`ekorn lager paamelding`), og står bak samme adresse som S3.
 
 ```
-./sett-opp.sh s3.dittdomene.no admin.dittdomene.no 100G aapent "Ekorns lager" "Ola, ola@example.no" 200
+./sett-opp.sh s3.dittdomene.no admin.dittdomene.no 100G aapent "Forrådet" "Ola, ola@example.no" 200
 ```
 
 De tre siste er navnet folk ser, hvem som driver og hvordan de nås, og plassen per selskap i MB. Skriptet laster ned siste utgivelse av Ekorn for Linux (eller bruker programmet `ekorn` hvis det ligger i mappa), skriver `paamelding/drift.yaml`, og starter påmeldingen sammen med Garage og Caddy. Admin-tokenet går inn som miljøvariabel fra `.env`, som bare du kan lese.
@@ -107,7 +107,7 @@ Slik blir folk med:
 
 - I vinduet: **Lagring**, **En invitasjon**, og lim inn adressen (`https://s3.dittdomene.no`). Ekorn viser hvem stedet er, hvor det ligger og hvor stor plassen er, før noe legges til.
 - I terminalen: `ekorn lager bli-med --adresse https://s3.dittdomene.no`.
-- Er Ekorn bygget med `EKORN_STANDARD_LAGER=https://s3.dittdomene.no`, står **Ekorns lagringssted** først under Lagring, og `ekorn lager bli-med --standard` virker uten adresse. Miljøvariabelen med samme navn peker en ferdig bygget Ekorn et annet sted.
+- Er Ekorn bygget med `EKORN_STANDARD_LAGER=https://s3.dittdomene.no`, står **Forrådet** først under Lagring, og `ekorn lager bli-med --standard` virker uten adresse. Miljøvariabelen med samme navn peker en ferdig bygget Ekorn et annet sted.
 
 Det som stopper misbruk, er at plassen er liten og at det er grenser:
 

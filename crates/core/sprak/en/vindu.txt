@@ -1242,5 +1242,5 @@ en: {dok}: sent {dag}.
 nb: Til {mottaker}
 en: To {mottaker}
 
-nb: Ekorns lagringssted tar sin egen sikkerhetskopi, så du har det du trenger. Flere steder er valgfritt.
-en: Ekorn’s storage place makes its own backup, so you have what you need. More places are optional.
+nb: Forrådet tar sin egen sikkerhetskopi, så du har det du trenger. Flere steder er valgfritt.
+en: The Hoard makes its own backup, so you have what you need. More places are optional.

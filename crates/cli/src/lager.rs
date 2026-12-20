@@ -155,7 +155,7 @@ fn paamelding(oppsett: &Oppsett, args: &[String]) -> Result<Vec<String>, String>
         let naa = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
         match betjen(strom, oppsett, &regler, &mut teller, naa, &nett) {
             201 => println!("{}", tr!("{tid}: ga en ny plass.", tid = i_dag())),
-            502 => println!("{}", tr!("{tid}: Garage svarte ikke, så ingen plass ble gitt.", tid = i_dag())),
+            502 => println!("{}", tr!("{tid}: Lagringstjeneren svarte ikke, så ingen plass ble gitt.", tid = i_dag())),
             _ => {}
         }
     }

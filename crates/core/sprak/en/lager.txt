@@ -798,8 +798,8 @@ en: Connected to "{navn}" at {adresse}. The server is answering ({status}).
 nb: Neste steg: inviter en venn.
 en: Next: invite a friend.
 
-nb: Oppgi regionen tjeneren er satt opp med (Garage: s3_region, ofte garage). Ingenting er lagret.
-en: Give the region the server is set up with (Garage: s3_region, often garage). Nothing has been saved.
+nb: Oppgi regionen tjeneren er satt opp med (s3_region i oppsettet, ofte garage). Ingenting er lagret.
+en: Give the region the server is set up with (s3_region in its configuration, often garage). Nothing has been saved.
 
 nb: Stengt: bøtta står, men ingen nøkkel har tilgang.
 en: Closed: the bucket stays, but no key has access.
@@ -810,8 +810,8 @@ en: The server is healthy: {oppe} of {alle} storage nodes are answering.
 nb: Tjeneren er svekket: {oppe} av {alle} lagringsnoder svarer. Vennene kan bruke den, men se på det snart.
 en: The server is degraded: {oppe} of {alle} storage nodes are answering. Your friends can still use it, but do look at it soon.
 
-nb: Tjeneren godtar ikke admin-tokenet (HTTP {status}). Sjekk admin_token i oppsettet til Garage, og koble til på nytt.
-en: The server won't accept the admin token (HTTP {status}). Check admin_token in Garage's configuration, and connect again.
+nb: Tjeneren godtar ikke admin-tokenet (HTTP {status}). Sjekk admin_token i oppsettet til tjeneren, og koble til på nytt.
+en: The server won't accept the admin token (HTTP {status}). Check admin_token in the server's configuration, and connect again.
 
 nb: Tjeneren laget nøkkelen, men ga den ikke tilbake.
 en: The server made the key but didn't hand it back.
@@ -906,11 +906,11 @@ nb: Fikk ikke lista
 en: Couldn't fetch the list
 
 
-nb: Garage, versjon 2 eller nyere, på en maskin i Norge. Adressene og tokenet står i oppsettet til Garage. Tokenet lagres bare på denne maskinen, og vises ikke igjen.
-en: Garage, version 2 or later, on a machine in Norway. The addresses and the token are in Garage's configuration. The token is stored only on this machine and won't be shown again.
+nb: En lagringstjener på en maskin i Norge, satt opp etter veiledningen. Adressene og tokenet står i oppsettet til tjeneren. Tokenet lagres bare på denne maskinen, og vises ikke igjen.
+en: A storage server on a machine in Norway, set up as the guide describes. The addresses and the token are in the server's configuration. The token is stored only on this machine and won't be shown again.
 
-nb: Har du en maskin i Norge med Garage, kan venner legge kopiene av regnskapet sitt hos deg. Hver venn får sin egen bøtte, nøkkel og kvote, og en kode å lime inn. Kopiene er kryptert før de forlater vennens maskin, så du kan ikke lese dem.
-en: If you have a machine in Norway running Garage, friends can keep copies of their accounts with you. Each friend gets their own bucket, key and quota, and a code to paste in. The copies are encrypted before they leave your friend's machine, so you can't read them.
+nb: Har du en maskin i Norge, kan venner legge kopiene av regnskapet sitt hos deg. Hver venn får sin egen bøtte, nøkkel og kvote, og en kode å lime inn. Kopiene er kryptert før de forlater vennens maskin, så du kan ikke lese dem.
+en: If you have a machine in Norway, friends can keep copies of their accounts with you. Each friend gets their own bucket, key and quota, and a code to paste in. The copies are encrypted before they leave your friend's machine, so you can't read them.
 
 nb: Hent lista på nytt fra tjeneren
 en: Fetch the list from the server again
@@ -975,8 +975,8 @@ en: S3 address your friends use (https://…)
 nb: Sjekk tjeneren
 en: Check the server
 
-nb: Skriv inn admin-tokenet fra oppsettet til Garage (admin_token).
-en: Enter the admin token from Garage's configuration (admin_token).
+nb: Skriv inn admin-tokenet fra oppsettet til tjeneren (admin_token).
+en: Enter the admin token from the server's configuration (admin_token).
 
 nb: Skriv vennens navn først. Det blir navnet på bøtta.
 en: Write your friend's name first. It becomes the bucket's name.
@@ -1076,14 +1076,14 @@ en: {navn} must be a whole number above 0.
 nb: {navn}, i {land}. {plass} per selskap, gratis. Kopiene krypteres på maskinen din før de sendes, så den som driver stedet, kan ikke lese dem.
 en: {navn}, in {land}. {plass} per company, free. Your copies are encrypted on your machine before they're sent, so whoever runs the place can't read them.
 
-nb: {tid}: Garage svarte ikke, så ingen plass ble gitt.
-en: {tid}: Garage didn't answer, so no space was given.
+nb: {tid}: Lagringstjeneren svarte ikke, så ingen plass ble gitt.
+en: {tid}: The storage server didn't answer, so no space was given.
 
 nb: {tid}: ga en ny plass.
 en: {tid}: gave out a new space.
 
-nb: Ekorns lagringssted
-en: Ekorn's storage place
+nb: Forrådet
+en: The Hoard
 
 nb: En USB-disk, en NAS, eller en mappe Jottacloud eller Syncthing speiler.
 en: A USB drive, a NAS, or a folder that Jottacloud or Syncthing mirrors.
@@ -1097,8 +1097,8 @@ en: A code or an address from someone who runs a storage place.
 nb: En mappe
 en: A folder
 
-nb: Gratis og uten konto. Du ser hvem som driver det, før du velger.
-en: Free, and no account. You see who runs it before you decide.
+nb: Ekorns eget lagringssted. Gratis og uten konto. Du ser hvem som driver det, før du velger.
+en: Ekorn’s own storage place. Free, with no account. You see who runs it before you choose.
 
 nb: Lagring du leier hos en leverandør i Norge. For deg som kjenner S3.
 en: Storage you rent from a provider in Norway. For those who know S3.

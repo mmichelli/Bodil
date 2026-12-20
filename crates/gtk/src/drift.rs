@@ -216,7 +216,7 @@ impl Side {
     }
 
     fn tilkobling(self: &Rc<Self>, b: &gtk::Box, forrige: Option<&Drift>) {
-        let gruppe = adw::PreferencesGroup::builder().title(tr!("Tjeneren")).description(tr!("Garage, versjon 2 eller nyere, på en maskin i Norge. Adressene og tokenet står i oppsettet til Garage. Tokenet lagres bare på denne maskinen, og vises ikke igjen.")).build();
+        let gruppe = adw::PreferencesGroup::builder().title(tr!("Tjeneren")).description(tr!("En lagringstjener på en maskin i Norge, satt opp etter veiledningen. Adressene og tokenet står i oppsettet til tjeneren. Tokenet lagres bare på denne maskinen, og vises ikke igjen.")).build();
         let felt = |navn: String, verdi: &str| {
             let r = adw::EntryRow::builder().title(navn).text(verdi).build();
             gruppe.add(&r);
@@ -238,7 +238,7 @@ impl Side {
             let t = token.text().trim().to_string();
             token.set_text("");
             if t.is_empty() {
-                s.meld(tr!("Skriv inn admin-tokenet fra oppsettet til Garage (admin_token)."), true);
+                s.meld(tr!("Skriv inn admin-tokenet fra oppsettet til tjeneren (admin_token)."), true);
                 return;
             }
             let d = Drift {
@@ -276,7 +276,7 @@ impl Side {
             b.append(&melding(e, true));
         }
         let Some(d) = d else {
-            b.append(&etikett(&tr!("Har du en maskin i Norge med Garage, kan venner legge kopiene av regnskapet sitt hos deg. Hver venn får sin egen bøtte, nøkkel og kvote, og en kode å lime inn. Kopiene er kryptert før de forlater vennens maskin, så du kan ikke lese dem."), &[]));
+            b.append(&etikett(&tr!("Har du en maskin i Norge, kan venner legge kopiene av regnskapet sitt hos deg. Hver venn får sin egen bøtte, nøkkel og kvote, og en kode å lime inn. Kopiene er kryptert før de forlater vennens maskin, så du kan ikke lese dem."), &[]));
             b.append(&etikett(&tr!("Du lover å holde maskinen i gang, ikke slette noe før vennen ber om det, og si fra i god tid hvis du slutter. Oppsettet av tjeneren står i docs/lager-drift.md."), &["dim-label"]));
             self.tilkobling(b, None);
             return;

@@ -272,7 +272,7 @@ impl Lagring {
             // Har eieren det allerede, tilbys det ikke en gang til.
             let har_standard = lager::Konfig::les(&self.oppsett).map(|k| k.standard.is_some()).unwrap_or(false);
             if let Some(adresse) = lager::paamelding::adresse().filter(|_| !har_standard) {
-                valg(tr!("Ekorns lagringssted"), tr!("Gratis og uten konto. Du ser hvem som driver det, før du velger."), Box::new(move |s| s.spor_standard(adresse.clone())));
+                valg(tr!("Forrådet"), tr!("Ekorns eget lagringssted. Gratis og uten konto. Du ser hvem som driver det, før du velger."), Box::new(move |s| s.spor_standard(adresse.clone())));
             }
             valg(tr!("En invitasjon"), tr!("En kode eller en adresse fra noen som driver et lagringssted."), aapne("kode"));
             valg(tr!("En mappe"), tr!("En USB-disk, en NAS, eller en mappe Jottacloud eller Syncthing speiler."), aapne("mappe"));
@@ -280,7 +280,7 @@ impl Lagring {
             boks.append(&liste);
             // Hva de tre kan være, sagt med ting folk har.
             let hjelp = if har_standard {
-                tr!("Ekorns lagringssted tar sin egen sikkerhetskopi, så du har det du trenger. Flere steder er valgfritt.")
+                tr!("Forrådet tar sin egen sikkerhetskopi, så du har det du trenger. Flere steder er valgfritt.")
             } else {
                 tr!("Tre steder kan for eksempel være ett på nett, en USB-disk hjemme og en mappe en skytjeneste speiler.")
             };

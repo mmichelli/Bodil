@@ -5,7 +5,7 @@
 #
 # Et lagringssted alle kan bruke, uten invitasjoner (da kjører også påmeldingen):
 #
-#   ./sett-opp.sh s3.dittdomene.no admin.dittdomene.no 100G aapent "Ekorns lager" "Ola, ola@example.no" 200
+#   ./sett-opp.sh s3.dittdomene.no admin.dittdomene.no 100G aapent "Forrådet" "Ola, ola@example.no" 200
 #
 # De tre siste er navnet folk ser, hvem som driver og hvordan de nås, og plassen per selskap
 # i MB (200 når den ikke er oppgitt).
@@ -24,7 +24,7 @@ S3_VERT=${1:?Oppgi S3-adressen, for eksempel s3.dittdomene.no}
 ADMIN_VERT=${2:?Oppgi admin-adressen, for eksempel admin.dittdomene.no}
 KAPASITET=${3:-100G}
 AAPENT=${4:-}
-NAVN=${5:-Ekorns lager}
+NAVN=${5:-Forrådet}
 KONTAKT=${6:-}
 KVOTE_MB=${7:-200}
 # Der ferdige Ekorn-programmer lastes ned fra, når ./ekorn ikke ligger her fra før.

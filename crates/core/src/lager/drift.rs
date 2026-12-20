@@ -167,7 +167,7 @@ impl Garage<'_> {
         let v: Value = serde_json::from_slice(&svar.kropp).unwrap_or(Value::Null);
         match svar.status {
             200..=299 => Ok(v),
-            401 | 403 => Err((Some(svar.status), tr!("Tjeneren godtar ikke admin-tokenet (HTTP {status}). Sjekk admin_token i oppsettet til Garage, og koble til på nytt.", status = svar.status))),
+            401 | 403 => Err((Some(svar.status), tr!("Tjeneren godtar ikke admin-tokenet (HTTP {status}). Sjekk admin_token i oppsettet til tjeneren, og koble til på nytt.", status = svar.status))),
             status => {
                 // Garage sier hva som er galt i «message». Den har aldri tokenet i seg.
                 let hva = v["message"].as_str().or(v["code"].as_str()).unwrap_or("").chars().take(200).collect::<String>();
@@ -199,7 +199,7 @@ pub fn koble_til(oppsett: &Oppsett, d: &Drift, token: &Hemmelig, http: &dyn Http
     sjekk_adresse(&d.admin, &tr!("Admin-adressen"))?;
     sjekk_adresse(&d.s3, &tr!("S3-adressen"))?;
     if d.region.trim().is_empty() {
-        return Err(tr!("Oppgi regionen tjeneren er satt opp med (Garage: s3_region, ofte garage). Ingenting er lagret."));
+        return Err(tr!("Oppgi regionen tjeneren er satt opp med (s3_region i oppsettet, ofte garage). Ingenting er lagret."));
     }
     if !land_tillatt(&d.land)? {
         return Err(tr!("Et lagringssted for venner bør stå i Norge. Da slipper vennene å skrive til skattekontoret om hvor kopien ligger (bokføringsforskriften § 7-5). Ingenting er lagret."));
