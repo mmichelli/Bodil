@@ -186,6 +186,9 @@ pub fn aapne(ui: &Rc<Ui>) {
     let sokestatus = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["caption", "dim-label"]).margin_top(6).visible(false).build();
     finn.add(&sokestatus);
     side.add(&finn);
+    // Treffene har sin egen gruppe, så meldingen om søket står over dem og ikke under.
+    let treffgruppe = adw::PreferencesGroup::builder().visible(false).build();
+    side.add(&treffgruppe);
 
     let om = adw::PreferencesGroup::builder().title(tr!("Selskapet")).description(tr!("Slik det står i Brønnøysundregistrene (brreg.no).")).build();
     let navn = rad(&om, &tr!("Navn, for eksempel Fjellbekk Invest AS"));
@@ -238,6 +241,7 @@ pub fn aapne(ui: &Rc<Ui>) {
         })
     };
     {
+        let finn = treffgruppe.clone();
         let treffrader: Rc<RefCell<Vec<adw::ActionRow>>> = Rc::default();
         let status = {
             let l = sokestatus.clone();
@@ -260,6 +264,7 @@ pub fn aapne(ui: &Rc<Ui>) {
                 for r in treffrader.borrow_mut().drain(..) {
                     finn.remove(&r);
                 }
+                finn.set_visible(false);
                 // Sjekkes før noe sendes: et fødselsnummer går aldri ut, og vises ikke igjen.
                 if let Err(e) = brreg::tolk_sporsmaal(&tekst) {
                     status(&e, true);
@@ -303,6 +308,7 @@ pub fn aapne(ui: &Rc<Ui>) {
                                         for r in treffrader.borrow_mut().drain(..) {
                                             finn.remove(&r);
                                         }
+                                        finn.set_visible(false);
                                         let fylt = tr!("Fylt inn fra Brønnøysundregistrene. Se over feltene, og fyll inn resten selv: e-post, eieren og åpningsbalansen.");
                                         if merknader.is_empty() {
                                             status(&fylt, false);
@@ -317,6 +323,7 @@ pub fn aapne(ui: &Rc<Ui>) {
                             });
                         });
                         finn.add(&rad);
+                        finn.set_visible(true);
                         treffrader.borrow_mut().push(rad);
                     }
                 });
