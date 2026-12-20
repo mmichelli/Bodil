@@ -7,6 +7,7 @@ from build import (DOCS, LOOKED_UP_EN, META, NAME, NET_EN, REPO, a, cards, closi
                    page_head, rows, shot, table)
 
 UPSTREAM = "https://github.com/olefredrik/Bodil"
+WENCHE = "https://github.com/olefredrik/Wenche"
 PRE = 'style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace"'
 
 
@@ -410,6 +411,7 @@ META[("en", "credits")] = (f"Credits: the projects {NAME} builds on",
 def credits():
     projects = [
         (a(UPSTREAM, "olefredrik/Bodil"), "Ole Fredrik Lie", "The original bookkeeping template for passive holding companies, with the fixed bookkeeping rules, the workflow and the documentation that this project grew out of", "MIT"),
+        (a(WENCHE, "Wenche"), "Ole Fredrik Lie", "Submission to the authorities. The code that produces the annual accounts (RR-0002), the shareholder register return (RF-1086), the tax calculation, the business specification (næringsspesifikasjonen) and the tax return was translated from it into Rust", "MIT"),
     ]
     data = [
         ("Schemas and code lists for the tax return, RF-1086 and SAF-T", "Skatteetaten", "The files the app produces are checked against them", "Apache 2.0 (the tax return), see <code>LISENSER/</code>"),
@@ -418,9 +420,9 @@ def credits():
         ("Schibsted Grotesk", "Schibsted", "The typeface on this site", "SIL Open Font License"),
         ("Rust, GTK 4 and libadwaita", "The projects behind them", "The language and the interface the app is built with", "See each project"),
     ]
-    return page_head("Credits", f"{NAME} is a project of its own, but it stands on the shoulders of others, and that should be plain to see.") + f"""
+    return page_head("Credits", f"{NAME} is a project of its own, but it stands on the shoulders of two others, and that should be plain to see.") + f"""
 <section class="more wide"><h2>The projects it builds on</h2>{table(["Project", "By", "What it has given", "Licence"], projects)}
-<p class="fine table-note">The template is released under the MIT licence. The licence texts for code ported from other projects are in {a(REPO + "/tree/main/LISENSER", "LISENSER/")} in the source code, and the copyright in the original work is stated in {a(REPO + "/blob/main/LICENSE", "LICENSE")}.</p></section>
+<p class="fine table-note">Both are released under the MIT licence. The licence text for the code ported from Wenche is in {a(REPO + "/tree/main/LISENSER", "LISENSER/")} in the source code, and the copyright in the original work is stated in {a(REPO + "/blob/main/LICENSE", "LICENSE")}.</p></section>
 <section class="more"><h2>What is new here</h2>{facts([
     ("An app that needs no AI", "The original template kept the books through an AI assistant. Here a guide asks the questions, and fixed rules written in Rust do the arithmetic."),
     ("Every figure checked", "Every figure is checked against the fixed bookkeeping rules, and the files are checked against the authorities’ schemas."),
@@ -437,7 +439,7 @@ META[("en", "terms")] = (f"Terms | {NAME}", f"The terms for {NAME} in plain word
 
 def terms():
     return page_head("Terms", "Here are the terms explained in plain words, but it is the licence text itself that applies.") + f"""
-<section class="more"><h2>The licence</h2><div><p>{NAME} is released under the {a(REPO + "/blob/main/LICENSE", "MIT licence")}. You are free to use, change and share the code. Code taken from other projects, and the schemas from Skatteetaten, have licences of their own in {a(REPO + "/tree/main/LISENSER", "LISENSER/")}.</p></div></section>
+<section class="more"><h2>The licence</h2><div><p>{NAME} is released under the {a(REPO + "/blob/main/LICENSE", "MIT licence")}. You are free to use, change and share the code. The code taken from Wenche, and the schemas from Skatteetaten, have licences of their own in {a(REPO + "/tree/main/LISENSER", "LISENSER/")}.</p></div></section>
 <section class="more"><h2>No warranty</h2><div><p>The software is provided “as is”, without warranty of any kind and without liability for the outcome of its use. That applies to the texts on this site as well: the guide is not accounting, tax or legal advice.</p></div></section>
 <section class="more"><h2>Your responsibility</h2><div><p>You are responsible for your company’s accounts and for what you submit to the authorities, so check everything before you submit it. {a(e("limits"), "Limits and responsibility")}.</p></div></section>
 <section class="more"><h2>Your data</h2><div><p>The app stores everything in the folder you choose, and contacts no one until you ask it to, which is when you submit, make copies in your storage places or fetch the text of a law. We have no service, no account and no copy of anything at all. {a(e("private"), "Privacy")}.</p></div></section>

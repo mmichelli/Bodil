@@ -4,6 +4,7 @@ from build import (DOCS, ENTRIES, LOOKED_UP, META, NAME, NET_NO, REPO, a, cards,
                    pose, rows, scene, section, shot, table, term, u)
 
 UPSTREAM = "https://github.com/olefredrik/Bodil"
+WENCHE = "https://github.com/olefredrik/Wenche"
 G = "/regnskap-for-holdingselskap/"  # the guide's chapters live under this
 
 
@@ -662,6 +663,7 @@ META[("no", "credits")] = (f"Takk til: prosjektene {NAME} bygger på",
 def credits():
     projects = [
         (a(UPSTREAM, "olefredrik/Bodil"), "Ole Fredrik Lie", "Den opprinnelige malen for bokføring av passive holdingselskaper, med de faste reglene for føring, arbeidsflyten og dokumentasjonen som dette prosjektet vokste ut av", "MIT"),
+        (a(WENCHE, "Wenche"), "Ole Fredrik Lie", "Innsendingen til myndighetene. Koden som lager årsregnskapet (RR-0002), aksjonærregisteroppgaven (RF-1086), skatteberegningen, næringsspesifikasjonen og skattemeldingen, er oversatt derfra til Rust", "MIT"),
     ]
     data = [
         ("Skjemaer og kodelister for skattemeldingen, RF-1086 og SAF-T", "Skatteetaten", "Filene appen lager, kontrolleres mot dem", "Apache 2.0 (skattemeldingen), se <code>LISENSER/</code>"),
@@ -670,9 +672,9 @@ def credits():
         ("Schibsted Grotesk", "Schibsted", "Skriften på dette nettstedet", "SIL Open Font License"),
         ("Rust, GTK 4 og libadwaita", "Prosjektene bak dem", "Språket og grensesnittet appen er bygget med", "Se hvert prosjekt"),
     ]
-    return page_head("Takk til", f"{NAME} er et eget prosjekt, men det står på skuldrene til andre, og det skal komme tydelig fram.") + f"""
+    return page_head("Takk til", f"{NAME} er et eget prosjekt, men det står på skuldrene til to andre, og det skal komme tydelig fram.") + f"""
 <section class="more wide"><h2>Prosjektene det bygger på</h2>{table(["Prosjekt", "Av", "Hva det har gitt", "Lisens"], projects)}
-<p class="fine table-note">Malen er utgitt under MIT-lisensen. Lisenstekstene for kode som er portet fra andre prosjekter, ligger i {a(REPO + "/tree/main/LISENSER", "LISENSER/")} i kildekoden, og opphavsretten til det opprinnelige arbeidet står i {a(REPO + "/blob/main/LICENSE", "LICENSE")}.</p></section>
+<p class="fine table-note">Begge er utgitt under MIT-lisensen. Lisensteksten for koden som er portet fra Wenche, ligger i {a(REPO + "/tree/main/LISENSER", "LISENSER/")} i kildekoden, og opphavsretten til det opprinnelige arbeidet står i {a(REPO + "/blob/main/LICENSE", "LICENSE")}.</p></section>
 <section class="more"><h2>Hva som er nytt her</h2>{facts([
     ("En app som ikke trenger en AI", "Den opprinnelige malen førte regnskapet gjennom en AI-assistent. Her er det en veiviser som stiller spørsmålene, og faste regler skrevet i Rust som regner."),
     ("Kontroll av hvert tall", "Hvert tall kontrolleres mot de faste reglene for føring, og filene kontrolleres mot myndighetenes skjemaer."),
@@ -689,7 +691,7 @@ META[("no", "terms")] = (f"Vilkår | {NAME}", f"Vilkårene for {NAME} med vanlig
 
 def terms():
     return page_head("Vilkår", "Her er vilkårene forklart med vanlige ord, men det er selve lisensteksten som gjelder.") + f"""
-<section class="more"><h2>Lisensen</h2><div><p>{NAME} er utgitt under {a(REPO + "/blob/main/LICENSE", "MIT-lisensen")}. Du kan fritt bruke, endre og dele koden. Kode som er hentet fra andre prosjekter, og skjemaene fra Skatteetaten, har egne lisenser i {a(REPO + "/tree/main/LISENSER", "LISENSER/")}.</p></div></section>
+<section class="more"><h2>Lisensen</h2><div><p>{NAME} er utgitt under {a(REPO + "/blob/main/LICENSE", "MIT-lisensen")}. Du kan fritt bruke, endre og dele koden. Koden som er hentet fra Wenche, og skjemaene fra Skatteetaten, har egne lisenser i {a(REPO + "/tree/main/LISENSER", "LISENSER/")}.</p></div></section>
 <section class="more"><h2>Ingen garanti</h2><div><p>Programvaren leveres «som den er», uten garanti av noe slag og uten ansvar for utfallet av bruken. Det gjelder også tekstene på dette nettstedet: guiden er ikke regnskapsmessig, skattemessig eller juridisk rådgivning.</p></div></section>
 <section class="more"><h2>Ditt ansvar</h2><div><p>Du er ansvarlig for regnskapet til selskapet ditt og for det du sender inn til myndighetene. Kontroller derfor alt før du sender det inn. {a(u("limits"), "Grenser og ansvar")}.</p></div></section>
 <section class="more"><h2>Dataene dine</h2><div><p>Appen lagrer alt i mappa du velger, og tar ikke kontakt med noen før du ber om det, det vil si når du sender inn, lager kopier på lagringsstedene dine eller henter lovtekst. Vi har ingen tjeneste, ingen konto og ingen kopi av noe som helst. {a(u("private"), "Personvern")}.</p></div></section>
