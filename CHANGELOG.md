@@ -44,6 +44,12 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
   Mac og Windows viser det samme. Bokføringsmodellen er uendret.
 - Innsending går bare med bekreftelsen eieren har skrevet inn, et låst år avviser hver kommando som
   ville endre det, og tilstanden har aldri fødselsnummer eller nøkler.
+- **Mac-appen** (`apps/mac`, SwiftUI) tegner det hjelpeprogrammet sender: fristene i sidefeltet,
+  årskortene, veiviseren, bilagene, gjennomgangen, loggen, «Send inn» og «Lagring», med dialogene
+  som ark, innstillingene i ⌘, og tastene fra `look.json` i menyene. `Ekorn.dmg` bygges i CI og
+  legges ved hver utgivelse. Tilstanden har nå fargene (`farger`), så appene tegner Ekorns egne.
+  Selskapsskjemaet på Mac er som i GTK-appen: aksjonærene som en liste, feilene ved feltene,
+  summen av åpningsbalansen under tallene og knappen som henter dem fra årsregnskapet.
 
 ### `ekorn doktor`
 

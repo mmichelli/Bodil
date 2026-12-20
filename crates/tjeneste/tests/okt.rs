@@ -120,6 +120,9 @@ fn en_hel_oekt_fra_tom_mappe_til_sendt_i_testmiljoeet() {
     let s = o.ok(json!({"cmd": "open", "path": rot}));
     let tilbud = &s["state"]["oversikt"]["tilbud"];
     assert_eq!(tilbud[0]["id"], "lag_selskap", "{tilbud}");
+    // Fargene står ferdige, lyse og mørke, for et vindu som ikke har paletten selv.
+    assert_eq!(s["state"]["farger"]["lys"]["aksent"], "#2F63B0");
+    assert_eq!(s["state"]["farger"]["mork"]["grunn"], "#12161E");
     assert!(o.feil(json!({"cmd": "fins_ikke"})).contains("Unknown command"));
 
     // Skjemaet: feltene fra kjernen, og en skrivefeil ved feltet.
