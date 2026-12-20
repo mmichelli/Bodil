@@ -51,7 +51,7 @@ mkdir ~/holding && cd ~/holding                    # mappa der regnskapet ditt s
 /sti/til/ekorn/target/release/ekorn                # eller terminal: viser hvor du står
 ```
 
-Så: `ekorn foer 2025 --bank <fila fra banken>`, og følg det appen sier. `ekorn` uten noe mer viser hvor hvert år står og hva som er neste steg. `ekorn hjelp` viser alle kommandoene. Mer i [Kom i gang](docs/kom-i-gang.md) og [Bruk](docs/bruk.md). Appen snakker også engelsk: `ekorn sprak en`, eller Innstillinger i vinduet ([Språk](docs/sprak.md)).
+Så: `ekorn foer 2025 --bank <fila fra banken>`, og følg det appen sier. `ekorn` uten noe mer viser hvor hvert år står og hva som er neste steg. `ekorn hjelp` viser alle kommandoene, og virker noe feil, sier `ekorn doktor` hva som må rettes. Mer i [Kom i gang](docs/kom-i-gang.md) og [Bruk](docs/bruk.md). Appen snakker også engelsk: `ekorn sprak en`, eller Innstillinger i vinduet ([Språk](docs/sprak.md)).
 
 ## Sende inn
 

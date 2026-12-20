@@ -136,6 +136,7 @@ pub const KATALOG_EN: &[(&str, &str)] = &[
     ("lager", include_str!("../sprak/en/lager.txt")),
     ("regnskapsforer", include_str!("../sprak/en/regnskapsforer.txt")),
     ("skjema", include_str!("../sprak/en/skjema.txt")),
+    ("doktor", include_str!("../sprak/en/doktor.txt")),
 ];
 
 /// Leser en katalog: oppføringer skilt med en tom linje, hver med en `nb:`-linje og en

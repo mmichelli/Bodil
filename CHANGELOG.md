@@ -25,6 +25,14 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - Innsending går bare med bekreftelsen eieren har skrevet inn, et låst år avviser hver kommando som
   ville endre det, og tilstanden har aldri fødselsnummer eller nøkler.
 
+### `ekorn doktor`
+
+- **`ekorn doktor`** (`ekorn doctor`) går gjennom oppsettet og sier hva som må rettes: programmene,
+  mappa og `selskap.yaml`, om private filer holdes utenfor git, om de låste årene og bilagene er
+  uendret, om et åpent år fortsatt følger av grunnlaget, Maskinporten og Wenche-versjonen (lest fra
+  CI-jobben når Ekorn bygges), lagringsstedene, nøkkelen og språket. Den endrer ingenting, går ikke
+  på nettet og viser aldri fødselsnummer eller nøkler. Hjelpen nevner den øverst.
+
 ### Linux-nedlastingen installerer seg selv
 
 - **Linux-pakken har `install.sh`**: den legger programmene i `~/.local/lib/ekorn`, `ekorn`,

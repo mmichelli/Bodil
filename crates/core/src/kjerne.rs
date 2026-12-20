@@ -559,7 +559,7 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
 
 /// Fila med svarene i veiviseren.
 pub const SVARFIL: &str = "svar.yaml";
-const VEIVISERMERKE: &str = "Ført med Ekorns veiviser";
+pub const VEIVISERMERKE: &str = "Ført med Ekorns veiviser";
 
 /// Leser det veiviseren trenger for året: `selskap.yaml`, `<år>/bankeksport.csv`,
 /// fjorårets `regnskap.md` når det finnes, og svarene som er gitt så langt.
@@ -1057,6 +1057,23 @@ fn les_bilagsliste(rot: &Path, aar: i32) -> Result<Vec<(String, String, String, 
     Ok(rot_y["bilag"].as_vec().map(Vec::as_slice).unwrap_or_default().iter().map(|b| (t(&b["id"]), t(&b["gjelder"]), t(&b["fil"]), t(&b["sha256"]))).collect())
 }
 
+/// Hvorfor et bilag i lista ikke stemmer: fila er borte, eller sjekksummen er en annen.
+fn bilagsfeil(mappe: &Path, aar: i32, fil: &str, sum: &str) -> Option<String> {
+    match laas::sha256(&mappe.join(fil)) {
+        Err(_) => Some(tr!("{aar}/bilag/{fil} finnes ikke lenger", aar, fil)),
+        Ok(naa) if naa != sum => Some(tr!("{aar}/bilag/{fil} er endret etter at det ble lagt ved", aar, fil)),
+        Ok(_) => None,
+    }
+}
+
+/// Hele lista i `<år>/bilag.yaml` mot filene i `<år>/bilag/`: (antall bilag i lista, de som
+/// ikke stemmer). Også for et år som ikke er ført med veiviseren.
+pub fn bilag_avvik(rot: &Path, aar: i32) -> Result<(usize, Vec<String>), String> {
+    let liste = les_bilagsliste(rot, aar)?;
+    let mappe = rot.join(aar.to_string()).join("bilag");
+    Ok((liste.len(), liste.iter().filter_map(|(_, _, fil, sum)| bilagsfeil(&mappe, aar, fil, sum)).collect()))
+}
+
 /// Hva året trenger av bilag, og hva som er lagt ved. Følger veiviseren, så lista er
 /// tom for et år som ikke er ført med den.
 pub fn bilag(rot: &Path, aar: i32) -> Result<Vec<Bilagsrad>, String> {
@@ -1071,14 +1088,7 @@ pub fn bilag(rot: &Path, aar: i32) -> Result<Vec<Bilagsrad>, String> {
             // Et bilag lagt ved før id-ene ble avtrykk, står under «linje-N»: det gjelder når innholdet er det samme.
             let gammel = |id: &str| krav.id.starts_with("linje-") && id.strip_prefix("linje-").is_some_and(|n| n.parse::<usize>().is_ok());
             let mine: Vec<_> = liste.iter().filter(|(id, gjelder, _, _)| (*id == krav.id || gammel(id)) && *gjelder == krav.gjelder).collect();
-            let feil: Vec<String> = mine
-                .iter()
-                .filter_map(|(_, _, fil, sum)| match laas::sha256(&mappe.join(fil)) {
-                    Err(_) => Some(tr!("{aar}/bilag/{fil} finnes ikke lenger", aar, fil)),
-                    Ok(naa) if naa != *sum => Some(tr!("{aar}/bilag/{fil} er endret etter at det ble lagt ved", aar, fil)),
-                    Ok(_) => None,
-                })
-                .collect();
+            let feil: Vec<String> = mine.iter().filter_map(|(_, _, fil, sum)| bilagsfeil(&mappe, aar, fil, sum)).collect();
             Bilagsrad {
                 nr: i + 1,
                 // Bare filer som faktisk ligger der, uendret, teller som lagt ved.
