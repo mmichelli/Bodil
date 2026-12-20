@@ -1,7 +1,15 @@
 # To adresser, begge med https. Vennene bruker S3-adressen. Admin-adressen bruker bare du,
 # fra Ekorn, med admin-tokenet.
 {$S3_VERT} {
-	reverse_proxy garage:3900
+	# Påmeldingen til et lagringssted alle kan bruke. Den svarer bare når den kjører
+	# (./sett-opp.sh … aapent). Ekorn lager aldri en bøtte som heter bare «ekorn», så
+	# stien kolliderer ikke med S3.
+	handle /ekorn/lager* {
+		reverse_proxy paamelding:8377
+	}
+	handle {
+		reverse_proxy garage:3900
+	}
 }
 
 {$ADMIN_VERT} {

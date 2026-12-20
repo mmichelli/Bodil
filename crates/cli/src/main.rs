@@ -181,7 +181,7 @@ const KOMMANDOER: [&str; 25] = ["brev", "lager", "regnskapsforer", "folio", "sen
 /// et valg med en skrivefeil skal ikke bare forsvinne.
 const VALG: [(&str, &[&str]); 25] = [
     ("brev", &[]),
-    ("lager", &["--land", "--navn", "--region", "--nokkel-id", "--endpoint", "--bucket", "--kontakt", "--fjern", "--eldre", "--til"]),
+    ("lager", &["--land", "--navn", "--region", "--nokkel-id", "--endpoint", "--bucket", "--kontakt", "--fjern", "--eldre", "--til", "--standard", "--adresse", "--lytt", "--per-adresse", "--per-dogn", "--i-alt"]),
     ("regnskapsforer", &["--til", "--zip", "--med-fodselsnummer", "--merknader", "--legg-inn"]),
     ("status", &[]),
     ("sprak", &[]),

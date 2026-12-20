@@ -85,6 +85,13 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - Er selskapet ikke et AS, eller står det som konkurs, under avvikling eller slettet, sier skjemaet det. Svarer ikke registeret, fylles skjemaet inn for hånd som før.
 - «Lagre selskapet» og «Avbryt» står nederst i skjemaet, alltid synlige, i stedet for i tittellinja.
 
+### Et lagringssted alle kan bruke
+
+- Den som driver et lagringssted, kan åpne det for alle: `./sett-opp.sh … aapent` starter en påmelding (`ekorn lager paamelding`) ved siden av Garage. En Ekorn som spør, får en egen bøtte med tilfeldig navn, en egen nøkkel og en kvote. Ingen konto, og ingenting om selskapet sendes.
+- I vinduet: «Bruk Ekorns lagringssted» står først under Lagring når Ekorn er bygget med et standardsted (`EKORN_STANDARD_LAGER`). Adressen til et åpent lagringssted kan også limes inn der invitasjonen limes inn. Ekorn viser hvem stedet er, hvor det ligger og hvor stor plassen er, før noe legges til. I terminalen: `ekorn lager bli-med --standard` eller `--adresse https://…`.
+- Grenser mot misbruk: plasser per adresse per døgn, i alt per døgn, og i alt på tjeneren. Adressene telles bare i minnet.
+- Ekorn bruker ikke en plass som ligger et annet sted enn stedet sa, eller i et land der regnskapet ikke kan oppbevares.
+
 ### Sendt, lastet opp og levert
 
 - Raden «Send inn» på årskortet viser hvert dokument med sin status når noe er sendt eller prøvd: sendt med dato, lastet opp og venter på signering i Altinn, prøvd mot testmiljøet (ikke levert), endret etter sending, eller ikke sendt.

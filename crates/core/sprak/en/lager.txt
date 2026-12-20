@@ -500,8 +500,8 @@ en: The country a folder is in:
 nb: Legg til
 en: Add
 
-nb: Lim inn koden du har fått fra den som driver lagringsstedet. Koden er et passord, og vises ikke.
-en: Paste the code you received from whoever runs the storage place. The code is a password, and is not shown.
+nb: Lim inn koden du har fått fra den som driver lagringsstedet. Koden er et passord, og vises ikke. Har du fått adressen til et åpent lagringssted (https://…), lim inn den.
+en: Paste the code you were given by whoever runs the storage place. The code is a password, so it isn't shown. If you were given the address of an open storage place (https://…), paste that instead.
 
 nb: Feltene står hos leverandøren. Den hemmelige nøkkelen lagres bare på denne maskinen, og vises ikke igjen.
 en: Your provider has these details. The secret key is stored only on this computer, and is not shown again.
@@ -1010,3 +1010,72 @@ en: {s3}, in {land}. Quota per friend: {kvote}.
 
 nb: {venn} er invitert.
 en: {venn} has been invited.
+
+nb: Adresse: {adresse}
+en: Address: {adresse}
+
+nb: Adressen til lagringsstedet må begynne med https://. Ingenting er sendt.
+en: The storage place's address must start with https://. Nothing has been sent.
+
+nb: Bruk Ekorns lagringssted
+en: Use Ekorn's storage place
+
+nb: Den skal stå bak en proxy med https. Stopp med Ctrl+C.
+en: It belongs behind a proxy with https. Stop it with Ctrl+C.
+
+nb: Denne utgaven av Ekorn har ikke et standard lagringssted. Oppgi adressen: ekorn lager bli-med --adresse https://…  Ingenting er endret.
+en: This build of Ekorn has no default storage place. Give the address: ekorn lager bli-med --adresse https://…  Nothing has changed.
+
+nb: Drives av {kontakt}.
+en: Run by {kontakt}.
+
+nb: Du har allerede en plass der: lagringsstedet {navn}. Ingenting er endret.
+en: You already have a place there: the storage place {navn}. Nothing has changed.
+
+nb: Ekorn ber stedet om en plass, og får en nøkkel som bare gjelder den. Ingenting om selskapet sendes, og du trenger ingen konto. Det blir ett av de tre lagringsstedene du trenger.
+en: Ekorn asks the place for a space and gets a key that works for that space alone. Nothing about your company is sent, and you don't need an account. It counts as one of the three storage places you need.
+
+nb: Et lagringssted alle kan bruke, gratis. Ekorn spør først hvem det er, og du velger etterpå.
+en: A storage place anyone can use, free. Ekorn asks who runs it first, and then you decide.
+
+nb: Fikk ikke svar fra lagringsstedet. Se at maskinen er på nett og prøv igjen senere. Ingenting er endret.
+en: No answer from the storage place. Check that you're online and try again later. Nothing has changed.
+
+nb: Kunne ikke lytte på {lytt}: {e}
+en: Couldn't listen on {lytt}: {e}
+
+nb: Lagringsstedet er fullt og tar ikke imot flere. Velg et annet lagringssted. Ingenting er endret.
+en: The storage place is full and isn't taking anyone new. Choose another storage place. Nothing has changed.
+
+nb: Lagringsstedet ga en plass et annet sted enn det sa. Ekorn bruker den ikke. Ingenting er endret.
+en: The storage place offered a space somewhere other than where it said. Ekorn won't use it. Nothing has changed.
+
+nb: Lagringsstedet har gitt flere plasser til nettet ditt det siste døgnet enn det gir. Prøv igjen i morgen. Ingenting er endret.
+en: The storage place has already given your network as many spaces as it allows in a day. Try again tomorrow. Nothing has changed.
+
+nb: Lagringsstedet har gitt så mange plasser i dag som det gir på ett døgn. Prøv igjen i morgen. Ingenting er endret.
+en: The storage place has given out as many spaces today as it allows in a day. Try again tomorrow. Nothing has changed.
+
+nb: Lagringsstedet sier at det ligger i {land}, og der kan regnskapet ikke oppbevares. Ingenting er endret.
+en: The storage place says it's in {land}, and the accounts can't be kept there. Nothing has changed.
+
+nb: Lagringsstedet svarer på en måte denne utgaven av Ekorn ikke kjenner. Oppdater Ekorn og prøv igjen. Ingenting er endret.
+en: The storage place answers in a way this version of Ekorn doesn't know. Update Ekorn and try again. Nothing has changed.
+
+nb: Påmeldingen for {navn} lytter på {lytt}. Plass per selskap: {kvote} MB. Grenser: {a} per adresse per døgn, {d} per døgn, {i} i alt.
+en: Sign-up for {navn} is listening on {lytt}. Space per company: {kvote} MB. Limits: {a} per address per day, {d} per day, {i} in all.
+
+nb: Stedet er fullt og tar ikke imot flere akkurat nå. Velg et annet lagringssted.
+en: The place is full and isn't taking anyone new just now. Choose another storage place.
+
+nb: {navn} skal være et helt tall over 0.
+en: {navn} must be a whole number above 0.
+
+nb: {navn}, i {land}. {plass} per selskap, gratis. Kopiene krypteres på maskinen din før de sendes, så den som driver stedet, kan ikke lese dem.
+en: {navn}, in {land}. {plass} per company, free. Your copies are encrypted on your machine before they're sent, so whoever runs the place can't read them.
+
+nb: {tid}: Garage svarte ikke, så ingen plass ble gitt.
+en: {tid}: Garage didn't answer, so no space was given.
+
+nb: {tid}: ga en ny plass.
+en: {tid}: gave out a new space.

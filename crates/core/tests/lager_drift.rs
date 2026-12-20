@@ -287,6 +287,123 @@ fn navnet_blir_et_gyldig_boettenavn() {
 }
 
 // ---------------------------------------------------------------------------------------
+// ---------------------------------------------------------------------------------------
+// Et lagringssted alle kan bruke: påmeldingen ved siden av Garage.
+
+use ekorn_core::lager::paamelding::{self, Regler, Teller};
+
+fn spor(m: &Miljo, regler: &Regler, teller: &mut Teller, metode: &str, sti: &str, adresse: &str, naa: u64) -> (u16, Value) {
+    let u = paamelding::svar(&m.oppsett, regler, teller, metode, sti, adresse, naa, &m.garage);
+    (u.status, serde_json::from_str(&u.kropp).unwrap())
+}
+
+#[test]
+fn paameldingen_sier_hvem_stedet_er_uten_aa_roere_tjeneren() {
+    let m = tilkoblet();
+    let for_kall = m.garage.0.lock().unwrap().kall.len();
+    let (status, v) = spor(&m, &Regler::default(), &mut Teller::default(), "GET", "/ekorn/lager", "203.0.113.7", 1000);
+    assert_eq!(status, 200);
+    assert_eq!(v, json!({"v": 1, "navn": "Hos Ola", "s3": "https://s3.example.no", "land": "NO", "kontakt": "Ola, 900 00 000", "kvote_mb": 1024, "aapent": true}));
+    assert_eq!(m.garage.0.lock().unwrap().kall.len(), for_kall);
+}
+
+#[test]
+fn en_paamelding_gir_en_egen_boette_med_tilfeldig_navn() {
+    let m = tilkoblet();
+    let mut teller = Teller::default();
+    let (status, v) = spor(&m, &Regler::default(), &mut teller, "POST", "/ekorn/lager/bli-med", "203.0.113.7", 1000);
+    assert_eq!(status, 201, "{v}");
+    let en = invitasjon::les(v["kode"].as_str().unwrap()).unwrap();
+    let (_, v) = spor(&m, &Regler::default(), &mut teller, "POST", "/ekorn/lager/bli-med/", "203.0.113.7", 1001);
+    let to = invitasjon::les(v["kode"].as_str().unwrap()).unwrap();
+    assert!(en.bucket.starts_with("ekorn-p") && en.bucket.len() == 27, "{}", en.bucket);
+    assert_ne!(en.bucket, to.bucket);
+    assert_ne!(en.nokkel_id, to.nokkel_id);
+    let t = m.garage.0.lock().unwrap();
+    assert_eq!(t.bøtter.len(), 2);
+    assert!(t.bøtter.values().all(|b| b["quotas"]["maxSize"] == json!(1024u64 * 1024 * 1024)));
+}
+
+#[test]
+fn grensene_holder_per_adresse_per_dogn_og_i_alt() {
+    let m = tilkoblet();
+    let regler = Regler { per_adresse: 2, per_dogn: 3, i_alt: 4 };
+    let mut teller = Teller::default();
+    let mut be = |adresse: &str, naa: u64| spor(&m, &regler, &mut teller, "POST", "/ekorn/lager/bli-med", adresse, naa);
+    assert_eq!(be("a", 0).0, 201);
+    assert_eq!(be("a", 10).0, 201);
+    // Samme adresse en tredje gang: nei, og ingen ny bøtte.
+    let (status, v) = be("a", 20);
+    assert_eq!((status, v["feil"].as_str()), (429, Some("for_mange_fra_deg")));
+    assert_eq!(be("b", 30).0, 201);
+    // Tre i dag: nok for døgnet, også for en ny adresse.
+    assert_eq!(be("c", 40).1["feil"], "for_mange_i_dag");
+    assert_eq!(m.garage.0.lock().unwrap().bøtter.len(), 3);
+    // Et døgn senere er tellingen glemt, og det er plass til én til før tjeneren er full.
+    let dogn = 24 * 60 * 60;
+    assert_eq!(be("a", dogn + 31).0, 201);
+    let (status, v) = be("c", dogn + 32);
+    assert_eq!((status, v["feil"].as_str()), (503, Some("fullt")));
+    let (_, om) = spor(&m, &regler, &mut teller, "GET", "/ekorn/lager", "c", dogn + 33);
+    assert_eq!(om["aapent"], false);
+    assert_eq!(m.garage.0.lock().unwrap().bøtter.len(), 4);
+}
+
+#[test]
+fn paameldingen_roper_ikke_ut_tjenerens_feil() {
+    let m = tilkoblet();
+    m.garage.0.lock().unwrap().feil_paa = Some(("CreateKey".into(), 500));
+    let u = paamelding::svar(&m.oppsett, &Regler::default(), &mut Teller::default(), "POST", "/ekorn/lager/bli-med", "a", 0, &m.garage);
+    assert_eq!(u.status, 502);
+    assert_eq!(u.kropp, r#"{"v":1,"feil":"tjeneren_svarer_ikke"}"#);
+    assert!(m.garage.0.lock().unwrap().bøtter.is_empty(), "bøtta som ble laget underveis, er tatt bort");
+    // Andre stier og metoder.
+    let mut t = Teller::default();
+    assert_eq!(spor(&m, &Regler::default(), &mut t, "GET", "/ekorn/lager/bli-med", "a", 0).0, 405);
+    assert_eq!(spor(&m, &Regler::default(), &mut t, "GET", "/v2/ListBuckets", "a", 0).0, 404);
+    // Uten oppsett: ikke satt opp.
+    let tom = miljo();
+    assert_eq!(spor(&tom, &Regler::default(), &mut t, "GET", "/ekorn/lager", "a", 0).0, 503);
+}
+
+/// Ekorn hos eieren snakker med påmeldingen gjennom den samme `Http`: her rett inn i `svar`.
+struct Paamelding<'a> {
+    m: &'a Miljo,
+    regler: Regler,
+    teller: Mutex<Teller>,
+    sett: Mutex<Vec<String>>,
+}
+
+impl Http for Paamelding<'_> {
+    fn send(&self, metode: &str, url: &str, _hoder: &[(String, String)], kropp: &[u8]) -> Result<Svar, String> {
+        assert!(kropp.is_empty(), "ingenting om selskapet sendes");
+        self.sett.lock().unwrap().push(format!("{metode} {url}"));
+        let sti = url.strip_prefix("https://lager.example.no").expect("bare påmeldingen");
+        let u = paamelding::svar(&self.m.oppsett, &self.regler, &mut self.teller.lock().unwrap(), metode, sti, "203.0.113.7", 0, &self.m.garage);
+        Ok(Svar { status: u.status, kropp: u.kropp.into_bytes() })
+    }
+}
+
+#[test]
+fn ekorn_spor_hvem_stedet_er_og_henter_en_kode() {
+    let m = tilkoblet();
+    let p = Paamelding { m: &m, regler: Regler { per_adresse: 1, ..Regler::default() }, teller: Mutex::default(), sett: Mutex::default() };
+    let om = paamelding::om("https://lager.example.no", &p).unwrap();
+    assert_eq!((om.navn.as_str(), om.land.as_str(), om.kvote_mb, om.aapent), ("Hos Ola", "NO", 1024, true));
+    let linje = paamelding::omlinje(&om);
+    assert!(linje.contains("Hos Ola") && linje.contains("Norge") && linje.contains("1 GB") && linje.contains("krypteres"), "{linje}");
+    let kode = paamelding::hent_kode("https://lager.example.no", &p).unwrap();
+    assert_eq!(invitasjon::les(&kode).unwrap().endpoint, "https://s3.example.no");
+    // Grensen sies på norsk, uten koder.
+    let feil = paamelding::hent_kode("https://lager.example.no", &p).unwrap_err();
+    assert!(feil.contains("i morgen") && feil.contains("Ingenting er endret"), "{feil}");
+    assert_eq!(*p.sett.lock().unwrap(), ["GET https://lager.example.no/ekorn/lager", "POST https://lager.example.no/ekorn/lager/bli-med", "POST https://lager.example.no/ekorn/lager/bli-med"]);
+    // Uten https sendes ingenting.
+    let feil = paamelding::om("http://lager.example.no", &p).unwrap_err();
+    assert!(feil.contains("https://"), "{feil}");
+    assert_eq!(p.sett.lock().unwrap().len(), 3);
+}
+
 // Mot en ekte Garage. Kjøres bare når EKORN_GARAGE peker på programmet.
 
 #[test]
@@ -327,6 +444,59 @@ fn ekte_garage_inviter_bli_med_og_sikre() {
     ekorn_core::lager::bli_med(&rot, &venn2, &ny, "2026-12-19").unwrap();
     drift::steng(&oppsett, "kari", &nett).unwrap();
     assert!(!drift::venner(&oppsett, &nett).unwrap()[0].aapen);
+}
+
+/// Hele veien: en ekte Garage, påmeldingen på en ekte port, og en Ekorn som spør, blir med
+/// og skriver, leser og låser opp en prøvefil.
+#[test]
+fn ekte_garage_paamelding_over_nettet() {
+    let Some(program) = std::env::var_os("EKORN_GARAGE") else { return };
+    let ekte = EkteGarage::start(std::path::Path::new(&program));
+    let t = tempfile::tempdir().unwrap();
+    let oppsett = Oppsett { mappe: t.path().join("konfig"), nokkel: t.path().join("konfig/nokkel.txt") };
+    let nett = ekorn_core::lager::s3::Nett::default();
+    let d = Drift { navn: "Ekorns lager".into(), admin: ekte.admin.clone(), s3: ekte.s3.clone(), region: "garage".into(), land: "NO".into(), kontakt: "Ola".into(), kvote_mb: 10 };
+    drift::koble_til(&oppsett, &d, &Hemmelig::ny(ekte.token.clone()), &nett).unwrap();
+    let lytter = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let adresse = format!("http://127.0.0.1:{}", lytter.local_addr().unwrap().port());
+    let tjener = oppsett.clone();
+    std::thread::spawn(move || {
+        let (nett, regler, mut teller) = (ekorn_core::lager::s3::Nett::default(), Regler { per_adresse: 1, ..Regler::default() }, Teller::default());
+        for strom in lytter.incoming().flatten() {
+            paamelding::betjen(strom, &tjener, &regler, &mut teller, 0, &nett);
+        }
+    });
+    let rot = t.path().join("regnskap");
+    std::fs::create_dir_all(&rot).unwrap();
+    let venn = Oppsett { mappe: t.path().join("venn"), nokkel: t.path().join("venn/nokkel.txt") };
+    std::fs::create_dir_all(&venn.mappe).unwrap();
+    {
+        use age::secrecy::ExposeSecret;
+        let id = age::x25519::Identity::generate();
+        std::fs::write(&venn.nokkel, format!("# public key: {}\n{}\n", id.to_public(), id.to_string().expose_secret())).unwrap();
+        std::fs::write(rot.join("mottakere.txt"), format!("{}  # eier\n", id.to_public())).unwrap();
+        std::fs::write(rot.join("selskap.yaml"), "selskap:\n  navn: \"Test Holding AS\"\n  org_nummer: \"123456785\"\n").unwrap();
+    }
+    let linjer = paamelding::bli_med(&rot, &venn, &adresse, &nett, "2026-12-20").unwrap();
+    assert!(linjer.join(" ").contains("ekorns-lager") && !linjer.join(" ").contains("ikke prøvd"), "{linjer:?}");
+    let k = ekorn_core::lager::Konfig::les(&venn).unwrap();
+    let aapnet = ekorn_core::lager::aapne(&venn, &k);
+    let p = ekorn_core::lager::proev(&rot, &venn, &aapnet[0], "2026-12-20");
+    assert!(p.is_ok(), "{p:?} {:?}", ekorn_core::lager::ta_detaljer());
+    // En gang til: eieren har plassen allerede, og påmeldingen spørres ikke om en ny.
+    let feil = paamelding::bli_med(&rot, &venn, &adresse, &nett, "2026-12-20").unwrap_err();
+    assert!(feil.contains("allerede"), "{feil}");
+    assert_eq!(drift::antall(&oppsett, &nett).unwrap(), 1);
+    // En annen Ekorn bak samme adresse får nei: grensen er én.
+    let feil = paamelding::hent_kode(&adresse, &nett).unwrap_err();
+    assert!(feil.contains("i morgen"), "{feil}");
+    // Søppel på porten gir et svar, ikke en heng.
+    use std::io::{Read, Write};
+    let mut s = std::net::TcpStream::connect(adresse.trim_start_matches("http://")).unwrap();
+    s.write_all(b"tull\r\n\r\n").unwrap();
+    let mut svar = String::new();
+    s.read_to_string(&mut svar).unwrap();
+    assert!(svar.starts_with("HTTP/1.1 400"), "{svar}");
 }
 
 use std::path::Path;

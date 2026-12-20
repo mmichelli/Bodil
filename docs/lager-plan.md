@@ -26,6 +26,8 @@ tidlig, og la regnskapsføreren lese. Det er et tynt lag i Ekorn, ikke en server
 Priser og vilkår over er hentet fra leverandørenes sider i desember 2026 og må sjekkes på
 nytt før de nevnes for brukere.
 
+**Revidert 20. desember 2026: et åpent lagringssted.** Ett unntak fra «ikke en egen tjeneste»: den som driver et lagringssted, kan kjøre en liten påmelding ved siden av Garage, så hvem som helst får en plass uten invitasjon (`docs/lager-drift.md`). Den har ingen kontoer og ingen innlogging, lagrer ingenting om den som spør, og er Ekorn selv. Et slikt sted er ett av de tre lagringsstedene, aldri det eneste.
+
 ## Hva loven krever
 
 Hentet med `ekorn lov` (Lovdata, desember 2026). Teksten er lov og forskrift, ikke en

@@ -66,6 +66,39 @@ Lista viser hver venn med hvor mye de bruker av kvoten. Den hentes fra tjeneren 
 
 Ekorn rører bare bøtter som begynner med `ekorn-`.
 
+## Et lagringssted alle kan bruke
+
+Vil du la hvem som helst bruke lagringsstedet, uten at du lager en invitasjon til hver, kjører du **påmeldingen** ved siden av Garage. Da spør en Ekorn om en plass og får den med en gang: en egen bøtte med tilfeldig navn, en egen nøkkel og en kvote. Ingen konto, og ingenting om selskapet sendes. Påmeldingen er Ekorn selv (`ekorn lager paamelding`), og står bak samme adresse som S3.
+
+```
+./sett-opp.sh s3.dittdomene.no admin.dittdomene.no 100G aapent "Ekorns lager" "Ola, ola@example.no" 200
+```
+
+De tre siste er navnet folk ser, hvem som driver og hvordan de nås, og plassen per selskap i MB. Skriptet laster ned siste utgivelse av Ekorn for Linux (eller bruker programmet `ekorn` hvis det ligger i mappa), skriver `paamelding/drift.yaml`, og starter påmeldingen sammen med Garage og Caddy. Admin-tokenet går inn som miljøvariabel fra `.env`, som bare du kan lese.
+
+Slik blir folk med:
+
+- I vinduet: **Lagring**, **Lim inn en invitasjon**, og lim inn adressen (`https://s3.dittdomene.no`). Ekorn viser hvem stedet er, hvor det ligger og hvor stor plassen er, før noe legges til.
+- I terminalen: `ekorn lager bli-med --adresse https://s3.dittdomene.no`.
+- Er Ekorn bygget med `EKORN_STANDARD_LAGER=https://s3.dittdomene.no`, står knappen **Bruk Ekorns lagringssted** først under Lagring, og `ekorn lager bli-med --standard` virker uten adresse. Miljøvariabelen med samme navn peker en ferdig bygget Ekorn et annet sted.
+
+Det som stopper misbruk, er at plassen er liten og at det er grenser:
+
+| Grense | Standard | Valg |
+|---|---|---|
+| Nye plasser per adresse per døgn | 3 | `--per-adresse` |
+| Nye plasser i alt per døgn | 200 | `--per-dogn` |
+| Plasser i alt på tjeneren | 2000 | `--i-alt` |
+
+Med 200 MB per plass og 2000 plasser kan tjeneren i verste fall fylles med 400 GB: sett tallene etter disken du har. Er det fullt, sier påmeldingen det, og Ekorn ber eieren velge et annet sted. Tellingen per adresse ligger bare i minnet, og adressene skrives aldri til en fil eller logg. Påmeldingen skriver én linje hver gang den gir en plass.
+
+Det du bør vite før du åpner for alle:
+
+- Du vet ikke hvem som bruker stedet. Bøttene har tilfeldige navn, og innholdet er kryptert. Du kan se hvor mye hver bruker (lista over vennene), og stenge en bøtte ute.
+- Ekorn sletter aldri en bøtte. En plass noen ba om og aldri brukte, står til du sletter den selv med Garage. Tomme bøtter kan slettes når som helst; bøtter med kopier tidligst fem år etter siste regnskapsår i dem.
+- Mister noen maskinen og nøkkelen til plassen sin, kan de be om en ny plass. Den gamle blir stående. Kopiene deres ligger også på de to andre lagringsstedene Ekorn ber dem ha.
+- Slutter du, si fra i god tid, der folk finner Ekorn. Årskontrollen sier fra til hver eier når stedet ikke svarer.
+
 ## Uten Garage
 
 Driver du en annen S3-tjener (for eksempel MinIO), lager du bøtta, en nøkkel med tilgang bare til den bøtta, og en kvote selv, og lager invitasjonen i terminalen:
@@ -80,4 +113,4 @@ Ekorn skriver koden én gang, og fører den ikke i loggen. Den ser slik ut: `eko
 
 ## Slik er det testet
 
-`crates/core/tests/lager_drift.rs` kjører mot en falsk Garage, og, når `EKORN_GARAGE` peker på Garage-programmet, mot en ekte Garage: koble til, invitere, vennen blir med og skriver, leser og låser opp en prøvefil, ny kode stenger den gamle ute, og å stenge virker.
+`crates/core/tests/lager_drift.rs` kjører mot en falsk Garage (også påmeldingen og grensene), og, når `EKORN_GARAGE` peker på Garage-programmet, mot en ekte Garage: koble til, invitere, vennen blir med og skriver, leser og låser opp en prøvefil, ny kode stenger den gamle ute, og å stenge virker. Påmeldingen prøves på samme måte på en ekte port: en Ekorn spør, blir med og prøver stedet, får nei når grensen er nådd, og søppel på porten gir et svar og ikke en heng.

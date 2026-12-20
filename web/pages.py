@@ -551,6 +551,7 @@ def private():
     ("Når noen ser over", "Gjennomgangsfila er laget for å deles, og inneholder ikke fødselsnummer. Den inneholder regnskapstallene."),
     ("Når du lager kopier", f"Hver kopi er kryptert med {a('https://age-encryption.org', 'age')} og nøkkelen din før den forlater maskinen. Lagringsstedet ser bare krypterte filer, med organisasjonsnummer og årstall i filnavnet. Steder utenfor EØS, Storbritannia og Sveits avvises. {g('sikkerhetskopi', 'Om kopiene')}."),
     ("Når du søker opp selskapet", "Skjemaet for selskapet kan søke i Brønnøysundregistrenes åpne register og fylle inn navn, adresse, stiftelsesdato, aksjekapital og leder. Registeret får det du skriver i søkefeltet, og ikke noe annet. Elleve siffer sendes aldri: det kan være et fødselsnummer."),
+    ("Når du bruker et åpent lagringssted", "Ekorn spør stedet hvem det er, og ber om en plass. Stedet får ikke vite noe om selskapet, og du trenger ingen konto. Det ser adressen forespørselen kom fra, og senere de krypterte kopiene."),
     ("Når du slår opp lovtekst", "<code>ekorn lov</code> henter Lovdatas åpne data og legger dem i mappa. Lovdata får en forespørsel om fila, ikke noe om selskapet."),
     ("Hvis du bruker en AI-assistent", "Da leser assistenten det du lar den lese, og det går til leverandøren av den. Appen trenger ingen assistent."),
 ])}</section>

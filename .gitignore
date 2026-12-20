@@ -52,3 +52,7 @@ target/
 
 # Arbeidskopier for parallelle agenter
 .claude/worktrees/
+
+# Et åpent lagringssted (deploy/lager/sett-opp.sh … aapent): programmet og oppsettet
+deploy/lager/ekorn
+deploy/lager/paamelding/

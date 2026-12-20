@@ -320,6 +320,13 @@ pub fn venner(oppsett: &Oppsett, http: &dyn Http) -> Result<Vec<Venn>, String> {
     Ok(ut)
 }
 
+/// Hvor mange bøtter Ekorn har laget på tjeneren. Ett kall, uten oppslag per bøtte.
+pub fn antall(oppsett: &Oppsett, http: &dyn Http) -> Result<usize, String> {
+    let (d, token) = hent(oppsett)?;
+    let liste = garage(http, &d, &token).kall("GET", "ListBuckets", None, &tr!("lista over bøttene")).map_err(|(_, e)| e)?;
+    Ok(liste.as_array().into_iter().flatten().filter(|b| b["globalAliases"].as_array().is_some_and(|a| a.iter().any(|x| x.as_str().is_some_and(|s| s.starts_with(PREFIKS))))).count())
+}
+
 /// Størrelse i MB eller GB, avrundet.
 pub fn storrelse(bytes: u64) -> String {
     let mb = bytes as f64 / (1024.0 * 1024.0);

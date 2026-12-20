@@ -16,6 +16,7 @@
 
 pub mod drift;
 pub mod invitasjon;
+pub mod paamelding;
 pub mod s3;
 
 use std::collections::{BTreeMap, BTreeSet};

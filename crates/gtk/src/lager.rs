@@ -28,6 +28,8 @@ struct Lagring {
     melding: RefCell<Option<(String, bool)>>,
     /// Hvilken måte å legge til på som er åpen: "kode", "s3" eller ingen.
     skjema: RefCell<Option<&'static str>>,
+    /// Det standardstedet sa om seg selv, når eieren har spurt: adressen og svaret.
+    standard: RefCell<Option<(String, lager::paamelding::Om)>>,
 }
 
 /// Åpner «Lagring».
@@ -41,9 +43,15 @@ pub fn aapne(ui: &Rc<Ui>) {
     visning.add_top_bar(&hode);
     visning.set_content(Some(&rull));
     let dialog = adw::Dialog::builder().title(tr!("Lagring")).content_width(620).content_height(720).child(&visning).build();
-    let side = Rc::new(Lagring { ui: ui.clone(), rot: ui.rot.clone(), oppsett: Oppsett::fra_miljo(), dialog, innhold, spinner, melding: RefCell::default(), skjema: RefCell::default() });
+    let side = Rc::new(Lagring { ui: ui.clone(), rot: ui.rot.clone(), oppsett: Oppsett::fra_miljo(), dialog, innhold, spinner, melding: RefCell::default(), skjema: RefCell::default(), standard: RefCell::default() });
     side.tegn();
     side.dialog.present(Some(&ui.win));
+    // Skjermbildekroken: EKORN_SKJERM=lagring-standard spør standardstedet med en gang.
+    if std::env::var("EKORN_SKJERM").is_ok_and(|s| s == "lagring-standard") {
+        if let Some(adresse) = lager::paamelding::adresse() {
+            side.spor_standard(adresse);
+        }
+    }
 }
 
 fn knapp(tekst: &str, framhevet: bool) -> gtk::Button {
@@ -183,6 +191,51 @@ impl Lagring {
         }
     }
 
+    /// Spør et åpent lagringssted hvem det er. Ingenting om selskapet sendes, og ingenting
+    /// legges til før eieren har sett svaret og valgt det.
+    fn spor_standard(self: &Rc<Self>, adresse: String) {
+        let a = adresse.clone();
+        self.bak(
+            move || lager::paamelding::om(&a, &lager::s3::Nett::default()),
+            move |s, r| match r {
+                Ok(om) => {
+                    *s.standard.borrow_mut() = Some((adresse, om));
+                    *s.skjema.borrow_mut() = Some("standard");
+                    *s.melding.borrow_mut() = None;
+                    s.tegn();
+                }
+                Err(e) => s.meld(e, true),
+            },
+        );
+    }
+
+    /// Ber om plassen og blir med, og prøver stedet med en gang.
+    fn ta_plass(self: &Rc<Self>, adresse: String) {
+        let (rot, oppsett) = (self.rot.clone(), self.oppsett.clone());
+        *self.skjema.borrow_mut() = None;
+        *self.standard.borrow_mut() = None;
+        self.bak(
+            move || {
+                // Uten nøkkel kan ingenting prøves: den lages først, én gang.
+                if !oppsett.nokkel.exists() {
+                    sikre::ny_nokkel(&rot, &i_dag().to_string())?;
+                }
+                let linjer = lager::paamelding::bli_med(&rot, &oppsett, &adresse, &lager::s3::Nett::default(), &i_dag().to_string())?;
+                let navn = lager::Konfig::les(&oppsett).ok().and_then(|k| k.plasser.last().map(|p| p.navn.clone()));
+                Ok((linjer, navn))
+            },
+            |s, r: Result<(Vec<String>, Option<String>), String>| match r {
+                Ok((linjer, navn)) => {
+                    s.meld_resultat(Ok(linjer));
+                    if let Some(navn) = navn {
+                        s.proev(navn);
+                    }
+                }
+                Err(e) => s.meld_resultat(Err(e)),
+            },
+        );
+    }
+
     fn velg_mappe(self: &Rc<Self>, land: &'static str) {
         let dialog = gtk::FileDialog::builder().title(tr!("Velg mappa kopiene skal ligge i")).modal(true).build();
         let s = self.clone();
@@ -198,7 +251,16 @@ impl Lagring {
     fn valg_for_sted(self: &Rc<Self>) -> gtk::Box {
         let boks = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(10).build();
         let knapper = rad();
-        let kode = knapp(&tr!("Lim inn en invitasjon"), true);
+        // Standardstedet først, når denne utgaven av Ekorn har ett: da trengs ingen kode.
+        let standard = lager::paamelding::adresse();
+        if let Some(adresse) = standard.clone() {
+            let k = knapp(&tr!("Bruk Ekorns lagringssted"), true);
+            k.set_tooltip_text(Some(&tr!("Et lagringssted alle kan bruke, gratis. Ekorn spør først hvem det er, og du velger etterpå.")));
+            let s = self.clone();
+            k.connect_clicked(move |_| s.spor_standard(adresse.clone()));
+            knapper.append(&k);
+        }
+        let kode = knapp(&tr!("Lim inn en invitasjon"), standard.is_none());
         let s = self.clone();
         kode.connect_clicked(move |_| {
             *s.skjema.borrow_mut() = Some("kode");
@@ -231,6 +293,10 @@ impl Lagring {
                 legg.connect_clicked(move |_| {
                     let kode = f.text().to_string();
                     f.set_text("");
+                    // En adresse er et åpent lagringssted: spør hvem det er, før noe legges til.
+                    if kode.trim().starts_with("https://") || kode.trim().starts_with("http://") {
+                        return s.spor_standard(kode.trim().trim_end_matches('/').to_string());
+                    }
                     let r = lager::bli_med(&s.rot, &s.oppsett, &kode, &i_dag().to_string());
                     *s.skjema.borrow_mut() = None;
                     match r {
@@ -243,11 +309,38 @@ impl Lagring {
                         Err(e) => s.meld(e, true),
                     }
                 });
-                boks.append(&etikett(&tr!("Lim inn koden du har fått fra den som driver lagringsstedet. Koden er et passord, og vises ikke."), &["dim-label"]));
+                boks.append(&etikett(&tr!("Lim inn koden du har fått fra den som driver lagringsstedet. Koden er et passord, og vises ikke. Har du fått adressen til et åpent lagringssted (https://…), lim inn den."), &["dim-label"]));
                 let r = rad();
                 r.append(&felt);
                 r.append(&legg);
                 boks.append(&r);
+            }
+            Some("standard") => {
+                if let Some((adresse, om)) = self.standard.borrow().clone() {
+                    let kort = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(8).css_classes(["card", "kort"]).build();
+                    kort.append(&etikett(&lager::paamelding::omlinje(&om), &[]));
+                    kort.append(&etikett(&tr!("Ekorn ber stedet om en plass, og får en nøkkel som bare gjelder den. Ingenting om selskapet sendes, og du trenger ingen konto. Det blir ett av de tre lagringsstedene du trenger."), &["caption", "dim-label"]));
+                    kort.append(&etikett(&tr!("Adresse: {adresse}", adresse = om.s3), &["caption", "dim-label"]));
+                    let r = rad();
+                    if om.aapent {
+                        let ta = knapp(&tr!("Legg til og prøv"), true);
+                        let s = self.clone();
+                        ta.connect_clicked(move |_| s.ta_plass(adresse.clone()));
+                        r.append(&ta);
+                    } else {
+                        kort.append(&etikett(&tr!("Stedet er fullt og tar ikke imot flere akkurat nå. Velg et annet lagringssted."), &["error"]));
+                    }
+                    let nei = knapp(&tr!("Avbryt"), false);
+                    let s = self.clone();
+                    nei.connect_clicked(move |_| {
+                        *s.skjema.borrow_mut() = None;
+                        *s.standard.borrow_mut() = None;
+                        s.tegn();
+                    });
+                    r.append(&nei);
+                    kort.append(&r);
+                    boks.append(&kort);
+                }
             }
             Some("s3") => {
                 let gruppe = adw::PreferencesGroup::builder().title(tr!("S3-lagring")).description(tr!("Feltene står hos leverandøren. Den hemmelige nøkkelen lagres bare på denne maskinen, og vises ikke igjen.")).build();

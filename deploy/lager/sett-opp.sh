@@ -3,6 +3,13 @@
 #
 #   ./sett-opp.sh s3.dittdomene.no admin.dittdomene.no 100G
 #
+# Et lagringssted alle kan bruke, uten invitasjoner (da kjører også påmeldingen):
+#
+#   ./sett-opp.sh s3.dittdomene.no admin.dittdomene.no 100G aapent "Ekorns lager" "Ola, ola@example.no" 200
+#
+# De tre siste er navnet folk ser, hvem som driver og hvordan de nås, og plassen per selskap
+# i MB (200 når den ikke er oppgitt).
+#
 # Begge navnene må peke på maskinen (DNS) før Caddy kan hente sertifikater. Kapasiteten er
 # hvor mye av disken Garage kan bruke. Skriptet lager garage.toml med nye hemmeligheter
 # (én gang: en fil som finnes, skrives aldri over), starter tjenesten og tildeler lagringen.
@@ -12,6 +19,12 @@ set -eu
 S3_VERT=${1:?Oppgi S3-adressen, for eksempel s3.dittdomene.no}
 ADMIN_VERT=${2:?Oppgi admin-adressen, for eksempel admin.dittdomene.no}
 KAPASITET=${3:-100G}
+AAPENT=${4:-}
+NAVN=${5:-Ekorns lager}
+KONTAKT=${6:-}
+KVOTE_MB=${7:-200}
+# Der ferdige Ekorn-programmer lastes ned fra, når ./ekorn ikke ligger her fra før.
+UTGIVELSER=${UTGIVELSER:-https://github.com/mmichelli/Bodil/releases}
 # Hvordan garage-kommandoen kjøres. Testene setter den til et lokalt program.
 GARAGE=${GARAGE:-docker compose exec -T garage /garage}
 cd "$(dirname "$0")"
@@ -38,9 +51,44 @@ TOML
 	echo "Laget garage.toml med nye hemmeligheter. Ta vare på fila: den er nøkkelen til tjeneren."
 fi
 
+TOKEN=$(sed -n 's/^admin_token = "\(.*\)"$/\1/p' garage.toml)
+
+if [ "$AAPENT" = aapent ]; then
+	case "$KVOTE_MB" in '' | *[!0-9]*) echo "Plassen per selskap skal være et tall i MB, for eksempel 200."; exit 1 ;; esac
+	[ -n "$KONTAKT" ] || { echo "Oppgi hvem som driver stedet og hvordan de nås, for eksempel \"Ola, ola@example.no\"."; exit 1; }
+	# Påmeldingen er Ekorn selv. Ligger programmet her, brukes det. Ellers hentes siste utgivelse.
+	if [ ! -x ekorn ]; then
+		TAG=$(curl -fsSL -o /dev/null -w '%{url_effective}' "$UTGIVELSER/latest" | sed 's|.*/||')
+		[ -n "$TAG" ] && [ "$TAG" != latest ] || { echo "Fant ingen utgivelse av Ekorn å laste ned. Legg programmet ekorn (Linux) i denne mappa og kjør skriptet på nytt."; exit 1; }
+		FIL="ekorn-$TAG-linux-x86_64"
+		curl -fsSL -o "$FIL.tar.gz" "$UTGIVELSER/download/$TAG/$FIL.tar.gz"
+		curl -fsSL -o "$FIL.tar.gz.sha256" "$UTGIVELSER/download/$TAG/$FIL.tar.gz.sha256"
+		sha256sum -c "$FIL.tar.gz.sha256" >/dev/null || { echo "Sjekksummen til $FIL.tar.gz stemmer ikke. Ingenting er satt opp."; exit 1; }
+		tar xzf "$FIL.tar.gz" "$FIL/ekorn" && mv "$FIL/ekorn" ekorn && rmdir "$FIL" && rm "$FIL.tar.gz" "$FIL.tar.gz.sha256"
+		chmod +x ekorn
+		echo "Lastet ned Ekorn $TAG."
+	fi
+	# Oppsettet påmeldingen leser. Tokenet står ikke her: det går inn som miljøvariabel.
+	mkdir -p paamelding
+	q() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+	cat > paamelding/drift.yaml <<YAML
+navn: "$(q "$NAVN")"
+admin: "${ADMIN_INTERNT:-http://garage:3903}"
+s3: "https://$S3_VERT"
+region: "garage"
+land: "NO"
+kontakt: "$(q "$KONTAKT")"
+kvote_mb: $KVOTE_MB
+YAML
+fi
+
 if [ -z "${UTEN_DOCKER:-}" ]; then
+	umask 077
 	printf 'S3_VERT=%s\nADMIN_VERT=%s\n' "$S3_VERT" "$ADMIN_VERT" > .env
 	mkdir -p data/meta data/data data/caddy
+	if [ "$AAPENT" = aapent ]; then
+		printf 'EKORN_DRIFT_TOKEN=%s\nCOMPOSE_PROFILES=aapent\n' "$TOKEN" >> .env
+	fi
 	docker compose up -d
 fi
 
@@ -61,7 +109,18 @@ if echo "$LAYOUT" | grep -q "No nodes currently have a role"; then
 	echo "Tildelte $KAPASITET til lagringen."
 fi
 
-TOKEN=$(sed -n 's/^admin_token = "\(.*\)"$/\1/p' garage.toml)
+if [ "$AAPENT" = aapent ]; then
+	cat <<TEKST
+
+Påmeldingen kjører. Alle med en Ekorn kan nå få en egen plass på $KVOTE_MB MB:
+
+  I vinduet:    Lagring, «Lim inn en invitasjon», og lim inn https://$S3_VERT
+  I terminalen: ekorn lager bli-med --adresse https://$S3_VERT
+
+Skal dette være stedet Ekorn foreslår for alle, bygges Ekorn med
+EKORN_STANDARD_LAGER=https://$S3_VERT (docs/lager-drift.md).
+TEKST
+fi
 cat <<TEKST
 
 Ferdig. I Ekorn: Lagring, «Driv et lagringssted for venner …», og fyll inn:

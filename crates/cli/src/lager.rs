@@ -21,7 +21,7 @@ fn har(args: &[String], navn: &str) -> bool {
 
 /// Argumentene som ikke er valg eller verdien til et valg.
 fn frie(args: &[String]) -> Vec<String> {
-    let med_verdi = ["--land", "--navn", "--region", "--nokkel-id", "--endpoint", "--bucket", "--kontakt", "--til"];
+    let med_verdi = ["--land", "--navn", "--region", "--nokkel-id", "--endpoint", "--bucket", "--kontakt", "--til", "--lytt", "--adresse", "--per-adresse", "--per-dogn", "--i-alt"];
     let mut ut = Vec::new();
     let mut i = 0;
     while i < args.len() {
@@ -135,6 +135,33 @@ fn prov(rot: &Path, oppsett: &Oppsett, navn: &str, dato: &str) -> String {
 
 /// Kjører `ekorn lager …`. Gir linjene som er vist (de føres i loggen). Feilene fra
 /// forbindelsen ordrett, som ikke vises, føres i loggen for seg.
+/// Påmeldingen til et lagringssted alle kan bruke (docs/lager-drift.md): står og svarer til
+/// den stoppes. Den skriver én linje per plass den gir, uten adressen den kom fra.
+fn paamelding(oppsett: &Oppsett, args: &[String]) -> Result<Vec<String>, String> {
+    use lager::paamelding::{betjen, Regler, Teller};
+    let d = lager::drift::les(oppsett)?.ok_or_else(|| tr!("Du driver ikke et lagringssted ennå. Koble til tjeneren først."))?;
+    let tall = |navn: &str, ellers: usize| match valg(args, navn) {
+        Some(v) => v.parse::<usize>().ok().filter(|n| *n > 0).ok_or_else(|| tr!("{navn} skal være et helt tall over 0.", navn)),
+        None => Ok(ellers),
+    };
+    let std = Regler::default();
+    let regler = Regler { per_adresse: tall("--per-adresse", std.per_adresse)?, per_dogn: tall("--per-dogn", std.per_dogn)?, i_alt: tall("--i-alt", std.i_alt)? };
+    let lytt = valg(args, "--lytt").unwrap_or_else(|| "127.0.0.1:8377".into());
+    let lytter = std::net::TcpListener::bind(&lytt).map_err(|e| tr!("Kunne ikke lytte på {lytt}: {e}", lytt, e))?;
+    println!("{}", tr!("Påmeldingen for {navn} lytter på {lytt}. Plass per selskap: {kvote} MB. Grenser: {a} per adresse per døgn, {d} per døgn, {i} i alt.", navn = d.navn, lytt, kvote = d.kvote_mb, a = regler.per_adresse, d = regler.per_dogn, i = regler.i_alt));
+    println!("{}", tr!("Den skal stå bak en proxy med https. Stopp med Ctrl+C."));
+    let (nett, mut teller) = (lager::s3::Nett::default(), Teller::default());
+    for strom in lytter.incoming().flatten() {
+        let naa = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        match betjen(strom, oppsett, &regler, &mut teller, naa, &nett) {
+            201 => println!("{}", tr!("{tid}: ga en ny plass.", tid = i_dag())),
+            502 => println!("{}", tr!("{tid}: Garage svarte ikke, så ingen plass ble gitt.", tid = i_dag())),
+            _ => {}
+        }
+    }
+    Ok(Vec::new())
+}
+
 pub fn kjor(rot: &Path, args: &[String], dato: &str) -> Result<Vec<String>, String> {
     let r = kjor_uten_detaljer(rot, args, dato);
     let detaljer = lager::ta_detaljer();
@@ -174,6 +201,16 @@ fn kjor_uten_detaljer(rot: &Path, args: &[String], dato: &str) -> Result<Vec<Str
             ut.push(lager::etter_legg_til(rot, &oppsett, &navn, dato));
             ut
         }
+        Some("bli-med") if args.iter().any(|a| a == "--standard") || valg(args, "--adresse").is_some() => {
+            // Standardstedet: ingen kode å lime inn. Ekorn ber om en plass og blir med.
+            let adresse = valg(args, "--adresse").or_else(lager::paamelding::adresse).ok_or_else(|| tr!("Denne utgaven av Ekorn har ikke et standard lagringssted. Oppgi adressen: ekorn lager bli-med --adresse https://…  Ingenting er endret."))?;
+            let mut ut = lager::paamelding::bli_med(rot, &oppsett, &adresse, &lager::s3::Nett::default(), dato)?;
+            if let Some(navn) = lager::Konfig::les(&oppsett)?.plasser.last().map(|p| p.navn.clone()) {
+                ut.push(lager::etter_legg_til(rot, &oppsett, &navn, dato));
+            }
+            ut
+        }
+        Some("paamelding") => paamelding(&oppsett, args)?,
         Some("bli-med") => {
             // Koden er et passord: den leses helst skjult, så den ikke havner i skallets historikk.
             let kode = match frie.get(1) {

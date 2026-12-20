@@ -32,6 +32,9 @@ jobs:
           - { navn: windows-x86_64, os: windows-2022, pakker: "-p ekorn -p ekorn-mcp", filer: "ekorn.exe ekorn-mcp.exe" }
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      # Lagringsstedet «Bruk Ekorns lagringssted» peker på (docs/lager-drift.md). Settes som en
+      # variabel på repoet (Settings, Variables). Tom: knappen vises ikke.
+      EKORN_STANDARD_LAGER: ${{ vars.EKORN_STANDARD_LAGER }}
     steps:
       - uses: actions/checkout@v4
         with:

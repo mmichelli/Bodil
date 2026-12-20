@@ -986,7 +986,7 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
             }
             "gjennomgang" => ui.vis(Skjerm::Gjennomgang, aar),
             "innstillinger" => oppsett::aapne(&ui),
-            "lagring" => lager::aapne(&ui),
+            "lagring" | "lagring-standard" => lager::aapne(&ui),
             "selskap" => skjema::aapne(&ui),
             "kommandoer" => kommandoer::palett(&ui),
             "protokoll" | "tallgrunnlag" | "laas" => ui.kjoer(navn, aar),

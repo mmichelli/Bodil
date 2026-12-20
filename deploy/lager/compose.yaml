@@ -12,6 +12,23 @@ services:
     # Bare Caddy når Garage. RPC-porten er for flere noder, og er stengt her.
     expose: ["3900", "3903"]
 
+  # Påmeldingen, bare for et lagringssted alle kan bruke (./sett-opp.sh … aapent). Den gir
+  # hver Ekorn som spør, en egen bøtte med kvote. Ekorn-programmet ligger ved siden av.
+  paamelding:
+    profiles: ["aapent"]
+    image: ubuntu:24.04
+    restart: unless-stopped
+    command: ["/usr/local/bin/ekorn", "lager", "paamelding", "--lytt", "0.0.0.0:8377"]
+    environment:
+      EKORN_LAGER: /konfig
+      EKORN_DRIFT_TOKEN: ${EKORN_DRIFT_TOKEN:-}
+      HOME: /tmp
+    working_dir: /tmp
+    volumes:
+      - ./ekorn:/usr/local/bin/ekorn:ro
+      - ./paamelding:/konfig:ro
+    expose: ["8377"]
+
   caddy:
     image: caddy:2
     restart: unless-stopped
