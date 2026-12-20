@@ -54,13 +54,15 @@ node design/render.js                           # the share pictures
 
 `draw.py` is standard-library Python. `generate.py` needs a key for the Gemini
 API (it asks the model in `GEMINI_IMAGE_MODEL`, by default `gemini-3-pro-image`),
-ImageMagick and `rsvg-convert`. It can be given names to make only
-those: `generate.py home pose-lock mark bg-night`. A scene is made as the day picture first
-and the evening picture from it; the generated pictures are kept at full size in
+and ImageMagick. It can be given names to make only those: `generate.py home pose-lock mark bg-night`. Every picture is drawn from a description: the home
+scene first, with no reference, then the other scenes, the cut-outs and the four band
+backgrounds with the home scene as the reference for the character and the style. A scene
+is made as the day picture first and the evening picture from it; the generated pictures are kept at full size in
 `design/raster/`, which is not in git, and `site/img/` gets each one cut to its place.
 `generate.py --edit "<one change>" home mark` changes one thing in pictures
-that are already made and keeps the rest of each drawing, which is how the pencil was
-moved behind the ear in all of them.
+that are already made and keeps the rest of each drawing. It is good for a small change
+of colour or an object on the desk, and poor at changing the character itself: then
+change the description and draw the picture again.
 No two runs give the same picture: look at each one before it goes out, and
 write its `alt` text from what is actually in it. `render.js` needs Playwright
 with Chromium.
@@ -72,8 +74,10 @@ with Chromium.
   dark nose and two small front teeth, pointed ears with a dark tuft, dot eyes
   with one white light at the upper left, and a big bushy tail to one side,
   the tip curling outward. The tail is what makes it a squirrel: keep it in
-  every picture. Its one accessory is a **pencil behind the ear** (the sister
-  project's moose has headphones).
+  every picture. Its one accessory is a **blue pencil**, held in a paw
+  or lying on the desk, never on the head: a pencil behind the ear came out
+  looking like an earring or a pin through the ear (the sister project's moose
+  has headphones).
 - **The accountant** is an **owl** with round glasses. A **magpie** peeks in
   at the window in some scenes.
 - **The small joke**: beside the pencil cup, three acorns put away in a neat row.
@@ -92,8 +96,8 @@ change them. This is what they say:
 colour meeting each other with no outlines, no gradients, no texture. A nearly
 empty room: plain cream wall, pale floor, one window at the left with a snowy
 spruce outside, a simple wooden desk. A friendly red squirrel with a cream
-tummy, dot eyes, tufted ears, a big curled bushy tail and a pencil behind one
-ear sits behind the desk, facing forward but not looking at the viewer. No humans, no text, no
+tummy, dot eyes, tufted ears, a big curled bushy tail and a blue pencil in one
+paw sits behind the desk, facing forward but not looking at the viewer. No humans, no text, no
 letters, no logos anywhere. 4:3, 1200 × 896. Evening version: identical, but
 the wall is blue-grey and the window navy; characters exactly as bright as by
 day, no lamplight, no glow.*
