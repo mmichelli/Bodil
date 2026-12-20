@@ -26,6 +26,8 @@ Kopiene låses opp med nøkkelen fra `ekorn ny-nokkel` (`~/.config/ekorn/nokkel.
 
 `ekorn lager gjenopprettingsark [--til <mappe>]`, eller «Skriv ut gjenopprettingsark», lager en side med nøkkelen, signeringsnøkkelen, hvor kopiene ligger, og hvordan et år hentes tilbake uten Ekorn. Fila legges i mappa du velger med `--til`, ellers i hjemmemappa di, og bare du kan lese den. Ekorn skriver den aldri i regnskapsmappa, og nekter en mappe der: den kan havne i git. Ekorn viser hvor fila ligger. Skriv den ut, legg arket et trygt sted, og slett fila.
 
+I vinduet kan du også trykke **Kopier nøkkelen** og lime den inn i passordbehandleren din som et sikkert notat. Utklippstavla tømmes etter ett minutt, og når du lukker Lagring. På Linux legger vinduet dessuten en kopi i maskinens nøkkelring (GNOME Keyring, KWallet), og tilbyr å hente den tilbake hvis nøkkelfila blir borte. Den kopien ligger på samme maskin, så den erstatter ikke arket eller passordbehandleren. Legg aldri nøkkelen sammen med kopiene.
+
 ## Det du ser
 
 - **Én linje øverst** sier hvor trygt det er, for eksempel «3 kopier, alle kontrollert 19.12.2026. Ingen kan lese dem uten nøkkelen din.» Før noe er kopiert, telles bare lagringssteder der siste prøve gikk bra som klare, og Ekorn sier hvor mange som ikke virker.

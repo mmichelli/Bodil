@@ -1244,3 +1244,45 @@ en: To {mottaker}
 
 nb: Forrådet tar sin egen sikkerhetskopi, så du har det du trenger. Flere steder er valgfritt.
 en: The Hoard makes its own backup, so you have what you need. More places are optional.
+
+nb: Ekorn: krypteringsnøkkelen for {navn}
+en: Ekorn: the encryption key for {navn}
+
+nb: Fant ingen nøkkelring på denne maskinen. Nøkkelfila er ikke endret.
+en: There’s no keyring on this computer. The key file hasn’t been changed.
+
+nb: Nøkkelringen svarte ikke. Nøkkelfila er ikke endret.
+en: The keyring didn’t answer. The key file hasn’t been changed.
+
+nb: Nøkkelringen er låst. Lås den opp (den spør etter passordet ditt), og prøv igjen. Nøkkelfila er ikke endret.
+en: The keyring is locked. Unlock it (it will ask for your password), then try again. The key file hasn’t been changed.
+
+nb: Nøkkelen ligger i nøkkelringen
+en: The key is in the keyring
+
+nb: Nøkkelfila finnes ikke på denne maskinen, men maskinens nøkkelring har en kopi av den. Ekorn kan legge den tilbake.
+en: The key file isn’t on this computer, but the computer’s keyring has a copy of it. Ekorn can put it back.
+
+nb: En kopi av nøkkelen ligger også i nøkkelringen på denne maskinen. Den redder en slettet fil, men ikke en tapt maskin.
+en: A copy of the key is also in this computer’s keyring. That rescues a deleted file, but not a lost computer.
+
+nb: Kopier nøkkelen
+en: Copy the key
+
+nb: Nøkkelen ligger på utklippstavla i ett minutt. Lim den inn i passordbehandleren din som et sikkert notat. Legg den aldri sammen med kopiene.
+en: The key is on the clipboard for one minute. Paste it into your password manager as a secure note. Never keep it with the copies.
+
+nb: Hent nøkkelen fra nøkkelringen
+en: Fetch the key from the keyring
+
+nb: Nøkkelen lå ikke i nøkkelringen likevel. Ingenting er endret.
+en: The key wasn’t in the keyring after all. Nothing has been changed.
+
+nb: Nøkkelen i nøkkelringen hører ikke til dette regnskapet. Ingenting er endret.
+en: The key in the keyring doesn’t belong to these accounts. Nothing has been changed.
+
+nb: Nøkkelen er lagt tilbake fra nøkkelringen. Kopiene kan låses opp igjen.
+en: The key has been put back from the keyring. The copies can be unlocked again.
+
+nb: Kunne ikke skrive nøkkelfila {fil}: {e}
+en: Couldn’t write the key file {fil}: {e}

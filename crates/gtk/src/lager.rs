@@ -3,7 +3,7 @@
 //! (prøve, kopiere, kontrollere, hente tilbake) kjører i en egen tråd, så vinduet svarer.
 //! All logikk bor i `ekorn_core::lager`.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -30,6 +30,8 @@ struct Lagring {
     skjema: RefCell<Option<&'static str>>,
     /// Det standardstedet sa om seg selv, når eieren har spurt: adressen og svaret.
     standard: RefCell<Option<(String, lager::paamelding::Om)>>,
+    /// Om nøkkelen ligger i maskinens nøkkelring. Spørres én gang per dialog.
+    i_ringen: Cell<Option<bool>>,
 }
 
 /// Åpner «Lagring».
@@ -43,8 +45,13 @@ pub fn aapne(ui: &Rc<Ui>) {
     visning.add_top_bar(&hode);
     visning.set_content(Some(&rull));
     let dialog = adw::Dialog::builder().title(tr!("Lagring")).content_width(620).content_height(720).child(&visning).build();
-    let side = Rc::new(Lagring { ui: ui.clone(), rot: ui.rot.clone(), oppsett: Oppsett::fra_miljo(), dialog, innhold, spinner, melding: RefCell::default(), skjema: RefCell::default(), standard: RefCell::default() });
+    let side = Rc::new(Lagring { ui: ui.clone(), rot: ui.rot.clone(), oppsett: Oppsett::fra_miljo(), dialog, innhold, spinner, melding: RefCell::default(), skjema: RefCell::default(), standard: RefCell::default(), i_ringen: Cell::new(None) });
     side.tegn();
+    // Nøkkelen skal ikke bli liggende på utklippstavla når dialogen lukkes.
+    side.dialog.connect_closed({
+        let s = side.clone();
+        move |_| s.toem_tavla()
+    });
     side.dialog.present(Some(&ui.win));
     // Skjermbildekroken: EKORN_SKJERM=lagring-standard spør standardstedet med en gang.
     if std::env::var("EKORN_SKJERM").is_ok_and(|s| s == "lagring-standard") {
@@ -440,8 +447,19 @@ impl Lagring {
             // Det eieren må ta vare på, sagt én gang mens lagringen settes opp: når nøkkelen finnes.
             if self.oppsett.nokkel.exists() {
                 b.append(&overskrift(&tr!("Ta vare på nøkkelen")));
-                b.append(&etikett(&tr!("Kopiene kan bare låses opp med nøkkelen din. Mister du både maskinen og nøkkelen, kan ingen lese dem: heller ikke Ekorn. Skriv ut gjenopprettingsarket og legg det et trygt sted."), &[]));
-                b.append(&self.ark_knapp());
+                b.append(&etikett(&tr!("Kopiene kan bare låses opp med nøkkelen din. Mister du både maskinen og nøkkelen, kan ingen lese dem: heller ikke Ekorn. Skriv ut gjenopprettingsarket og legg det et trygt sted, eller kopier nøkkelen til passordbehandleren din."), &[]));
+                let knapper = rad();
+                knapper.append(&self.ark_knapp());
+                knapper.append(&self.kopier_knapp());
+                b.append(&knapper);
+                if let Some(linje) = self.ringlinje() {
+                    b.append(&etikett(&linje, &["caption", "dim-label"]));
+                }
+            } else if let Some(k) = self.hent_knapp() {
+                // Nøkkelfila er borte, men maskinens nøkkelring har en kopi.
+                b.append(&overskrift(&tr!("Nøkkelen ligger i nøkkelringen")));
+                b.append(&etikett(&tr!("Nøkkelfila finnes ikke på denne maskinen, men maskinens nøkkelring har en kopi av den. Ekorn kan legge den tilbake."), &[]));
+                b.append(&k);
             }
         }
 
@@ -482,8 +500,16 @@ impl Lagring {
             knapper.append(&k);
             if steg == Steg::Ferdig {
                 knapper.append(&self.ark_knapp());
+                if self.oppsett.nokkel.exists() {
+                    knapper.append(&self.kopier_knapp());
+                }
             }
             b.append(&knapper);
+            if steg == Steg::Ferdig {
+                if let Some(linje) = self.ringlinje() {
+                    b.append(&etikett(&linje, &["caption", "dim-label"]));
+                }
+            }
         }
 
         let o = lager::oversikt(&self.rot, &self.oppsett, idag);
@@ -518,6 +544,79 @@ impl Lagring {
         b.append(&k);
     }
 
+    /// Nøkkelfila slik den står, og den offentlige delen av nøkkelen. Vises og logges aldri.
+    fn noekkel(&self) -> Option<(String, String)> {
+        let innhold = std::fs::read_to_string(&self.oppsett.nokkel).ok()?;
+        let offentlig = innhold.lines().find_map(|l| l.strip_prefix("# public key: ")).map(|o| o.trim().to_string())?;
+        Some((innhold, offentlig))
+    }
+
+    /// Legger en kopi av nøkkelen i maskinens nøkkelring, når den ikke ligger der, og sier
+    /// hvor den ligger. Ingen nøkkelring: ingen linje.
+    fn ringlinje(&self) -> Option<String> {
+        let (innhold, offentlig) = self.noekkel()?;
+        let der = match self.i_ringen.get() {
+            Some(d) => d,
+            None => {
+                let navn = self.rot.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                let d = crate::nokkelring::finnes(&offentlig) || crate::nokkelring::lagre(&navn, &offentlig, &innhold).is_ok();
+                self.i_ringen.set(Some(d));
+                d
+            }
+        };
+        der.then(|| tr!("En kopi av nøkkelen ligger også i nøkkelringen på denne maskinen. Den redder en slettet fil, men ikke en tapt maskin."))
+    }
+
+    /// «Kopier nøkkelen»: til passordbehandleren. Tavla tømmes etter ett minutt, og når dialogen lukkes.
+    fn kopier_knapp(self: &Rc<Self>) -> gtk::Button {
+        let k = knapp(&tr!("Kopier nøkkelen"), false);
+        let s = self.clone();
+        k.connect_clicked(move |_| {
+            let Some((innhold, _)) = s.noekkel() else { return };
+            s.dialog.clipboard().set_text(&innhold);
+            s.meld(tr!("Nøkkelen ligger på utklippstavla i ett minutt. Lim den inn i passordbehandleren din som et sikkert notat. Legg den aldri sammen med kopiene."), false);
+            let s2 = s.clone();
+            glib::timeout_add_seconds_local_once(60, move || s2.toem_tavla());
+        });
+        k
+    }
+
+    /// Tømmer utklippstavla hvis det er nøkkelen som ligger der.
+    fn toem_tavla(&self) {
+        let Some((innhold, _)) = self.noekkel() else { return };
+        let tavle = self.dialog.clipboard();
+        let t2 = tavle.clone();
+        tavle.read_text_async(gio::Cancellable::NONE, move |t| {
+            if t.ok().flatten().is_some_and(|t| t == innhold) {
+                t2.set_text("");
+            }
+        });
+    }
+
+    /// «Hent nøkkelen fra nøkkelringen», når fila er borte og ringen har kopien.
+    fn hent_knapp(self: &Rc<Self>) -> Option<gtk::Button> {
+        let offentlig = sikre::les_mottakere(&self.rot).into_iter().find(|o| crate::nokkelring::finnes(o))?;
+        let k = knapp(&tr!("Hent nøkkelen fra nøkkelringen"), true);
+        let s = self.clone();
+        k.connect_clicked(move |_| {
+            let r = crate::nokkelring::hent(&offentlig).and_then(|n| n.ok_or_else(|| tr!("Nøkkelen lå ikke i nøkkelringen likevel. Ingenting er endret."))).and_then(|n| {
+                // Bare en nøkkel som hører til denne mappa, legges tilbake, og aldri over en fil som finnes.
+                if !n.contains(&format!("# public key: {offentlig}")) {
+                    return Err(tr!("Nøkkelen i nøkkelringen hører ikke til dette regnskapet. Ingenting er endret."));
+                }
+                skriv_noekkel(&s.oppsett.nokkel, &n)
+            });
+            match r {
+                Ok(()) => {
+                    s.i_ringen.set(Some(true));
+                    s.meld(tr!("Nøkkelen er lagt tilbake fra nøkkelringen. Kopiene kan låses opp igjen."), false)
+                }
+                Err(e) => s.meld(e, true),
+            }
+        });
+        Some(k)
+    }
+
     fn ark_knapp(self: &Rc<Self>) -> gtk::Button {
         let k = knapp(&tr!("Skriv ut gjenopprettingsark"), false);
         let s = self.clone();
@@ -530,4 +629,20 @@ impl Lagring {
         });
         k
     }
+}
+
+/// Skriver nøkkelfila, bare lesbar for eieren. Skriver aldri over en fil som finnes.
+fn skriv_noekkel(sti: &std::path::Path, innhold: &str) -> Result<(), String> {
+    use std::io::Write;
+    if let Some(m) = sti.parent() {
+        std::fs::create_dir_all(m).map_err(|e| e.to_string())?;
+    }
+    let mut valg = std::fs::OpenOptions::new();
+    valg.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        valg.mode(0o600);
+    }
+    valg.open(sti).and_then(|mut f| f.write_all(innhold.as_bytes())).map_err(|e| tr!("Kunne ikke skrive nøkkelfila {fil}: {e}", fil = sti.display(), e))
 }

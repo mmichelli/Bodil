@@ -25,7 +25,7 @@ pub fn er_sikret(rot: &Path, aar: i32) -> bool {
     rot.join(KVITTERINGER).join(format!("{aar}.json")).exists()
 }
 
-pub(crate) fn les_mottakere(rot: &Path) -> Vec<String> {
+pub fn les_mottakere(rot: &Path) -> Vec<String> {
     fs::read_to_string(rot.join(MOTTAKERE))
         .unwrap_or_default()
         .lines()
