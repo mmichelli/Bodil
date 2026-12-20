@@ -114,7 +114,7 @@ if [ "$AAPENT" = aapent ]; then
 
 Påmeldingen kjører. Alle med en Ekorn kan nå få en egen plass på $KVOTE_MB MB:
 
-  I vinduet:    Lagring, «Lim inn en invitasjon», og lim inn https://$S3_VERT
+  I vinduet:    Lagring, «En invitasjon», og lim inn https://$S3_VERT
   I terminalen: ekorn lager bli-med --adresse https://$S3_VERT
 
 Skal dette være stedet Ekorn foreslår for alle, bygges Ekorn med

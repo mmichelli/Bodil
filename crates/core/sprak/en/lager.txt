@@ -488,14 +488,10 @@ en: Close
 nb: Velg mappa kopiene skal ligge i
 en: Choose the folder to keep the copies in
 
-nb: Lim inn en invitasjon
-en: Paste an invitation
 
 nb: Velg en mappe
 en: Choose a folder
 
-nb: Landet en mappe ligger i:
-en: The country a folder is in:
 
 nb: Legg til
 en: Add
@@ -909,8 +905,6 @@ en: Done
 nb: Fikk ikke lista
 en: Couldn't fetch the list
 
-nb: For venner
-en: For friends
 
 nb: Garage, versjon 2 eller nyere, på en maskin i Norge. Adressene og tokenet står i oppsettet til Garage. Tokenet lagres bare på denne maskinen, og vises ikke igjen.
 en: Garage, version 2 or later, on a machine in Norway. The addresses and the token are in Garage's configuration. The token is stored only on this machine and won't be shown again.
@@ -996,8 +990,8 @@ en: Shut {venn} out?
 nb: Tjeneren
 en: The server
 
-nb: Vennen limer den inn under Lagring i Ekorn («Lim inn en invitasjon»). Dette blir ett av minst tre lagringssteder vennen trenger.
-en: Your friend pastes it in under Storage in Ekorn ("Paste an invitation"). This becomes one of the three or more storage places they need.
+nb: Vennen limer den inn under Lagring i Ekorn («En invitasjon»). Dette blir ett av minst tre lagringssteder vennen trenger.
+en: Your friend pastes it in under Storage in Ekorn ("An invitation"). This becomes one of the three or more storage places they need.
 
 nb: Vennens navn
 en: Your friend's name
@@ -1017,8 +1011,6 @@ en: Address: {adresse}
 nb: Adressen til lagringsstedet må begynne med https://. Ingenting er sendt.
 en: The storage place's address must start with https://. Nothing has been sent.
 
-nb: Bruk Ekorns lagringssted
-en: Use Ekorn's storage place
 
 nb: Den skal stå bak en proxy med https. Stopp med Ctrl+C.
 en: It belongs behind a proxy with https. Stop it with Ctrl+C.
@@ -1035,8 +1027,6 @@ en: You already have a place there: the storage place {navn}. Nothing has change
 nb: Ekorn ber stedet om en plass, og får en nøkkel som bare gjelder den. Ingenting om selskapet sendes, og du trenger ingen konto. Det blir ett av de tre lagringsstedene du trenger.
 en: Ekorn asks the place for a space and gets a key that works for that space alone. Nothing about your company is sent, and you don't need an account. It counts as one of the three storage places you need.
 
-nb: Et lagringssted alle kan bruke, gratis. Ekorn spør først hvem det er, og du velger etterpå.
-en: A storage place anyone can use, free. Ekorn asks who runs it first, and then you decide.
 
 nb: Fikk ikke svar fra lagringsstedet. Se at maskinen er på nett og prøv igjen senere. Ingenting er endret.
 en: No answer from the storage place. Check that you're online and try again later. Nothing has changed.
@@ -1079,3 +1069,33 @@ en: {tid}: Garage didn't answer, so no space was given.
 
 nb: {tid}: ga en ny plass.
 en: {tid}: gave out a new space.
+
+nb: Ekorns lagringssted
+en: Ekorn's storage place
+
+nb: En USB-disk, en NAS, eller en mappe Jottacloud eller Syncthing speiler.
+en: A USB drive, a NAS, or a folder that Jottacloud or Syncthing mirrors.
+
+nb: En invitasjon
+en: An invitation
+
+nb: En kode eller en adresse fra noen som driver et lagringssted.
+en: A code or an address from someone who runs a storage place.
+
+nb: En mappe
+en: A folder
+
+nb: Gratis og uten konto. Du ser hvem som driver det, før du velger.
+en: Free, and no account. You see who runs it before you decide.
+
+nb: Hos en leverandør i Norge.
+en: With a provider in Norway.
+
+nb: Landet mappa ligger i:
+en: The country the folder is in:
+
+nb: Velg mappa kopiene skal ligge i. Ekorn spør hvilket land den ligger i, fordi regnskapet skal oppbevares i Norge.
+en: Choose the folder for your copies. Ekorn asks which country it's in, because the accounts must be kept in Norway.
+
+nb: ‹ Velg en annen måte
+en: ‹ Choose another way

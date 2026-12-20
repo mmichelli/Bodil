@@ -54,7 +54,7 @@ Koden vises **én gang**, med en knapp som kopierer den. Den føres ikke i logge
 
 **Koden er et passord**: den gir tilgang til bøtta. Den er omkodet, ikke kryptert, så den som har den, kan legge filer i bøtta, hente dem og slette dem (men ikke lese kopiene: de er kryptert med vennens egen nøkkel). Gi den på en trygg måte: i en delt passordbehandler, i en melding som slettes etterpå, eller ansikt til ansikt. Ikke i en vanlig e-post, og ikke i en gruppechat.
 
-Vennen limer den inn under **Lagring** («Lim inn en invitasjon»). Ekorn prøver lagringsstedet med en gang.
+Vennen limer den inn under **Lagring** («En invitasjon»). Ekorn prøver lagringsstedet med en gang.
 
 ## Vennene
 
@@ -78,9 +78,9 @@ De tre siste er navnet folk ser, hvem som driver og hvordan de nås, og plassen 
 
 Slik blir folk med:
 
-- I vinduet: **Lagring**, **Lim inn en invitasjon**, og lim inn adressen (`https://s3.dittdomene.no`). Ekorn viser hvem stedet er, hvor det ligger og hvor stor plassen er, før noe legges til.
+- I vinduet: **Lagring**, **En invitasjon**, og lim inn adressen (`https://s3.dittdomene.no`). Ekorn viser hvem stedet er, hvor det ligger og hvor stor plassen er, før noe legges til.
 - I terminalen: `ekorn lager bli-med --adresse https://s3.dittdomene.no`.
-- Er Ekorn bygget med `EKORN_STANDARD_LAGER=https://s3.dittdomene.no`, står knappen **Bruk Ekorns lagringssted** først under Lagring, og `ekorn lager bli-med --standard` virker uten adresse. Miljøvariabelen med samme navn peker en ferdig bygget Ekorn et annet sted.
+- Er Ekorn bygget med `EKORN_STANDARD_LAGER=https://s3.dittdomene.no`, står **Ekorns lagringssted** først under Lagring, og `ekorn lager bli-med --standard` virker uten adresse. Miljøvariabelen med samme navn peker en ferdig bygget Ekorn et annet sted.
 
 Det som stopper misbruk, er at plassen er liten og at det er grenser:
 

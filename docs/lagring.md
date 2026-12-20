@@ -9,7 +9,7 @@ Ingen kan lese kopiene uten nøkkelen din. Lagringsstedene ser bare krypterte fi
 Åpne «Lagring» i vinduet (knappen med disken øverst til høyre), eller kjør `ekorn lager`. Ekorn viser hvilket steg du står på.
 
 1. **Velg hvor kopiene skal ligge.** Fire måter:
-   - **Ekorns lagringssted**, når utgaven din av Ekorn har ett: «Bruk Ekorns lagringssted» i vinduet, eller `ekorn lager bli-med --standard`. Ekorn spør stedet hvem det er og viser deg det, og ber så om en plass. Ingen konto, og ingenting om selskapet sendes. Har du fått adressen til et annet åpent lagringssted, limer du den inn der invitasjonen limes inn, eller kjører `ekorn lager bli-med --adresse https://…`.
+   - **Ekorns lagringssted**, når utgaven din av Ekorn har ett: «Ekorns lagringssted» i vinduet, eller `ekorn lager bli-med --standard`. Ekorn spør stedet hvem det er og viser deg det, og ber så om en plass. Ingen konto, og ingenting om selskapet sendes. Har du fått adressen til et annet åpent lagringssted, limer du den inn der invitasjonen limes inn, eller kjører `ekorn lager bli-med --adresse https://…`.
    - **En invitasjon** fra noen som driver et lagringssted for venner: `ekorn lager bli-med` (Ekorn spør etter koden uten å vise den), eller lim den inn i vinduet.
    - **En mappe:** en USB-disk, en NAS, eller en mappe Jottacloud eller Syncthing speiler. `ekorn lager legg-til mappe <sti> --land NO`
    - **S3-lagring** hos en leverandør i Norge: `ekorn lager legg-til s3 <adresse> <bøtte> --region <region> --nokkel-id <id> --land NO`. Den hemmelige nøkkelen spørres om uten at den vises (eller settes i `EKORN_S3_HEMMELIG`).

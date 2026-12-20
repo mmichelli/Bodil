@@ -171,7 +171,7 @@ impl Side {
         if ny {
             boks.append(&etikett(&tr!("Den gamle koden virker ikke lenger. Vennen fjerner det gamle lagringsstedet og limer inn den nye koden."), &["dim-label"]));
         } else {
-            boks.append(&etikett(&tr!("Vennen limer den inn under Lagring i Ekorn («Lim inn en invitasjon»). Dette blir ett av minst tre lagringssteder vennen trenger."), &["dim-label"]));
+            boks.append(&etikett(&tr!("Vennen limer den inn under Lagring i Ekorn («En invitasjon»). Dette blir ett av minst tre lagringssteder vennen trenger."), &["dim-label"]));
         }
         let d = adw::AlertDialog::builder().heading(tittel).extra_child(&boks).build();
         d.add_response("ok", &tr!("Ferdig"));

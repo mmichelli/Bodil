@@ -250,40 +250,42 @@ impl Lagring {
     /// De tre måtene å legge til et lagringssted på.
     fn valg_for_sted(self: &Rc<Self>) -> gtk::Box {
         let boks = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(10).build();
-        let knapper = rad();
-        // Standardstedet først, når denne utgaven av Ekorn har ett: da trengs ingen kode.
-        let standard = lager::paamelding::adresse();
-        if let Some(adresse) = standard.clone() {
-            let k = knapp(&tr!("Bruk Ekorns lagringssted"), true);
-            k.set_tooltip_text(Some(&tr!("Et lagringssted alle kan bruke, gratis. Ekorn spør først hvem det er, og du velger etterpå.")));
-            let s = self.clone();
-            k.connect_clicked(move |_| s.spor_standard(adresse.clone()));
-            knapper.append(&k);
+        let aapent = *self.skjema.borrow();
+        // Én ting om gangen: enten lista over måtene, eller den ene som er valgt.
+        if aapent.is_none() {
+            let liste = adw::PreferencesGroup::new();
+            let valg = |tittel: String, under: String, gjor: Box<dyn Fn(&Rc<Self>)>| {
+                let r = adw::ActionRow::builder().title(tittel).subtitle(under).activatable(true).build();
+                r.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+                let s = self.clone();
+                r.connect_activated(move |_| gjor(&s));
+                liste.add(&r);
+            };
+            let aapne = |hva: &'static str| -> Box<dyn Fn(&Rc<Self>)> {
+                Box::new(move |s| {
+                    *s.skjema.borrow_mut() = Some(hva);
+                    *s.melding.borrow_mut() = None;
+                    s.tegn();
+                })
+            };
+            // Standardstedet først, når denne utgaven av Ekorn har ett: da trengs ingen kode.
+            if let Some(adresse) = lager::paamelding::adresse() {
+                valg(tr!("Ekorns lagringssted"), tr!("Gratis og uten konto. Du ser hvem som driver det, før du velger."), Box::new(move |s| s.spor_standard(adresse.clone())));
+            }
+            valg(tr!("En invitasjon"), tr!("En kode eller en adresse fra noen som driver et lagringssted."), aapne("kode"));
+            valg(tr!("En mappe"), tr!("En USB-disk, en NAS, eller en mappe Jottacloud eller Syncthing speiler."), aapne("mappe"));
+            valg(tr!("S3-lagring"), tr!("Hos en leverandør i Norge."), aapne("s3"));
+            boks.append(&liste);
+            return boks;
         }
-        let kode = knapp(&tr!("Lim inn en invitasjon"), standard.is_none());
+        let tilbake = gtk::Button::builder().label(tr!("‹ Velg en annen måte")).css_classes(["flat", "lenke"]).halign(gtk::Align::Start).build();
         let s = self.clone();
-        kode.connect_clicked(move |_| {
-            *s.skjema.borrow_mut() = Some("kode");
+        tilbake.connect_clicked(move |_| {
+            *s.skjema.borrow_mut() = None;
+            *s.standard.borrow_mut() = None;
             s.tegn();
         });
-        let land = landvalg();
-        let mappe = knapp(&tr!("Velg en mappe"), false);
-        let (s, l) = (self.clone(), land.clone());
-        mappe.connect_clicked(move |_| s.velg_mappe(LAND[l.selected() as usize % LAND.len()]));
-        let s3 = knapp(&tr!("S3-lagring"), false);
-        let s = self.clone();
-        s3.connect_clicked(move |_| {
-            *s.skjema.borrow_mut() = Some("s3");
-            s.tegn();
-        });
-        knapper.append(&kode);
-        knapper.append(&mappe);
-        knapper.append(&s3);
-        boks.append(&knapper);
-        let landrad = rad();
-        landrad.append(&etikett(&tr!("Landet en mappe ligger i:"), &["dim-label"]));
-        landrad.append(&land);
-        boks.append(&landrad);
+        boks.append(&tilbake);
 
         match *self.skjema.borrow() {
             Some("kode") => {
@@ -315,6 +317,18 @@ impl Lagring {
                 r.append(&legg);
                 boks.append(&r);
             }
+            Some("mappe") => {
+                boks.append(&etikett(&tr!("Velg mappa kopiene skal ligge i. Ekorn spør hvilket land den ligger i, fordi regnskapet skal oppbevares i Norge."), &["dim-label"]));
+                let land = landvalg();
+                let velg = knapp(&tr!("Velg en mappe"), true);
+                let (s, l) = (self.clone(), land.clone());
+                velg.connect_clicked(move |_| s.velg_mappe(LAND[l.selected() as usize % LAND.len()]));
+                let r = rad();
+                r.append(&etikett(&tr!("Landet mappa ligger i:"), &["dim-label"]));
+                r.append(&land);
+                r.append(&velg);
+                boks.append(&r);
+            }
             Some("standard") => {
                 if let Some((adresse, om)) = self.standard.borrow().clone() {
                     let kort = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(8).css_classes(["card", "kort"]).build();
@@ -330,14 +344,6 @@ impl Lagring {
                     } else {
                         kort.append(&etikett(&tr!("Stedet er fullt og tar ikke imot flere akkurat nå. Velg et annet lagringssted."), &["error"]));
                     }
-                    let nei = knapp(&tr!("Avbryt"), false);
-                    let s = self.clone();
-                    nei.connect_clicked(move |_| {
-                        *s.skjema.borrow_mut() = None;
-                        *s.standard.borrow_mut() = None;
-                        s.tegn();
-                    });
-                    r.append(&nei);
                     kort.append(&r);
                     boks.append(&kort);
                 }
@@ -400,8 +406,11 @@ impl Lagring {
         if steg != Steg::Ferdig {
             let (nr, tittel, setning) = lager::stegtekst(&steg);
             b.append(&overskrift(&tr!("Steg {nr} av 3", nr)));
-            b.append(&etikett(&tittel, &["heading"]));
-            b.append(&etikett(&setning, &[]));
+            // I første steg sier overskriften øverst og lista det samme.
+            if !matches!(steg, Steg::VelgSted { .. }) {
+                b.append(&etikett(&tittel, &["heading"]));
+                b.append(&etikett(&setning, &[]));
+            }
             match &steg {
                 Steg::VelgSted { .. } => b.append(&self.valg_for_sted()),
                 Steg::Proev { navn } => {
@@ -418,10 +427,12 @@ impl Lagring {
                 }
                 Steg::Ferdig => {}
             }
-            // Det eieren må ta vare på, sagt én gang mens lagringen settes opp.
-            b.append(&overskrift(&tr!("Ta vare på nøkkelen")));
-            b.append(&etikett(&tr!("Kopiene kan bare låses opp med nøkkelen din. Mister du både maskinen og nøkkelen, kan ingen lese dem: heller ikke Ekorn. Skriv ut gjenopprettingsarket og legg det et trygt sted."), &[]));
-            b.append(&self.ark_knapp());
+            // Det eieren må ta vare på, sagt én gang mens lagringen settes opp: når nøkkelen finnes.
+            if self.oppsett.nokkel.exists() {
+                b.append(&overskrift(&tr!("Ta vare på nøkkelen")));
+                b.append(&etikett(&tr!("Kopiene kan bare låses opp med nøkkelen din. Mister du både maskinen og nøkkelen, kan ingen lese dem: heller ikke Ekorn. Skriv ut gjenopprettingsarket og legg det et trygt sted."), &[]));
+                b.append(&self.ark_knapp());
+            }
         }
 
         let konfig = lager::Konfig::les(&self.oppsett).unwrap_or_default();
@@ -491,7 +502,6 @@ impl Lagring {
             b.append(&self.valg_for_sted());
         }
         // For den som har en maskin i Norge og vil gi venner et sted å legge kopiene.
-        b.append(&overskrift(&tr!("For venner")));
         let k = gtk::Button::builder().label(tr!("Driv et lagringssted for venner …")).css_classes(["flat", "lenke"]).halign(gtk::Align::Start).build();
         let s = self.clone();
         k.connect_clicked(move |_| crate::drift::aapne(&s.ui, &s.dialog));
