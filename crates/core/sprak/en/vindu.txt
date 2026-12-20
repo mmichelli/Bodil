@@ -1217,3 +1217,27 @@ en: The year is filed and locked
 nb: Året låst
 en: Year locked
 
+
+nb: {dok}: sendes nå.
+en: {dok}: being sent now.
+
+nb: {dok}: usikkert om den kom fram. Se i Altinn-innboksen.
+en: {dok}: not sure it arrived. Check your Altinn inbox.
+
+nb: {dok}: ikke sendt.
+en: {dok}: not sent.
+
+nb: {dok}: prøvd mot testmiljøet, ikke levert.
+en: {dok}: tried against the test environment, not filed.
+
+nb: {dok}: sendt {dag}, men filene er endret etterpå.
+en: {dok}: sent {dag}, but the files have changed since.
+
+nb: {dok}: lastet opp {dag}. Levert først når du har signert i Altinn.
+en: {dok}: uploaded {dag}. It isn't filed until you've signed in Altinn.
+
+nb: {dok}: sendt {dag}.
+en: {dok}: sent {dag}.
+
+nb: Til {mottaker}
+en: To {mottaker}

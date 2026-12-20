@@ -85,6 +85,12 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - Er selskapet ikke et AS, eller står det som konkurs, under avvikling eller slettet, sier skjemaet det. Svarer ikke registeret, fylles skjemaet inn for hånd som før.
 - «Lagre selskapet» og «Avbryt» står nederst i skjemaet, alltid synlige, i stedet for i tittellinja.
 
+### Sendt, lastet opp og levert
+
+- Raden «Send inn» på årskortet viser hvert dokument med sin status når noe er sendt eller prøvd: sendt med dato, lastet opp og venter på signering i Altinn, prøvd mot testmiljøet (ikke levert), endret etter sending, eller ikke sendt.
+- Siden «Send inn» åpner med det samme på ett sted: de tre dokumentene, hvem de går til, og hvor hvert av dem står.
+- Meldingen om at regnskapet ikke lenger stemmer med grunnlaget, viser til veiviseren og ikke til en kommando i terminalen.
+
 ### Et roligere vindu
 
 Vinduet er gått gjennom skjerm for skjerm mot det eieren kommer for å gjøre (`docs/research/app-flyt.md`).

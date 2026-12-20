@@ -202,8 +202,8 @@ en: {aar} is locked, and the answers are not changed.
 nb: {aar}/regnskap.md er ikke lenger det veiviseren gir: bankeksporten, svarene eller {fjor}/regnskap.md er endret etter at regnskapet ble skrevet, eller fila er endret for hånd.
 en: {aar}/regnskap.md is no longer what the guide gives: the bank export, the answers or {fjor}/regnskap.md changed after the accounts were written, or the file was edited by hand.
 
-nb: Kjør ekorn foer {aar} for å se hva som er endret, og skriv regnskapet på nytt.
-en: Run ekorn guide {aar} to see what changed, and write the accounts again.
+nb: Åpne veiviseren (ekorn foer {aar}) for å se hva som er endret, og skriv regnskapet på nytt.
+en: Open the guide (ekorn guide {aar}) to see what changed, and write the accounts again.
 
 nb: {hva} Veiviseren venter nå på svar på «{tittel}». {gjoer}
 en: {hva} The guide is now waiting for an answer to "{tittel}". {gjoer}

@@ -687,7 +687,7 @@ pub fn veiviser_avvik(rot: &Path, aar: i32, md: &str) -> Option<String> {
         return None;
     }
     let hva = tr!("{aar}/regnskap.md er ikke lenger det veiviseren gir: bankeksporten, svarene eller {fjor}/regnskap.md er endret etter at regnskapet ble skrevet, eller fila er endret for hånd.", aar, fjor = aar - 1);
-    let gjoer = tr!("Kjør ekorn foer {aar} for å se hva som er endret, og skriv regnskapet på nytt.", aar);
+    let gjoer = tr!("Åpne veiviseren (ekorn foer {aar}) for å se hva som er endret, og skriv regnskapet på nytt.", aar);
     // Er bare svarene endret etter at regnskapet ble skrevet (typisk et svar som er angret),
     // sies det rett ut, uten de andre mulige grunnene.
     let endret = |sti: std::path::PathBuf| std::fs::metadata(sti).and_then(|m| m.modified()).ok();

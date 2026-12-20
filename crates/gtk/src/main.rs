@@ -623,7 +623,11 @@ impl Ui {
                     kjerne::frister(i_dag()).into_iter().find(innsending).map(|f| tr!("Neste frist: {dato}, {navn}.", dato = f.dato.format("%d.%m.%Y"), navn = f.navn))
                 }
             };
-            rader.push((tr!("Send inn"), if har_filer { vec!["send"] } else { vec![] }, Some(sendt_paa_ordentlig(&self.rot, aar)), frist));
+            // Hvert dokument med sin status, når noe er sendt eller prøvd: da er «ikke sendt» også nyttig.
+            let statuser: Vec<(sende::Hva, sende::Status)> = sende::ALLE.iter().map(|h| (*h, sende::status(&self.rot, aar, *h, &sende::Lokalt::default()))).collect();
+            let noe_sendt = har_filer && statuser.iter().any(|(_, s)| *s != sende::Status::IkkeSendt);
+            let under: Vec<String> = noe_sendt.then(|| statuser.iter().map(|(h, s)| sende::kort_status(*h, s))).into_iter().flatten().chain(frist).collect();
+            rader.push((tr!("Send inn"), if har_filer { vec!["send"] } else { vec![] }, Some(sendt_paa_ordentlig(&self.rot, aar)), (!under.is_empty()).then(|| under.join("\n"))));
             rader.push((tr!("Lås året"), if a.foert { vec!["laas"] } else { vec![] }, Some(false), None));
         }
         let liste = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(2).build();

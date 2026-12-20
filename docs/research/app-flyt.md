@@ -108,11 +108,9 @@ error pattern, WCAG 1.4.8 and Språkrådet's rules for numbers and dates:
 
 ## 6. Still open
 
-- The send page explains Maskinporten well but is long for a first visit. A check-answers
-  screen before sending (rule 7) exists as the confirmation with the organisation number;
-  a one-screen summary of what goes where would be calmer.
-- Sent, signed and accepted (rule 8) are shown per document on the send page, not on the
-  year card. The card's "File" row should carry them.
+- Done since: the send page opens with one card showing the three documents, who each goes
+  to and where each stands; the year card's "Send inn" row carries the same states (sent,
+  uploaded and awaiting signature, tried against test, changed since, not sent).
 - The review file and the accounts are shown with ISO dates. They are documents for an
   accountant, so they were left alone; worth asking one.
 - English amounts still use the Norwegian format ("6 250,00 kr").

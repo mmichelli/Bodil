@@ -183,6 +183,26 @@ pub fn kan_sendes_igjen(hva: Hva, status: &Status) -> bool {
     }
 }
 
+/// Statusen i én kort linje, til årskortet: sendt, lastet opp til signering og levert er
+/// tre forskjellige ting, og en prøve mot testmiljøet er ingen av dem.
+pub fn kort_status(hva: Hva, status: &Status) -> String {
+    let dok = match hva {
+        Hva::Aksjonaerregister => tr!("Aksjonærregisteroppgaven"),
+        Hva::Aarsregnskap => tr!("Årsregnskapet"),
+        Hva::Skattemelding => tr!("Skattemeldingen"),
+    };
+    let dag = |k: &Kvittering| k.tid.split_whitespace().next().unwrap_or_default().to_string();
+    match status {
+        Status::Sender => tr!("{dok}: sendes nå.", dok),
+        Status::Usikker => tr!("{dok}: usikkert om den kom fram. Se i Altinn-innboksen.", dok),
+        Status::IkkeSendt => tr!("{dok}: ikke sendt.", dok),
+        Status::Sendt(k) | Status::SendtMenEndret(k) if k.miljo == Miljo::Test => tr!("{dok}: prøvd mot testmiljøet, ikke levert.", dok),
+        Status::SendtMenEndret(k) => tr!("{dok}: sendt {dag}, men filene er endret etterpå.", dok, dag = dag(k)),
+        Status::Sendt(k) if hva == Hva::Aarsregnskap => tr!("{dok}: lastet opp {dag}. Levert først når du har signert i Altinn.", dok, dag = dag(k)),
+        Status::Sendt(k) => tr!("{dok}: sendt {dag}.", dok, dag = dag(k)),
+    }
+}
+
 /// Det som står i `kvittering_<hva>.json`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Kvittering {
@@ -516,6 +536,19 @@ pub fn tegn(ui: &Rc<Ui>) {
     side.toem();
     side.legg(&tittel(&tf("send.tittel", &[("aar", &aar_tekst)])));
     side.legg(&etikett(&tf("send.undertittel", &[("aar", &aar_tekst)]), &["dim-label"]));
+
+    // Først hele bildet på ett sted: hva som går hvor, og hvor hvert dokument står.
+    let lokalt = Lokalt { sender: ui.sendes.borrow().opptatt.flatten().map(|h| (aar, h)) };
+    let oversikt = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(6).css_classes(["card", "kort"]).build();
+    for hva in ALLE {
+        let linje = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        let status = etikett(&kort_status(hva, &status(&ui.rot, aar, hva, &lokalt)), &[]);
+        status.set_hexpand(true);
+        linje.append(&status);
+        linje.append(&etikett(&tr!("Til {mottaker}", mottaker = hva.mottaker()), &["caption", "dim-label"]));
+        oversikt.append(&linje);
+    }
+    side.legg(&oversikt);
 
     let mappe = oppsett::mappe();
     let oppsatt = oppsett(&mappe);
@@ -905,6 +938,21 @@ mod tester {
     use super::*;
     use std::cell::RefCell;
     use std::fs;
+
+    /// Årskortet: sendt, lastet opp til signering og en prøve er tre forskjellige ting.
+    #[test]
+    fn kortstatusen_skiller_proeve_opplasting_og_sendt() {
+        let k = |miljo| Kvittering { miljo, tid: "19.01.2027 kl. 11.12".into(), referanse: None, endret: false };
+        let s = |h, st: Status| kort_status(h, &st);
+        assert!(s(Hva::Aksjonaerregister, Status::Sendt(k(Miljo::Prod))).ends_with("sendt 19.01.2027."));
+        assert!(s(Hva::Aksjonaerregister, Status::Sendt(k(Miljo::Test))).contains("ikke levert"));
+        assert!(s(Hva::Aksjonaerregister, Status::SendtMenEndret(k(Miljo::Test))).contains("ikke levert"));
+        let aars = s(Hva::Aarsregnskap, Status::Sendt(k(Miljo::Prod)));
+        assert!(aars.contains("lastet opp 19.01.2027") && aars.contains("signert"), "{aars}");
+        assert!(s(Hva::Skattemelding, Status::SendtMenEndret(k(Miljo::Prod))).contains("endret etterpå"));
+        assert!(s(Hva::Skattemelding, Status::IkkeSendt).contains("ikke sendt"));
+        assert!(s(Hva::Aarsregnskap, Status::Usikker).contains("Altinn-innboksen"));
+    }
 
     const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
     const BANK: &str = include_str!("../../../bankeksport.example.csv");
