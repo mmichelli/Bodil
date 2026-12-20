@@ -160,27 +160,27 @@ def make_mark(name, character):
 
 
 def make_app_icon(character):
-    """The icon in the app menu, the dock and the taskbar.  Only the squirrel is drawn; app_icon() puts it on the square."""
-    prompt = (f"{STYLE}\n\n{SQUIRREL}\n\nFor a desktop app icon seen at 16 to 64 pixels: the squirrel's head and its big "
-              "curled tail, side by side, on a perfectly flat pure white #FFFFFF background with wide clear space all round. "
-              "The head at the left, slightly turned, the tail curling up behind it at the right; the body stops at the chest "
-              "in a clean rounded edge. Large simple shapes and strong flat colours, with only the details that still read at "
-              "32 pixels (the ear tufts, the eyes, the cream muzzle). Nothing else: no text, no pencil and nothing blue anywhere on it, no collar, no shadow, no ground, "
-              "no frame or shape behind it.\n\nThe reference picture shows the squirrel as it must look: take only the "
-              "squirrel from it.")
-    save(os.path.join(RASTER, "app-icon.png"), ask(prompt, [character], "1:1"))
+    """The icon in the app menu, the dock and the taskbar, laid out like the sister app Elg's icon.
+
+    Two references: Elg's icon (design/raster/ref-elg-icon.png, from that project's packaging/icons/elg-1024.png) for
+    the layout, and the squirrel's head with its pencil (design/raster/app-icon-head.png) for the character."""
+    prompt = (f"{STYLE}\n\nAn app icon laid out exactly like the first reference picture, a moose's head in a circle: "
+              "a snow-white #F7F7F5 circle with a thick navy #1D3159 ring around it, standing alone on a perfectly flat "
+              "pure white #FFFFFF background with wide clear space all round. In place of the moose, the squirrel from "
+              "the second reference picture, its head and neck: the neck is cut off by the bottom of the circle, and the "
+              "tall ears with their dark tufts break out over the top of the ring, the way the moose's antlers do. The "
+              "long blue pencil rests behind its ear exactly as in the second picture, with the sharpened point and the "
+              "pink eraser both showing. Take nothing else from the moose: no headphones, no antlers. Large simple "
+              "shapes and strong flat colours that still read at 32 pixels. No text, no shadow, nothing outside the "
+              "circle except the ears and the ends of the pencil.")
+    refs = [os.path.join(RASTER, "ref-elg-icon.png"), os.path.join(RASTER, "app-icon-head.png")]
+    save(os.path.join(RASTER, "app-icon.png"), ask(prompt, refs, "1:1"))
 
 
 def app_icon(size, out):
-    """The squirrel on a navy square with rounded corners, drawn here so its edges are exact."""
-    figure = os.path.join(RASTER, "app-icon-figure.png")
-    put("app-icon", 1600, 1600, "cutout", out=figure)
-    big = 1024
-    subprocess.run(["magick", "-size", f"{big}x{big}", "xc:none", "-fill", "#1D3159",
-                    "-draw", f"roundrectangle 40,40 {big - 41},{big - 41} 190,190",
-                    "(", figure, "-resize", "760x760", ")", "-gravity", "center", "-geometry", "+0+10", "-composite",
-                    "-resize", f"{size}x{size}", "-strip", out], check=True)
-    print("icon", os.path.basename(out))
+    """The drawn icon cut out of its white background, as a square picture."""
+    put("app-icon", size, size, "cutout", out=out)
+    subprocess.run(["magick", out, "-background", "none", "-gravity", "center", "-extent", f"{size}x{size}", out], check=True)
 
 
 def make_background(name):
