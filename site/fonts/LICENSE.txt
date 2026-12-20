@@ -1,3 +1,4 @@
-The two typefaces here, Space Grotesk and Inter, are under the SIL Open Font
-License 1.1 (https://openfontlicense.org). Space Grotesk: Copyright 2020 The
-Space Grotesk Project Authors. Inter: Copyright 2020 The Inter Project Authors.
+The typeface here, Schibsted Grotesk, is under the SIL Open Font License 1.1
+(https://openfontlicense.org). Copyright 2023 The Schibsted-Grotesk Project
+Authors (https://github.com/schibsted/schibsted-grotesk). The file is the
+variable font's Latin subset, which covers Norwegian and English.
