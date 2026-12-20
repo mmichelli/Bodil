@@ -997,7 +997,7 @@ pub fn brev(rot: &Path, hva: Option<&str>, i_dag: NaiveDate) -> Result<Vec<Strin
         ut.push(tr!("Betal mulkten slik brevet sier. Etterpå kan Skatteetaten redusere eller frafalle den av særlige grunner som forelå da den ble ilagt (§ 14-1 tredje ledd). Hvordan du ber om det, står i brevet."));
     }
     ut.push(tr!("Når betalingen kommer i fila fra banken, fører veiviseren den som en kostnad og merker den som en betaling til det offentlige. Spør regnskapsføreren om den gir fradrag."));
-    ut.push(tr!("Loven: ekorn lov {lov}. Mer på mmichelli.github.io/ekorn/fristen-naermer-seg/", lov = if gebyr { "rskl 8-3" } else { "sktfvl 14-1" }));
+    ut.push(tr!("Loven: ekorn lov {lov}. Mer på ekorn.michelli.no/fristen-naermer-seg/", lov = if gebyr { "rskl 8-3" } else { "sktfvl 14-1" }));
     Ok(ut)
 }
 

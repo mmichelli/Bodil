@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Draws the mascot, the scenes and the backgrounds as SVG, into site/img/.
+"""Draws the mark, the backgrounds and the flags as SVG, into site/img/.
 
     python3 design/draw.py
+    python3 design/draw.py --stand-ins    # also hand-drawn scenes and cut-outs, in place of generate.py's
 
 Everything is flat shapes in the palette of site/style.css: no outlines, dot
 eyes, a nearly empty room, no text in any picture.  Each scene is written
@@ -9,6 +10,7 @@ twice, -day and -evening; at night only the room changes colour.
 Standard library only.  See design/README.md for the brief each picture follows.
 """
 import os
+import sys
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site", "img")
 W, H = 1200, 896
@@ -414,11 +416,12 @@ def write(name, text):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for name in SCENES:
-        for when in ("day", "evening"):
-            write(f"scene-{name}-{when}.svg", svg(scene(ROOM[when], name)))
-    for name in ("papers", "lock", "calendar"):
-        write(f"pose-{name}.svg", pose(name))
+    if "--stand-ins" in sys.argv:  # the scenes and cut-outs on the site come from generate.py; these would replace them
+        for name in SCENES:
+            for when in ("day", "evening"):
+                write(f"scene-{name}-{when}.svg", svg(scene(ROOM[when], name)))
+        for name in ("papers", "lock", "calendar"):
+            write(f"pose-{name}.svg", pose(name))
     write("mark.svg", mark())
     write("favicon.svg", mark(big=True))
     for name in ("night", "birch", "birch-dusk", "fjord"):

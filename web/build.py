@@ -16,14 +16,14 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site")
-V = "3"  # bump when style.css or a picture changes, so browsers fetch them again
+V = "4"  # bump when style.css or a picture changes, so browsers fetch them again
 
 # The name may change.  It is written here and nowhere else in the pages'
 # frame; the texts use {N}.  See design/README.md for the other places.
 NAME = "Ekorn"
 MASCOT = "ekornet"  # the mascot has no name of its own; alt texts say "Ekornet"
 REPO = "https://github.com/mmichelli/ekorn"
-SITE = os.environ.get("SITE_URL", "https://mmichelli.github.io/ekorn").rstrip("/")
+SITE = os.environ.get("SITE_URL", "https://ekorn.michelli.no").rstrip("/")
 LOOKED_UP = "18. desember 2026"  # the day the paragraphs were read, with the law lookup (`ekorn lov`)
 DOCS = REPO + "/blob/main/docs/"  # the docs on GitHub: maskinporten.md, lagring.md and the rest
 

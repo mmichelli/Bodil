@@ -1069,8 +1069,8 @@ en: Today: file what's missing. That stops the fine.
 nb: I dag: send årsregnskapet. Da stopper gebyret.
 en: Today: file the annual accounts. That stops the fee.
 
-nb: Loven: ekorn lov {lov}. Mer på mmichelli.github.io/ekorn/fristen-naermer-seg/
-en: The law: ekorn law {lov}. More, in Norwegian, at mmichelli.github.io/ekorn/fristen-naermer-seg/
+nb: Loven: ekorn lov {lov}. Mer på ekorn.michelli.no/fristen-naermer-seg/
+en: The law: ekorn law {lov}. More, in Norwegian, at ekorn.michelli.no/fristen-naermer-seg/
 
 nb: Når betalingen kommer i fila fra banken, fører veiviseren den som en kostnad og merker den som en betaling til det offentlige. Spør regnskapsføreren om den gir fradrag.
 en: When the payment shows up in your bank file, the guide books it as an expense and marks it as a payment to the authorities. Ask your accountant whether it's deductible.

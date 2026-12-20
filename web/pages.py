@@ -686,7 +686,7 @@ def credits():
     ("Bilag, logg, lås og kryptert kopi", "Det som trengs for å kunne legge fram året fem år senere."),
 ])}</section>
 <section class="more wide"><h2>Data, skjemaer og verktøy</h2>{table(["Hva", "Av", "Brukt til", "Lisens"], data)}</section>
-<section class="more"><h2>Tegningene</h2><div><p>Ekornet og rommene er tegnet for dette prosjektet, i samme stil og med samme farger som søsterprosjektet <a href="https://github.com/mmichelli/elg">Elg</a>. Nettstedets oppsett og stilark er hentet derfra.</p></div></section>""" + closing()
+<section class="more"><h2>Tegningene</h2><div><p>Ekornet og rommene er laget for dette prosjektet med en bildegenerator og deretter sporet til vektortegninger, i samme stil og med samme farger som søsterprosjektet <a href="https://github.com/mmichelli/elg">Elg</a>. Nettstedets oppsett og stilark er hentet derfra.</p></div></section>""" + closing()
 
 
 # ---- Vilkår -----------------------------------------------------------------
