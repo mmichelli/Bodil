@@ -7,7 +7,7 @@ write «avklar med regnskapsfører» where the text does not settle the matter.
 """
 import re
 
-from build import LOOKED_UP, META, NAME, SLUG, a, closing, limits_line, page_head, scene, shot, table, u
+from build import LOOKED_UP, LOOKED_UP_EN, META, NAME, SLUG, a, closing, limits_line, page_head, scene, shot, table, u, url
 
 BASE = SLUG["no"]["guide"]
 LAW = {"asl": ("aksjeloven", "lov/1997-06-13-44"), "bokfl": ("bokføringsloven", "lov/2004-11-19-73"), "bokff": ("bokføringsforskriften", "forskrift/2004-12-01-1558"),
@@ -617,30 +617,47 @@ chapter("ordliste", "Ordliste",
         '<dl class="facts">' + "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in GLOSS) + "</dl>")
 
 
-def nav(current):
-    items = "".join(f'<li><a href="/{BASE}{ch["slug"]}/"{" aria-current=\"page\"" if ch["slug"] == current else ""}>{ch["short"]}</a></li>' for ch in CH)
-    return f'<nav aria-label="Kapitler"><p class="chapters-h">{a("/" + BASE, "Regnskapsguiden")}</p><ol class="chapters">{items}</ol></nav>'
+# The words around a chapter, in each language; guide_en.py holds the English chapters themselves.
+FRAME = {
+    "no": dict(guide="Regnskapsguiden", chapters="Kapitler", crumb="Slik fører du regnskapet for et holdingselskap", of="kapittel {i} av {n}",
+               does=f"Dette gjør {NAME} for deg", ask="Avklar med regnskapsfører", laws="Paragrafene kapitlet bygger på",
+               read=f"Lest i gjeldende tekst fra Lovdatas åpne data {LOOKED_UP}. ", advice="Dette er en forklaring og ikke rådgivning, og lovene kan endres.",
+               limits="Grenser og ansvar", prev="Forrige", next="Neste", onward="Videre", fit="Passer selskapet ditt?"),
+    "en": dict(guide="Bookkeeping guide", chapters="Chapters", crumb="How to keep the books of a holding company", of="chapter {i} of {n}",
+               does=f"What {NAME} does for you", ask="Check with an accountant", laws="The provisions this chapter rests on",
+               read=f"Read in the current text from Lovdata’s open data on {LOOKED_UP_EN}. The laws are Norwegian, so their names and quotations are given in Norwegian. ",
+               advice="This is an explanation, not advice, and the law can change.",
+               limits="Limits and responsibility", prev="Previous", next="Next", onward="Next", fit="Does it fit your company?"),
+}
 
 
-def page(i):
-    ch = CH[i]
-    out = f'<p class="crumbs">{a("/" + BASE, "Slik fører du regnskapet for et holdingselskap")} · kapittel {i + 1} av {len(CH)}</p>'
+def nav(chs, current, lang="no"):
+    items = "".join(f'<li><a href="{url(lang, "guide:" + ch["slug"])}"{" aria-current=\"page\"" if ch["slug"] == current else ""}>{ch["short"]}</a></li>' for ch in chs)
+    return f'<nav aria-label="{FRAME[lang]["chapters"]}"><p class="chapters-h">{a(url(lang, "guide"), FRAME[lang]["guide"])}</p><ol class="chapters">{items}</ol></nav>'
+
+
+def page(i, chs=None, lang="no"):
+    chs, f = (CH if chs is None else chs), FRAME[lang]
+    ch = chs[i]
+    out = f'<p class="crumbs">{a(url(lang, "guide"), f["crumb"])} · {f["of"].format(i=i + 1, n=len(chs))}</p>'
     out += page_head(ch["short"], ch["lede"], ch["pic"], "") if ch["pic"] else page_head(ch["short"], ch["lede"])
     body = ch["body"]
     if ch["does"]:
-        body += f'<h2>Dette gjør {NAME} for deg</h2>' + box("", ch["does"], "does").replace("<h3></h3>", "")
+        body += f'<h2>{f["does"]}</h2>' + box("", ch["does"], "does").replace("<h3></h3>", "")
     if ch["ask"]:
-        body += box("Avklar med regnskapsfører", ch["ask"], "warn")
+        body += box(f["ask"], ch["ask"], "warn")
     if ch["laws"]:
         # A chapter that says it has not looked something up does not also say it has read everything.
         unread = re.search(r"[Vv]i har ikke (slått|gått|kontrollert)|har vi ikke kontrollert", ch["body"] + " ".join(ch["ask"]))
-        read = "" if unread else f"Lest i gjeldende tekst fra Lovdatas åpne data {LOOKED_UP}. "
-        body += (f'<h2>Paragrafene kapitlet bygger på</h2><ul class="laws">{"".join(law(*x) for x in ch["laws"])}</ul>'
-                 f'<p class="fine">{read}Dette er en forklaring og ikke rådgivning, og lovene kan endres. {a(u("limits"), "Grenser og ansvar")}.</p>')
-    prev = f'<a href="/{BASE}{CH[i - 1]["slug"]}/"><span>Forrige</span>{CH[i - 1]["short"]}</a>' if i else ""
-    nxt = f'<a class="next" href="/{BASE}{CH[i + 1]["slug"]}/"><span>Neste</span>{CH[i + 1]["short"]}</a>' if i + 1 < len(CH) else f'<a class="next" href="{u("check")}"><span>Videre</span>Passer selskapet ditt?</a>'
+        read = "" if unread else f["read"]
+        body += (f'<h2>{f["laws"]}</h2><ul class="laws">{"".join(law(*x) for x in ch["laws"])}</ul>'
+                 f'<p class="fine">{read}{f["advice"]} {a(url(lang, "limits"), f["limits"])}.</p>')
+    link = lambda c: url(lang, "guide:" + c["slug"])
+    prev = f'<a href="{link(chs[i - 1])}"><span>{f["prev"]}</span>{chs[i - 1]["short"]}</a>' if i else ""
+    nxt = (f'<a class="next" href="{link(chs[i + 1])}"><span>{f["next"]}</span>{chs[i + 1]["short"]}</a>' if i + 1 < len(chs)
+           else f'<a class="next" href="{url(lang, "check")}"><span>{f["onward"]}</span>{f["fit"]}</a>')
     body += f'<p class="pager">{prev}{nxt}</p>'
-    return out + f'<div class="article">{nav(ch["slug"])}<article class="prose">{body}</article></div>' + closing()
+    return out + f'<div class="article">{nav(chs, ch["slug"], lang)}<article class="prose">{body}</article></div>' + closing(lang)
 
 
 def index():
@@ -662,10 +679,12 @@ META[("no", "guide")] = ("Slik fører du regnskapet for et holdingselskap selv: 
                          "Slik fører du regnskapet for et holdingselskap")
 
 
-def build():
-    out = [(BASE, "guide", index())]
-    for i, ch in enumerate(CH):
+def build(chs=None, lang="no", front=None):
+    """The guide's front page and one page per chapter, as (path, page, body)."""
+    chs = CH if chs is None else chs
+    out = [(SLUG[lang]["guide"], "guide", (front or index)())]
+    for i, ch in enumerate(chs):
         key = "guide:" + ch["slug"]
-        META[("no", key)] = (ch["title"] + f" | {NAME}", ch["desc"], ch["short"])
-        out.append((BASE + ch["slug"] + "/", key, page(i)))
+        META[(lang, key)] = (ch["title"] + f" | {NAME}", ch["desc"], ch["short"])
+        out.append((SLUG[lang][key], key, page(i, chs, lang)))
     return out

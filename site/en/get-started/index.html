@@ -32,7 +32,7 @@
 
 <header class="bar">
   <a class="brand" href="../../en/"><img src="../../img/mark.webp?v=10" alt="" width="40" height="40"><span>Ekorn</span></a>
-  <nav aria-label="Pages"><a href="../../en/how-it-works/">How it works</a><a href="../../regnskap-for-holdingselskap/" hreflang="no">Bookkeeping guide (in Norwegian)</a></nav>
+  <nav aria-label="Pages"><a href="../../en/does-it-fit/">Does it fit?</a><a href="../../en/how-it-works/">How a year goes</a><a href="../../en/holding-company-accounts/">Bookkeeping guide</a><a href="../../en/privacy/">Privacy</a><a href="../../en/questions/">Questions</a></nav>
   <div class="bar-side">
     <a class="nav-get" href="../../en/get-started/">Get started</a>
     <a class="lang-switch" href="../../kom-i-gang/" hreflang="no" lang="no"><img class="flag" src="../../img/flag-no.svg" alt="" width="22" height="16">Norsk</a>
@@ -53,7 +53,7 @@
     <li><a class="button" href="https://github.com/mmichelli/ekorn">Mac</a><span class="fine">There is no app with a window for Mac yet. The terminal program <code>ekorn</code> can be built with Rust.</span></li>
     <li><a class="button" href="https://github.com/mmichelli/ekorn">Windows</a><span class="fine">There is no app with a window for Windows yet. The terminal program <code>ekorn</code> can be built with Rust.</span></li>
   </ul>
-  <p class="fine">The buttons take you to the source code on GitHub. Ready-made downloads are coming with the next release, under <a href="https://github.com/mmichelli/ekorn/releases">Releases on GitHub</a>, with a checksum for each file. If you are not sure that your company suits Ekorn, <a href="../../passer-det/">see whether it fits before you build anything (in Norwegian)</a>.</p>
+  <p class="fine">The buttons take you to the source code on GitHub. Ready-made downloads are coming with the next release, under <a href="https://github.com/mmichelli/ekorn/releases">Releases on GitHub</a>, with a checksum for each file. If you are not sure that your company suits Ekorn, <a href="../../en/does-it-fit/">see whether it fits before you build anything</a>.</p>
 </section>
 <section class="article solo"><div class="prose">
 <h2>1. Build the app</h2>
@@ -84,13 +84,13 @@ ekorn lager legg-til mappe /media/usb --land NO   # or “Storage” in the wind
 <p>Each company has a folder of its own, with its own <code>selskap.yaml</code>. In the terminal you either work inside the folder (<code>cd ~/holding</code>) or name it, as in <code>ekorn --mappe ~/other-holding</code>. To make one folder the default in the terminal and the window alike, set <code>EKORN_MAPPE</code>. It takes precedence over the folder you are in, and if that folder holds another company, Ekorn tells you so. <code>--mappe</code> takes precedence over both. If you run <code>ekorn</code> in a folder without a company, it lists the companies you have used. The window opens the one you used last, and “Open another company …” at the foot of the sidebar (<kbd>Ctrl</kbd>+<kbd>O</kbd>) lets you switch. The dialog tells you which company is open now.</p>
 <h2>Want to try it without your own company?</h2>
 <p>The source code includes an example company (<code>selskap.example.en.yaml</code>) and an example file of bank transactions (<code>bankeksport.example.csv</code>) with seven lines. Copy them to an empty folder, and do a year with made-up figures.</p>
-<div class="note-box warn"><p><strong>Ekorn is a tool and not an accountant.</strong> It covers passive holding companies and nothing else, and what it produces is yours to check before you submit it. Submitting is the newest part of the app, so send your first filing to the authorities’ test environment, and ask an accountant to review your first year. <a href="../../grenser/">Limits and responsibility (in Norwegian)</a>.</p></div>
+<div class="note-box warn"><p><strong>Ekorn is a tool and not an accountant.</strong> It covers passive holding companies and nothing else, and what it produces is yours to check before you submit it. Submitting is the newest part of the app, so send your first filing to the authorities’ test environment, and ask an accountant to review your first year. <a href="../../en/limits/">Limits and responsibility</a>.</p></div>
 <p class="fine">The full user guide is the <a href="https://github.com/mmichelli/ekorn#readme">README (in Norwegian)</a> on GitHub. If you would like to contribute or change something, start with <a href="https://github.com/mmichelli/ekorn/blob/main/DEVELOPERS.md">DEVELOPERS.md (in Norwegian)</a>.</p>
 </div></section>
 <section class="get-it">
   <div class="get-it-inner">
     <h2>Get the year done</h2>
-    <p class="get"><a class="button" href="../../en/get-started/">Get started</a><a href="../../passer-det/">Does it suit your company? (in Norwegian)</a></p>
+    <p class="get"><a class="button" href="../../en/get-started/">Get started</a><a href="../../en/does-it-fit/">Does it fit your company?</a></p>
     <ul class="promise">
       <li><strong>It costs nothing.</strong> There is no account to open and no subscription to pay.</li>
       <li><strong>It runs on your computer.</strong> The books stay with you, and the app contacts nothing until you ask it to.</li>
@@ -103,8 +103,9 @@ ekorn lager legg-til mappe /media/usb --land NO   # or “Storage” in the wind
 <footer>
   <p class="motto">Every nut squirrelled away. <span>Nothing lost when winter comes.</span></p>
   <div class="footer-cols">
-    <div><p class="footer-h">Ekorn</p><a href="../../en/">Front page</a><a href="../../en/how-it-works/">How it works</a><a href="../../en/get-started/">Get started</a><a href="https://github.com/mmichelli/ekorn/blob/main/docs/maskinporten.en.md">Submitting: the Maskinporten set-up</a><a href="../../regnskap-for-holdingselskap/">The bookkeeping guide (in Norwegian)</a></div>
-    <div><p class="footer-h">Fine print</p><a href="../../grenser/">Limits and responsibility (in Norwegian)</a><a href="../../takk/">Credits (in Norwegian)</a><a href="https://github.com/mmichelli/ekorn">Source</a><a href="https://github.com/mmichelli/ekorn/blob/main/DEVELOPERS.md">For developers (in Norwegian)</a></div>
+    <div><p class="footer-h">What brings you here?</p><a href="../../en/first-year/">Your holding company's first year</a><a href="../../en/do-i-need-an-accountant/">Do I need an accountant?</a><a href="../../en/deadline-approaching/">The deadline is close</a><a href="../../en/dividend-received/">The company has received a dividend</a><a href="../../en/money-between-you-and-the-company/">Money between you and the company</a><a href="../../en/paying-yourself-a-dividend/">Paying yourself a dividend</a><a href="../../en/accountant-review/">Having an accountant look it over</a></div>
+    <div><p class="footer-h">Ekorn</p><a href="../../en/does-it-fit/">Does it fit?</a><a href="../../en/how-it-works/">How a year goes</a><a href="../../en/holding-company-accounts/">Bookkeeping guide</a><a href="../../en/privacy/">Privacy</a><a href="../../en/questions/">Questions</a><a href="../../en/the-app/">The app in pictures</a><a href="../../en/submitting/">Submitting</a><a href="../../en/run-a-storage-place/">Run a storage place</a><a href="../../en/alternatives/">Ekorn and the alternatives</a><a href="../../en/for-accountants/">For accountants</a><a href="../../en/get-started/">Get started</a></div>
+    <div><p class="footer-h">Fine print</p><a href="../../en/limits/">Limits and responsibility</a><a href="../../en/credits/">Credits</a><a href="../../en/terms/">Terms</a><a href="https://github.com/mmichelli/ekorn">Source</a><a href="https://github.com/mmichelli/ekorn/blob/main/DEVELOPERS.md">For developers (in Norwegian)</a></div>
   </div>
   <p class="fine">Ekorn is free and open source under the MIT licence. It is a tool, not an accountant: check what it produces before you file it. Ekorn is Norwegian for squirrel. This site sets no cookies and runs no analytics.</p>
 </footer>
