@@ -1,9 +1,14 @@
 //! Selskapet i et skjema: det som ellers fylles inn i `selskap.yaml` med et tekstprogram.
 //! Kjernen (`ekorn_core::skjema`) sjekker feltene og skriver fila fra malen, så
-//! forklaringene står igjen der. Skjemaet åpnes bare når fila mangler eller fortsatt har
-//! eksempeldataene: selskapets egne opplysninger rettes i fila.
+//! forklaringene står igjen der. Skjemaet åpnes når fila mangler, fortsatt har
+//! eksempeldataene, eller er lagret herfra med en åpningsbalanse som ikke går opp ennå:
+//! da står det som er lagret i feltene. Ellers rettes selskapets egne opplysninger i fila.
+//!
+//! Det som er feil, står ved feltet det gjelder. Linja øverst sier bare at ingenting er
+//! lagret. En åpningsbalanse som ikke går opp, stopper ikke lagringen.
 
 use std::cell::RefCell;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use adw::prelude::*;
@@ -14,143 +19,232 @@ use gtk::{gio, glib};
 
 use crate::Ui;
 
-struct Postrader {
-    selskap: adw::EntryRow,
-    org_nummer: adw::EntryRow,
-    eierandel: adw::EntryRow,
-    kostpris: adw::EntryRow,
-    kjopt_aar: adw::EntryRow,
+/// Et felt: raden det skrives i, og raden under der det som er feil står.
+struct Feltrad {
+    id: &'static str,
+    rad: gtk::Widget,
+    melding: gtk::ListBoxRow,
+    tekst: gtk::Label,
 }
 
-impl Postrader {
-    fn verdi(&self, id: &str) -> String {
-        match id {
-            "selskap" => &self.selskap,
-            "org_nummer" => &self.org_nummer,
-            "eierandel_prosent" => &self.eierandel,
-            "kostpris" => &self.kostpris,
-            _ => &self.kjopt_aar,
+impl Feltrad {
+    fn redigerbar(&self) -> &gtk::Editable {
+        self.rad.dynamic_cast_ref::<gtk::Editable>().expect("en tekstrad")
+    }
+
+    /// Merker feltet og viser meldingene, eller fjerner merkingen.
+    fn vis(&self, meldinger: &[&String]) {
+        if meldinger.is_empty() {
+            self.rad.remove_css_class("error");
+            self.melding.set_visible(false);
+        } else {
+            self.rad.add_css_class("error");
+            self.tekst.set_text(&meldinger.iter().map(|m| m.as_str()).collect::<Vec<_>>().join("\n"));
+            self.melding.set_visible(true);
         }
-        .text()
-        .to_string()
     }
 }
 
-struct Felt {
-    navn: adw::EntryRow,
-    org_nummer: adw::EntryRow,
-    leder: adw::EntryRow,
-    adresse: adw::EntryRow,
-    epost: adw::EntryRow,
-    stiftelsesdato: adw::EntryRow,
-    aksjekapital: adw::EntryRow,
-    eier: adw::EntryRow,
-    fodselsnummer: adw::PasswordEntryRow,
-    antall_aksjer: adw::EntryRow,
-    bank: adw::EntryRow,
-    annen_ek: adw::EntryRow,
-    laan: adw::EntryRow,
-    avsatt: adw::EntryRow,
-    skatt: adw::EntryRow,
-    lev: adw::EntryRow,
-    poster: RefCell<Vec<Postrader>>,
+/// Lager raden for feltet, og raden for meldingen under, og legger dem til med `legg`.
+fn feltrad(f: &vs::Felt, ledetekst: &str, legg: &dyn Fn(&gtk::Widget)) -> Feltrad {
+    let rad: gtk::Widget = if f.slag == "hemmelig" {
+        adw::PasswordEntryRow::builder().title(ledetekst).build().upcast()
+    } else {
+        let r = adw::EntryRow::builder().title(ledetekst).build();
+        match f.slag {
+            "tall" => r.set_input_purpose(gtk::InputPurpose::Number),
+            "epost" => r.set_input_purpose(gtk::InputPurpose::Email),
+            _ => {}
+        }
+        r.upcast()
+    };
+    let tekst = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["caption", "error"]).margin_start(12).margin_end(12).margin_top(4).margin_bottom(6).build();
+    let melding = gtk::ListBoxRow::builder().activatable(false).selectable(false).child(&tekst).visible(false).build();
+    legg(&rad);
+    legg(melding.upcast_ref());
+    Feltrad { id: f.id, rad, melding, tekst }
 }
 
-fn rad(gruppe: &adw::PreferencesGroup, tittel: &str) -> adw::EntryRow {
-    let r = adw::EntryRow::builder().title(tittel).build();
-    gruppe.add(&r);
-    r
+/// En rad i en liste (en aksjonær eller en eierpost): en utvidbar rad med feltene og en
+/// knapp som fjerner den.
+struct Listerad {
+    rad: adw::ExpanderRow,
+    felt: Vec<Feltrad>,
 }
 
-fn tallrad(gruppe: &adw::PreferencesGroup, tittel: &str) -> adw::EntryRow {
-    let r = rad(gruppe, tittel);
-    r.set_input_purpose(gtk::InputPurpose::Number);
-    r
+impl Listerad {
+    fn verdi(&self, id: &str) -> String {
+        self.felt.iter().find(|f| f.id == id).map(|f| f.redigerbar().text().to_string()).unwrap_or_default()
+    }
 }
 
-impl Felt {
-    /// Raden for feltet med denne id-en.
-    fn rad(&self, id: &str) -> Option<gtk::Editable> {
-        Some(match id {
-            "navn" => self.navn.clone().upcast(),
-            "org_nummer" => self.org_nummer.clone().upcast(),
-            "leder" => self.leder.clone().upcast(),
-            "adresse" => self.adresse.clone().upcast(),
-            "epost" => self.epost.clone().upcast(),
-            "stiftelsesdato" => self.stiftelsesdato.clone().upcast(),
-            "aksjekapital" => self.aksjekapital.clone().upcast(),
-            "eier" => self.eier.clone().upcast(),
-            "fodselsnummer" => self.fodselsnummer.clone().upcast(),
-            "antall_aksjer" => self.antall_aksjer.clone().upcast(),
-            "bankinnskudd" => self.bank.clone().upcast(),
-            "annen_egenkapital" => self.annen_ek.clone().upcast(),
-            "laan_fra_aksjonaer" => self.laan.clone().upcast(),
-            "avsatt_utbytte" => self.avsatt.clone().upcast(),
-            "betalbar_skatt" => self.skatt.clone().upcast(),
-            "leverandoergjeld" => self.lev.clone().upcast(),
-            _ => return None,
-        })
+struct Skjemaet {
+    rot: PathBuf,
+    /// Feltene i gruppene selskap og balanse.
+    felt: Vec<Feltrad>,
+    aksjonaerer: RefCell<Vec<Listerad>>,
+    aksjonaergruppe: adw::PreferencesGroup,
+    /// Det som gjelder alle aksjonærene: at det ikke er noen.
+    aksjonaerfeil: gtk::Label,
+    poster: RefCell<Vec<Listerad>>,
+    postgruppe: adw::PreferencesGroup,
+    postfeil: gtk::Label,
+    /// Summen av åpningsbalansen, under feltene.
+    sum: gtk::Label,
+    /// Hva som ble hentet fra årsregnskapet, og hva som må sjekkes.
+    regnskap: gtk::Label,
+    /// Linja øverst, når noe stopper lagringen.
+    melding: gtk::Label,
+    /// Hva som skjer når et felt endres: summen og feilene sjekkes på nytt.
+    ved_endring: RefCell<Option<Rc<dyn Fn()>>>,
+}
+
+fn vis_tekst(l: &gtk::Label, tekst: &str, klasse: Option<&str>) {
+    for k in ["error", "warning", "dim-label"] {
+        l.remove_css_class(k);
+    }
+    if let Some(k) = klasse {
+        l.add_css_class(k);
+    }
+    l.set_text(tekst);
+    l.set_visible(!tekst.is_empty());
+}
+
+impl Skjemaet {
+    fn feltet(&self, id: &str) -> Option<&Feltrad> {
+        self.felt.iter().find(|f| f.id == id)
     }
 
-    /// Skjemaet slik det står, og feltene der teksten ikke er et tall.
-    fn les(&self) -> (Skjema, Vec<(&'static str, String)>) {
-        let verdi = |id: &str| self.rad(id).map(|r| r.text().to_string()).unwrap_or_default();
-        let poster = self.poster.borrow();
-        let lesere: Vec<Box<dyn Fn(&str) -> String + '_>> = poster.iter().map(|p| Box::new(move |id: &str| p.verdi(id)) as Box<dyn Fn(&str) -> String>).collect();
-        let lesere: Vec<&dyn Fn(&str) -> String> = lesere.iter().map(|b| b.as_ref()).collect();
-        vs::les(&verdi, &lesere)
+    fn verdi(&self, id: &str) -> String {
+        self.feltet(id).map(|f| f.redigerbar().text().to_string()).unwrap_or_default()
+    }
+
+    fn sett(&self, id: &str, verdi: &str) {
+        if let Some(f) = self.feltet(id) {
+            f.redigerbar().set_text(verdi);
+        }
+    }
+
+    /// Skjemaet slik det står. Med `sjekk` også kjernens krav, med fødselsnumrene som er lagret.
+    fn les(&self, sjekk: bool) -> (Skjema, Vec<(String, String)>) {
+        let verdi = |id: &str| self.verdi(id);
+        let (aksjonaerer, poster) = (self.aksjonaerer.borrow(), self.poster.borrow());
+        let a: Vec<Box<dyn Fn(&str) -> String + '_>> = aksjonaerer.iter().map(|r| Box::new(move |id: &str| r.verdi(id)) as Box<dyn Fn(&str) -> String>).collect();
+        let p: Vec<Box<dyn Fn(&str) -> String + '_>> = poster.iter().map(|r| Box::new(move |id: &str| r.verdi(id)) as Box<dyn Fn(&str) -> String>).collect();
+        let a: Vec<vs::Leser> = a.iter().map(|b| b.as_ref()).collect();
+        let p: Vec<vs::Leser> = p.iter().map(|b| b.as_ref()).collect();
+        if sjekk { vs::feil(&self.rot, &verdi, &a, &p) } else { vs::les(&verdi, &a, &p) }
+    }
+
+    /// Summen av åpningsbalansen: dempet når den går opp, som en advarsel når den ikke gjør det.
+    fn oppdater_sum(&self) {
+        let (s, _) = self.les(false);
+        let (tekst, opp) = vs::balanse(&s);
+        vis_tekst(&self.sum, &tekst, Some(if opp { "dim-label" } else { "warning" }));
+    }
+
+    /// Hver feil ved feltet den gjelder. Gir om noe stopper lagringen.
+    fn merk(&self, feil: &[(String, String)]) -> bool {
+        let ved = |id: &str| feil.iter().filter(|(f, _)| f == id).map(|(_, m)| m).collect::<Vec<_>>();
+        for f in &self.felt {
+            f.vis(&ved(f.id));
+        }
+        for (i, r) in self.aksjonaerer.borrow().iter().enumerate() {
+            for f in &r.felt {
+                f.vis(&ved(&format!("aksjonaer.{i}.{}", f.id)));
+            }
+            r.rad.set_expanded(r.rad.is_expanded() || r.felt.iter().any(|f| f.melding.is_visible()));
+        }
+        // Eierpostene har ikke nummer i feilene: feltet merkes i hver post, og meldingen står i gruppen.
+        for r in self.poster.borrow().iter() {
+            for f in &r.felt {
+                let id = format!("eierpost.{}", f.id);
+                if feil.iter().any(|(e, _)| *e == id) {
+                    f.rad.add_css_class("error");
+                } else {
+                    f.rad.remove_css_class("error");
+                }
+            }
+        }
+        vis_tekst(&self.postfeil, &vs::ved_gruppen(feil, "eierposter").join("\n"), Some("error"));
+        vis_tekst(&self.aksjonaerfeil, &vs::ved_gruppen(feil, "aksjonaerer").join("\n"), Some("error"));
+        match vs::feilmelding(feil) {
+            Some(m) => vis_tekst(&self.melding, &m, Some("error")),
+            None => vis_tekst(&self.melding, "", None),
+        }
+        !feil.is_empty()
+    }
+
+    /// Sjekker på nytt mens det skrives, men bare når feilene alt vises: et felt som rettes,
+    /// mister merkingen med en gang.
+    fn endret(&self) {
+        self.oppdater_sum();
+        if self.melding.is_visible() || self.felt.iter().any(|f| f.melding.is_visible()) {
+            let (_, feil) = self.les(true);
+            self.merk(&feil);
+        }
+    }
+
+    fn kobl(&self, e: &gtk::Editable) {
+        let endret = self.ved_endring.borrow().clone();
+        if let Some(endret) = endret {
+            e.connect_changed(move |_| endret());
+        }
+    }
+
+    /// Nummeret i overskriften på hver aksjonær, etter at en er fjernet.
+    fn nummerer(&self) {
+        for (i, r) in self.aksjonaerer.borrow().iter().enumerate() {
+            r.rad.set_title(&vs::aksjonaer_tittel(i + 1));
+        }
+        for (i, r) in self.poster.borrow().iter().enumerate() {
+            r.rad.set_title(&vs::post_tittel(i + 1));
+        }
     }
 
     /// Setter inn det Enhetsregisteret vet. Resten står som eieren skrev det.
     fn fyll(&self, e: &brreg::Enhet) -> (String, bool) {
-        let (mut s, _) = self.les();
+        let (mut s, _) = self.les(false);
         let (endret, linje, merk) = vs::fyll(&mut s, e);
         for (id, verdi) in endret {
-            if let Some(r) = self.rad(id) {
-                r.set_text(&verdi);
-            }
+            self.sett(id, &verdi);
         }
         (linje, merk)
     }
+}
 
-    /// Feltene som er feil, merket røde. Resten nullstilles.
-    fn merk(&self, feil: &[(&'static str, String)]) {
-        let har = |id: &str| feil.iter().any(|(f, _)| *f == id);
-        let rader: [(&str, &gtk::Widget); 16] = [
-            ("navn", self.navn.upcast_ref()),
-            ("org_nummer", self.org_nummer.upcast_ref()),
-            ("leder", self.leder.upcast_ref()),
-            ("adresse", self.adresse.upcast_ref()),
-            ("epost", self.epost.upcast_ref()),
-            ("stiftelsesdato", self.stiftelsesdato.upcast_ref()),
-            ("aksjekapital", self.aksjekapital.upcast_ref()),
-            ("eier", self.eier.upcast_ref()),
-            ("fodselsnummer", self.fodselsnummer.upcast_ref()),
-            ("antall_aksjer", self.antall_aksjer.upcast_ref()),
-            ("bankinnskudd", self.bank.upcast_ref()),
-            ("annen_egenkapital", self.annen_ek.upcast_ref()),
-            ("laan_fra_aksjonaer", self.laan.upcast_ref()),
-            ("avsatt_utbytte", self.avsatt.upcast_ref()),
-            ("betalbar_skatt", self.skatt.upcast_ref()),
-            ("leverandoergjeld", self.lev.upcast_ref()),
-        ];
-        for (id, w) in rader {
-            if har(id) || feil.iter().any(|(f, _)| vs::merkes(f) == id) {
-                w.add_css_class("error");
-            } else {
-                w.remove_css_class("error");
-            }
+/// En ny utvidbar rad i gruppen, med feltene og en knapp som fjerner den.
+fn listerad(sk: &Rc<Skjemaet>, aksjonaer: bool, verdier: &[(&'static str, String)], fnr_lagret: bool) {
+    let (gruppe, liste) = if aksjonaer { (&sk.aksjonaergruppe, &sk.aksjonaerer) } else { (&sk.postgruppe, &sk.poster) };
+    let nr = liste.borrow().len() + 1;
+    let tittel = if aksjonaer { vs::aksjonaer_tittel(nr) } else { vs::post_tittel(nr) };
+    let rad = adw::ExpanderRow::builder().title(tittel).expanded(true).build();
+    let fjern = gtk::Button::builder().label(vs::tekster().fjern).valign(gtk::Align::Center).css_classes(["flat"]).build();
+    rad.add_suffix(&fjern);
+    let felt: Vec<Feltrad> = if aksjonaer { vs::aksjonaerfelt() } else { vs::postfelt() }
+        .iter()
+        .map(|f| {
+            let ledetekst = if f.id == "fodselsnummer" && fnr_lagret { vs::fnr_lagret() } else { f.ledetekst.clone() };
+            feltrad(f, &ledetekst, &|w| rad.add_row(w))
+        })
+        .collect();
+    for f in &felt {
+        if let Some((_, v)) = verdier.iter().find(|(id, _)| *id == f.id) {
+            f.redigerbar().set_text(v);
         }
-        for p in self.poster.borrow().iter() {
-            for (id, r) in [("eierpost.selskap", &p.selskap), ("eierpost.org_nummer", &p.org_nummer), ("eierpost.eierandel_prosent", &p.eierandel), ("eierpost.kostpris", &p.kostpris), ("eierpost.kjopt_aar", &p.kjopt_aar)] {
-                if har(id) {
-                    r.add_css_class("error");
-                } else {
-                    r.remove_css_class("error");
-                }
-            }
-        }
+        sk.kobl(f.redigerbar());
     }
+    gruppe.add(&rad);
+    liste.borrow_mut().push(Listerad { rad: rad.clone(), felt });
+    let (sk2, rad2) = (sk.clone(), rad.clone());
+    fjern.connect_clicked(move |_| {
+        let liste = if aksjonaer { &sk2.aksjonaerer } else { &sk2.poster };
+        let gruppe = if aksjonaer { &sk2.aksjonaergruppe } else { &sk2.postgruppe };
+        liste.borrow_mut().retain(|r| r.rad != rad2);
+        gruppe.remove(&rad2);
+        sk2.nummerer();
+        sk2.endret();
+    });
 }
 
 /// Åpner skjemaet. Har `selskap.yaml` selskapets egne opplysninger, sier den det i stedet.
@@ -161,10 +255,9 @@ pub fn aapne(ui: &Rc<Ui>) {
     }
     let tk = vs::tekster();
     let side = adw::PreferencesPage::new();
-    let melding = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["error"]).visible(false).margin_start(12).margin_end(12).build();
+    let melding = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["error"]).visible(false).margin_start(12).margin_end(12).margin_top(6).build();
 
-    // Søket i Enhetsregisteret: det eneste i skjemaet som går ut av maskinen, og bare når
-    // eieren trykker «Søk».
+    // Søket i Enhetsregisteret: det går ut av maskinen bare når eieren trykker «Søk».
     let finn = adw::PreferencesGroup::builder().title(tk.finn_tittel.as_str()).description(tk.finn_beskrivelse.as_str()).build();
     let sokefelt = adw::EntryRow::builder().title(tk.sokefelt.as_str()).build();
     let sok = gtk::Button::builder().label(tk.sok.as_str()).valign(gtk::Align::Center).css_classes(["pill"]).build();
@@ -178,75 +271,101 @@ pub fn aapne(ui: &Rc<Ui>) {
     side.add(&treffgruppe);
 
     // Gruppene og feltene er kjernens, så Mac og Windows spør om det samme.
-    let mut rader: std::collections::HashMap<&'static str, gtk::Widget> = std::collections::HashMap::new();
-    let mut sum = None;
+    let mut felt = Vec::new();
+    let (mut aksjonaergruppe, mut balansegruppe) = (None, None);
     for g in vs::grupper() {
         let gruppe = adw::PreferencesGroup::builder().title(g.tittel.as_str()).description(g.beskrivelse.as_str()).build();
         for f in &g.felt {
-            let w: gtk::Widget = match f.slag {
-                "hemmelig" => {
-                    let r = adw::PasswordEntryRow::builder().title(f.ledetekst.as_str()).build();
-                    gruppe.add(&r);
-                    r.upcast()
-                }
-                "tall" => tallrad(&gruppe, &f.ledetekst).upcast(),
-                "epost" => {
-                    let r = rad(&gruppe, &f.ledetekst);
-                    r.set_input_purpose(gtk::InputPurpose::Email);
-                    r.upcast()
-                }
-                _ => rad(&gruppe, &f.ledetekst).upcast(),
-            };
-            rader.insert(f.id, w);
-        }
-        if g.id == "balanse" {
-            let l = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["caption", "dim-label"]).margin_top(6).build();
-            gruppe.add(&l);
-            sum = Some(l);
+            felt.push(feltrad(f, &f.ledetekst, &|w| gruppe.add(w)));
         }
         side.add(&gruppe);
+        match g.id {
+            "aksjonaerer" => aksjonaergruppe = Some(gruppe),
+            "balanse" => balansegruppe = Some(gruppe),
+            _ => {}
+        }
     }
-    let sum = sum.expect("åpningsbalansen er en av gruppene");
-    let fodselsnummer = rader.remove("fodselsnummer").expect("fødselsnummeret").downcast::<adw::PasswordEntryRow>().expect("en passordrad");
-    let ta = |id: &str| rader.get(id).cloned().expect("feltet finnes i kjernens skjema").downcast::<adw::EntryRow>().expect("en tekstrad");
-    let (navn, org_nummer, stiftelsesdato, aksjekapital, adresse, leder, epost) = (ta("navn"), ta("org_nummer"), ta("stiftelsesdato"), ta("aksjekapital"), ta("adresse"), ta("leder"), ta("epost"));
-    let (eier, antall_aksjer) = (ta("eier"), ta("antall_aksjer"));
-    let (bank, annen_ek, laan, avsatt, skatt, lev) = (ta("bankinnskudd"), ta("annen_egenkapital"), ta("laan_fra_aksjonaer"), ta("avsatt_utbytte"), ta("betalbar_skatt"), ta("leverandoergjeld"));
+    let aksjonaergruppe = aksjonaergruppe.expect("aksjonærene er en av gruppene");
+    let balansegruppe = balansegruppe.expect("åpningsbalansen er en av gruppene");
+    let liten = |klasser: &[&str]| gtk::Label::builder().wrap(true).xalign(0.0).css_classes(klasser).margin_top(6).visible(false).build();
+    let ny_aksjonaer = gtk::Button::builder().label(tk.ny_aksjonaer.as_str()).css_classes(["pill", "flat"]).halign(gtk::Align::Start).margin_top(6).build();
+    let aksjonaerfeil = liten(&["caption", "error"]);
+    aksjonaergruppe.add(&aksjonaerfeil);
+    aksjonaergruppe.add(&ny_aksjonaer);
+
+    // Summen står rett under tallene. Under den: hent tallene fra årsregnskapet.
+    let sum = liten(&["caption", "dim-label"]);
+    balansegruppe.add(&sum);
+    let hent = gtk::Button::builder().label(tk.hent_regnskap.as_str()).css_classes(["pill"]).halign(gtk::Align::Start).margin_top(10).build();
+    balansegruppe.add(&hent);
+    let hjelp = liten(&["caption", "dim-label"]);
+    hjelp.set_text(&tk.hent_regnskap_hjelp);
+    hjelp.set_visible(true);
+    balansegruppe.add(&hjelp);
+    let regnskap = liten(&["caption"]);
+    balansegruppe.add(&regnskap);
 
     let postgruppe = adw::PreferencesGroup::builder().title(tk.poster_tittel.as_str()).description(tk.poster_beskrivelse.as_str()).build();
-    let ny_post = gtk::Button::builder().label(tk.ny_post.as_str()).css_classes(["pill", "flat"]).halign(gtk::Align::Start).build();
+    let ny_post = gtk::Button::builder().label(tk.ny_post.as_str()).css_classes(["pill", "flat"]).halign(gtk::Align::Start).margin_top(6).build();
+    let postfeil = liten(&["caption", "error"]);
+    postgruppe.add(&postfeil);
     postgruppe.add(&ny_post);
     side.add(&postgruppe);
 
-    let felt = Rc::new(Felt { navn, org_nummer, leder, adresse, epost, stiftelsesdato, aksjekapital, eier, fodselsnummer, antall_aksjer, bank, annen_ek, laan, avsatt, skatt, lev, poster: RefCell::default() });
-
-    // Summen av åpningsbalansen, mens det skrives.
-    let oppdater_sum = {
-        let (felt, sum) = (felt.clone(), sum.clone());
-        Rc::new(move || {
-            let (s, _) = felt.les();
-            sum.set_text(&vs::balanse(&s).0);
-        })
-    };
+    let sk = Rc::new(Skjemaet { rot: ui.rot.clone(), felt, aksjonaerer: RefCell::default(), aksjonaergruppe, aksjonaerfeil, poster: RefCell::default(), postgruppe, postfeil, sum, regnskap, melding: melding.clone(), ved_endring: RefCell::default() });
     {
-        let finn = treffgruppe.clone();
+        let s = Rc::downgrade(&sk);
+        *sk.ved_endring.borrow_mut() = Some(Rc::new(move || {
+            if let Some(s) = s.upgrade() {
+                s.endret();
+            }
+        }));
+    }
+    for f in &sk.felt {
+        sk.kobl(f.redigerbar());
+    }
+
+    // Åpnes skjemaet igjen for åpningsbalansen, står det som er lagret i feltene.
+    match vs::lagret(&ui.rot) {
+        Some(lagret) => {
+            for (id, v) in vs::feltverdier(&lagret) {
+                sk.sett(id, &v);
+            }
+            for a in &lagret.aksjonaerer {
+                listerad(&sk, true, &vs::aksjonaer_verdier(a), skjema::har_lagret_fnr(&ui.rot, &a.navn));
+            }
+            for p in &lagret.eierposter {
+                listerad(&sk, false, &vs::post_verdier(p), false);
+            }
+        }
+        // Et nytt skjema har plass til den første aksjonæren.
+        None => listerad(&sk, true, &[], false),
+    }
+    {
+        let sk = sk.clone();
+        ny_aksjonaer.connect_clicked(move |_| {
+            listerad(&sk, true, &[], false);
+            sk.endret();
+        });
+    }
+    {
+        let sk = sk.clone();
+        ny_post.connect_clicked(move |_| {
+            listerad(&sk, false, &[], false);
+            sk.endret();
+        });
+    }
+    sk.oppdater_sum();
+
+    // Søket og treffene.
+    {
         let treffrader: Rc<RefCell<Vec<adw::ActionRow>>> = Rc::default();
         let status = {
             let l = sokestatus.clone();
-            Rc::new(move |tekst: &str, feil: bool| {
-                l.set_text(tekst);
-                if feil {
-                    l.remove_css_class("dim-label");
-                    l.add_css_class("error");
-                } else {
-                    l.remove_css_class("error");
-                    l.add_css_class("dim-label");
-                }
-                l.set_visible(!tekst.is_empty());
-            })
+            Rc::new(move |tekst: &str, feil: bool| vis_tekst(&l, tekst, Some(if feil { "error" } else { "dim-label" })))
         };
         let kjor = {
-            let (felt, finn, sokefelt, sok, treffrader, status) = (felt.clone(), finn.clone(), sokefelt.clone(), sok.clone(), treffrader.clone(), status.clone());
+            let (sk, finn, sokefelt, sok, treffrader, status) = (sk.clone(), treffgruppe.clone(), sokefelt.clone(), sok.clone(), treffrader.clone(), status.clone());
             Rc::new(move || {
                 let tekst = sokefelt.text().to_string();
                 for r in treffrader.borrow_mut().drain(..) {
@@ -260,7 +379,7 @@ pub fn aapne(ui: &Rc<Ui>) {
                 }
                 status(&vs::soeker(), false);
                 sok.set_sensitive(false);
-                let (felt, finn, sok, treffrader, status) = (felt.clone(), finn.clone(), sok.clone(), treffrader.clone(), status.clone());
+                let (sk, finn, sok, treffrader, status) = (sk.clone(), finn.clone(), sok.clone(), treffrader.clone(), status.clone());
                 glib::spawn_future_local(async move {
                     let r = gio::spawn_blocking(move || vs::sok(&tekst)).await.unwrap_or_else(|_| Err(vs::stoppet()));
                     sok.set_sensitive(true);
@@ -272,21 +391,23 @@ pub fn aapne(ui: &Rc<Ui>) {
                     for t in treff {
                         let rad = adw::ActionRow::builder().title(glib::markup_escape_text(&t.navn)).subtitle(glib::markup_escape_text(&t.under)).activatable(true).build();
                         rad.add_suffix(&gtk::Label::builder().label(vs::tekster().velg).css_classes(["accent"]).build());
-                        let (felt2, finn2, rader2, status2) = (felt.clone(), finn.clone(), treffrader.clone(), status.clone());
+                        let (sk2, finn2, rader2, status2) = (sk.clone(), finn.clone(), treffrader.clone(), status.clone());
                         rad.connect_activated(move |_| {
                             status2(&vs::henter(&t.navn), false);
-                            let (felt, finn, treffrader, status, nr) = (felt2.clone(), finn2.clone(), rader2.clone(), status2.clone(), t.org_nummer.clone());
+                            let (sk, finn, treffrader, status, nr) = (sk2.clone(), finn2.clone(), rader2.clone(), status2.clone(), t.org_nummer.clone());
                             glib::spawn_future_local(async move {
                                 let r = gio::spawn_blocking(move || brreg::hent(&nr)).await.unwrap_or_else(|_| Err(vs::stoppet()));
                                 match r {
                                     Ok(e) => {
-                                        let (linje, merk) = felt.fyll(&e);
+                                        let (linje, merk) = sk.fyll(&e);
                                         for r in treffrader.borrow_mut().drain(..) {
                                             finn.remove(&r);
                                         }
                                         finn.set_visible(false);
                                         status(&linje, merk);
-                                        felt.epost.grab_focus();
+                                        if let Some(f) = sk.feltet("epost") {
+                                            f.rad.grab_focus();
+                                        }
                                     }
                                     Err(e) => status(&e, true),
                                 }
@@ -310,88 +431,36 @@ pub fn aapne(ui: &Rc<Ui>) {
         }
     }
 
-    for r in [&felt.aksjekapital, &felt.bank, &felt.annen_ek, &felt.laan, &felt.avsatt, &felt.skatt, &felt.lev] {
-        let o = oppdater_sum.clone();
-        r.connect_changed(move |_| o());
-    }
-    oppdater_sum();
-
-    // Feilene, sjekket på nytt mens det skrives når meldingen allerede vises: et felt som
-    // rettes, mister den røde merkingen med en gang, og meldingen forsvinner når alt er rett.
-    let vis_feil = {
-        let (felt, melding) = (felt.clone(), melding.clone());
-        Rc::new(move || -> bool {
-            let (s, mut feil) = felt.les();
-            feil.extend(skjema::feil(&s));
-            felt.merk(&feil);
-            match vs::feilmelding(&feil) {
-                None => {
-                    melding.set_visible(false);
-                    true
-                }
-                Some(tekst) => {
-                    melding.set_text(&tekst);
-                    melding.set_visible(true);
-                    false
-                }
-            }
-        })
-    };
-    let sjekk_igjen = {
-        let (v, melding) = (vis_feil.clone(), melding.clone());
+    // Årsregnskapet: bare organisasjonsnummeret går ut av maskinen, og bare når eieren ber om det.
+    let hent_regnskap = {
+        let (sk, hent) = (sk.clone(), hent.clone());
         Rc::new(move || {
-            if melding.is_visible() {
-                v();
-            }
+            let org = sk.verdi("org_nummer");
+            vis_tekst(&sk.regnskap, &vs::henter_regnskap(), Some("dim-label"));
+            hent.set_sensitive(false);
+            let (sk, hent) = (sk.clone(), hent.clone());
+            glib::spawn_future_local(async move {
+                let r = gio::spawn_blocking(move || vs::hent_regnskap(&org)).await.unwrap_or_else(|_| Err(vs::stoppet()));
+                hent.set_sensitive(true);
+                match r {
+                    Ok(regnskap) => {
+                        let (mut s, _) = sk.les(false);
+                        let f = vs::fyll_regnskap(&mut s, &regnskap);
+                        for (id, v) in &f.endret {
+                            sk.sett(id, v);
+                        }
+                        let tekst = std::iter::once(f.linje.clone()).chain(f.sjekk.iter().map(|m| format!("•  {m}"))).collect::<Vec<_>>().join("\n");
+                        vis_tekst(&sk.regnskap, &tekst, (!f.sjekk.is_empty()).then_some("warning"));
+                        sk.endret();
+                    }
+                    Err(e) => vis_tekst(&sk.regnskap, &e, Some("error")),
+                }
+            });
         })
     };
-    let editerbare: [&gtk::Editable; 16] = [
-        felt.navn.upcast_ref(),
-        felt.org_nummer.upcast_ref(),
-        felt.leder.upcast_ref(),
-        felt.adresse.upcast_ref(),
-        felt.epost.upcast_ref(),
-        felt.stiftelsesdato.upcast_ref(),
-        felt.aksjekapital.upcast_ref(),
-        felt.eier.upcast_ref(),
-        felt.fodselsnummer.upcast_ref(),
-        felt.antall_aksjer.upcast_ref(),
-        felt.bank.upcast_ref(),
-        felt.annen_ek.upcast_ref(),
-        felt.laan.upcast_ref(),
-        felt.avsatt.upcast_ref(),
-        felt.skatt.upcast_ref(),
-        felt.lev.upcast_ref(),
-    ];
-    for e in editerbare {
-        let sj = sjekk_igjen.clone();
-        e.connect_changed(move |_| sj());
-    }
-
     {
-        let (felt, side, o, sj) = (felt.clone(), side.clone(), oppdater_sum.clone(), sjekk_igjen.clone());
-        ny_post.connect_clicked(move |_| {
-            let nr = felt.poster.borrow().len() + 1;
-            let gruppe = adw::PreferencesGroup::builder().title(vs::post_tittel(nr)).build();
-            let mut r: Vec<adw::EntryRow> = vs::postfelt().iter().map(|f| if f.slag == "tall" { tallrad(&gruppe, &f.ledetekst) } else { rad(&gruppe, &f.ledetekst) }).collect();
-            let kjopt_aar = r.pop().expect("kjøpsåret");
-            let kostpris = r.pop().expect("kostprisen");
-            let eierandel = r.pop().expect("eierandelen");
-            let org_nummer = r.pop().expect("organisasjonsnummeret");
-            let selskap = r.pop().expect("selskapet");
-            for r in [&kostpris, &kjopt_aar] {
-                let o = o.clone();
-                r.connect_changed(move |_| o());
-            }
-            for r in [&selskap, &org_nummer, &eierandel, &kostpris, &kjopt_aar] {
-                let sj = sj.clone();
-                r.connect_changed(move |_| sj());
-            }
-            // Hver post får sin gruppe, under knappen.
-            side.add(&gruppe);
-            felt.poster.borrow_mut().push(Postrader { selskap, org_nummer, eierandel, kostpris, kjopt_aar });
-            o();
-        });
+        let h = hent_regnskap.clone();
+        hent.connect_clicked(move |_| h());
     }
 
     // Knappene står nederst, der eieren er når skjemaet er fylt ut, og er alltid synlige.
@@ -426,14 +495,14 @@ pub fn aapne(ui: &Rc<Ui>) {
             ui.lag_selskap();
         });
     }
-    {
-        let (d, ui, felt, melding, rull, v) = (dialog.clone(), ui.clone(), felt.clone(), melding.clone(), rull.clone(), vis_feil.clone());
-        lagre.connect_clicked(move |_| {
-            if !v() {
+    let lagre_na = {
+        let (d, ui, sk, melding, rull) = (dialog.clone(), ui.clone(), sk.clone(), melding.clone(), rull.clone());
+        Rc::new(move || {
+            let (s, feil) = sk.les(true);
+            if sk.merk(&feil) {
                 rull.vadjustment().set_value(0.0);
                 return;
             }
-            let (s, _) = felt.les();
             let r = vs::lagre(&ui.rot, &s);
             let _ = logg::foer_svar(&ui.rot, "start", None, &r);
             match r {
@@ -442,12 +511,21 @@ pub fn aapne(ui: &Rc<Ui>) {
                     d.close();
                     ui.oppdater();
                 }
-                Err(e) => {
-                    melding.set_text(&e);
-                    melding.set_visible(true);
-                }
+                Err(e) => vis_tekst(&melding, &e, Some("error")),
             }
-        });
+        })
+    };
+    {
+        let l = lagre_na.clone();
+        lagre.connect_clicked(move |_| l());
     }
     dialog.present(Some(&ui.win));
+    // Skjermbildekrokene: EKORN_SKJEMA_REGNSKAP henter årsregnskapet, EKORN_SKJEMA_LAGRE
+    // trykker «Lagre», med en gang skjemaet åpnes.
+    if std::env::var_os("EKORN_SKJEMA_REGNSKAP").is_some() {
+        hent_regnskap();
+    }
+    if std::env::var_os("EKORN_SKJEMA_LAGRE").is_some() {
+        lagre_na();
+    }
 }

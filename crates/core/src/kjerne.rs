@@ -77,6 +77,8 @@ pub fn status(rot: &Path, aar: i32) -> Aar {
         (!sikret).then(|| tr!("Sikre en kryptert kopi i en mappe utenfor denne maskinen (ekorn sikre {aar} --til <mappe>).", aar))
     } else if foer_stiftet.is_some() {
         foer_stiftet
+    } else if let Some(m) = aapning_uferdig(rot, aar).filter(|_| !mappe.join("regnskap.md").exists()) {
+        Some(m)
     } else if let Some(grunn) = ute_av_takt {
         Some(tr!("Regnskapet stemmer ikke lenger med grunnlaget. {grunn}", grunn))
     } else if let Some(grunn) = utdatert.next() {
@@ -736,6 +738,35 @@ pub fn orgnr_ok(orgnr: &str) -> bool {
 
 fn stiftet_senere(stiftet: i32, aar: i32) -> String {
     tr!("Selskapet ble stiftet i {stiftet} (stiftelsesaar i selskap.yaml), så det finnes ikke noe regnskapsår {aar}. Ingenting er endret.", stiftet, aar)
+}
+
+/// Året åpningsbalansen i `selskap.yaml` gjelder for: det første året i mappa, ellers det
+/// første året som skal føres.
+pub fn aapningsaar(rot: &Path) -> i32 {
+    laas::aarsmapper(rot).first().copied().unwrap_or_else(|| forste_aar_aa_foere(rot, crate::i_dag()))
+}
+
+/// Eiendeler og egenkapital og gjeld (i øre) når åpningsbalansen i `selskap.yaml` skal brukes
+/// for `aar` og ikke går opp. `None` når den går opp, når fjorårets regnskap gir den, når året
+/// er låst, eller når selskap.yaml ikke kan leses.
+pub fn aapning_ulik(rot: &Path, aar: i32) -> Option<(i64, i64)> {
+    if laas::er_laast(rot, aar) || rot.join((aar - 1).to_string()).join("regnskap.md").exists() {
+        return None;
+    }
+    let s = spor::Selskap::les(&std::fs::read_to_string(rot.join("selskap.yaml")).ok()?).ok()?;
+    if s.stiftelsesaar.is_some_and(|st| aar < st) {
+        return None;
+    }
+    let a = s.aapning_for(aar);
+    let (eiendeler, ek_gjeld) = (a.bank + a.datter + a.tilknyttet + a.andre, a.aksjekapital + a.overkurs + a.annen_ek + a.laan + a.lev + a.skatt + a.avsatt);
+    (eiendeler != ek_gjeld).then_some((eiendeler, ek_gjeld))
+}
+
+/// Når åpningsbalansen i `selskap.yaml` ikke er ferdig for `aar`: hva som står, og hva som må
+/// til. Oversikten, `ekorn` og veiviseren sier det samme, og året føres ikke før den går opp.
+pub fn aapning_uferdig(rot: &Path, aar: i32) -> Option<String> {
+    let (eiendeler, ek_gjeld) = aapning_ulik(rot, aar)?;
+    Some(tr!("Åpningsbalansen er ikke ferdig: eiendeler {e}, egenkapital og gjeld {g}. {aar} føres ikke før den går opp. Fyll den inn med «Fyll inn åpningsbalansen» på oversikten, eller i aapningsbalanse i selskap.yaml. Tallene står i balansen i årsregnskapet for {fjor}.", e = crate::regnskap::kr(eiendeler), g = crate::regnskap::kr(ek_gjeld), aar, fjor = aar - 1))
 }
 
 /// Sier fra når året er før selskapet ble stiftet.

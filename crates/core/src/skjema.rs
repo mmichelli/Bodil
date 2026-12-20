@@ -2,8 +2,10 @@
 //! tekstprogram. Skjemaet fyller malen fra `ekorn start`, så forklaringene står igjen i fila,
 //! og sjekker org.nr., fødselsnummer, dato og åpningsbalanse før noe skrives.
 //!
-//! Skjemaet brukes bare når `selskap.yaml` ikke finnes, eller fortsatt har eksempeldataene.
-//! En fil med selskapets egne opplysninger skrives aldri over herfra: den rettes i fila.
+//! Skjemaet brukes når `selskap.yaml` ikke finnes, fortsatt har eksempeldataene, eller er
+//! skrevet av skjemaet med en åpningsbalanse som ikke går opp ennå: da åpnes det igjen med
+//! det som står, så eieren kan gjøre den ferdig. Ellers skrives en fil med selskapets egne
+//! opplysninger aldri over herfra: den rettes i fila.
 
 use std::path::Path;
 
@@ -26,10 +28,9 @@ pub struct Skjema {
     /// DD.MM.ÅÅÅÅ eller ÅÅÅÅ-MM-DD.
     pub stiftelsesdato: String,
     pub aksjekapital: i64,
-    /// Aksjonæren. Har selskapet flere, legges de til i fila etterpå.
-    pub eier: String,
-    pub fodselsnummer: String,
+    /// Antall aksjer i selskapet i alt. Aksjonærenes aksjer skal gå opp i dette.
     pub antall_aksjer: i64,
+    pub aksjonaerer: Vec<Aksjonaer>,
     pub bankinnskudd: i64,
     pub annen_egenkapital: i64,
     pub laan_fra_aksjonaer: i64,
@@ -37,6 +38,14 @@ pub struct Skjema {
     pub betalbar_skatt: i64,
     pub leverandoergjeld: i64,
     pub eierposter: Vec<Eierpost>,
+}
+
+/// En aksjonær per 31.12: en person, med fødselsnummer. Aksjene er ordinære aksjer.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Aksjonaer {
+    pub navn: String,
+    pub fodselsnummer: String,
+    pub antall_aksjer: i64,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -50,14 +59,89 @@ pub struct Eierpost {
     pub kjopt_aar: Option<i32>,
 }
 
-/// Om skjemaet kan skrive `selskap.yaml`: fila finnes ikke, eller har fortsatt eksempelets
-/// navn eller org.nr.
+/// Første linje i en `selskap.yaml` skjemaet har skrevet, på bokmål og engelsk.
+const SKJEMAHODE: [&str; 2] = ["# Stamdata for selskapet (selskap.yaml), fylt inn fra skjemaet i Ekorn.", "# The company's master data (selskap.yaml), filled in from the form in Ekorn."];
+
+fn fra_skjemaet(tekst: &str) -> bool {
+    tekst.lines().next().is_some_and(|l| SKJEMAHODE.contains(&l))
+}
+
+/// Om `selskap.yaml` fortsatt har eksempelets navn eller org.nr.
+pub fn har_eksempeldata(rot: &Path) -> bool {
+    std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| crate::spor::Selskap::les(&t).ok()).is_some_and(|s| s.navn == "Eksempel Holding AS" || s.org_nummer == EKSEMPEL_ORGNR)
+}
+
+/// Om fila er skrevet av skjemaet og åpningsbalansen ikke er ferdig: da åpnes skjemaet igjen.
+fn aapning_aapen(rot: &Path) -> bool {
+    std::fs::read_to_string(rot.join("selskap.yaml")).is_ok_and(|t| fra_skjemaet(&t)) && kjerne::aapning_ulik(rot, kjerne::aapningsaar(rot)).is_some()
+}
+
+/// Om skjemaet kan skrive `selskap.yaml`: fila finnes ikke, har fortsatt eksempelets navn
+/// eller org.nr., eller er skrevet av skjemaet med en åpningsbalanse som ikke går opp ennå.
 pub fn kan_fylles(rot: &Path) -> bool {
-    let sti = rot.join("selskap.yaml");
-    if !sti.exists() {
-        return true;
+    !rot.join("selskap.yaml").exists() || har_eksempeldata(rot) || aapning_aapen(rot)
+}
+
+/// Det som står i en `selskap.yaml` skjemaet har skrevet, til å åpne skjemaet igjen.
+/// Fødselsnumrene leses ikke inn: de står igjen i fila (se [`fyll_lagrede_fnr`]).
+pub fn les_fil(rot: &Path) -> Option<Skjema> {
+    let tekst = std::fs::read_to_string(rot.join("selskap.yaml")).ok()?;
+    if !fra_skjemaet(&tekst) {
+        return None;
     }
-    std::fs::read_to_string(&sti).ok().and_then(|t| crate::spor::Selskap::les(&t).ok()).is_some_and(|s| s.navn == "Eksempel Holding AS" || s.org_nummer == EKSEMPEL_ORGNR)
+    let dok = yaml_rust2::YamlLoader::load_from_str(&tekst).ok()?.into_iter().next()?;
+    let t = |y: &yaml_rust2::Yaml| match y {
+        yaml_rust2::Yaml::String(s) | yaml_rust2::Yaml::Real(s) => s.trim().to_string(),
+        yaml_rust2::Yaml::Integer(i) => i.to_string(),
+        _ => String::new(),
+    };
+    let tall = |y: &yaml_rust2::Yaml| y.as_i64().or_else(|| t(y).parse::<f64>().ok().map(|f| f.round() as i64)).unwrap_or(0);
+    let (sel, aap) = (&dok["selskap"], &dok["aapningsbalanse"]);
+    let aksjonaerer: Vec<Aksjonaer> = dok["aksjonaerer"].as_vec().map(|v| v.iter().map(|a| Aksjonaer { navn: t(&a["navn"]), fodselsnummer: String::new(), antall_aksjer: tall(&a["antall_aksjer"]) }).collect()).unwrap_or_default();
+    Some(Skjema {
+        navn: t(&sel["navn"]),
+        org_nummer: t(&sel["org_nummer"]),
+        leder: Some(t(&sel["daglig_leder"])).filter(|l| !l.is_empty()).unwrap_or_else(|| t(&sel["styreleder"])),
+        adresse: t(&sel["forretningsadresse"]),
+        epost: t(&sel["kontakt_epost"]),
+        stiftelsesdato: dato(&t(&sel["stiftelsesdato"])).map(|d| d.format("%d.%m.%Y").to_string()).unwrap_or_default(),
+        aksjekapital: tall(&sel["aksjekapital"]),
+        antall_aksjer: aksjonaerer.iter().map(|a| a.antall_aksjer).sum(),
+        aksjonaerer,
+        bankinnskudd: tall(&aap["bankinnskudd"]),
+        annen_egenkapital: tall(&aap["annen_egenkapital"]),
+        laan_fra_aksjonaer: tall(&aap["laan_fra_aksjonaer"]),
+        avsatt_utbytte: tall(&aap["avsatt_utbytte"]),
+        betalbar_skatt: tall(&aap["betalbar_skatt"]),
+        leverandoergjeld: tall(&aap["leverandoergjeld"]),
+        eierposter: dok["eierposter"]
+            .as_vec()
+            .map(|v| v.iter().map(|p| Eierpost { selskap: t(&p["selskap"]), org_nummer: t(&p["org_nummer"]), eierandel_prosent: t(&p["eierandel_prosent"]), kostpris: tall(&p["kostpris"]), kjopt_aar: p["kjopt_aar"].as_i64().and_then(|a| i32::try_from(a).ok()) }).collect())
+            .unwrap_or_default(),
+    })
+}
+
+/// En aksjonær som er lagret fra før og har fødselsnummeret tomt i skjemaet, beholder det som
+/// står i fila. Gjelder bare en fil skjemaet har skrevet, og aksjonæren med samme navn.
+pub fn fyll_lagrede_fnr(rot: &Path, s: &mut Skjema) {
+    let Ok(tekst) = std::fs::read_to_string(rot.join("selskap.yaml")) else { return };
+    if !fra_skjemaet(&tekst) {
+        return;
+    }
+    let Some(dok) = yaml_rust2::YamlLoader::load_from_str(&tekst).ok().and_then(|d| d.into_iter().next()) else { return };
+    let lagret: Vec<(String, String)> = dok["aksjonaerer"].as_vec().map(|v| v.iter().filter_map(|a| Some((a["navn"].as_str()?.trim().to_string(), a["fodselsnummer"].as_str()?.trim().to_string()))).collect()).unwrap_or_default();
+    for a in s.aksjonaerer.iter_mut().filter(|a| a.fodselsnummer.trim().is_empty()) {
+        if let Some((_, fnr)) = lagret.iter().find(|(n, _)| n == a.navn.trim()) {
+            a.fodselsnummer = fnr.clone();
+        }
+    }
+}
+
+/// Om aksjonæren med dette navnet har et fødselsnummer lagret i fila fra før.
+pub fn har_lagret_fnr(rot: &Path, navn: &str) -> bool {
+    let mut s = Skjema { aksjonaerer: vec![Aksjonaer { navn: navn.into(), ..Aksjonaer::default() }], ..Skjema::default() };
+    fyll_lagrede_fnr(rot, &mut s);
+    !s.aksjonaerer[0].fodselsnummer.is_empty()
 }
 
 fn dato(tekst: &str) -> Option<NaiveDate> {
@@ -94,88 +178,106 @@ fn lengde(nummer: &str, lengde: usize) -> Option<Lengde> {
     (n != lengde).then_some(Lengde::Feil(n))
 }
 
-/// Feltene som må rettes, med det som er feil. Tom når skjemaet kan skrives.
+/// Feltene som må rettes før noe kan lagres, med det som er feil. Tom når skjemaet kan
+/// skrives. En åpningsbalanse som ikke går opp, er ikke med her: den stopper ikke lagringen
+/// (se [`aapning_avvik`]). Aksjonærene har id-ene `aksjonaer.<nr>.<felt>`, fra 0.
 /// Fødselsnummeret står aldri i en melding.
-pub fn feil(s: &Skjema) -> Vec<(&'static str, String)> {
-    let mut ut = Vec::new();
+pub fn feil(s: &Skjema) -> Vec<(String, String)> {
+    let mut ut: Vec<(String, String)> = Vec::new();
+    let mut legg = |id: &str, m: String| ut.push((id.to_string(), m));
     if s.navn.trim().is_empty() {
-        ut.push(("navn", tr!("Skriv selskapets navn, slik det står i Brønnøysundregistrene.")));
+        legg("navn", tr!("Skriv selskapets navn, slik det står i Brønnøysundregistrene."));
     }
     let org = uten_mellomrom(&s.org_nummer);
     if let Some(l) = lengde(&org, 9) {
-        ut.push(("org_nummer", match l {
+        legg("org_nummer", match l {
             Lengde::Tomt => tr!("Skriv organisasjonsnummeret, 9 siffer. Det står i Enhetsregisteret, på brreg.no."),
             Lengde::IkkeSiffer => tr!("Organisasjonsnummeret har bare siffer, 9 i alt."),
             Lengde::Feil(n) => tr!("Organisasjonsnummeret har 9 siffer, men du har skrevet {n} siffer.", n),
-        }));
+        });
     } else if !kjerne::orgnr_ok(&org) {
-        ut.push(("org_nummer", tr!("Organisasjonsnummeret har 9 siffer, men kontrollsifferet stemmer ikke. Se etter en skrivefeil, eller slå opp selskapet på brreg.no.")));
+        legg("org_nummer", tr!("Organisasjonsnummeret har 9 siffer, men kontrollsifferet stemmer ikke. Se etter en skrivefeil, eller slå opp selskapet på brreg.no."));
     }
     if s.leder.trim().is_empty() {
-        ut.push(("leder", tr!("Skriv navnet på daglig leder og styreleder.")));
+        legg("leder", tr!("Skriv navnet på daglig leder og styreleder."));
     }
     if s.adresse.trim().is_empty() {
-        ut.push(("adresse", tr!("Skriv forretningsadressen, slik den står i Enhetsregisteret.")));
+        legg("adresse", tr!("Skriv forretningsadressen, slik den står i Enhetsregisteret."));
     }
     if !s.epost.contains('@') {
-        ut.push(("epost", tr!("Skriv en e-postadresse. Skatteetaten sender tilbakemelding på aksjonærregisteroppgaven dit.")));
+        legg("epost", tr!("Skriv en e-postadresse. Skatteetaten sender tilbakemelding på aksjonærregisteroppgaven dit."));
     }
     if dato(&s.stiftelsesdato).is_none() {
-        ut.push(("stiftelsesdato", tr!("Skriv stiftelsesdatoen som DD.MM.ÅÅÅÅ, for eksempel 14.03.2025. Den står i Enhetsregisteret.")));
+        legg("stiftelsesdato", tr!("Skriv stiftelsesdatoen som DD.MM.ÅÅÅÅ, for eksempel 14.03.2025. Den står i Enhetsregisteret."));
     }
     if s.aksjekapital < 30_000 {
-        ut.push(("aksjekapital", tr!("Aksjekapitalen i et aksjeselskap er minst 30 000 kr (aksjeloven § 3-1). Tallet står i stiftelsesdokumentene.")));
-    }
-    if s.eier.trim().is_empty() {
-        ut.push(("eier", tr!("Skriv navnet på den som eier aksjene.")));
-    }
-    let fnr = uten_mellomrom(&s.fodselsnummer);
-    if let Some(l) = lengde(&fnr, 11) {
-        ut.push(("fodselsnummer", match l {
-            Lengde::Tomt => tr!("Skriv eierens fødselsnummer, 11 siffer."),
-            Lengde::IkkeSiffer => tr!("Fødselsnummeret har bare siffer, 11 i alt."),
-            Lengde::Feil(n) => tr!("Fødselsnummeret har 11 siffer, men du har skrevet {n} siffer.", n),
-        }));
-    } else if !crate::innsending::aksjonaerregister::fnr_modulus11_ok(&fnr) {
-        ut.push(("fodselsnummer", tr!("Fødselsnummeret har 11 siffer, men kontrollsifrene stemmer ikke. Se etter en skrivefeil.")));
+        legg("aksjekapital", tr!("Aksjekapitalen i et aksjeselskap er minst 30 000 kr (aksjeloven § 3-1). Tallet står i stiftelsesdokumentene."));
     }
     if s.antall_aksjer <= 0 {
-        ut.push(("antall_aksjer", tr!("Skriv hvor mange aksjer eieren har, for eksempel 300.")));
+        legg("antall_aksjer", tr!("Skriv hvor mange aksjer selskapet har i alt, for eksempel 300. Tallet står i Enhetsregisteret og i stiftelsesdokumentene."));
+    }
+    if s.aksjonaerer.is_empty() {
+        legg("aksjonaerer", tr!("Legg til den eller de som eier aksjene i selskapet."));
+    }
+    for (i, a) in s.aksjonaerer.iter().enumerate() {
+        let id = |felt: &str| format!("aksjonaer.{i}.{felt}");
+        if a.navn.trim().is_empty() {
+            legg(&id("navn"), tr!("Skriv navnet på aksjonæren."));
+        }
+        let fnr = uten_mellomrom(&a.fodselsnummer);
+        if let Some(l) = lengde(&fnr, 11) {
+            legg(&id("fodselsnummer"), match l {
+                Lengde::Tomt => tr!("Skriv aksjonærens fødselsnummer, 11 siffer."),
+                Lengde::IkkeSiffer => tr!("Fødselsnummeret har bare siffer, 11 i alt."),
+                Lengde::Feil(n) => tr!("Fødselsnummeret har 11 siffer, men du har skrevet {n} siffer.", n),
+            });
+        } else if !crate::innsending::aksjonaerregister::fnr_modulus11_ok(&fnr) {
+            legg(&id("fodselsnummer"), tr!("Fødselsnummeret har 11 siffer, men kontrollsifrene stemmer ikke. Se etter en skrivefeil."));
+        }
+        if a.antall_aksjer <= 0 {
+            legg(&id("antall_aksjer"), tr!("Skriv hvor mange aksjer aksjonæren eier, for eksempel 150."));
+        }
+    }
+    let til_sammen: i64 = s.aksjonaerer.iter().map(|a| a.antall_aksjer).sum();
+    if s.antall_aksjer > 0 && s.aksjonaerer.iter().all(|a| a.antall_aksjer > 0) && !s.aksjonaerer.is_empty() && til_sammen != s.antall_aksjer {
+        legg("antall_aksjer", tr!("Aksjonærene eier {til_sammen} aksjer til sammen, men selskapet har {antall}. Aksjene skal gå opp i selskapets antall.", til_sammen, antall = s.antall_aksjer));
     }
     for p in &s.eierposter {
         if p.selskap.trim().is_empty() {
-            ut.push(("eierpost.selskap", tr!("Skriv navnet på selskapet aksjene er i.")));
+            legg("eierpost.selskap", tr!("Skriv navnet på selskapet aksjene er i."));
         }
         if !kjerne::orgnr_ok(&uten_mellomrom(&p.org_nummer)) {
-            ut.push(("eierpost.org_nummer", tr!("Organisasjonsnummeret til {selskap} stemmer ikke: 9 siffer med riktig kontrollsiffer.", selskap = p.selskap.trim())));
+            legg("eierpost.org_nummer", tr!("Organisasjonsnummeret til {selskap} stemmer ikke: 9 siffer med riktig kontrollsiffer.", selskap = p.selskap.trim()));
         }
         if prosent(&p.eierandel_prosent).is_none() {
-            ut.push(("eierpost.eierandel_prosent", tr!("Skriv eierandelen i {selskap} i prosent, et tall over 0 og høyst 100.", selskap = p.selskap.trim())));
+            legg("eierpost.eierandel_prosent", tr!("Skriv eierandelen i {selskap} i prosent, et tall over 0 og høyst 100.", selskap = p.selskap.trim()));
         }
         if p.kostpris <= 0 {
-            ut.push(("eierpost.kostpris", tr!("Skriv hva aksjene i {selskap} kostet.", selskap = p.selskap.trim())));
+            legg("eierpost.kostpris", tr!("Skriv hva aksjene i {selskap} kostet.", selskap = p.selskap.trim()));
         }
-    }
-    let eiendeler = s.bankinnskudd + s.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).map(|p| p.kostpris).sum::<i64>();
-    let ek_gjeld = s.aksjekapital + s.annen_egenkapital + s.laan_fra_aksjonaer + s.avsatt_utbytte + s.betalbar_skatt + s.leverandoergjeld;
-    if eiendeler != ek_gjeld {
-        let (e, g, f) = (kr(eiendeler * 100), kr(ek_gjeld * 100), kr((ek_gjeld - eiendeler).abs() * 100));
-        let mut m = tr!("Åpningsbalansen går ikke opp: eiendeler er {e}, egenkapital og gjeld er {g}. Forskjellen er {f}. Eiendelene er bankinnskuddet og eierpostene som ikke er kjøpt i et år du fører i Ekorn. Er det gjeld fra i fjor, er annen egenkapital lavere med like mye.", e, g, f);
-        if !s.eierposter.is_empty() {
-            m.push(' ');
-            m.push_str(&tr!("Se også kjøpsåret under «Aksjer selskapet eier» lenger ned: aksjer kjøpt før det første året i Ekorn hører med i åpningsbalansen, og da står kjøpsåret tomt."));
-        }
-        ut.push(("aapningsbalanse", m));
     }
     ut
 }
 
-/// Setter verdien til `nokkel` i seksjonen, og beholder kommentaren bak den. `kommentar`
-/// erstatter kommentaren når den er gitt.
-fn sett(linjer: &mut [String], seksjon: &str, nokkel: &str, verdi: &str, kommentar: Option<&str>) {
-    let Some(start) = linjer.iter().position(|l| l == &format!("{seksjon}:")) else { return };
-    let slutt = linjer.iter().enumerate().skip(start + 1).find(|(_, l)| !l.is_empty() && !l.starts_with(' ') && !l.starts_with('#')).map_or(linjer.len(), |(i, _)| i);
-    for l in &mut linjer[start + 1..slutt] {
+/// Eiendelene og egenkapital og gjeld i åpningsbalansen, i hele kroner. Eiendelene er
+/// bankinnskuddet og eierpostene som ikke er kjøpt i et år Ekorn fører.
+pub fn aapning_sider(s: &Skjema) -> (i64, i64) {
+    let eiendeler = s.bankinnskudd + s.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).map(|p| p.kostpris).sum::<i64>();
+    let ek_gjeld = s.aksjekapital + s.annen_egenkapital + s.laan_fra_aksjonaer + s.avsatt_utbytte + s.betalbar_skatt + s.leverandoergjeld;
+    (eiendeler, ek_gjeld)
+}
+
+/// Kort, til å stå ved åpningsbalansen, når den ikke går opp. Den stopper ikke lagringen,
+/// men ingen år føres før den går opp.
+pub fn aapning_avvik(s: &Skjema) -> Option<String> {
+    let (eiendeler, ek_gjeld) = aapning_sider(s);
+    (eiendeler != ek_gjeld).then(|| tr!("Går ikke opp ennå: eiendeler {e}, egenkapital og gjeld {g}.", e = kr(eiendeler * 100), g = kr(ek_gjeld * 100)))
+}
+
+/// Setter verdien til `nokkel` i linjene, og beholder kommentaren bak den. `kommentar`
+/// erstatter kommentaren når den er gitt. Gir om nøkkelen ble funnet.
+fn sett_i(linjer: &mut [String], nokkel: &str, verdi: &str, kommentar: Option<&str>) -> bool {
+    for l in linjer {
         let rest = l.trim_start();
         let rest = rest.strip_prefix("- ").unwrap_or(rest);
         if let Some(etter) = rest.strip_prefix(&format!("{nokkel}:")) {
@@ -188,9 +290,17 @@ fn sett(linjer: &mut [String], seksjon: &str, nokkel: &str, verdi: &str, komment
             let kom = kommentar.map_or(kom, |k| format!("  # {k}"));
             let ny = format!(" {verdi}");
             *l = if kom.is_empty() { format!("{foer}{ny}") } else { format!("{foer}{ny:<w$}{kom}", w = gammel.len()) };
-            return;
+            return true;
         }
     }
+    false
+}
+
+/// Setter verdien til `nokkel` i seksjonen, og beholder kommentaren bak den.
+fn sett(linjer: &mut [String], seksjon: &str, nokkel: &str, verdi: &str, kommentar: Option<&str>) {
+    let Some(start) = linjer.iter().position(|l| l == &format!("{seksjon}:")) else { return };
+    let slutt = linjer.iter().enumerate().skip(start + 1).find(|(_, l)| !l.is_empty() && !l.starts_with(' ') && !l.starts_with('#')).map_or(linjer.len(), |(i, _)| i);
+    sett_i(&mut linjer[start + 1..slutt], nokkel, verdi, kommentar);
 }
 
 fn sitat(t: &str) -> String {
@@ -217,15 +327,33 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
     }
     // Innbetalt per aksje: med øre når aksjekapitalen ikke deles likt.
     let per_aksje = if s.antall_aksjer > 0 && s.aksjekapital % s.antall_aksjer == 0 { (s.aksjekapital / s.antall_aksjer).to_string() } else if s.antall_aksjer > 0 { format!("{:.2}", s.aksjekapital as f64 / s.antall_aksjer as f64) } else { "0".into() };
-    sett(&mut linjer, "aksjonaerer", "navn", &sitat(&s.eier), None);
-    sett(&mut linjer, "aksjonaerer", "fodselsnummer", &sitat(&uten_mellomrom(&s.fodselsnummer)), Some(if sprak::naa() == Sprak::En { "11 digits" } else { "11 siffer" }));
-    sett(&mut linjer, "aksjonaerer", "antall_aksjer", &s.antall_aksjer.to_string(), None);
-    sett(&mut linjer, "aksjonaerer", "innbetalt_kapital_per_aksje", &per_aksje, Some(&format!("{} / {} = {per_aksje}", s.aksjekapital, s.antall_aksjer)));
+    // Aksjonærene: én blokk per aksjonær, laget av den første i fila, så forklaringene står igjen.
+    if let Some(start) = linjer.iter().position(|l| l == "aksjonaerer:") {
+        let slutt = linjer.iter().enumerate().skip(start + 1).find(|(_, l)| l.is_empty() || !l.starts_with(' ')).map_or(linjer.len(), |(i, _)| i);
+        let blokk: Vec<String> = match linjer[start + 1..slutt].iter().position(|l| l.starts_with("  - ")) {
+            Some(i) => {
+                let fra = start + 1 + i;
+                let til = linjer[fra + 1..slutt].iter().position(|l| l.starts_with("  - ")).map_or(slutt, |j| fra + 1 + j);
+                linjer[fra..til].to_vec()
+            }
+            None => ["  - navn:", "    fodselsnummer:", "    antall_aksjer:", "    aksjeklasse: \"ordinære\"", "    innbetalt_kapital_per_aksje:"].map(str::to_string).to_vec(),
+        };
+        let mut nye = vec!["aksjonaerer:".to_string()];
+        for a in &s.aksjonaerer {
+            let mut b = blokk.clone();
+            sett_i(&mut b, "navn", &sitat(&a.navn), None);
+            sett_i(&mut b, "fodselsnummer", &sitat(&uten_mellomrom(&a.fodselsnummer)), Some(if sprak::naa() == Sprak::En { "11 digits" } else { "11 siffer" }));
+            sett_i(&mut b, "antall_aksjer", &a.antall_aksjer.to_string(), None);
+            sett_i(&mut b, "innbetalt_kapital_per_aksje", &per_aksje, Some(&format!("{} / {} = {per_aksje}", s.aksjekapital, s.antall_aksjer)));
+            nye.extend(b);
+        }
+        linjer.splice(start..slutt, nye);
+    }
     for (k, v) in [("bankinnskudd", s.bankinnskudd), ("annen_egenkapital", s.annen_egenkapital), ("laan_fra_aksjonaer", s.laan_fra_aksjonaer), ("avsatt_utbytte", s.avsatt_utbytte), ("betalbar_skatt", s.betalbar_skatt), ("leverandoergjeld", s.leverandoergjeld)] {
         sett(&mut linjer, "aapningsbalanse", k, &v.to_string(), None);
     }
     // Eierpostene: eksempelets post ut, forklaringene (kommentarene) beholdes.
-    if let Some(start) = linjer.iter().position(|l| l == "eierposter:") {
+    if let Some(start) = linjer.iter().position(|l| l == "eierposter:" || l.starts_with("eierposter: [")) {
         let slutt = linjer.iter().enumerate().skip(start + 1).find(|(_, l)| l.is_empty() || (!l.starts_with(' ') && !l.starts_with('#'))).map_or(linjer.len(), |(i, _)| i);
         let kommentarer: Vec<String> = linjer[start + 1..slutt].iter().filter(|l| l.trim_start().starts_with('#')).cloned().collect();
         let mut nye = Vec::new();
@@ -246,7 +374,7 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
     // som viser til eksempelets tall.
     if linjer.first().is_some_and(|l| l.starts_with("# Stamdata for selskapet") || l.starts_with("# The company's master data")) {
         let slutt = linjer.iter().position(|l| l.starts_with("# selskap.yaml")).unwrap_or(0);
-        let hode = if sprak::naa() == Sprak::En { "# The company's master data (selskap.yaml), filled in from the form in Ekorn." } else { "# Stamdata for selskapet (selskap.yaml), fylt inn fra skjemaet i Ekorn." };
+        let hode = if sprak::naa() == Sprak::En { SKJEMAHODE[1] } else { SKJEMAHODE[0] };
         linjer.splice(0..slutt, [hode.to_string()]);
     }
     for l in &mut linjer {
@@ -274,7 +402,9 @@ pub fn skriv(rot: &Path, s: &Skjema) -> Result<Kontroll, String> {
     if !feil.is_empty() {
         return Err(format!("{}\n{}", tr!("selskap.yaml er ikke skrevet. Rett dette først:"), feil.iter().map(|(_, m)| format!("  - {m}")).collect::<Vec<_>>().join("\n")));
     }
-    let mal = kjerne::MAL_SELSKAP.iter().find(|(sp, _)| *sp == sprak::naa()).map_or(kjerne::MAL_SELSKAP[0].1, |(_, m)| *m);
+    // En fil skjemaet har skrevet før, fylles på nytt: det eieren har lagt til selv, står igjen.
+    let forrige = std::fs::read_to_string(rot.join("selskap.yaml")).ok().filter(|t| fra_skjemaet(t));
+    let mal = forrige.as_deref().unwrap_or_else(|| kjerne::MAL_SELSKAP.iter().find(|(sp, _)| *sp == sprak::naa()).map_or(kjerne::MAL_SELSKAP[0].1, |(_, m)| *m));
     let tekst = yaml(mal, s);
     // Det som skrives, skal leses likt tilbake.
     let lest = crate::spor::Selskap::les(&tekst).map_err(|e| tr!("selskap.yaml ble ikke riktig ({e}). Ingenting er endret.", e))?;
@@ -285,7 +415,11 @@ pub fn skriv(rot: &Path, s: &Skjema) -> Result<Kontroll, String> {
     let sti = rot.join("selskap.yaml");
     let midl = rot.join(".selskap.yaml.ny");
     std::fs::write(&midl, &tekst).and_then(|()| std::fs::rename(&midl, &sti)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = "selskap.yaml", e))?;
-    let mut linjer = vec![tr!("{navn} er lagret i selskap.yaml. Fila forklarer hvert felt. Har selskapet flere aksjonærer, legger du dem til der.", navn = s.navn.trim())];
+    let mut linjer = vec![tr!("{navn} er lagret i selskap.yaml. Fila forklarer hvert felt.", navn = s.navn.trim())];
+    let (eiendeler, ek_gjeld) = aapning_sider(s);
+    if eiendeler != ek_gjeld {
+        linjer.push(tr!("Åpningsbalansen er ikke ferdig: eiendeler {e}, egenkapital og gjeld {g}. Ingen år føres før den går opp. Åpne skjemaet igjen fra oversikten når du har tallene.", e = kr(eiendeler * 100), g = kr(ek_gjeld * 100)));
+    }
     let mut filer = vec![sti];
     if !rot.join(".gitignore").exists() {
         let k = kjerne::start(rot)?;

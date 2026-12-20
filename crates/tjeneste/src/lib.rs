@@ -56,6 +56,7 @@ pub(crate) struct Req {
     pub dokument: String,
     pub valg: String,
     pub felt: BTreeMap<String, String>,
+    pub aksjonaerer: Vec<BTreeMap<String, String>>,
     pub poster: Vec<BTreeMap<String, String>>,
     pub svar: Option<String>,
     pub erstatt: bool,

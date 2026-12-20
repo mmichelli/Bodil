@@ -201,6 +201,10 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
     if dato.get(..4).and_then(|a| a.parse::<i32>().ok()).is_some_and(|i_aar| aar >= i_aar) {
         return Err(tr!("{aar} er ikke over. Et regnskapsår føres når det er slutt, etter 31.12.{aar}. Ingenting er lagret, heller ikke fila fra banken. Last den ned etter nyttår, og kjør da ekorn foer {aar} --bank <fil>. Til da viser ekorn hva som gjenstår for årene før.", aar));
     }
+    // En åpningsbalanse som ikke går opp, stopper året før fila fra banken legges inn.
+    if let Some(m) = kjerne::aapning_uferdig(rot, aar).filter(|_| !rot.join(aar.to_string()).join("regnskap.md").exists()) {
+        return Err(m);
+    }
     if let Some(i) = args.iter().position(|a| a == "--bank") {
         let fil = args.get(i + 1).ok_or_else(|| tr!("--bank trenger fila fra banken, for eksempel --bank ~/Nedlastinger/transaksjoner.csv. Ingenting er lagret."))?;
         let h = kjerne::veiviser_hent_bankfil(rot, aar, Path::new(fil))?;

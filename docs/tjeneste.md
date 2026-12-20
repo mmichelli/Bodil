@@ -11,7 +11,7 @@ Dette dokumentet er hele kontrakten. Koden ligger i `crates/tjeneste`, og testen
 - **Teksten er ferdig.** All tekst eieren ser, står i tilstanden på språket som gjelder, med eierens egen ordlyd fra `look.json`. Appen oversetter ingenting. Unntaket er feilmeldinger om selve protokollen (ukjent kommando, felt som mangler): de er på engelsk, til den som skriver appen, og skal aldri vises for eieren i en ferdig app.
 - **Mappa.** Regnskapsmappa kommer fra miljøvariabelen `EKORN_MAPPE` når programmet starter, eller fra kommandoen `open`. Uten mappe er `state.mappe` `null`.
 - **Et låst år endres aldri.** Finnes `<år>/laast.json`, avviser programmet hver kommando som ville endret året, med en feil som sier at året er låst.
-- **Ingenting går ut av maskinen uten at en kommando ber om det.** Bare disse går på nett: `skjema_sok`, `skjema_hent` (Brønnøysundregistrene), `send_proev` (Maskinporten), `send` (myndighetene), og `lager_proev`, `lager_sikre`, `lager_kontroller`, `lager_hent`, `lager_spoer` og `lager_ta_plass` (lagringsstedene). Alle er jobber (se under). `lager_mappe`, `lager_s3` og `lager_invitasjon` legger til et sted uten å gå på nett, og starter så jobben `lager_proev` for det, som knappen «Legg til og prøv» i GTK-appen.
+- **Ingenting går ut av maskinen uten at en kommando ber om det.** Bare disse går på nett: `skjema_sok`, `skjema_hent`, `skjema_regnskap` (Brønnøysundregistrene), `send_proev` (Maskinporten), `send` (myndighetene), og `lager_proev`, `lager_sikre`, `lager_kontroller`, `lager_hent`, `lager_spoer` og `lager_ta_plass` (lagringsstedene). Alle er jobber (se under). `lager_mappe`, `lager_s3` og `lager_invitasjon` legger til et sted uten å gå på nett, og starter så jobben `lager_proev` for det, som knappen «Legg til og prøv» i GTK-appen.
 - **Ingenting sendes til myndighetene uten bekreftelsen eieren skrev.** `send` krever feltet `bekreftelse` med det eieren selv skrev inn: `send` i testmiljøet, organisasjonsnummeret i produksjon. Appen skal aldri fylle det inn selv. Kjernen sjekker det en gang til.
 - **Ingen hemmeligheter i tilstanden.** Fødselsnummer, den private nøkkelen til Maskinporten, nøkkelen til de krypterte kopiene og kodene til lagringsstedene står aldri i `state`. Nøkkelen til kopiene gis bare som svar på `lager_noekkel`, når eieren ber om den.
 - **Slutt.** Når standard inn lukkes, avslutter programmet, men først når en jobb som går er ferdig, så en sending aldri stoppes halvveis. Appen bør vente på at prosessen avslutter.
@@ -69,7 +69,7 @@ Hendelser kommer uten at appen har spurt, og har ingen `id`.
 
 ### Jobbene
 
-Det som tar tid, går i en egen tråd: `finn_bilag`, `skjema_sok`, `skjema_hent`, `send_proev`, `send`, `lager_proev`, `lager_sikre`, `lager_kontroller`, `lager_hent`, `lager_spoer` og `lager_ta_plass`. Kommandoen svarer med en gang (`ok: true`, jobben er startet), og `state.jobb` er navnet på jobben til hendelsen `ferdig` kommer. Det går én jobb om gangen: en ny jobb, `open` eller `send_miljo` mens en jobb går, gir `ok: false`. Andre kommandoer kan sendes mens en jobb går. Vis gjerne en spinner så lenge `state.jobb` ikke er `null`.
+Det som tar tid, går i en egen tråd: `finn_bilag`, `skjema_sok`, `skjema_hent`, `skjema_regnskap`, `send_proev`, `send`, `lager_proev`, `lager_sikre`, `lager_kontroller`, `lager_hent`, `lager_spoer` og `lager_ta_plass`. Kommandoen svarer med en gang (`ok: true`, jobben er startet), og `state.jobb` er navnet på jobben til hendelsen `ferdig` kommer. Det går én jobb om gangen: en ny jobb, `open` eller `send_miljo` mens en jobb går, gir `ok: false`. Andre kommandoer kan sendes mens en jobb går. Vis gjerne en spinner så lenge `state.jobb` ikke er `null`.
 
 ## Tilstanden
 
@@ -322,16 +322,21 @@ Hvert sted har en prikk med `farge` (`success`, `warning` eller `error`), knappe
 
 **`send`.** Knappen `knapp` er av til tekstfeltet har nøyaktig det `skrives` sier: `send` i testmiljøet, organisasjonsnummeret i produksjon (mellomrom tillatt). Når `ekte` er `true` (produksjon), er knappen en advarsel (rød), ikke den vanlige. Appen sender det eieren skrev, ikke `skrives`. `dialog send` gir `ok: false` med grunnen når dokumentet ikke kan sendes nå.
 
-**`skjema`.** Selskapet i et skjema. Gir `ok: false` når `selskap.yaml` allerede har selskapets egne opplysninger.
+**`skjema`.** Selskapet i et skjema. Gir `ok: false` når `selskap.yaml` allerede har selskapets egne opplysninger. Skjemaet åpnes også når fila er lagret fra skjemaet med en åpningsbalanse som ikke går opp ennå: da er `lagret` det som står i fila, og skal fylles inn i feltene.
 
 ```text
 { tittel, finn_tittel, finn_beskrivelse, sokefelt, sok, velg,
   grupper: [{id, tittel, beskrivelse, felt: [{id, ledetekst, slag}]}],   // slag: tekst | tall | epost | hemmelig
+  aksjonaerfelt: [{id, ledetekst, slag}], aksjonaer_titler: [tekst], ny_aksjonaer, fjern, fnr_lagret_ledetekst,
+  hent_regnskap, hent_regnskap_hjelp,
   poster_tittel, poster_beskrivelse, postfelt: [{id, ledetekst, slag}], post_titler: [tekst], ny_post,
-  lagre, avbryt, bare_malen, balanse: {tekst, gaar_opp} }
+  lagre, avbryt, bare_malen, balanse: {tekst, gaar_opp},
+  lagret: null | {felt: {id: tekst}, aksjonaerer: [{id: tekst}], fnr_lagret: [bool], poster: [{id: tekst}]} }
 ```
 
-`hemmelig` er fødselsnummeret: vis det ikke mens det skrives, og ha det aldri i noen logg. Eierpostene (aksjer selskapet eier) er en liste appen legger til med `ny_post`, hver med `postfelt` og tittelen `post_titler[i]`. Mens det skrives, sender appen `skjema_sjekk` og viser `balanse` og feilene. `bare_malen` sender `lag_selskap`.
+Gruppene er `selskap`, `aksjonaerer` og `balanse`. Gruppen `aksjonaerer` har ingen felt selv: aksjonærene er en liste under den, som appen legger til med `ny_aksjonaer` og fjerner med `fjern`, hver med `aksjonaerfelt` og tittelen `aksjonaer_titler[i]`. Et nytt skjema har én aksjonær. `hemmelig` er fødselsnummeret: vis det ikke mens det skrives, og ha det aldri i noen logg. `lagret` har aldri fødselsnumrene: der `fnr_lagret[i]` er `true`, står det et i fila, og feltet får ledeteksten `fnr_lagret_ledetekst`. Står feltet tomt når skjemaet lagres, beholdes det som står i fila. Eierpostene (aksjer selskapet eier) er en liste appen legger til med `ny_post` og fjerner med `fjern`, hver med `postfelt` og tittelen `post_titler[i]`. En eierpost der alle feltene er tomme, er ikke med. Mens det skrives, sender appen `skjema_sjekk` og viser `balanse` og feilene. `hent_regnskap` er en knapp under åpningsbalansen, med `hent_regnskap_hjelp` under: den sender `skjema_regnskap`. `bare_malen` sender `lag_selskap`.
+
+En åpningsbalanse som ikke går opp, stopper ikke lagringen. Vis `balanse.tekst` rett under feltene, som en advarsel når `gaar_opp` er `false`. Selskapet lagres, oversikten har tilbudet `fyll_inn` («Fyll inn åpningsbalansen») til den går opp, og ingen år føres før det.
 
 **`innstillinger`.**
 
@@ -397,14 +402,15 @@ Svarene står i `side.kvittering`.
 
 ### Selskapsskjemaet
 
-`felt` er `{id: tekst}` for feltene i `grupper`, og `poster` er `[{id: tekst}]` for eierpostene, slik de står i skjemaet.
+`felt` er `{id: tekst}` for feltene i `grupper`, `aksjonaerer` er `[{id: tekst}]` for aksjonærene og `poster` er `[{id: tekst}]` for eierpostene, slik de står i skjemaet.
 
 | `cmd` | Felt | Hva |
 |---|---|---|
-| `skjema_sjekk` | `felt`, `poster` | `result`: `{feil: [{id, tekst}], melding, balanse: {tekst, gaar_opp}}`. Merk feltene med `id` (`eierpost.<felt>` gjelder eierpostene), og vis `melding` over skjemaet når den ikke er `null` |
-| `skjema_lagre` | `felt`, `poster` | Skriver `selskap.yaml`. Gir `ok: false` med meldingen når noe er feil |
+| `skjema_sjekk` | `felt`, `aksjonaerer`, `poster` | `result`: `{feil: [{id, tekst, gruppe}], melding, balanse: {tekst, gaar_opp}}`. Merk feltet med `id` og vis `tekst` rett under det: `aksjonaer.<nr>.<felt>` gjelder aksjonær nr (fra 0), `eierpost.<felt>` gjelder eierpostene (vis teksten under listen), og `aksjonaerer` at det ikke er noen. `gruppe` er `selskap`, `aksjonaerer`, `aksjonaer.<nr>`, `balanse` eller `eierposter`. `melding` er én linje til over skjemaet, når noe stopper lagringen |
+| `skjema_lagre` | `felt`, `aksjonaerer`, `poster` | Skriver `selskap.yaml`. Gir `ok: false` med `melding` når noe er feil: send `skjema_sjekk` for feltene. En åpningsbalanse som ikke går opp, er ikke en feil |
 | `skjema_sok` | `tekst` | Jobb, går på nett. Søker i Enhetsregisteret. Bare `tekst` sendes, og et fødselsnummer avvises før noe sendes. Svaret med en gang: `{status}` (vis mens det søkes). `result` i `ferdig`: `{status, treff: [{org_nummer, navn, under}]}` |
-| `skjema_hent` | `org_nummer`, `navn`, `felt`, `poster` | Jobb, går på nett. Henter selskapet eieren valgte. Svaret med en gang: `{status}`. `result` i `ferdig`: `{felt: {id: ny verdi}, linje, merk, balanse}`: fyll inn feltene, og vis `linje` under søket (som en advarsel når `merk`) |
+| `skjema_regnskap` | `org_nummer`, `felt`, `aksjonaerer`, `poster` | Jobb, går på nett. Henter balansen i det siste innsendte årsregnskapet fra Regnskapsregisteret. Bare organisasjonsnummeret sendes. Svaret med en gang: `{status}`. `result` i `ferdig`: `{felt: {id: ny verdi}, linje, sjekk: [tekst], balanse}`: fyll inn feltene, vis `linje` (hvilket år tallene er fra) og `sjekk` (det årsregnskapet ikke kan fordele på feltene, som gjelden) under knappen. Ingenting i `sjekk` er fylt inn |
+| `skjema_hent` | `org_nummer`, `navn`, `felt`, `aksjonaerer`, `poster` | Jobb, går på nett. Henter selskapet eieren valgte. Svaret med en gang: `{status}`. `result` i `ferdig`: `{felt: {id: ny verdi}, linje, merk, balanse}`: fyll inn feltene, og vis `linje` under søket (som en advarsel når `merk`) |
 
 ### «Send inn»
 

@@ -14,6 +14,26 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 
 ## [1.5.0]
 
+### Selskapsskjemaet for den som ikke har tallene for hånden
+
+- **Selskapet lagres uten ferdig åpningsbalanse.** Det som må til, er selskapet og aksjonærene.
+  En åpningsbalanse som ikke går opp, står kort ved feltene («Går ikke opp ennå: eiendeler 0 kr,
+  egenkapital og gjeld 30 000 kr.») og stopper ikke lagringen. Oversikten har «Fyll inn
+  åpningsbalansen», `ekorn` og årskortet sier at den ikke er ferdig, og veiviseren fører ikke
+  året før den går opp. Skjemaet åpnes igjen med det som er lagret, og det eieren har lagt til i
+  fila selv, står igjen. Regelen om at balansen skal gå opp, er den samme for regnskapet.
+- **Feilene står ved feltet de gjelder.** Linja øverst er én linje: at ingenting er lagret.
+- **Flere aksjonærer.** Skjemaet har en liste over aksjonærene, med navn, fødselsnummer og antall
+  aksjer, og selskapets antall aksjer i alt. Aksjene må gå opp i antallet. Et fødselsnummer som er
+  lagret, vises ikke igjen: står feltet tomt, beholdes det. Lånet fra aksjonærene er ett beløp,
+  slik bokføringsmodellen har det, og heter nå «Lån fra aksjonærene til selskapet, til sammen».
+- **Hent åpningsbalansen fra siste innsendte årsregnskap.** Knappen henter balansen fra
+  Regnskapsregisteret i Brønnøysund (bare organisasjonsnummeret sendes), fyller inn bankinnskudd
+  og annen egenkapital, og gjelden når det ikke er noen, og sier hvilket års regnskap tallene er
+  fra. Det som ikke kan fordeles på feltene (hvilken gjeld som er lån fra aksjonærene, hvilke
+  selskaper aksjene er i), fylles ikke inn, men står som noe å sjekke med årsregnskapet eller
+  regnskapsføreren. `ekorn-tjeneste` har jobben `skjema_regnskap` (`docs/tjeneste.md`).
+
 ### Hjelpeprogrammet for appene på Mac og Windows
 
 - **`ekorn-tjeneste`** er kjernen som et lite hjelpeprogram: Mac- og Windows-appen starter det

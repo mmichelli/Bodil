@@ -34,16 +34,36 @@ fn sti(r: &Req) -> Result<PathBuf, String> {
     Ok(PathBuf::from(&r.path))
 }
 
-/// Det skjemaet sendte: feltene og eierpostene.
-fn skjema_av(r: &Req) -> (ekorn_core::skjema::Skjema, Vec<(&'static str, String)>) {
+/// Det skjemaet sendte: feltene, aksjonærene og eierpostene, lest og sjekket mot det som er
+/// lagret i mappa.
+fn skjema_av(rot: &Path, r: &Req) -> (ekorn_core::skjema::Skjema, Vec<(String, String)>) {
     let verdi = |id: &str| r.felt.get(id).cloned().unwrap_or_default();
-    let poster: Vec<Box<dyn Fn(&str) -> String + '_>> = r.poster.iter().map(|p| Box::new(move |id: &str| p.get(id).cloned().unwrap_or_default()) as Box<dyn Fn(&str) -> String>).collect();
-    let poster: Vec<&dyn Fn(&str) -> String> = poster.iter().map(|p| p.as_ref()).collect();
-    vs::feil(&verdi, &poster)
+    let (aksjonaerer, poster) = (lesere(&r.aksjonaerer), lesere(&r.poster));
+    let aksjonaerer: Vec<vs::Leser> = aksjonaerer.iter().map(|p| p.as_ref()).collect();
+    let poster: Vec<vs::Leser> = poster.iter().map(|p| p.as_ref()).collect();
+    vs::feil(rot, &verdi, &aksjonaerer, &poster)
 }
 
-fn feilene(feil: &[(&'static str, String)]) -> Value {
-    json!(feil.iter().map(|(id, tekst)| json!({"id": vs::merkes(id), "tekst": tekst})).collect::<Vec<_>>())
+/// En leser per rad i en liste fra skjemaet.
+fn lesere(l: &[std::collections::BTreeMap<String, String>]) -> Vec<Box<dyn Fn(&str) -> String + '_>> {
+    l.iter().map(|p| Box::new(move |id: &str| p.get(id).cloned().unwrap_or_default()) as Box<dyn Fn(&str) -> String>).collect()
+}
+
+fn feilene(feil: &[(String, String)]) -> Value {
+    json!(feil.iter().map(|(id, tekst)| json!({"id": id, "tekst": tekst, "gruppe": vs::gruppe(id)})).collect::<Vec<_>>())
+}
+
+/// Det som er lagret fra før når skjemaet åpnes igjen, uten fødselsnumrene: `fnr_lagret`
+/// sier for hver aksjonær om et fødselsnummer står i fila.
+fn lagret_json(rot: &Path) -> Value {
+    let Some(s) = vs::lagret(rot) else { return Value::Null };
+    let kart = |v: Vec<(&'static str, String)>| v.into_iter().map(|(id, t)| (id.to_string(), Value::String(t))).collect::<serde_json::Map<_, _>>();
+    json!({
+        "felt": kart(vs::feltverdier(&s)),
+        "aksjonaerer": s.aksjonaerer.iter().map(|a| kart(vs::aksjonaer_verdier(a))).collect::<Vec<_>>(),
+        "fnr_lagret": s.aksjonaerer.iter().map(|a| ekorn_core::skjema::har_lagret_fnr(rot, &a.navn)).collect::<Vec<_>>(),
+        "poster": s.eierposter.iter().map(|p| kart(vs::post_verdier(p))).collect::<Vec<_>>(),
+    })
 }
 
 impl App {
@@ -190,10 +210,14 @@ impl App {
                 json!({"hva": hva_,
                     "tittel": tk.tittel, "finn_tittel": tk.finn_tittel, "finn_beskrivelse": tk.finn_beskrivelse, "sokefelt": tk.sokefelt, "sok": tk.sok, "velg": tk.velg,
                     "grupper": vs::grupper().iter().map(|g| json!({"id": g.id, "tittel": g.tittel, "beskrivelse": g.beskrivelse, "felt": g.felt.iter().map(felt).collect::<Vec<_>>()})).collect::<Vec<_>>(),
+                    "aksjonaerfelt": vs::aksjonaerfelt().iter().map(felt).collect::<Vec<_>>(), "aksjonaer_titler": (1..=20).map(vs::aksjonaer_tittel).collect::<Vec<_>>(),
+                    "ny_aksjonaer": tk.ny_aksjonaer, "fjern": tk.fjern, "fnr_lagret_ledetekst": vs::fnr_lagret(),
+                    "hent_regnskap": tk.hent_regnskap, "hent_regnskap_hjelp": tk.hent_regnskap_hjelp,
                     "poster_tittel": tk.poster_tittel, "poster_beskrivelse": tk.poster_beskrivelse, "postfelt": vs::postfelt().iter().map(felt).collect::<Vec<_>>(),
                     "post_titler": (1..=20).map(vs::post_tittel).collect::<Vec<_>>(),
                     "ny_post": tk.ny_post, "lagre": tk.lagre, "avbryt": tk.avbryt, "bare_malen": tk.bare_malen,
-                    "balanse": balanse_json(&skjema_av(&Req::default()).0)})
+                    "lagret": lagret_json(&rot),
+                    "balanse": balanse_json(&vs::lagret(&rot).unwrap_or_default())})
             }
             "innstillinger" => innstillinger(u),
             "kalender" => {
@@ -412,12 +436,12 @@ impl App {
 
             // --- selskapsskjemaet -------------------------------------------------------
             "skjema_sjekk" => {
-                let (s, feil) = skjema_av(&r);
+                let (s, feil) = skjema_av(&self.rot()?, &r);
                 Ok(json!({"feil": feilene(&feil), "melding": vs::feilmelding(&feil), "balanse": balanse_json(&s)}))
             }
             "skjema_lagre" => {
                 let rot = self.rot()?;
-                let (s, feil) = skjema_av(&r);
+                let (s, feil) = skjema_av(&rot, &r);
                 if let Some(m) = vs::feilmelding(&feil) {
                     return Err(m);
                 }
@@ -446,7 +470,7 @@ impl App {
                 if org.is_empty() {
                     return Err(mangler("org_nummer"));
                 }
-                let (mut s, _) = skjema_av(&r);
+                let (mut s, _) = skjema_av(&self.rot()?, &r);
                 self.jobb("skjema_hent", move |_| {
                     let enhet = ekorn_core::brreg::hent(&org);
                     Box::new(move |_: &mut App| {
@@ -456,6 +480,22 @@ impl App {
                     }) as Etter
                 })?;
                 Ok(json!({"status": vs::henter(&r.navn)}))
+            }
+            "skjema_regnskap" => {
+                // Bare organisasjonsnummeret går ut av maskinen.
+                let org = r.org_nummer.replace(' ', "");
+                if org.is_empty() {
+                    return Err(mangler("org_nummer"));
+                }
+                let (mut s, _) = skjema_av(&self.rot()?, &r);
+                self.jobb("skjema_regnskap", move |_| {
+                    let regnskap = vs::hent_regnskap(&org);
+                    Box::new(move |_: &mut App| {
+                        let f = vs::fyll_regnskap(&mut s, &regnskap?);
+                        Ok(json!({"felt": f.endret.iter().map(|(id, v)| (id.to_string(), Value::String(v.clone()))).collect::<serde_json::Map<_, _>>(), "linje": f.linje, "sjekk": f.sjekk, "balanse": balanse_json(&s)}))
+                    }) as Etter
+                })?;
+                Ok(json!({"status": vs::henter_regnskap()}))
             }
 
             // --- «Send inn» -------------------------------------------------------------

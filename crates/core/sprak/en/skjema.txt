@@ -24,9 +24,6 @@ en: Number of shares
 nb: Avsatt utbytte, ikke utbetalt
 en: Dividend payable, not yet paid
 
-nb: Tallene fra balansen i siste innsendte årsregnskap, altså per 31.12 året før det første året du fører i Ekorn. Ble selskapet stiftet i det første året, står bare aksjekapitalen her, som bankinnskudd. Tomt er 0.
-en: The figures from the balance sheet in the last annual accounts filed: that is, at 31.12 in the year before your first year in Ekorn. If the company was founded in that first year, all that goes here is the share capital, as money in the bank. Blank means 0.
-
 nb: Bankinnskudd
 en: Bank balance
 
@@ -36,23 +33,14 @@ en: Tax payable for the year before
 nb: Daglig leder og styreleder
 en: Managing director and chair of the board
 
-nb: Den som eier aksjene i selskapet. Fødselsnummeret lagres bare på denne maskinen, og brukes i aksjonærregisteroppgaven. Aksjene føres som ordinære aksjer.
-en: Whoever owns the company's shares. The national identity number is kept only on this computer, and is used for the shareholder register return. The shares are recorded as ordinary shares.
-
 nb: E-post
 en: Email
 
 nb: Eiendeler {e} = egenkapital og gjeld {g}. Balansen går opp.
 en: Assets {e} = equity and liabilities {g}. The balance sheet adds up.
 
-nb: Eiendeler {e}, egenkapital og gjeld {g}. Balansen går ikke opp ennå.
-en: Assets {e}, equity and liabilities {g}. The balance sheet doesn't add up yet.
-
 nb: Eierandel i prosent
 en: Ownership in per cent
-
-nb: Eieren
-en: The owner
 
 nb: Fyll inn selskapet
 en: Fill in the company
@@ -65,9 +53,6 @@ en: The national identity number has 11 digits, but the check digits don't match
 
 nb: Heller fylle inn fila selv? Lag bare malen
 en: Rather fill in the file yourself? Make only the template
-
-nb: Ingenting er lagret ennå. Rett feltene som er merket:
-en: Nothing has been saved yet. Correct the fields that are marked:
 
 nb: Kjøpsår (tomt hvis kjøpt før det første året i Ekorn)
 en: Year of purchase (blank if bought before your first year in Ekorn)
@@ -83,9 +68,6 @@ en: Couldn't create the folder {mappe}: {e}
 
 nb: Legg til aksjer …
 en: Add shares …
-
-nb: Lån fra deg til selskapet
-en: Your loan to the company
 
 nb: Navn
 en: Name
@@ -111,9 +93,6 @@ en: The company
 nb: Selskapet aksjene er i
 en: Company the shares are in
 
-nb: {navn} er lagret i selskap.yaml. Fila forklarer hvert felt. Har selskapet flere aksjonærer, legger du dem til der.
-en: {navn} is saved in selskap.yaml. The file explains every field. If the company has more shareholders, add them there.
-
 nb: Skriv eierandelen i {selskap} i prosent, et tall over 0 og høyst 100.
 en: Give the ownership of {selskap} in per cent, a number above 0 and no more than 100.
 
@@ -126,14 +105,8 @@ en: Give the business address, as it stands in the Central Coordinating Register
 nb: Skriv hva aksjene i {selskap} kostet.
 en: Give what the shares in {selskap} cost.
 
-nb: Skriv hvor mange aksjer eieren har, for eksempel 300.
-en: Give the number of shares the owner holds, such as 300.
-
 nb: Skriv navnet på daglig leder og styreleder.
 en: Give the name of the managing director and chair.
-
-nb: Skriv navnet på den som eier aksjene.
-en: Give the name of whoever owns the shares.
 
 nb: Skriv navnet på selskapet aksjene er i.
 en: Give the name of the company the shares are in.
@@ -177,12 +150,6 @@ en: "{tekst}" isn't a number. Give the amount in whole kroner, such as 30 000.
 nb: Åpningsbalansen
 en: The opening balance
 
-nb: Åpningsbalansen går ikke opp: eiendeler er {e}, egenkapital og gjeld er {g}. Forskjellen er {f}. Eiendelene er bankinnskuddet og eierpostene som ikke er kjøpt i et år du fører i Ekorn. Er det gjeld fra i fjor, er annen egenkapital lavere med like mye.
-en: The opening balance doesn't add up: assets are {e}, equity and liabilities are {g}. The difference is {f}. The assets are the bank balance and the shareholdings not bought in a year you keep in Ekorn. If there's debt from last year, other equity is lower by the same amount.
-
-nb: Se også kjøpsåret under «Aksjer selskapet eier» lenger ned: aksjer kjøpt før det første året i Ekorn hører med i åpningsbalansen, og da står kjøpsåret tomt.
-en: Check the year of purchase under "Shares the company owns" further down, too: shares bought before your first year in Ekorn belong in the opening balance, and their year of purchase stays blank.
-
 nb: Skriv organisasjonsnummeret, 9 siffer. Det står i Enhetsregisteret, på brreg.no.
 en: Give the organisation number: 9 digits. You'll find it in Enhetsregisteret, on brreg.no.
 
@@ -191,9 +158,6 @@ en: The organisation number is digits only, 9 in all.
 
 nb: Organisasjonsnummeret har 9 siffer, men du har skrevet {n} siffer.
 en: The organisation number has 9 digits, but you've typed {n}.
-
-nb: Skriv eierens fødselsnummer, 11 siffer.
-en: Fill in the owner's national identity number: 11 digits.
 
 nb: Fødselsnummeret har bare siffer, 11 i alt.
 en: The national identity number is digits only, 11 in all.
@@ -270,8 +234,122 @@ en: Choose
 nb: Henter {navn} …
 en: Fetching {navn} …
 
-nb: Fylt inn fra Brønnøysundregistrene. Se over feltene, og fyll inn resten selv: e-post, eieren og åpningsbalansen.
-en: Filled in from the Brønnøysund Register Centre. Check the fields, and fill in the rest yourself: email, the owner, and the opening balance.
-
 nb: Lagre selskapet
 en: Save the company
+
+nb: Aksjekapitalen er satt til innskutt egenkapital, {inn}. Har selskapet overkursfond, er aksjekapitalen mindre: se Enhetsregisteret.
+en: The share capital is set to the paid-in equity, {inn}. If the company has a share premium reserve, the share capital is less: check the Brønnøysund Register Centre.
+
+nb: Aksjene under «Aksjer selskapet eier» er til sammen {p}, men anleggsmidlene i årsregnskapet var {a}. Se over kostprisene og kjøpsårene.
+en: The shares under "Shares the company owns" come to {p}, but the fixed assets in the annual accounts were {a}. Check the costs and the years of purchase.
+
+nb: Aksjonær {nr}
+en: Shareholder {nr}
+
+nb: Aksjonærene eier {til_sammen} aksjer til sammen, men selskapet har {antall}. Aksjene skal gå opp i selskapets antall.
+en: The shareholders own {til_sammen} shares between them, but the company has {antall}. Their shares must add up to the company's total.
+
+nb: Antall aksjer i selskapet
+en: Number of shares in the company
+
+nb: De som eier aksjene i selskapet per 31.12. Aksjene deres skal gå opp i antallet over. Fødselsnumrene lagres bare på denne maskinen, og brukes i aksjonærregisteroppgaven. Aksjene føres som ordinære aksjer.
+en: Whoever owns the company's shares at 31.12. Their shares must add up to the number above. The national identity numbers are stored only on this computer, and are used in the shareholder register return. The shares are recorded as ordinary shares.
+
+nb: Fjern
+en: Remove
+
+nb: Fyll inn åpningsbalansen
+en: Fill in the opening balance
+
+nb: Fylt inn fra Brønnøysundregistrene. Se over feltene, og fyll inn resten selv: e-post, aksjonærene og åpningsbalansen. Åpningsbalansen kan hentes fra det siste årsregnskapet.
+en: Filled in from the Brønnøysund Register Centre. Check the fields, and fill in the rest yourself: email, the shareholders and the opening balance. The opening balance can be fetched from the last annual accounts.
+
+nb: Fødselsnummer (lagret: la feltet stå tomt for å beholde det)
+en: National identity number (saved: leave the field blank to keep it)
+
+nb: Gjelden var {g}: kortsiktig {kort} og langsiktig {lang}. Årsregnskapet sier ikke hvor mye som er lån fra aksjonærene, avsatt utbytte, betalbar skatt eller ubetalte regninger. Fordel den på feltene etter notene i årsregnskapet, eller spør regnskapsføreren.
+en: Liabilities were {g}: {kort} current and {lang} long-term. The annual accounts don't say how much of that is loans from the shareholders, dividend payable, tax payable or unpaid bills. Split it across the fields using the notes to the annual accounts, or ask the accountant.
+
+nb: Går ikke opp ennå: eiendeler {e}, egenkapital og gjeld {g}.
+en: Doesn't add up yet: assets {e}, equity and liabilities {g}.
+
+nb: Hent fra siste innsendte årsregnskap
+en: Fetch from the last filed annual accounts
+
+nb: Henter balansen fra Regnskapsregisteret i Brønnøysund. Bare organisasjonsnummeret sendes.
+en: Fetches the balance sheet from the Register of Company Accounts in Brønnøysund. Only the organisation number is sent.
+
+nb: Henter årsregnskapet fra Regnskapsregisteret …
+en: Fetching the annual accounts from the Register of Company Accounts …
+
+nb: Hentet fra årsregnskapet for {aar} i Regnskapsregisteret: balansen per {dato}. Det er åpningsbalansen når {neste} er det første året du fører i Ekorn.
+en: Fetched from the {aar} annual accounts in the Register of Company Accounts: the balance sheet at {dato}. That is the opening balance when {neste} is your first year in Ekorn.
+
+nb: Ingenting er lagret ennå. Rett feltene som er merket.
+en: Nothing has been saved yet. Correct the fields that are marked.
+
+nb: Innskutt egenkapital er {inn}, men aksjekapitalen er {ak}. Forskjellen på {f} er trolig overkursfond, som skjemaet ikke har et felt for. Avklar med regnskapsføreren.
+en: Paid-in equity is {inn}, but the share capital is {ak}. The difference of {f} is probably a share premium reserve, which the form has no field for. Check with the accountant.
+
+nb: Legg til den eller de som eier aksjene i selskapet.
+en: Add whoever owns the company's shares.
+
+nb: Legg til en aksjonær …
+en: Add a shareholder …
+
+nb: Lån fra aksjonærene til selskapet, til sammen
+en: Loans from the shareholders to the company, in total
+
+nb: Regnskapsregisteret har ikke noe årsregnskap for selskapet. Er selskapet nytt, er åpningsbalansen bare aksjekapitalen som bankinnskudd. Ellers står tallene i det siste årsregnskapet, eller hos regnskapsføreren som sendte det inn.
+en: The Register of Company Accounts has no annual accounts for the company. If the company is new, the opening balance is just the share capital as a bank deposit. Otherwise the figures are in the last annual accounts, or with the accountant who filed them.
+
+nb: Regnskapsåret slutter ikke 31.12. Avklar åpningsbalansen med regnskapsføreren.
+en: The financial year doesn't end on 31.12. Check the opening balance with the accountant.
+
+nb: Selskapet hadde andre eiendeler for {andre}, for eksempel fordringer. Det er utenfor det Ekorn fører: avklar med regnskapsføreren.
+en: The company had other assets of {andre}, receivables for example. That is outside what Ekorn handles: check with the accountant.
+
+nb: Selskapet hadde anleggsmidler for {a}, trolig aksjer i andre selskaper. Legg dem inn under «Aksjer selskapet eier», én post per selskap med kostprisen. Hvilke selskaper det er, står i notene til årsregnskapet.
+en: The company had fixed assets of {a}, probably shares in other companies. Add them under "Shares the company owns", one entry per company with its cost. Which companies they are is in the notes to the annual accounts.
+
+nb: Selskapet hadde kortsiktige investeringer for {i}, for eksempel fond eller aksjer som omløpsmidler. Ekorn fører aksjer som anleggsmidler til kostpris: avklar med regnskapsføreren.
+en: The company had short-term investments of {i}, funds or shares held as current assets for example. Ekorn records shares as fixed assets at cost: check with the accountant.
+
+nb: Skriv aksjonærens fødselsnummer, 11 siffer.
+en: Give the shareholder's national identity number, 11 digits.
+
+nb: Skriv hvor mange aksjer aksjonæren eier, for eksempel 150.
+en: Give how many shares the shareholder owns, for example 150.
+
+nb: Skriv hvor mange aksjer selskapet har i alt, for eksempel 300. Tallet står i Enhetsregisteret og i stiftelsesdokumentene.
+en: Give how many shares the company has in total, for example 300. The number is in the Brønnøysund Register Centre and in the founding documents.
+
+nb: Skriv navnet på aksjonæren.
+en: Give the shareholder's name.
+
+nb: Skriv organisasjonsnummeret først, eller søk opp selskapet over: årsregnskapet hentes med det.
+en: Give the organisation number first, or search for the company above: the annual accounts are fetched with it.
+
+nb: Tallene fra balansen i siste innsendte årsregnskap, altså per 31.12 året før det første året du fører i Ekorn. Årsregnskapet er offentlig hos Brønnøysundregistrene, så tallene kan hentes derfra, eller du kan spørre regnskapsføreren som sendte det inn. Ble selskapet stiftet i det første året, står bare aksjekapitalen her, som bankinnskudd. Tomt er 0. Har du ikke tallene nå, kan du lagre likevel og fylle dem inn senere.
+en: The figures from the balance sheet in the last filed annual accounts, that is at 31.12 the year before your first year in Ekorn. The annual accounts are public at the Brønnøysund Register Centre, so the figures can be fetched from there, or you can ask the accountant who filed them. If the company was founded in the first year, only the share capital goes here, as a bank deposit. Blank is 0. Don't have the figures now? You can save anyway and fill them in later.
+
+nb: {navn} er lagret i selskap.yaml. Fila forklarer hvert felt.
+en: {navn} is saved in selskap.yaml. The file explains each field.
+
+nb: Åpningsbalansen er ikke ferdig: eiendeler {e}, egenkapital og gjeld {g}. Fyll den inn før det første året føres. Tallene står i balansen i fjorårets årsregnskap.
+en: The opening balance isn't finished: assets {e}, equity and liabilities {g}. Fill it in before doing the books for the first year. The figures are in the balance sheet of last year's annual accounts.
+
+nb: Åpningsbalansen er ikke ferdig: eiendeler {e}, egenkapital og gjeld {g}. Ingen år føres før den går opp. Åpne skjemaet igjen fra oversikten når du har tallene.
+en: The opening balance isn't finished: assets {e}, equity and liabilities {g}. No year is done until it balances. Open the form again from the overview when you have the figures.
+
+nb: Åpningsbalansen er ikke ferdig: eiendeler {e}, egenkapital og gjeld {g}. {aar} føres ikke før den går opp. Fyll den inn med «Fyll inn åpningsbalansen» på oversikten, eller i aapningsbalanse i selskap.yaml. Tallene står i balansen i årsregnskapet for {fjor}.
+en: The opening balance isn't finished: assets {e}, equity and liabilities {g}. The books for {aar} aren't done until it balances. Fill it in with "Fill in the opening balance" on the overview, or in aapningsbalanse in selskap.yaml. The figures are in the balance sheet of the annual accounts for {fjor}.
+
+nb: Årsregnskapet har ikke gjelden. Fyll den inn fra årsregnskapet, eller spør regnskapsføreren.
+en: The annual accounts don't give the liabilities. Fill them in from the annual accounts, or ask the accountant.
+
+nb: Årsregnskapet i Regnskapsregisteret er ikke ført i kroner, og fylles ikke inn. Avklar åpningsbalansen med regnskapsføreren.
+en: The annual accounts in the Register of Company Accounts aren't in kroner, so they aren't filled in. Check the opening balance with the accountant.
+
+nb: Aksjonærer
+en: Shareholders

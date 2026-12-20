@@ -379,6 +379,9 @@ fn main() {
             if !rot.join("selskap.yaml").exists() {
                 println!("{}\n", tr!("Start her:\n  1. Kjør ekorn start\n     Den lager selskap.yaml, en mal med forklaring til hvert felt. Fyll inn selskapet og åpningsbalansen.\n  2. Last ned fjorårets transaksjoner fra nettbanken som CSV.\n  3. Kjør ekorn foer <år> --bank <fila fra banken>\n     Ekorn fører det reglene avgjør, og spør deg om resten, ett spørsmål om gangen."));
                 println!("{}\n", tr!("ekorn hjelp viser alle kommandoene."));
+            } else if let Some(m) = kjerne::aapning_uferdig(&rot, kjerne::aapningsaar(&rot)).filter(|_| aarene.is_empty()) {
+                // Ingen årskort ennå: det som står i veien, sies her.
+                println!("{m}\n");
             } else if aarene.is_empty() {
                 println!("{}", tr!("Selskapet er på plass. Neste steg: last ned transaksjonene for året fra nettbanken som CSV, og kjør\n  ekorn foer <år> --bank <fila fra banken>"));
                 println!();

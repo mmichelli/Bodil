@@ -240,6 +240,10 @@ pub fn side(rot: &Path, aar: i32, u: &Utseende) -> Side {
     if laas::er_laast(rot, aar) {
         return enkel(Innhold::Laast { tittel: tf(u, "veiviser.laast.tittel", &[("aar", &aar_tekst)]), tekst: t(u, "veiviser.laast.tekst") });
     }
+    // En åpningsbalanse som ikke går opp, stopper året før fila fra banken legges inn.
+    if let Some(feil) = kjerne::aapning_uferdig(rot, aar).filter(|_| !rot.join(aar.to_string()).join("regnskap.md").exists()) {
+        return enkel(Innhold::KanIkkeStarte { tittel: t(u, "veiviser.kan_ikke_starte"), feil });
+    }
     if !rot.join(aar.to_string()).join("bankeksport.csv").exists() {
         return enkel(Innhold::Bank {
             tittel: t(u, "veiviser.bank.tittel"),

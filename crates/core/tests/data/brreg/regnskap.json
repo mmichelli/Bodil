@@ -1,0 +1,44 @@
+[
+  {
+    "id": 4100001,
+    "journalnr": "2024000001",
+    "regnskapstype": "SELSKAP",
+    "virksomhet": {"organisasjonsnummer": "915429882", "organisasjonsform": "AS", "morselskap": false},
+    "regnskapsperiode": {"fraDato": "2023-01-01", "tilDato": "2023-12-31"},
+    "valuta": "NOK",
+    "avviklingsregnskap": false,
+    "oppstillingsplan": "smaa",
+    "egenkapitalGjeld": {
+      "sumEgenkapitalGjeld": 81000.0,
+      "egenkapital": {"sumEgenkapital": 31000.0, "opptjentEgenkapital": {"sumOpptjentEgenkapital": 1000.0}, "innskuttEgenkapital": {"sumInnskuttEgenkaptial": 30000.0}},
+      "gjeldOversikt": {"sumGjeld": 50000.0, "kortsiktigGjeld": {}, "langsiktigGjeld": {"sumLangsiktigGjeld": 50000.0}}
+    },
+    "eiendeler": {
+      "sumBankinnskuddOgKontanter": 31000.0,
+      "sumEiendeler": 81000.0,
+      "omloepsmidler": {"sumOmloepsmidler": 31000.0},
+      "anleggsmidler": {"sumAnleggsmidler": 50000.0}
+    }
+  },
+  {
+    "id": 4200002,
+    "journalnr": "2025000002",
+    "regnskapstype": "SELSKAP",
+    "virksomhet": {"organisasjonsnummer": "915429882", "organisasjonsform": "AS", "morselskap": false},
+    "regnskapsperiode": {"fraDato": "2024-01-01", "tilDato": "2024-12-31"},
+    "valuta": "NOK",
+    "avviklingsregnskap": false,
+    "oppstillingsplan": "smaa",
+    "egenkapitalGjeld": {
+      "sumEgenkapitalGjeld": 82350.0,
+      "egenkapital": {"sumEgenkapital": 30350.0, "opptjentEgenkapital": {"sumOpptjentEgenkapital": 350.0}, "innskuttEgenkapital": {"sumInnskuttEgenkaptial": 30000.0}},
+      "gjeldOversikt": {"sumGjeld": 52000.0, "kortsiktigGjeld": {"sumKortsiktigGjeld": 2000.0}, "langsiktigGjeld": {"sumLangsiktigGjeld": 50000.0}}
+    },
+    "eiendeler": {
+      "sumBankinnskuddOgKontanter": 32350.0,
+      "sumEiendeler": 82350.0,
+      "omloepsmidler": {"sumOmloepsmidler": 32350.0},
+      "anleggsmidler": {"sumAnleggsmidler": 50000.0}
+    }
+  }
+]
