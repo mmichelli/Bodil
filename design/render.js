@@ -37,8 +37,8 @@ const sceneOf = html => (html.match(/scene-([a-z]+)-day\.webp/) || [, 'home'])[1
     const headline = meta(html, 'og:image:alt'), brand = meta(html, 'og:site_name');
     const size = headline.length > 44 ? 50 : headline.length > 28 ? 58 : 68;
     await show(`<style>
-      @font-face { font-family: G; font-weight: 700; src: url(file://${site}/fonts/space-grotesk-700.woff2); }
-      @font-face { font-family: I; src: url(file://${site}/fonts/inter-400.woff2); }
+      @font-face { font-family: G; font-weight: 400 900; src: url(file://${site}/fonts/schibsted-grotesk.woff2); }
+      @font-face { font-family: I; font-weight: 400 900; src: url(file://${site}/fonts/schibsted-grotesk.woff2); }
       body { margin: 0; width: 1200px; height: 630px; background: #F5F6F3; color: #18233A; display: grid; grid-template-columns: 500px 700px; overflow: hidden; }
       .t { padding: 64px 40px 0 54px; position: relative; }
       h1 { font: 700 ${size}px/1.08 G; letter-spacing: -.035em; margin: 0; text-wrap: balance; }
@@ -46,6 +46,11 @@ const sceneOf = html => (html.match(/scene-([a-z]+)-day\.webp/) || [, 'home'])[1
       .b img { width: 72px; height: 72px; border-radius: 16px; }
       .s { height: 630px; width: 844px; }
     </style><div class="t"><h1>${headline}</h1><div class="b"><img src="file://${img}/mark.webp">${brand}</div></div><img class="s" src="file://${img}/scene-${sceneOf(html)}-day.webp">`);
+    // A long word must not run into the picture: make the headline smaller until it fits its column.
+    await page.evaluate(() => {
+      const h = document.querySelector('h1');
+      for (let px = parseFloat(getComputedStyle(h).fontSize); h.scrollWidth > h.clientWidth && px > 30; px -= 2) h.style.fontSize = px - 2 + 'px';
+    });
     await page.waitForTimeout(120);
     await page.screenshot({ path: path.join(img, 'share', out), type: 'jpeg', quality: 86 });
     n++;

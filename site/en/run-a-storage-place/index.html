@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run a storage place for Ekorn: how to set up a server</title>
+<meta name="description" content="If you have a machine in Norway, other people who use Ekorn can keep their encrypted copies with you. How to set up the server and its backup.">
+<link rel="canonical" href="https://ekorn.michelli.no/en/run-a-storage-place/">
+<link rel="alternate" hreflang="no" href="https://ekorn.michelli.no/driv-et-lagringssted/">
+<link rel="alternate" hreflang="en" href="https://ekorn.michelli.no/en/run-a-storage-place/">
+<link rel="alternate" hreflang="x-default" href="https://ekorn.michelli.no/driv-et-lagringssted/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ekorn">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Run a storage place for Ekorn: how to set up a server">
+<meta property="og:description" content="If you have a machine in Norway, other people who use Ekorn can keep their encrypted copies with you. How to set up the server and its backup.">
+<meta property="og:url" content="https://ekorn.michelli.no/en/run-a-storage-place/">
+<meta property="og:image" content="https://ekorn.michelli.no/img/share/storage-en.jpg?v=10">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Run a storage place">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F5F6F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12161E" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../img/favicon.png?v=10" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png?v=10">
+<link rel="preload" href="../../fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../style.css?v=10">
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="../../en/"><img src="../../img/mark.webp?v=10" alt="" width="40" height="40"><span>Ekorn</span></a>
+  <nav aria-label="Pages"><a href="../../en/does-it-fit/">Does it fit?</a><a href="../../en/how-it-works/">How a year goes</a><a href="../../en/holding-company-accounts/">Bookkeeping guide</a><a href="../../en/privacy/">Privacy</a><a href="../../en/questions/">Questions</a></nav>
+  <div class="bar-side">
+    <a class="nav-get" href="../../en/get-started/">Get started</a>
+    <a class="lang-switch" href="../../driv-et-lagringssted/" hreflang="no" lang="no"><img class="flag" src="../../img/flag-no.svg" alt="" width="22" height="16">Norsk</a>
+  </div>
+</header>
+
+<main>
+<section class="page-head"><div><h1>Run a storage place</h1><p class="lede">If you have a machine in Norway, other people who use Ekorn can keep the encrypted copies of their accounts with you. A single script does the whole set-up, and you cannot read what people store.</p></div><picture class="scene"><source srcset="../../img/scene-lock-evening.webp?v=10" media="(prefers-color-scheme: dark)"><img src="../../img/scene-lock-day.webp?v=10" alt="The squirrel by a locked box, with nuts stacked on the shelves behind" width="1200" height="896"></picture></section>
+<p class="job">“I have a server that runs all the time anyway. Could it be of use to more people than me?”</p>
+<section class="more"><h2>The more storage places, the safer for everyone</h2><div>
+<p>Accounts must be kept for five years, and Ekorn puts an encrypted copy of each locked year in storage places the owner chooses. Forrådet (“the larder”), Ekorn’s own storage place, takes its own backup and is sound in itself. Even so, nobody should depend on a single person running a storage place.</p>
+<p>If there are several storage places, run by different people, each owner can choose a couple of them. Then it does not matter if one closes, is gone for a week or loses a disk, because the copy is with the others as well. Every new storage place makes it easier for everyone to spread their copies.</p>
+<p>Running one costs little. A year of a holding company fills a few megabytes, so even the smallest rented servers last a long time.</p>
+</div></section>
+<section class="more"><h2>What you take on</h2><dl class="facts"><div><dt>The machine is in Norway</dt><dd>Then the people who use your place need not tell the tax office that their accounts are kept abroad (bokføringsforskriften § 7-5, the Bookkeeping Regulations).</dd></div><div><dt>It answers most of the time</dt><dd>Ekorn copes with a storage place being away for a while, and tells the owner when the copies are checked each year.</dd></div><div><dt>You delete nothing</dt><dd>Ekorn never deletes a copy until five years have passed since the end of the financial year, and never deletes anyone else’s space.</dd></div><div><dt>You give fair warning if you stop</dt><dd>The people who use the place then have time to add another.</dd></div><div><dt>You cannot read anything</dt><dd>The copies are encrypted on the owner’s computer before they are sent. What you see is encrypted files, and which space was written to, and when.</dd></div></dl></section>
+<section class="more"><h2>What you need</h2><dl class="facts"><div><dt>A machine in Norway with Docker</dt><dd>It can be a small rented server with a Norwegian provider, or a machine at home that can be reached from outside. Ports 80 and 443 must be open.</dd></div><div><dt>Two names that point to the machine</dt><dd>One that people use, and one that only you use, for example <code>s3.dittdomene.no</code> and <code>admin.dittdomene.no</code>.</dd></div><div><dt>Somewhere for the backup</dt><dd>It can be another disk, or another machine you reach with ssh, but it should not stand beside the server.</dd></div><div><dt>The programs</dt><dd>You need <code>git</code>, <code>openssl</code> and <code>rsync</code>, and the script fetches the rest itself.</dd></div></dl></section>
+<section class="more"><h2>How to set it up</h2><div>
+<p><strong>1. Fetch the files</strong> to the machine, and go to the folder with the set-up.</p>
+<pre style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace"><code>git clone https://github.com/mmichelli/ekorn && cd ekorn/deploy/lager</code></pre>
+<p><strong>2. Put the <code>ekorn</code> program for Linux in the folder.</strong> Ready-made downloads are coming with the next release, and the script will then fetch it itself. Until then you build it (<a href="../../en/get-started/">Get started</a>) and copy <code>target/release/ekorn</code> here.</p>
+<p><strong>3. Run the set-up.</strong> Everything goes on one line: the addresses, how much of the disk the storage may use, the name people see, who runs the place and how you can be reached, and the space each company gets, in MB. <code>KOPI_TIL</code> is where the backup is to be kept.</p>
+<pre style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace"><code>KOPI_TIL=bruker@annen-maskin:ekorn-lager \
+  ./sett-opp.sh s3.dittdomene.no admin.dittdomene.no 100G \
+  aapent "Hos Ola" "Ola, ola@example.no" 200</code></pre>
+<p>The script makes the secrets, starts the storage with https, takes the first backup and sets up a new one every night. You can run it again without anything being changed. At the end it prints the addresses and an admin token. The token gives full access to the server, so send it to no one.</p>
+<p><strong>4. Try it yourself.</strong> Open “Storage” in Ekorn, choose “An invitation” and paste in <code>https://s3.dittdomene.no</code>. Ekorn shows who runs the place and where it is, and tries it at once.</p>
+<p><strong>5. Share the address.</strong> Anyone who uses Ekorn can join in the same way. They need no account, and nothing about their company is sent.</p>
+<p class="fine">If you want only friends, leave out <code>aapent</code> (“open”) and everything after it. You then make an invitation for each friend in the window, under “Storage” and “Run a storage place for friends…”.</p>
+</div></section>
+<section class="more"><h2>The server’s own backup</h2><dl class="facts"><div><dt>A copy every night</dt><dd>Every night the script <code>kopi.sh</code> copies everything to the place you gave, and writes a line with the time to <code>kopi.log</code>, even when it fails.</dd></div><div><dt>Users see the date</dt><dd>The place states when it last took a backup. Ekorn shows the date when someone adds the place, and the annual check says so if the backup is missing or more than 35 days old.</dd></div><div><dt>Restoring</dt><dd>On a new machine you run <code>./hent-tilbake.sh</code> with the place where the backup is kept, and then the set-up again with the same addresses.</dd></div><div><dt>Keep it to yourself</dt><dd>The backup contains the server’s secrets. What people have stored is encrypted already.</dd></div></dl></section>
+<section class="more"><h2>Limits and logs</h2><dl class="facts"><div><dt>The space is small</dt><dd>Each company gets the space you chose, 200 MB unless you give another figure, and that is enough for many years.</dd></div><div><dt>Limits against misuse</dt><dd>Each address can create three new spaces a day, all addresses together 200 a day, and the server takes 2000 spaces in all. You can change these figures.</dd></div><div><dt>The access log</dt><dd>The log gets one line per request, with the time, the space and whether it was written or read. The address of whoever asked, and the contents, are never logged.</dd></div><div><dt>The logs do not fill the disk</dt><dd>Each service keeps at most five log files of 10 MB.</dd></div></dl></section>
+<section class="more"><h2>Before you open it to others</h2><div>
+<p>Signing up, invitations, the backup and restoring have been tried against a real storage server. Even so, expect that something may need fixing the first time you run the scripts on a rented server with Docker, so try the whole chain yourself before you share the address, and report what you find on <a href="https://github.com/mmichelli/ekorn/issues">GitHub</a>.</p>
+<p>The storage itself is <a href="https://garagehq.deuxfleurs.fr">Garage</a>, an open S3 server made for small set-ups. Everything is described in detail in <a href="https://github.com/mmichelli/ekorn/blob/main/docs/lager-drift.md">docs/lager-drift.md (in Norwegian)</a>, including how to shut out someone who leaves.</p>
+</div></section>
+<section class="get-it">
+  <div class="get-it-inner">
+    <h2>Get the year done</h2>
+    <p class="get"><a class="button" href="../../en/get-started/">Get started</a><a href="../../en/does-it-fit/">Does it fit your company?</a></p>
+    <ul class="promise">
+      <li><strong>It costs nothing.</strong> There is no account to open and no subscription to pay.</li>
+      <li><strong>It runs on your computer.</strong> The books stay with you, and the app contacts nothing until you ask it to.</li>
+      <li><strong>Its code is open.</strong> Anyone can read exactly what it does with your figures.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p class="motto">Every nut squirrelled away. <span>Nothing lost when winter comes.</span></p>
+  <div class="footer-cols">
+    <div><p class="footer-h">What brings you here?</p><a href="../../en/first-year/">Your holding company's first year</a><a href="../../en/do-i-need-an-accountant/">Do I need an accountant?</a><a href="../../en/deadline-approaching/">The deadline is close</a><a href="../../en/dividend-received/">The company has received a dividend</a><a href="../../en/money-between-you-and-the-company/">Money between you and the company</a><a href="../../en/paying-yourself-a-dividend/">Paying yourself a dividend</a><a href="../../en/accountant-review/">Having an accountant look it over</a></div>
+    <div><p class="footer-h">Ekorn</p><a href="../../en/does-it-fit/">Does it fit?</a><a href="../../en/how-it-works/">How a year goes</a><a href="../../en/holding-company-accounts/">Bookkeeping guide</a><a href="../../en/privacy/">Privacy</a><a href="../../en/questions/">Questions</a><a href="../../en/the-app/">The app in pictures</a><a href="../../en/submitting/">Submitting</a><a href="../../en/run-a-storage-place/">Run a storage place</a><a href="../../en/alternatives/">Ekorn and the alternatives</a><a href="../../en/for-accountants/">For accountants</a><a href="../../en/get-started/">Get started</a></div>
+    <div><p class="footer-h">Fine print</p><a href="../../en/limits/">Limits and responsibility</a><a href="../../en/credits/">Credits</a><a href="../../en/terms/">Terms</a><a href="https://github.com/mmichelli/ekorn">Source</a><a href="https://github.com/mmichelli/ekorn/blob/main/DEVELOPERS.md">For developers (in Norwegian)</a></div>
+  </div>
+  <p class="fine">Ekorn is free and open source under the MIT licence. It is a tool, not an accountant: check what it produces before you file it. Ekorn is Norwegian for squirrel. This site sets no cookies and runs no analytics.</p>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accounts on your own computer: what stays with you | Ekorn</title>
+<meta name="description" content="The books live in a folder on your computer, and the app contacts no one until you ask it to. What leaves the computer, and when.">
+<link rel="canonical" href="https://ekorn.michelli.no/en/privacy/">
+<link rel="alternate" hreflang="no" href="https://ekorn.michelli.no/personvern/">
+<link rel="alternate" hreflang="en" href="https://ekorn.michelli.no/en/privacy/">
+<link rel="alternate" hreflang="x-default" href="https://ekorn.michelli.no/personvern/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ekorn">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Accounts on your own computer: what stays with you | Ekorn">
+<meta property="og:description" content="The books live in a folder on your computer, and the app contacts no one until you ask it to. What leaves the computer, and when.">
+<meta property="og:url" content="https://ekorn.michelli.no/en/privacy/">
+<meta property="og:image" content="https://ekorn.michelli.no/img/share/private-en.jpg?v=10">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Everything stays with you">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F5F6F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12161E" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../img/favicon.png?v=10" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png?v=10">
+<link rel="preload" href="../../fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../style.css?v=10">
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="../../en/"><img src="../../img/mark.webp?v=10" alt="" width="40" height="40"><span>Ekorn</span></a>
+  <nav aria-label="Pages"><a href="../../en/does-it-fit/">Does it fit?</a><a href="../../en/how-it-works/">How a year goes</a><a href="../../en/holding-company-accounts/">Bookkeeping guide</a><a href="../../en/privacy/" aria-current="page">Privacy</a><a href="../../en/questions/">Questions</a></nav>
+  <div class="bar-side">
+    <a class="nav-get" href="../../en/get-started/">Get started</a>
+    <a class="lang-switch" href="../../personvern/" hreflang="no" lang="no"><img class="flag" src="../../img/flag-no.svg" alt="" width="22" height="16">Norsk</a>
+  </div>
+</header>
+
+<main>
+<section class="page-head"><div><h1>Everything stays with you</h1><p class="lede">Your accounts live in a folder on your own computer. You need no account, and the app contacts no one until you ask it to.</p></div><picture class="scene"><source srcset="../../img/scene-private-evening.webp?v=10" media="(prefers-color-scheme: dark)"><img src="../../img/scene-private-day.webp?v=10" alt="The squirrel at a laptop with a shield on the screen, the blind drawn and a locked box on the shelf" width="1200" height="896"></picture></section>
+<p class="job">“When it comes to my own wealth, I want the accounts and my national identity number to stay with me.”</p>
+<section class="entry antler">
+  <div class="entry-text">
+    <h2>What is kept where</h2>
+    <p>The bank file, the accounts, the supporting documents, the minutes and the log are kept in the folder you chose. The books live in a folder on your computer. The app contacts nothing on its own, only when you ask it to: to submit to the authorities, to fetch the year's transactions from Folio if that is your bank, to copy the year to your storage places, or to fetch the text of a law from Lovdata. You need no account, and nothing you do is tracked.</p>
+  </div>
+  <figure class="panel"><p class="panel-title">Where your data is kept</p><dl class="kv"><div><dt>The accounts and the bank file</dt><dd class="on">In a folder on your own computer</dd></div><div><dt>The supporting documents</dt><dd class="on">In the same folder</dd></div><div><dt>Your national identity number</dt><dd class="on">Never in the accounts, the minutes or the log</dd></div><div><dt>The backups</dt><dd class="on">Encrypted, in storage places you choose</dd></div><div><dt>The internet</dt><dd class="on">Used only when you ask</dd></div><div><dt>The submission</dt><dd>Goes from the app once you have confirmed it</dd></div></dl><p class="fine">From the app, the submission goes straight to the authorities. If you send with the web version of Wenche, another submission program, you upload a file containing your national identity number to it instead. <a href="../../en/privacy/">Read what that means</a>.</p></figure>
+</section>
+<section class="more"><h2>Your national identity number</h2><dl class="facts"><div><dt>Only where it has to be</dt><dd>Your national identity number (fødselsnummer) is in <code>selskap.yaml</code>, in the file with the figures for the submission (<code>&lt;year&gt;/config.yaml</code>) and in the files for the shareholder register, because the shareholder register return (aksjonærregisteroppgaven) requires it.</dd></div><div><dt>Nowhere else</dt><dd>It is not written in the accounts, the minutes, the log or the review file for your accountant.</dd></div><div><dt>Kept out of git</dt><dd>If you use git, the <code>.gitignore</code> file from <code>ekorn start</code> keeps the sensitive files, the supporting documents and the bank file out of it.</dd></div><div><dt>Supporting documents are checked</dt><dd>A file that contains a national identity number from <code>selskap.yaml</code> is not accepted as a supporting document.</dd></div></dl></section>
+<section class="more"><h2>When something leaves the computer</h2><dl class="facts"><div><dt>When you submit from the app</dt><dd>The files go straight from your computer to Skatteetaten and Altinn, through Maskinporten. The shareholder register return must have the national identity number, so it is sent there. The Maskinporten key is kept in <code>~/.config/ekorn/</code> and never in the accounts folder. <a href="../../en/submitting/">Submitting</a>.</dd></div><div><dt>When you send with Wenche</dt><dd>If you use the web version of Wenche, you upload <code>config.yaml</code>, which contains the national identity number. If you run Wenche on your own computer, the number does not leave it until the submission itself.</dd></div><div><dt>When someone looks it over</dt><dd>The review file is made to be shared. It contains the figures in the accounts, but not the national identity number.</dd></div><div><dt>When you make copies</dt><dd>Each copy is encrypted with <a href="https://age-encryption.org">age</a> and your key before it leaves the computer. The storage place sees only encrypted files, with the organisation number and the year in the file name. The app refuses places outside the EEA, the UK and Switzerland. <a href="../../en/holding-company-accounts/backups/">About the copies</a>.</dd></div><div><dt>When you look up the company</dt><dd>The company form can search the open register of the Brønnøysund Register Centre (Brønnøysundregistrene) and fill in the name, the address, the date of incorporation, the share capital and the company’s leader (the chair of the board, or the managing director if there is no chair). The register receives only what you type in the search field. A search of eleven digits is never sent, because it could be a national identity number.</dd></div><div><dt>When you use an open storage place</dt><dd>Ekorn asks the place who it is and asks it for a space. The place learns nothing about the company, and you need no account. It sees the address the request came from, and later the encrypted copies.</dd></div><div><dt>When you look up the law</dt><dd><code>ekorn law</code> (<code>lov</code>) fetches the text of the law from Lovdata’s open data and puts it in the folder. Lovdata receives a request for the file, but nothing about the company.</dd></div><div><dt>If you use an AI assistant</dt><dd>The assistant then reads whatever you let it read, and that goes on to the assistant’s provider. The app needs no assistant.</dd></div></dl></section>
+<section class="more"><h2>The key is your responsibility</h2><div><p>The copies can be read only with the key you make with <code>ekorn ny-nokkel</code>. If you lose both the computer and the key, nobody can read the copies, not even us. Print the recovery sheet (<code>ekorn lager gjenopprettingsark</code>) and keep it somewhere safe, but never with the copies. In the window you can also copy the key to your password manager, and the clipboard is cleared again after a minute. On Linux the app also puts a copy in the computer’s own keyring. That saves you if the key file is deleted, but not if you lose the computer.</p>
+<p>This site sets no cookies and does no tracking.</p></div></section>
+<section class="get-it">
+  <div class="get-it-inner">
+    <h2>Get the year done</h2>
+    <p class="get"><a class="button" href="../../en/get-started/">Get started</a><a href="../../en/does-it-fit/">Does it fit your company?</a></p>
+    <ul class="promise">
+      <li><strong>It costs nothing.</strong> There is no account to open and no subscription to pay.</li>
+      <li><strong>It runs on your computer.</strong> The books stay with you, and the app contacts nothing until you ask it to.</li>
+      <li><strong>Its code is open.</strong> Anyone can read exactly what it does with your figures.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p class="motto">Every nut squirrelled away. <span>Nothing lost when winter comes.</span></p>
+  <div class="footer-cols">
+    <div><p class="footer-h">What brings you here?</p><a href="../../en/first-year/">Your holding company's first year</a><a href="../../en/do-i-need-an-accountant/">Do I need an accountant?</a><a href="../../en/deadline-approaching/">The deadline is close</a><a href="../../en/dividend-received/">The company has received a dividend</a><a href="../../en/money-between-you-and-the-company/">Money between you and the company</a><a href="../../en/paying-yourself-a-dividend/">Paying yourself a dividend</a><a href="../../en/accountant-review/">Having an accountant look it over</a></div>
+    <div><p class="footer-h">Ekorn</p><a href="../../en/does-it-fit/">Does it fit?</a><a href="../../en/how-it-works/">How a year goes</a><a href="../../en/holding-company-accounts/">Bookkeeping guide</a><a href="../../en/privacy/">Privacy</a><a href="../../en/questions/">Questions</a><a href="../../en/the-app/">The app in pictures</a><a href="../../en/submitting/">Submitting</a><a href="../../en/run-a-storage-place/">Run a storage place</a><a href="../../en/alternatives/">Ekorn and the alternatives</a><a href="../../en/for-accountants/">For accountants</a><a href="../../en/get-started/">Get started</a></div>
+    <div><p class="footer-h">Fine print</p><a href="../../en/limits/">Limits and responsibility</a><a href="../../en/credits/">Credits</a><a href="../../en/terms/">Terms</a><a href="https://github.com/mmichelli/ekorn">Source</a><a href="https://github.com/mmichelli/ekorn/blob/main/DEVELOPERS.md">For developers (in Norwegian)</a></div>
+  </div>
+  <p class="fine">Ekorn is free and open source under the MIT licence. It is a tool, not an accountant: check what it produces before you file it. Ekorn is Norwegian for squirrel. This site sets no cookies and runs no analytics.</p>
+</footer>
+
+</body>
+</html>

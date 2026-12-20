@@ -4,20 +4,20 @@
    Colours: snow, navy, a warm band (--antler) and the squirrel's russet.
    The last block ("Added for this site") is what is not in Elg's sheet. */
 
-@font-face { font-family: "Space Grotesk"; font-weight: 500; font-display: swap; src: url(fonts/space-grotesk-500.woff2) format("woff2"); }
-@font-face { font-family: "Space Grotesk"; font-weight: 700; font-display: swap; src: url(fonts/space-grotesk-700.woff2) format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url(fonts/inter-400.woff2) format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url(fonts/inter-600.woff2) format("woff2"); }
+/* One typeface for everything: Schibsted Grotesk, drawn for a Norwegian newsroom, variable from 400 to 900. */
+@font-face { font-family: "Schibsted Grotesk"; font-weight: 400 900; font-display: swap; src: url(fonts/schibsted-grotesk.woff2) format("woff2-variations"), url(fonts/schibsted-grotesk.woff2) format("woff2"); }
 
 :root {
   --snow: #F5F6F3; --paper: #FFFFFF; --frost: #E8ECEF;
-  --ink: #18233A; --muted: #5A6577;
+  --ink: #142036; --muted: #4A566B;
   --navy: #2E4A7D; --navy-deep: #1D3159; --on-navy: #F2F5FA; --navy-muted: #B9C6DE;
   --tick: #2F63B0; --tick-wash: #E2EBF8;
   --antler: #EEDDC0; --antler-ink: #3B2A1B; --brown: #8A4F2E;
   --line: #DCE1E6;
-  --display: "Space Grotesk", system-ui, sans-serif;
-  --body: "Inter", system-ui, sans-serif;
+  --display: "Schibsted Grotesk", system-ui, sans-serif;
+  --body: "Schibsted Grotesk", system-ui, sans-serif;
+  /* Two radii: pictures and panels, and the small things inside them. */
+  --r: 18px; --r-small: 10px;
   --measure: 34rem; --wide: min(76rem, 100% - 3rem);
   /* Backgrounds: one landscape per mood, the scenery kept to the edges so
      text sits on plain sky.  Snow for light, night for navy, birch for
@@ -33,7 +33,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --snow: #12161E; --paper: #1A2030; --frost: #232B3D;
-    --ink: #EEF1F6; --muted: #A3ADBE;
+    --ink: #EEF1F6; --muted: #B0B9C8;
     --navy: #22365E; --navy-deep: #182745; --on-navy: #EEF2FA; --navy-muted: #A9B8D6;
     --tick: #8FB1EA; --tick-wash: #22314D;
     --antler: #2A2219; --antler-ink: #F1E3CB; --brown: #D9A27A;
@@ -54,15 +54,16 @@ p { margin: 0 0 1em; }
 code { font-size: .9em; background: var(--frost); padding: .05em .3em; border-radius: 4px; }
 
 /* The bar */
-.bar { display: flex; align-items: center; justify-content: space-between; padding-block: 1.1rem; }
+.bar { display: flex; align-items: center; gap: .3rem; padding-block: 1.1rem; }
 .brand { display: flex; align-items: center; gap: .6rem; color: var(--ink); text-decoration: none; font: 700 1.4rem var(--display); letter-spacing: -.02em; }
 .brand img { border-radius: 10px; }
-.bar nav { display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; justify-content: flex-end; }
-.bar nav a { color: var(--ink); text-decoration: none; font-weight: 600; font-size: .94rem; padding: .45rem .8rem; border-radius: 999px; }
-.bar nav a:hover { background: var(--frost); }
+.bar nav { display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+.bar-side { display: flex; align-items: center; gap: .3rem; }
+.bar nav a, .bar-side a { color: var(--ink); text-decoration: none; font-weight: 600; font-size: .94rem; padding: .45rem .8rem; border-radius: 999px; }
+.bar nav a:hover, .bar-side a:hover { background: var(--frost); }
 .bar nav a[aria-current] { background: var(--tick-wash); color: var(--tick); }
-.bar nav .nav-get { background: var(--ink); color: var(--snow); margin-left: .4rem; }
-.bar nav .nav-get:hover { background: var(--navy); color: var(--on-navy); }
+.bar-side .nav-get { background: var(--ink); color: var(--snow); margin-left: .4rem; }
+.bar-side .nav-get:hover { background: var(--navy); color: var(--on-navy); }
 .lang-switch { display: inline-flex; align-items: center; gap: .45rem; }
 .flag { width: 1.375rem; height: 1rem; border-radius: 3px; box-shadow: 0 0 0 1px rgb(0 0 0 / .12); flex: none; }
 .lang-switch .flag { width: 1.2rem; height: auto; }
@@ -244,16 +245,23 @@ footer { border-top: 1px solid var(--line); padding-block: 2.5rem 3.5rem; }
 .motto span { color: var(--muted); font-weight: 500; margin-left: .5rem; }
 
 @media (max-width: 60rem) {
-  .hero-text, .entry, .desk, .platforms, .page-head, .more:not(.wide), .phase, .rows li { grid-template-columns: 1fr; }
+  /* minmax(0, …): a wide table or terminal scrolls inside its own box instead of widening the page */
+  .hero-text, .entry, .desk, .platforms, .page-head, .more:not(.wide), .phase, .rows li { grid-template-columns: minmax(0, 1fr); }
   .entry.flip .entry-text { order: 0; }
-  .window { grid-template-columns: 1fr; }
+  .window { grid-template-columns: minmax(0, 1fr); }
   .notes { border-right: 0; border-bottom: 1px solid var(--line); height: auto; }
   .talk { height: 20rem; }
   .demo-foot { flex-direction: column; align-items: flex-start; }
 }
 @media (max-width: 44rem) {
-  .bar { flex-direction: column; align-items: flex-start; gap: .6rem; }
-  .bar nav { justify-content: flex-start; }
+  /* On a phone: the name, «Kom i gang» and the language on one line, the pages on a line of their own that scrolls sideways */
+  .bar { flex-wrap: wrap; row-gap: .7rem; padding-block: .9rem .6rem; }
+  .bar-side { margin-left: auto; }
+  .bar-side .nav-get { margin-left: 0; }
+  .bar nav { order: 3; flex: 0 0 calc(100% + 1.6rem); margin-inline: -.8rem; flex-wrap: nowrap; justify-content: flex-start;
+    overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
+  .bar nav::-webkit-scrollbar { display: none; }
+  .bar nav a, .bar-side a { white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
@@ -298,7 +306,7 @@ td:nth-child(n+3):last-child { white-space: nowrap; }
 .footer-cols a:hover { color: var(--tick); }
 .footer-h { font-weight: 600; color: var(--muted); font-size: .85rem; margin: 0 0 .3rem; }
 @media (max-width: 60rem) {
-  .footer-cols { grid-template-columns: 1fr; }
+  .footer-cols { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* The demo, straight under the hero: the quote is the job, the window shows it done. */
@@ -330,7 +338,7 @@ footer { padding-top: 3rem; }
 .connect dt { font: 700 1.1rem var(--display); }
 .connect dd { margin: 0; overflow-wrap: anywhere; }
 .connect dd > code { padding: .25em .55em; }
-@media (max-width: 44rem) { .connect div { grid-template-columns: 1fr; } }
+@media (max-width: 44rem) { .connect div { grid-template-columns: minmax(0, 1fr); } }
 
 /* The guide: one meeting, step by step, with pictures of the app. */
 .guide-index ol { list-style: none; counter-reset: g; margin: 0; padding: 1.4rem 0; border-block: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem 2rem; }
@@ -349,8 +357,8 @@ footer { padding-top: 3rem; }
 .shot a { display: block; }
 .shot img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 18px 44px -22px rgb(24 35 58 / .38); }
 kbd { font: 600 .84em/1 var(--body, inherit); padding: .22em .5em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--card, transparent); color: var(--ink); white-space: nowrap; }
-@media (max-width: 860px) { .guide > li { grid-template-columns: 1fr; } .guide-index ol { grid-template-columns: 1fr; } }
-.guide code { white-space: nowrap; }
+@media (max-width: 860px) { .guide > li { grid-template-columns: minmax(0, 1fr); } .guide-index ol { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 861px) { .guide code { white-space: nowrap; } }
 
 /* If a picture can't be fetched, its description stands in its place, on a
    quiet panel over the browser's broken-picture icon. */
@@ -464,7 +472,60 @@ kbd { font: 600 .84em/1 var(--body, inherit); padding: .22em .5em; border: 1px s
 .lede a { color: inherit; }
 .entry .panel .shot img, .panel.shot img { border: 0; border-radius: 0; box-shadow: none; }
 @media (max-width: 60rem) {
-  .article { grid-template-columns: 1fr; }
+  .article { grid-template-columns: minmax(0, 1fr); }
   .chapters { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); padding: .8rem 0; border-block: 1px solid var(--line); }
   .kv div { flex-direction: column; gap: .1rem; } .kv dd { text-align: left; white-space: normal; }
+  .article > nav { order: 2; } /* the chapter first, the list of all chapters after it */
+}
+/* On a phone a table is a list of cards: the first cell is the card's title, the others carry their column's heading. */
+@media (max-width: 44rem) {
+  .table-wrap table, .table-wrap tbody, .table-wrap tr, .table-wrap td { display: block; }
+  .table-wrap thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table-wrap tr { padding: 1rem 1.2rem; border-bottom: 1px solid var(--line); }
+  .table-wrap tr:last-child { border-bottom: 0; }
+  .table-wrap td, .table-wrap td:nth-child(n+3):last-child { padding: 0; border: 0; white-space: normal; }
+  .table-wrap td + td { margin-top: .45rem; }
+  .table-wrap td + td[data-label]::before { content: attr(data-label); display: block; font: 600 .78rem/1.4 var(--body); color: var(--muted); }
+}
+
+/* ---- The refresh: one typeface, flat surfaces, pictures edge to edge on a phone. ---- */
+body { font-size: 1.0625rem; line-height: 1.6; font-feature-settings: "tnum" 0; }
+h1, h2, h3, .brand, .motto, .panel-title, .facts dt, .steps h3, .rows h3, .toc b, .faq summary { font-weight: 720; }
+h1 { letter-spacing: -.035em; }
+.entry h2, .more h2, .steps h2, .download h2, .prose h2 { letter-spacing: -.03em; }
+.lede { color: color-mix(in srgb, var(--ink) 78%, var(--snow)); }
+time, .kv dd, td:first-child, .steps li::before, .toc a::before, .check li::before, .chapters a::before { font-variant-numeric: tabular-nums; }
+/* Surfaces lie flat on the page: a hairline, no drop shadow, one radius. */
+.panel, .table-wrap, .cards > div, .platforms li, .verdict > div, .note-box, .prose pre { border-radius: var(--r); box-shadow: 0 0 0 1px var(--line); }
+.platforms li.yours { box-shadow: 0 0 0 2px var(--tick); }
+.note-box.warn { box-shadow: none; }
+.note-box.does { box-shadow: 0 0 0 2px var(--tick); }
+.scene img { border-radius: var(--r); }
+.shot img { border-radius: var(--r-small); box-shadow: none; }
+.ask li, .chapters a { border-radius: var(--r-small); }
+.job { font-weight: 560; }
+.button, .bar-side .nav-get { font-weight: 640; }
+.more-link a { border-bottom-width: 1.5px; }
+
+@media (max-width: 44rem) {
+  :root { --wide: calc(100% - 2.5rem); --scenery: max(100%, 34rem) auto; }
+  h1 { font-size: clamp(2.3rem, 10.5vw, 2.9rem); }
+  .page-head h1 { font-size: clamp(2.1rem, 9.5vw, 2.6rem); }
+  .lede { font-size: 1.12rem; }
+  /* The drawn scenes run from edge to edge, as the room they are. */
+  .hero .scene, .page-head .scene, .entry .scene { margin-inline: -1.25rem; }
+  .hero .scene img, .page-head .scene img, .entry .scene img { border-radius: 0; }
+  .hero-text, .page-head { gap: 2rem; }
+  /* A screenshot of the app keeps a size that can be read, and is swiped sideways. */
+  .wide-demo .shot, .entry .shot { margin-inline: -1.25rem; overflow-x: auto; padding: 0 1.25rem .4rem; scrollbar-width: thin; }
+  .wide-demo .shot a, .entry .shot a { width: 44rem; max-width: none; }
+  .wide-demo .shot figcaption, .entry .shot figcaption { position: sticky; left: 0; max-width: calc(100vw - 2.5rem); }
+  .job, .watch-quote { text-align: left; font-size: 1.35rem; padding-block: 1.5rem; }
+  .entry, .more, .steps, .download { padding-block: 3rem; }
+  .entry.navy, .entry.antler, .phase.night, .get-it { padding-block-start: 3.5rem; }
+  .entry.navy { padding-block-end: 7rem; }
+  .entry.antler { padding-block-end: 8rem; }
+  .facts { gap: 1.8rem; }
+  .panel-title { padding: 1.1rem 1.2rem .3rem; }
+  .kv { padding-inline: 1.2rem; }
 }

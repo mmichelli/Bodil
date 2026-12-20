@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limits and responsibility: what Ekorn does not do</title>
+<meta name="description" content="Ekorn is a tool for passive holding companies. It sends only when you have confirmed, and the responsibility for what you file is yours.">
+<link rel="canonical" href="https://ekorn.michelli.no/en/limits/">
+<link rel="alternate" hreflang="no" href="https://ekorn.michelli.no/grenser/">
+<link rel="alternate" hreflang="en" href="https://ekorn.michelli.no/en/limits/">
+<link rel="alternate" hreflang="x-default" href="https://ekorn.michelli.no/grenser/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ekorn">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Limits and responsibility: what Ekorn does not do">
+<meta property="og:description" content="Ekorn is a tool for passive holding companies. It sends only when you have confirmed, and the responsibility for what you file is yours.">
+<meta property="og:url" content="https://ekorn.michelli.no/en/limits/">
+<meta property="og:image" content="https://ekorn.michelli.no/img/share/limits-en.jpg?v=10">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Limits and responsibility">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F5F6F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12161E" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../img/favicon.png?v=10" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png?v=10">
+<link rel="preload" href="../../fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../style.css?v=10">
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="../../en/"><img src="../../img/mark.webp?v=10" alt="" width="40" height="40"><span>Ekorn</span></a>
+  <nav aria-label="Pages"><a href="../../en/does-it-fit/">Does it fit?</a><a href="../../en/how-it-works/">How a year goes</a><a href="../../en/holding-company-accounts/">Bookkeeping guide</a><a href="../../en/privacy/">Privacy</a><a href="../../en/questions/">Questions</a></nav>
+  <div class="bar-side">
+    <a class="nav-get" href="../../en/get-started/">Get started</a>
+    <a class="lang-switch" href="../../grenser/" hreflang="no" lang="no"><img class="flag" src="../../img/flag-no.svg" alt="" width="22" height="16">Norsk</a>
+  </div>
+</header>
+
+<main>
+<section class="page-head plain"><h1>Limits and responsibility</h1><p class="lede">Here is what Ekorn does not do, set out as plainly as what it does.</p></section>
+<section class="more"><h2>Three things to know first</h2><dl class="facts"><div><dt>It is not an accountant</dt><dd>It is a tool for bookkeeping and documents, and neither an accountant, an auditor nor a legal adviser. Nobody carries professional responsibility for what it produces.</dd></div><div><dt>It sends only when you have confirmed</dt><dd>The annual accounts (årsregnskapet), the tax return (skattemeldingen) and the shareholder register return (aksjonærregisteroppgaven) are sent from the app once you have seen what will be sent and confirmed it. You complete the annual accounts and the tax return in Altinn with BankID. Submitting is the newest part of the app, so send to the test environment the first time. <a href="../../en/submitting/">Submitting</a>.</dd></div><div><dt>Passive holding companies only</dt><dd>Employees, sales, VAT, bank loans, loans to the owner and assets other than shares and money in the bank are all outside what it can book. <a href="../../en/does-it-fit/">Check whether the company fits</a>.</dd></div></dl></section>
+<section class="more"><h2>The responsibility is yours</h2><div>
+<p><strong>All use is at your own risk.</strong> You alone carry the full responsibility for what you submit to the authorities being correct and complete. The tool can be wrong. A transaction may be booked wrongly, the fixed rules the app books by may suit your particular company poorly, or a rule may have changed.</p>
+<ul>
+<li><strong>Check every figure and document</strong> before you submit anything.</li>
+<li><strong>Have an accountant or an auditor look over the first year</strong>, the tax calculation in particular. You then have a checked template for the years that follow.</li>
+<li><strong>Make sure the company really does fall within what the app can book.</strong></li>
+<li><strong>It is you who answers</strong> to Skatteetaten, Brønnøysundregistrene and anyone else, and not the tool.</li>
+</ul></div></section>
+<section class="more"><h2>What the app does not do yet</h2><div><div class="table-wrap status"><table><thead><tr><th></th><th>How far it has come</th></tr></thead><tbody><tr><td>All the work on the year: the guide’s questions, the supporting documents, the review file for your accountant, the minutes, the figures and files for the authorities, the lock and the encrypted copy</td><td data-label="How far it has come">Done, both in the terminal (<code>ekorn</code>) and in the Linux app (<code>ekorn-app</code>)</td></tr><tr><td>The Linux app with a window (GTK 4 and libadwaita)</td><td data-label="How far it has come">Done</td></tr><tr><td>An app with a window for Mac and Windows</td><td data-label="How far it has come">There is none. You can still build the terminal program yourself on both</td></tr><tr><td>Ready-made downloads</td><td data-label="How far it has come">Coming with the next release, under Releases on GitHub: the Linux app with its window, and the terminal program for Mac and Windows. Until then you build the program from its source code</td></tr><tr><td>Submitting from the app</td><td data-label="How far it has come">Done for the shareholder register return, the annual accounts and the tax return, from the terminal (<code>ekorn send</code>) and from the window (“Submit”). Send to the authorities’ test environment the first time. The real submission opens once you have seen what will be sent and typed in the company’s organisation number. First you must do a one-off set-up with Maskinporten, the government service that lets a program log in to the authorities on the company’s behalf. You complete the annual accounts and the tax return in Altinn with BankID</td></tr><tr><td>Backups</td><td data-label="How far it has come">Done. Each locked year is copied, encrypted, to at least three storage places of your choosing (folders, S3 storage in Norway or a friend’s storage place). The copies are checked every year, and you get a sheet that explains how to get them back</td></tr><tr><td>The note on shares in the annual accounts</td><td data-label="How far it has come">Made and sent with the annual accounts when the company owns “other shares” (andre aksjer), as Wenche also does</td></tr><tr><td>Operating companies with employees, sales or VAT</td><td data-label="How far it has come">Outside what Ekorn does, and not coming</td></tr></tbody></table></div>
+<ul style="margin-top:1.4rem">
+<li>It does not send a complaint about a tax assessment that Skatteetaten has made at its own discretion. For that you use Wenche or Altinn.</li>
+<li>The note on shares, which is required when the company owns “other shares”, is a short standard note with cost price and book value, as Wenche also makes it. If you want more in the note, you can send with Wenche.</li>
+<li>It does not set up the system user in Altinn that the tax return needs, but Wenche has commands for it.</li>
+<li>The first submission should go to the test environment, so that you see everything works for your company before you send for real.</li>
+<li>The logic behind the buttons in the window is covered by automated tests, but the buttons themselves are not. If the window behaves oddly, you can do the same thing in the terminal.</li>
+</ul></div></section>
+<section class="more"><h2>What is not settled yet</h2><div>
+<p>Bokføringsloven (the Bookkeeping Act) has been amended with effect from 2027 and 2030. From 2030 the bookkeeping must be done in an electronic accounting system, and it is not settled whether a folder of text files, fixed bookkeeping rules and a lock meet that definition. You must settle that with an accountant before the 2030 financial year. <a href="../../en/holding-company-accounts/saf-t-and-the-rule-changes-from-2027/">More on the changes to the law</a>.</p>
+<p>The lock makes it visible, and provable, if anything has been changed, but it does not stop you deleting both the folder and the copies.</p></div></section>
+<section class="more"><h2>About the guide on this site</h2><div>
+<p><a href="../../en/holding-company-accounts/">The bookkeeping guide</a> explains the rules as the project has understood them, and the paragraphs it refers to were looked up in Lovdata’s open data on 18 December 2026. The guide is not advice, and laws change. Where the guide says “check with an accountant”, it means it.</p>
+<p>The tool is provided “as is”, without warranty of any kind. <a href="../../en/terms/">Terms</a>.</p></div></section>
+<section class="get-it">
+  <div class="get-it-inner">
+    <h2>Get the year done</h2>
+    <p class="get"><a class="button" href="../../en/get-started/">Get started</a><a href="../../en/does-it-fit/">Does it fit your company?</a></p>
+    <ul class="promise">
+      <li><strong>It costs nothing.</strong> There is no account to open and no subscription to pay.</li>
+      <li><strong>It runs on your computer.</strong> The books stay with you, and the app contacts nothing until you ask it to.</li>
+      <li><strong>Its code is open.</strong> Anyone can read exactly what it does with your figures.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p class="motto">Every nut squirrelled away. <span>Nothing lost when winter comes.</span></p>
+  <div class="footer-cols">
+    <div><p class="footer-h">What brings you here?</p><a href="../../en/first-year/">Your holding company's first year</a><a href="../../en/do-i-need-an-accountant/">Do I need an accountant?</a><a href="../../en/deadline-approaching/">The deadline is close</a><a href="../../en/dividend-received/">The company has received a dividend</a><a href="../../en/money-between-you-and-the-company/">Money between you and the company</a><a href="../../en/paying-yourself-a-dividend/">Paying yourself a dividend</a><a href="../../en/accountant-review/">Having an accountant look it over</a></div>
+    <div><p class="footer-h">Ekorn</p><a href="../../en/does-it-fit/">Does it fit?</a><a href="../../en/how-it-works/">How a year goes</a><a href="../../en/holding-company-accounts/">Bookkeeping guide</a><a href="../../en/privacy/">Privacy</a><a href="../../en/questions/">Questions</a><a href="../../en/the-app/">The app in pictures</a><a href="../../en/submitting/">Submitting</a><a href="../../en/run-a-storage-place/">Run a storage place</a><a href="../../en/alternatives/">Ekorn and the alternatives</a><a href="../../en/for-accountants/">For accountants</a><a href="../../en/get-started/">Get started</a></div>
+    <div><p class="footer-h">Fine print</p><a href="../../en/limits/">Limits and responsibility</a><a href="../../en/credits/">Credits</a><a href="../../en/terms/">Terms</a><a href="https://github.com/mmichelli/ekorn">Source</a><a href="https://github.com/mmichelli/ekorn/blob/main/DEVELOPERS.md">For developers (in Norwegian)</a></div>
+  </div>
+  <p class="fine">Ekorn is free and open source under the MIT licence. It is a tool, not an accountant: check what it produces before you file it. Ekorn is Norwegian for squirrel. This site sets no cookies and runs no analytics.</p>
+</footer>
+
+</body>
+</html>
