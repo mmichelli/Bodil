@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Ekorn
+Comment=Regnskapet og innsendingene for et passivt holdingselskap
+Comment[en]=The accounts and filings of a passive holding company
+Exec=ekorn-app
+Icon=no.michelli.Ekorn
+Categories=Office;Finance;
+StartupWMClass=no.michelli.Ekorn
