@@ -1,0 +1,101 @@
+name: Mac
+
+# Bygger Ekorn.app (SwiftUI, apps/mac) med ekorn-tjeneste, ekorn og ekorn-mcp inni, åpner hver
+# skjerm med innhold og skriver skjermbildene inn i loggen (base64 mellom SHOT-BEGIN og
+# SHOT-END), og legger Ekorn.dmg ved som artefakt, og ved en utgivelse.
+#
+# Mappene til skjermbildene lages av apps/mac/ci-seed.py med en egen utgave av ekorn-tjeneste
+# bygget med falsk-transport, i target/falsk: sendingen til testmiljøet der går til en falsk
+# transport, og ingenting forlater maskinen. Den utgaven kommer aldri i appen.
+
+on:
+  push:
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+# En nyere push erstatter en bygging av samme gren som venter.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    name: Bygg og avbild
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - name: Swift kompilerer
+        run: swift build --package-path apps/mac
+      - name: Bygg Ekorn.app og Ekorn.dmg
+        run: apps/mac/make-app.sh
+      - name: Mapper med innhold
+        run: |
+          cargo build --release --locked -p ekorn-tjeneste --features falsk-transport --target-dir target/falsk
+          python3 apps/mac/ci-seed.py target/falsk/release/ekorn-tjeneste "$RUNNER_TEMP/ekorn" > "$RUNNER_TEMP/miljo.sh"
+          cat "$RUNNER_TEMP/miljo.sh"
+      - name: Hver skjerm, avbildet
+        run: |
+          source "$RUNNER_TEMP/miljo.sh"
+          APP="$PWD/target/Ekorn.app/Contents/MacOS/Ekorn"
+          R="$RUNNER_TEMP/ekorn"
+          mkdir -p skjermbilder
+          bilde() {
+            navn=$1; mappe=$2; vis=$3
+            defaults delete no.michelli.Ekorn >/dev/null 2>&1 || true
+            if [ -n "$mappe" ]; then export EKORN_MAPPE="$R/$mappe"; else unset EKORN_MAPPE; fi
+            EKORN_VIS="$vis" "$APP" 2> "skjermbilder/$navn.log" &
+            sleep 9
+            if ! pgrep -x Ekorn >/dev/null; then echo "::error::$navn: appen stoppet"; cat "skjermbilder/$navn.log"; fi
+            screencapture -x "skjermbilder/$navn.png" || true
+            pkill -x Ekorn || true
+            sleep 2
+            if [ -f "skjermbilder/$navn.png" ]; then
+              sips -Z 1400 -s format jpeg -s formatOptions 45 "skjermbilder/$navn.png" --out "skjermbilder/$navn.jpg" >/dev/null
+              echo "SHOT-BEGIN mac-$navn"; base64 -b 76 -i "skjermbilder/$navn.jpg"; echo "SHOT-END"
+            fi
+          }
+          bilde velkommen "" velkommen
+          bilde oversikt "Eksempel Holding" oversikt
+          bilde sporsmaal "Nordlys Invest" veiviser:2025
+          bilde veiviser "Eksempel Holding" veiviser:2025
+          bilde bilag "Eksempel Holding" bilag:2025
+          bilde gjennomgang "Eksempel Holding" gjennomgang:2025
+          bilde logg "Eksempel Holding" logg
+          bilde send "Eksempel Holding" send:2025
+          bilde lagring "Eksempel Holding" lagring
+          bilde nytt "Nytt selskap" oversikt
+          bilde skjema "Nytt selskap" dialog:skjema
+          bilde innstillinger "Eksempel Holding" innstillinger
+          bilde kommandoer "Eksempel Holding" kommandoer
+          bilde protokoll "Eksempel Holding" dialog:protokoll:2025
+          bilde laas "Eksempel Holding" dialog:laas:2025
+          bilde send-dialog "Eksempel Holding" dialog:send:2025:aarsregnskap
+          bilde bytt "Eksempel Holding" dialog:bytt_selskap
+          bilde kalender "Eksempel Holding" kalender
+          echo '{"theme": "dark"}' > "$EKORN_UTSEENDE/look.json"
+          bilde oversikt-mork "Eksempel Holding" oversikt
+          bilde veiviser-mork "Nordlys Invest" veiviser:2025
+          bilde send-mork "Eksempel Holding" send:2025
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ekorn-mac
+          path: |
+            target/Ekorn.dmg
+            skjermbilder/*.png
+            skjermbilder/*.log
+      - name: Legg ved utgivelsen
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.event.release.tag_name }}"
+          cp target/Ekorn.dmg "ekorn-$TAG-mac.dmg"
+          shasum -a 256 "ekorn-$TAG-mac.dmg" > "ekorn-$TAG-mac.dmg.sha256"
+          gh release upload "$TAG" "ekorn-$TAG-mac.dmg" "ekorn-$TAG-mac.dmg.sha256" --clobber

@@ -43,6 +43,19 @@ fn tekster(u: &Utseende) -> Value {
     Value::Object(TEKSTER.iter().map(|(id, _)| (id.to_string(), Value::String(u.tekst_paa_spraaket(id)))).collect::<Map<_, _>>())
 }
 
+/// Ekorns farger, lyse og mørke, med eierens aksent. `null` når eieren har valgt maskinens.
+fn farger(u: &Utseende) -> Value {
+    use ekorn_core::vindu::farger::Palett;
+    if u.colours == "computer" {
+        return Value::Null;
+    }
+    let palett = |mork: bool| {
+        let p = Palett::ekorn(mork).med_aksent(&u.accent);
+        json!({"grunn": p.grunn, "side": p.side, "hevet": p.hevet, "blekk": p.blekk, "aksent": p.aksent, "paa_aksent": p.paa_aksent})
+    };
+    json!({"lys": palett(false), "mork": palett(true)})
+}
+
 impl App {
     pub(crate) fn state(&self) -> Value {
         let u = &self.u;
@@ -52,6 +65,7 @@ impl App {
             "tekster": tekster(u),
             "taster": HANDLINGER.iter().map(|(id, navn, _)| json!({"handling": id, "navn": ekorn_core::sprak::tr(navn), "tast": u.tast(id).map(|t| t.vist())})).collect::<Vec<_>>(),
             "jobb": self.jobb,
+            "farger": farger(u),
         });
         let Some(rot) = &self.rot else {
             let mut v = felles;

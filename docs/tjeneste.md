@@ -82,6 +82,7 @@ Det som tar tid, går i en egen tråd: `finn_bilag`, `skjema_sok`, `skjema_hent`
 | `tekster` | Hver tekst-id i `look.json` (`felles.avbryt`, `felles.kopier`, `oppsett.tittel`, …) med teksten på språket som gjelder, og eierens egen ordlyd. Til knapper og overskrifter rundt det tilstanden ellers har ferdig. `{navn}` i teksten fyller appen inn selv |
 | `taster` | `[{handling, navn, tast}]`: hver handling som kan ha en tast, navnet, og tasten slik den vises (`Ctrl+N`), eller `null`. På Mac viser appen Cmd for Ctrl |
 | `jobb` | Jobben som går, eller `null` |
+| `farger` | `null` når eieren har valgt maskinens farger (`colours: "computer"`). Ellers `{lys, mork}`, hver `{grunn, side, hevet, blekk, aksent, paa_aksent}` som `#rrggbb`: Ekorns egne, med eierens `accent`. `grunn` er vinduet, `side` der det leses, `hevet` kort og dialoger, `blekk` teksten, og `paa_aksent` teksten oppå aksenten. `utseende.theme` sier om det er lyst, mørkt eller som maskinen |
 | `mappe` | `null` uten mappe, ellers `{path, vist, selskap}`: hele stien, stien kort (`~/Regnskap`) og selskapets navn |
 
 Uten mappe har `state` også `siste_mapper`: `[{path, navn}]`, mappene som er brukt før. Med mappe har den også:
@@ -455,7 +456,7 @@ Plattformens egne ting, som hjelpeprogrammet ikke kan gjøre for den:
 - Fil- og mappevelgerne (titlene står i tilstanden), og å åpne en fil eller en adresse (kalenderfila, gjenopprettingsarket, `look.json`, Altinn).
 - Utklippstavla (`tekst` i gjennomgangen, loggen og loggen fra sendingen er uten fødselsnummer; `felles.kopiert` når det er gjort).
 - Maskinens nøkkelring for nøkkelen til kopiene.
-- Tastene (fra `taster`; Cmd for Ctrl på Mac), fargene (`utseende.theme`, `colours`, `accent`) og tekststørrelsen (`text`, `line`, `scale`, `column`, `density`).
+- Tastene (fra `taster`; Cmd for Ctrl på Mac), fargene (`farger`, og `utseende.theme` for lyst eller mørkt) og tekststørrelsen (`text`, `line`, `scale`, `column`, `density`).
 - At et annet selskap åpnes i samme vindu (`open`), ikke i et nytt program.
 
 ## Det hjelpeprogrammet ikke har ennå
