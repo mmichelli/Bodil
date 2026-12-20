@@ -185,7 +185,7 @@ public sealed partial class MainWindow
 
         // --- finding the company in Brønnøysundregistrene ---
         var search = new TextBox { PlaceholderText = d.S("sokefelt"), MinWidth = 320 };
-        var status = Ui.Small("");
+        var status = Line("EkornDim");
         var hits = Ui.Stack(6);
         void Search()
         {
@@ -247,6 +247,8 @@ public sealed partial class MainWindow
             else if (job == "skjema_regnskap")
             {
                 fetch.IsEnabled = true;
+                // The answer stands under the button: bring it into view.
+                fetched.DispatcherQueue.TryEnqueue(() => fetched.StartBringIntoView());
                 if (!e.B("ok")) { Say(fetched, e.S("error"), "EkornError"); return; }
                 var res = e["result"];
                 Fill(res?["felt"]);
@@ -333,10 +335,13 @@ public sealed partial class MainWindow
         // presses Save once the form is open, and EKORN_SKJEMA_REGNSKAP fetches the annual accounts.
         dialog.Opened += async (_, _) =>
         {
-            if (Environment.GetEnvironmentVariable("EKORN_SKJEMA_VIS") is { Length: > 0 } gid && groups.TryGetValue(gid, out var to))
-                to.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0, AnimationDesired = false });
             if (Environment.GetEnvironmentVariable("EKORN_SKJEMA_REGNSKAP") is { Length: > 0 }) FetchAccounts();
-            if (Environment.GetEnvironmentVariable("EKORN_SKJEMA_LAGRE") is { Length: > 0 } && await Save()) dialog.Hide();
+            if (Environment.GetEnvironmentVariable("EKORN_SKJEMA_LAGRE") is { Length: > 0 } && await Save()) { dialog.Hide(); return; }
+            if (Environment.GetEnvironmentVariable("EKORN_SKJEMA_VIS") is { Length: > 0 } gid && groups.TryGetValue(gid, out var to))
+            {
+                await Task.Delay(300);   // once the form is laid out
+                scroll.ChangeView(null, to.TransformToVisual(form).TransformPoint(new Windows.Foundation.Point(0, 0)).Y, null, true);
+            }
         };
         try { await ShowAsync(dialog); }
         finally { skjemaJob = null; timer.Stop(); }

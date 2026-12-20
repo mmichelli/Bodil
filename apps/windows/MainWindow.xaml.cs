@@ -145,6 +145,8 @@ public sealed partial class MainWindow : Window
 
     private void JobDone(string job, JsonNode e)
     {
+        // The open form shows what went wrong with its own search and fetches, where they were asked for.
+        if (skjemaJob is not null && job.StartsWith("skjema_")) { SkjemaJobDone(job, e); return; }
         if (!e.B("ok")) { Fault(e.S("error")); return; }
         var result = e["result"];
         switch (job)
@@ -152,7 +154,6 @@ public sealed partial class MainWindow : Window
             case "finn_bilag": _ = ShowFound(result); break;
             case "lager_hent": _ = ShowMessage(result.S("tittel"), result.S("tekst"), result.S("lukk")); break;
         }
-        SkjemaJobDone(job, e);
     }
 
     // ---------------------------------------------------------------- the actions with keys
