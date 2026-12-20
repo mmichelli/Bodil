@@ -67,3 +67,11 @@ fn en_oedelagt_fil_gir_ingen_mapper_og_ingen_feil() {
     fs::write(t.path().join(mapper::FIL), "{ikke json").unwrap();
     assert!(mapper::siste_i(t.path()).is_empty());
 }
+
+#[test]
+fn en_sti_fra_windows_vises_uten_verbatim_prefikset() {
+    assert_eq!(mapper::uten_verbatim(PathBuf::from(r"\\?\C:\Regnskap\Holding")), PathBuf::from(r"C:\Regnskap\Holding"));
+    // En nettverkssti har ingen stasjonsbokstav, og står som den er.
+    assert_eq!(mapper::uten_verbatim(PathBuf::from(r"\\?\UNC\nas\regnskap")), PathBuf::from(r"\\?\UNC\nas\regnskap"));
+    assert_eq!(mapper::uten_verbatim(PathBuf::from("/home/kari/Regnskap")), PathBuf::from("/home/kari/Regnskap"));
+}

@@ -794,5 +794,5 @@ fn innstillinger(u: &Utseende) -> Value {
             bryter("done_open", t("oppsett.vis.ferdige"), String::new(), u.done_open),
         ]},
         {"tittel": t("oppsett.fil"), "beskrivelse": t("oppsett.fil.hjelp"), "fil": {"navn": t("oppsett.fil.rad"), "path": utseende::mappe().join(utseende::FIL), "aapne": t("oppsett.fil.aapne"), "forklaring": t("oppsett.fil.forklaring"), "terminal": t("oppsett.fil.terminal"), "cmd": "look_fil"}, "felt": []},
-    ], "hide": u.hide})
+    ], "hide": u.hide, "lukk": ekorn_core::vindu::lukk()})
 }
