@@ -399,9 +399,9 @@ pub fn sperre(rot: &Path, aar: i32) -> Option<String> {
         Ok(a) => {
             let liste = a.iter().map(kort).collect::<Vec<_>>().join("\n  - ");
             Some(if a.len() == 1 {
-                tr!("Regnskapsføreren har 1 åpen merknad til {aar}:\n  - {liste}\nSe den med ekorn regnskapsforer {aar} --merknader. Når regnskapsføreren har satt status: ok i {aar}/{fil}, kan du gå videre.", aar, liste, fil = MERKNADSFIL)
+                tr!("Regnskapsføreren har 1 åpen merknad til {aar}:\n  - {liste}\nSe den og svar på den (ekorn regnskapsforer {aar} --merknader). Du kan gå videre når regnskapsføreren har satt den til status: ok i {aar}/{fil}.", aar, liste, fil = MERKNADSFIL)
             } else {
-                tr!("Regnskapsføreren har {n} åpne merknader til {aar}:\n  - {liste}\nSe dem med ekorn regnskapsforer {aar} --merknader. Når regnskapsføreren har satt status: ok i {aar}/{fil}, kan du gå videre.", n = a.len(), aar, liste, fil = MERKNADSFIL)
+                tr!("Regnskapsføreren har {n} åpne merknader til {aar}:\n  - {liste}\nSe dem og svar på dem (ekorn regnskapsforer {aar} --merknader). Du kan gå videre når regnskapsføreren har satt hver av dem til status: ok i {aar}/{fil}.", n = a.len(), aar, liste, fil = MERKNADSFIL)
             })
         }
     }

@@ -81,17 +81,17 @@ en: Attach the document (ekorn receipts {aar} {nr} <file>).
 
 nb: Regnskapsføreren har 1 åpen merknad til {aar}:
     - {liste}
-  Se den med ekorn regnskapsforer {aar} --merknader. Når regnskapsføreren har satt status: ok i {aar}/{fil}, kan du gå videre.
+  Se den og svar på den (ekorn regnskapsforer {aar} --merknader). Du kan gå videre når regnskapsføreren har satt den til status: ok i {aar}/{fil}.
 en: Your accountant has 1 open note on {aar}:
     - {liste}
-  See it with ekorn accountant {aar} --merknader. Once your accountant has set status: ok in {aar}/{fil}, you can carry on.
+  Read it and respond (ekorn accountant {aar} --merknader). You can carry on once your accountant has set it to status: ok in {aar}/{fil}.
 
 nb: Regnskapsføreren har {n} åpne merknader til {aar}:
     - {liste}
-  Se dem med ekorn regnskapsforer {aar} --merknader. Når regnskapsføreren har satt status: ok i {aar}/{fil}, kan du gå videre.
+  Se dem og svar på dem (ekorn regnskapsforer {aar} --merknader). Du kan gå videre når regnskapsføreren har satt hver av dem til status: ok i {aar}/{fil}.
 en: Your accountant has {n} open notes on {aar}:
     - {liste}
-  See them with ekorn accountant {aar} --merknader. Once your accountant has set status: ok in {aar}/{fil}, you can carry on.
+  Read them and respond (ekorn accountant {aar} --merknader). You can carry on once your accountant has set each one to status: ok in {aar}/{fil}.
 
 nb: Regnskapsføreren har 1 åpen merknad. Se den og svar på den (ekorn regnskapsforer {aar} --merknader).
 en: Your accountant has 1 open note. Read it and respond (ekorn accountant {aar} --merknader).

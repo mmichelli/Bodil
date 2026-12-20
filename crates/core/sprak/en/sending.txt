@@ -564,9 +564,9 @@ en: {aar}/protokoll.md does not exist (ekorn minutes {aar}).
 nb: {mangler} (ekorn bilag {aar}): {liste}
 en: {mangler} (ekorn receipts {aar}): {liste}
 
-nb: Sending til produksjon, altså til myndighetene på ordentlig, krever at {aar} er uten avvik og har alle påkrevde dokumenter. Ingenting er sendt. Rett dette først:
+nb: Ingenting er sendt. Før {aar} kan sendes til produksjon, altså til myndighetene på ordentlig, må året være uten avvik og ha alle dokumentene som kreves. Rett dette først:
     - {liste}
-en: Sending to production, that is to the real authorities, requires that {aar} has no discrepancies and has all its required supporting documents. Nothing was sent. Correct these first:
+en: Nothing was sent. Before {aar} can go to production, that is to the authorities for real, the year must have no discrepancies and every document it needs. Correct these first:
     - {liste}
 
 nb: Det er usikkert om årsregnskapet for {aar} kom fram til signering i Altinn. Ekorn sender det ikke på nytt før du har sett etter, så du ikke får to til signering. Ingenting er sendt. Se i Altinn-innboksen, og si fra hva du fant: ekorn send {aar} aarsregnskap --funnet eller --ikke-funnet

@@ -319,7 +319,7 @@ fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool) -> Str
 pub fn config(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, String> {
     let g = Grunnlag::les(md, selskap_yaml)?;
     let aar = g.aar;
-    let formue = inn.formuesverdi_aksjer.filter(|f| *f >= 0).ok_or_else(|| tr!("Formuesverdien av aksjene selskapet eier per 31.12 mangler, og config.yaml er ikke skrevet. Den kan ikke utledes fra bankeksporten. Verdien per aksje fastsettes for selskapet du eier aksjer i, og står i aksjonærregisteroppgaven (RF-1086) det selskapet sender. Selskapet ditt finner den i aksjeoppgaven (RF-1088) i sin skattemelding, eller kan spørre selskapet. Eier selskapet ingen aksjer, er den 0.\nFinnes tallet ikke ennå, vent med config: de andre stegene kan gjøres først. Oppgi det så med ekorn config <år> --formuesverdi <kroner>."))?;
+    let formue = inn.formuesverdi_aksjer.filter(|f| *f >= 0).ok_or_else(|| tr!("Formuesverdien av aksjene selskapet eier per 31.12 mangler, så tallgrunnlaget er ikke laget. Den står ikke i bankfila. Verdien per aksje fastsettes for selskapet du eier aksjer i, og står i aksjonærregisteroppgaven (RF-1086) det selskapet sender. Selskapet ditt finner den i aksjeoppgaven (RF-1088) i sin skattemelding, eller kan spørre det selskapet. Eier selskapet ingen aksjer, er den 0.\nHar du ikke tallet ennå, kan bilag, gjennomgang og protokoll gjøres først. Skriv det inn når du har det (ekorn config <år> --formuesverdi <kroner>)."))?;
     let epost = g.selskapsfelt("kontakt_epost");
     if epost.is_empty() {
         return Err(tr!("selskap.yaml mangler selskap.kontakt_epost. Skatteetaten sender tilbakemeldingen på aksjonærregisteroppgaven dit."));

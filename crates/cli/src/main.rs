@@ -678,7 +678,7 @@ fn main() {
                     }
                     let mangler = rader.iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count();
                     let oppsummert = if mangler == 0 { tr!("Alle påkrevde bilag er lagt ved.") } else { format!("{}.", kjerne::bilag_mangler(mangler)) };
-                    println!("\n{oppsummert}\n{}", tr!("Legg ved et bilag: ekorn bilag {a} <nr> <fil>\nLa Ekorn foreslå hvor PDF-ene dine hører hjemme: ekorn bilag {a} --finn <fil eller mappe>\nLa du ved feil fil: ekorn bilag {a} --fjern <navnet i lista>\nFila kopieres til {a}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien.", a));
+                    println!("\n{oppsummert}\n{}", tr!("Legg ved et bilag: ekorn bilag {a} <nr> <fil>\nLa Ekorn foreslå hvor PDF-ene dine hører hjemme: ekorn bilag {a} --finn <fil eller mappe>\nLa du ved feil fil: ekorn bilag {a} --fjern <navnet i lista>\nFila kopieres til {a}/bilag/. Den mappa ligger ikke i git, men blir med når året låses, og i den krypterte kopien.", a));
                     0
                 }),
             }
@@ -790,7 +790,7 @@ fn main() {
                 None => {
                     let poster = kjerne::aksjeposter_i_aar(&rot, a).unwrap_or_default().join(", ");
                     println!("{}\n", tr!("Tallgrunnlaget for innsendingen lages fra det kontrollerte regnskapet. Ett tall står ikke der:"));
-                    println!("{}\n", tr!("Formuesverdien av aksjene selskapet eier per 31.12.{a}: {poster}. Den skal i skattemeldingen.\nVerdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem. Legg sammen verdien for aksjene selskapet eier.\nKostprisen er ikke formuesverdien. Vet du den ikke, skriv «vet ikke»: bilag, gjennomgang og protokoll kan gjøres først.", a, poster));
+                    println!("{}\n", tr!("Formuesverdien av aksjene selskapet eier per 31.12.{a}: {poster}. Den skal i skattemeldingen.\nVerdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem. Legg sammen verdien for alle aksjene selskapet eier.\nKostprisen er ikke formuesverdien. Vet du den ikke ennå, skriv «vet ikke»: bilag, gjennomgang og protokoll kan gjøres først.", a, poster));
                     loop {
                         match spoer(&format!("{} ", tr!("Formuesverdien av aksjene (kroner):"))) {
                             None => break None,

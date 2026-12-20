@@ -16,7 +16,7 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 
 ### Mikroteksten gjennomgått mot jobbene og inngangene
 
-- **322 av rundt 2 400 tekster er skrevet om**, på bokmål og engelsk, etter en gjennomgang
+- **328 av rundt 2 400 tekster er skrevet om**, på bokmål og engelsk, etter en gjennomgang
   mot jobbene og inngangene i `docs/research/app-flyt.md`. Det meste er samme ord for samme
   ting («bankfila», ikke «bankeksporten» og «bankeksport.csv» om hverandre; «regnskapsføreren»
   med bestemt form), et tydelig neste steg der teksten før bare sa hva som var galt, og

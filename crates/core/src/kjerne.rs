@@ -1767,7 +1767,7 @@ fn produksjon_klar(rot: &Path, aar: i32) -> Result<(), String> {
     if mangler.is_empty() {
         return Ok(());
     }
-    Err(tr!("Sending til produksjon, altså til myndighetene på ordentlig, krever at {aar} er uten avvik og har alle påkrevde dokumenter. Ingenting er sendt. Rett dette først:\n  - {liste}", aar, liste = mangler.join("\n  - ")))
+    Err(tr!("Ingenting er sendt. Før {aar} kan sendes til produksjon, altså til myndighetene på ordentlig, må året være uten avvik og ha alle dokumentene som kreves. Rett dette først:\n  - {liste}", aar, liste = mangler.join("\n  - ")))
 }
 
 /// Kan dette sendes nå, og hva skal eieren se og skrive først? Felles for terminalen og

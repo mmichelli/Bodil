@@ -408,11 +408,11 @@ en: attached: {filer}
 nb: Legg ved et bilag: ekorn bilag {a} <nr> <fil>
   La Ekorn foreslå hvor PDF-ene dine hører hjemme: ekorn bilag {a} --finn <fil eller mappe>
   La du ved feil fil: ekorn bilag {a} --fjern <navnet i lista>
-  Fila kopieres til {a}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien.
+  Fila kopieres til {a}/bilag/. Den mappa ligger ikke i git, men blir med når året låses, og i den krypterte kopien.
 en: Attach a document: ekorn receipts {a} <no.> <file>
   Let Ekorn suggest where your PDFs belong: ekorn receipts {a} --finn <file or folder>
-  Attached the wrong file: ekorn receipts {a} --fjern <the name in the list>
-  The file is copied to {a}/bilag/. That folder is not in git, but is included in the lock and in the backup.
+  If you attached the wrong file: ekorn receipts {a} --fjern <the name in the list>
+  The file is copied to {a}/bilag/. That folder isn't in git, but it is included when the year is locked, and in the encrypted copy.
 
 # ekorn protokoll, config, gjennomgang, lov
 
@@ -440,11 +440,11 @@ nb: Tallgrunnlaget for innsendingen lages fra det kontrollerte regnskapet. Ett t
 en: The figures for the submission are made from the checked accounts. One figure is missing from them:
 
 nb: Formuesverdien av aksjene selskapet eier per 31.12.{a}: {poster}. Den skal i skattemeldingen.
-  Verdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem. Legg sammen verdien for aksjene selskapet eier.
-  Kostprisen er ikke formuesverdien. Vet du den ikke, skriv «vet ikke»: bilag, gjennomgang og protokoll kan gjøres først.
+  Verdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem. Legg sammen verdien for alle aksjene selskapet eier.
+  Kostprisen er ikke formuesverdien. Vet du den ikke ennå, skriv «vet ikke»: bilag, gjennomgang og protokoll kan gjøres først.
 en: The tax value of the shares the company owns on 31.12.{a}: {poster}. It goes in the tax return.
-  The value per share is on the share statement (RF-1088) from each of them. Add up the value of the company's shares.
-  The cost price isn't the tax value. If you don't know it, type "don't know": the supporting documents, review and minutes can come first.
+  The value per share is on the share statement (RF-1088) from each of them. Add up the value of all the company's shares.
+  The cost price isn't the tax value. If you don't know it yet, type "don't know": the supporting documents, review, and minutes can come first.
 
 nb: Formuesverdien av aksjene (kroner):
 en: Tax value of the shares (kroner):

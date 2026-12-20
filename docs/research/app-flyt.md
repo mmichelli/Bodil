@@ -136,7 +136,7 @@ folder path in the sidebar (a test artefact of the screenshot folder).
 
 Seven reviewers each took one catalogue (window, core, storage, guide, filing and form,
 terminal, accountant and import) and read every string against the jobs and entry moments
-above. 322 of about 2,400 strings changed. What they kept finding:
+above. 328 of about 2,400 strings changed. What they kept finding:
 
 | Pattern | Times named | Example |
 |---|---|---|
@@ -150,5 +150,8 @@ One gap was code, not copy: with a company but no years, the overview said "choo
 file" and offered no button. It now has «Begynn på {år}».
 
 Left as they were: the shareholder-register validation messages, which must match Wenche
-word for word; six multi-line strings the tool could not apply safely; and the status
-"sendt", which also covers annual accounts uploaded but not yet signed.
+word for word, and the status "sendt" in the terminal, which also covers annual accounts
+uploaded but not yet signed (the year card in the window already tells the two apart).
+The six multi-line texts the applying script skipped were rewritten by hand afterwards: the
+open-notes message now says to read and respond, and what "status: ok" means for carrying on;
+the refusal to send to production starts with "Nothing was sent".

@@ -917,10 +917,10 @@ en: selskap.yaml has no valid org_nummer (9 digits), so the SAF-T file was not w
 nb: Ingenting er lagret.
 en: Nothing was saved.
 
-nb: Formuesverdien av aksjene selskapet eier per 31.12 mangler, og config.yaml er ikke skrevet. Den kan ikke utledes fra bankeksporten. Verdien per aksje fastsettes for selskapet du eier aksjer i, og står i aksjonærregisteroppgaven (RF-1086) det selskapet sender. Selskapet ditt finner den i aksjeoppgaven (RF-1088) i sin skattemelding, eller kan spørre selskapet. Eier selskapet ingen aksjer, er den 0.
-  Finnes tallet ikke ennå, vent med config: de andre stegene kan gjøres først. Oppgi det så med ekorn config <år> --formuesverdi <kroner>.
-en: The wealth tax value of the shares the company owns at 31.12 is missing, and config.yaml has not been written. It cannot be worked out from the bank export. The value per share is set for the company you own shares in, and appears in the shareholder register return (RF-1086) that company files. Your company finds it in the share statement (RF-1088) in its tax return, or can ask that company. If the company owns no shares, it is 0.
-  If the figure is not available yet, leave config for now: the other steps can be done first. Then give it with ekorn config <year> --formuesverdi <kroner>.
+nb: Formuesverdien av aksjene selskapet eier per 31.12 mangler, så tallgrunnlaget er ikke laget. Den står ikke i bankfila. Verdien per aksje fastsettes for selskapet du eier aksjer i, og står i aksjonærregisteroppgaven (RF-1086) det selskapet sender. Selskapet ditt finner den i aksjeoppgaven (RF-1088) i sin skattemelding, eller kan spørre det selskapet. Eier selskapet ingen aksjer, er den 0.
+  Har du ikke tallet ennå, kan bilag, gjennomgang og protokoll gjøres først. Skriv det inn når du har det (ekorn config <år> --formuesverdi <kroner>).
+en: The tax value of the shares the company owns on 31.12 is missing, so the figures have not been prepared. It isn't in the bank file. The value per share is set for the company you own shares in, and appears in the shareholder register return (RF-1086) that company files. Your company finds it on the share statement (RF-1088) in its tax return, or can ask that company. If the company owns no shares, it is 0.
+  If you don't have the figure yet, the supporting documents, review, and minutes can come first. Enter it once you have it (ekorn config <year> --formuesverdi <kroner>).
 
 nb: Utbyttet «{beskrivelse}» kan ikke knyttes til en eierandel. Skriv eierandelen i «Klassifisert som», for eksempel «Utbytte fra datterselskap og tilknyttet selskap (25 %)».
 en: The dividend "{beskrivelse}" cannot be linked to an ownership share. Write the ownership share in "Klassifisert som", for example "Utbytte fra datterselskap og tilknyttet selskap (25 %)".
