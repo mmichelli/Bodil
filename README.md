@@ -2,25 +2,25 @@
 
 [![Lisens: MIT](https://img.shields.io/badge/lisens-MIT-blue)](LICENSE)
 [![Skrevet i Rust](https://img.shields.io/badge/skrevet%20i-Rust-b7410e)](crates/)
-[![Nettsted](https://img.shields.io/badge/nettsted-mmichelli.github.io%2Fekorn-1b2a4a)](https://mmichelli.github.io/ekorn/)
+[![Nettsted](https://img.shields.io/badge/nettsted-ekorn.michelli.no-1b2a4a)](https://ekorn.michelli.no/)
 
 **Regnskap for et passivt holdingselskap, på din egen maskin.**
 
-*In English:* Ekorn does the books for a passive Norwegian holding company, on your own machine, and speaks English too. Run `ekorn sprak en` before `ekorn start`, and read [Get started](https://mmichelli.github.io/ekorn/en/get-started/) and [How it works](https://mmichelli.github.io/ekorn/en/how-it-works/).
+*In English:* Ekorn does the books for a passive Norwegian holding company, on your own machine, and speaks English too. Run `ekorn sprak en` before `ekorn start`, and read [Get started](https://ekorn.michelli.no/en/get-started/) and [How it works](https://ekorn.michelli.no/en/how-it-works/).
 
 Et holdingselskap som bare eier aksjer og har en bankkonto, må likevel føre regnskap og levere årsregnskap, skattemelding og aksjonærregisteroppgave hvert år. Ekorn er en gratis, lokal app som tar deg fra bankens CSV-fil til ferdige filer, ett spørsmål om gangen, og sender dem til myndighetene når du har sett hva som sendes og bekreftet. Regnskapet ligger i en mappe på maskinen din, og du trenger verken regnskapssystem, konto eller abonnement.
 
 ![Veiviseren](docs/veiviser.png)
 
-> **Ekorn er et hjelpeverktøy, ikke en regnskapsfører.** Det appen lager må kontrolleres før innsending. La en regnskapsfører se over det første året. Se [Grenser og ansvar](https://mmichelli.github.io/ekorn/grenser/).
+> **Ekorn er et hjelpeverktøy, ikke en regnskapsfører.** Det appen lager må kontrolleres før innsending. La en regnskapsfører se over det første året. Se [Grenser og ansvar](https://ekorn.michelli.no/grenser/).
 
-Nettstedet forklarer mer enn denne fila: **[mmichelli.github.io/ekorn](https://mmichelli.github.io/ekorn/)**. Der ligger også [regnskapsguiden](https://mmichelli.github.io/ekorn/regnskap-for-holdingselskap/), 16 kapitler om hvordan regnskapet for et holdingselskap føres, med henvisning til paragrafene.
+Nettstedet forklarer mer enn denne fila: **[ekorn.michelli.no](https://ekorn.michelli.no/)**. Der ligger også [regnskapsguiden](https://ekorn.michelli.no/regnskap-for-holdingselskap/), 16 kapitler om hvordan regnskapet for et holdingselskap føres, med henvisning til paragrafene.
 
 ## Hvem det er for
 
 **Passer:** et aksjeselskap som eier aksjer i andre selskaper og ellers bare har en bankkonto: bankgebyrer, bankrenter, noen få regninger, kanskje mottatt utbytte, lån fra eier og utbytte til eier.
 
-**Passer ikke:** selskaper med ansatte, salg eller merverdiavgift, lån i banken eller kassekreditt, lån fra selskapet til eier, eller andre eiendeler enn aksjer og bank (eiendom, utlån, fond). Ekorn stopper og sier fra når den møter noe den ikke kan føre. Den gjetter ikke. [Sjekk om selskapet passer](https://mmichelli.github.io/ekorn/passer-det/).
+**Passer ikke:** selskaper med ansatte, salg eller merverdiavgift, lån i banken eller kassekreditt, lån fra selskapet til eier, eller andre eiendeler enn aksjer og bank (eiendom, utlån, fond). Ekorn stopper og sier fra når den møter noe den ikke kan føre. Den gjetter ikke. [Sjekk om selskapet passer](https://ekorn.michelli.no/passer-det/).
 
 ## Et år i sju steg
 
@@ -107,7 +107,7 @@ Ekorn er et selvstendig prosjekt som bygger på ideer og MIT-lisensiert kode fra
 - **[olefredrik/Bodil](https://github.com/olefredrik/Bodil)**: den opprinnelige regnskapsmalen for passive holdingselskaper. Den låste bokføringsmodellen og arbeidsflyten kommer derfra. MIT-lisens.
 - **[olefredrik/Wenche](https://github.com/olefredrik/Wenche)**: verktøyet for innsending til myndighetene. Måten filene til myndighetene bygges og sendes på er oversatt derfra til Rust, og Wenche er fortsatt et alternativ for innsendingen. MIT-lisens.
 
-Opphavsretten til den opprinnelige koden står i [LICENSE](LICENSE). Alle som er brukt og takket: [Takk til](https://mmichelli.github.io/ekorn/takk/).
+Opphavsretten til den opprinnelige koden står i [LICENSE](LICENSE). Alle som er brukt og takket: [Takk til](https://ekorn.michelli.no/takk/).
 
 ## Lisens
 

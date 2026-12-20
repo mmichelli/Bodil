@@ -23,7 +23,7 @@ V = "3"  # bump when style.css or a picture changes, so browsers fetch them agai
 NAME = "Ekorn"
 MASCOT = "ekornet"  # the mascot has no name of its own; alt texts say "Ekornet"
 REPO = "https://github.com/mmichelli/ekorn"
-SITE = os.environ.get("SITE_URL", "https://mmichelli.github.io/ekorn").rstrip("/")
+SITE = os.environ.get("SITE_URL", "https://ekorn.michelli.no").rstrip("/")
 LOOKED_UP = "18. desember 2026"  # the day the paragraphs were read, with the law lookup (`ekorn lov`)
 DOCS = REPO + "/blob/main/docs/"  # the docs on GitHub: maskinporten.md, lagring.md and the rest
 
