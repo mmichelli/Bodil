@@ -535,8 +535,8 @@ en: Make the copy
 nb: Ta vare på nøkkelen
 en: Keep your key safe
 
-nb: Kopiene kan bare låses opp med nøkkelen din. Mister du både maskinen og nøkkelen, kan ingen lese dem: heller ikke Ekorn. Skriv ut gjenopprettingsarket og legg det et trygt sted.
-en: The copies can only be unlocked with your key. If you lose both the computer and the key, nobody can read them: not even Ekorn. Print the recovery sheet and keep it somewhere safe.
+nb: Kopiene kan bare låses opp med nøkkelen din. Mister du både maskinen og nøkkelen, kan ingen lese dem: heller ikke Ekorn. Skriv ut gjenopprettingsarket og legg det et trygt sted, eller kopier nøkkelen til passordbehandleren din.
+en: The copies can only be unlocked with your key. Lose both the computer and the key, and nobody can read them: not even Ekorn. Print the recovery sheet and keep it somewhere safe, or copy the key into your password manager.
 
 nb: Lagringssteder
 en: Storage places

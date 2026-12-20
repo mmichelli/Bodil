@@ -24,6 +24,7 @@ mod flyt;
 mod kommandoer;
 mod lager;
 mod markdown;
+mod nokkelring;
 mod oppsett;
 mod regnskapsforer;
 mod skjema;

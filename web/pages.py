@@ -616,7 +616,7 @@ def private():
     ("Når du slår opp lovtekst", "<code>ekorn lov</code> henter Lovdatas åpne data og legger dem i mappa. Lovdata får en forespørsel om fila, ikke noe om selskapet."),
     ("Hvis du bruker en AI-assistent", "Da leser assistenten det du lar den lese, og det går til leverandøren av den. Appen trenger ingen assistent."),
 ])}</section>
-<section class="more"><h2>Nøkkelen er ditt ansvar</h2><div><p>Kopiene kan bare leses med nøkkelen fra <code>ekorn ny-nokkel</code>. Mister du både maskinen og nøkkelen, kan ingen lese kopiene, heller ikke vi. Skriv ut gjenopprettingsarket (<code>ekorn lager gjenopprettingsark</code>), legg det et trygt sted, og legg det aldri sammen med kopiene.</p>
+<section class="more"><h2>Nøkkelen er ditt ansvar</h2><div><p>Kopiene kan bare leses med nøkkelen fra <code>ekorn ny-nokkel</code>. Mister du både maskinen og nøkkelen, kan ingen lese kopiene, heller ikke vi. Skriv ut gjenopprettingsarket (<code>ekorn lager gjenopprettingsark</code>), legg det et trygt sted, og legg det aldri sammen med kopiene. I vinduet kan du også kopiere nøkkelen til passordbehandleren din: utklippstavla tømmes etter ett minutt. På Linux legger appen i tillegg en kopi i maskinens egen nøkkelring, som redder en slettet nøkkelfil, men ikke en tapt maskin.</p>
 <p>Dette nettstedet setter ingen informasjonskapsler og har ingen sporing.</p></div></section>""" + closing()
 
 
