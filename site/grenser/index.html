@@ -12,7 +12,7 @@
 <meta property="og:title" content="Grenser og ansvar: hva Ekorn ikke gjør">
 <meta property="og:description" content="Ekorn er et hjelpeverktøy, ikke en regnskapsfører. Den fører bare passive holdingselskaper, sender bare når du har bekreftet, og du har ansvaret for det du leverer.">
 <meta property="og:url" content="https://ekorn.michelli.no/grenser/">
-<meta property="og:image" content="https://ekorn.michelli.no/img/share/limits.jpg?v=5">
+<meta property="og:image" content="https://ekorn.michelli.no/img/share/limits.jpg?v=8">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,20 +20,20 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F5F6F3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12161E" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="../img/favicon.png?v=5" sizes="64x64" type="image/png">
-<link rel="apple-touch-icon" href="../img/apple-touch-icon.png?v=5">
+<link rel="icon" href="../img/favicon.png?v=8" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png?v=8">
 <link rel="preload" href="../fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=5">
+<link rel="stylesheet" href="../style.css?v=8">
 </head>
 <body>
 
 <header class="bar">
-  <a class="brand" href="../"><img src="../img/mark.webp?v=5" alt="" width="40" height="40"><span>Ekorn</span></a>
-  <nav>
-    <a href="../passer-det/">Passer det?</a><a href="../slik-gar-et-ar/">Slik går et år</a><a href="../regnskap-for-holdingselskap/">Regnskapsguiden</a><a href="../personvern/">Personvern</a><a href="../sporsmal/">Spørsmål</a>
+  <a class="brand" href="../"><img src="../img/mark.webp?v=8" alt="" width="40" height="40"><span>Ekorn</span></a>
+  <nav aria-label="Sidene"><a href="../passer-det/">Passer det?</a><a href="../slik-gar-et-ar/">Slik går et år</a><a href="../regnskap-for-holdingselskap/">Regnskapsguiden</a><a href="../personvern/">Personvern</a><a href="../sporsmal/">Spørsmål</a></nav>
+  <div class="bar-side">
     <a class="nav-get" href="../kom-i-gang/">Kom i gang</a>
     <a class="lang-switch" href="../en/" hreflang="en" lang="en"><img class="flag" src="../img/flag-gb.svg" alt="" width="22" height="16">English</a>
-  </nav>
+  </div>
 </header>
 
 <main>
@@ -47,7 +47,7 @@
 <li><strong>Sørg for at selskapet faktisk passer modellen.</strong></li>
 <li><strong>Du, ikke verktøyet, er ansvarlig</strong> overfor Skatteetaten, Brønnøysundregistrene og andre.</li>
 </ul></div></section>
-<section class="more"><h2>Det appen ikke gjør ennå</h2><div><div class="table-wrap status"><table><thead><tr><th></th><th>Hvor det står</th></tr></thead><tbody><tr><td>Veiviser, bilag, gjennomgang, protokoll, tallgrunnlag, filer til myndighetene, låsing og kryptert kopi</td><td>Ferdig, i terminalen (<code>ekorn</code>) og i Linux-appen (<code>ekorn-app</code>)</td></tr><tr><td>Linux-app (GTK 4 og libadwaita)</td><td>Ferdig</td></tr><tr><td>Mac- og Windows-app</td><td>Ikke bygget. Terminalprogrammet kan bygges der</td></tr><tr><td>Ferdige nedlastinger</td><td>Kommer med neste utgivelse, under Releases på GitHub: Linux med vinduet, og terminalprogrammet for Mac og Windows. Til da bygger du fra kildekoden</td></tr><tr><td>Innsending fra appen</td><td>Ferdig: aksjonærregisteroppgaven, årsregnskapet og skattemeldingen, fra terminalen (<code>ekorn send</code>) og vinduet («Send inn»). Prøv testmiljøet først. Produksjon er åpen når du har sett hva som sendes og skrevet selskapets organisasjonsnummer. Krever et engangsoppsett hos Maskinporten. Årsregnskapet og skattemeldingen fullfører du i Altinn med BankID</td></tr><tr><td>Lagring</td><td>Ferdig: krypterte kopier av hvert låst år på minst tre lagringssteder du velger (mapper, S3-lagring i Norge eller en venns lagringssted), med årskontroll og gjenopprettingsark</td></tr><tr><td>Aksjenoten i årsregnskapet</td><td>Lages og sendes med årsregnskapet når selskapet eier «andre aksjer», som hos Wenche</td></tr><tr><td>Driftsselskaper: ansatte, salg, mva</td><td>Utenfor det Ekorn gjør, og blir ikke bygget</td></tr></tbody></table></div>
+<section class="more"><h2>Det appen ikke gjør ennå</h2><div><div class="table-wrap status"><table><thead><tr><th></th><th>Hvor det står</th></tr></thead><tbody><tr><td>Veiviser, bilag, gjennomgang, protokoll, tallgrunnlag, filer til myndighetene, låsing og kryptert kopi</td><td data-label="Hvor det står">Ferdig, i terminalen (<code>ekorn</code>) og i Linux-appen (<code>ekorn-app</code>)</td></tr><tr><td>Linux-app (GTK 4 og libadwaita)</td><td data-label="Hvor det står">Ferdig</td></tr><tr><td>Mac- og Windows-app</td><td data-label="Hvor det står">Ikke bygget. Terminalprogrammet kan bygges der</td></tr><tr><td>Ferdige nedlastinger</td><td data-label="Hvor det står">Kommer med neste utgivelse, under Releases på GitHub: Linux med vinduet, og terminalprogrammet for Mac og Windows. Til da bygger du fra kildekoden</td></tr><tr><td>Innsending fra appen</td><td data-label="Hvor det står">Ferdig: aksjonærregisteroppgaven, årsregnskapet og skattemeldingen, fra terminalen (<code>ekorn send</code>) og vinduet («Send inn»). Prøv testmiljøet først. Produksjon er åpen når du har sett hva som sendes og skrevet selskapets organisasjonsnummer. Krever et engangsoppsett hos Maskinporten. Årsregnskapet og skattemeldingen fullfører du i Altinn med BankID</td></tr><tr><td>Lagring</td><td data-label="Hvor det står">Ferdig: krypterte kopier av hvert låst år på minst tre lagringssteder du velger (mapper, S3-lagring i Norge eller en venns lagringssted), med årskontroll og gjenopprettingsark</td></tr><tr><td>Aksjenoten i årsregnskapet</td><td data-label="Hvor det står">Lages og sendes med årsregnskapet når selskapet eier «andre aksjer», som hos Wenche</td></tr><tr><td>Driftsselskaper: ansatte, salg, mva</td><td data-label="Hvor det står">Utenfor det Ekorn gjør, og blir ikke bygget</td></tr></tbody></table></div>
 <ul style="margin-top:1.4rem">
 <li>Den sender ikke klage på en skjønnsfastsatt skattemelding. Bruk Wenche eller Altinn.</li>
 <li>Aksjenoten som kreves når selskapet eier «andre aksjer», er en kort standardnote (kostpris og bokført verdi), som Wenches. Vil du ha mer i noten, send med Wenche.</li>
