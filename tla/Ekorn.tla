@@ -262,7 +262,7 @@ UtbytteVedtatt(h) ==
 \*   20 % - 90 %   datterselskapslinjen, 3 %-sjablon
 \*   under 20 %    andre aksjer, 3 %-sjablon
 \* Utbytte fra poster på 20 % eller mer både over og på/under 90 % i samme år
-\* flagges (Wenche har ett felt for eierandelen).
+\* flagges (config.yaml har ett felt for eierandelen).
 UtbytteMottatt(h) ==
     /\ h.type = "utbytte_mottatt"
     /\ h.belop > 0

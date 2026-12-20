@@ -14,8 +14,6 @@ Skriptet regner ikke selv. Det gjør tre ting:
      balanse. Tallene modellen kommer fram til sammenlignes med regnskap.md.
   3. Skriver hovedboken modellen førte som `<år>/saf-t.xml` (SAF-T Financial,
      Skatteetatens standardformat) og validerer fila mot Skatteetatens XSD.
-     Med `--wenche` importeres fila i tillegg med `wenche importer-saft`, og
-     tallene Wenche leser ut sammenlignes med modellens.
 
 Exit 0 = alt stemmer. Exit 1 = avvik eller en hendelse modellen ikke tillater.
 Exit 2 = sjekken kunne ikke kjøres (mangler Java, tla2tools.jar eller input).
@@ -953,60 +951,6 @@ def valider_xsd(xml_sti: Path, versjon: str) -> tuple[bool | None, str]:
     return None, "verken lxml eller xmllint er installert"
 
 
-# Feltene `wenche importer-saft` leser ut, mot modellens navn.
-WENCHE_FELT = [
-    ("resultatregnskap.driftskostnader.andre_driftskostnader", ["andre_driftskostnader"]),
-    ("resultatregnskap.finansposter.utbytte_fra_datterselskap",
-     ["utbytte_fra_datterselskap", "utbytte_fra_andre_aksjer"]),
-    ("resultatregnskap.finansposter.andre_finansinntekter", ["andre_finansinntekter"]),
-    ("resultatregnskap.finansposter.rentekostnader", ["rentekostnader"]),
-    ("resultatregnskap.finansposter.gevinst_ved_realisasjon_av_aksjer",
-     ["gevinst_ved_realisasjon_av_aksjer"]),
-    ("resultatregnskap.finansposter.tap_ved_realisasjon_av_aksjer",
-     ["tap_ved_realisasjon_av_aksjer"]),
-    ("resultatregnskap.skattekostnad", ["skattekostnad"]),
-    ("balanse.eiendeler.anleggsmidler.aksjer_i_datterselskap", ["aksjer_i_datterselskap"]),
-    # Wenches config har ingen linje for tilknyttet selskap: den står under andre_aksjer.
-    ("balanse.eiendeler.anleggsmidler.andre_aksjer",
-     ["andre_aksjer", "investeringer_i_tilknyttet_selskap"]),
-    ("balanse.eiendeler.omloepmidler.bankinnskudd", ["bankinnskudd"]),
-    ("balanse.egenkapital_og_gjeld.egenkapital.aksjekapital", ["aksjekapital"]),
-    ("balanse.egenkapital_og_gjeld.egenkapital.overkursfond", ["overkursfond"]),
-    ("balanse.egenkapital_og_gjeld.egenkapital.annen_egenkapital", ["annen_egenkapital"]),
-    ("balanse.egenkapital_og_gjeld.langsiktig_gjeld.laan_fra_aksjonaer", ["laan_fra_aksjonaer"]),
-    ("balanse.egenkapital_og_gjeld.kortsiktig_gjeld.leverandoergjeld", ["leverandoergjeld"]),
-    ("balanse.egenkapital_og_gjeld.kortsiktig_gjeld.betalbar_skatt", ["betalbar_skatt"]),
-    ("balanse.egenkapital_og_gjeld.kortsiktig_gjeld.avsatt_utbytte", ["avsatt_utbytte"]),
-]
-
-
-def wenche_rundtur(xml_sti: Path, beregnet: dict[str, int]) -> list[str]:
-    """Importerer SAF-T-fila med Wenche og sammenligner med modellens tall."""
-    if not shutil.which("wenche"):
-        raise Feil("--wenche krever at wenche er installert (pipx install wenche).")
-    import yaml
-    with tempfile.TemporaryDirectory() as tmp:
-        ut = Path(tmp) / "config.yaml"
-        p = subprocess.run(["wenche", "importer-saft", str(xml_sti), "--ut", str(ut)],
-                           capture_output=True, text=True)
-        if p.returncode != 0 or not ut.exists():
-            return ["wenche importer-saft feilet: " + (p.stderr or p.stdout).strip()[-600:]]
-        cfg = yaml.safe_load(ut.read_text(encoding="utf-8"))
-    avvik = []
-    for sti, felt in WENCHE_FELT:
-        v = cfg
-        for del_ in sti.split("."):
-            v = (v or {}).get(del_) if isinstance(v, dict) else None
-        if v is None:
-            continue  # feltet finnes ikke i denne Wenche-versjonen
-        fra_wenche = int(round(Decimal(str(v)) * ORE))
-        fra_modell = sum(beregnet[f] for f in felt)
-        if abs(fra_wenche - fra_modell) >= ORE:  # Wenche runder til hele kroner
-            avvik.append(f"{sti}: Wenche leser {kr(fra_wenche)} fra SAF-T-fila, "
-                         f"modellen har {kr(fra_modell)}.")
-    return avvik
-
-
 # --- Hovedflyt ----------------------------------------------------------------
 
 ETIKETT = {**{k: v.capitalize() for k, v in RESULTATLINJER.items()},
@@ -1052,8 +996,6 @@ def main() -> int:
     p.add_argument("--saft-versjon", choices=["1.30", "1.40"],
                    help="Standard: 1.30 til og med 2026, 1.40 fra regnskapsåret 2027")
     p.add_argument("--uten-saft", action="store_true", help="Ikke skriv SAF-T-fil")
-    p.add_argument("--wenche", action="store_true",
-                   help="Importer SAF-T-fila med wenche og sammenlign tallene")
     p.add_argument("--toleranse", type=int, default=0, metavar="KR",
                    help="Godta avvik opp til så mange kroner per linje (standard 0)")
     args = p.parse_args()
@@ -1109,11 +1051,6 @@ def main() -> int:
                     if not innhold:
                         print("SAF-T: kontoer, bilag, reskontro og grupperingskoder henger "
                               "sammen (kodeliste fra Skatteetaten).")
-                if args.wenche and gyldig is not False:
-                    rundtur = wenche_rundtur(saft_sti, res["beregnet"])
-                    avvik += rundtur
-                    if not rundtur:
-                        print("Wenche: importer-saft leser de samme tallene som modellen.")
     except Feil as e:
         print(f"Kunne ikke kjøre sjekken: {e}", file=sys.stderr)
         return 2

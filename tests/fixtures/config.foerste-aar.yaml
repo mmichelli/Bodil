@@ -1,13 +1,13 @@
 # Fixture for det korte første regnskapsåret.
 #
 # Golden-fixturet dekker et vanlig kalenderår. Denne dekker den andre formen
-# wenche-config kan produsere: et selskap stiftet i løpet av året, der det
+# config.yaml kan ha: et selskap stiftet i løpet av året, der det
 # første regnskapsåret løper fra stiftelsesdatoen til 31.12 samme år. Da settes
 # `regnskapsstart` (= stiftelsesdatoen), `regnskapsaar` er stiftelsesåret, og
 # `regnskapsslutt` og `foregaaende_aar` utelates.
 #
-# Forlenget første regnskapsår (rskl. § 1-7 andre ledd) støttes ikke av Wenche
-# fra 1.10.0, siden skattemeldingen leveres for hvert kalenderår.
+# Forlenget første regnskapsår (rskl. § 1-7 andre ledd) støttes ikke, siden
+# skattemeldingen leveres for hvert kalenderår.
 #
 # KUN syntetiske data. Aldri ekte fødselsnummer her (fila versjoneres).
 

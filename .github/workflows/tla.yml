@@ -1,8 +1,7 @@
 name: TLA+-modell
 
 # Modellsjekker den formelle utgaven av den låste bokføringsmodellen (tla/Ekorn.tla),
-# og kjører testene som sender et fixture-år gjennom modellen, ut som SAF-T Financial,
-# og inn igjen gjennom Wenches SAF-T-import.
+# og kjører testene som sender et fixture-år gjennom modellen og ut som SAF-T Financial.
 #
 # Kjøres bare når modellen, sjekken eller testene endres, så template-kopier som fører
 # regnskap ikke bruker CI-minutter på det.
@@ -42,7 +41,6 @@ permissions:
 env:
   TLA_VERSJON: "v1.7.4"
   TLA_SHA256: "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
-  WENCHE_PINNET: "1.16.0"   # samme som i wenche-kompatibilitet.yml
 
 jobs:
   tla:
@@ -79,14 +77,8 @@ jobs:
           TLA2TOOLS_JAR: ${{ github.workspace }}/tla/tla2tools.jar
         run: scripts/rust_mot_tla.sh
       - name: Installer avhengigheter
-        run: pip install pyyaml lxml "wenche==${WENCHE_PINNET}"
+        run: pip install pyyaml lxml
       - name: Sporsjekk- og SAF-T-tester
         env:
           EKORN_KREV_TLC: "1"
         run: python tests/test_tla_sjekk.py
-      - name: Rundtur gjennom Wenches SAF-T-import
-        run: |
-          python scripts/tla_sjekk.py 2025 \
-            --regnskap tests/fixtures/regnskap/regnskap.2025.md \
-            --selskap selskap.example.yaml \
-            --saft "$RUNNER_TEMP/saf-t.xml" --wenche

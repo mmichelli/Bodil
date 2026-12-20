@@ -1,13 +1,13 @@
 # Sensitive stamdata og innsendingsfiler holdes utenfor git.
-# Regelen speiler Wenche: fødselsnummer og nøkler skal aldri i historikken.
+# Fødselsnummer og nøkler skal aldri i historikken.
 
 # Stamdata med fødselsnummer
 selskap.yaml
 
-# Wenche-input med fødselsnummer
+# Tallgrunnlaget til innsendingen, med fødselsnummer
 */config.yaml
 
-# Aksjonærregisteroppgaven som Wenche skriver ut (f.eks. med --dry-run) inneholder fødselsnummer
+# Aksjonærregisteroppgaven inneholder fødselsnummer
 aksjonaerregister_*.xml
 
 # Nøkler og hemmeligheter

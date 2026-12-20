@@ -2,7 +2,7 @@
 #
 # Selskapet eier 10 % av Fjordheim Teknologi AS, som verken er datterselskap eller
 # tilknyttet selskap. Utbyttet på 20 000 føres derfor som utbytte_fra_andre_aksjer, og
-# Wenche sender det på linjen «Inntekt på andre investeringer» i årsregnskapet.
+# årsregnskapet har det på linjen «Inntekt på andre investeringer».
 #
 # Skatten er den samme som for utbytte fra datterselskap: 3 % av 20 000 = 600, minus
 # driftskostnader 125 = 475 skattepliktig, 22 % = 104,50, rundet opp til 105 kr, med
