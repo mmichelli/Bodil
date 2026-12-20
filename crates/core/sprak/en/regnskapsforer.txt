@@ -68,7 +68,7 @@ nb: {status}: {hva}. {kommentar}
 en: {status}: {hva}. {kommentar}
 
 nb: Svaret ditt nå: {valgt}
-en: Your answer now: {valgt}
+en: Your current answer: {valgt}
 
 nb: Regnskapsførerens forslag: {forslag}
 en: Your accountant suggests: {forslag}
@@ -76,8 +76,8 @@ en: Your accountant suggests: {forslag}
 nb: Er du enig, ta tilbake svaret og svar på nytt (ekorn foer {aar} --angre {id}).
 en: If you agree, take the answer back and answer again (ekorn guide {aar} --angre {id}).
 
-nb: Legg ved dokumentet: ekorn bilag {aar} {nr} <fil>
-en: Attach the document: ekorn receipts {aar} {nr} <file>
+nb: Legg ved dokumentet (ekorn bilag {aar} {nr} <fil>).
+en: Attach the document (ekorn receipts {aar} {nr} <file>).
 
 nb: Regnskapsføreren har 1 åpen merknad til {aar}:
     - {liste}
@@ -106,7 +106,7 @@ nb: {n} åpne merknader fra regnskapsføreren (ekorn regnskapsforer {aar} --merk
 en: {n} open notes from your accountant (ekorn accountant {aar} --merknader):
 
 nb: Regnskapsføreren ({navn}) har gått gjennom {aar} ({dato}), og grunnlaget er uendret siden.
-en: Your accountant ({navn}) reviewed {aar} on {dato}, and nothing it rests on has changed since.
+en: Your accountant ({navn}) reviewed {aar} on {dato}, and the files it rests on have not changed since.
 
 nb: Regnskapsføreren ({navn}) gikk gjennom {aar} ({dato}), men grunnlaget er endret etterpå. Send en ny pakke (ekorn regnskapsforer {aar}).
 en: Your accountant ({navn}) reviewed {aar} on {dato}, but the files it rests on have changed since. Send a new package (ekorn accountant {aar}).
@@ -117,8 +117,8 @@ en: Your accountant ({navn}) reviewed {aar} on {dato}, but the files it rests on
 nb: Mappa {aar} finnes ikke. Ingenting er endret.
 en: There is no {aar} folder. Nothing was changed.
 
-nb: Merknadene fra regnskapsføreren er lagt i {aar}/{fil}.
-en: Your accountant's notes have been saved in {aar}/{fil}.
+nb: Svaret fra regnskapsføreren er lagt inn i {aar}/{fil}.
+en: Your accountant's reply has been added to {aar}/{fil}.
 
 nb: Ingen merknader står åpne.
 en: No notes are open.
@@ -135,11 +135,11 @@ en: selskap.yaml: regnskapsforer.bistand is "{annet}". Write utarbeidet (an auth
 nb: Fant ikke {aar}/regnskap.md. Før året først (ekorn foer {aar}). Ingenting er skrevet.
 en: Couldn't find {aar}/regnskap.md. Do the books for the year first (ekorn guide {aar}). Nothing was written.
 
-nb: Regnskapet gikk ikke gjennom kontrollen, så saldobalanse og hovedbok er ikke med (ekorn sjekk {aar}).
-en: The accounts didn't pass the check, so the trial balance and the ledger are not included (ekorn check {aar}).
+nb: Regnskapet gikk ikke gjennom kontrollen, så saldobalanse og hovedbok er ikke med. Se hva kontrollen fant (ekorn sjekk {aar}), rett det, og lag pakken på nytt.
+en: The accounts didn't pass the check, so the trial balance and the ledger are not included. See what the check found (ekorn check {aar}), correct it, and make the package again.
 
-nb: Filer med fødselsnummer er ikke med ({antall}). Trenger regnskapsføreren dem, lag pakken med --med-fodselsnummer.
-en: Files with national identity numbers (fødselsnummer) are not included ({antall}). If your accountant needs them, make the package with --med-fodselsnummer.
+nb: Filer med fødselsnummer er ikke med ({antall}). Trenger regnskapsføreren dem, lag pakken i terminalen med --med-fodselsnummer.
+en: Files with national identity numbers (fødselsnummer) are not included ({antall}). If your accountant needs them, make the package in the terminal with --med-fodselsnummer.
 
 nb: {sti} er inne i en årsmappe. Pakken legges utenfor årsmappene, for eksempel i {forslag}. Ingenting er skrevet.
 en: {sti} is inside a year folder. The package goes outside the year folders, for example in {forslag}. Nothing was written.
@@ -165,8 +165,8 @@ en: Version: {versjon}
 nb: Send pakken til regnskapsføreren på en sikker måte. README.md i pakken forklarer hva den inneholder, og hvordan regnskapsføreren svarer i regnskapsforer.yaml.
 en: Send the package to your accountant securely. README.md in the package explains what it contains, and how your accountant replies in regnskapsforer.yaml.
 
-nb: Når svaret kommer: ekorn regnskapsforer {aar} --legg-inn <fil>
-en: When the reply arrives: ekorn accountant {aar} --legg-inn <file>
+nb: Når svaret kommer, legg det inn (ekorn regnskapsforer {aar} --legg-inn <fil>).
+en: When the reply arrives, add it (ekorn accountant {aar} --legg-inn <file>).
 
 nb: Pakken er for stor til en zip-fil. Lag den som en mappe med --til <mappe>.
 en: The package is too large for a zip file. Make it as a folder with --til <folder>.
@@ -195,8 +195,8 @@ en: --legg-inn needs the file from your accountant, for example --legg-inn regns
 nb: Velg én: --til <mappe> eller --zip <fil>. Ingenting er skrevet.
 en: Choose one: --til <folder> or --zip <file>. Nothing was written.
 
-nb: Ingen merknader fra regnskapsføreren for {a}: {a}/{fil} finnes ikke. Lag en pakke med ekorn regnskapsforer {a}.
-en: There are no notes from your accountant for {a}: {a}/{fil} doesn't exist. Make a package with ekorn accountant {a}.
+nb: Ingen merknader fra regnskapsføreren for {a}: {a}/{fil} finnes ikke. Har du fått svar, legg det inn (ekorn regnskapsforer {a} --legg-inn <fil>). Ellers lag en pakke og send den (ekorn regnskapsforer {a}).
+en: There are no notes from your accountant for {a}: {a}/{fil} doesn't exist. If you have a reply, add it (ekorn accountant {a} --legg-inn <file>). Otherwise make a package and send it (ekorn accountant {a}).
 
 nb: Ingen merknader står åpne for {a}.
 en: No notes are open for {a}.
@@ -213,8 +213,8 @@ en: Ekorn won't make the files for the authorities or submit anything until your
 nb: {n} merknader er avklart (status: ok).
 en: {n} notes have been settled (status: ok).
 
-nb: Send til regnskapsføreren
-en: Send to your accountant
+nb: Lag pakke til regnskapsføreren
+en: Make a package for your accountant
 
 nb: Lag en pakke til regnskapsføreren i en mappe du velger: regnskapet, SAF-T, saldobalanse, hovedbok, bilag, protokoll, innsendingsstatus og et utkast til uttalelse fra styret. Filer med fødselsnummer er ikke med.
 en: Make a package for your accountant in a folder of your choice: the accounts, SAF-T, the trial balance, the ledger, supporting documents, the minutes, the submission status, and a draft representation letter from the board. Files with national identity numbers are not included.
@@ -231,17 +231,17 @@ en: Read each note to the owner, with the accountant's comment and suggestion. T
 nb: banklinja {tekst} (ført etter regel)
 en: the bank line {tekst} (booked by rule)
 
-nb: selskap.yaml har fortsatt eksempeldataene, og pakken har dem med. README sier fra øverst. Fyll inn selskapets egne opplysninger og lag pakken på nytt.
-en: selskap.yaml still holds the example data, and the package includes it. The README says so at the top. Fill in your company's own details and make the package again.
+nb: Pakken er laget med eksempeldataene i selskap.yaml, ikke selskapets egne opplysninger. README sier fra øverst. Fyll inn selskapets egne opplysninger og lag pakken på nytt.
+en: The package was made with the example data in selskap.yaml, not your company's own details. The README says so at the top. Fill in your company's details and make the package again.
 
 nb: Linja er ført etter en fast regel, så det er ingen svar å ta tilbake. Den bygger på banklinja og selskap.yaml (eierposter, eierandel, kostpris). Er noe av det feil, rett det i selskap.yaml eller bankeksporten, og kjør veiviseren på nytt (ekorn foer {aar}). Passer ikke linja i Ekorns regler, må regnskapsføreren føre året.
 en: This line was booked by a fixed rule, so there is no answer to take back. It rests on the bank line and selskap.yaml (holdings, ownership share, cost price). If any of that is wrong, correct it in selskap.yaml or the bank export, then run the guide again (ekorn guide {aar}). If the line doesn't fit Ekorn's rules at all, your accountant needs to do the books for the year.
 
 nb: Regnskapsføreren ({navn}) har gått gjennom {aar} ({dato}), men 1 merknad er fortsatt åpen, så året er ikke godkjent ennå.
-en: Your accountant ({navn}) has reviewed {aar} ({dato}), but one note is still open, so the year isn't signed off yet.
+en: Your accountant ({navn}) reviewed {aar} on {dato}, but 1 note is still open, so the year is not approved yet.
 
 nb: Regnskapsføreren ({navn}) har gått gjennom {aar} ({dato}), men {n} merknader er fortsatt åpne, så året er ikke godkjent ennå.
-en: Your accountant ({navn}) has reviewed {aar} ({dato}), but {n} notes are still open, so the year isn't signed off yet.
+en: Your accountant ({navn}) reviewed {aar} on {dato}, but {n} notes are still open, so the year is not approved yet.
 
 nb: Svar regnskapsføreren på spørsmålet, i e-post eller på telefon. Må noe rettes, rett det her og lag en ny pakke (ekorn regnskapsforer {aar} --til <mappe>). Når regnskapsføreren har satt status: ok, legger du inn fila du får tilbake (ekorn regnskapsforer {aar} --legg-inn <fil>).
 en: Answer your accountant's question, by email or on the phone. If something needs correcting, correct it here and make a new package (ekorn accountant {aar} --til <folder>). Once your accountant has set status: ok, add the file they send back (ekorn accountant {aar} --legg-inn <file>).
@@ -253,7 +253,7 @@ nb: 1 merknad er avklart (status: ok).
 en: 1 note has been settled (status: ok).
 
 nb: Forslaget stopper året: med det svaret er {aar} utenfor det Ekorn fører, og en regnskapsfører må føre året. Snakk med regnskapsføreren før du velger det.
-en: This suggestion stops the year: with that answer {aar} is outside what Ekorn keeps, and an accountant has to keep the year. Talk it over with your accountant before you choose it.
+en: This suggestion stops the year: with that answer, {aar} is outside what Ekorn can do, and an accountant has to do the books for the year. Talk to your accountant before you choose it.
 
 nb: Pakken til regnskapsføreren ble laget {dato}, og svaret er ikke lagt inn ennå. Når det kommer, legg det inn (ekorn regnskapsforer {aar} --legg-inn <fil>).
-en: The package for your accountant was made on {dato}, and their reply isn't in yet. When it arrives, add it (ekorn accountant {aar} --legg-inn <file>).
+en: The package for your accountant was made on {dato}, and their reply has not been added yet. When it arrives, add it (ekorn accountant {aar} --legg-inn <file>).

@@ -285,7 +285,7 @@ pub fn skriv(rot: &Path, s: &Skjema) -> Result<Kontroll, String> {
     let sti = rot.join("selskap.yaml");
     let midl = rot.join(".selskap.yaml.ny");
     std::fs::write(&midl, &tekst).and_then(|()| std::fs::rename(&midl, &sti)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = "selskap.yaml", e))?;
-    let mut linjer = vec![tr!("Skrev selskap.yaml for {navn}. Fila forklarer hvert felt. Har selskapet flere aksjonærer, legges de til der.", navn = s.navn.trim())];
+    let mut linjer = vec![tr!("{navn} er lagret i selskap.yaml. Fila forklarer hvert felt. Har selskapet flere aksjonærer, legger du dem til der.", navn = s.navn.trim())];
     let mut filer = vec![sti];
     if !rot.join(".gitignore").exists() {
         let k = kjerne::start(rot)?;

@@ -84,7 +84,7 @@ fn utbetaling_til_eier_er_skrevet_til_deg() {
     assert_eq!(s.id, lid("linje-4"));
     assert!(s.hjelp.iter().any(|h| h.starts_with("Pengene gikk til deg, og ikke noe utbytte vedtatt i fjor dekker dem.")), "{:?}", s.hjelp);
     let en = sprak::med(Sprak::En, || v::kjor(&g)).unwrap().neste.unwrap();
-    assert!(en.hjelp.iter().any(|h| h.starts_with("Money went to you, and no dividend approved last year covers it.")), "{:?}", en.hjelp);
+    assert!(en.hjelp.iter().any(|h| h.starts_with("The money went to you, and no dividend decided last year covers it.")), "{:?}", en.hjelp);
 }
 
 #[test]

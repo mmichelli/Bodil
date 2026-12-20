@@ -26,7 +26,7 @@ ekorn regnskapsforer 2025                      # mappa regnskapsforer-2025 her
 ekorn regnskapsforer 2025 --zip ~/til-rf.zip   # eller én zip-fil
 ```
 
-I vinduet er det knappen «Send til regnskapsføreren» på årskortet.
+I vinduet er det knappen «Lag pakke til regnskapsføreren» på årskortet.
 
 Pakken har `README.md` (hva den inneholder, hva Ekorn har og ikke har kontrollert, og hvordan regnskapsføreren svarer), gjennomgangen, regnskapet, spesifikasjonene, SAF-T, saldobalanse og hovedbok som CSV (semikolon og desimalkomma, åpnes rett i Excel), protokollen, filene til myndighetene, bilagene med sjekksum og én nummerering, en oversikt over hva som er sendt inn og når, og et utkast til uttalelse fra styret til signering.
 

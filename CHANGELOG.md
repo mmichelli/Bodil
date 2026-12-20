@@ -14,6 +14,21 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 
 ## [1.5.0]
 
+### Mikroteksten gjennomgått mot jobbene og inngangene
+
+- **322 av rundt 2 400 tekster er skrevet om**, på bokmål og engelsk, etter en gjennomgang
+  mot jobbene og inngangene i `docs/research/app-flyt.md`. Det meste er samme ord for samme
+  ting («bankfila», ikke «bankeksporten» og «bankeksport.csv» om hverandre; «regnskapsføreren»
+  med bestemt form), et tydelig neste steg der teksten før bare sa hva som var galt, og
+  filnavn som `2025/regnskap.md` byttet ut med det eieren kjenner igjen («regnskapet for 2025»).
+- **Knappen «Send til regnskapsføreren» heter «Lag pakke til regnskapsføreren»**: den lager en
+  pakke, den sender ingenting.
+- **Ingen regnskapsår ennå:** oversikten hadde bare en setning om å velge bankfila, uten knapp.
+  Nå står «Begynn på {år}» ved siden av, og åpner veiviseren for det første året (Ctrl N).
+- Feilmeldingene fra aksjonærregistervalideringen er beholdt ord for ord, så de fortsatt er
+  de samme som i Wenche.
+
+
 ### Skattens avrunding, skatt som ikke kreves inn, og tilknyttede selskap
 
 - **Skatten rundes ned til hele kroner**, ikke opp: «Ved beregning av skatte- og avgiftskrav avrundes beløpet ned til nærmeste hele krone» (skattebetalingsforskriften § 10-4-4). 22 % av 288 kr er 63,36 kr, som nå føres som 63 kr (før 64 kr). 3 %-sjablonen i fritaksmetoden er inntekt og ikke selve kravet, og rundes fortsatt opp. Endret i modellen (`modell.rs`, `tla/Ekorn.tla`), i skatteberegningen for skattemeldingen, i bokforing-skillen og på nettstedet. Wenche runder opp, så et år ført med Ekorn kan gi én krone lavere skatt enn Wenche regner. Et låst år endres ikke, men `ekorn sjekk` på et låst år med den gamle avrundingen viser kronen som avvik. Et åpent år som er ført før, er ute av takt med grunnlaget, og føres på nytt med `ekorn foer`.

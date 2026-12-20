@@ -7,8 +7,8 @@ en: The books for a passive holding company, year by year.
 nb: Regnskapsår
 en: Financial years
 
-nb: Ingen regnskapsår ennå. Neste steg begynner på {aar}: velg fila fra banken, så tar veiviseren det derfra.
-en: No financial years yet. The next step starts on {aar}: choose the file from your bank, and the guide takes it from there.
+nb: Ingen regnskapsår ennå. Veiviseren begynner med fila fra banken for {aar}, og stiller spørsmålene derfra.
+en: No financial years yet. The guide starts with your bank file for {aar} and asks the questions from there.
 
 nb: Neste steg
 en: Next step
@@ -38,19 +38,19 @@ nb: Logg
 en: Log
 
 nb: Vis hva som er gjort, kontrollert og skrevet
-en: Show what has been done, checked and written
+en: Show what has been done, checked, and written
 
 nb: Innstillinger
 en: Settings
 
 nb: Språk, farger, tekststørrelse og hva som vises
-en: Language, colours, text size and what is shown
+en: Language, colours, text size, and what is shown
 
 nb: Oppdater
 en: Refresh
 
-nb: Tegn alt på nytt fra det som ligger i mappa
-en: Redraw everything from what is in the folder
+nb: Les mappa på nytt, hvis noe er endret utenfor Ekorn
+en: Read the folder again, if something has changed outside Ekorn
 
 nb: Kommandoer
 en: Commands
@@ -61,8 +61,8 @@ en: Search everything you can do now
 nb: Neste steg for {aar}
 en: Next step for {aar}
 
-nb: Åpner det som står som neste steg på årskortet
-en: Opens the next step shown on the year card
+nb: Åpne neste steg på årskortet
+en: Open the next step on the year card
 
 nb: Vis eller skjul fristene
 en: Show or hide the deadlines
@@ -101,7 +101,7 @@ nb: Samle tallene til innsendingen
 en: Gather the figures for the submission
 
 nb: Lag filene til myndighetene
-en: Make the submission files
+en: Make the files for the authorities
 
 nb: Lag filene som sendes inn. Ingenting sendes.
 en: Make the files to submit. Nothing is sent.
@@ -115,23 +115,23 @@ en: Run the check again, and write the specifications and SAF-T
 nb: Lås året
 en: Lock the year
 
-nb: Gjør dette når året er sendt inn og bekreftet
-en: Do this when the year is submitted and confirmed
+nb: Lås når året er sendt inn og bekreftet. Et låst år kan ikke endres.
+en: Lock the year once it is submitted and confirmed. A locked year cannot be changed.
 
-nb: Lag nøkkel
-en: Create the key
+nb: Lag nøkkelen til kopiene
+en: Create the key for the copies
 
 nb: Velg mappe for kopien …
-en: Choose a folder for the backup …
+en: Choose a folder for the copy …
 
-nb: Sikre kryptert kopi
-en: Back up (encrypted copy)
+nb: Lag kryptert kopi
+en: Make the encrypted copy
 
 nb: Mappe for sikkerhetskopier
 en: Folder for backups
 
 nb: Kopien legges i {sti}
-en: The backup goes in {sti}
+en: The copy goes in {sti}
 
 nb: Frister
 en: Deadlines
@@ -145,8 +145,8 @@ en: {dager} days left
 nb: Låste år
 en: Locked years
 
-nb: Kontroller låste år
-en: Check locked years
+nb: Kontroller at låste år er uendret
+en: Check that locked years are unchanged
 
 nb: Mappe: {sti}
 en: Folder: {sti}
@@ -179,7 +179,7 @@ nb: {aar} er låst
 en: {aar} is locked
 
 nb: Året er sendt inn og låst, og endres ikke. En feil rettes med et bilag i det åpne året.
-en: The year is submitted and locked, and does not change. A mistake is corrected with a correcting entry in the open year.
+en: The year is submitted and locked, and does not change. A mistake is put right with a correcting entry in the open year.
 
 nb: Veiviseren kan ikke starte
 en: The guide cannot start
@@ -212,7 +212,7 @@ nb: Lagre svaret og gå videre. Velg et alternativ først.
 en: Save the answer and carry on. Choose an option first.
 
 nb: Angre forrige svar
-en: Undo last answer
+en: Undo the last answer
 
 nb: Ta tilbake det siste svaret. Spørsmålet stilles på nytt.
 en: Take back the last answer. The question will be asked again.
@@ -260,10 +260,10 @@ nb: Dette gjenstår
 en: Still to do
 
 nb: Legg ved bilagene: {paakrevd} påkrevde og {anbefalt} anbefalte (knappen «Legg ved bilag»).
-en: Attach the supporting documents: {paakrevd} required and {anbefalt} recommended (the button "Attach documents").
+en: Attach the supporting documents: {paakrevd} required and {anbefalt} recommended (the "Attach documents" button).
 
 nb: La gjerne regnskapsføreren se over året (knappen «Vis gjennomgangen» på årskortet).
-en: Consider having your accountant check the year (the button "Show the review" on the year card).
+en: Consider having your accountant check the year (the "Show the review" button on the year card).
 
 nb: Lag protokollen for generalforsamlingen.
 en: Write the minutes of the general meeting.
@@ -290,10 +290,10 @@ nb: Det som er bokført, skal kunne dokumenteres, og bilagene tas vare på i fem
 en: Everything in the books needs a document behind it, kept for five years (bokføringsloven, the Bookkeeping Act, § 10 and § 13). Bank fees and bank interest need no document of their own.
 
 nb: Ekorn tar en kopi av fila. Originalen røres ikke, og kopien blir med når året låses og sikres.
-en: Ekorn takes a copy of the file. The original isn't touched, and the copy goes along when the year is locked and backed up.
+en: Ekorn takes a copy of the file. The original isn't touched, and the copy is included when the year is locked and backed up.
 
-nb: Ingen bilag å vise: året er ikke ført med veiviseren ennå.
-en: No documents to show: the books for the year have not been done with the guide yet.
+nb: Ingen bilag ennå. Før året med veiviseren først, så viser Ekorn hva året trenger.
+en: No documents yet. Do the books with the guide first, and Ekorn shows what the year needs.
 
 nb: Alle påkrevde bilag er lagt ved.
 en: All required documents are attached.
@@ -328,8 +328,8 @@ en: Everything an accountant needs to check the year, with no national identity 
 nb: Lagre som fil …
 en: Save as file …
 
-nb: Skriv gjennomgangen til en fil du kan sende til regnskapsfører
-en: Write the review to a file you can send to your accountant
+nb: Lagre gjennomgangen som en fil du kan sende til regnskapsføreren
+en: Save the review as a file you can send to your accountant
 
 nb: Lagre gjennomgangen
 en: Save the review
@@ -338,7 +338,7 @@ nb: Kopier gjennomgangen som Markdown
 en: Copy the review as Markdown
 
 nb: Det som er gjort, kontrollert og skrevet, nyeste først.
-en: What has been done, checked and written, newest first.
+en: What has been done, checked, and written, newest first.
 
 nb: Kopier loggen som tekst
 en: Copy the log as text
@@ -346,8 +346,8 @@ en: Copy the log as text
 nb: Protokoll for {aar}
 en: Minutes for {aar}
 
-nb: Protokollen godkjenner årsregnskapet for {aar} og vedtar hva som skjer med resultatet. Den bygger på det kontrollerte regnskapet. Det eneste Ekorn ikke vet, er når generalforsamlingen ble holdt. Fristen er 30.06.{neste}.
-en: The minutes approve the annual accounts for {aar} and decide what happens with the result. They are based on the checked accounts. The only thing Ekorn does not know is when the general meeting was held. The deadline is 30.06.{neste}.
+nb: Protokollen godkjenner årsregnskapet for {aar} og vedtar hva som skjer med resultatet. Ekorn lager den fra det kontrollerte regnskapet. Skriv inn datoen generalforsamlingen ble holdt. Fristen for møtet er 30.06.{neste}.
+en: The minutes approve the annual accounts for {aar} and decide what happens with the result. Ekorn writes them from the checked accounts. Enter the date the general meeting was held. The deadline for the meeting is 30.06.{neste}.
 
 nb: Møtedato (DD.MM.ÅÅÅÅ)
 en: Meeting date (DD.MM.YYYY)
@@ -359,10 +359,10 @@ nb: Tallgrunnlag for {aar}
 en: Figures for {aar}
 
 nb: Tallene til innsendingen hentes fra det kontrollerte regnskapet. Ett tall står ikke der: formuesverdien av aksjene selskapet eier per 31.12.{aar}, i {poster}. Verdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem. Kostprisen er ikke formuesverdien. Vet du den ikke ennå, vent: bilag, gjennomgang og protokoll kan gjøres først.
-en: The figures for the filings come from the checked accounts. One isn't there: the tax value of the shares the company owns on 31.12.{aar}, in {poster}. The value per share is on the share statement (RF-1088) from each of them. The cost price isn't the tax value. If you don't know it yet, wait: the supporting documents, review and minutes can come first.
+en: The figures for the submission come from the checked accounts. One isn't there: the tax value of the shares the company owns on 31.12.{aar}, in {poster}. The value per share is on the share statement (RF-1088) from each of them. The cost price isn't the tax value. If you don't know it yet, wait: the supporting documents, the review, and the minutes can come first.
 
 nb: Formuesverdi i kroner
-en: Wealth tax value in kroner
+en: Tax value in kroner
 
 nb: Lag tallgrunnlaget
 en: Prepare the figures
@@ -389,7 +389,7 @@ nb: Det som går til myndighetene og regnskapsføreren er alltid på bokmål.
 en: What goes to the authorities and your accountant is always in Norwegian.
 
 nb: Som maskinen
-en: Automatic
+en: Same as the computer
 
 nb: Utseende
 en: Appearance
@@ -424,8 +424,8 @@ en: Accent colour, e.g. #2F63B0 (empty for Ekorn's own)
 nb: Tekst
 en: Text
 
-nb: Appen er mest tekst, så hvordan teksten er satt er det meste av hvordan den ser ut.
-en: The app is mostly text, so how the text is set is most of how it looks.
+nb: Appen er mest tekst, så disse valgene avgjør det meste av utseendet.
+en: The app is mostly text, so these choices decide most of how it looks.
 
 nb: Tekststørrelse
 en: Text size
@@ -436,8 +436,8 @@ en: In points. Ekorn's own is 17.
 nb: Linjeavstand
 en: Line spacing
 
-nb: Som et multiplum av tekststørrelsen. Ekorns egen er 1,5.
-en: As a multiple of the text size. Ekorn's own is 1.5.
+nb: I forhold til tekststørrelsen. Ekorns egen er 1,5.
+en: Relative to the text size. Ekorn's own is 1.5.
 
 nb: Overskrifter
 en: Headings
@@ -491,13 +491,13 @@ nb: Av: sidefeltet åpnes med knappen øverst til venstre.
 en: Off: open the sidebar with the button at the top left.
 
 nb: Knappen «Vis gjennomgangen»
-en: The button "Show the review"
+en: The "Show the review" button
 
-nb: Den samlede oversikten til regnskapsfører.
+nb: Den samlede oversikten til regnskapsføreren.
 en: The summary for your accountant.
 
 nb: Knappen «Kontroller regnskapet»
-en: The button "Check the accounts"
+en: The "Check the accounts" button
 
 nb: Regnskapet kontrolleres uansett hver gang det skrives.
 en: The accounts are checked every time they are written anyway.
@@ -512,7 +512,7 @@ nb: For en AI-assistent, eller for hånd
 en: For an AI assistant, or by hand
 
 nb: Alt over, og mer til (rekkefølgen på knappene, taster, ordlyden på knapper og hjelpetekster), står i én fil. Appen følger den mens den kjører. Fila kan bare endre det appen tegner: aldri regnskapet, og aldri skjule en advarsel eller et avvik.
-en: Everything above, and more (the order of the buttons, keys, the wording of buttons and help texts), is in one file. The app follows it while it runs. The file can only change what the app draws: never the accounts, and never hide a warning or a discrepancy.
+en: Everything above, and more (the order of the buttons, the keys, and the wording of buttons and help texts), is in one file. The app follows it while it runs. The file can only change what the app draws: never the accounts, and never hide a warning or a discrepancy.
 
 nb: Utseendefila
 en: Appearance file
@@ -599,8 +599,8 @@ en: File: {sti}
 nb: Gjennomgangen er skrevet til {sti}. Den inneholder ikke fødselsnummer.
 en: The review has been written to {sti}. It is in Norwegian, for your accountant, and contains no national identity numbers.
 
-nb: Gjør dette først når året er sendt inn og bekreftet. En lås kan ikke skrives på nytt: feil rettes etterpå med bilag i det åpne året.
-en: Only do this when the year is submitted and confirmed. A lock cannot be written again: mistakes are corrected afterwards with a correcting entry in the open year.
+nb: Lås først når året er sendt inn og bekreftet. En lås kan ikke angres: feil rettes etterpå med et bilag i det åpne året.
+en: Lock the year only once it is submitted and confirmed. A lock cannot be undone: mistakes are fixed afterwards with a correcting entry in the open year.
 
 nb: Gå til neste steg
 en: Go to the next step
@@ -693,7 +693,7 @@ nb: Utseendet kunne ikke skrives: {e}. Ingenting er endret.
 en: The appearance could not be saved: {e}. Nothing was changed.
 
 nb: Velger du dette, stopper veiviseren: det er utenfor det Ekorn kan føre, og en regnskapsfører må føre året.
-en: If you choose this, the guide stops: it is outside what Ekorn can do, and your accountant must do the books for the year.
+en: If you choose this, the guide stops: it is outside what Ekorn can do, and an accountant must do the books for the year.
 
 nb: Vinduets bredde når det åpnes, i punkter
 en: The width of the window when it opens, in points
@@ -710,8 +710,8 @@ en: Show the log
 nb: {aar} kan ikke føres med Ekorn slik det står
 en: Ekorn cannot do the books for {aar} as things stand
 
-nb: {aar}/regnskap.md finnes fra før og er ikke ført med veiviseren. Den erstattes hvis du skriver regnskapet nå.
-en: {aar}/regnskap.md already exists and was not made with the guide. It is replaced if you write the accounts now.
+nb: Det ligger allerede et regnskap for {aar} som ikke er ført med veiviseren. Det erstattes hvis du skriver regnskapet nå.
+en: There are already accounts for {aar} that were not made with the guide. They are replaced if you write the accounts now.
 
 nb: {e} Ingenting er endret.
 en: {e} Nothing was changed.
@@ -876,8 +876,8 @@ en: The tax return
 nb: Til Skatteetaten, med næringsspesifikasjonen.
 en: To the Norwegian Tax Administration (Skatteetaten), with the business specification.
 
-nb: Kommer
-en: Coming
+nb: Kommer senere
+en: Coming later
 
 nb: Ekorn kan ikke sende skattemeldingen ennå. Send den med Wenche, eller selv i Altinn.
 en: Ekorn cannot send the tax return yet. Send it with Wenche, or yourself in Altinn.
@@ -889,7 +889,7 @@ nb: Kan ikke sendes nå
 en: Cannot be sent now
 
 nb: Prøvd mot testmiljøet
-en: Tried against the test environment
+en: Tried in the test environment
 
 nb: Sendt
 en: Sent
@@ -907,7 +907,7 @@ nb: Referanse: {referanse}.
 en: Reference: {referanse}.
 
 nb: Dette sendes:
-en: This is what's sent:
+en: This will be sent:
 
 nb: Mottaker: testmiljøet. En prøve, ikke levert på ordentlig.
 en: Recipient: the test environment. This is a trial: nothing is actually filed.
@@ -942,11 +942,11 @@ en: Altinn could not be opened. Go to the Altinn inbox in your browser.
 nb: Send inn: {hva}
 en: Submit: {hva}
 
-nb: Dette sendes til testmiljøet til {mottaker}, ikke på ordentlig. Skriv send for å sende.
-en: This goes to the test environment of {mottaker}, not for real. Type send to go ahead.
+nb: Dette sendes til testmiljøet til {mottaker}, ikke på ordentlig. Skriv «send» for å sende.
+en: This goes to the test environment of {mottaker}, not for real. Type "send" to go ahead.
 
-nb: Skriv send
-en: Type send
+nb: Skriv «send»
+en: Type "send"
 
 nb: Skriv organisasjonsnummeret
 en: Type the organisation number
@@ -990,8 +990,8 @@ en: Being sent now
 nb: Usikker
 en: Uncertain
 
-nb: Svaret kom ikke fram, så innsendingen kan ha kommet fram likevel. Se etter den i Altinn-innboksen før du sender på nytt, og si hva du fant.
-en: The response was lost, so the submission may have arrived anyway. Look for it in the Altinn inbox before you send again, and say what you found.
+nb: Ekorn fikk ikke svar, så innsendingen kan ha kommet fram likevel. Se etter den i Altinn-innboksen før du sender på nytt, og velg under hva du fant.
+en: Ekorn got no response, so the submission may have arrived anyway. Look for it in your Altinn inbox before you send again, then choose below what you found.
 
 nb: Åpne Altinn-innboksen
 en: Open the Altinn inbox
@@ -1019,7 +1019,7 @@ nb: For {dager} dager siden ({dato}), for {aar}
 en: {dager} days ago ({dato}), for {aar}
 
 nb: Er det sendt inn et annet sted, er alt i orden. Hvis ikke: lever så snart du kan.
-en: If it was filed elsewhere, all is well. If not, file as soon as you can.
+en: If it was submitted elsewhere, all is well. If not, submit as soon as you can.
 
 nb: Legg til i kalenderen
 en: Add to calendar
@@ -1099,8 +1099,8 @@ en: Notes from your accountant for {aar}
 nb: Legg inn svaret fra regnskapsføreren …
 en: Add your accountant's reply …
 
-nb: Velg regnskapsforer.yaml som regnskapsføreren sendte tilbake. Ekorn leser den og sier fra om noe ikke kan leses.
-en: Choose the regnskapsforer.yaml your accountant sent back. Ekorn reads it and tells you if anything can't be read.
+nb: Velg fila regnskapsføreren sendte tilbake (regnskapsforer.yaml). Ekorn sier fra om noe i den ikke kan leses.
+en: Choose the file your accountant sent back (regnskapsforer.yaml). Ekorn tells you if anything in it cannot be read.
 
 nb: Fila fra regnskapsføreren
 en: The file from your accountant
@@ -1109,7 +1109,7 @@ nb: Spørsmålet stilles på nytt i veiviseren, så du kan svare annerledes.
 en: The guide asks the question again, so you can answer differently.
 
 nb: Svaret fra regnskapsføreren (regnskapsforer.yaml)
-en: The accountant's reply (regnskapsforer.yaml)
+en: Your accountant's reply (regnskapsforer.yaml)
 
 nb: Tar tilbake svaret på «{tittel}», så det spørsmålet stilles på nytt.
 en: Takes back your answer to "{tittel}", so that question is asked again.
@@ -1126,10 +1126,10 @@ nb: Finn bilag i en mappe …
 en: Find documents in a folder …
 
 nb: Legg ved bilag {nr}: {gjelder}
-en: Attach to item {nr}: {gjelder}
+en: Attach as document {nr}: {gjelder}
 
-nb: Lesingen stoppet uventet. Prøv igjen.
-en: Reading stopped unexpectedly. Try again.
+nb: Lesingen av mappa stoppet uventet. Ingenting er lagt ved. Prøv igjen.
+en: Reading the folder stopped unexpectedly. Nothing was attached. Try again.
 
 nb: Velg mappa med bilagene
 en: Choose the folder with the documents
@@ -1146,7 +1146,7 @@ en: None of the files fits a missing document. The note under each file says why
 # Årskortet som liste, loggen i klartekst.
 
 nb: 1 frist har gått ut. Se fristene i sidefeltet.
-en: One deadline has passed. See the deadlines in the sidebar.
+en: 1 deadline has passed. See the deadlines in the sidebar.
 
 nb: {n} frister har gått ut. Se fristene i sidefeltet.
 en: {n} deadlines have passed. See the deadlines in the sidebar.
@@ -1173,10 +1173,10 @@ nb: Generalforsamling
 en: General meeting
 
 nb: Gjør klart til innsending
-en: Get ready to file
+en: Get ready to submit
 
 nb: Innsending
-en: Filing
+en: Submission
 
 nb: Kryptert kopi
 en: Encrypted copy
@@ -1202,8 +1202,8 @@ en: Keep a copy somewhere other than this computer.
 nb: Tallgrunnlag
 en: Figures
 
-nb: Valgfritt, men lurt det første året.
-en: Optional, but wise in the first year.
+nb: La en regnskapsfører se over året. Valgfritt, men lurt det første året.
+en: Have an accountant check the year. Optional, but wise in the first year.
 
 nb: dag
 en: day
@@ -1212,7 +1212,7 @@ nb: dager
 en: days
 
 nb: Året er sendt inn og låst
-en: The year is filed and locked
+en: The year is submitted and locked
 
 nb: Året låst
 en: Year locked
@@ -1222,13 +1222,13 @@ nb: {dok}: sendes nå.
 en: {dok}: being sent now.
 
 nb: {dok}: usikkert om den kom fram. Se i Altinn-innboksen.
-en: {dok}: not sure it arrived. Check your Altinn inbox.
+en: {dok}: it is unclear whether it arrived. Check your Altinn inbox.
 
 nb: {dok}: ikke sendt.
 en: {dok}: not sent.
 
 nb: {dok}: prøvd mot testmiljøet, ikke levert.
-en: {dok}: tried against the test environment, not filed.
+en: {dok}: tried in the test environment, not filed.
 
 nb: {dok}: sendt {dag}, men filene er endret etterpå.
 en: {dok}: sent {dag}, but the files have changed since.
@@ -1242,29 +1242,29 @@ en: {dok}: sent {dag}.
 nb: Til {mottaker}
 en: To {mottaker}
 
-nb: Forrådet tar sin egen sikkerhetskopi, så du har det du trenger. Flere steder er valgfritt.
-en: The Hoard makes its own backup, so you have what you need. More places are optional.
+nb: Forrådet tar sin egen sikkerhetskopi, så du har det du trenger. Flere lagringssteder er valgfritt.
+en: The Hoard makes its own backup, so you have what you need. Further storage places are optional.
 
 nb: Ekorn: krypteringsnøkkelen for {navn}
 en: Ekorn: the encryption key for {navn}
 
 nb: Fant ingen nøkkelring på denne maskinen. Nøkkelfila er ikke endret.
-en: There’s no keyring on this computer. The key file hasn’t been changed.
+en: There's no keyring on this computer. The key file hasn't been changed.
 
 nb: Nøkkelringen svarte ikke. Nøkkelfila er ikke endret.
-en: The keyring didn’t answer. The key file hasn’t been changed.
+en: The keyring didn't answer. The key file hasn't been changed.
 
 nb: Nøkkelringen er låst. Lås den opp (den spør etter passordet ditt), og prøv igjen. Nøkkelfila er ikke endret.
-en: The keyring is locked. Unlock it (it will ask for your password), then try again. The key file hasn’t been changed.
+en: The keyring is locked. Unlock it (it will ask for your password), then try again. The key file hasn't been changed.
 
 nb: Nøkkelen ligger i nøkkelringen
 en: The key is in the keyring
 
 nb: Nøkkelfila finnes ikke på denne maskinen, men maskinens nøkkelring har en kopi av den. Ekorn kan legge den tilbake.
-en: The key file isn’t on this computer, but the computer’s keyring has a copy of it. Ekorn can put it back.
+en: The key file isn't on this computer, but the computer's keyring has a copy of it. Ekorn can put it back.
 
 nb: En kopi av nøkkelen ligger også i nøkkelringen på denne maskinen. Den redder en slettet fil, men ikke en tapt maskin.
-en: A copy of the key is also in this computer’s keyring. That rescues a deleted file, but not a lost computer.
+en: A copy of the key is also in this computer's keyring. That rescues a deleted file, but not a lost computer.
 
 nb: Kopier nøkkelen
 en: Copy the key
@@ -1276,13 +1276,16 @@ nb: Hent nøkkelen fra nøkkelringen
 en: Fetch the key from the keyring
 
 nb: Nøkkelen lå ikke i nøkkelringen likevel. Ingenting er endret.
-en: The key wasn’t in the keyring after all. Nothing has been changed.
+en: The key wasn't in the keyring after all. Nothing has been changed.
 
 nb: Nøkkelen i nøkkelringen hører ikke til dette regnskapet. Ingenting er endret.
-en: The key in the keyring doesn’t belong to these accounts. Nothing has been changed.
+en: The key in the keyring doesn't belong to these accounts. Nothing has been changed.
 
 nb: Nøkkelen er lagt tilbake fra nøkkelringen. Kopiene kan låses opp igjen.
 en: The key has been put back from the keyring. The copies can be unlocked again.
 
 nb: Kunne ikke skrive nøkkelfila {fil}: {e}
-en: Couldn’t write the key file {fil}: {e}
+en: Couldn't write the key file {fil}: {e}
+
+nb: Begynn på {aar}
+en: Start {aar}

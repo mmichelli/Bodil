@@ -118,7 +118,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 |---|---|
 | `oversikt.undertittel` | Regnskapet for et passivt holdingselskap, år for år. |
 | `oversikt.aar` | Regnskapsår |
-| `oversikt.ingen_aar` | Ingen regnskapsår ennå. Neste steg begynner på {aar}: velg fila fra banken, så tar veiviseren det derfra. |
+| `oversikt.ingen_aar` | Ingen regnskapsår ennå. Veiviseren begynner med fila fra banken for {aar}, og stiller spørsmålene derfra. |
 | `oversikt.start` | Start her: fyll inn selskapet, eieren og åpningsbalansen. Hvert felt har en forklaring. |
 | `oversikt.lag_selskap` | Fyll inn selskapet |
 | `oversikt.neste_steg` | Neste steg |
@@ -135,11 +135,11 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `oversikt.innstillinger` | Innstillinger |
 | `oversikt.innstillinger.hjelp` | Språk, farger, tekststørrelse og hva som vises |
 | `oversikt.oppdater` | Oppdater |
-| `oversikt.oppdater.hjelp` | Tegn alt på nytt fra det som ligger i mappa |
+| `oversikt.oppdater.hjelp` | Les mappa på nytt, hvis noe er endret utenfor Ekorn |
 | `oversikt.kommandoer` | Kommandoer |
 | `oversikt.kommandoer.hjelp` | Søk i alt som kan gjøres nå |
 | `oversikt.neste` | Neste steg for {aar} |
-| `oversikt.neste.hjelp` | Åpner det som står som neste steg på årskortet |
+| `oversikt.neste.hjelp` | Åpne neste steg på årskortet |
 | `oversikt.frister.hjelp` | Vis eller skjul fristene |
 | `kort.veiviser` | Åpne veiviseren |
 | `kort.veiviser.ny` | Før året |
@@ -157,10 +157,10 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `kort.kontroller` | Kontroller regnskapet |
 | `kort.kontroller.hjelp` | Kjør kontrollen på nytt, og skriv spesifikasjoner og SAF-T |
 | `kort.laas` | Lås året |
-| `kort.laas.hjelp` | Gjør dette når året er sendt inn og bekreftet |
-| `kort.lag_nokkel` | Lag nøkkel |
+| `kort.laas.hjelp` | Lås når året er sendt inn og bekreftet. Et låst år kan ikke endres. |
+| `kort.lag_nokkel` | Lag nøkkelen til kopiene |
 | `kort.velg_mappe` | Velg mappe for kopien … |
-| `kort.sikre` | Sikre kryptert kopi |
+| `kort.sikre` | Lag kryptert kopi |
 | `kort.sikre.velg` | Mappe for sikkerhetskopier |
 | `kort.sikre.legges` | Kopien legges i {sti} |
 | `kort.send` | Send inn |
@@ -193,7 +193,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `send.aarsregnskap.til` | Til Regnskapsregisteret, gjennom Altinn. Du signerer selv i Altinn etterpå. |
 | `send.skattemelding` | Skattemeldingen |
 | `send.skattemelding.til` | Til Skatteetaten, med næringsspesifikasjonen. |
-| `send.kommer` | Kommer |
+| `send.kommer` | Kommer senere |
 | `send.kommer.tekst` | Ekorn kan ikke sende skattemeldingen ennå. Send den med Wenche, eller selv i Altinn. |
 | `send.ikke_sendt` | Ikke sendt |
 | `send.ikke_klar` | Kan ikke sendes nå |
@@ -216,12 +216,12 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `send.signer.tekst` | Årsregnskapet er ikke levert før du har signert det i Altinn med BankID. |
 | `send.signer.aapnet_ikke` | Altinn kunne ikke åpnes. Gå til Altinn-innboksen i nettleseren. |
 | `send.bekreft.tittel` | Send inn: {hva} |
-| `send.bekreft.test` | Dette sendes til testmiljøet til {mottaker}, ikke på ordentlig. Skriv send for å sende. |
-| `send.bekreft.felt` | Skriv send |
+| `send.bekreft.test` | Dette sendes til testmiljøet til {mottaker}, ikke på ordentlig. Skriv «send» for å sende. |
+| `send.bekreft.felt` | Skriv «send» |
 | `send.bekreft.felt.prod` | Skriv organisasjonsnummeret |
 | `send.sendes_naa` | Sendes nå |
 | `send.usikker` | Usikker |
-| `send.usikker.tekst` | Svaret kom ikke fram, så innsendingen kan ha kommet fram likevel. Se etter den i Altinn-innboksen før du sender på nytt, og si hva du fant. |
+| `send.usikker.tekst` | Ekorn fikk ikke svar, så innsendingen kan ha kommet fram likevel. Se etter den i Altinn-innboksen før du sender på nytt, og velg under hva du fant. |
 | `send.aapne_innboks` | Åpne Altinn-innboksen |
 | `send.ligger_der` | Den ligger der |
 | `send.ligger_ikke_der` | Den ligger ikke der |
@@ -232,7 +232,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `side.frist` | {dato} · for {aar} |
 | `side.dager_igjen` | {dager} dager igjen |
 | `side.laaste` | Låste år |
-| `side.kontroller_laaste` | Kontroller låste år |
+| `side.kontroller_laaste` | Kontroller at låste år er uendret |
 | `side.mappe` | Mappe: {sti} |
 | `felles.alle_aar` | Alle år |
 | `felles.alle_aar.hjelp` | Tilbake til oversikten |
@@ -281,7 +281,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `bilag.undertittel` | Dokumentasjonen bak regnskapet |
 | `bilag.lov` | Det som er bokført, skal kunne dokumenteres, og bilagene tas vare på i fem år (bokføringsloven § 10 og § 13). Bankgebyrer og bankrenter trenger ikke eget bilag. |
 | `bilag.kopieres` | Ekorn tar en kopi av fila. Originalen røres ikke, og kopien blir med når året låses og sikres. |
-| `bilag.ingen` | Ingen bilag å vise: året er ikke ført med veiviseren ennå. |
+| `bilag.ingen` | Ingen bilag ennå. Før året med veiviseren først, så viser Ekorn hva året trenger. |
 | `bilag.alle` | Alle påkrevde bilag er lagt ved. |
 | `bilag.paakrevd` | Påkrevd |
 | `bilag.anbefalt` | Anbefalt |
@@ -293,14 +293,14 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `gjennomgang.tittel` | Gjennomgang {aar} |
 | `gjennomgang.undertittel` | Alt en regnskapsfører trenger for å se over året, uten fødselsnummer. Lagre den som fil, og send den selv. |
 | `gjennomgang.lagre` | Lagre som fil … |
-| `gjennomgang.lagre.hjelp` | Skriv gjennomgangen til en fil du kan sende til regnskapsfører |
+| `gjennomgang.lagre.hjelp` | Lagre gjennomgangen som en fil du kan sende til regnskapsføreren |
 | `gjennomgang.lagre.dialog` | Lagre gjennomgangen |
 | `gjennomgang.kopier.hjelp` | Kopier gjennomgangen som Markdown |
 | `logg.tittel` | Logg |
 | `logg.undertittel` | Det som er gjort, kontrollert og skrevet, nyeste først. |
 | `logg.kopier.hjelp` | Kopier loggen som tekst |
 | `protokoll.tittel` | Protokoll for {aar} |
-| `protokoll.tekst` | Protokollen godkjenner årsregnskapet for {aar} og vedtar hva som skjer med resultatet. Den bygger på det kontrollerte regnskapet. Det eneste Ekorn ikke vet, er når generalforsamlingen ble holdt. Fristen er 30.06.{neste}. |
+| `protokoll.tekst` | Protokollen godkjenner årsregnskapet for {aar} og vedtar hva som skjer med resultatet. Ekorn lager den fra det kontrollerte regnskapet. Skriv inn datoen generalforsamlingen ble holdt. Fristen for møtet er 30.06.{neste}. |
 | `protokoll.felt` | Møtedato (DD.MM.ÅÅÅÅ) |
 | `protokoll.knapp` | Lag protokollen |
 | `tallgrunnlag.tittel` | Tallgrunnlag for {aar} |
@@ -328,11 +328,11 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `oppsett.tema.mork` | Mørkt |
 | `oppsett.aksent` | Aksentfarge, f.eks. #2F63B0 (tom for Ekorns egen) |
 | `oppsett.tekst` | Tekst |
-| `oppsett.tekst.hjelp` | Appen er mest tekst, så hvordan teksten er satt er det meste av hvordan den ser ut. |
+| `oppsett.tekst.hjelp` | Appen er mest tekst, så disse valgene avgjør det meste av utseendet. |
 | `oppsett.storrelse` | Tekststørrelse |
 | `oppsett.storrelse.hjelp` | I punkter. Ekorns egen er 17. |
 | `oppsett.linje` | Linjeavstand |
-| `oppsett.linje.hjelp` | Som et multiplum av tekststørrelsen. Ekorns egen er 1,5. |
+| `oppsett.linje.hjelp` | I forhold til tekststørrelsen. Ekorns egen er 1,5. |
 | `oppsett.skala` | Overskrifter |
 | `oppsett.skala.hjelp` | Hvor mye større hver overskrift er enn den under. Ekorns egen er 1,2. |
 | `oppsett.kolonne` | Bredde på teksten |
@@ -351,7 +351,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `oppsett.vis.frister` | Fristene i sidefeltet |
 | `oppsett.vis.frister.hjelp` | Av: sidefeltet åpnes med knappen øverst til venstre. |
 | `oppsett.vis.gjennomgang` | Knappen «Vis gjennomgangen» |
-| `oppsett.vis.gjennomgang.hjelp` | Den samlede oversikten til regnskapsfører. |
+| `oppsett.vis.gjennomgang.hjelp` | Den samlede oversikten til regnskapsføreren. |
 | `oppsett.vis.kontroller` | Knappen «Kontroller regnskapet» |
 | `oppsett.vis.kontroller.hjelp` | Regnskapet kontrolleres uansett hver gang det skrives. |
 | `oppsett.vis.mappe` | Mappa regnskapet ligger i |

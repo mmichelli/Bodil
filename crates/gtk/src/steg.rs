@@ -223,7 +223,7 @@ fn finn_bilag(ui: &Rc<Ui>, aar: i32) {
 pub(crate) fn les_bilagsmappe(ui: &Rc<Ui>, aar: i32, mappe: std::path::PathBuf) {
     let (rot, u) = (ui.rot.clone(), ui.clone());
     glib::spawn_future_local(async move {
-        let r = gio::spawn_blocking(move || kjerne::foreslaa_bilag(&rot, aar, &mappe)).await.unwrap_or_else(|_| Err(tr!("Lesingen stoppet uventet. Prøv igjen.")));
+        let r = gio::spawn_blocking(move || kjerne::foreslaa_bilag(&rot, aar, &mappe)).await.unwrap_or_else(|_| Err(tr!("Lesingen av mappa stoppet uventet. Ingenting er lagt ved. Prøv igjen.")));
         match r {
             Ok(funn) => vis_funn(&u, aar, funn),
             Err(e) => {

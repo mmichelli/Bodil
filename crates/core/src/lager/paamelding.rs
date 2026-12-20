@@ -272,7 +272,7 @@ pub fn hent_kode(adresse: &str, http: &dyn Http) -> Result<String, String> {
     let (status, v) = kall(adresse, "POST", STI_BLI_MED, http)?;
     match (status, v["feil"].as_str().unwrap_or_default(), v["kode"].as_str()) {
         (201, _, Some(kode)) => Ok(kode.to_string()),
-        (_, "for_mange_fra_deg", _) => Err(tr!("Lagringsstedet har gitt flere plasser til nettet ditt det siste døgnet enn det gir. Prøv igjen i morgen. Ingenting er endret.")),
+        (_, "for_mange_fra_deg", _) => Err(tr!("Lagringsstedet har alt gitt nettet ditt så mange plasser som det gir på ett døgn. Prøv igjen i morgen. Ingenting er endret.")),
         (_, "for_mange_i_dag", _) => Err(tr!("Lagringsstedet har gitt så mange plasser i dag som det gir på ett døgn. Prøv igjen i morgen. Ingenting er endret.")),
         (_, "fullt", _) => Err(tr!("Lagringsstedet er fullt og tar ikke imot flere. Velg et annet lagringssted. Ingenting er endret.")),
         _ => Err(nede()),

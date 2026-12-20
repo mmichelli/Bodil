@@ -1,5 +1,5 @@
 //! Regnskapsføreren på årskortet: merknadene som står åpne, om året er gjennomgått, og
-//! knappen «Send til regnskapsføreren», som lager pakken i en mappe eieren velger.
+//! knappen «Lag pakke til regnskapsføreren», som lager pakken i en mappe eieren velger.
 //! Filene med fødselsnummer er ikke med herfra: de tas med i terminalen, med
 //! `ekorn regnskapsforer <år> --med-fodselsnummer`.
 
@@ -23,7 +23,7 @@ pub fn paa_kortet(ui: &Rc<Ui>, a: &kjerne::Aar, kort: &gtk::Box) {
         let advarsel = !(uendret && n + 1 == linjer.len());
         kort.append(&deler::etikett(&crate::uten_kommandoer(linje.trim_start_matches("  - ")), &["caption", if advarsel { "warning" } else { "dim-label" }]));
     }
-    let knapp = gtk::Button::builder().label(tr!("Send til regnskapsføreren")).tooltip_text(tr!("Lag en pakke til regnskapsføreren i en mappe du velger: regnskapet, SAF-T, saldobalanse, hovedbok, bilag, protokoll, innsendingsstatus og et utkast til uttalelse fra styret. Filer med fødselsnummer er ikke med.")).css_classes(["pill", "flat"]).halign(gtk::Align::Start).build();
+    let knapp = gtk::Button::builder().label(tr!("Lag pakke til regnskapsføreren")).tooltip_text(tr!("Lag en pakke til regnskapsføreren i en mappe du velger: regnskapet, SAF-T, saldobalanse, hovedbok, bilag, protokoll, innsendingsstatus og et utkast til uttalelse fra styret. Filer med fødselsnummer er ikke med.")).css_classes(["pill", "flat"]).halign(gtk::Align::Start).build();
     let (u, aar) = (ui.clone(), a.aar);
     knapp.connect_clicked(move |_| {
         let dialog = gtk::FileDialog::builder().title(tr!("Velg mappa pakken skal i")).modal(true).build();
@@ -41,7 +41,7 @@ pub fn paa_kortet(ui: &Rc<Ui>, a: &kjerne::Aar, kort: &gtk::Box) {
     }
     let rad = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     // Fila regnskapsføreren sender tilbake.
-    let inn = gtk::Button::builder().label(tr!("Legg inn svaret fra regnskapsføreren …")).tooltip_text(tr!("Velg regnskapsforer.yaml som regnskapsføreren sendte tilbake. Ekorn leser den og sier fra om noe ikke kan leses.")).css_classes(["pill", "flat"]).build();
+    let inn = gtk::Button::builder().label(tr!("Legg inn svaret fra regnskapsføreren …")).tooltip_text(tr!("Velg fila regnskapsføreren sendte tilbake (regnskapsforer.yaml). Ekorn sier fra om noe i den ikke kan leses.")).css_classes(["pill", "flat"]).build();
     let (ui, aar) = (ui.clone(), a.aar);
     inn.connect_clicked(move |_| {
         // Bare YAML-filer, så en annen fil ikke velges ved et uhell.

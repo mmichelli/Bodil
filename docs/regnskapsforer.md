@@ -11,7 +11,7 @@ ekorn regnskapsforer <år> --zip <fil>           # én zip-fil
 ekorn regnskapsforer <år> --med-fodselsnummer   # også filene med fødselsnummer, i en egen mappe
 ```
 
-På engelsk heter kommandoen også `ekorn accountant`. I vinduet er det knappen «Send til regnskapsføreren» på årskortet (uten filene med fødselsnummer).
+På engelsk heter kommandoen også `ekorn accountant`. I vinduet er det knappen «Lag pakke til regnskapsføreren» på årskortet (uten filene med fødselsnummer).
 
 | Fil | Hva |
 |---|---|

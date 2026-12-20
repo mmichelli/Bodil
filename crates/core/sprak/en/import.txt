@@ -8,7 +8,7 @@ nb: Bankfila, linje {linje_nr}: et anførselstegn avsluttes ikke. Rett linja, el
 en: Bank file, line {linje_nr}: a quotation mark is not closed. Fix the line, or download the file again from the bank.
 
 nb: Bankfila, linje {linje_nr}: har {felt} felt, men overskriften har {kolonner}. Står det et skilletegn i beskrivelsen, sett beskrivelsen i anførselstegn.
-en: Bank file, line {linje_nr}: has {felt} fields, but the header has {kolonner}. If the description contains a separator, put the description in quotation marks.
+en: Bank file, line {linje_nr}: there are {felt} fields, but the header has {kolonner}. If the description contains a separator, put the description in quotation marks.
 
 nb: Bankfila, linje {linje_nr}: mangler dato. Fyll inn datoen, eller last ned fila på nytt fra banken.
 en: Bank file, line {linje_nr}: the date is missing. Fill in the date, or download the file again from the bank.
@@ -17,7 +17,7 @@ nb: Bankfila, linje {linje_nr}: «{verdi}» er ikke en gyldig dato. Datoen skal 
 en: Bank file, line {linje_nr}: "{verdi}" is not a valid date. Write the date as YYYY-MM-DD or DD.MM.YYYY.
 
 nb: Bankfila, linje {linje_nr}: beløpet er i {valuta}. Ekorn fører bare kontoer i norske kroner: en valutakonto er utenfor modellen. Last ned eksporten for selskapets konto i NOK.
-en: Bank file, line {linje_nr}: the amount is in {valuta}. Ekorn only keeps accounts in Norwegian kroner: a foreign currency account is outside what Ekorn can do. Download the export for the company's account in NOK.
+en: Bank file, line {linje_nr}: the amount is in {valuta}. Ekorn only does the books for accounts in Norwegian kroner: a foreign currency account is outside what Ekorn can do. Download the export for the company's account in NOK.
 
 nb: Bankfila, linje {linje_nr}: «{verdi}» er ikke et gyldig beløp. Beløpet skal være et tall, for eksempel -1250,00.
 en: Bank file, line {linje_nr}: "{verdi}" is not a valid amount. The amount must be a number, for example -1250,00.
@@ -26,7 +26,7 @@ nb: Bankfila, linje {linje_nr}: mangler beløp. Fyll inn beløpet, eller last ne
 en: Bank file, line {linje_nr}: the amount is missing. Fill in the amount, or download the file again from the bank.
 
 nb: Bankfila, linje {linje_nr}: har beløp både inn og ut. Del den i to linjer.
-en: Bank file, line {linje_nr}: has an amount both in and out. Split it into two lines.
+en: Bank file, line {linje_nr}: there is an amount both in and out. Split it into two lines.
 
 nb: Bankfila, linje {linje_nr}: negativt beløp i kolonnen for penger inn. Ekorn gjetter ikke på om det er en korreksjon eller en utbetaling. Gikk pengene ut av kontoen, flytt beløpet til kolonnen for penger ut, uten minustegn.
 en: Bank file, line {linje_nr}: a negative amount in the column for money in. Ekorn doesn't guess whether it is a correction or a payment. If the money went out of the account, move the amount to the column for money out, without the minus sign.
@@ -85,7 +85,7 @@ nb: SAF-T-fila har ingen bevegelser på en bankkonto (konto 1900 til 1999). Er s
 en: The SAF-T file has no movements on a bank account (accounts 1900 to 1999). If the company's bank account is kept on another account, download the transactions from the bank instead.
 
 nb: SAF-T-fila har bevegelser på flere bankkontoer ({kontoer}). Ekorn fører én bankkonto: flere kontoer er utenfor modellen.
-en: The SAF-T file has movements on more than one bank account ({kontoer}). Ekorn keeps one bank account: more accounts are outside what Ekorn can do.
+en: The SAF-T file has movements on more than one bank account ({kontoer}). Ekorn does the books for one bank account: more than one is outside what Ekorn can do.
 
 nb: SAF-T-fila går ikke opp på konto {konto}: inngående saldo {saldo_inn} pluss bevegelsene gir {gir}, men utgående saldo står som {saldo_ut}. Eksporter fila på nytt for hele regnskapsåret.
 en: The SAF-T file doesn't add up on account {konto}: the opening balance {saldo_inn} plus the movements gives {gir}, but the closing balance is {saldo_ut}. Export the file again for the whole financial year.
@@ -94,7 +94,7 @@ nb: Konto {konto} i SAF-T-fila går opp: inngående saldo {saldo_inn} pluss beve
 en: Account {konto} in the SAF-T file adds up: the opening balance {saldo_inn} plus the movements gives the closing balance {saldo_ut}.
 
 nb: Bare bevegelsene på bankkontoen er hentet. Hvordan det andre systemet har ført dem er ikke lest: Ekorn fører året selv, og spør om det som trengs.
-en: Only the movements on the bank account have been taken. How the other system booked them is not read: Ekorn does the books for the year itself, and asks about what it needs.
+en: Only the movements on the bank account have been read in. Ekorn does not read how the other system booked them: it does the books for the year itself, and asks about what it needs.
 
 nb: 1 linje er inngående balanse ført som bilag. Den er ikke en transaksjon, og er ikke tatt med.
 en: 1 line is an opening balance booked as an entry. It is not a transaction, and is left out.
@@ -123,16 +123,16 @@ nb: Fant ingen {navn}, så ingenting er hentet. Lag en API-nøkkel med lesetilga
 en: No {navn} was found, so nothing was fetched. Create an API key with read access at Folio (app.folio.no/til/api-tilgang), and put the line {navn}=<the key> in a file called .env in the accounts folder. That file is not in git.
 
 nb: Fikk ikke kontakt med Folio, så ingenting er hentet. Kontroller nettforbindelsen og prøv igjen.
-en: Could not reach Folio, so nothing was fetched. Check the internet connection and try again.
+en: Ekorn couldn't reach Folio, so nothing was fetched. Check your internet connection and try again.
 
 nb: Svaret fra Folio kunne ikke leses. Ingenting er skrevet. Prøv igjen senere.
 en: The response from Folio could not be read. Nothing was written. Try again later.
 
 nb: Folio godtok ikke API-nøkkelen (HTTP {kode}) ved henting av {hva}. Ingenting er skrevet. Kontroller at nøkkelen i .env er riktig og har lesetilgang.
-en: Folio did not accept the API key (HTTP {kode}) when fetching {hva}. Nothing was written. Check that the key in .env is correct and has read access.
+en: Folio did not accept the API key (HTTP {kode}) when Ekorn asked for {hva}. Nothing was written. Check that the key in .env is correct and has read access.
 
 nb: Folio svarte HTTP {kode} ved henting av {hva}. Ingenting er skrevet. Prøv igjen senere.
-en: Folio answered HTTP {kode} when fetching {hva}. Nothing was written. Try again later.
+en: Folio answered with HTTP {kode} when Ekorn asked for {hva}. Nothing was written. Try again later.
 
 nb: kontoene
 en: the accounts
@@ -144,7 +144,7 @@ nb: Folio ga ingen kontoer for denne nøkkelen. Kontroller at nøkkelen hører t
 en: Folio returned no accounts for this key. Check that the key belongs to the company.
 
 nb: Fant ingen konto i Folio som heter eller har nummeret «{konto}». Ingenting er hentet.
-en: Found no account in Folio with the name or number "{konto}". Nothing was fetched.
+en: There is no account in Folio with the name or number "{konto}". Nothing was fetched.
 
 nb: Selskapet har flere kontoer i Folio. Velg én med --konto <nummer eller navn>:
   {liste}
@@ -188,7 +188,7 @@ nb: Fila er ikke en PDF, så Ekorn kan ikke foreslå en linje. Legg den ved selv
 en: The file is not a PDF, so Ekorn can't suggest a line. Attach it yourself, or save the document as a PDF.
 
 nb: PDF-en kunne ikke leses, så Ekorn kan ikke foreslå en linje. Se selv hvilken linje den hører til.
-en: The PDF could not be read, so Ekorn can't suggest a line. Check yourself which line it belongs to.
+en: The PDF could not be read, so Ekorn can't suggest a line. Check for yourself which line it belongs to.
 
 nb: PDF-en har ingen tekst Ekorn kan lese. Den er trolig skannet som bilde: se selv hvilken linje den hører til.
-en: The PDF has no text Ekorn can read. It was probably scanned as an image: check yourself which line it belongs to.
+en: The PDF has no text Ekorn can read. It was probably scanned as an image: check for yourself which line it belongs to.

@@ -134,7 +134,7 @@ fn kontrollen_oppdager_at_bankeksporten_er_endret_etter_at_regnskapet_ble_skreve
     assert!(kjerne::kontroller_aar(t.path(), 2025, "2026-01-10").unwrap().avvik.is_empty());
     fs::write(t.path().join("2025/bankeksport.csv"), BANK.replace("Gebyr kontohold,-50", "Gebyr kontohold,-150")).unwrap();
     let k = kjerne::kontroller_aar(t.path(), 2025, "2026-01-10").unwrap();
-    assert!(k.avvik.iter().any(|a| a.contains("bankeksporten") && a.contains("ekorn foer 2025")), "{:?}", k.avvik);
+    assert!(k.avvik.iter().any(|a| a.contains("bankfila") && a.contains("ekorn foer 2025")), "{:?}", k.avvik);
     // Status viser ikke lenger året som kontrollert.
     let s = kjerne::status(t.path(), 2025);
     assert!(s.neste.unwrap().contains("stemmer ikke lenger"), "status");
@@ -156,7 +156,7 @@ fn kontrollen_oppdager_at_fjoraaret_er_endret() {
     lagret(svar(t.path(), "belop", &[("belop", "3000")]));
     kjerne::veiviser_skriv(t.path(), 2025, false, "2027-01-11").unwrap();
     let k = kjerne::kontroller_aar(t.path(), 2026, "2027-01-11").unwrap();
-    assert!(k.avvik.iter().any(|a| a.contains("2025/regnskap.md")), "{:?}", k.avvik);
+    assert!(k.avvik.iter().any(|a| a.contains("regnskapet for 2025")), "{:?}", k.avvik);
 }
 
 #[test]

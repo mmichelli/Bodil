@@ -29,7 +29,7 @@ fn neste_steg_foelger_filene() {
     let rot = t.path();
     fs::create_dir(rot.join("2025")).unwrap();
     let neste = |r: &Path| kjerne::status(r, 2025).neste.unwrap();
-    assert!(neste(rot).contains("bankeksport.csv"));
+    assert!(neste(rot).contains("bankfila"));
     skriv(rot, "2025/bankeksport.csv", "");
     assert!(neste(rot).starts_with("Før regnskapet"));
     for f in ["regnskap.md", "spesifikasjoner.md", "protokoll.md", "config.yaml"] {

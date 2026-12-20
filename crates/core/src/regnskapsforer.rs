@@ -363,7 +363,7 @@ pub fn utfyllende(m: &Merknad, aar: i32) -> Vec<String> {
                 ut.push(tr!("Er du enig, ta tilbake svaret og svar på nytt (ekorn foer {aar} --angre {id}).", aar, id));
             }
         }
-        Gjelder::Bilag { nr, .. } if m.status == Status::ManglerDokument => ut.push(tr!("Legg ved dokumentet: ekorn bilag {aar} {nr} <fil>", aar, nr)),
+        Gjelder::Bilag { nr, .. } if m.status == Status::ManglerDokument => ut.push(tr!("Legg ved dokumentet (ekorn bilag {aar} {nr} <fil>).", aar, nr)),
         Gjelder::Linje(_) => {
             if let Some(f) = &m.forslag {
                 ut.push(tr!("Regnskapsførerens forslag: {forslag}", forslag = f));
@@ -503,7 +503,7 @@ pub fn legg_inn(rot: &Path, aar: i32, fil: &Path) -> Result<Kontroll, String> {
     let maal = rot.join(aar.to_string()).join(MERKNADSFIL);
     std::fs::write(&maal, &tekst).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/{MERKNADSFIL}"), e))?;
     let aapne = t.merknader.iter().filter(|m| m.aapen()).count();
-    let mut linjer = vec![tr!("Merknadene fra regnskapsføreren er lagt i {aar}/{fil}.", aar, fil = MERKNADSFIL)];
+    let mut linjer = vec![tr!("Svaret fra regnskapsføreren er lagt inn i {aar}/{fil}.", aar, fil = MERKNADSFIL)];
     linjer.push(match aapne {
         0 => tr!("Ingen merknader står åpne."),
         1 => tr!("1 merknad står åpen (ekorn regnskapsforer {aar} --merknader).", aar),
@@ -987,7 +987,7 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
         filer.push(("hovedbok.csv".into(), hovedbok(&hb, &dokumentasjon)));
         filer.push(("bilagsoversikt.md".into(), oversikt.into_bytes()));
     } else {
-        merknader.push(tr!("Regnskapet gikk ikke gjennom kontrollen, så saldobalanse og hovedbok er ikke med (ekorn sjekk {aar}).", aar));
+        merknader.push(tr!("Regnskapet gikk ikke gjennom kontrollen, så saldobalanse og hovedbok er ikke med. Se hva kontrollen fant (ekorn sjekk {aar}), rett det, og lag pakken på nytt.", aar));
     }
     filer.push(("innsendingsstatus.md".into(), innsendingsstatus(rot, aar, dato).into_bytes()));
     filer.push(("uttalelse-fra-styret.md".into(), uttalelse(rot, aar, sjekk.as_ref(), dato).into_bytes()));
@@ -1012,7 +1012,7 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
     } else if !fnr_filer.is_empty() {
         let navn = fnr_filer.iter().map(|(f, _)| format!("`{f}`")).collect::<Vec<_>>().join(", ");
         utelatt.push(format!("Filer med fødselsnummer ({navn}). Eieren kan lage pakken med `--med-fodselsnummer` hvis du trenger dem; de legges da i en egen mappe, `{MED_FNR}/`."));
-        merknader.push(tr!("Filer med fødselsnummer er ikke med ({antall}). Trenger regnskapsføreren dem, lag pakken med --med-fodselsnummer.", antall = fnr_filer.len()));
+        merknader.push(tr!("Filer med fødselsnummer er ikke med ({antall}). Trenger regnskapsføreren dem, lag pakken i terminalen med --med-fodselsnummer.", antall = fnr_filer.len()));
     }
 
     let navn = selskapsfelt(rot, "navn");
@@ -1023,7 +1023,7 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
         let advarsel = format!("> **Merk:** {e} Navn, org.nr. og personer i pakken kan derfor være eksempler, ikke selskapets egne.\n\n");
         let etter_tittel = lesmeg.find("\n\n").map(|i| i + 2).unwrap_or(0);
         lesmeg.insert_str(etter_tittel, &advarsel);
-        merknader.push(tr!("selskap.yaml har fortsatt eksempeldataene, og pakken har dem med. README sier fra øverst. Fyll inn selskapets egne opplysninger og lag pakken på nytt."));
+        merknader.push(tr!("Pakken er laget med eksempeldataene i selskap.yaml, ikke selskapets egne opplysninger. README sier fra øverst. Fyll inn selskapets egne opplysninger og lag pakken på nytt."));
     }
     filer.insert(0, ("README.md".into(), lesmeg.into_bytes()));
     let mut summer = format!("# Sjekksummen (sha256) av hver fil i pakken. Kontroller med: sha256sum -c {SJEKKSUMMER}\n");
@@ -1110,7 +1110,7 @@ pub fn skriv_pakke(rot: &Path, aar: i32, maal: Maal, i_dag: &str, med_fnr: bool)
     linjer.extend(pakke.merknader.iter().map(|m| tr!("Merk: {m}", m)));
     linjer.push(tr!("Versjon: {versjon}", versjon = pakke.versjon));
     linjer.push(tr!("Send pakken til regnskapsføreren på en sikker måte. README.md i pakken forklarer hva den inneholder, og hvordan regnskapsføreren svarer i regnskapsforer.yaml."));
-    linjer.push(tr!("Når svaret kommer: ekorn regnskapsforer {aar} --legg-inn <fil>", aar));
+    linjer.push(tr!("Når svaret kommer, legg det inn (ekorn regnskapsforer {aar} --legg-inn <fil>).", aar));
     Ok(Kontroll { linjer, avvik: Vec::new(), filer: skrevet })
 }
 

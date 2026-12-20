@@ -26,7 +26,7 @@ nb: {tjeneste} ({miljo}): {steg} feilet.
 en: {tjeneste} ({miljo}): {steg} failed.
 
 nb: Oppgi referansen {referanse} hvis du kontakter {tjeneste}.
-en: Give the reference {referanse} if you contact {tjeneste}.
+en: Quote the reference {referanse} if you contact {tjeneste}.
 
 nb: ikke noe svar
 en: no response
@@ -35,7 +35,7 @@ nb: {tjeneste}: {steg} ({metode} {url}, {bytes} byte sendt): {utfall}
 en: {tjeneste}: {steg} ({metode} {url}, {bytes} bytes sent): {utfall}
 
 nb: Fikk ikke noe svar. Det er ikke sikkert om forespørselen kom fram. Kontroller nettforbindelsen og prøv igjen.
-en: No response. It is not certain whether the request arrived. Check the internet connection and try again.
+en: There was no response. It is not certain whether the request arrived. Check the internet connection and try again.
 
 nb: Innloggingen ble ikke godtatt.
 en: The login was not accepted.
@@ -163,7 +163,7 @@ nb: Skjemaene er mottatt, men oppgaven er ikke bekreftet og regnes ikke som leve
 en: The forms were received, but the return is not confirmed and does not count as delivered. Submit again.
 
 nb: Svaret manglet forsendelses-id, så Ekorn kan ikke si at oppgaven er levert. Kontroller i Altinn-innboksen.
-en: The response did not include a shipment ID, so Ekorn can't say the return was delivered. Check the Altinn inbox.
+en: The response did not include a delivery reference (forsendelses-id), so Ekorn can't say the return was delivered. Check the Altinn inbox.
 
 # --- Kontrollen av config.yaml ---
 
@@ -387,7 +387,7 @@ nb: Næringsspesifikasjonens {kategori} summerer til {faktisk}, men regnskapet v
 en: The business specification's {kategori} adds up to {faktisk}, but the accounts show {forventet}.
 
 nb: {felt} ser ikke ut som en id fra Digdirs selvbetjening: den har bare bokstaver, tall, bindestrek, punktum og kolon. Ingenting er endret.
-en: {felt} does not look like an ID from Digdir's self-service portal: it has only letters, digits, hyphens, full stops and colons. Nothing was changed.
+en: {felt} does not look like an ID from Digdir's self-service portal: it has only letters, digits, hyphens, full stops, and colons. Nothing was changed.
 
 # --- Skattemeldingen (sending/skattemelding.rs) ---
 
@@ -422,7 +422,7 @@ nb: Ingenting er lastet opp, og skattemeldingen er ikke levert.
 en: Nothing was uploaded, and the tax return has not been delivered.
 
 nb: Svaret manglet id-en til innsendingen. Ingenting er lastet opp, og skattemeldingen er ikke levert.
-en: The response did not include the submission's id. Nothing was uploaded, and the tax return has not been delivered.
+en: The response did not include the submission ID. Nothing was uploaded, and the tax return has not been delivered.
 
 nb: Det ligger en uferdig innsending uten skattemeldingen i Altinn. Skattemeldingen er ikke levert. Send på nytt, eller slett den uferdige i Altinn.
 en: An unfinished submission without the tax return is in Altinn. The tax return has not been delivered. Submit again, or delete the unfinished one in Altinn.
@@ -458,7 +458,7 @@ nb: Hva {kode} betyr: {forklaring}
 en: What {kode} means: {forklaring}
 
 nb: Skattemeldingen har ingen skattepliktige poster, mens næringsspesifikasjonen har innhold. For et passivt holdingselskap mangler som regel formuesverdien av aksjene selskapet eier: lag tallgrunnlaget på nytt med den (ekorn config {aar} --formuesverdi <kr>).
-en: The tax return has no taxable items, while the business specification has content. For a passive holding company, the wealth value of the shares the company owns is usually missing: make the figures again with it (ekorn config {aar} --formuesverdi <kr>).
+en: The tax return has no taxable items, while the business specification has content. For a passive holding company, the tax value of the shares the company owns is usually missing: make the figures again with it (ekorn config {aar} --formuesverdi <kr>).
 
 nb: En av kodene i næringsspesifikasjonen finnes ikke i Skatteetatens kodeliste. Kommer koden fra naeringsspesifikasjon.poster i selskap.yaml, rett eller fjern den posten. Ellers er det en feil i Ekorn.
 en: One of the codes in the business specification is not in Skatteetaten's code list. If the code comes from naeringsspesifikasjon.poster in selskap.yaml, correct or remove that item. Otherwise it is a bug in Ekorn.
@@ -470,7 +470,7 @@ nb: Innsendingen ble forsøkt bekreftet av et program. Det siste steget gjør du
 en: A program tried to confirm the submission. You do the last step yourself: log in to Altinn with BankID and press "Send inn".
 
 nb: Ingenting er sendt inn. Rett avvikene, lag tallgrunnlaget på nytt (ekorn config {aar}) og send igjen.
-en: Nothing was submitted. Correct the discrepancies, make the figures again (ekorn config {aar}) and submit again.
+en: Nothing was submitted. Correct the discrepancies, make the figures again (ekorn config {aar}), and submit again.
 
 nb: Skattemeldingen kunne ikke bygges, så ingenting er sendt inn:
     - {feil}
@@ -478,7 +478,7 @@ en: The tax return could not be built, so nothing was submitted:
     - {feil}
 
 nb: Skatteetaten har skjønnsfastsatt skattemeldingen for {aar}, som regel fordi den ikke ble levert innen fristen. En innsending nå blir en klage på skjønnsfastsettingen, og den sender ikke Ekorn. Ingenting er sendt inn. Lever klagen med Wenche eller i Altinn.
-en: Skatteetaten has made a discretionary assessment of the tax return for {aar}, usually because it was not delivered by the deadline. A submission now becomes an appeal against the assessment, and Ekorn does not send that. Nothing was submitted. Deliver the appeal with Wenche or in Altinn.
+en: Skatteetaten has made a discretionary assessment of the tax return for {aar}, usually because it was not delivered by the deadline. A submission now becomes an appeal against the assessment, and Ekorn does not send that. Nothing was submitted. File the appeal with Wenche or in Altinn.
 
 # --- Tilstanden til hver innsending (sending/tilstand.rs) ---
 
@@ -501,13 +501,13 @@ nb: En innsending for {aar} pågår ({hva}, startet {tid}). Bare én innsending 
 en: A submission for {aar} is in progress ({hva}, started {tid}). Only one submission at a time: wait until it is finished. Nothing was sent or changed.
 
 nb: Innsendingen ble avbrutt underveis.
-en: The submission was interrupted part way.
+en: The submission was interrupted partway through.
 
 nb: Forrige innsending av {hva} for {aar} (startet {tid}) ble avbrutt underveis, så det er usikkert om den kom fram. Ingenting er sendt nå. Se i Altinn-innboksen, og si fra hva du fant: ekorn send {aar} {hva} --funnet eller --ikke-funnet
-en: The previous submission of {hva} for {aar} (started {tid}) was interrupted part way, so it is uncertain whether it arrived. Nothing was sent now. Look in the Altinn inbox, and say what you found: ekorn send {aar} {hva} --funnet or --ikke-funnet
+en: The previous submission of {hva} for {aar} (started {tid}) was interrupted partway through, so it is uncertain whether it arrived. Nothing was sent now. Look in the Altinn inbox, and say what you found: ekorn send {aar} {hva} --funnet or --ikke-funnet
 
 nb: En innsending for {aar} pågår, så året er ikke låst. Vent til den er ferdig, og lås så.
-en: A submission for {aar} is in progress, so the year is not locked. Wait until it is finished, then lock.
+en: A submission for {aar} is in progress, so the year is not locked. Wait until it is finished, then lock the year.
 
 # --- Forhåndsvisningen, porten og sendingen (kjerne.rs) ---
 
@@ -530,7 +530,7 @@ nb: Beregnet skatt: {beregnet}.
 en: Calculated tax: {beregnet}.
 
 nb: Ekorn henter partsnummeret og dokument-id-en fra den forhåndsutfylte skattemeldingen, og Skatteetaten validerer før noe lastes opp.
-en: Ekorn fetches the party number (partsnummer) and document id from the pre-filled tax return, and Skatteetaten validates before anything is uploaded.
+en: Ekorn fetches the party number (partsnummer) and document ID from the pre-filled tax return, and Skatteetaten validates before anything is uploaded.
 
 nb: Skattemeldingen er ikke levert før du har logget inn i Altinn med BankID og trykket «Send inn».
 en: The tax return is not delivered until you have logged in to Altinn with BankID and pressed "Send inn".
@@ -542,7 +542,7 @@ nb: DETTE ER DEN EKTE INNSENDINGEN TIL MYNDIGHETENE ({mottaker}). Den kan ikke t
 en: THIS IS THE REAL SUBMISSION TO THE AUTHORITIES ({mottaker}). It cannot be taken back.
 
 nb: Skriv selskapets organisasjonsnummer ({org}) for å sende på ordentlig, eller noe annet for å avbryte:
-en: Type the company's organisation number ({org}) to submit for real, or anything else to stop:
+en: Type the company's organisation number ({org}) to submit for real, or anything else to cancel:
 
 nb: Det du skrev er ikke selskapets organisasjonsnummer ({org}).
 en: What you typed is not the company's organisation number ({org}).
@@ -611,19 +611,19 @@ en: Nothing was sent. Submit from Ekorn (ekorn send {aar} <dokument>, docs/maski
 # --- ekorn send (crates/cli) ---
 
 nb: Send aksjonaerregister, aarsregnskap eller skattemelding. Viser hva som sendes, og spør først. Se docs/maskinporten.md.
-en: Submit aksjonaerregister (shareholder register return), aarsregnskap (annual accounts) or skattemelding (tax return). Shows what will be sent, and asks first. See docs/maskinporten.md.
+en: Submit aksjonaerregister (shareholder register return), aarsregnskap (annual accounts), or skattemelding (tax return). Shows what will be sent, and asks first. See docs/maskinporten.md.
 
 nb: Etter en usikker innsending: si om du fant den i Altinn-innboksen.
 en: After an uncertain submission: say whether you found it in the Altinn inbox.
 
 nb: Oppgi hva som skal sendes: ekorn send {aar} aksjonaerregister, ekorn send {aar} aarsregnskap eller ekorn send {aar} skattemelding.
-en: Say what to submit: ekorn send {aar} aksjonaerregister, ekorn send {aar} aarsregnskap or ekorn send {aar} skattemelding.
+en: Say what to submit: ekorn send {aar} aksjonaerregister, ekorn send {aar} aarsregnskap, or ekorn send {aar} skattemelding.
 
 nb: Velg én: --funnet eller --ikke-funnet. Ingenting er endret.
 en: Choose one: --funnet or --ikke-funnet. Nothing was changed.
 
 nb: Fikk ikke svar på siste steg. Innsendingen kan ha kommet fram. Se i Altinn-innboksen før du gjør noe mer, og si så fra til Ekorn om den ligger der.
-en: No response to the last step. The submission may have arrived. Check the Altinn inbox before you do anything else, then tell Ekorn whether it is there.
+en: There was no response to the last step. The submission may have arrived. Look in the Altinn inbox before you do anything else, then tell Ekorn whether it is there.
 
 nb: opplasting av aksjenoten
 en: uploading the note on shares
@@ -642,26 +642,26 @@ en: Altinn's virus scan of the note on shares didn't finish within {s} seconds. 
 nb: Bytt til produksjon
 en: Switch to production
 
-nb: Da går innsendingene til myndighetene på ordentlig. Produksjon trenger en egen klient fra Digdirs vanlige selvbetjening (ikke testmiljøets), med samme offentlige nøkkel. Lagre den klient-ID-en og kid etterpå hvis de er andre. Før hver sending skriver du fortsatt organisasjonsnummeret.
-en: Submissions will then go to the authorities for real. Production needs its own client from Digdir's ordinary self-service (not the test one), with the same public key. Save that client ID and kid afterwards if they're different. You'll still type the organisation number before each submission.
+nb: Da går innsendingene til myndighetene på ordentlig. Produksjon trenger en egen klient fra Digdirs vanlige selvbetjening (ikke testmiljøets), med samme offentlige nøkkel. Lagre klient-ID-en og nøkkel-ID-en derfra etterpå hvis de er andre. Før hver sending skriver du fortsatt organisasjonsnummeret.
+en: Submissions will then go to the authorities for real. Production needs its own client from Digdir's ordinary self-service portal (not the test one), with the same public key. Save the client ID and key ID from there afterwards if they are different. You will still type the organisation number before each submission.
 
-nb: Ekorn sender nå til {miljo}. Prøv innloggingen.
-en: Ekorn now sends to {miljo}. Try the login.
+nb: Fra nå sender Ekorn til {miljo}. Ingenting er sendt. Prøv innloggingen.
+en: From now on, Ekorn submits to {miljo}. Nothing was sent. Try the login.
 
 nb: Endre klient-ID og nøkkel-ID
 en: Change the client ID and key ID
 
-nb: Fant ikke {fil}. Lagre klient-ID-en og kid først.
-en: Couldn't find {fil}. Save the client ID and kid first.
+nb: Fant ikke {fil}. Lagre klient-ID-en og nøkkel-ID-en først.
+en: Couldn't find {fil}. Save the client ID and key ID first.
 
 nb: Produksjon
 en: Production
 
-nb: Sende til produksjon?
-en: Send to production?
+nb: Bytte til produksjon?
+en: Switch to production?
 
 nb: Sender til:
-en: Sending to:
+en: Submits to:
 
 nb: Testmiljøet
 en: The test environment

@@ -740,8 +740,8 @@ pub fn tilstandstekst(aar: i32, t: &Tilstand) -> String {
         Tilstand::IkkeSikret => tr!("{aar}: ikke sikret til lagringsstedene.", aar),
         Tilstand::Sikret(1) => tr!("{aar}: sikret, én hel kopi ved siste kontroll, hos et lagringssted som tar sin egen sikkerhetskopi.", aar),
         Tilstand::Sikret(n) => tr!("{aar}: sikret, {n} hele kopier ved siste kontroll.", aar, n),
-        Tilstand::ForFaaKopier(0) => tr!("{aar}: ikke sikret. Ekorn har ikke sett noen hel kopi siden siste svikt (ekorn lager kontroller).", aar),
-        Tilstand::ForFaaKopier(n) => tr!("{aar}: ikke sikret. Ekorn har sett {n} hel kopi, og trenger to (ekorn lager kontroller).", aar, n),
+        Tilstand::ForFaaKopier(0) => tr!("{aar}: ikke sikret. Ekorn har ikke sett noen hel kopi siden siste svikt. Kjør årskontrollen (ekorn lager kontroller).", aar),
+        Tilstand::ForFaaKopier(n) => tr!("{aar}: ikke sikret. Ekorn har sett {n} hel kopi, og trenger to. Kjør årskontrollen (ekorn lager kontroller).", aar, n),
         Tilstand::Tapt => tr!("{aar}: FINNES IKKE HELT I NOE LAGRINGSSTED. Originalen er endret eller borte. Snakk med regnskapsføreren.", aar),
         Tilstand::Utloept => {
             let til = norsk(oppbevares_til(aar));
@@ -777,14 +777,14 @@ pub fn oversikt(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Oversikt {
     if n == 0 && !laaste.is_empty() {
         advarsler.push(tr!("Ingen lagringssteder er satt opp. Legg til minst tre steder kopiene kan ligge (ekorn lager legg-til mappe <sti> --land NO)."));
     } else if n > 0 && konfig.teller() < MINST {
-        advarsler.push(tr!("Bare {n} av minst {minst} lagringssteder er satt opp. Med to kan ett forsvinne og det andre svikte før du merker det, og da er året tapt. Legg til et lagringssted til (ekorn lager legg-til).", n, minst = MINST));
+        advarsler.push(tr!("Bare {n} av minst {minst} lagringssteder er satt opp. Med så få kan ett forsvinne og et annet svikte før du merker det, og da er året tapt. Legg til et lagringssted til (ekorn lager legg-til).", n, minst = MINST));
     }
     for p in konfig.plasser.iter().filter(|p| p.land != "NO") {
         let (navn, land) = (&p.navn, landnavn(&p.land));
         advarsler.push(tr!("{navn} ligger i {land}, ikke i Norge. Da skal skattekontoret ha skriftlig beskjed (bokføringsforskriften § 7-5). Ekorn har skrevet brevet: brev-til-skattekontoret-{navn}.md.", navn, land));
     }
     if let Some((_, false)) = &liste {
-        advarsler.push(tr!("Lista over sikrede år ({mappe}/{fil}) er ikke signert med din nøkkel. Den kan være endret av noen andre. Kjør ekorn lager kontroller.", mappe = SIKRING, fil = LISTE));
+        advarsler.push(tr!("Lista over sikrede år ({mappe}/{fil}) er ikke signert med din nøkkel. Den kan være endret av noen andre. Kjør årskontrollen: den henter den signerte lista igjen (ekorn lager kontroller).", mappe = SIKRING, fil = LISTE));
     }
     for s in &kontroll.svikt {
         let (lager, d, hva) = (&s.lager, norsk(dato(&s.dato)), &s.hva);
@@ -798,10 +798,10 @@ pub fn oversikt(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Oversikt {
     }
     let neste_kontroll = kontroll.sist.as_deref().map(dato).or_else(|| liste.as_ref().and_then(|(l, _)| l.aar.iter().map(|o| dato(&o.tidspunkt)).min())).and_then(|d| d.checked_add_months(chrono::Months::new(12)));
     if let Some(neste) = neste_kontroll.filter(|d| *d < i_dag) {
-        advarsler.push(tr!("Årskontrollen skulle vært gjort innen {dato}. Bokføringsforskriften § 7-2 krever at kopiene testes minst en gang i året (ekorn lager kontroller).", dato = norsk(neste)));
+        advarsler.push(tr!("Årskontrollen skulle vært gjort innen {dato}. Bokføringsforskriften § 7-2 krever at kopiene testes minst en gang i året. Kjør den nå (ekorn lager kontroller).", dato = norsk(neste)));
     }
     if !oppsett.nokkel.exists() && !i_lista.is_empty() {
-        advarsler.push(tr!("Nøkkelen {fil} finnes ikke på denne maskinen, så kopiene kan ikke låses opp og kontrolleres her.", fil = oppsett.nokkel.display()));
+        advarsler.push(tr!("Nøkkelen {fil} finnes ikke på denne maskinen, så kopiene kan ikke låses opp og kontrolleres her. Legg den tilbake fra gjenopprettingsarket eller passordbehandleren.", fil = oppsett.nokkel.display()));
     }
     let mut alle: BTreeSet<i32> = i_lista.clone();
     alle.extend(laaste.iter().copied());
@@ -963,7 +963,7 @@ pub fn legg_til(rot: &Path, oppsett: &Oppsett, plass: Plass, hemmelig: Option<He
     plass.land = plass.land.trim().to_uppercase();
     let mut konfig = Konfig::les(oppsett)?;
     if konfig.plasser.iter().any(|p| p.navn == plass.navn) {
-        return Err(tr!("Det finnes allerede et lagringssted som heter {navn}. Velg et annet navn med --navn. Ingenting er endret.", navn = plass.navn));
+        return Err(tr!("Det finnes allerede et lagringssted som heter {navn}. Velg et annet navn (ekorn lager legg-til … --navn <navn>). Ingenting er endret.", navn = plass.navn));
     }
     match &mut plass.slag {
         Slag::Mappe { sti } => {
@@ -995,7 +995,7 @@ pub fn legg_til(rot: &Path, oppsett: &Oppsett, plass: Plass, hemmelig: Option<He
     if let Some(h) = hemmelig {
         let fil = hemmelig_fil(oppsett, &plass.navn);
         skriv_privat(&fil, format!("{}\n", h.avslor()).as_bytes(), false)?;
-        linjer.push(tr!("Den hemmelige nøkkelen er lagret i {fil}, som bare du kan lese.", fil = fil.display()));
+        linjer.push(tr!("Nøkkelen til lagringsstedet er lagret i {fil}, som bare du kan lese.", fil = fil.display()));
     }
     konfig.plasser.push(plass.clone());
     konfig.lagre(oppsett)?;
@@ -1144,7 +1144,7 @@ pub fn sikre_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[Aapnet
         return Err(tr!("Disse filene står i låsen, men finnes ikke her: {filer}. Ingenting er sikret. Sikre året fra maskinen som har alle filene.", filer = mangler.join(", ")));
     }
     let liste = match les_liste(rot, oppsett) {
-        Some((_, false)) => return Err(tr!("Lista over sikrede år er ikke signert med din nøkkel, så Ekorn bygger ikke videre på den. Kjør ekorn lager kontroller først. Ingenting er sikret.")),
+        Some((_, false)) => return Err(tr!("Lista over sikrede år er ikke signert med din nøkkel, så Ekorn bygger ikke videre på den. Kjør årskontrollen først (ekorn lager kontroller). Ingenting er sikret.")),
         Some((l, true)) => l,
         None => Liste { konto: konto(rot), ..Liste::default() },
     };
@@ -1161,7 +1161,7 @@ pub fn sikre_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[Aapnet
             return Err(tr!("Kopien kan ikke leses tilbake riktig, og er ikke lagt i noe lagringssted:\n  - {funn}", funn = funn.join("\n  - ")));
         }
     } else {
-        linjer.push(tr!("Merk: nøkkelen {fil} finnes ikke på denne maskinen, så kopien er sjekket med sjekksum, ikke låst opp.", fil = oppsett.nokkel.display()));
+        linjer.push(tr!("Merk: nøkkelen {fil} finnes ikke på denne maskinen, så kopien er lest tilbake og sammenlignet, men ikke låst opp.", fil = oppsett.nokkel.display()));
     }
     let sha = s3::sha256_hex(&kryptert);
     let k = konto(rot);
@@ -1197,7 +1197,7 @@ pub fn sikre_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[Aapnet
     let t = tilstand(Some(&(liste, true)), &kontroll, konfig, aar, dato(i_dag));
     linjer.push(tilstandstekst(aar, &t));
     if konfig.teller() < MINST {
-        linjer.push(tr!("Bare {n} av minst {minst} lagringssteder er satt opp. Med to kan ett forsvinne og det andre svikte før du merker det, og da er året tapt. Legg til et lagringssted til (ekorn lager legg-til).", n = konfig.plasser.len(), minst = MINST));
+        linjer.push(tr!("Bare {n} av minst {minst} lagringssteder er satt opp. Med så få kan ett forsvinne og et annet svikte før du merker det, og da er året tapt. Legg til et lagringssted til (ekorn lager legg-til).", n = konfig.plasser.len(), minst = MINST));
     }
     Ok(linjer)
 }
@@ -1244,7 +1244,7 @@ pub fn kontroller_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[A
         return Ok(r);
     }
     if !oppsett.nokkel.exists() {
-        return Err(tr!("Årskontrollen låser opp hver kopi, og trenger nøkkelen {fil}. Den finnes ikke på denne maskinen. Ingenting er kontrollert.", fil = oppsett.nokkel.display()));
+        return Err(tr!("Årskontrollen låser opp hver kopi, og trenger nøkkelen {fil}. Den finnes ikke på denne maskinen. Ingenting er kontrollert. Legg nøkkelen tilbake fra gjenopprettingsarket eller passordbehandleren, og prøv igjen.", fil = oppsett.nokkel.display()));
     }
     let k = konto(rot);
     let mut kontroll = Kontroll::les(rot);
@@ -1348,7 +1348,7 @@ pub fn kontroller_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[A
         }
     }
     if konfig.teller() < MINST {
-        r.funn.push(tr!("Bare {n} av minst {minst} lagringssteder er satt opp. Med to kan ett forsvinne og det andre svikte før du merker det, og da er året tapt. Legg til et lagringssted til (ekorn lager legg-til).", n = konfig.plasser.len(), minst = MINST));
+        r.funn.push(tr!("Bare {n} av minst {minst} lagringssteder er satt opp. Med så få kan ett forsvinne og et annet svikte før du merker det, og da er året tapt. Legg til et lagringssted til (ekorn lager legg-til).", n = konfig.plasser.len(), minst = MINST));
     }
     if !r.funn.is_empty() && !kontroll.aar.values().any(|a| a.tapt) {
         r.linjer.push(tr!("Ingenting er tapt: originalen ligger på maskinen din, og hvert år finnes helt i minst ett lagringssted."));
@@ -1381,7 +1381,7 @@ pub fn krypter_paa_nytt_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagr
     }
     let mut liste = match les_liste(rot, oppsett) {
         Some((l, true)) => l,
-        Some((_, false)) => return Err(tr!("Lista over sikrede år er ikke signert med din nøkkel. Kjør ekorn lager kontroller først. Ingenting er endret.")),
+        Some((_, false)) => return Err(tr!("Lista over sikrede år er ikke signert med din nøkkel. Kjør årskontrollen først (ekorn lager kontroller). Ingenting er endret.")),
         None => return Ok(vec![tr!("Ingen år er sikret til lagringsstedene ennå. Ingenting er endret.")]),
     };
     let mottakere = sikre::les_mottakere(rot);
@@ -1435,7 +1435,7 @@ pub fn rydd_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[Aapnet]
     }
     let mut liste = match les_liste(rot, oppsett) {
         Some((l, true)) => l,
-        _ => return Err(tr!("Lista over sikrede år er ikke signert med din nøkkel. Ingenting er slettet.")),
+        _ => return Err(tr!("Lista over sikrede år er ikke signert med din nøkkel. Ingenting er slettet. Kjør årskontrollen først (ekorn lager kontroller).")),
     };
     let k = konto(rot);
     let mut linjer = Vec::new();
@@ -1555,7 +1555,7 @@ pub fn stegtekst(s: &Steg) -> (usize, String, String) {
         Steg::VelgSted { har } => (1, tr!("Legg til et lagringssted til"), tr!("Du har {har} som virker, og trenger minst {minst}. Med tre kan ett forsvinne uten at du mister noe.", har, minst = MINST)),
         Steg::Proev { navn } => (2, tr!("Prøv {navn}", navn), tr!("Ekorn skriver en prøvefil, leser den tilbake, låser den opp og sletter den, så du vet at det virker.")),
         Steg::ForsteKopi { aar } => (3, tr!("Lag den første kopien"), tr!("Ekorn krypterer {aar} og legger en kopi i hvert lagringssted. Ingen kan lese den uten nøkkelen din.", aar)),
-        Steg::Ferdig => (3, tr!("Lagringen er på plass"), tr!("Ekorn kontrollerer kopiene en gang i året og sier fra hvis noe er galt.")),
+        Steg::Ferdig => (3, tr!("Lagringen er på plass"), tr!("Kontroller kopiene en gang i året. Ekorn minner deg på det, og sier fra hvis noe er galt.")),
     }
 }
 
@@ -1802,7 +1802,7 @@ pub fn sammendrag(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> String {
         return deler.join(" ");
     }
     if let Some((_, false)) = liste {
-        return tr!("Lista over kopiene er endret av noen andre enn deg. Årskontrollen henter den signerte lista igjen (ekorn lager kontroller).");
+        return tr!("Lista over kopiene er ikke signert med din nøkkel, og kan være endret av andre. Kjør årskontrollen: den henter den signerte lista igjen (ekorn lager kontroller).");
     }
     let gronne: Vec<&Plasstatus> = status.iter().filter(|s| s.farge == Farge::Gronn).collect();
     let n = status.len();

@@ -24,7 +24,7 @@ en: {hvor} has no amount (Amt).
 nb: {hvor} sier ikke hvilken valuta beløpet er i. Ekorn fører bare kontoer i norske kroner.
 en: {hvor} doesn't say which currency the amount is in. Ekorn only keeps the books for accounts in Norwegian kroner.
 
-nb: {hvor} er i {valuta}. Ekorn fører bare kontoer i norske kroner: en valutakonto er utenfor modellen.
+nb: {hvor} er i {valuta}. Ekorn fører bare kontoer i norske kroner: en valutakonto er utenfor det Ekorn fører.
 en: {hvor} is in {valuta}. Ekorn only keeps the books for accounts in Norwegian kroner: a foreign currency account is outside what Ekorn can do.
 
 nb: {hvor} har et beløp Ekorn ikke kan lese: «{belop}».
@@ -60,8 +60,8 @@ en: The bank statement has no booked entries in {aar}.
 nb: Kontoutskriften har ingen bokførte poster.
 en: The bank statement has no booked entries.
 
-nb: Bankeksporten er tom.
-en: The bank export is empty.
+nb: Bankeksporten er tom. Last ned transaksjonene for året fra nettbanken på nytt.
+en: The bank export is empty. Download the year's transactions from online banking again.
 
 nb: Bankeksporten mangler en kolonne for {hva}. Første linje er «{forste}». Ekorn leser «dato», «beskrivelse» (eller «tekst», «forklaring») og «belop» (eller én kolonne for inn og én for ut).
 en: The bank export has no column for {hva}. The first line is "{forste}". Ekorn reads "dato", "beskrivelse" (or "tekst", "forklaring") and "belop" (or one column for money in and one for money out).
@@ -135,8 +135,8 @@ en: A dividend is decided by the general meeting, and the decision must be in si
 nb: Kjøpsavtale eller sluttseddel for aksjene
 en: Purchase agreement or contract note for the shares
 
-nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kostprisen er også inngangsverdien den dagen aksjene selges.
-en: Everything in the books must be documented (bokføringsloven, the Bookkeeping Act, § 10). The cost price is also the tax base on the day the shares are sold.
+nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kostprisen brukes også til å regne ut gevinst eller tap den dagen aksjene selges.
+en: Everything in the books must be documented (bokføringsloven, the Bookkeeping Act, § 10). The cost price is also used to work out the gain or loss on the day the shares are sold.
 
 nb: Salgsavtale eller sluttseddel for aksjene
 en: Sale agreement or contract note for the shares
@@ -265,7 +265,7 @@ nb: Av det er {delt} allerede delt ut i år.
 en: Of that, {delt} has already been paid out this year.
 
 nb: Derfor kan ikke {belop} føres som utbytte vedtatt i år: et slikt utbytte må dekkes av det som var igjen i sist godkjente årsregnskap, ikke av årets resultat (aksjeloven § 8-1).
-en: So {belop} can't be booked as a dividend approved this year: such a dividend must be covered by what was left in the last approved annual accounts, not by this year's result (aksjeloven, the Limited Liability Companies Act, § 8-1).
+en: So {belop} can't be entered as a dividend decided this year: such a dividend must be covered by what was left in the last approved annual accounts, not by this year's result (aksjeloven, the Limited Liability Companies Act, § 8-1).
 
 nb: Var det nedbetaling av lånet selskapet har fra deg, velg det. Ellers: snakk med en regnskapsfører.
 en: If it was a repayment of the loan you gave the company, choose that. Otherwise, talk to your accountant.
@@ -273,17 +273,17 @@ en: If it was a repayment of the loan you gave the company, choose that. Otherwi
 nb: Snakk med en regnskapsfører om hva utbetalingen var.
 en: Talk to your accountant about what the payment was.
 
-nb: Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Forskuddsskatt og skatt utover det som er avsatt er utenfor modellen. Var skatten for i fjor ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som betalbar_skatt i selskap.yaml, med annen_egenkapital like mye lavere.
-en: Tax payable on the balance sheet is {skatt}, and the amount is {belop}. Advance tax, and tax beyond what was provided for, is outside the model. If last year's tax was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as betalbar_skatt in selskap.yaml, with annen_egenkapital lower by the same amount.
+nb: Betalbar skatt i balansen er {skatt}, og beløpet er {belop}. Forskuddsskatt og skatt utover det som er avsatt er utenfor det Ekorn fører. Var skatten for i fjor ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som betalbar_skatt i selskap.yaml, med annen_egenkapital like mye lavere.
+en: Tax payable on the balance sheet is {skatt}, and the amount is {belop}. Advance tax, and tax beyond what was provided for, are outside what Ekorn can do. If last year's tax was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as betalbar_skatt in selskap.yaml, with annen_egenkapital lower by the same amount.
 
 nb: Leverandørgjeld fra i fjor er {lev}, og beløpet er {belop}. Betalingen kan ikke være større enn det som sto ubetalt. Var regningen ubetalt 01.01, skal den stå i åpningsbalansen: det første året i Ekorn som leverandoergjeld i selskap.yaml, med annen_egenkapital like mye lavere.
 en: Accounts payable from last year are {lev}, and the amount is {belop}. The payment can't be more than what was unpaid. If the bill was unpaid on 01.01, it belongs in the opening balance: in your first year with Ekorn, as leverandoergjeld in selskap.yaml, with annen_egenkapital lower by the same amount.
 
-nb: Selskapet har i år både utbytte som er helt fritatt (eierandel over 90 %) og utbytte med 3 %-sjablon fra en eierpost på 20 % eller mer. Den kombinasjonen avgjør ikke Ekorn: avklar med regnskapsfører.
-en: This year the company has both a fully exempt dividend (holding over 90 %) and a dividend with the 3 % taxable portion from a holding of 20 % or more. Ekorn doesn't decide that combination: check with your accountant.
+nb: Selskapet har i år både utbytte som er helt fritatt (eierandel over 90 %) og utbytte der 3 % er skattepliktig, fra en eierpost på 20 % eller mer. Den kombinasjonen avgjør ikke Ekorn: avklar med regnskapsfører.
+en: This year the company has both a fully exempt dividend (holding over 90 %) and a dividend where 3 % is taxable, from a holding of 20 % or more. Ekorn doesn't decide that combination: check with your accountant.
 
-nb: Ekorn kan ikke føre dette valget slik regnskapet står nå.
-en: Ekorn can't enter this choice with the books as they are now.
+nb: Ekorn kan ikke føre dette valget slik regnskapet står nå. Velg et annet svar. Er svaret riktig, avklar med regnskapsfører.
+en: Ekorn can't enter this choice with the books as they are now. Choose another answer. If the answer is right, check with your accountant.
 
 nb: Utbetaling av utbyttet som ble avsatt i fjor
 en: Payment of the dividend set aside last year
@@ -427,7 +427,7 @@ nb: Penger ut til eier, opp til utestående avsatt utbytte, gjør opp avsetninge
 en: Money out to the owner, up to the outstanding dividend payable, settles the dividend payable. The company has no shareholder loan.
 
 nb: Pengene gikk til deg, og ikke noe utbytte vedtatt i fjor dekker dem. Bare du vet hva utbetalingen er, så Ekorn gjetter ikke.
-en: Money went to you, and no dividend approved last year covers it. Only you know what the payment was, so Ekorn doesn't guess.
+en: The money went to you, and no dividend decided last year covers it. Only you know what the payment was, so Ekorn doesn't guess.
 
 nb: Renter banken har belastet kontoen (overtrekk)
 en: Interest the bank charged to the account (overdraft)
@@ -454,7 +454,7 @@ nb: Føres i balansen til kostpris. Det er ikke en kostnad.
 en: Entered in the balance sheet at cost price. It is not an expense.
 
 nb: Noe annet (renter på lån, renter til Skatteetaten, utlån, forskuddsbetaling)
-en: Something else (interest on a loan, interest to Skatteetaten, a loan made, an advance payment)
+en: Something else (interest on a loan, interest to the Norwegian Tax Administration, a loan from the company, an advance payment)
 
 nb: Utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
 en: Outside what Ekorn can do. The year stops here, and your accountant must do the books for it.
@@ -514,34 +514,34 @@ nb: Ditt svar.
 en: Your answer.
 
 nb: Ja, selskapet har underskudd til fremføring
-en: Yes, the company has a tax loss brought forward
+en: Yes, the company has a tax loss carried forward
 
 nb: Underskuddet trekkes fra når selskapet får skattepliktig inntekt, så det betaler mindre skatt.
 en: The loss is deducted when the company has taxable income, so it pays less tax.
 
 nb: Fremførbart underskudd 01.01, fra fjorårets skattemelding
-en: Tax loss brought forward on 1 January, from last year's tax return
+en: Tax loss carried forward at 01.01, from last year's tax return
 
 nb: Underskudd fra tidligere år
 en: Losses from earlier years
 
 nb: Hadde selskapet underskudd til fremføring ved inngangen til {aar}?
-en: Did the company have a tax loss brought forward at the start of {aar}?
+en: Did the company have a tax loss carried forward at the start of {aar}?
 
 nb: Tallet står i fjorårets skattemelding. Et feil tall gir feil skatt. Fra neste år finner Ekorn det selv.
-en: The figure is in last year's tax return. A wrong figure gives the wrong tax. From next year, Ekorn finds it itself.
+en: The figure is in last year's tax return. A wrong figure gives the wrong tax. From next year, Ekorn works it out itself.
 
 nb: Nei, ikke noe underskudd til fremføring
-en: No, there is no tax loss brought forward
+en: No, there is no tax loss carried forward
 
 nb: Fremførbart underskudd 01.01 settes til 0.
-en: Tax loss brought forward on 1 January is set to 0.
+en: Tax loss carried forward at 01.01 is set to 0.
 
 nb: Skriv underskuddet som et beløp i kroner, 0 eller mer, for eksempel 12500.
 en: Write the loss as an amount in kroner, 0 or more, for example 12500.
 
 nb: Fremførbart underskudd 01.01: {belop}
-en: Tax loss brought forward on 1 January: {belop}
+en: Tax loss carried forward at 01.01: {belop}
 
 nb: Selskapet hadde inntekter eller kostnader i fjor
 en: The company had income or expenses last year
@@ -580,7 +580,7 @@ nb: Ekorns regel ville ført linja som «{regel}», men eieren svarte «{svar}»
 en: Ekorn's rule would have entered the line as "{regel}", but the owner answered "{svar}".
 
 nb: Teksten i banken sier utbytte, men du svarte nedbetaling av lån, og det er ført slik. Var det utbytte, må generalforsamlingen ha vedtatt det. Ta da tilbake svaret og svar på nytt (ekorn foer {aar} --angre {id}). I vinduet er det «Ta tilbake svaret» ved svaret, under «Det som er gjort så langt».
-en: The bank text says dividend, but you answered repayment of a loan, and that is how it is booked. If it was a dividend, the general meeting must have approved it. Then take the answer back and answer again (ekorn guide {aar} --angre {id}). In the window, it's "Take back the answer" by the answer, under "Done so far".
+en: The bank text says dividend, but you answered repayment of a loan, and that is how it is entered. If it was a dividend, the general meeting must have decided it. Then take the answer back and answer again (ekorn guide {aar} --angre {id}). In the window, it is "Take back the answer" by the answer, under "Done so far".
 
 nb: {dato} «{tekst}» ({belop}) er besvart med «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.
 en: {dato} "{tekst}" ({belop}) was answered with "{svar}". {forklaring} So Ekorn can't do the books for {aar} for you.
@@ -597,11 +597,11 @@ en: What happens now:
 nb: Kostprisen {kost} er større enn det som står på linjen ({linja}). Sjekk kostprisen i kjøpsavtalen.
 en: The cost price {kost} is larger than what is on the line ({linja}). Check the cost price in the purchase agreement.
 
-nb: Utbyttedelen {del} er større enn utestående avsatt utbytte ({avsatt}).
-en: The dividend part {del} is larger than the outstanding dividend payable ({avsatt}).
+nb: Utbyttedelen {del} er større enn utestående avsatt utbytte ({avsatt}). Oppgi et lavere beløp.
+en: The dividend part {del} is larger than the outstanding dividend payable ({avsatt}). Enter a lower amount.
 
-nb: Nedbetalingsdelen {del} er større enn utestående lån fra aksjonær ({laan}).
-en: The repayment part {del} is larger than the outstanding shareholder loan ({laan}).
+nb: Nedbetalingsdelen {del} er større enn utestående lån fra aksjonær ({laan}). Oppgi et høyere beløp for utbyttet.
+en: The repayment part {del} is larger than the outstanding shareholder loan ({laan}). Enter a higher amount for the dividend.
 
 nb: Aksjene kjøpt {dato} ({belop}) må inn i selskap.yaml under eierposter, med kjøpsåret så de ikke regnes med i åpningsbalansen:
     - selskap: "<navnet på selskapet>"
@@ -656,10 +656,10 @@ nb: Hva sto på selskapets bankkonto 31.12.{aar}, ifølge årsoppgaven eller kon
 en: What was the balance of the company's bank account on 31.12.{aar}, according to the annual statement or the bank statement?
 
 nb: Ekorn regner saldoen fra åpningssaldoen og linjene i bankeksporten. Stemmer den ikke med banken, mangler det en transaksjon, eller åpningssaldoen er feil. Da skal ikke året føres før det er funnet.
-en: Ekorn works out the balance from the opening balance and the lines in the bank export. If it doesn't match the bank, a transaction is missing, or the opening balance is wrong. Then hold off on the books for the year until it is found.
+en: Ekorn works out the balance from the opening balance and the lines in the bank export. If it doesn't match the bank, a transaction is missing, or the opening balance is wrong. Then don't do the books for the year until it is found.
 
 nb: {svar} stemmer ikke med åpningssaldoen ({aapning}) pluss linjene i bankeksporten. Les tallet en gang til på årsoppgaven fra banken. Er det riktig, mangler en linje i bankeksporten eller står dobbelt, eller åpningssaldoen er feil: da skal ikke året føres før det er funnet.
-en: {svar} doesn't match the opening balance ({aapning}) plus the lines in the bank export. Read the figure on the bank's annual statement once more. If it is right, a line is missing from the bank export or is there twice, or the opening balance is wrong: then hold off on the books for the year until it is found.
+en: {svar} doesn't match the opening balance ({aapning}) plus the lines in the bank export. Read the figure on the bank's annual statement once more. If it is right, a line is missing from the bank export or is there twice, or the opening balance is wrong: then don't do the books for the year until it is found.
 
 nb: Skriv saldoen som et beløp i kroner, for eksempel 67413 eller 67 413,50.
 en: Write the balance as an amount in kroner, for example 67413 or 67 413,50.
@@ -770,7 +770,7 @@ nb: Oppgi et beløp over 0, eller svar nei.
 en: Enter an amount above 0, or answer no.
 
 nb: Avsatt utbytte for året: {belop}.
-en: Dividend set aside for the year: {belop}.
+en: Dividend payable for the year: {belop}.
 
 nb: Ikke noe utbytte for året.
 en: No dividend for the year.
@@ -800,7 +800,7 @@ nb: Egenkapital 31.12
 en: Equity 31.12
 
 nb: Avsatt utbytte for året
-en: Dividend set aside for the year
+en: Dividend payable for the year
 
 nb: Underskudd til fremføring neste år
 en: Tax loss carried forward to next year
@@ -836,37 +836,37 @@ nb: «{verdi}» er ikke et av alternativene.
 en: "{verdi}" is not one of the options.
 
 nb: Ekorn fører det reglene avgjør (merket ✓), og spør deg om resten.
-en: Ekorn books what the rules decide (marked ✓), and asks you about the rest.
+en: Ekorn does the books where the rules decide (marked ✓), and asks you about the rest.
 
 nb: Alle balanseposter skal være dokumentert når årsregnskapet lages (bokføringsloven § 11). Årsoppgaven viser saldoen 31.12, og alle kontoene selskapet har i banken.
-en: Every balance sheet item must be documented when the annual accounts are prepared (bokføringsloven § 11). The annual statement shows the balance at 31.12, and every account the company holds with the bank.
+en: Every balance sheet item must be documented when the annual accounts are prepared (bokføringsloven, the Bookkeeping Act, § 11). The annual statement shows the balance on 31.12, and every account the company holds with the bank.
 
 nb: Andre bankkontoer
 en: Other bank accounts
 
 nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene gikk inn eller ut, men ikke at de er et lån. Avtalen viser det, og vilkårene: rente, og når lånet skal betales tilbake. Én avtale kan dekke alle linjene om lånet.
-en: Everything recorded in the books must be documented (bokføringsloven § 10). The bank statement shows that the money went in or out, but not that it is a loan. The agreement shows that, and its terms: interest, and when the loan is to be repaid. One agreement can cover every line about the loan.
+en: Everything in the books must be documented (bokføringsloven, the Bookkeeping Act, § 10). The bank statement shows that the money went in or out, but not that it is a loan. The agreement shows that, and its terms: interest, and when the loan is to be repaid. One agreement can cover every line about the loan.
 
 nb: Datoen generalforsamlingen godkjente årsregnskapet for {fjoraar}
 en: The date the general meeting approved the annual accounts for {fjoraar}
 
 nb: Du svarte at utbyttet var ordinært utbytte for {fjoraar}. Det står normalt som avsatt utbytte i balansen for {fjoraar}, men åpningsbalansen i selskap.yaml har ikke noe avsatt utbytte. Se i årsregnskapet for {fjoraar} som ble sendt inn. Står det ikke avsatt utbytte der, er alt i orden: utbyttet er ført som vedtatt i {aar}. Står det avsatt utbytte der, er åpningsbalansen feil: rett avsatt_utbytte og annen_egenkapital i selskap.yaml, og kjør veiviseren igjen.
-en: You answered that the dividend was the ordinary dividend for {fjoraar}. That normally shows as a dividend set aside in the balance sheet for {fjoraar}, but the opening balance in selskap.yaml has none. Check the annual accounts for {fjoraar} that were filed. If they show no dividend set aside, all is well: the dividend is booked as declared in {aar}. If they do, the opening balance is wrong: correct avsatt_utbytte and annen_egenkapital in selskap.yaml, and run the guide again.
+en: You answered that the dividend was the ordinary dividend for {fjoraar}. That normally shows as dividend payable in the balance sheet for {fjoraar}, but the opening balance in selskap.yaml has none. Check the annual accounts for {fjoraar} that were filed. If they show no dividend payable, everything is in order: the dividend is entered as decided in {aar}. If they do, the opening balance is wrong: correct avsatt_utbytte and annen_egenkapital in selskap.yaml, and run the guide again.
 
 nb: Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.
-en: You answered "{svar}". {forklaring} Ekorn therefore cannot do the books for {aar} for you.
+en: You answered "{svar}". {forklaring} So Ekorn can't do the books for {aar} for you.
 
 nb: En konto til, også en som står med 0, er utenfor det Ekorn fører i dag. Året stopper, og en regnskapsfører må føre det.
-en: Another account, even one with a zero balance, is beyond what Ekorn handles today. The year stops here, and an accountant must do the books.
+en: Another account, even one with a zero balance, is outside what Ekorn can do today. The year stops here, and your accountant must do the books for it.
 
 nb: Et lån med rente gir rentekostnader i selskapet og renteinntekt for deg. Det fører ikke Ekorn.
-en: A loan with interest gives the company an interest expense and you interest income. Ekorn does not handle that.
+en: A loan with interest gives the company an interest expense and you interest income. That is outside what Ekorn can do.
 
 nb: Et lån som ikke skal betales tilbake innen ett år, står som langsiktig gjeld. Kan du kreve pengene tilbake når som helst, står det normalt som kortsiktig gjeld. Låneavtalen sier hva som gjelder. Er du i tvil, spør regnskapsføreren.
 en: A loan that is not to be repaid within a year is shown as long-term debt. If you can demand the money back at any time, it is normally shown as short-term debt. The loan agreement says which applies. If in doubt, ask your accountant.
 
 nb: Et ordinært utbytte vedtas på den generalforsamlingen som godkjenner årsregnskapet (aksjeloven § 5-5). Du har oppgitt {godkjent} for godkjenningen og {vedtak} for vedtaket. Ble utbyttet vedtatt på en senere generalforsamling, er det et tilleggsutbytte.
-en: An ordinary dividend is declared at the general meeting that approves the annual accounts (aksjeloven § 5-5). You have given {godkjent} for the approval and {vedtak} for the declaration. If the dividend was declared at a later general meeting, it is an additional dividend.
+en: An ordinary dividend is decided at the general meeting that approves the annual accounts (aksjeloven, the Limited Liability Companies Act, § 5-5). You have given {godkjent} for the approval and {vedtak} for the decision. If the dividend was decided at a later general meeting, it is an additional dividend.
 
 nb: Et svar i svar.yaml gjelder en linje som ikke lenger står i bankeksporten: {linja}. Svaret er ikke brukt. Er linja endret, svar på den nye.
 en: An answer in svar.yaml is for a line that is no longer in the bank export: {linja}. The answer has not been used. If the line has changed, answer the new one.
@@ -875,16 +875,16 @@ nb: Et underskudd i årsregnskapet gir ofte et underskudd til fremføring i skat
 en: A loss in the annual accounts often gives a tax loss to carry forward in the tax return, but not always: dividends and gains on shares are treated differently in the accounts and for tax. Last year's tax return shows the figure.
 
 nb: Et utbytte må være vedtatt av generalforsamlingen før det betales ut (aksjeloven § 8-2), og protokollen fra det møtet er bilaget. Finn protokollen og datoen, og svar på nytt. Skriv ikke en protokoll nå med en tidligere dato. Ble det ikke vedtatt noe, er utbetalingen ikke et lovlig utbytte: avklar med regnskapsfører. Året stopper til dette er avklart.
-en: A dividend must be declared by the general meeting before it is paid out (aksjeloven § 8-2), and the minutes of that meeting are the supporting document. Find the minutes and the date, and answer again. Do not write minutes now with an earlier date. If nothing was declared, the payment is not a lawful dividend: check with an accountant. The year stops until this is settled.
+en: A dividend must be decided by the general meeting before it is paid out (aksjeloven, the Limited Liability Companies Act, § 8-2), and the minutes of that meeting are the supporting document. Find the minutes and the date, and answer again. Do not write minutes now with an earlier date. If nothing was decided, the payment is not a lawful dividend: check with your accountant. The year stops until this is settled.
 
 nb: Et utbytte vedtatt i år er enten ordinært utbytte for fjoråret, vedtatt på generalforsamlingen som godkjente fjorårets årsregnskap, eller et tilleggsutbytte vedtatt senere på grunnlag av det samme regnskapet. Protokollen fra møtet sier hva det var.
-en: A dividend declared this year is either the ordinary dividend for last year, declared at the general meeting that approved last year's annual accounts, or an additional dividend declared later on the basis of the same accounts. The minutes of the meeting say which it was.
+en: A dividend decided this year is either the ordinary dividend for last year, decided at the general meeting that approved last year's annual accounts, or an additional dividend decided later on the basis of the same accounts. The minutes of the meeting say which it was.
 
 nb: Fremførbart underskudd 01.01 er 0.
 en: Tax loss carried forward at 01.01 is 0.
 
 nb: Fremførbart underskudd står ikke i årsregnskapet, bare i skattemeldingen. Den dokumenterer tallet du har skrevet inn (bokføringsloven § 10).
-en: The tax loss carried forward is not in the annual accounts, only in the tax return. The return documents the figure you have entered (bokføringsloven § 10).
+en: The tax loss carried forward is not in the annual accounts, only in the tax return. The return documents the figure you have entered (bokføringsloven, the Bookkeeping Act, § 10).
 
 nb: Har selskapet andre bankkontoer enn den bankeksporten er fra? Tenk også på sparekonto, valutakonto og kontoer i andre banker.
 en: Does the company have bank accounts other than the one the bank export is from? Think of savings accounts, currency accounts, and accounts with other banks too.
@@ -911,10 +911,10 @@ nb: Nei, selskapet har underskudd til fremføring
 en: No, the company has a tax loss carried forward
 
 nb: Oppgi datoen generalforsamlingen godkjente årsregnskapet for {fjoraar} (DD.MM.ÅÅÅÅ). Den står i protokollen fra det møtet.
-en: Give the date the general meeting approved the annual accounts for {fjoraar} (DD.MM.YYYY). It is in the minutes of that meeting.
+en: Enter the date the general meeting approved the annual accounts for {fjoraar} (DD.MM.YYYY). It is in the minutes of that meeting.
 
 nb: Ordinært utbytte for {fjoraar}, vedtatt da årsregnskapet for {fjoraar} ble godkjent
-en: Ordinary dividend for {fjoraar}, declared when the annual accounts for {fjoraar} were approved
+en: Ordinary dividend for {fjoraar}, decided when the annual accounts for {fjoraar} were approved
 
 nb: Penger fra deg til selskapet er enten et lån, som selskapet skal betale tilbake, eller egenkapital, som du ikke får tilbake uten et nytt vedtak. Teksten i banken sier ikke hva som ble avtalt, så Ekorn gjetter ikke.
 en: Money from you to the company is either a loan, which the company must repay, or equity, which you do not get back without a new decision by the general meeting. The bank text does not say what was agreed, so Ekorn does not guess.
@@ -923,16 +923,16 @@ nb: Regnskapet fører denne kontoen, og saldoen kontrolleres mot banken.
 en: The accounts cover this account, and the balance is checked against the bank.
 
 nb: Regnskapet skal ha med alle kontoene selskapet har. Ekorn fører én bankkonto. Årsoppgaven fra banken viser alle kontoene selskapet har der.
-en: The accounts must include every account the company holds. Ekorn handles one bank account. The annual statement from the bank shows every account the company holds there.
+en: The accounts must include every account the company holds. Ekorn keeps the books for one bank account. The annual statement from the bank shows every account the company holds there.
 
 nb: Rentefritt, og kan kreves tilbake når som helst eller skal betales innen ett år
-en: Interest-free, and can be called in at any time or is to be repaid within a year
+en: Interest-free, and can be demanded back at any time or is to be repaid within a year
 
 nb: Rentefritt, og skal ikke betales tilbake innen ett år
 en: Interest-free, and not to be repaid within a year
 
 nb: Renter på lån fra eier er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
-en: Interest on a loan from the owner is beyond what Ekorn handles. The year stops here, and an accountant must do the books.
+en: Interest on a loan from the owner is outside what Ekorn can do. The year stops here, and your accountant must do the books for it.
 
 nb: Resultatet for {fjoraar} var {resultat}, og du svarte at selskapet ikke har underskudd til fremføring. Stemmer det?
 en: The result for {fjoraar} was {resultat}, and you answered that the company has no tax loss carried forward. Is that right?
@@ -947,25 +947,25 @@ nb: Skriv underskuddet som et beløp i kroner over 0, for eksempel 1250.
 en: Write the tax loss as an amount in kroner above 0, for example 1250.
 
 nb: Står i resultatet på linjen «Utbytte fra datterselskap og tilknyttet selskap», fordi du eier 20 % eller mer.
-en: Shown in the income statement on the line "Utbytte fra datterselskap og tilknyttet selskap", because you own 20 % or more.
+en: Goes on the line "Utbytte fra datterselskap og tilknyttet selskap" (dividend from subsidiary and associate) in the income statement, because you own 20 % or more.
 
 nb: Står som «lån fra aksjonær» under kortsiktig gjeld.
-en: Shown in the accounts as "Lån fra aksjonær" (loan from shareholder) under short-term debt.
+en: Shown in the accounts as "Lån fra aksjonær" (shareholder loan) under short-term debt.
 
 nb: Står som «lån fra aksjonær» under langsiktig gjeld.
-en: Shown in the accounts as "Lån fra aksjonær" (loan from shareholder) under long-term debt.
+en: Shown in the accounts as "Lån fra aksjonær" (shareholder loan) under long-term debt.
 
 nb: Svaret ble gitt før Ekorn spurte om utbyttet var ordinært utbytte for {fjoraar} eller tilleggsutbytte. Protokollen sier derfor bare når det ble vedtatt. Svar på nytt for å få det med: ekorn foer {aar} --angre {id}.
-en: The answer was given before Ekorn asked whether the dividend was the ordinary dividend for {fjoraar} or an additional dividend. The minutes therefore only say when it was declared. Answer again to include it: ekorn guide {aar} --angre {id}.
+en: The answer was given before Ekorn asked whether the dividend was the ordinary dividend for {fjoraar} or an additional dividend. The minutes therefore only say when it was decided. Answer again to include it: ekorn guide {aar} --angre {id}.
 
 nb: Teksten sier lån, og penger inn fra eier som lån føres som lån fra aksjonær.
-en: The text says loan, and money in from the owner as a loan is recorded as a loan from a shareholder.
+en: The text says loan, and money in from the owner as a loan is entered as a shareholder loan.
 
 nb: Teksten sier utbytte og navngir eierposten {selskap}. Utbytte fra en eierpost er finansinntekt. Eierandelen er 20 % eller mer, så selskapet er et tilknyttet selskap (regnskapsloven § 1-4), og utbyttet står på linjen «Utbytte fra datterselskap og tilknyttet selskap» i resultatet. Aksjene står på linjen «Investeringer i tilknyttet selskap» i balansen.
-en: The text says dividend and names the holding {selskap}. A dividend from a holding is financial income. The holding is 20 % or more, so the company is an associate (regnskapsloven § 1-4), and the dividend goes on the line "Utbytte fra datterselskap og tilknyttet selskap" in the income statement. The shares go on the line "Investeringer i tilknyttet selskap" in the balance sheet.
+en: The text says dividend and names the shareholding {selskap}. A dividend from a shareholding is financial income. The shareholding is 20 % or more, so the company is an associate (regnskapsloven, the Accounting Act, § 1-4), and the dividend goes on the line "Utbytte fra datterselskap og tilknyttet selskap" (dividend from subsidiary and associate) in the income statement. The shares go on the line "Investeringer i tilknyttet selskap" (investments in associates) in the balance sheet.
 
 nb: Tilleggsutbytte, vedtatt senere på grunnlag av årsregnskapet for {fjoraar}
-en: Additional dividend, declared later on the basis of the annual accounts for {fjoraar}
+en: Additional dividend, decided later on the basis of the annual accounts for {fjoraar}
 
 nb: Underskudd i fjor
 en: Loss last year
@@ -1004,7 +1004,7 @@ nb: tilleggsutbytte
 en: additional dividend
 
 nb: Åpningsbalansen og fjorårstallene er ikke hentet fra et regnskap Ekorn har ført. Årsregnskapet som ble sendt inn, dokumenterer dem (bokføringsloven §§ 10 og 11).
-en: The opening balance and last year's figures do not come from accounts Ekorn has kept. The annual accounts that were filed document them (bokføringsloven §§ 10 and 11).
+en: The opening balance and last year's figures do not come from accounts Ekorn has kept. The annual accounts that were filed document them (bokføringsloven, the Bookkeeping Act, §§ 10 and 11).
 
 nb: Åpningssaldoen 01.01.{aar} er {saldo}, {kilde}. Årsoppgaven fra banken viser også saldoen 01.01: se at den er den samme.
 en: The opening balance at 01.01.{aar} is {saldo}, {kilde}. The bank's annual statement also shows the balance at 01.01: check that it is the same.
@@ -1013,7 +1013,7 @@ nb: Årsoppgaven fra banken for {aar}
 en: The bank's annual statement for {aar}
 
 nb: Årsregnskapet for {fjoraar} ble godkjent {godkjent}, etter vedtaket {vedtak}. Et utbytte i løpet av året bygger på sist godkjente årsregnskap (aksjeloven § 8-1), og det var da regnskapet for året før. Det fører ikke Ekorn: avklar med regnskapsfører.
-en: The annual accounts for {fjoraar} were approved on {godkjent}, after the decision of {vedtak}. A dividend during the year is based on the most recently approved annual accounts (aksjeloven § 8-1), and at that point those were the accounts for the year before. Ekorn does not handle that: check with an accountant.
+en: The annual accounts for {fjoraar} were approved on {godkjent}, after the decision of {vedtak}. A dividend during the year is based on the most recently approved annual accounts (aksjeloven, the Limited Liability Companies Act, § 8-1), and at that point those were the accounts for the year before. That is outside what Ekorn can do: check with your accountant.
 
 nb: Årsregnskapet for {fjoraar} kan bare godkjennes etter at {fjoraar} er slutt, altså i {aar}. {godkjent} er ikke i {aar}.
 en: The annual accounts for {fjoraar} can only be approved after {fjoraar} has ended, that is in {aar}. {godkjent} is not in {aar}.
@@ -1040,10 +1040,10 @@ nb: Skatten for {fjoraar} ({rest}) går ut av balansen, og årets skattekostnad 
 en: The tax for {fjoraar} ({rest}) comes off the balance sheet, and this year's tax expense goes down by the same amount. The tax assessment is the supporting document.
 
 nb: Noe annet: Skatteetaten krevde et annet beløp, eller skatten ble betalt fra en annen konto
-en: Something else: Skatteetaten asked for a different amount, or the tax was paid from another account
+en: Something else: the Norwegian Tax Administration (Skatteetaten) asked for a different amount, or the tax was paid from another account
 
 nb: Et annet beløp enn det som er ført, eller en betaling som ikke gikk fra selskapets bankkonto, er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
-en: An amount other than the one recorded, or a payment that didn't come from the company's bank account, is outside what Ekorn can do. The year stops here, and an accountant will need to do the books.
+en: An amount other than the one entered, or a payment that didn't come from the company's bank account, is outside what Ekorn can do. The year stops here, and your accountant must do the books for it.
 
 nb: Ved inngangen til {aar} skyldte selskapet {skatt} i skatt for {fjoraar}, og bankeksporten viser ingen betaling av den. Hva sa skatteoppgjøret for {fjoraar}?
 en: At the start of {aar}, the company owed {skatt} in tax for {fjoraar}, and the bank export shows no payment of it. What did the tax assessment for {fjoraar} say?
@@ -1055,19 +1055,19 @@ nb: Skatteoppgjøret for {fjoraar}
 en: Tax assessment for {fjoraar}
 
 nb: Skatteoppgjøret finner du i Altinn og på skattekontoen hos Skatteetaten. Det viser hva selskapet skulle betale for {fjoraar}.
-en: You'll find the tax assessment in Altinn and in the company's tax account with Skatteetaten. It shows what the company had to pay for {fjoraar}.
+en: You'll find the tax assessment in Altinn and in the company's tax account with the Norwegian Tax Administration (Skatteetaten). It shows what the company had to pay for {fjoraar}.
 
 nb: «Skatte- og avgiftskrav ... som alene utgjør under 100 kroner, betales eller tilbakebetales ikke» (skattebetalingsforskriften § 10-4-1). Et slikt beløp kan inntektsføres i regnskapet (§ 10-4-3): gjelden går ut, og årets skattekostnad blir like mye lavere.
-en: Skatteetaten neither collects nor refunds a tax amount under 100 kroner on its own (skattebetalingsforskriften § 10-4-1). In the accounts, the amount comes off what the company owes, and this year's tax expense drops by the same amount (§ 10-4-3).
+en: The Norwegian Tax Administration (Skatteetaten) neither collects nor refunds a tax amount under 100 kroner on its own (skattebetalingsforskriften, the Tax Payment Regulations, § 10-4-1). In the accounts, the amount comes off what the company owes, and this year's tax expense drops by the same amount (§ 10-4-3).
 
 nb: Skatteoppgjøret viser at det ikke er noe å betale, fordi kravet er under 100 kr (skattebetalingsforskriften § 10-4-1). Det dokumenterer at gjelden går ut (bokføringsloven § 10).
-en: The tax assessment shows there is nothing to pay, because the claim is under 100 kr (skattebetalingsforskriften § 10-4-1). It documents why the liability comes off (bokføringsloven § 10).
+en: The tax assessment shows there is nothing to pay, because the claim is under 100 kr (skattebetalingsforskriften, the Tax Payment Regulations, § 10-4-1). It documents why the liability comes off (bokføringsloven, the Bookkeeping Act, § 10).
 
 nb: Skatten for {fjoraar} ({rest}) kreves ikke inn, og går ut mot årets skattekostnad.
 en: The tax for {fjoraar} ({rest}) won't be collected, and comes off against this year's tax expense.
 
 nb: Skatten for {aar} er {skatt}. Skatteetaten krever ikke inn krav under 100 kr (skattebetalingsforskriften § 10-4-1). Står det i skatteoppgjøret for {aar} at det ikke er noe å betale, spør veiviseren for {neste} om det, og skatten går da ut av balansen.
-en: The tax for {aar} is {skatt}. Skatteetaten doesn't collect claims under 100 kr (skattebetalingsforskriften § 10-4-1). If the tax assessment for {aar} says there is nothing to pay, the guide for {neste} will ask you about it, and the tax will then come off the balance sheet.
+en: The tax for {aar} is {skatt}. The Norwegian Tax Administration (Skatteetaten) doesn't collect claims under 100 kr (skattebetalingsforskriften, the Tax Payment Regulations, § 10-4-1). If the tax assessment for {aar} says there is nothing to pay, the guide for {neste} will ask you about it, and the tax will then come off the balance sheet.
 
 nb: skatteoppgjøret for fjoråret, andre bankkontoer, lånet fra deg, saldoen 31.12, ubetalte regninger og utbytte
 en: last year's tax assessment, other bank accounts, your loan to the company, the balance at 31.12, unpaid bills, and dividend
@@ -1076,19 +1076,19 @@ nb: skatteoppgjøret for fjoråret, andre bankkontoer, saldoen 31.12, ubetalte r
 en: last year's tax assessment, other bank accounts, the balance at 31.12, unpaid bills, and dividend
 
 nb: Eierpostene i selskap.yaml som er tilknyttet selskap (20 % eller mer), har kostpris {tilknyttet}, men andre aksjer i {fjoraar}/regnskap.md er {andre}. Ekorn kan ikke avgjøre hva som skal flyttes til linjen «Investeringer i tilknyttet selskap». Sjekk eierpostene og kostprisene i selskap.yaml, og avklar med regnskapsfører.
-en: The shareholdings in selskap.yaml that are associates (20 % or more) have a cost price of {tilknyttet}, but other shares in {fjoraar}/regnskap.md are {andre}. Ekorn cannot tell what to move to the line "Investeringer i tilknyttet selskap". Check the shareholdings and cost prices in selskap.yaml, and confirm with your accountant.
+en: The shareholdings in selskap.yaml that are associates (20 % or more) have a cost price of {tilknyttet}, but other shares in {fjoraar}/regnskap.md are {andre}. Ekorn can't tell what to move to the line "Investeringer i tilknyttet selskap" (investments in associates). Check the shareholdings and cost prices in selskap.yaml, and check with your accountant.
 
 nb: Eierposter med eierandel 20 % eller mer står nå på linjen «Investeringer i tilknyttet selskap» (regnskapsloven § 1-4), ikke under andre aksjer. Kostprisen {belop} er flyttet i åpningsbalansen og i sammenligningstallene for {fjoraar} (regnskapsloven § 6-6 første ledd). Summen av eiendelene er den samme.
-en: Shareholdings of 20 % or more now go on the line "Investeringer i tilknyttet selskap" (regnskapsloven § 1-4), not under other shares. The cost price of {belop} has been moved in the opening balance and in the comparative figures for {fjoraar} (regnskapsloven § 6-6, first paragraph). Total assets are unchanged.
+en: Shareholdings of 20 % or more now go on the line "Investeringer i tilknyttet selskap" (investments in associates; regnskapsloven, the Accounting Act, § 1-4), not under other shares. The cost price of {belop} has been moved in the opening balance and in the comparative figures for {fjoraar} (regnskapsloven § 6-6, first paragraph). Total assets are unchanged.
 
-nb: Betalingen av skatten for {fjoraar} står ikke i fila fra banken. Ble den betalt fra selskapets konto, mangler den i fila: last ned hele året fra nettbanken, slett {aar}/bankeksport.csv og kjør ekorn foer {aar} --bank <fil> på nytt. Ble den betalt fra en annen konto, eller av deg privat, velg «Noe annet». Ingenting er lagret.
-en: The payment of the tax for {fjoraar} isn't in the file from your bank. If it was paid from the company's account, it's missing from the file: download the whole year from online banking, delete {aar}/bankeksport.csv and run ekorn guide {aar} --bank <file> again. If it was paid from another account, or by you personally, choose "Something else". Nothing was saved.
+nb: Betalingen av skatten for {fjoraar} står ikke i fila fra banken. Ble den betalt fra selskapets konto, mangler den i fila: last ned hele året fra nettbanken, slett {aar}/bankeksport.csv og legg inn den nye fila (ekorn foer {aar} --bank <fil>). Ble den betalt fra en annen konto, eller av deg privat, velg «Noe annet». Ingenting er lagret.
+en: The payment of the tax for {fjoraar} isn't in the file from your bank. If it was paid from the company's account, it's missing from the file: download the whole year from online banking, delete {aar}/bankeksport.csv, and add the new file (ekorn guide {aar} --bank <file>). If it was paid from another account, or by you personally, choose "Something else". Nothing was saved.
 
-nb: Da mangler betalingen i fila fra banken, og den rettes der. Ekorn spør hva du vil gjøre.
+nb: Da mangler betalingen i fila fra banken, og den rettes der. Ekorn sier hva du gjør.
 en: Then the payment is missing from your bank file, and that's where it gets fixed. Ekorn will tell you how.
 
 nb: Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og {ikke_krevd} i skatt for {fjoraar} som ikke kreves inn, trekkes fra. Derfor kan den bli negativ, og årsresultatet blir like mye høyere.
-en: The tax expense for {aar} is {kostnad}: this year's tax is {skatt}, less {ikke_krevd} of tax for {fjoraar} that won't be collected. That's why it can go negative, and the profit for the year goes up by the same amount.
+en: The tax expense for {aar} is {kostnad}: this year's tax is {skatt}, less {ikke_krevd} of tax for {fjoraar} that won't be collected. That's why it can go negative, and the result for the year goes up by the same amount.
 
 nb: Svaret sier {svaret}, men selskap.yaml gir {yaml} for «{selskap}». Rett det som er feil: velg linjen på nytt, eller rett eierandel_prosent (eller datterselskap) i selskap.yaml.
 en: Your answer says {svaret}, but selskap.yaml gives {yaml} for "{selskap}". Fix whichever is wrong: choose the line again, or correct eierandel_prosent (or datterselskap) in selskap.yaml.
@@ -1106,7 +1106,7 @@ nb: Åpningsbalansen 01.01.{aar} og resultatet for {fjoraar}
 en: Opening balance at 01.01.{aar} and the result for {fjoraar}
 
 nb: Fremførbart underskudd 01.01.{aar} ({belop})
-en: Tax losses carried forward at 01.01.{aar} ({belop})
+en: Tax loss carried forward at 01.01.{aar} ({belop})
 
 nb: Bankinnskudd 31.12.{aar} ({belop})
 en: Bank balance at 31.12.{aar} ({belop})
@@ -1124,4 +1124,4 @@ nb: Forskjellen er {forskjell}. Se tallene mot balansen i årsregnskapet for {fj
 en: The difference is {forskjell}. Check the figures against the balance sheet in the annual accounts for {fjoraar}: bankinnskudd and the shareholdings are assets, and aksjekapital, overkursfond, annen_egenkapital and the debts are the other side.
 
 nb: Fra 2027 skal en faktura fra en annen bokføringspliktig komme som elektronisk faktura, som EHF (bokføringsloven § 10 annet ledd), og den skal oppbevares i sitt opprinnelige format (§ 13). Får du bare en PDF, avklar med regnskapsfører.
-en: From 2027, an invoice from another business that keeps accounts must arrive as an e-invoice, such as EHF (bokføringsloven § 10, second paragraph), and be kept in its original format (§ 13). If all you get is a PDF, check with your accountant.
+en: From 2027, an invoice from another business that keeps accounts must arrive as an e-invoice, such as EHF (bokføringsloven, the Bookkeeping Act, § 10, second paragraph), and be kept in its original format (§ 13). If all you get is a PDF, check with your accountant.

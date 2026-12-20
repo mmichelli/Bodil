@@ -9,7 +9,7 @@ nb: «{felt}» skal være tekst. Ingenting er endret.
 en: "{felt}" must be text. Nothing was changed.
 
 nb: «aar» skal være et heltall, ikke tekst: for eksempel 2025, uten anførselstegn. Ingenting er endret.
-en: "aar" must be a whole number, not text: for example 2025, without quotes. Nothing was changed.
+en: "aar" must be a whole number, not text: for example 2025, without quotation marks. Nothing was changed.
 
 nb: «aar» skal være et årstall, for eksempel 2025. Ingenting er endret.
 en: "aar" must be a year, for example 2025. Nothing was changed.
@@ -21,7 +21,7 @@ nb: ET LÅST ÅR ER ENDRET. Si fra til eieren før noe annet:
 en: A LOCKED YEAR HAS BEEN CHANGED. Tell the owner before anything else:
 
 nb: Ingen år er påbegynt. Eieren laster ned transaksjonene for året fra nettbanken som CSV og henter dem inn i appen, eller med ekorn foer <år> --bank <fil>.
-en: No year has been started. The owner downloads the transactions for the year from the online bank as CSV and imports them in the app, or with ekorn guide <year> --bank <file>.
+en: No year has been started. The owner downloads the transactions for the year from online banking as CSV and imports them into the app, or with ekorn guide <year> --bank <file>.
 
 nb: {mangler} (verktøyet bilag viser hvilke).
 en: {mangler} (the bilag tool shows which).

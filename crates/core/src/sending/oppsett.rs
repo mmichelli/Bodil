@@ -96,7 +96,7 @@ pub fn lagre_klient(mappe: &Path, klient_id: &str, kid: &str) -> Result<PathBuf,
 /// En klient fra testmiljøets selvbetjening virker ikke i produksjon: den lages for seg.
 pub fn sett_miljo(mappe: &Path, miljo: Miljo) -> Result<PathBuf, String> {
     let fil = mappe.join(OPPSETTFIL);
-    let foer = std::fs::read_to_string(&fil).map_err(|_| tr!("Fant ikke {fil}. Lagre klient-ID-en og kid først.", fil = fil.display()))?;
+    let foer = std::fs::read_to_string(&fil).map_err(|_| tr!("Fant ikke {fil}. Lagre klient-ID-en og nøkkel-ID-en først.", fil = fil.display()))?;
     let verdi = if miljo == Miljo::Prod { "produksjon" } else { "test" };
     let mut satt = false;
     let mut linjer: Vec<String> = foer

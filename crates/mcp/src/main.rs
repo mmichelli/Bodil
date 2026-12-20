@@ -515,7 +515,7 @@ mod tests {
             let (feil, ut) = kall(&t, "laas", json!({"aar": 2025}));
             assert!(feil && ut == "There is no tool called \"laas\". Nothing was changed.", "{ut}");
             let (feil, ut) = kall(&t, "neste_spoersmaal", json!({"aar": "2025"}));
-            assert!(feil && ut == "\"aar\" must be a whole number, not text: for example 2025, without quotes. Nothing was changed.", "{ut}");
+            assert!(feil && ut == "\"aar\" must be a whole number, not text: for example 2025, without quotation marks. Nothing was changed.", "{ut}");
             let (feil, ut) = kall(&t, "bilag", json!({"aar": 2030}));
             assert!(feil && ut.starts_with("2030 has no accounts in the folder"), "{ut}");
             let (feil, ut) = kall(&t, "neste_spoersmaal", json!({"aar": 2025}));

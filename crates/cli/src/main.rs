@@ -37,7 +37,7 @@ const HJELP: &[Rad] = &[
     Rad::Tekst(n_!("Slik går et år, i denne rekkefølgen:")),
     Rad::Tom,
     Rad::Kommando("ekorn", n_!("Vis hvor hvert år står, neste steg og fristene.")),
-    Rad::Kommando("ekorn start [mappe]", n_!("Lag selskap.yaml i en ny mappe: en mal med forklaring til hvert felt. Uten mappe brukes mappa du står i.")),
+    Rad::Kommando("ekorn start [mappe]", n_!("Sett opp selskapet. Lager selskap.yaml, en mal med forklaring til hvert felt, i mappa du oppgir. Uten mappe brukes mappa du står i.")),
     Rad::Kommando("ekorn foer <år>", n_!("Før året fra bankens transaksjoner, ett spørsmål om gangen. Svarene lagres underveis, så du kan avslutte og fortsette.")),
     Rad::Valg("--bank <fil>", n_!("Hent inn fila fra banken. Den legges i <år>/bankeksport.csv.")),
     Rad::Valg("--angre <id>", n_!("Ta tilbake et svar. Id-ene står i <år>/svar.yaml.")),
@@ -53,7 +53,7 @@ const HJELP: &[Rad] = &[
     Rad::Valg("--merknader", n_!("Vis merknadene fra regnskapsføreren, og hva du kan gjøre med dem.")),
     Rad::Valg("--legg-inn <fil>", n_!("Legg inn svaret fra regnskapsføreren (regnskapsforer.yaml).")),
     Rad::Kommando("ekorn bilag <år>", n_!("Vis hvilke bilag året trenger, og hva som er lagt ved.")),
-    Rad::Kommando("ekorn bilag <år> <nr> <fil>", n_!("Legg ved et bilag. Fila kopieres til <år>/bilag/.")),
+    Rad::Kommando("ekorn bilag <år> <nr> <fil>", n_!("Legg ved et bilag. <nr> er nummeret i lista fra kommandoen over. Fila kopieres til <år>/bilag/.")),
     Rad::Kommando("ekorn bilag <år> --finn <sti>", n_!("Les PDF-er (en fil eller en mappe) og foreslå hvilket bilag hver hører til. Legger ikke ved noe.")),
     Rad::Kommando("ekorn bilag <år> --fjern <navn>", n_!("Ta ut et bilag som ble lagt ved ved en feil (før året er låst).")),
     Rad::Kommando("ekorn protokoll <år>", n_!("Lag protokollen for generalforsamlingen. Spør om møtedatoen.")),
@@ -78,7 +78,7 @@ const HJELP: &[Rad] = &[
     Rad::Kommando("ekorn lager", n_!("Lagringsstedene kopiene ligger i: vis, legg-til, bli-med, test, sikre <år>, kontroller (årskontrollen), hent-tilbake <år>, gjenopprettingsark, regnskapsforer, inviter. Se docs/lagring.md.")),
     Rad::Kommando("ekorn logg [<år>]", n_!("Vis hva som er gjort, kontrollert og skrevet.")),
     Rad::Kommando("ekorn frister [--ics <fil>]", n_!("Vis fristene. --ics lager en kalenderfil med varsler, til kalenderen din.")),
-    Rad::Kommando("ekorn brev [gebyr|tvangsmulkt]", n_!("Fått brev om forsinkelsesgebyr eller tvangsmulkt? Hva det betyr, og hva du gjør i dag.")),
+    Rad::Kommando("ekorn brev [gebyr|tvangsmulkt]", n_!("Fått brev om forsinkelsesgebyr eller tvangsmulkt? Se hva det betyr, og hva du gjør i dag.")),
     Rad::Kommando("ekorn lov <lov> <paragraf>", n_!("Slå opp gjeldende lovtekst, for eksempel ekorn lov asl 8-1. Henter lovene fra Lovdata første gang (--oppdater henter på nytt, --sok <ord> søker, --liste viser lovene).")),
     Rad::Kommando("ekorn sprak [nb|en|system]", n_!("Vis eller velg språket Ekorn snakker. Det som går til myndighetene og regnskapsføreren er alltid på bokmål.")),
     Rad::Tom,
@@ -288,12 +288,12 @@ fn main() {
     let med_mappe = args.iter().any(|a| a == "--mappe");
     if let Some(i) = args.iter().position(|a| a == "--mappe") {
         if i + 1 >= args.len() {
-            avslutt(&tr!("--mappe trenger en mappe, for eksempel --mappe ~/regnskap."));
+            avslutt(&tr!("--mappe trenger en mappe, for eksempel --mappe ~/regnskap. Ingenting er endret."));
         }
         rot = PathBuf::from(args.remove(i + 1));
         args.remove(i);
     }
-    let rot = rot.canonicalize().unwrap_or_else(|_| avslutt(&tr!("Fant ikke mappa {sti}.", sti = rot.display())));
+    let rot = rot.canonicalize().unwrap_or_else(|_| avslutt(&tr!("Fant ikke mappa {sti}. Kontroller stien du ga med --mappe eller EKORN_MAPPE. Ingenting er endret.", sti = rot.display())));
     // Mappene med et selskap huskes, så de kan vises når du står i feil mappe.
     mapper::husk(&rot);
     // EKORN_MAPPE går foran mappa du står i. Er den et annet selskap, sies det, så du vet hvilket du ser på.
@@ -321,11 +321,11 @@ fn main() {
     let dato = i_dag().to_string();
     let aar = |i: usize| -> i32 {
         match args.get(i).filter(|a| !a.starts_with("--")) {
-            None => avslutt(&tr!("Oppgi årstallet, for eksempel 2025.")),
+            None => avslutt(&tr!("Oppgi årstallet, for eksempel 2025. Det skal stå rett etter kommandoen. Ingenting er endret.")),
             Some(a) => match a.parse::<i32>() {
                 Ok(n) if (1900..3000).contains(&n) => n,
                 Ok(_) => avslutt(&tr!("{a} er utenfor årene Ekorn tar: skriv et årstall fra 1900 til 2999, for eksempel 2025. Ingenting er endret.", a)),
-                Err(_) => avslutt(&tr!("«{a}» er ikke et årstall. Skriv året med fire siffer, for eksempel 2025.", a)),
+                Err(_) => avslutt(&tr!("«{a}» er ikke et årstall. Skriv året med fire siffer, for eksempel 2025. Ingenting er endret.", a)),
             },
         }
     };
@@ -478,7 +478,7 @@ fn main() {
             0
         }),
         "sikre" => {
-            let til = args.iter().position(|a| a == "--til").and_then(|i| args.get(i + 1)).unwrap_or_else(|| avslutt(&tr!("Oppgi mappa kopien skal til: ekorn sikre <år> --til <mappe>")));
+            let til = args.iter().position(|a| a == "--til").and_then(|i| args.get(i + 1)).unwrap_or_else(|| avslutt(&tr!("Oppgi mappa kopien skal til: ekorn sikre <år> --til <mappe>. Ingenting er kopiert.")));
             sikre::sikre(&rot, aar(1), &PathBuf::from(til), &dato).map(|m| {
                 si(m);
                 0
@@ -498,8 +498,8 @@ fn main() {
             }
         }),
         "innsending" => {
-            let til = args.iter().position(|a| a == "--til").map(|i| PathBuf::from(args.get(i + 1).unwrap_or_else(|| avslutt(&tr!("--til trenger en mappe.")))));
-            let partsnummer = args.iter().position(|a| a == "--partsnummer").map(|i| args.get(i + 1).and_then(|p| p.parse::<u64>().ok()).filter(|p| *p > 0).unwrap_or_else(|| avslutt(&tr!("--partsnummer trenger et tall, slik det står i den forhåndsutfylte skattemeldingen."))));
+            let til = args.iter().position(|a| a == "--til").map(|i| PathBuf::from(args.get(i + 1).unwrap_or_else(|| avslutt(&tr!("--til trenger en mappe: --til <mappe>. Ingenting er skrevet.")))));
+            let partsnummer = args.iter().position(|a| a == "--partsnummer").map(|i| args.get(i + 1).and_then(|p| p.parse::<u64>().ok()).filter(|p| *p > 0).unwrap_or_else(|| avslutt(&tr!("--partsnummer trenger et tall, slik det står i den forhåndsutfylte skattemeldingen. Ingenting er skrevet."))));
             kjerne::skriv_innsending(&rot, aar(1), til.as_deref(), partsnummer, &dato).map(|k| {
                 k.linjer.into_iter().for_each(&mut si);
                 filer = k.filer;
@@ -532,7 +532,7 @@ fn main() {
         "folio" => {
             use ekorn_core::{folio, sending::nett::Nett};
             let a = aar(1);
-            let konto = args.iter().position(|x| x == "--konto").map(|i| args.get(i + 1).cloned().unwrap_or_else(|| avslutt(&tr!("--konto trenger kontonummeret eller navnet på kontoen."))));
+            let konto = args.iter().position(|x| x == "--konto").map(|i| args.get(i + 1).cloned().unwrap_or_else(|| avslutt(&tr!("--konto trenger kontonummeret eller navnet på kontoen. Ingenting er hentet."))));
             folio::les_noekkel(&rot, std::env::var(folio::NOEKKELNAVN).ok()).and_then(|noekkel| kjerne::folio_hent(&rot, a, konto.as_deref(), args.iter().any(|x| x == "--vis"), &noekkel, &mut Nett::default())).map(|k| {
                 k.linjer.into_iter().for_each(&mut si);
                 filer = k.filer;
@@ -615,7 +615,7 @@ fn main() {
                     let sti = if sti.is_absolute() || sti.exists() { sti } else { rot.join(sti) };
                     kjerne::foreslaa_bilag(&rot, a, &sti).map(|funn| {
                         let lest = if funn.len() == 1 { tr!("Ekorn har lest 1 PDF og sammenlignet beløp og dato med linjene som mangler bilag.") } else { tr!("Ekorn har lest {n} PDF-er og sammenlignet beløp og dato med linjene som mangler bilag.", n = funn.len()) };
-                        println!("{lest}\n{}\n", tr!("Ingenting er lagt ved: se over forslagene, og legg ved selv."));
+                        println!("{lest}\n{}\n", tr!("Ingenting er lagt ved. Se over forslagene, og kjør kommandoen under dem som stemmer."));
                         for f in &funn {
                             println!("{}", f.fil.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
                             for x in &f.forslag {
@@ -650,10 +650,10 @@ fn main() {
                 }
                 (Some(f), None) if f == "--finn" => Err(tr!("--finn trenger en PDF eller en mappe med PDF-er: ekorn bilag {a} --finn <fil eller mappe>. Ingenting er endret.", a)),
                 (Some(f), None) if f == "--fjern" => Err(tr!("--fjern trenger navnet på bilaget slik det står i lista: ekorn bilag {a} --fjern <navnet i lista>. Ingenting er endret.", a)),
-                (Some(_), None) => Err(tr!("Oppgi både nummeret og fila: ekorn bilag {a} <nr> <fil>", a)),
+                (Some(_), None) => Err(tr!("Oppgi både nummeret og fila: ekorn bilag {a} <nr> <fil>. Numrene står i lista fra ekorn bilag {a}. Ingenting er lagt ved.", a)),
                 _ => kjerne::bilag(&rot, a).map(|rader| {
                     if rader.is_empty() {
-                        println!("{}", tr!("Ingen bilag å vise for {a}: året er ikke ført med veiviseren ennå (ekorn foer {a}).", a));
+                        println!("{}", tr!("Ingen bilag å vise for {a}: året er ikke ført med veiviseren ennå. Gjør det først: ekorn foer {a}", a));
                         return 0;
                     }
                     println!("{}\n", tr!("Bilag for {a}", a));
@@ -686,7 +686,7 @@ fn main() {
         "regnskapsforer" => {
             let a = aar(1);
             let verdi = |flagg: &str, mangler: String| args.iter().position(|x| x == flagg).map(|i| args.get(i + 1).filter(|v| !v.starts_with("--")).cloned().unwrap_or_else(|| avslutt(&mangler)));
-            let til = verdi("--til", tr!("--til trenger en mappe."));
+            let til = verdi("--til", tr!("--til trenger en mappe: --til <mappe>. Ingenting er skrevet."));
             let zip = verdi("--zip", tr!("--zip trenger et filnavn, for eksempel --zip regnskapsforer-{a}.zip.", a));
             let legg_inn = verdi("--legg-inn", tr!("--legg-inn trenger fila fra regnskapsføreren, for eksempel --legg-inn regnskapsforer.yaml."));
             let sti = |s: &str| {
@@ -707,7 +707,7 @@ fn main() {
                 logget = true;
                 regnskapsforer::les(&rot, a).map(|t| {
                     let Some(t) = t else {
-                        println!("{}", tr!("Ingen merknader fra regnskapsføreren for {a}: {a}/{fil} finnes ikke. Lag en pakke med ekorn regnskapsforer {a}.", a, fil = regnskapsforer::MERKNADSFIL));
+                        println!("{}", tr!("Ingen merknader fra regnskapsføreren for {a}: {a}/{fil} finnes ikke. Har du fått svar, legg det inn (ekorn regnskapsforer {a} --legg-inn <fil>). Ellers lag en pakke og send den (ekorn regnskapsforer {a}).", a, fil = regnskapsforer::MERKNADSFIL));
                         return 0;
                     };
                     let aapne: Vec<_> = t.merknader.iter().filter(|m| m.aapen()).collect();
@@ -749,7 +749,7 @@ fn main() {
             if let Err(e) = kjerne::kan_lage_dokumenter(&rot, a) {
                 avslutt(&e);
             }
-            let flagg = args.iter().position(|x| x == "--dato").map(|i| args.get(i + 1).cloned().unwrap_or_else(|| avslutt(&tr!("--dato trenger møtedatoen, for eksempel --dato 20.05.{neste}.", neste = a + 1))));
+            let flagg = args.iter().position(|x| x == "--dato").map(|i| args.get(i + 1).cloned().unwrap_or_else(|| avslutt(&tr!("--dato trenger møtedatoen, for eksempel --dato 20.05.{neste}. Protokollen er ikke skrevet.", neste = a + 1))));
             let mut forsoek = flagg.clone();
             let aarsslutt = format!("{a}-12-31");
             loop {
@@ -782,9 +782,9 @@ fn main() {
             if let Err(e) = kjerne::kan_lage_dokumenter(&rot, a) {
                 avslutt(&e);
             }
-            let vedtak = args.iter().position(|x| x == "--vedtaksdato").map(|i| args.get(i + 1).cloned().unwrap_or_else(|| avslutt(&tr!("--vedtaksdato trenger en dato, for eksempel --vedtaksdato 01.06.{a}.", a))));
+            let vedtak = args.iter().position(|x| x == "--vedtaksdato").map(|i| args.get(i + 1).cloned().unwrap_or_else(|| avslutt(&tr!("--vedtaksdato trenger en dato, for eksempel --vedtaksdato 01.06.{a}. Ingenting er skrevet.", a))));
             let formue = match args.iter().position(|x| x == "--formuesverdi") {
-                Some(i) => Some(args.get(i + 1).and_then(|v| ekorn_core::regnskap::til_ore(v)).filter(|v| *v >= 0).unwrap_or_else(|| avslutt(&tr!("--formuesverdi trenger et beløp i kroner, 0 eller mer.")))),
+                Some(i) => Some(args.get(i + 1).and_then(|v| ekorn_core::regnskap::til_ore(v)).filter(|v| *v >= 0).unwrap_or_else(|| avslutt(&tr!("--formuesverdi trenger et beløp i kroner, 0 eller mer, for eksempel --formuesverdi 50000. Ingenting er skrevet.")))),
                 // Uten aksjer per 31.12 er den 0, og ingen spørres.
                 None if kjerne::aksjeposter_i_aar(&rot, a).is_ok_and(|p| p.is_empty()) => None,
                 None => {
@@ -797,7 +797,7 @@ fn main() {
                             Some(v) if ["vet ikke", "ukjent", "?", "don't know", "dont know", "unknown"].contains(&v.trim().to_lowercase().as_str()) => break None,
                             Some(v) => match ekorn_core::regnskap::til_ore(&v).filter(|v| *v >= 0) {
                                 Some(ore) => break Some(ore),
-                                None => println!("  {}", tr!("«{v}» er ikke et beløp. Skriv det i kroner, for eksempel 50000. Vet du det ikke ennå, avbryt med Ctrl+C: bilag, gjennomgang og protokoll kan gjøres i mellomtiden.", v)),
+                                None => println!("  {}", tr!("«{v}» er ikke et beløp. Skriv det i kroner, for eksempel 50000. Vet du det ikke ennå, skriv «vet ikke»: bilag, gjennomgang og protokoll kan gjøres i mellomtiden.", v)),
                             },
                         }
                     }
@@ -818,7 +818,7 @@ fn main() {
             filer = u.filer;
             u.kode
         }),
-        "gjennomgang" => match args.iter().position(|a| a == "--til").map(|i| args.get(i + 1).unwrap_or_else(|| avslutt(&tr!("--til trenger et filnavn, for eksempel --til gjennomgang.md.")))) {
+        "gjennomgang" => match args.iter().position(|a| a == "--til").map(|i| args.get(i + 1).unwrap_or_else(|| avslutt(&tr!("--til trenger et filnavn, for eksempel --til gjennomgang.md. Ingenting er skrevet.")))) {
             Some(fil) => kjerne::skriv_gjennomgang(&rot, aar(1), Path::new(fil), &dato).map(|g| {
                 println!("{}", tr!("Gjennomgangen er skrevet til {fil}.", fil));
                 g.funn.iter().for_each(|f| println!("  - {f}"));
@@ -855,7 +855,7 @@ fn main() {
             }
             println!("\n{}", kjerne::fristregel());
             if args.iter().any(|x| x == "--ics") {
-                println!("{}", tr!("--ics lager kalenderfila med fristene for de neste årene: ekorn frister --ics. Ingenting er skrevet."));
+                println!("{}", tr!("--ics virker ikke sammen med et årstall: kalenderfila har fristene for de neste årene. Kjør ekorn frister --ics. Ingenting er skrevet."));
             }
             Ok(0)
         }
@@ -1019,7 +1019,7 @@ fn sprak_kommando(valg: Option<&str>) -> Result<i32, String> {
     }
     if let Some(v) = miljo {
         println!("{}", tr!("Valget er lagret i {fil}.", fil = fil.display()));
-        println!("{}", tr!("Merk: {miljo}={v} er satt, og bestemmer språket så lenge den står.", miljo = sprak::MILJO, v));
+        println!("{}", tr!("Merk: {miljo}={v} er satt, og bestemmer språket så lenge den står. Fjern den for å bruke valget ditt.", miljo = sprak::MILJO, v));
         return Ok(0);
     }
     if kode == "system" {

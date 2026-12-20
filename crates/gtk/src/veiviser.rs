@@ -384,7 +384,7 @@ fn tegn_ferdig(ui: &Rc<Ui>, vv: &Veiviser) {
             }
         });
         if fremmed {
-            side.legg(&etikett(&tr!("{aar}/regnskap.md finnes fra før og er ikke ført med veiviseren. Den erstattes hvis du skriver regnskapet nå.", aar), &["warning"]));
+            side.legg(&etikett(&tr!("Det ligger allerede et regnskap for {aar} som ikke er ført med veiviseren. Det erstattes hvis du skriver regnskapet nå.", aar), &["warning"]));
         } else {
             *ui.svarknapp.borrow_mut() = Some(skriv.clone());
         }

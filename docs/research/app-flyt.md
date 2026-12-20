@@ -131,3 +131,24 @@ Three small-model testers each read screenshots of one new screen with a job to 
 
 Not changed: jargon in the S3 row (it is for people who know S3, and now says so), and the
 folder path in the sidebar (a test artefact of the screenshot folder).
+
+## 8. Microcopy review, 20 December 2026
+
+Seven reviewers each took one catalogue (window, core, storage, guide, filing and form,
+terminal, accountant and import) and read every string against the jobs and entry moments
+above. 322 of about 2,400 strings changed. What they kept finding:
+
+| Pattern | Times named | Example |
+|---|---|---|
+| One thing, several names | 62 | "bankeksporten", "bankeksport.csv" and "fila fra banken" for the same file; now "bankfila" |
+| English that read as translated | 52 | "Give the reference" became "Quote the reference" |
+| A problem with no next step | 26 | Texts that said what was wrong now end with what to do |
+| Terminal commands in window text | 25 | Bracketed so the window strips them; the window has buttons |
+| File names instead of the thing | 14 | "2025/regnskap.md" became "the accounts for 2025" |
+
+One gap was code, not copy: with a company but no years, the overview said "choose the bank
+file" and offered no button. It now has «Begynn på {år}».
+
+Left as they were: the shareholder-register validation messages, which must match Wenche
+word for word; six multi-line strings the tool could not apply safely; and the status
+"sendt", which also covers annual accounts uploaded but not yet signed.

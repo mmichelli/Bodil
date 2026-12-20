@@ -12,10 +12,10 @@ nb: Slik går et år, i denne rekkefølgen:
 en: A year goes like this, in this order:
 
 nb: Vis hvor hvert år står, neste steg og fristene.
-en: Show where each year stands, the next step and the deadlines.
+en: Show where each year stands, the next step, and the deadlines.
 
-nb: Lag selskap.yaml i en ny mappe: en mal med forklaring til hvert felt. Uten mappe brukes mappa du står i.
-en: Create selskap.yaml in a new folder: a template that explains every field. Without a folder, it uses the one you are in.
+nb: Sett opp selskapet. Lager selskap.yaml, en mal med forklaring til hvert felt, i mappa du oppgir. Uten mappe brukes mappa du står i.
+en: Set up the company. Creates selskap.yaml, a template that explains every field, in the folder you name. With no folder, it uses the one you are in.
 
 nb: Før året fra bankens transaksjoner, ett spørsmål om gangen. Svarene lagres underveis, så du kan avslutte og fortsette.
 en: Do the books for the year from the bank transactions, one question at a time. Answers are saved as you go, so you can stop and continue later.
@@ -47,8 +47,8 @@ en: Write it to a file instead of the screen.
 nb: Vis hvilke bilag året trenger, og hva som er lagt ved.
 en: Show which supporting documents the year needs, and which are attached.
 
-nb: Legg ved et bilag. Fila kopieres til <år>/bilag/.
-en: Attach a supporting document. The file is copied to <year>/bilag/.
+nb: Legg ved et bilag. <nr> er nummeret i lista fra kommandoen over. Fila kopieres til <år>/bilag/.
+en: Attach a supporting document. <nr> is its number in the list from the command above. The file is copied to <year>/bilag/.
 
 nb: Les PDF-er (en fil eller en mappe) og foreslå hvilket bilag hver hører til. Legger ikke ved noe.
 en: Read PDFs (a file or a folder) and suggest which document each one belongs to. Attaches nothing.
@@ -66,7 +66,7 @@ nb: Lag tallgrunnlaget for innsendingen (<år>/config.yaml).
 en: Make the figures for the submission (<year>/config.yaml).
 
 nb: Oppgi formuesverdien av aksjene selskapet eier i stedet for å bli spurt.
-en: Enter the wealth tax value of the shares the company owns, instead of being asked.
+en: Give the tax value of the shares the company owns instead of being asked.
 
 nb: Datoen for vedtaket om utbytte utbetalt i året, når Ekorn ikke finner den.
 en: The date of the decision on a dividend paid during the year, when Ekorn cannot find it.
@@ -108,7 +108,7 @@ nb: Kontroller at ingen låste år er endret.
 en: Check that no locked year has been changed.
 
 nb: Vis hva som er gjort, kontrollert og skrevet.
-en: Show what has been done, checked and written.
+en: Show what has been done, checked, and written.
 
 nb: Vis fristene. --ics lager en kalenderfil med varsler, til kalenderen din.
 en: Show the deadlines. --ics makes a calendar file with reminders, for your calendar.
@@ -171,14 +171,14 @@ en: [field=value ...]
 nb: Fant ikke mappa du står i: {e}
 en: Could not find the folder you are in: {e}
 
-nb: --mappe trenger en mappe, for eksempel --mappe ~/regnskap.
-en: --mappe needs a folder, for example --mappe ~/regnskap.
+nb: --mappe trenger en mappe, for eksempel --mappe ~/regnskap. Ingenting er endret.
+en: --mappe needs a folder, for example --mappe ~/regnskap. Nothing was changed.
 
-nb: Fant ikke mappa {sti}.
-en: Could not find the folder {sti}.
+nb: Fant ikke mappa {sti}. Kontroller stien du ga med --mappe eller EKORN_MAPPE. Ingenting er endret.
+en: Could not find the folder {sti}. Check the path you gave with --mappe or EKORN_MAPPE. Nothing was changed.
 
-nb: Oppgi årstallet, for eksempel 2025.
-en: Give the year, for example 2025.
+nb: Oppgi årstallet, for eksempel 2025. Det skal stå rett etter kommandoen. Ingenting er endret.
+en: Give the year, for example 2025. It goes straight after the command. Nothing was changed.
 
 nb: Mente du ekorn {k}?
 en: Did you mean ekorn {k}?
@@ -262,7 +262,7 @@ nb: {fil} finnes fra før og er ikke en kalenderfil. Velg et annet filnavn. Inge
 en: {fil} already exists and is not a calendar file. Choose another file name. Nothing was changed.
 
 nb: Skrev {fil}, med fristene fra {fra} til {til} og varsel 21, 7 og 1 dag før.
-en: Wrote {fil}, with the deadlines from {fra} to {til} and reminders 21, 7 and 1 day before.
+en: Wrote {fil}, with the deadlines from {fra} to {til} and reminders 21, 7, and 1 day before.
 
 # ekorn kontroller, laas, ny-nokkel, sikre, les-kopi
 
@@ -295,8 +295,8 @@ en: Public part: {offentlig}
 nb: Skriv ut nøkkelfila og lagre den i en passordbehandler. Mister du den, kan ingen sikrede år leses.
 en: Print the key file, and keep a copy in a password manager. If you lose it, no backed-up year can be read.
 
-nb: Oppgi mappa kopien skal til: ekorn sikre <år> --til <mappe>
-en: Give the folder for the copy: ekorn sikre <year> --til <folder>
+nb: Oppgi mappa kopien skal til: ekorn sikre <år> --til <mappe>. Ingenting er kopiert.
+en: Give the folder for the copy: ekorn sikre <year> --til <folder>. Nothing was copied.
 
 nb: Oppgi den krypterte kopien: ekorn les-kopi <fil>
 en: Give the encrypted copy: ekorn les-kopi <file>
@@ -312,14 +312,14 @@ en: 1 discrepancy in {aar}:
 nb: {n} avvik i {aar}:
 en: {n} discrepancies in {aar}:
 
-nb: --til trenger en mappe.
-en: --til needs a folder.
+nb: --til trenger en mappe: --til <mappe>. Ingenting er skrevet.
+en: --til needs a folder: --til <folder>. Nothing was written.
 
-nb: --partsnummer trenger et tall, slik det står i den forhåndsutfylte skattemeldingen.
-en: --partsnummer needs a number, as shown in the pre-filled tax return.
+nb: --partsnummer trenger et tall, slik det står i den forhåndsutfylte skattemeldingen. Ingenting er skrevet.
+en: --partsnummer needs a number, as shown in the pre-filled tax return. Nothing was written.
 
 nb: Nøkkelen er laget i {mappe}. Den private delen (maskinporten_privat.pem) skal aldri deles, kopieres til regnskapsmappa eller legges i git.
-en: The key has been created in {mappe}. Never share the private part (maskinporten_privat.pem), copy it to the accounts folder or put it in git.
+en: The key has been created in {mappe}. Never share the private part (maskinporten_privat.pem), copy it to the accounts folder, or put it in git.
 
 nb: 1. Last opp den offentlige delen i Digdirs selvbetjening: {fil}
 en: 1. Upload the public part in Digdir's self-service portal: {fil}
@@ -336,8 +336,8 @@ en: The instructions are in docs/maskinporten.md.
 nb: Skriv ekorn maskinporten nokkel for å lage nøkkelen, eller ekorn maskinporten test for å prøve innloggingen.
 en: Type ekorn maskinporten nokkel to create the key, or ekorn maskinporten test to test the login.
 
-nb: --konto trenger kontonummeret eller navnet på kontoen.
-en: --konto needs the account number or the name of the account.
+nb: --konto trenger kontonummeret eller navnet på kontoen. Ingenting er hentet.
+en: --konto needs the account number or the name of the account. Nothing was fetched.
 
 nb: Dette sendes til testmiljøet til Skatteetaten (ikke på ordentlig), fra {aar}/innsending/:
 en: This will be sent to Skatteetaten's test environment (not for real), from {aar}/innsending/:
@@ -362,8 +362,8 @@ en: Ekorn has read 1 PDF and compared the amounts and dates with the lines that 
 nb: Ekorn har lest {n} PDF-er og sammenlignet beløp og dato med linjene som mangler bilag.
 en: Ekorn has read {n} PDFs and compared the amounts and dates with the lines that still need a document.
 
-nb: Ingenting er lagt ved: se over forslagene, og legg ved selv.
-en: Nothing was attached: look through the suggestions, and attach them yourself.
+nb: Ingenting er lagt ved. Se over forslagene, og kjør kommandoen under dem som stemmer.
+en: Nothing was attached. Look through the suggestions, and run the command under each one that is right.
 
 nb: Passer til bilag {nr}: {gjelder}
 en: Matches document {nr}: {gjelder}
@@ -374,11 +374,11 @@ en: May match document {nr}: {gjelder}
 nb: Samme beløp som bilag {nr}, men datoen passer ikke: {gjelder}
 en: Same amount as document {nr}, but the date does not match: {gjelder}
 
-nb: Oppgi både nummeret og fila: ekorn bilag {a} <nr> <fil>
-en: Give both the number and the file: ekorn receipts {a} <no.> <file>
+nb: Oppgi både nummeret og fila: ekorn bilag {a} <nr> <fil>. Numrene står i lista fra ekorn bilag {a}. Ingenting er lagt ved.
+en: Give both the number and the file: ekorn receipts {a} <no.> <file>. The numbers are in the list from ekorn receipts {a}. Nothing was attached.
 
-nb: Ingen bilag å vise for {a}: året er ikke ført med veiviseren ennå (ekorn foer {a}).
-en: No supporting documents to show for {a}: the books for the year have not been done with the guide yet (ekorn guide {a}).
+nb: Ingen bilag å vise for {a}: året er ikke ført med veiviseren ennå. Gjør det først: ekorn foer {a}
+en: No supporting documents to show for {a}: the books for the year have not been done with the guide yet. Do that first: ekorn guide {a}
 
 nb: Bilag for {a}
 en: Supporting documents for {a}
@@ -416,8 +416,8 @@ en: Attach a document: ekorn receipts {a} <no.> <file>
 
 # ekorn protokoll, config, gjennomgang, lov
 
-nb: --dato trenger møtedatoen, for eksempel --dato 20.05.{neste}.
-en: --dato needs the meeting date, for example --dato 20.05.{neste}.
+nb: --dato trenger møtedatoen, for eksempel --dato 20.05.{neste}. Protokollen er ikke skrevet.
+en: --dato needs the meeting date, for example --dato 20.05.{neste}. The minutes have not been written.
 
 nb: Protokollen godkjenner årsregnskapet for {a} og vedtar hva som skjer med resultatet.
   Den bygger på det kontrollerte regnskapet. Det eneste Ekorn ikke vet, er når møtet ble holdt.
@@ -430,11 +430,11 @@ en: On what date was the general meeting held (DD.MM.YYYY)? Deadline: 30.06.{nes
 nb: Ingen dato oppgitt. Protokollen er ikke skrevet.
 en: No date given. The minutes have not been written.
 
-nb: --vedtaksdato trenger en dato, for eksempel --vedtaksdato 01.06.{a}.
-en: --vedtaksdato needs a date, for example --vedtaksdato 01.06.{a}.
+nb: --vedtaksdato trenger en dato, for eksempel --vedtaksdato 01.06.{a}. Ingenting er skrevet.
+en: --vedtaksdato needs a date, for example --vedtaksdato 01.06.{a}. Nothing was written.
 
-nb: --formuesverdi trenger et beløp i kroner, 0 eller mer.
-en: --formuesverdi needs an amount in kroner, 0 or more.
+nb: --formuesverdi trenger et beløp i kroner, 0 eller mer, for eksempel --formuesverdi 50000. Ingenting er skrevet.
+en: --formuesverdi needs an amount in kroner, 0 or more, for example --formuesverdi 50000. Nothing was written.
 
 nb: Tallgrunnlaget for innsendingen lages fra det kontrollerte regnskapet. Ett tall står ikke der:
 en: The figures for the submission are made from the checked accounts. One figure is missing from them:
@@ -447,16 +447,16 @@ en: The tax value of the shares the company owns on 31.12.{a}: {poster}. It goes
   The cost price isn't the tax value. If you don't know it, type "don't know": the supporting documents, review and minutes can come first.
 
 nb: Formuesverdien av aksjene (kroner):
-en: Wealth tax value of the shares (kroner):
+en: Tax value of the shares (kroner):
 
-nb: «{v}» er ikke et beløp. Skriv det i kroner, for eksempel 50000. Vet du det ikke ennå, avbryt med Ctrl+C: bilag, gjennomgang og protokoll kan gjøres i mellomtiden.
-en: "{v}" is not an amount. Write it in kroner, for example 50000. If you do not know it yet, stop with Ctrl+C: the supporting documents, the review and the minutes can be done in the meantime.
+nb: «{v}» er ikke et beløp. Skriv det i kroner, for eksempel 50000. Vet du det ikke ennå, skriv «vet ikke»: bilag, gjennomgang og protokoll kan gjøres i mellomtiden.
+en: "{v}" is not an amount. Write it in kroner, for example 50000. If you do not know it yet, type "don't know": the supporting documents, the review, and the minutes can be done in the meantime.
 
 nb: Ingen formuesverdi oppgitt. config.yaml er ikke skrevet. Når du har tallet: ekorn config {a} --formuesverdi <kroner>
 en: No tax value given, so config.yaml hasn't been written. When you have the figure: ekorn config {a} --formuesverdi <kroner>
 
-nb: --til trenger et filnavn, for eksempel --til gjennomgang.md.
-en: --til needs a file name, for example --til gjennomgang.md.
+nb: --til trenger et filnavn, for eksempel --til gjennomgang.md. Ingenting er skrevet.
+en: --til needs a file name, for example --til gjennomgang.md. Nothing was written.
 
 nb: Gjennomgangen er skrevet til {fil}.
 en: The review has been written to {fil}. It is in Norwegian, because it is meant for your accountant.
@@ -488,10 +488,10 @@ nb: Ekorn snakker {navn}: {hvorfor}.
 en: Ekorn speaks {navn}: {hvorfor}.
 
 nb: Bytt med ekorn sprak nb, ekorn sprak en, eller ekorn sprak system for å følge maskinen. Det som går til myndighetene og regnskapsføreren er alltid på bokmål.
-en: Change it with ekorn sprak nb, ekorn sprak en, or ekorn sprak system to follow the computer. What goes to the authorities and your accountant is always in Norwegian.
+en: Change it with ekorn language nb, ekorn language en, or ekorn language system to follow the computer. What goes to the authorities and your accountant is always in Norwegian.
 
 nb: «{valg}» er ikke et språk Ekorn kan. Skriv ekorn sprak nb, ekorn sprak en eller ekorn sprak system. Ingenting er endret.
-en: "{valg}" is not a language Ekorn knows. Type ekorn sprak nb, ekorn sprak en or ekorn sprak system. Nothing was changed.
+en: "{valg}" is not a language Ekorn knows. Type ekorn language nb, ekorn language en, or ekorn language system. Nothing was changed.
 
 nb: {fil} kan ikke leses, så språket lagres ikke der: {f} Ingenting er endret.
 en: {fil} cannot be read, so the language is not saved there: {f} Nothing was changed.
@@ -523,8 +523,8 @@ en: English
 nb: maskinens språk
 en: the computer's language
 
-nb: Merk: {miljo}={v} er satt, og bestemmer språket så lenge den står.
-en: Note: {miljo}={v} is set, and decides the language for as long as it is set.
+nb: Merk: {miljo}={v} er satt, og bestemmer språket så lenge den står. Fjern den for å bruke valget ditt.
+en: Note: {miljo}={v} is set, and decides the language for as long as it is set. Unset it to use your choice.
 
 # Veiviseren i terminalen (ekorn foer)
 
@@ -582,8 +582,8 @@ en: ekorn (on its own) shows where you stand at any time.
 nb: {aar} er ikke over. Et regnskapsår føres når det er slutt, etter 31.12.{aar}. Ingenting er lagret, heller ikke fila fra banken. Last den ned etter nyttår, og kjør da ekorn foer {aar} --bank <fil>. Til da viser ekorn hva som gjenstår for årene før.
 en: {aar} is not over. The books for a financial year are done once it has ended, after 31.12.{aar}. Nothing has been saved, not even the bank file. Download it after New Year, then run ekorn guide {aar} --bank <file>. Until then, ekorn shows what's left for the years before.
 
-nb: --bank trenger fila fra banken, for eksempel --bank ~/Nedlastinger/transaksjoner.csv.
-en: --bank needs the file from the bank, for example --bank ~/Downloads/transactions.csv.
+nb: --bank trenger fila fra banken, for eksempel --bank ~/Nedlastinger/transaksjoner.csv. Ingenting er lagret.
+en: --bank needs the file from the bank, for example --bank ~/Downloads/transactions.csv. Nothing was saved.
 
 nb: 1 linje er lagt i {aar}/bankeksport.csv. Fila fra banken står urørt.
 en: 1 line has been saved in {aar}/bankeksport.csv. The file from the bank is untouched.
@@ -591,8 +591,8 @@ en: 1 line has been saved in {aar}/bankeksport.csv. The file from the bank is un
 nb: {n} linjer er lagt i {aar}/bankeksport.csv. Fila fra banken står urørt.
 en: {n} lines have been saved in {aar}/bankeksport.csv. The file from the bank is untouched.
 
-nb: --angre trenger id-en til svaret, for eksempel linje-4. Id-ene står i {aar}/svar.yaml.
-en: --angre needs the id of the answer, for example linje-4. The ids are in {aar}/svar.yaml.
+nb: --angre trenger id-en til svaret, for eksempel linje-4. Id-ene står i {aar}/svar.yaml. Ingenting er endret.
+en: --angre needs the id of the answer, for example linje-4. The ids are in {aar}/svar.yaml. Nothing was changed.
 
 nb: Svaret på {id} er tatt tilbake. Kjør ekorn foer {aar} for å svare på nytt.
 en: The answer to {id} has been undone. Run ekorn guide {aar} to answer again.
@@ -660,8 +660,8 @@ en: To change an answer: ekorn guide {aar} --angre <id> (the ids are in {fil}).
 nb: Du fortsetter fra steg {nr} av {i_alt}.
 en: You are continuing from step {nr} of {i_alt}.
 
-nb: Skrive {aar}/regnskap.md og kontrollere det? (j = ja, n = ikke nå, a = angre forrige svar)
-en: Write {aar}/regnskap.md and check it? (y = yes, n = not now, u = back)
+nb: Skrive regnskapet ({aar}/regnskap.md) og kontrollere det? (j = ja, n = ikke nå, a = angre forrige svar)
+en: Write the accounts ({aar}/regnskap.md) and check them? (y = yes, n = not now, u = undo the last answer)
 
 nb: Ingenting er skrevet. Svarene står i {fil}. Skriv regnskapet senere med: ekorn foer {aar} --skriv
 en: Nothing was written. Your answers are in {fil}. Write the accounts later with: ekorn guide {aar} --skriv
@@ -670,19 +670,19 @@ nb: Alt er besvart, regnskapet er ikke skrevet.
 en: Everything is answered, but the accounts have not been written.
 
 nb: Svar j, n eller a.
-en: Answer y, n or u.
+en: Answer y, n, or u.
 
 nb: Svar med et tall fra 1 til {antall} (eller ja/nei) (a = angre forrige svar, q = avslutt):
-en: Answer with a number from 1 to {antall} (or yes/no) (u = back, q = quit):
+en: Answer with a number from 1 to {antall} (or yes/no) (u = undo the last answer, q = quit):
 
 nb: Svar med et tall fra 1 til {antall} (a = angre forrige svar, q = avslutt):
-en: Answer with a number from 1 to {antall} (u = back, q = quit):
+en: Answer with a number from 1 to {antall} (u = undo the last answer, q = quit):
 
 nb: Svar med et tall fra 1 til {antall} (eller ja) (a = angre forrige svar, q = avslutt):
-en: Answer with a number from 1 to {antall} (or yes) (u = back, q = quit):
+en: Answer with a number from 1 to {antall} (or yes) (u = undo the last answer, q = quit):
 
 nb: Svar med et tall fra 1 til {antall} (eller nei) (a = angre forrige svar, q = avslutt):
-en: Answer with a number from 1 to {antall} (or no) (u = back, q = quit):
+en: Answer with a number from 1 to {antall} (or no) (u = undo the last answer, q = quit):
 
 nb: Skriv tallet for valget, fra 1 til {antall}.
 en: Type the number of the choice, from 1 to {antall}.
@@ -746,8 +746,8 @@ en: To see the list of supporting documents: ekorn receipts {aar}.
 nb: {a} er utenfor årene Ekorn tar: skriv et årstall fra 1900 til 2999, for eksempel 2025. Ingenting er endret.
 en: {a} is outside the years Ekorn accepts: write a year from 1900 to 2999, for example 2025. Nothing was changed.
 
-nb: «{a}» er ikke et årstall. Skriv året med fire siffer, for eksempel 2025.
-en: "{a}" is not a year. Write the year with four digits, for example 2025.
+nb: «{a}» er ikke et årstall. Skriv året med fire siffer, for eksempel 2025. Ingenting er endret.
+en: "{a}" is not a year. Write the year with four digits, for example 2025. Nothing was changed.
 
 nb: --finn trenger en PDF eller en mappe med PDF-er: ekorn bilag {a} --finn <fil eller mappe>. Ingenting er endret.
 en: --finn needs a PDF or a folder of PDFs: ekorn receipts {a} --finn <file or folder>. Nothing was changed.
@@ -769,8 +769,8 @@ en: passed {n} days ago
 nb: {dato}  {navn} ({naar})
 en: {dato}  {navn} ({naar})
 
-nb: --ics lager kalenderfila med fristene for de neste årene: ekorn frister --ics. Ingenting er skrevet.
-en: --ics makes the calendar file with the deadlines for the coming years: ekorn deadlines --ics. Nothing was written.
+nb: --ics virker ikke sammen med et årstall: kalenderfila har fristene for de neste årene. Kjør ekorn frister --ics. Ingenting er skrevet.
+en: --ics does not work with a year: the calendar file holds the deadlines for the coming years. Run ekorn deadlines --ics. Nothing was written.
 
 nb: Ingen år er låst ennå, så det er ingenting å kontrollere. Et år låses med ekorn laas <år> når innsendingen er bekreftet.
 en: No year is locked yet, so there is nothing to check. A year is locked with ekorn lock <year> once the submission is confirmed.
@@ -785,7 +785,7 @@ nb: Slik legger du dem inn:
 en: To add them:
 
 nb:   Kalender på Mac, Outlook eller Kalender i Linux: åpne fila, så spør kalenderen hvor den skal legge fristene.
-en:   Calendar on a Mac, Outlook or a Linux calendar: open the file, and the calendar asks where to put the deadlines.
+en:   Calendar on a Mac, Outlook, or a Linux calendar: open the file, and the calendar asks where to put the deadlines.
 
 nb:   Google Kalender: Innstillinger, Importer og eksporter, Importer, og velg fila (calendar.google.com/calendar/r/settings/export).
 en:   Google Calendar: Settings, Import & export, Import, then choose the file (calendar.google.com/calendar/r/settings/export).
@@ -797,7 +797,7 @@ nb: Lag fila på nytt om noen år, eller når et nytt selskap er med. Hver frist
 en: Make the file again in a few years, or when you add another company. Each deadline has a fixed id, so your calendar updates the deadlines rather than adding them twice.
 
 nb: Skrev {fil} for {selskap}, med fristene fra {fra} til {til} og varsel 21, 7 og 1 dag før.
-en: Wrote {fil} for {selskap}, with the deadlines from {fra} to {til} and reminders 21, 7 and 1 day before.
+en: Wrote {fil} for {selskap}, with the deadlines from {fra} to {til} and reminders 21, 7, and 1 day before.
 
 nb: Erstattet den forrige fila med samme navn.
 en: Replaced the previous file of the same name.
@@ -805,11 +805,11 @@ en: Replaced the previous file of the same name.
 nb: {navn} · {mappe}
 en: {navn} · {mappe}
 
-nb: Fått brev om forsinkelsesgebyr eller tvangsmulkt? Hva det betyr, og hva du gjør i dag.
-en: Had a letter about a late-filing fee or a coercive fine? What it means, and what to do today.
+nb: Fått brev om forsinkelsesgebyr eller tvangsmulkt? Se hva det betyr, og hva du gjør i dag.
+en: Had a letter about a late-filing fee or a coercive fine? See what it means, and what to do today.
 
 nb: Kommandoene har også engelske navn: {navn}.
-en: The Norwegian names work just as well: {navn}.
+en: The commands have English names. The Norwegian names (in brackets) work too: {navn}.
 
 nb: Her er det ikke noe selskap. Selskapene du har brukt:
 en: There's no company in this folder. The companies you've used:

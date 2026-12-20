@@ -22,9 +22,9 @@ pub struct Aar {
 
 /// (navn, fila som viser at steget er gjort, hva du gjør for å komme dit)
 const STEG: [(&str, &str, &str); 5] = [
-    (crate::n_!("Bankeksport"), "bankeksport.csv", crate::n_!("Last ned årets transaksjoner fra nettbanken og legg dem inn som {aar}/bankeksport.csv (ekorn foer {aar} --bank <fil>).")),
+    (crate::n_!("Bankeksport"), "bankeksport.csv", crate::n_!("Last ned årets transaksjoner fra nettbanken og legg inn bankfila (ekorn foer {aar} --bank <fil>).")),
     (crate::n_!("Ført"), "regnskap.md", crate::n_!("Før regnskapet for {aar} (ekorn foer {aar}).")),
-    (crate::n_!("Kontrollert"), "spesifikasjoner.md", crate::n_!("Kontroller regnskapet mot bokføringsmodellen (ekorn sjekk {aar}).")),
+    (crate::n_!("Kontrollert"), "spesifikasjoner.md", crate::n_!("Kontroller regnskapet (ekorn sjekk {aar}).")),
     (crate::n_!("Protokoll"), "protokoll.md", crate::n_!("Lag protokollen for generalforsamlingen (ekorn protokoll {aar}).")),
     (crate::n_!("Klar til innsending"), "config.yaml", crate::n_!("Lag tallgrunnlaget og så filene til myndighetene (ekorn config {aar}, deretter ekorn innsending {aar}).")),
 ];
@@ -102,7 +102,7 @@ pub fn status(rot: &Path, aar: i32) -> Aar {
                 if !filer.iter().any(|f| f.starts_with("innsending/")) {
                     tr!("Lag filene til myndighetene (ekorn innsending {aar}).", aar)
                 } else if !filer.iter().any(|f| f.starts_with("innsending/") && f.contains("skattemelding")) {
-                    tr!("Filene til skattemeldingen er ikke laget (ekorn innsending {aar} --partsnummer <nummer>). Er skattemeldingen levert på annen måte: lås året når innsendingen er bekreftet.", aar)
+                    tr!("Lag filene til skattemeldingen (ekorn innsending {aar} --partsnummer <nummer>). Er skattemeldingen levert på annen måte, lås året når innsendingen er bekreftet.", aar)
                 } else {
                     neste_innsending(rot, aar)
                 }
@@ -137,10 +137,10 @@ pub fn tidsstempel_utc() -> String {
 
 /// Hva som gjøres ved hver frist, og hvem som er mottaker eller hjemmel.
 const AARSHJUL_HVA: [(&str, &str); 5] = [
-    (crate::n_!("Last ned fjorårets transaksjoner fra nettbanken og før året: ekorn foer <år> --bank <fil>."), crate::n_!("Anbefalt start, ingen lovfrist")),
+    (crate::n_!("Last ned fjorårets transaksjoner fra nettbanken og før året i Ekorn (ekorn foer <år> --bank <fil>)."), crate::n_!("Anbefalt start, ingen lovfrist")),
     (crate::n_!("Lag tallgrunnlaget og filene (ekorn config, ekorn innsending), og send aksjonærregisteroppgaven."), "Skatteetaten"),
     (crate::n_!("Send skattemeldingen med næringsspesifikasjon. Regnskapet må være ført og kontrollert først."), "Skatteetaten"),
-    (crate::n_!("Hold generalforsamling, godkjenn årsregnskapet og vedta eventuelt utbytte. Lag protokollen med datoen møtet faktisk ble holdt: ekorn protokoll."), crate::n_!("Aksjeloven § 5-5: innen seks måneder etter regnskapsårets slutt")),
+    (crate::n_!("Hold generalforsamling, godkjenn årsregnskapet og vedta eventuelt utbytte. Lag protokollen i Ekorn med datoen møtet faktisk ble holdt (ekorn protokoll <år>)."), crate::n_!("Aksjeloven § 5-5: innen seks måneder etter regnskapsårets slutt")),
     (crate::n_!("Send årsregnskapet. Etter fristen løper det forsinkelsesgebyr."), crate::n_!("Brønnøysundregistrene, regnskapsloven § 8-2")),
 ];
 
@@ -317,7 +317,7 @@ pub fn flyttet_fra(frist: NaiveDate, navn: &str) -> Option<String> {
 
 /// Forklaringen som står under fristene.
 pub fn fristregel() -> String {
-    tr!("En frist til Skatteetaten som faller på en lørdag, søndag eller helligdag, flyttes til neste virkedag (skatteforvaltningsloven § 5-5). Fristen til Regnskapsregisteret står på datoen: gebyret løper fra 1. august. Har du fått utsettelse, gjelder den.")
+    tr!("En frist til Skatteetaten som faller på en lørdag, søndag eller helligdag, flyttes til neste virkedag (skatteforvaltningsloven § 5-5). Fristen til Regnskapsregisteret flyttes ikke: gebyret løper fra 1. august. Har du fått utsettelse, gjelder den.")
 }
 
 pub fn frister(i_dag: NaiveDate) -> Vec<Frist> {
@@ -686,7 +686,7 @@ pub fn veiviser_avvik(rot: &Path, aar: i32, md: &str) -> Option<String> {
     if !md.contains(VEIVISERMERKE) {
         return None;
     }
-    let hva = tr!("{aar}/regnskap.md er ikke lenger det veiviseren gir: bankeksporten, svarene eller {fjor}/regnskap.md er endret etter at regnskapet ble skrevet, eller fila er endret for hånd.", aar, fjor = aar - 1);
+    let hva = tr!("Regnskapet for {aar} er ikke lenger det veiviseren gir: bankfila, svarene eller regnskapet for {fjor} er endret etter at regnskapet ble skrevet, eller regnskapet er rettet for hånd.", aar, fjor = aar - 1);
     let gjoer = tr!("Åpne veiviseren (ekorn foer {aar}) for å se hva som er endret, og skriv regnskapet på nytt.", aar);
     // Er bare svarene endret etter at regnskapet ble skrevet (typisk et svar som er angret),
     // sies det rett ut, uten de andre mulige grunnene.
@@ -866,7 +866,7 @@ fn neste_innsending(rot: &Path, aar: i32) -> String {
             Sendestatus::IkkeSendt => return tr!("Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Sender du med Wenche eller selv i Altinn, lås året når alt er bekreftet (ekorn laas {aar}).", dokument, aar, navn),
         }
     }
-    tr!("Alt er sendt inn. Er årsregnskapet signert i Altinn med BankID, lås året (ekorn laas {aar}).", aar)
+    tr!("Alt er sendt inn. Signer årsregnskapet i Altinn med BankID hvis du ikke har gjort det, og lås så året (ekorn laas {aar}).", aar)
 }
 
 /// Et regnskapsår med frister som har gått ut.
@@ -973,7 +973,7 @@ pub fn brev(rot: &Path, hva: Option<&str>, i_dag: NaiveDate) -> Result<Vec<Strin
         for hva in dokumenter {
             let dokument = hva.vist();
             if sendestatus(rot, aar, *hva) == Sendestatus::Sendt {
-                ut.push(tr!("  {aar}: {dokument} er sendt fra Ekorn. Løper det likevel, kan det være noe som mangler i det som er sendt: brevet sier hva.", aar, dokument));
+                ut.push(tr!("  {aar}: {dokument} er sendt fra Ekorn. Løper gebyret eller mulkten likevel, kan noe mangle i det som er sendt: brevet sier hva.", aar, dokument));
             } else {
                 mangler = true;
                 ut.push(tr!("  {aar}: {dokument} er ikke sendt fra Ekorn.", aar, dokument));

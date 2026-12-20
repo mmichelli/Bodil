@@ -279,7 +279,7 @@ impl Lagring {
             // Har eieren det allerede, tilbys det ikke en gang til.
             let har_standard = lager::Konfig::les(&self.oppsett).map(|k| k.standard.is_some()).unwrap_or(false);
             if let Some(adresse) = lager::paamelding::adresse().filter(|_| !har_standard) {
-                valg(tr!("Forrådet"), tr!("Ekorns eget lagringssted. Gratis og uten konto. Du ser hvem som driver det, før du velger."), Box::new(move |s| s.spor_standard(adresse.clone())));
+                valg(tr!("Forrådet"), tr!("Ekorns eget lagringssted, med egen sikkerhetskopi. Teller som de tre du trenger. Gratis og uten konto."), Box::new(move |s| s.spor_standard(adresse.clone())));
             }
             valg(tr!("En invitasjon"), tr!("En kode eller en adresse fra noen som driver et lagringssted."), aapne("kode"));
             valg(tr!("En mappe"), tr!("En USB-disk, en NAS, eller en mappe Jottacloud eller Syncthing speiler."), aapne("mappe"));
@@ -287,7 +287,7 @@ impl Lagring {
             boks.append(&liste);
             // Hva de tre kan være, sagt med ting folk har.
             let hjelp = if har_standard {
-                tr!("Forrådet tar sin egen sikkerhetskopi, så du har det du trenger. Flere steder er valgfritt.")
+                tr!("Forrådet tar sin egen sikkerhetskopi, så du har det du trenger. Flere lagringssteder er valgfritt.")
             } else {
                 tr!("Tre steder kan for eksempel være ett på nett, en USB-disk hjemme og en mappe en skytjeneste speiler.")
             };
@@ -349,7 +349,7 @@ impl Lagring {
                 if let Some((adresse, om)) = self.standard.borrow().clone() {
                     let kort = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(8).css_classes(["card", "kort"]).build();
                     kort.append(&etikett(&lager::paamelding::omlinje(&om), &[]));
-                    kort.append(&etikett(&tr!("Ekorn ber stedet om en plass, og får en nøkkel som bare gjelder den. Ingenting om selskapet sendes, og du trenger ingen konto. Det blir ett av de tre lagringsstedene du trenger."), &["caption", "dim-label"]));
+                    kort.append(&etikett(&tr!("Ekorn ber stedet om en plass, og får en nøkkel som bare gjelder den. Ingenting om selskapet sendes, og du trenger ingen konto."), &["caption", "dim-label"]));
                     kort.append(&etikett(&tr!("Når du legger det til, prøver Ekorn stedet med en liten prøvefil. Selve kopien lages når et år er sendt inn og låst, og du kan hente den tilbake når som helst."), &["caption", "dim-label"]));
                     kort.append(&etikett(&tr!("Adresse: {adresse}", adresse = om.s3), &["caption", "dim-label"]));
                     let r = rad();
@@ -374,7 +374,7 @@ impl Lagring {
                 };
                 let navn = felt(tr!("Navn i Ekorn"));
                 let adresse = felt(tr!("Adresse (https://…)"));
-                let omraade = felt(tr!("Lagringsområde"));
+                let omraade = felt(tr!("Bøtte (bucket)"));
                 let region = felt(tr!("Region"));
                 let id = felt(tr!("Nøkkel-id"));
                 let hemmelig = adw::PasswordEntryRow::builder().title(tr!("Hemmelig nøkkel")).build();

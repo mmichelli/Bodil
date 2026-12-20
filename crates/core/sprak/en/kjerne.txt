@@ -1,14 +1,14 @@
 # Engelsk for Ekorn: kjerne. Se docs/sprak.md.
 # Status, kontroll, frister, lås, sikring, bilag, lovoppslag og logg.
 
-nb: Last ned årets transaksjoner fra nettbanken og legg dem inn som {aar}/bankeksport.csv (ekorn foer {aar} --bank <fil>).
-en: Download the year's transactions from your online bank and add them as {aar}/bankeksport.csv (ekorn guide {aar} --bank <file>).
+nb: Last ned årets transaksjoner fra nettbanken og legg inn bankfila (ekorn foer {aar} --bank <fil>).
+en: Download the year's transactions from your online bank and add the bank file (ekorn guide {aar} --bank <file>).
 
 nb: Før regnskapet for {aar} (ekorn foer {aar}).
 en: Do the books for {aar} (ekorn guide {aar}).
 
-nb: Kontroller regnskapet mot bokføringsmodellen (ekorn sjekk {aar}).
-en: Check the accounts against the bookkeeping model (ekorn check {aar}).
+nb: Kontroller regnskapet (ekorn sjekk {aar}).
+en: Check the accounts (ekorn check {aar}).
 
 nb: Lag protokollen for generalforsamlingen (ekorn protokoll {aar}).
 en: Write the minutes for the general meeting (ekorn minutes {aar}).
@@ -26,7 +26,7 @@ nb: Veiviseren har stoppet: {aar} kan ikke føres i Ekorn slik det står. Veivis
 en: The guide has stopped: Ekorn cannot do the books for {aar} as things stand. The guide shows why (ekorn guide {aar}). If your accountant needs to do the books, the review gives them what they need (ekorn review {aar}).
 
 nb: Fortsett veiviseren: {ferdige} av {i_alt} steg er ferdige, og neste er «{neste}» (ekorn foer {aar}).
-en: Carry on with the guide. {ferdige} of {i_alt} steps are done. Next: "{neste}" (ekorn guide {aar}).
+en: Continue the guide: {ferdige} of {i_alt} steps are done, and the next is "{neste}" (ekorn guide {aar}).
 
 nb: Alle spørsmål er besvart. Skriv regnskapet (ekorn foer {aar} --skriv).
 en: All questions are answered. Write the accounts (ekorn guide {aar} --skriv).
@@ -34,14 +34,14 @@ en: All questions are answered. Write the accounts (ekorn guide {aar} --skriv).
 nb: Lag filene til myndighetene (ekorn innsending {aar}).
 en: Make the files for the authorities (ekorn innsending {aar}).
 
-nb: Filene til skattemeldingen er ikke laget (ekorn innsending {aar} --partsnummer <nummer>). Er skattemeldingen levert på annen måte: lås året når innsendingen er bekreftet.
-en: The tax return files have not been made (ekorn innsending {aar} --partsnummer <number>). If the tax return was filed another way: lock the year once the submission is confirmed.
+nb: Lag filene til skattemeldingen (ekorn innsending {aar} --partsnummer <nummer>). Er skattemeldingen levert på annen måte, lås året når innsendingen er bekreftet.
+en: Make the tax return files (ekorn innsending {aar} --partsnummer <number>). If the tax return was filed another way, lock the year once the submission is confirmed.
 
 nb: {mangler}. Legg dem ved før du sender inn: de kan ikke legges ved etter at året er låst (ekorn bilag {aar}).
 en: {mangler}. Attach them before you submit: they can't be attached after the year is locked (ekorn receipts {aar}).
 
-nb: Last ned fjorårets transaksjoner fra nettbanken og før året: ekorn foer <år> --bank <fil>.
-en: Download last year's transactions from your online bank and do the books: ekorn guide <year> --bank <file>.
+nb: Last ned fjorårets transaksjoner fra nettbanken og før året i Ekorn (ekorn foer <år> --bank <fil>).
+en: Download last year's transactions from your online bank and do the books in Ekorn (ekorn guide <year> --bank <file>).
 
 nb: Anbefalt start, ingen lovfrist
 en: Recommended start, no legal deadline
@@ -52,14 +52,14 @@ en: Make the figures and the files (ekorn config, ekorn innsending), and submit 
 nb: Send skattemeldingen med næringsspesifikasjon. Regnskapet må være ført og kontrollert først.
 en: Submit the tax return with the business specification ("næringsspesifikasjon"). The books must be done and checked first.
 
-nb: Hold generalforsamling, godkjenn årsregnskapet og vedta eventuelt utbytte. Lag protokollen med datoen møtet faktisk ble holdt: ekorn protokoll.
-en: Hold the general meeting, approve the annual accounts and decide on any dividend. Write the minutes with the date the meeting was actually held: ekorn minutes.
+nb: Hold generalforsamling, godkjenn årsregnskapet og vedta eventuelt utbytte. Lag protokollen i Ekorn med datoen møtet faktisk ble holdt (ekorn protokoll <år>).
+en: Hold the general meeting, approve the annual accounts, and decide on any dividend. Write the minutes in Ekorn with the date the meeting was actually held (ekorn minutes <year>).
 
 nb: Aksjeloven § 5-5: innen seks måneder etter regnskapsårets slutt
 en: aksjeloven (the Limited Liability Companies Act) § 5-5: within six months of the end of the financial year
 
 nb: Send årsregnskapet. Etter fristen løper det forsinkelsesgebyr.
-en: Submit the annual accounts. A late filing fee starts to run after the deadline.
+en: Submit the annual accounts. A late-filing fee starts to run after the deadline.
 
 nb: Brønnøysundregistrene, regnskapsloven § 8-2
 en: The Brønnøysund Register Centre, regnskapsloven (the Accounting Act) § 8-2
@@ -199,8 +199,8 @@ en: {aar}/{fil} cannot be read: {e}
 nb: {aar} er låst, og svarene endres ikke.
 en: {aar} is locked, and the answers are not changed.
 
-nb: {aar}/regnskap.md er ikke lenger det veiviseren gir: bankeksporten, svarene eller {fjor}/regnskap.md er endret etter at regnskapet ble skrevet, eller fila er endret for hånd.
-en: {aar}/regnskap.md is no longer what the guide gives: the bank export, the answers or {fjor}/regnskap.md changed after the accounts were written, or the file was edited by hand.
+nb: Regnskapet for {aar} er ikke lenger det veiviseren gir: bankfila, svarene eller regnskapet for {fjor} er endret etter at regnskapet ble skrevet, eller regnskapet er rettet for hånd.
+en: The accounts for {aar} are no longer what the guide gives: the bank file, the answers, or the accounts for {fjor} changed after the accounts were written, or the accounts were edited by hand.
 
 nb: Åpne veiviseren (ekorn foer {aar}) for å se hva som er endret, og skriv regnskapet på nytt.
 en: Open the guide (ekorn guide {aar}) to see what changed, and write the accounts again.
@@ -260,7 +260,7 @@ nb: {fil} har ingen transaksjoner for {aar}. Ingenting er lagt inn.
 en: {fil} has no transactions for {aar}. Nothing was added.
 
 nb: Fristene for {aar} har gått ut ({frister}). Er alt sendt inn, lås året (ekorn laas {aar}). Er det ikke sendt inn, gjør det så snart som mulig: for sent levert årsregnskap gir forsinkelsesgebyr.
-en: The deadlines for {aar} have passed ({frister}). If everything is submitted, lock the year (ekorn lock {aar}). If not, submit as soon as possible: late annual accounts lead to a late filing fee.
+en: The deadlines for {aar} have passed ({frister}). If everything is submitted, lock the year (ekorn lock {aar}). If not, submit as soon as possible: late annual accounts lead to a late-filing fee.
 
 nb: {aar} er allerede låst. En lås skrives ikke på nytt: rett feil med et bilag i det åpne året.
 en: {aar} is already locked. A lock is never written again: correct errors with a supporting document in the open year.
@@ -390,7 +390,7 @@ nb: Protokollen er skrevet til {aar}/protokoll.md, med møtedato {moetedato}.
 en: The minutes are written to {aar}/protokoll.md, with the meeting date {moetedato}.
 
 nb: Les gjennom, rett det som ikke stemmer med møtet, og signer den.
-en: They are in Norwegian, as Norwegian law expects. Read them through, correct anything that does not match the meeting, and sign them. If a line is unclear, ask your accountant before you sign.
+en: The minutes are in Norwegian. Read them through, correct anything that does not match the meeting, and sign them.
 
 nb: I veiviseren svarte du at utbyttet ble vedtatt {svart}, og det er den datoen som er ført. Er den feil, rett svaret i veiviseren (ekorn foer {aar} --angre), ikke her. Ingenting er skrevet.
 en: In the guide you answered that the dividend was decided on {svart}, and that is the date in the books. If it is wrong, correct the answer in the guide (ekorn guide {aar} --angre), not here. Nothing was written.
@@ -536,7 +536,7 @@ nb: Beløpet stemmer, men ingen dato i dokumentet ligger inntil 90 dager før be
 en: The amount matches, but no date in the document is within 90 days before the payment. A document dated after the payment usually does not document it: check for yourself.
 
 nb: Beløp i dokumentet passer til flere linjer. Se på datoen og teksten, og velg selv.
-en: Amounts in the document fit several lines. Look at the date and the text, and choose yourself.
+en: Amounts in the document fit several lines. Look at the date and the text, and choose the line yourself.
 
 nb: Beløpet står i dokumentet, men Ekorn er ikke sikker: det kan være en varelinje, en kreditnota, et dokument uten lesbar dato, eller fra en annen enn den som fikk pengene. Kontroller selv.
 en: The amount is in the document, but Ekorn is not sure: it may be an item line, a credit note, a document without a readable date, or from someone other than the one who got the money. Check for yourself.
@@ -792,7 +792,7 @@ nb: Transaksjonen «{beskrivelse}» ({dato}) har ikke et beløp Ekorn kan lese.
 en: The transaction "{beskrivelse}" ({dato}) has no amount Ekorn can read.
 
 nb: «{linje}» er {belop}, men linjen er utenfor det Ekorn fører og skal være 0.
-en: "{linje}" is {belop}, but the line is outside what Ekorn books and must be 0.
+en: "{linje}" is {belop}, but the line is outside what Ekorn can do and must be 0.
 
 nb: «{linje}» er {oppgitt}, men åpningsbalansen har {aapning}.
 en: "{linje}" is {oppgitt}, but the opening balance has {aapning}.
@@ -923,7 +923,7 @@ en: The wealth tax value of the shares the company owns at 31.12 is missing, and
   If the figure is not available yet, leave config for now: the other steps can be done first. Then give it with ekorn config <year> --formuesverdi <kroner>.
 
 nb: Utbyttet «{beskrivelse}» kan ikke knyttes til en eierandel. Skriv eierandelen i «Klassifisert som», for eksempel «Utbytte fra datterselskap og tilknyttet selskap (25 %)».
-en: The dividend "{beskrivelse}" cannot be linked to a holding. Write the holding in "Klassifisert som", for example "Utbytte fra datterselskap og tilknyttet selskap (25 %)".
+en: The dividend "{beskrivelse}" cannot be linked to an ownership share. Write the ownership share in "Klassifisert som", for example "Utbytte fra datterselskap og tilknyttet selskap (25 %)".
 
 nb: Aksjonærregisteroppgaven
 en: The shareholder register return
@@ -938,10 +938,10 @@ nb: {dokument} er sendt, men filene er endret etter at det ble sendt. Se hva som
 en: {dokument} has been sent, but the files have changed since. See what changed before you do anything else (ekorn kontroller).
 
 nb: Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Sender du med Wenche eller selv i Altinn, lås året når alt er bekreftet (ekorn laas {aar}).
-en: Submit {dokument} (ekorn send {aar} {navn}). Ekorn shows you what will be sent, and asks before anything is sent. If you file with Wenche or directly in Altinn instead, lock the year once everything is confirmed (ekorn lock {aar}).
+en: Submit {dokument} (ekorn send {aar} {navn}). Ekorn shows you what will be sent, and asks before anything is sent. If you submit with Wenche or directly in Altinn instead, lock the year once everything is confirmed (ekorn lock {aar}).
 
-nb: Alt er sendt inn. Er årsregnskapet signert i Altinn med BankID, lås året (ekorn laas {aar}).
-en: Everything has been sent. Once the annual accounts are signed in Altinn with BankID, lock the year (ekorn lock {aar}).
+nb: Alt er sendt inn. Signer årsregnskapet i Altinn med BankID hvis du ikke har gjort det, og lås så året (ekorn laas {aar}).
+en: Everything has been submitted. Sign the annual accounts in Altinn with BankID if you have not done so, then lock the year (ekorn lock {aar}).
 
 nb: Fristene for {aar} har gått ut:
 en: The deadlines for {aar} have passed:
@@ -959,22 +959,22 @@ nb:   {dato}  for {dager} dager siden  {navn}
 en:   {dato}  {dager} days ago  {navn}
 
 nb: Er det sendt inn et annet sted, er alt i orden. Hvis ikke: lever så snart du kan. Gebyret for et årsregnskap som kommer for sent løper til det er levert. Neste steg for {aar} står under.
-en: If it was filed elsewhere, all is well. If not, file as soon as you can: the fee for late annual accounts keeps running until they are in. The next step for {aar} is below.
+en: If it was submitted elsewhere, all is well. If not, file as soon as you can: the fee for late annual accounts keeps running until they are filed. The next step for {aar} is below.
 
 nb: Er {aar} sendt inn et annet sted, er alt i orden. Hvis ikke: lever så snart du kan, og begynn med å føre året (ekorn foer {aar} --bank <fila fra banken>). Gebyret for et årsregnskap som kommer for sent løper til det er levert.
-en: If {aar} was filed elsewhere, all is well. If not, file as soon as you can, starting with the books (ekorn guide {aar} --bank <the file from your bank>). The fee for late annual accounts keeps running until they are in.
+en: If {aar} was submitted elsewhere, all is well. If not, file as soon as you can, starting with the books (ekorn guide {aar} --bank <the file from your bank>). The fee for late annual accounts keeps running until they are filed.
 
 nb: Utbyttet «{tekst}» {dato} er ført med eierandel {andel} %, men selskap.yaml mangler, så eierandelen er ikke kontrollert.
-en: The dividend "{tekst}" on {dato} is booked with a holding of {andel} %, but selskap.yaml is missing, so the holding has not been checked.
+en: The dividend "{tekst}" on {dato} is booked with an ownership share of {andel} %, but selskap.yaml is missing, so the ownership share has not been checked.
 
 nb: Utbyttet «{tekst}» {dato} er ført med eierandel {andel} %, men selskap.yaml sier {der} for {selskap}. Eierandelen avgjør linja i resultatet og skatten på utbyttet: avklar hva som er riktig.
-en: The dividend "{tekst}" on {dato} is booked with a holding of {andel} %, but selskap.yaml gives {der} for {selskap}. The holding decides the line in the income statement and the tax on the dividend, so please establish which is correct.
+en: The dividend "{tekst}" on {dato} is booked with an ownership share of {andel} %, but selskap.yaml gives {der} for {selskap}. The ownership share decides the line in the income statement and the tax on the dividend: establish which is correct.
 
 nb: Utbyttet «{tekst}» {dato} er ført med eierandel {andel} %, men ingen eierpost i selskap.yaml har den eierandelen. Eierandelen avgjør linja i resultatet og skatten på utbyttet: avklar hva som er riktig.
-en: The dividend "{tekst}" on {dato} is booked with a holding of {andel} %, but no holding in selskap.yaml has that percentage. The holding decides the line in the income statement and the tax on the dividend, so please establish which is correct.
+en: The dividend "{tekst}" on {dato} is booked with an ownership share of {andel} %, but no shareholding in selskap.yaml has that share. The ownership share decides the line in the income statement and the tax on the dividend: establish which is correct.
 
 nb: ingen eierandel
-en: no holding
+en: no ownership share
 
 nb: lørdag
 en: Saturday
@@ -988,8 +988,8 @@ en: the public holiday
 nb: flyttet fra {dag} {dato}
 en: moved from {dag} {dato}
 
-nb: En frist til Skatteetaten som faller på en lørdag, søndag eller helligdag, flyttes til neste virkedag (skatteforvaltningsloven § 5-5). Fristen til Regnskapsregisteret står på datoen: gebyret løper fra 1. august. Har du fått utsettelse, gjelder den.
-en: A Skatteetaten deadline that falls on a Saturday, Sunday or public holiday moves to the next working day (skatteforvaltningsloven § 5-5). The Regnskapsregisteret deadline stays put: the late fee starts on 1 August. If you've been given an extension, that applies instead.
+nb: En frist til Skatteetaten som faller på en lørdag, søndag eller helligdag, flyttes til neste virkedag (skatteforvaltningsloven § 5-5). Fristen til Regnskapsregisteret flyttes ikke: gebyret løper fra 1. august. Har du fått utsettelse, gjelder den.
+en: A deadline with the Norwegian Tax Administration (Skatteetaten) that falls on a Saturday, Sunday, or public holiday moves to the next working day (skatteforvaltningsloven § 5-5). The deadline with the Register of Company Accounts does not move: the late-filing fee runs from 1 August. If you have been given an extension, that applies instead.
 
 nb: {navn} for {aar}
 en: {navn} for {aar}
@@ -1001,7 +1001,7 @@ nb: Ekorn: frister
 en: Ekorn: deadlines
 
 nb: Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Den kan ikke leveres i Altinn: siden juni 2026 sendes den bare fra et regnskapsprogram, som Ekorn eller Wenche. Sender du med Wenche, lås året når alt er bekreftet (ekorn laas {aar}).
-en: Submit {dokument} (ekorn send {aar} {navn}). Ekorn shows you what will be sent, and asks before anything is sent. It can't be filed in Altinn: since June 2026 it can only be sent from accounting software, such as Ekorn or Wenche. If you file with Wenche instead, lock the year once everything is confirmed (ekorn lock {aar}).
+en: Submit {dokument} (ekorn send {aar} {navn}). Ekorn shows you what will be sent, and asks before anything is sent. It can't be filed in Altinn: since June 2026 it can only be sent from accounting software, such as Ekorn or Wenche. If you submit with Wenche instead, lock the year once everything is confirmed (ekorn lock {aar}).
 
 nb: Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som står igjen. Avklar med regnskapsfører.
 en: Only tax payable of less than 100 kr at the start of the year goes uncollected (skattebetalingsforskriften § 10-4-1), and never more than what is still owed. Check this with your accountant.
@@ -1010,7 +1010,7 @@ nb: «Beregnet skatt» ({beregnet}) minus skatt som ikke kreves inn ({ikke_krevd
 en: "Beregnet skatt" ({beregnet}) minus the tax that won't be collected ({ikke_krevd}) should equal "Skattekostnad" ({kostnad}).
 
 nb: Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}: årets skatt minus {ikke_krevd} i skatt for fjoråret som ikke kreves inn.
-en: Tax return: checked. Calculated tax {beregnet}, recorded tax expense {foert}: this year's tax minus {ikke_krevd} of last year's tax that won't be collected.
+en: Tax return: checked. Calculated tax {beregnet}, booked tax expense {foert}: this year's tax minus {ikke_krevd} of last year's tax that won't be collected.
 
 nb: Eierposten «{selskap}»: Ekorn kan ikke avgjøre om selskapet er et tilknyttet selskap eller andre aksjer uten eierandelen. Skriv eierandel_prosent for eierposten i selskap.yaml.
 en: Shareholding "{selskap}": Ekorn cannot tell whether the company is an associate or other shares without the ownership share. Write eierandel_prosent for the shareholding in selskap.yaml.
@@ -1027,12 +1027,12 @@ en:   ekorn letter tvangsmulkt  coercive fine from Skatteetaten (the tax return,
 nb:   {aar}: {dokument} er ikke sendt fra Ekorn.
 en:   {aar}: {dokument} hasn't been sent from Ekorn.
 
-nb:   {aar}: {dokument} er sendt fra Ekorn. Løper det likevel, kan det være noe som mangler i det som er sendt: brevet sier hva.
-en:   {aar}: {dokument} has been sent from Ekorn. If it's still running, something may be missing from what was sent: the letter says what.
+nb:   {aar}: {dokument} er sendt fra Ekorn. Løper gebyret eller mulkten likevel, kan noe mangle i det som er sendt: brevet sier hva.
+en:   {aar}: {dokument} has been sent from Ekorn. If the fee or fine is still running, something may be missing from what was sent: the letter says what.
 
 
 nb: Betal mulkten slik brevet sier. Etterpå kan Skatteetaten redusere eller frafalle den av særlige grunner som forelå da den ble ilagt (§ 14-1 tredje ledd). Hvordan du ber om det, står i brevet.
-en: Pay the fine as the letter says. Afterwards, Skatteetaten can reduce or drop it for special reasons that applied when it was imposed (§ 14-1, third paragraph). The letter says how to ask.
+en: Pay the fine as the letter says. Afterwards, Skatteetaten can reduce or waive it for special reasons that applied when it was imposed (§ 14-1, third paragraph). The letter says how to ask.
 
 nb: Brev om forsinkelsesgebyr fra Regnskapsregisteret
 en: Letter about a late-filing fee from the Register of Company Accounts
@@ -1055,19 +1055,19 @@ nb: Før året (ekorn foer {aar} --bank <fila fra banken>).
 en: Do the books for the year (ekorn guide {aar} --bank <the file from your bank>).
 
 nb: Har du fått et brev om gebyr eller tvangsmulkt: lever først, og søk om å slippe etterpå. Hva brevet betyr og hva du gjør i dag: ekorn brev
-en: Had a letter about a fee or a coercive fine? File first, and ask to be let off afterwards. What the letter means and what to do today: ekorn letter
+en: If you have had a letter about a fee or a coercive fine: file first, and apply to have it waived afterwards. What the letter means and what to do today: ekorn letter
 
 nb: Hva det er: skattemeldingen eller aksjonærregisteroppgaven er ikke levert. Mulkten løper hver dag til opplysningene er levert, men samlet ikke over 50 ganger rettsgebyret (skatteforvaltningsloven § 14-1). Brevet sier hvilket dokument det gjelder.
 en: What it is: the tax return or the shareholder register return hasn't been filed. The fine grows every day until it is, but never to more than 50 times the court fee in total (skatteforvaltningsloven § 14-1). The letter says which document it's about.
 
 nb: Hva det er: årsregnskapet er ikke levert. Gebyret løper fra 1. august året etter regnskapsåret til årsregnskapet er levert, men ikke i mer enn 26 uker (regnskapsloven § 8-3 første ledd).
-en: What it is: the annual accounts haven't been filed. The fee runs from 1 August the year after the financial year until they are, for no more than 26 weeks (regnskapsloven § 8-3, first paragraph).
+en: What it is: the annual accounts haven't been filed. The fee runs from 1 August the year after the financial year until they are filed, but for no more than 26 weeks (regnskapsloven § 8-3, first paragraph).
 
 nb: I dag: lever det som mangler. Da stopper mulkten.
 en: Today: file what's missing. That stops the fine.
 
 nb: I dag: send årsregnskapet. Da stopper gebyret.
-en: Today: file the annual accounts. That stops the fee.
+en: Today: submit the annual accounts. That stops the fee.
 
 nb: Loven: ekorn lov {lov}. Mer på ekorn.michelli.no/fristen-naermer-seg/
 en: The law: ekorn law {lov}. More, in Norwegian, at ekorn.michelli.no/fristen-naermer-seg/
@@ -1097,36 +1097,36 @@ nb: «{hva}» er ikke et av brevene Ekorn kjenner. Mente du ekorn brev {k}?
 en: "{hva}" isn't a letter Ekorn knows. Did you mean ekorn letter {k}?
 
 nb: Når året er ført og filene er laget, sender du fra Ekorn: ekorn send <år> <dokument>, eller «Send inn» i vinduet. Ekorn viser hva som sendes, og spør før noe går.
-en: Once the year's books are done and the files are made, you file from Ekorn: ekorn send <year> <document>, or "Send" in the window. Ekorn shows you what's being sent, and asks before anything goes.
+en: Once the year's books are done and the files are made, you submit from Ekorn: ekorn send <year> <document>, or "Submit" in the window. Ekorn shows you what will be sent, and asks before anything is sent.
 
 nb: Er det sendt inn et annet sted (Wenche, Altinn), lås året når du har kvitteringen (ekorn laas <år>). En lås kan ikke angres, så lås først når du har kvitteringen.
-en: If it was filed somewhere else (Wenche, Altinn), lock the year once you have the receipt (ekorn lock <year>). A lock can't be undone, so don't lock before you have the receipt.
+en: If it was submitted somewhere else (Wenche, Altinn), lock the year once you have the receipt (ekorn lock <year>). A lock can't be undone, so don't lock before you have the receipt.
 
 nb: Betal gebyret innen tre uker etter at du fikk kravet. Betaler ikke selskapet, kan styremedlemmene måtte betale det selv (§ 8-3 andre ledd). Er du styret, gjelder det deg, så betal i tide.
 en: Pay the fee within three weeks of receiving the demand. If the company doesn't pay, the board members may have to pay it themselves (§ 8-3, second paragraph). If you are the board, that means you, so pay on time.
 
 nb: Etterpå kan du søke Regnskapsregisteret om å slippe hele eller deler av gebyret, når forsinkelsen skyldtes noe utenfor din kontroll, eller det ellers er rimelig (§ 8-3 tredje ledd). Hvordan du søker, står i brevet.
-en: Afterwards, you can ask the Register of Company Accounts to let you off all or part of the fee, if the delay was down to something beyond your control, or it's otherwise fair (§ 8-3, third paragraph). The letter says how to apply.
+en: Afterwards, you can apply to the Register of Company Accounts to have all or part of the fee waived, if the delay was caused by something beyond your control, or it is otherwise reasonable (§ 8-3, third paragraph). The letter says how to apply.
 
 nb: Veiviseren stopper ved svaret på «{tittel}»: med det svaret er året utenfor det Ekorn fører, så regnskapet skrives ikke på nytt. Ta tilbake svaret og svar på nytt (ekorn foer {aar} --angre {id}), eller la en regnskapsfører føre året.
-en: The guide stops at your answer to "{tittel}": with that answer the year is outside what Ekorn keeps, so the accounts aren't rewritten. Take the answer back and answer again (ekorn guide {aar} --angre {id}), or have an accountant keep the year.
+en: The guide stops at your answer to "{tittel}": with that answer the year is outside what Ekorn can do, so the accounts are not written again. Take the answer back and answer again (ekorn guide {aar} --angre {id}), or have an accountant do the books for the year.
 
 nb: Veiviseren stopper: året er utenfor det Ekorn fører, så regnskapet skrives ikke på nytt. Ta tilbake svaret som stopper det (ekorn foer {aar}), eller la en regnskapsfører føre året.
-en: The guide stops: the year is outside what Ekorn keeps, so the accounts aren't rewritten. Take back the answer that stops it (ekorn guide {aar}), or have an accountant keep the year.
+en: The guide stops: the year is outside what Ekorn can do, so the accounts are not written again. Take back the answer that stops it (ekorn guide {aar}), or have an accountant do the books for the year.
 
 nb: Fant ikke {aar}/innsending/{fil}. Selskapet eier andre aksjer, og da sendes aksjenoten med årsregnskapet. {lag}
-en: Couldn't find {aar}/innsending/{fil}. The company owns other shares, so the note on them goes with the annual accounts. {lag}
+en: Could not find {aar}/innsending/{fil}. The company owns other shares, so the note on them goes with the annual accounts. {lag}
 
 # Elektroniske fakturaer (EHF) som bilag.
 
 nb: Beløpet og datoen passer, men selgeren eller KID-en står ikke i bankteksten. Kontroller selv.
-en: The amount and date fit, but neither the seller nor the KID appears in the bank text. Worth a check.
+en: The amount and date fit, but neither the seller nor the KID appears in the bank text. Check it yourself.
 
 nb: Beløpet passer til flere linjer. Se på datoen og teksten, og velg selv.
-en: The amount fits more than one line. Look at the date and the text, and choose.
+en: The amount fits more than one line. Look at the date and the text, and choose the line yourself.
 
 nb: Beløpet stemmer, men betalingen ligger ikke innen 90 dager etter fakturadatoen. Se selv.
-en: The amount matches, but the payment isn't within 90 days of the invoice date. Have a look.
+en: The amount matches, but the payment isn't within 90 days of the invoice date. Check it yourself.
 
 nb: Den elektroniske fakturaen mangler {hva}.
 en: The e-invoice is missing {hva}.

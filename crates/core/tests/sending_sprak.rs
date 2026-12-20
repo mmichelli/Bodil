@@ -106,7 +106,7 @@ fn en_oppgave_som_stopper_halvveis_sies_ikke_levert_paa_engelsk() {
         skd::send_aksjonaerregister(&mut klient, "mp", 2025, "<a/>", &["<u/>".to_string()]).unwrap_err().melding()
     });
     assert!(m.starts_with("Skatteetaten (the test environment): submitting sub-form 1 of 1 failed (HTTP 400, AKSJ-012)."), "{m}");
-    assert!(m.contains("not confirmed and does not count as delivered") && m.contains("Give the reference k-1 if you contact Skatteetaten."), "{m}");
+    assert!(m.contains("not confirmed and does not count as delivered") && m.contains("Quote the reference k-1 if you contact Skatteetaten."), "{m}");
     assert!(!m.contains("24847799354") && !m.contains("mp"), "{m}");
     assert!(uten_norske_bokstaver(&m), "{m}");
 }

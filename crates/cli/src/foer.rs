@@ -202,7 +202,7 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
         return Err(tr!("{aar} er ikke over. Et regnskapsår føres når det er slutt, etter 31.12.{aar}. Ingenting er lagret, heller ikke fila fra banken. Last den ned etter nyttår, og kjør da ekorn foer {aar} --bank <fil>. Til da viser ekorn hva som gjenstår for årene før.", aar));
     }
     if let Some(i) = args.iter().position(|a| a == "--bank") {
-        let fil = args.get(i + 1).ok_or_else(|| tr!("--bank trenger fila fra banken, for eksempel --bank ~/Nedlastinger/transaksjoner.csv."))?;
+        let fil = args.get(i + 1).ok_or_else(|| tr!("--bank trenger fila fra banken, for eksempel --bank ~/Nedlastinger/transaksjoner.csv. Ingenting er lagret."))?;
         let h = kjerne::veiviser_hent_bankfil(rot, aar, Path::new(fil))?;
         // Med --neste og --svar er standard ut bare JSON.
         let lagt = if h.antall == 1 { tr!("1 linje er lagt i {aar}/bankeksport.csv. Fila fra banken står urørt.", aar) } else { tr!("{n} linjer er lagt i {aar}/bankeksport.csv. Fila fra banken står urørt.", n = h.antall, aar) };
@@ -215,7 +215,7 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
     }
     let g = kjerne::veiviser_grunnlag(rot, aar)?;
     if let Some(i) = args.iter().position(|a| a == "--angre") {
-        let id = args.get(i + 1).ok_or_else(|| tr!("--angre trenger id-en til svaret, for eksempel linje-4. Id-ene står i {aar}/svar.yaml.", aar))?;
+        let id = args.get(i + 1).ok_or_else(|| tr!("--angre trenger id-en til svaret, for eksempel linje-4. Id-ene står i {aar}/svar.yaml. Ingenting er endret.", aar))?;
         return match kjerne::veiviser_angre(rot, aar, Some(id))? {
             Some(_) => {
                 println!("{}", tr!("Svaret på {id} er tatt tilbake. Kjør ekorn foer {aar} for å svare på nytt.", id, aar));
@@ -339,7 +339,7 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
                 return Ok(Utfall { kode: 0, linjer: svart, avvik: Vec::new(), filer: Vec::new() });
             }
             loop {
-                match les(&format!("\n{} ", tr!("Skrive {aar}/regnskap.md og kontrollere det? (j = ja, n = ikke nå, a = angre forrige svar)", aar))).map(|s| s.to_lowercase()).as_deref() {
+                match les(&format!("\n{} ", tr!("Skrive regnskapet ({aar}/regnskap.md) og kontrollere det? (j = ja, n = ikke nå, a = angre forrige svar)", aar))).map(|s| s.to_lowercase()).as_deref() {
                     Some("j" | "ja" | "y" | "yes") => {
                         let mut u = skriv(rot, aar, har("--overskriv"), dato)?;
                         svart.append(&mut u.linjer);

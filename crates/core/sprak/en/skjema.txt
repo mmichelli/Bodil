@@ -4,7 +4,7 @@ nb: Aksjekapital i kroner
 en: Share capital in kroner
 
 nb: Aksjekapitalen i et aksjeselskap er minst 30 000 kr (aksjeloven § 3-1). Tallet står i stiftelsesdokumentene.
-en: A limited company's share capital is at least 30,000 kr (aksjeloven § 3-1). You'll find the figure in the founding documents.
+en: A limited company's share capital is at least 30 000 kr (aksjeloven § 3-1). You'll find the figure in the founding documents.
 
 nb: Aksjer i andre selskaper, til det de kostet. Kjøpt før det første året du fører i Ekorn? La kjøpsåret stå tomt: da hører aksjene med i åpningsbalansen over. Kjøpt senere? Skriv kjøpsåret, så kommer kjøpet fra fila fra banken.
 en: Shares in other companies, at what they cost. Bought before your first year in Ekorn? Leave the year of purchase blank: the shares then belong in the opening balance above. Bought later? Give the year, and the purchase comes from the bank file.
@@ -22,7 +22,7 @@ nb: Antall aksjer
 en: Number of shares
 
 nb: Avsatt utbytte, ikke utbetalt
-en: Dividend provided for, not yet paid
+en: Dividend payable, not yet paid
 
 nb: Tallene fra balansen i siste innsendte årsregnskap, altså per 31.12 året før det første året du fører i Ekorn. Ble selskapet stiftet i det første året, står bare aksjekapitalen her, som bankinnskudd. Tomt er 0.
 en: The figures from the balance sheet in the last annual accounts filed: that is, at 31.12 in the year before your first year in Ekorn. If the company was founded in that first year, all that goes here is the share capital, as money in the bank. Blank means 0.
@@ -64,7 +64,7 @@ nb: Fødselsnummeret har 11 siffer, men kontrollsifrene stemmer ikke. Se etter e
 en: The national identity number has 11 digits, but the check digits don't match. Look for a typo.
 
 nb: Heller fylle inn fila selv? Lag bare malen
-en: Rather fill in the file yourself? Just make the template
+en: Rather fill in the file yourself? Make only the template
 
 nb: Ingenting er lagret ennå. Rett feltene som er merket:
 en: Nothing has been saved yet. Correct the fields that are marked:
@@ -111,8 +111,8 @@ en: The company
 nb: Selskapet aksjene er i
 en: Company the shares are in
 
-nb: Skrev selskap.yaml for {navn}. Fila forklarer hvert felt. Har selskapet flere aksjonærer, legges de til der.
-en: Wrote selskap.yaml for {navn}. The file explains every field. If the company has more shareholders, add them there.
+nb: {navn} er lagret i selskap.yaml. Fila forklarer hvert felt. Har selskapet flere aksjonærer, legger du dem til der.
+en: {navn} is saved in selskap.yaml. The file explains every field. If the company has more shareholders, add them there.
 
 nb: Skriv eierandelen i {selskap} i prosent, et tall over 0 og høyst 100.
 en: Give the ownership of {selskap} in per cent, a number above 0 and no more than 100.
@@ -148,7 +148,7 @@ nb: Slik det står i Brønnøysundregistrene (brreg.no).
 en: As it stands in the Brønnøysund Register Centre (brreg.no).
 
 nb: Start her: fyll inn selskapet, eieren og åpningsbalansen. Hvert felt har en forklaring.
-en: Start here: fill in the company, the owner and the opening balance. Every field comes with an explanation.
+en: Start here: fill in the company, the owner, and the opening balance. Every field comes with an explanation.
 
 nb: Stiftelsesdato (DD.MM.ÅÅÅÅ)
 en: Founding date (DD.MM.YYYY)
@@ -157,16 +157,16 @@ nb: Ubetalte regninger fra året før
 en: Unpaid bills from the year before
 
 nb: selskap.yaml ble ikke riktig ({e}). Ingenting er endret.
-en: selskap.yaml didn't come out right ({e}). Nothing has changed.
+en: selskap.yaml didn't come out right ({e}). Nothing was changed.
 
 nb: selskap.yaml ble ikke riktig. Ingenting er endret.
-en: selskap.yaml didn't come out right. Nothing has changed.
+en: selskap.yaml didn't come out right. Nothing was changed.
 
 nb: selskap.yaml er ikke skrevet. Rett dette først:
 en: selskap.yaml hasn't been written. Correct this first:
 
 nb: selskap.yaml har allerede selskapets egne opplysninger, og skjemaet skriver ikke over dem. Rett dem i fila. Ingenting er endret.
-en: selskap.yaml already holds the company's own details, and the form won't overwrite them. Correct them in the file. Nothing has changed.
+en: selskap.yaml already holds the company's own details, and the form won't overwrite them. Correct them in the file. Nothing was changed.
 
 nb: selskap.yaml har allerede selskapets egne opplysninger. Rett dem i fila.
 en: selskap.yaml already holds the company's own details. Correct them in the file.
@@ -175,7 +175,7 @@ nb: «{tekst}» er ikke et tall. Skriv beløpet i hele kroner, for eksempel 30 0
 en: "{tekst}" isn't a number. Give the amount in whole kroner, such as 30 000.
 
 nb: Åpningsbalansen
-en: Opening balance
+en: The opening balance
 
 nb: Åpningsbalansen går ikke opp: eiendeler er {e}, egenkapital og gjeld er {g}. Forskjellen er {f}. Eiendelene er bankinnskuddet og eierpostene som ikke er kjøpt i et år du fører i Ekorn. Er det gjeld fra i fjor, er annen egenkapital lavere med like mye.
 en: The opening balance doesn't add up: assets are {e}, equity and liabilities are {g}. The difference is {f}. The assets are the bank balance and the shareholdings not bought in a year you keep in Ekorn. If there's debt from last year, other equity is lower by the same amount.
@@ -184,7 +184,7 @@ nb: Se også kjøpsåret under «Aksjer selskapet eier» lenger ned: aksjer kjø
 en: Check the year of purchase under "Shares the company owns" further down, too: shares bought before your first year in Ekorn belong in the opening balance, and their year of purchase stays blank.
 
 nb: Skriv organisasjonsnummeret, 9 siffer. Det står i Enhetsregisteret, på brreg.no.
-en: Fill in the organisation number: 9 digits, as listed in the Register of Business Enterprises on brreg.no.
+en: Give the organisation number: 9 digits. You'll find it in Enhetsregisteret, on brreg.no.
 
 nb: Organisasjonsnummeret har bare siffer, 9 i alt.
 en: The organisation number is digits only, 9 in all.
@@ -202,7 +202,7 @@ nb: Fødselsnummeret har 11 siffer, men du har skrevet {n} siffer.
 en: The national identity number has 11 digits, but you've typed {n}.
 
 nb: Det er ni siffer, men kontrollsifferet stemmer ikke. Se etter en skrivefeil, eller søk på navnet.
-en: That's nine digits, but the check digit doesn't add up. Look for a typo, or search by name.
+en: That's nine digits, but the check digit doesn't match. Look for a typo, or search by name.
 
 nb: Elleve siffer ser ut som et fødselsnummer. Det sendes ikke. Søk på selskapets navn eller organisasjonsnummer (9 siffer).
 en: Eleven digits looks like a national identity number, so it hasn't been sent. Search by the company's name or its organisation number (9 digits).
@@ -211,10 +211,10 @@ nb: Et organisasjonsnummer har 9 siffer. Du kan også søke på navnet.
 en: An organisation number has 9 digits. You can search by name, too.
 
 nb: Fant ikke {nr} i Enhetsregisteret. Se etter en skrivefeil, eller søk på navnet.
-en: Couldn't find {nr} in the Brønnøysund register. Look for a typo, or search by name.
+en: Couldn't find {nr} in Enhetsregisteret. Look for a typo, or search by name.
 
 nb: Fikk ikke svar fra Brønnøysundregistrene. Se at maskinen er på nett og prøv igjen. Fyll inn selv hvis det ikke går: opplysningene står på brreg.no.
-en: No answer from the Brønnøysund Register Centre. Check that you're online and try again. If it still won't work, fill the form in yourself: the details are on brreg.no.
+en: There was no answer from the Brønnøysund Register Centre. Check that you're online and try again. If it still won't work, fill the form in yourself: the details are on brreg.no.
 
 nb: Registeret sier at selskapet er konkurs.
 en: The register says the company is bankrupt.
@@ -232,13 +232,13 @@ nb: Svaret fra Brønnøysundregistrene kunne ikke leses. Prøv igjen, eller fyll
 en: The answer from the Brønnøysund Register Centre couldn't be read. Try again, or fill the form in yourself.
 
 nb: {navn} er ikke et aksjeselskap ({form}). Ekorn fører bare passive holdingselskaper som er AS.
-en: {navn} isn't a private limited company ({form}). Ekorn only keeps books for passive holding companies that are an AS.
+en: {navn} isn't a limited company ({form}). Ekorn only does the books for passive holding companies that are an AS.
 
 nb: Finn selskapet
 en: Find the company
 
 nb: Søk i Brønnøysundregistrene, så fylles navn, nummer, adresse, stiftelsesdato, aksjekapital og leder inn for deg. Søket sender bare det du skriver i søkefeltet. Ingenting annet forlater maskinen.
-en: Search the Brønnøysund Register Centre and the name, number, address, founding date, share capital, and chair are filled in for you. The search sends only what you type in the search field. Nothing else leaves your machine.
+en: Search the Brønnøysund Register Centre and the name, number, address, founding date, share capital, and chair are filled in for you. The search sends only what you type in the search field. Nothing else leaves your computer.
 
 nb: Navn eller organisasjonsnummer
 en: Name or organisation number
@@ -271,7 +271,7 @@ nb: Henter {navn} …
 en: Fetching {navn} …
 
 nb: Fylt inn fra Brønnøysundregistrene. Se over feltene, og fyll inn resten selv: e-post, eieren og åpningsbalansen.
-en: Filled in from the Brønnøysund Register Centre. Check the fields, and fill in the rest yourself: e-mail, the owner, and the opening balance.
+en: Filled in from the Brønnøysund Register Centre. Check the fields, and fill in the rest yourself: email, the owner, and the opening balance.
 
 nb: Lagre selskapet
 en: Save the company

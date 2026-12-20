@@ -683,7 +683,7 @@ fn miljovalg(ui: &Rc<Ui>, mappe: &Path, miljo: Miljo, opptatt: bool) -> gtk::Box
         let bytt = {
             let (u, m) = (u.clone(), m.clone());
             move || {
-                let r = oppsett::sett_miljo(&m, ny).map(|_| tr!("Ekorn sender nå til {miljo}. Prøv innloggingen.", miljo = ny.vist()));
+                let r = oppsett::sett_miljo(&m, ny).map(|_| tr!("Fra nå sender Ekorn til {miljo}. Ingenting er sendt. Prøv innloggingen.", miljo = ny.vist()));
                 let _ = logg::foer_svar(&u.rot, "maskinporten", None, &r);
                 u.sendes.borrow_mut().oppsett_svar = Some(match r {
                     Ok(t) => (t, false),
@@ -697,8 +697,8 @@ fn miljovalg(ui: &Rc<Ui>, mappe: &Path, miljo: Miljo, opptatt: bool) -> gtk::Box
             return;
         }
         let d = adw::AlertDialog::new(
-            Some(&tr!("Sende til produksjon?")),
-            Some(&tr!("Da går innsendingene til myndighetene på ordentlig. Produksjon trenger en egen klient fra Digdirs vanlige selvbetjening (ikke testmiljøets), med samme offentlige nøkkel. Lagre den klient-ID-en og kid etterpå hvis de er andre. Før hver sending skriver du fortsatt organisasjonsnummeret.")),
+            Some(&tr!("Bytte til produksjon?")),
+            Some(&tr!("Da går innsendingene til myndighetene på ordentlig. Produksjon trenger en egen klient fra Digdirs vanlige selvbetjening (ikke testmiljøets), med samme offentlige nøkkel. Lagre klient-ID-en og nøkkel-ID-en derfra etterpå hvis de er andre. Før hver sending skriver du fortsatt organisasjonsnummeret.")),
         );
         d.add_response("nei", &tr!("Avbryt"));
         d.add_response("ja", &tr!("Bytt til produksjon"));

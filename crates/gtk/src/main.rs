@@ -492,8 +492,16 @@ impl Ui {
         hode.set_margin_top(deler::luft(12));
         side.legg(&hode);
         if aar.is_empty() && !mangler_selskap {
+            // Ingen år ennå: én knapp som åpner veiviseren for det første året, ikke bare en setning.
             let foerst = kjerne::forste_aar_aa_foere(rot, i_dag()).to_string();
-            side.legg(&etikett(&tf("oversikt.ingen_aar", &[("aar", &foerst)]), &["dim-label"]));
+            let rad = tilbud(&etikett(&tf("oversikt.ingen_aar", &[("aar", &foerst)]), &[]));
+            let k = pille(&tr!("Begynn på {aar}", aar = foerst), "");
+            // Står eksempelselskapet fortsatt, er «Fyll inn selskapet» den framhevede knappen.
+            let k = if ekorn_core::skjema::kan_fylles(rot) { k.remove_css_class("flat"); k } else { med_tast(framhev(k), "neste") };
+            k.set_valign(gtk::Align::Center);
+            k.set_action_name(Some("win.neste"));
+            rad.append(&k);
+            side.legg(&rad);
         }
         let med_neste = aar.iter().find(|a| !neste_knapp(rot, a).is_empty()).map(|a| a.aar);
         for a in &aar {
@@ -609,7 +617,7 @@ impl Ui {
             rader.push((tr!("Før regnskapet"), foer, Some(gjort(0) && gjort(1) && gjort(2)), None));
             rader.push((tr!("Bilag"), if a.foert { vec!["bilag"] } else { vec![] }, Some(a.foert && mangler == 0), (mangler > 0).then(|| format!("{}.", kjerne::bilag_mangler(mangler)))));
             if vises("gjennomgang") {
-                rader.push((tr!("Regnskapsfører"), if a.foert { vec!["gjennomgang"] } else { vec![] }, None, Some(tr!("Valgfritt, men lurt det første året."))));
+                rader.push((tr!("Regnskapsfører"), if a.foert { vec!["gjennomgang"] } else { vec![] }, None, Some(tr!("La en regnskapsfører se over året. Valgfritt, men lurt det første året."))));
             }
             rader.push((tr!("Generalforsamling"), if a.foert { vec!["protokoll"] } else { vec![] }, Some(gjort(3)), None));
             rader.push((tr!("Gjør klart til innsending"), if a.foert { vec!["tallgrunnlag", "filer"] } else { vec![] }, Some(gjort(4) && har_filer), None));
@@ -742,7 +750,7 @@ impl Ui {
             Err(e) => return self.meld("laas", aar, Err(e)),
         };
         // Advarselen er Ekorns egen, og kan ikke byttes ut i look.json.
-        let mut tekst = tr!("Gjør dette først når året er sendt inn og bekreftet. En lås kan ikke skrives på nytt: feil rettes etterpå med bilag i det åpne året.");
+        let mut tekst = tr!("Lås først når året er sendt inn og bekreftet. En lås kan ikke angres: feil rettes etterpå med et bilag i det åpne året.");
         if !mangler.is_empty() {
             tekst += &format!("\n\n{}\n{}", tr!("Merk:"), mangler.iter().map(|m| format!("•  {m}")).collect::<Vec<_>>().join("\n"));
         }

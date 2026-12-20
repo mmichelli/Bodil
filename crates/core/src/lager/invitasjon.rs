@@ -51,7 +51,7 @@ pub fn les(kode: &str) -> Result<Invitasjon, String> {
     let Some(rest) = kode.strip_prefix(PREFIKS) else { return Err(feil()) };
     let Some((data, sum)) = rest.rsplit_once('.') else { return Err(feil()) };
     if sjekksum(&format!("{PREFIKS}{data}")) != sum.to_lowercase() {
-        return Err(tr!("Koden har en skrivefeil: sjekksummen stemmer ikke. Lim den inn på nytt, helst kopiert, ikke skrevet av. Ingenting er endret."));
+        return Err(tr!("Koden har en skrivefeil eller er ikke hel. Lim den inn på nytt, helst kopiert, ikke skrevet av. Ingenting er endret."));
     }
     let tekst = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(data).map_err(|_| feil())?;
     let v: Value = serde_json::from_slice(&tekst).map_err(|_| feil())?;

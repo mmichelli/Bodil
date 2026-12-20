@@ -887,7 +887,7 @@ fn spoersmaalene_kommer_paa_engelsk() {
     let s = vv.neste.unwrap();
     assert_eq!(s.id, "fremfoert");
     assert_eq!(s.tittel, "Losses from earlier years");
-    assert!(s.tekst.contains("tax loss brought forward") && s.tekst.contains("2025"), "{}", s.tekst);
+    assert!(s.tekst.contains("tax loss carried forward") && s.tekst.contains("2025"), "{}", s.tekst);
     // Samme svar på begge språk, og svarlista er den samme fila.
     let (nb, g) = kjor(g, &EKSEMPEL[..2]);
     let en = sprak::med(Sprak::En, || v::kjor(&g)).unwrap();

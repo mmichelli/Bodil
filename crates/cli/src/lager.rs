@@ -76,7 +76,7 @@ fn vis(rot: &Path, oppsett: &Oppsett) -> Vec<String> {
         let (nr, tittel, setning) = lager::stegtekst(&steg);
         ut.push(tr!("Steg {nr} av 3: {tittel}. {setning}", nr, tittel, setning));
         ut.push(match steg {
-            lager::Steg::VelgSted { .. } => tr!("  ekorn lager bli-med (en invitasjon), ekorn lager legg-til mappe <sti> --land NO, eller ekorn lager legg-til s3 <adresse> <bøtte> --region <region> --nokkel-id <id> --land NO"),
+            lager::Steg::VelgSted { .. } => tr!("  ekorn lager bli-med --standard (Forrådet, Ekorns eget lagringssted), ekorn lager bli-med (en invitasjon), ekorn lager legg-til mappe <sti> --land NO, eller ekorn lager legg-til s3 <adresse> <bøtte> --region <region> --nokkel-id <id> --land NO"),
             lager::Steg::Proev { navn } => tr!("  ekorn lager test {navn}", navn),
             lager::Steg::ForsteKopi { aar } => tr!("  ekorn lager sikre {aar}", aar),
             lager::Steg::Ferdig => String::new(),
@@ -124,8 +124,8 @@ fn vis(rot: &Path, oppsett: &Oppsett) -> Vec<String> {
 }
 
 fn aarstall(a: Option<&String>) -> Result<i32, String> {
-    let a = a.ok_or_else(|| tr!("Oppgi årstallet, for eksempel 2025."))?;
-    a.parse::<i32>().ok().filter(|n| (1900..3000).contains(n)).ok_or_else(|| tr!("«{a}» er ikke et årstall. Skriv året med fire siffer, for eksempel 2025.", a))
+    let a = a.ok_or_else(|| tr!("Oppgi årstallet, for eksempel 2025. Det skal stå rett etter kommandoen. Ingenting er endret."))?;
+    a.parse::<i32>().ok().filter(|n| (1900..3000).contains(n)).ok_or_else(|| tr!("«{a}» er ikke et årstall. Skriv året med fire siffer, for eksempel 2025. Ingenting er endret.", a))
 }
 
 /// Prøver et lagringssted, og gir linja som skal vises (også når det ikke virker).
