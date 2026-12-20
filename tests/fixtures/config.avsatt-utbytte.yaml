@@ -1,7 +1,6 @@
 # Fixture for avsetningsmodellen (Ekorn ≥ 1.0.0).
 #
-# Dekker den kombinasjonen som gjør modellen ikke-triviell, og som Wenche 1.5.1
-# er skrevet for: selskapet betaler ut FJORÅRETS avsetning (10 000) og avsetter
+# Dekker den kombinasjonen som gjør modellen ikke-triviell: selskapet betaler ut FJORÅRETS avsetning (10 000) og avsetter
 # ET NYTT utbytte for inneværende år (8 000) i samme regnskapsår.
 #
 # Det gir to poster som er lette å forveksle:

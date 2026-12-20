@@ -57,7 +57,7 @@ Så: `ekorn foer 2025 --bank <fila fra banken>`, og følg det appen sier. `ekorn
 
 Ekorn sender aksjonærregisteroppgaven, årsregnskapet og skattemeldingen selv: `ekorn send <år> aksjonaerregister|aarsregnskap|skattemelding`, eller «Send inn» i vinduet. Prøv mot myndighetenes testmiljø først. Den ekte innsendingen er åpen bak en port: du ser nøyaktig hva som sendes, og skriver selskapets organisasjonsnummer for å bekrefte. Årsregnskapet signerer du etterpå i Altinn med BankID, og skattemeldingen sender du der med «Send inn». Kommer ikke svaret på siste steg fram, sier Ekorn at det er usikkert og ber deg se i Altinn-innboksen.
 
-Første gang trenger selskapet et oppsett hos Maskinporten: en nøkkel (lager Ekorn), en klient i Digdirs selvbetjening, og for skattemeldingen en systembruker i Altinn. Nøkkelen tar minutter. Resten venter på godkjenninger, og hvor lang tid de tar, avhenger av dem: begynn i god tid før fristen. Se [docs/maskinporten.md](docs/maskinporten.md) ([in English](docs/maskinporten.en.md)). [Wenche](https://github.com/olefredrik/Wenche) er fortsatt et alternativ.
+Første gang trenger selskapet et oppsett hos Maskinporten: en nøkkel (lager Ekorn), en klient i Digdirs selvbetjening, og for skattemeldingen en systembruker i Altinn. Nøkkelen tar minutter. Resten venter på godkjenninger, og hvor lang tid de tar, avhenger av dem: begynn i god tid før fristen. Se [docs/maskinporten.md](docs/maskinporten.md) ([in English](docs/maskinporten.en.md)). Til oppsettet er klart, kan skattemeldingen og årsregnskapet leveres i Altinn.
 
 ## Lagring
 
@@ -73,8 +73,8 @@ Når et år er låst, legger Ekorn krypterte kopier ([age](https://age-encryptio
 | Linux-app (GTK 4 / libadwaita) | Ferdig |
 | Mac- og Windows-app | Ikke bygget. Terminalprogrammet kan bygges der |
 | Ferdige nedlastinger | Kommer med neste utgivelse, under Releases på GitHub. Til da: bygg fra kildekoden |
-| Aksjenoten i årsregnskapet | Lages og sendes med årsregnskapet når selskapet eier «andre aksjer», som hos Wenche |
-| Klage på skjønnsfastsatt skattemelding | Sendes ikke fra Ekorn. Bruk Wenche eller Altinn |
+| Aksjenoten i årsregnskapet | Lages og sendes med årsregnskapet når selskapet eier «andre aksjer» |
+| Klage på skjønnsfastsatt skattemelding | Sendes ikke fra Ekorn. Lever klagen i Altinn |
 | Driftsselskaper | Utenfor det Ekorn gjør, og blir ikke bygget |
 
 ## Personvern
@@ -105,7 +105,7 @@ Det erstatter ikke at et menneske som kan regnskap ser over.
 Ekorn er et selvstendig prosjekt som bygger på ideer og MIT-lisensiert kode fra to andre:
 
 - **[olefredrik/Bodil](https://github.com/olefredrik/Bodil)**: den opprinnelige regnskapsmalen for passive holdingselskaper. Den låste bokføringsmodellen og arbeidsflyten kommer derfra. MIT-lisens.
-- **[olefredrik/Wenche](https://github.com/olefredrik/Wenche)**: verktøyet for innsending til myndighetene. Måten filene til myndighetene bygges og sendes på er oversatt derfra til Rust, og Wenche er fortsatt et alternativ for innsendingen. MIT-lisens.
+- **[olefredrik/Wenche](https://github.com/olefredrik/Wenche)**: deler av innsendingskoden er portet derfra til Rust. MIT-lisens.
 
 Opphavsretten til den opprinnelige koden står i [LICENSE](LICENSE). Alle som er brukt og takket: [Takk til](https://ekorn.michelli.no/takk/).
 

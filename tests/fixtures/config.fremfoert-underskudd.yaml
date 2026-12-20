@@ -5,10 +5,10 @@
 # inntekter.
 #
 # underskudd_til_fremfoering er saldoen ved årets START (2 896), altså «Fremførbart
-# underskudd 01.01» i regnskap.md. Wenche legger selv til årets underskudd og skal
+# underskudd 01.01» i regnskap.md. Skatteberegningen legger selv til årets underskudd og skal
 # beregne 2 896 + 125 = 3 021 i underskudd til fremføring, lik «Underskudd til
-# fremføring neste år» i regnskap.md. Står saldoen 31.12 (3 021) her i stedet, teller
-# Wenche årets underskudd to ganger og melder 3 146.
+# fremføring neste år» i regnskap.md. Står saldoen 31.12 (3 021) her i stedet, telles
+# årets underskudd to ganger, og skattemeldingen får 3 146.
 #
 # KUN syntetiske data. Aldri ekte fødselsnummer her (fila versjoneres).
 

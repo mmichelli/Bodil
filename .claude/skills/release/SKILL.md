@@ -1,18 +1,17 @@
 ---
 name: release
-description: Publiser en ny versjon av Ekorn-verktøyet. Verifiserer kompatibilitet mot Wenche, henter release-noten automatisk fra CHANGELOG-seksjonen som allerede er navngitt i PR-ene, og tagger + oppretter GitHub Release etter én bekreftelse. Ingen PyPI. Bruk etter at en PR er merget til main.
+description: Publiser en ny versjon av Ekorn-verktøyet. Verifiserer at testene er grønne på main, henter release-noten automatisk fra CHANGELOG-seksjonen som allerede er navngitt i PR-ene, og tagger + oppretter GitHub Release etter én bekreftelse. Ingen PyPI. Bruk etter at en PR er merget til main.
 ---
 
 # /release — Publiser ny versjon av Ekorn
 
 Ekorn distribueres ikke som en pakke; en release er en **git-tag + GitHub Release**
-som markerer en verifisert tilstand av verktøyet (skills + kompatibilitet med en
-gitt Wenche-versjon). Taggen *er* versjonen, det finnes ingen versjonsfil.
+som markerer en verifisert tilstand av verktøyet. Taggen *er* versjonen, det finnes ingen versjonsfil.
 
 Versjonen navngis i selve feature-PR-ene (se «Versjonering og CHANGELOG» i
 `CLAUDE.md`): hver oppførsels-PR skriver entryen sin under en `## [X.Y.Z]`-
-overskrift, og PR-en som oppretter overskriften legger til «Testet mot Wenche»-
-linjen, compare/tag-lenkene og bumper release-badgen i README. **Derfor er
+overskrift, og PR-en som oppretter overskriften legger til compare/tag-lenkene
+og bumper release-badgen i README. **Derfor er
 release bare en tag:** når du kommer hit er CHANGELOG og badge allerede klare på
 main, og det eneste som gjenstår er å tagge og publisere. Ingen egen prep-PR.
 
@@ -35,27 +34,24 @@ og la brukeren bekrefte at det er denne som skal ut.
 
 Til kontroll av at nivået er riktig (SemVer, tilpasset template-prosjektet):
 
-- **MAJOR** — den låste bokføringsmodellen endret seg, eller Wenche-kompatibilitet brytes
-- **MINOR** — ny skill, ny håndtert hendelse, eller støtte for en ny Wenche-versjon
+- **MAJOR** — den låste bokføringsmodellen endret seg
+- **MINOR** — ny skill, ny håndtert hendelse, eller en ny innsending eller kommando
 - **PATCH** — ordlyd, dokumentasjon, feilretting
 
 
-## 3. Verifiser Wenche-kompatibilitet
+## 3. Verifiser at testene er grønne
 
-Kjernen i en Ekorn-release. En release uten grønn kompatibilitetstest er ikke gyldig.
+En release uten grønne tester er ikke gyldig.
 
-- Les `env.WENCHE_PINNET` i `.github/workflows/wenche-kompatibilitet.yml` og
-  «Testet mot Wenche ≥ …»-linjen i `[X.Y.Z]`-seksjonen. **De må matche**, ellers stopp.
-- Bekreft at gaten er grønn på main HEAD (`gh run list --branch main --workflow wenche-kompatibilitet.yml --limit 1`).
-- Kjør gjerne lokalt hvis Wenche er installert; begge må gi exit 0:
-  - `for f in tests/fixtures/config.*.yaml; do wenche valider-aarsregnskap --config "$f"; done`
-  - `python tests/valider_mot_skjema.py`
+- Bekreft at testene er grønne på main HEAD (`gh run list --branch main --workflow app.yml --limit 1`,
+  og `tla.yml` når modellen er endret i versjonen).
+- Kjør gjerne lokalt; må gi exit 0: `cargo test --workspace`.
 
 ## 4. Bekreft at alt er klart for tag
 
 Siden navngivingen skjer i PR-ene, skal dette allerede stemme på main. Sjekk:
 
-- CHANGELOG har en `## [X.Y.Z]`-seksjon med innhold og «Testet mot Wenche»-linjen.
+- CHANGELOG har en `## [X.Y.Z]`-seksjon med innhold.
 - Release-badgen i `README.md` er `img.shields.io/badge/release-vX.Y.Z-blue`.
 - Lenkeblokken nederst i CHANGELOG har `[X.Y.Z]: …/compare/vFORRIGE...vX.Y.Z`.
 
@@ -89,13 +85,12 @@ release-en ble opprettet (lenken `gh` returnerer).
 
 ## 6. Oppdater minnet
 
-Oppdater `ekorn-versjon`-minnet med ny utgitt versjon og hvilken Wenche-versjon
-den er testet mot.
+Oppdater `ekorn-versjon`-minnet med ny utgitt versjon.
 
 ## Viktige prinsipper
 
 - **Aldri** tagg eller opprett release uten brukerens bekreftelse i steg 5.
-- En release uten grønn kompatibilitetstest er ikke gyldig. Stopp hvis testen feiler.
+- En release uten grønne tester er ikke gyldig. Stopp hvis testene feiler.
 - Navngiving (CHANGELOG + badge) skjer i feature-PR-ene, ikke her. Release er en
   ren tag. Tagger er ikke beskyttet av branch-rulesettet, så de settes direkte.
 - Ingen PyPI, ingen build. Taggen markerer en verifisert tilstand.

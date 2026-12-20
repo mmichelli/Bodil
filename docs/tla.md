@@ -42,8 +42,6 @@ Skriptet regner ikke selv. Det leser `2025/regnskap.md`, gjør transaksjonslogge
 - Fila er gitignored: den inneholder alle transaksjonene dine.
 - Hver konto har grupperingskode mot næringsspesifikasjonen, slik 1.30 krever. Kontoplanen står i `tla/Ekorn.tla` og `scripts/tla_sjekk.py`.
 
-Med `--wenche` importeres fila i tillegg med `wenche importer-saft`, og tallene Wenche leser ut sammenlignes med modellens. Det er en uavhengig kontroll av at hovedboken gir de samme tallene som `config.yaml`. Wenche kan også ta imot SAF-T-fila direkte i stedet for `config.yaml` (**Tall** → importer fra SAF-T).
-
 ### Hva fila dekker
 
 SAF-T Financial har flere deler enn et passivt holdingselskap bruker. Dette er hele standarden, del for del:

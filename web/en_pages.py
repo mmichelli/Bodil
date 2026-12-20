@@ -6,8 +6,8 @@ guide with ge("<norwegian slug>", text).
 from build import (DOCS, LOOKED_UP_EN, META, NAME, NET_EN, REPO, a, cards, closing, e, facts, faq_block, ge, job, kv, limits_line,
                    page_head, rows, shot, table)
 
-WENCHE = "https://github.com/olefredrik/Wenche"
 UPSTREAM = "https://github.com/olefredrik/Bodil"
+WENCHE = "https://github.com/olefredrik/Wenche"
 PRE = 'style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace"'
 
 
@@ -24,7 +24,7 @@ def where_panel():
         ("The backups", "Encrypted, in storage places you choose", True),
         ("The internet", "Used only when you ask", True),
         ("The submission", "Goes from the app once you have confirmed it", False),
-    ], "From the app, the submission goes straight to the authorities. If you send with the web version of Wenche, another submission program, you upload a file containing your national identity number to it instead. " + a(e("private"), "Read what that means") + ".")
+    ], "From the app, the submission goes straight from your computer to the authorities, with no go-between that gets to see the figures or the national identity number. " + a(e("private"), "Read what leaves your computer, and when") + ".")
 
 
 STATUS = [
@@ -34,7 +34,7 @@ STATUS = [
     ("Ready-made downloads", "Coming with the next release, under Releases on GitHub: the Linux app with its window, and the terminal program for Mac and Windows. Until then you build the program from its source code"),
     ("Submitting from the app", "Done for the shareholder register return, the annual accounts and the tax return, from the terminal (<code>ekorn send</code>) and from the window (“Submit”). Send to the authorities’ test environment the first time. The real submission opens once you have seen what will be sent and typed in the company’s organisation number. First you must do a one-off set-up with Maskinporten, the government service that lets a program log in to the authorities on the company’s behalf. You complete the annual accounts and the tax return in Altinn with BankID"),
     ("Backups", "Done. Each locked year is copied, encrypted, to at least three storage places of your choosing (folders, S3 storage in Norway or a friend’s storage place). The copies are checked every year, and you get a sheet that explains how to get them back"),
-    ("The note on shares in the annual accounts", "Made and sent with the annual accounts when the company owns “other shares” (andre aksjer), as Wenche also does"),
+    ("The note on shares in the annual accounts", "Made and sent with the annual accounts when the company owns “other shares” (andre aksjer)"),
     ("Operating companies with employees, sales or VAT", "Outside what {N} does, and not coming"),
 ]
 
@@ -203,7 +203,7 @@ META[("en", "faq")] = (f"Questions about {NAME}: submitting, AI, privacy and res
 
 def faq():
     qa = [
-        (f"Does {NAME} submit to Skatteetaten and Brønnøysund?", f"Yes, from the terminal (<code>ekorn send</code>) and from the window (“Submit”), to the Tax Administration (Skatteetaten) and the Brønnøysund Register Centre (Brønnøysundregistrene). Before the first submission the company must be set up with Maskinporten, the government service that lets a program log in to the authorities, and you do that once. Send to the test environment the first time. When you submit for real, you see exactly what is being sent, and you confirm by typing in the company’s organisation number. You then sign the annual accounts in Altinn with BankID. {a(WENCHE, 'Wenche')}, another open tool, can still be used instead. {a(e('send'), 'How to submit')}."),
+        (f"Does {NAME} submit to Skatteetaten and Brønnøysund?", f"Yes, from the terminal (<code>ekorn send</code>) and from the window (“Submit”), to the Tax Administration (Skatteetaten) and the Brønnøysund Register Centre (Brønnøysundregistrene). Before the first submission the company must be set up with Maskinporten, the government service that lets a program log in to the authorities, and you do that once. Send to the test environment the first time. When you submit for real, you see exactly what is being sent, and you confirm by typing in the company’s organisation number. You then sign the annual accounts in Altinn with BankID. {a(e('send'), 'How to submit')}."),
         ("Is this an accountant?", f"No, {NAME} is a tool. What the app produces must be checked before you submit it, and the responsibility for what is sent is yours. Have an accountant look over the first year."),
         ("Do I need an AI or a subscription?", "No. The app asks the questions and does the arithmetic itself, and no language model keeps the books. If you would like someone to ask along the way, an AI assistant can walk you through the guide or look over a finished year, but it never answers on your behalf."),
         ("What does it cost?", f"Nothing. {NAME} is free and open source under the MIT licence, and there is no paid version."),
@@ -212,11 +212,11 @@ def faq():
         ("Where are my figures kept?", f"{NET_EN} {a(e('private'), 'Privacy')}."),
         ("Where are the copies kept?", f"In at least three storage places of your choosing. They can be folders (a USB disk, a NAS, or a folder that Jottacloud keeps in sync), S3 storage with a provider in Norway, or a friend’s storage place, which you join with an invitation code. The copies are encrypted with your key, so the storage place sees only encrypted files. If you have a machine in Norway, you can {a(e('storage'), 'run a storage place yourself')}. The app refuses places outside the EEA, the UK and Switzerland. {ge('sikkerhetskopi', 'About the copies')}."),
         ("Which banks does it work with?", "Any bank that lets you download the transactions as a CSV file. The app reads files that use commas or semicolons, Norwegian dates and amounts, and either a single amount column or separate columns for money in and money out. If it does not recognise the columns, it tells you which ones it found."),
-        ("How do I know it is right?", f"{NAME} books only the events on a short, fixed list, and every figure is checked against that list before anything is written. The files for the authorities are checked against the schemas published by Skatteetaten and Brønnøysundregistrene, and compared with what Wenche produces from the same figures. None of this replaces a person who knows accounting looking it over."),
+        ("How do I know it is right?", f"{NAME} books only the events on a short, fixed list, and every figure is checked against that list before anything is written. The files for the authorities are checked against the schemas published by Skatteetaten and Brønnøysundregistrene, and the tests compare them with reference files for the same figures. None of this replaces a person who knows accounting looking it over."),
         ("What if something in the year does not fit?", "Then the guide stops and says why. Your answers are saved, and <code>ekorn review</code> (<code>gjennomgang</code>) makes what an accountant needs to keep the books for the year."),
         ("What if I find a mistake after the year is locked?", f"A locked year is never changed. The mistake is corrected instead with an entry, and its supporting document, in the year that is still open. If the mistake affects something that has been submitted, take it to an accountant. {ge('lasing-og-oppbevaring', 'Locking and keeping the year')}."),
         ("What if the project stops?", "Your year is a folder of files you can read without the app: the accounts and the minutes as text, the supporting documents as they were, and the general ledger as SAF-T, a standard format that other systems can read. Nothing is locked inside the app."),
-        ("Who makes it?", f"{NAME} is a Norwegian open-source project, and the work is done in the open on {a(REPO, 'GitHub')}. It builds on ideas and code from {a(UPSTREAM, 'olefredrik/Bodil')} and {a(WENCHE, 'Wenche')}. Bug reports and ideas are gratefully received there. {a(e('credits'), 'Credits')}."),
+        ("Who makes it?", f"{NAME} is a Norwegian open-source project, and the work is done in the open on {a(REPO, 'GitHub')}. It builds on ideas and code from {a(UPSTREAM, 'olefredrik/Bodil')}. Bug reports and ideas are gratefully received there. {a(e('credits'), 'Credits')}."),
     ]
     return page_head("Questions and answers", "Here are the answers to what people usually want to know before they start using the app.", "accountant", "The squirrel and an owl in glasses at the desk, the owl holding a checklist") + faq_block(qa) + closing("en")
 
@@ -224,7 +224,7 @@ def faq():
 # ---- Submitting -----------------------------------------------------------------
 
 META[("en", "send")] = (f"Submitting from {NAME}: the shareholder register return, the annual accounts and the tax return",
-                        f"{NAME} sends the three filings for you, from the terminal or the window. What you do in Altinn, how to set up Maskinporten, and how to send with Wenche.",
+                        f"{NAME} sends the three filings for you, from the terminal or the window. What you do in Altinn, and how to set up Maskinporten.",
                         "Submit from the app")
 
 
@@ -238,7 +238,7 @@ def send():
 <section class="more"><h2>First to the test environment, then for real</h2>{facts([
     ("The test environment", "The authorities have a test environment with made-up companies and people, where nothing you send has any consequences. Try it there first, and confirm by typing <code>send</code>. Never use a real national identity number in the test environment."),
     ("The real submission", "The real submission opens only once certain conditions are met. The year must have been checked without discrepancies and must not be locked, the minutes and the required supporting documents must be in place, and <code>selskap.yaml</code> must not contain example data. The app says plainly that this is the real submission and cannot be taken back, and you confirm by typing in the company’s organisation number."),
-    ("Why the test environment comes first", "The submission follows the same flow as Wenche’s, with the same addresses and permissions. Send to the test environment the first time all the same, so that you see everything works for your company before anything goes for real."),
+    ("Why the test environment comes first", "Your company has its own set-up at Maskinporten and Altinn, and a mistake there only shows itself when something is sent. So send to the test environment the first time, and you will see that everything works for your company before anything goes for real."),
 ])}</section>
 <section class="more"><h2>The last step is yours</h2>{facts([
     ("The shareholder register return", "{N} sends and confirms this on its own, and the return has been filed once Skatteetaten has accepted the confirmation."),
@@ -251,23 +251,19 @@ def send():
 <ul>
 <li><strong>A client</strong>, which is a registration of the program, in Digdir’s self-service portal. It must be made by someone who can log in on the company’s behalf, and the company must first have accepted Digdir’s terms of use. The test environment has a self-service portal of its own.</li>
 <li><strong>Permissions on the client</strong>, which decide what the program may send. For the shareholder register return, Skatteetaten must give the company access before the permission can be chosen.</li>
-<li><strong>A system user in Altinn</strong>, approved for the company, which the tax return needs. {NAME} cannot set this up, but Wenche has commands for it.</li>
+<li><strong>A system user in Altinn</strong>, approved for the company, which the tax return needs. You set this up yourself in Altinn, because {NAME} cannot do it for you.</li>
 <li><strong>The key</strong>, which {NAME} makes for you with <code>ekorn maskinporten nokkel</code>. <code>ekorn maskinporten test</code> then tries the log-in without sending anything.</li>
 </ul>
-<p><strong>How long it takes:</strong> the key and the test are done in a few minutes. The rest waits on others, namely the terms of use at Digdir, the access from Skatteetaten and the system user in Altinn, and how long it takes depends on when the approvals arrive. So start well before the deadline. If time is short, use Wenche or whichever route delivers today.</p>
+<p><strong>How long it takes:</strong> the key and the test are done in a few minutes. The rest waits on others, namely the terms of use at Digdir, the access from Skatteetaten and the system user in Altinn, and how long it takes depends on when the approvals arrive. So start well before the deadline. If the set-up is not ready in time, you can file the tax return and the annual accounts yourself in Altinn that year, but the shareholder register return can only be sent from accounting software.</p>
 <p>The whole set-up is described step by step in {a(DOCS + "maskinporten.en.md", "the set-up guide")}.</p>
 </div></section>
-<section class="more wide"><h2>Or send with Wenche</h2><div><p>{a(WENCHE, "Wenche")} is another open tool for submitting, and the code {NAME} submits with was taken from it. You give Wenche the file <code>config.yaml</code>, which holds the figures the submission is built on, and Wenche fills in the forms from it. Wenche writes the notes to the annual accounts, the note on shares included, and can also send a complaint about a tax assessment that Skatteetaten has made at its own discretion (fastsatt etter skjønn).</p></div>{cards([
-    ("In the browser, with nothing to install", "There is nothing to install. You connect the company to Altinn with BankID once, upload <code>config.yaml</code>, look it over, fill in what the notes need, and send.", "The file contains your national identity number, which goes with it when you upload it"),
-    ("On your own computer", "You install Wenche yourself and set up Maskinporten, and your national identity number then never leaves your computer.", "It takes more setting up, but everything stays on your computer"),
-])}<p class="card-foot">Wenche is a separate project with terms of its own. How the web version handles what you upload is set out in {a("https://olefredrik.github.io/Wenche/", "Wenche’s documentation")}.</p></section>
 <section class="more"><h2>After you have sent</h2>{facts([
     ("Keep the receipts", "{N} saves its own receipt in the year’s folder. Attach the confirmations from Altinn and Skatteetaten as well before you lock the year."),
     ("Lock the year", f"<code>ekorn lock</code> (<code>laas</code>) locks the year with checksums, so that any later change shows. The lock cannot be undone, so the app asks you first. {ge('lasing-og-oppbevaring', 'About locking')}."),
     ("Make the copies", f"<code>ekorn lager sikre</code>, or “Make the copy” under “Storage” in the window, puts an encrypted copy of the whole year, the supporting documents and the bank file included, in your storage places. {ge('sikkerhetskopi', 'About the copies')}."),
 ])}</section>
 <section class="more"><h2>What you should know</h2><div>
-<p>Two things must still be done outside {NAME}: complaining about a tax assessment made at Skatteetaten’s discretion, and setting up the system user in Altinn. Wenche can do both. Signing the annual accounts and pressing “Send inn” for the tax return you always do yourself, in Altinn with BankID, because no program can do it for you.</p>
+<p>Two things must still be done outside {NAME}, and you do both in Altinn: complaining about a tax assessment made at Skatteetaten’s discretion, and setting up the system user. Signing the annual accounts and pressing “Send inn” for the tax return you always do yourself, in Altinn with BankID, because no program can do it for you.</p>
 {limits_line("en")}</div></section>""" + closing("en")
 
 
@@ -356,7 +352,6 @@ def private():
 ])}</section>
 <section class="more"><h2>When something leaves the computer</h2>{facts([
     ("When you submit from the app", f"The files go straight from your computer to Skatteetaten and Altinn, through Maskinporten. The shareholder register return must have the national identity number, so it is sent there. The Maskinporten key is kept in <code>~/.config/ekorn/</code> and never in the accounts folder. {a(e('send'), 'Submitting')}."),
-    ("When you send with Wenche", "If you use the web version of Wenche, you upload <code>config.yaml</code>, which contains the national identity number. If you run Wenche on your own computer, the number does not leave it until the submission itself."),
     ("When someone looks it over", "The review file is made to be shared. It contains the figures in the accounts, but not the national identity number."),
     ("When you make copies", f"Each copy is encrypted with {a('https://age-encryption.org', 'age')} and your key before it leaves the computer. The storage place sees only encrypted files, with the organisation number and the year in the file name. The app refuses places outside the EEA, the UK and Switzerland. {ge('sikkerhetskopi', 'About the copies')}."),
     ("When you look up the company", "The company form can search the open register of the Brønnøysund Register Centre (Brønnøysundregistrene) and fill in the name, the address, the date of incorporation, the share capital and the company’s leader (the chair of the board, or the managing director if there is no chair). The register receives only what you type in the search field. A search of eleven digits is never sent, because it could be a national identity number."),
@@ -392,9 +387,9 @@ def limits():
 </ul></div></section>
 <section class="more"><h2>What the app does not do yet</h2><div>{status_table()}
 <ul style="margin-top:1.4rem">
-<li>It does not send a complaint about a tax assessment that Skatteetaten has made at its own discretion. For that you use Wenche or Altinn.</li>
-<li>The note on shares, which is required when the company owns “other shares”, is a short standard note with cost price and book value, as Wenche also makes it. If you want more in the note, you can send with Wenche.</li>
-<li>It does not set up the system user in Altinn that the tax return needs, but Wenche has commands for it.</li>
+<li>It does not send a complaint about a tax assessment that Skatteetaten has made at its own discretion. You file that complaint yourself in Altinn.</li>
+<li>The note on shares, which is required when the company owns “other shares”, is a short standard note with cost price and book value. You cannot write more than that in it from the app.</li>
+<li>It does not set up the system user in Altinn that the tax return needs. You do that yourself in Altinn.</li>
 <li>The first submission should go to the test environment, so that you see everything works for your company before you send for real.</li>
 <li>The logic behind the buttons in the window is covered by automated tests, but the buttons themselves are not. If the window behaves oddly, you can do the same thing in the terminal.</li>
 </ul></div></section>
@@ -409,7 +404,7 @@ def limits():
 # ---- Credits --------------------------------------------------------------------
 
 META[("en", "credits")] = (f"Credits: the projects {NAME} builds on",
-                           f"{NAME} builds on ideas and MIT-licensed code from olefredrik/Bodil and Wenche, and on open data and schemas from Lovdata, Skatteetaten and Brønnøysundregistrene.",
+                           f"{NAME} builds on ideas and MIT-licensed code from olefredrik/Bodil, and on open data and schemas from Lovdata, Skatteetaten and Brønnøysundregistrene.",
                            "Credits")
 
 
@@ -448,7 +443,7 @@ def terms():
 <section class="more"><h2>No warranty</h2><div><p>The software is provided “as is”, without warranty of any kind and without liability for the outcome of its use. That applies to the texts on this site as well: the guide is not accounting, tax or legal advice.</p></div></section>
 <section class="more"><h2>Your responsibility</h2><div><p>You are responsible for your company’s accounts and for what you submit to the authorities, so check everything before you submit it. {a(e("limits"), "Limits and responsibility")}.</p></div></section>
 <section class="more"><h2>Your data</h2><div><p>The app stores everything in the folder you choose, and contacts no one until you ask it to, which is when you submit, make copies in your storage places or fetch the text of a law. We have no service, no account and no copy of anything at all. {a(e("private"), "Privacy")}.</p></div></section>
-<section class="more"><h2>Other services</h2><div><p>Maskinporten, Altinn, Skatteetaten, Lovdata, the storage places you choose, Wenche, your bank and any AI assistant you use are services run by others, with terms of their own.</p></div></section>""" + closing("en")
+<section class="more"><h2>Other services</h2><div><p>Maskinporten, Altinn, Skatteetaten, Lovdata, the storage places you choose, your bank and any AI assistant you use are services run by others, with terms of their own.</p></div></section>""" + closing("en")
 
 
 # ---- The alternatives -------------------------------------------------------------
@@ -483,7 +478,7 @@ def alt():
     ("You would rather pay for an hour than a year", f"Keep the books yourself, and have an accountant {a(e('review'), 'look over the file')}."),
     ("You are used to working in a terminal", "Today you have to build the program from its source code, and that is the honest threshold."),
 ])}</section>
-<section class="more"><h2>The sister projects</h2><div><p>{a(WENCHE, "Wenche")} can submit what {NAME} books, and the submission in {NAME} was taken from it. {a(UPSTREAM, "olefredrik/Bodil")} is the template this project grew out of. {a(e("credits"), "Credits")}.</p></div></section>""" + closing("en")
+<section class="more"><h2>Where it comes from</h2><div><p>{a(UPSTREAM, "olefredrik/Bodil")} is the template this project grew out of. {a(e("credits"), "Credits")}.</p></div></section>""" + closing("en")
 
 
 # ---- For accountants --------------------------------------------------------------
@@ -514,7 +509,7 @@ def accountant():
 <li><strong>Payments to the public sector.</strong> The tool deducts every operating cost, but marks tax, fees and fines for you, because they are not always deductible.</li>
 <li><strong>The shareholdings.</strong> They decide the classification in the balance sheet and whether the three per cent rule applies.</li>
 <li><strong>The tax value of the shares (formuesverdien).</strong> The owner has given it, from RF-1088.</li>
-<li><strong>The notes.</strong> If the annual accounts are sent from {NAME}, the fields the form has, such as the number of full-time equivalents, are filled in. If the company owns “other shares” (andre aksjer), the note on shares is made and sent as an attachment, as Wenche also does.</li>
+<li><strong>The notes.</strong> If the annual accounts are sent from {NAME}, the fields the form has, such as the number of full-time equivalents, are filled in. If the company owns “other shares” (andre aksjer), the note on shares is made and sent as an attachment.</li>
 </ul></div></section>
 <section class="more"><h2>If you find a mistake</h2><div><p>The owner corrects the source, that is, the bank file or the answer, and runs the guide again. The accounts are not to be edited by hand, because the check would catch it. If the year falls outside the model, the tool stops, and the file is then meant as the basis for you to keep the books for the year yourself.</p>
 <p>The tool also writes the general ledger as SAF-T Financial, so you can import it into your own system.</p></div></section>""" + closing("en")

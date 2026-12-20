@@ -1,5 +1,5 @@
-//! Leser `<år>/config.yaml` (Wenches format) til en modell. Samme regler og samme
-//! feilmeldinger som `wenche.konfig`. Fødselsnummer leses bare av
+//! Leser `<år>/config.yaml` til en modell. Formatet, reglene og feilmeldingene er portet
+//! fra `wenche.konfig` (MIT). Fødselsnummer leses bare av
 //! `les_aksjonaerregisteroppgave`, og vises aldri i feilsøkingsutskrift.
 
 use chrono::{Datelike, NaiveDate};
@@ -603,7 +603,7 @@ fn eierandel(y: &Yaml) -> Result<f64, KonfigFeil> {
 }
 
 /// Et ja/nei-felt. Mangler det, gjelder standardvalget. Alt annet enn true og false (og
-/// YAML 1.1 sine yes/no/on/off, som Wenche leser) stopper, så et valg aldri blir gjettet.
+/// YAML 1.1 sine yes/no/on/off) stopper, så et valg aldri blir gjettet.
 fn boolsk(seksjon: &Yaml, nokkel: &str, standard: bool, felt: &str) -> Result<bool, KonfigFeil> {
     let Some(y) = seksjon.as_hash().and_then(|h| h.get(&Yaml::String(nokkel.to_string()))) else { return Ok(standard) };
     let lest = match y {

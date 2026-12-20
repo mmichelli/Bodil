@@ -13,7 +13,7 @@ Reglene under er de samme som i [CLAUDE.md](CLAUDE.md), som er driftsreglene for
 | `crates/gtk` | Vinduet `ekorn-app` (GTK 4 / libadwaita). Et tynt lag over `core` |
 | `tla/` | Bokføringsmodellen som formell spesifikasjon (TLA+) |
 | `scripts/`, `tests/` | Eldre Python-verktøy og testene deres, og `scripts/rust_mot_tla.sh` |
-| `.claude/skills/` | Skillene en AI-assistent bruker: `veiviser`, `gjennomgang`, `bokforing`, `protokoll`, `wenche-config`, `release` |
+| `.claude/skills/` | Skillene en AI-assistent bruker: `veiviser`, `gjennomgang`, `bokforing`, `protokoll`, `release` |
 | `docs/` | Dokumentasjon i markdown. `docs/research/` er grunnlaget for nettstedet: konkurrenter, jobbene folk kommer med, og inngangene |
 | `web/`, `design/`, `site/` | Nettstedet: generator, tegninger og det ferdige resultatet |
 
@@ -56,8 +56,7 @@ Hvert funn blir en test før det rettes (`crates/core/tests/brukertest2.rs`, `br
 ## Versjoner og endringslogg
 
 - Hver pull request som endrer oppførsel, navngir versjonen den utgir: oppføringen skrives under en `## [X.Y.Z]`-overskrift i `CHANGELOG.md`, etter SemVer-reglene øverst i den fila. Ren dokumentasjon trenger ingen oppføring.
-- Er du først ute for versjonen, oppretter du overskriften, «Testet mot Wenche ≥ …»-linja og sammenligningslenka nederst, og oppdaterer release-merket i README.
-- Wenche-versjonen står ett sted: `WENCHE_PINNET` i `.github/workflows/wenche-kompatibilitet.yml` og «Testet mot»-linja endres i samme pull request. CI feiler hvis de ikke stemmer overens.
+- Er du først ute for versjonen, oppretter du overskriften og sammenligningslenka nederst, og oppdaterer release-merket i README.
 - En utgivelse er derfor bare en tagg (`release`-skillen): den kontrollerer at `main` er ren og grønn, og lager taggen og utgivelsen fra den navngitte seksjonen.
 
 ## Det som aldri skal i git
@@ -93,4 +92,4 @@ Reglene for tekstene: ingen priser, tall om brukere eller sitater som ikke finne
 
 ## Opphav
 
-Prosjektet bygger på ideer og MIT-lisensiert kode fra [olefredrik/Bodil](https://github.com/olefredrik/Bodil) (regnskapsmalen: modellen, arbeidsflyten, skillene) og [olefredrik/Wenche](https://github.com/olefredrik/Wenche) (innsending: måten filene til myndighetene bygges på i `crates/core/src/innsending/` er oversatt derfra). Behold henvisningene i kildefilene og opphavsretten i [LICENSE](LICENSE).
+Prosjektet bygger på ideer og MIT-lisensiert kode fra [olefredrik/Bodil](https://github.com/olefredrik/Bodil) (regnskapsmalen: modellen, arbeidsflyten, skillene) Deler av innsendingskoden i `crates/core/src/innsending/` og `crates/core/src/sending/` er portet fra et annet MIT-prosjekt, se «Takk og opphav» i [README](README.md) og lisensteksten i [LISENSER/](LISENSER/). Behold henvisningene i kildefilene og opphavsretten i [LICENSE](LICENSE).

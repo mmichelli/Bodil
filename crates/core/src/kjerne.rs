@@ -555,7 +555,7 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
         linjer.push(tr!("Er feilen i selskap.yaml eller regnskapet, rett den der. Lag så tallgrunnlaget på nytt (ekorn config {aar}) og filene igjen (ekorn innsending {aar}). config.yaml oppdateres ikke av seg selv.", aar));
     }
     linjer.extend(std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
-    linjer.push(tr!("Ingenting er sendt. Send inn fra Ekorn (ekorn send {aar} <dokument>, docs/maskinporten.md) eller med Wenche (last opp config.yaml på wenche.cloud). Skattemeldingen og årsregnskapet kan også leveres i Altinn. Aksjonærregisteroppgaven kan ikke: siden juni 2026 sendes den bare fra et regnskapsprogram.", aar));
+    linjer.push(tr!("Ingenting er sendt. Send inn fra Ekorn (ekorn send {aar} <dokument>, docs/maskinporten.md). Skattemeldingen og årsregnskapet kan også leveres i Altinn. Aksjonærregisteroppgaven kan ikke: siden juni 2026 sendes den bare fra et regnskapsprogram.", aar));
     Ok(Kontroll { linjer, avvik, filer: skrevet })
 }
 
@@ -893,8 +893,8 @@ fn neste_innsending(rot: &Path, aar: i32) -> String {
             Sendestatus::Sender => return tr!("{dokument} sendes nå. Vent til Ekorn sier hvordan det gikk.", dokument),
             Sendestatus::Usikker => return tr!("Ekorn vet ikke om {dokument} kom fram: svaret på siste steg ble borte. Se i Altinn-innboksen, og si fra hva du fant (ekorn send {aar} {navn} --funnet eller --ikke-funnet).", dokument, aar, navn),
             Sendestatus::SendtMenEndret => return tr!("{dokument} er sendt, men filene er endret etter at det ble sendt. Se hva som er endret før du gjør noe mer (ekorn kontroller).", dokument),
-            Sendestatus::IkkeSendt if hva == Sendes::Aksjonaerregister => return tr!("Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Den kan ikke leveres i Altinn: siden juni 2026 sendes den bare fra et regnskapsprogram, som Ekorn eller Wenche. Sender du med Wenche, lås året når alt er bekreftet (ekorn laas {aar}).", dokument, aar, navn),
-            Sendestatus::IkkeSendt => return tr!("Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Sender du med Wenche eller selv i Altinn, lås året når alt er bekreftet (ekorn laas {aar}).", dokument, aar, navn),
+            Sendestatus::IkkeSendt if hva == Sendes::Aksjonaerregister => return tr!("Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Den kan ikke leveres i Altinn: siden juni 2026 sendes den bare fra et regnskapsprogram, som Ekorn.", dokument, aar, navn),
+            Sendestatus::IkkeSendt => return tr!("Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Leverer du selv i Altinn, lås året når alt er bekreftet (ekorn laas {aar}).", dokument, aar, navn),
         }
     }
     tr!("Alt er sendt inn. Signer årsregnskapet i Altinn med BankID hvis du ikke har gjort det, og lås så året (ekorn laas {aar}).", aar)
@@ -1020,7 +1020,7 @@ pub fn brev(rot: &Path, hva: Option<&str>, i_dag: NaiveDate) -> Result<Vec<Strin
     }
     if !aarene.is_empty() {
         ut.push(tr!("Når året er ført og filene er laget, sender du fra Ekorn: ekorn send <år> <dokument>, eller «Send inn» i vinduet. Ekorn viser hva som sendes, og spør før noe går."));
-        ut.push(tr!("Er det sendt inn et annet sted (Wenche, Altinn), lås året når du har kvitteringen (ekorn laas <år>). En lås kan ikke angres, så lås først når du har kvitteringen."));
+        ut.push(tr!("Har du levert selv i Altinn, lås året når du har kvitteringen (ekorn laas <år>). En lås kan ikke angres, så lås først når du har kvitteringen."));
     }
     ut.push(String::new());
     if gebyr {

@@ -4,15 +4,35 @@ Alle merkbare endringer i Ekorn dokumenteres her. Formatet følger løst
 [Keep a Changelog](https://keepachangelog.com/), og versjonene følger
 [SemVer](https://semver.org/) tilpasset et template-prosjekt:
 
-- **MAJOR** — den låste bokføringsmodellen endres, eller Wenche-kompatibilitet brytes
-- **MINOR** — ny skill, ny håndtert hendelse, eller støtte for en ny Wenche-versjon
+- **MAJOR** — den låste bokføringsmodellen endres
+- **MINOR** — ny skill, ny håndtert hendelse, eller en ny innsending eller kommando
 - **PATCH** — ordlyd, dokumentasjon, feilretting i en skill
 
-Hver oppføring som rører grensesnittet mot Wenche oppgir hvilken Wenche-versjon
-Ekorn er testet mot. Den versjonen er også pinnet i CI
-([wenche-kompatibilitet.yml](.github/workflows/wenche-kompatibilitet.yml)).
+Versjonene til og med 1.4.1 oppgir hvilken Wenche-versjon de er testet mot. Fra 1.5.0
+sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
 
 ## [1.5.0]
+
+### Wenche er tatt ut
+
+- **Ekorn sender alle tre innsendingene selv**, og Wenche er ikke lenger en del av verktøyet
+  eller et alternativ det viser til. Der det trengs en annen vei (klage på skjønnsfastsatt
+  skattemelding, eller før Maskinporten er satt opp), viser Ekorn til Altinn. Aksjonærregister-
+  oppgaven kan ikke leveres i Altinn, og tekstene sier det.
+- **`ekorn doktor` ser ikke lenger etter Wenche.** Delen «Innsending» har bare Maskinporten.
+- **Skillen `wenche-config` er fjernet.** Fører Claude selv (`bokforing`, `protokoll`), lages
+  tallgrunnlaget med `ekorn config <år>` og filene med `ekorn innsending <år>`, som i veiviseren.
+  `<år>/config.yaml` er det samme som før: det er dette `ekorn innsending` bygger filene fra.
+- **CI-jobben `wenche-kompatibilitet.yml`, `tests/valider_mot_skjema.py` og rundturen gjennom
+  Wenches SAF-T-import (`scripts/tla_sjekk.py --wenche`) er fjernet**, og med dem regelen om
+  «Testet mot Wenche ≥ …» i hver versjon. Fasitfilene i `tests/fixtures/innsending/` er fortsatt
+  de Wenche skrev, og testene sammenligner med dem.
+- **Notene i `regnskap.md`** sier ikke lenger at de kan limes inn i Wenche. Et åpent år som er
+  ført med veiviseren før denne versjonen, er derfor ute av takt med grunnlaget, og føres på nytt
+  med `ekorn foer`. Et låst år endres ikke.
+- `docs/ekorn-og-wenche.md` er fjernet, og nettstedet, README og dokumentasjonen viser ikke
+  lenger til Wenche som en vei å sende på. Lisensen for koden som er portet fra Wenche, står
+  fortsatt i `LISENSER/Wenche-MIT.txt`, og README nevner opphavet.
 
 ### Selskapsskjemaet for den som ikke har tallene for hånden
 
@@ -55,8 +75,7 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 
 - **`ekorn doktor`** (`ekorn doctor`) går gjennom oppsettet og sier hva som må rettes: programmene,
   mappa og `selskap.yaml`, om private filer holdes utenfor git, om de låste årene og bilagene er
-  uendret, om et åpent år fortsatt følger av grunnlaget, Maskinporten og Wenche-versjonen (lest fra
-  CI-jobben når Ekorn bygges), lagringsstedene, nøkkelen og språket. Den endrer ingenting, går ikke
+  uendret, om et åpent år fortsatt følger av grunnlaget, Maskinporten, lagringsstedene, nøkkelen og språket. Den endrer ingenting, går ikke
   på nettet og viser aldri fødselsnummer eller nøkler. Hjelpen nevner den øverst.
 
 ### Linux-nedlastingen installerer seg selv
@@ -361,11 +380,9 @@ En nybegynner på norsk og en eier som bare leser engelsk førte et helt år. Ta
 - **`kjopt_aar` på en eierpost.** Aksjer kjøpt i et år som føres i Ekorn regnes ikke med i åpningsbalansen fra `selskap.yaml`.
 - **En konto i minus 31.12 stopper året.** Gjeld til banken er utenfor modellen.
 - **`ekorn start`** lager `selskap.yaml` (malen) og `.gitignore` i en ny mappe.
-- Nytt CI-løp (`tla.yml`) kjører modellsjekken, testene og rundturen gjennom Wenche når modellen endres.
+- Nytt CI-løp (`tla.yml`) kjører modellsjekken og testene når modellen endres.
 
 **Overgang:** `regnskap.md` ført med eldre Ekorn har fri tekst i «Klassifisert som». Sjekken kjenner igjen modellens egne begreper, men mottatt utbytte må ha eierandelen i cella (eller en eierpost i `selskap.yaml` med selskapsnavnet i beskrivelsen), og et salg må ha kostprisen.
-
-**Testet mot Wenche ≥ 1.16.0.**
 
 ## [1.4.1]
 

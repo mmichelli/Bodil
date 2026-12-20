@@ -104,7 +104,7 @@ fn aaret_er_ikke_klart_til_innsending_naar_et_paakrevd_bilag_mangler() {
     let s = kjerne::status(rot, 2025);
     assert!(ferdig(&s, "Klar til innsending"));
     let neste = s.neste.unwrap();
-    assert!(neste.starts_with("Send Aksjonærregisteroppgaven (ekorn send 2025 aksjonaerregister)") && neste.contains("Wenche") && neste.contains("Altinn") && neste.ends_with("(ekorn laas 2025)."), "{neste}");
+    assert!(neste.starts_with("Send Aksjonærregisteroppgaven (ekorn send 2025 aksjonaerregister)") && neste.contains("Altinn") && !neste.contains("Wenche"), "{neste}");
 }
 
 /// 4. Etter et angret svar sto Protokoll og Klar til innsending fortsatt som ferdige.

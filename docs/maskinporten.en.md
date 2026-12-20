@@ -2,7 +2,7 @@
 
 *The English version of [maskinporten.md](maskinporten.md). If the two ever disagree, the Norwegian page is the one that is kept up to date with the code.*
 
-Ekorn can submit the shareholder register return, the annual accounts and the tax return itself, without Wenche. The flow is ported from [Wenche](https://github.com/olefredrik/Wenche), with the same addresses, permissions and Altinn apps, and it has been tried against recorded replies from the services, not yet against the live services or their test environment. Try it against the test environment first. Production is open, but only through the gate described below.
+Ekorn submits the shareholder register return, the annual accounts and the tax return itself. The flow has been tried against recorded replies from the services, not yet against the live services or their test environment. Try it against the test environment first. Production is open, but only through the gate described below.
 
 | Document | Command | Delivered when |
 |---|---|---|
@@ -16,7 +16,7 @@ The authorities do not let a program in unless the company has given it a key. T
 
 ## How long it takes
 
-Ekorn’s part, making the key and testing the log-in, takes minutes. The rest waits on others: the company accepting Digdir’s terms of use, Skatteetaten giving the company access to the shareholder register, and a system user being approved for the company in Altinn. How long those approvals take depends on them, and Ekorn cannot promise anything about it. Start well before your first deadline. If a deadline is close and the set-up is not ready, submit another way this year: with Wenche, or whichever way you deliver today.
+Ekorn’s part, making the key and testing the log-in, takes minutes. The rest waits on others: the company accepting Digdir’s terms of use, Skatteetaten giving the company access to the shareholder register, and a system user being approved for the company in Altinn. How long those approvals take depends on them, and Ekorn cannot promise anything about it. Start well before your first deadline. If a deadline is close and the set-up is not ready, file the tax return and the annual accounts yourself in Altinn this year.
 
 ## What you need
 
@@ -24,7 +24,7 @@ Ekorn’s part, making the key and testing the log-in, takes minutes. The rest w
 2. **Permissions (scopes) on the client:**
    - `skatteetaten:innrapporteringaksjonaerregisteroppgave` for the shareholder register return. Skatteetaten must grant the company access before this scope can be chosen.
    - `altinn:instances.read` and `altinn:instances.write` for the annual accounts.
-   - `skatteetaten:formueinntekt/skattemelding`, `altinn:instances.read` and `altinn:instances.write` for the tax return (as Wenche does). Ekorn asks for one token with all three, and a system user token for the company (`authorization_details` with `urn:altinn:systemuser` and the company’s organisation number), as Wenche does. The system user must be approved for the company in Altinn, with access to the Altinn app `skd/formueinntekt-skattemelding-v2`. Ekorn does not do that set-up: Wenche has commands for it.
+   - `skatteetaten:formueinntekt/skattemelding`, `altinn:instances.read` and `altinn:instances.write` for the tax return. Ekorn asks for one token with all three, and a system user token for the company (`authorization_details` with `urn:altinn:systemuser` and the company’s organisation number). The system user must be approved for the company in Altinn, with access to the Altinn app `skd/formueinntekt-skattemelding-v2`. Ekorn does not do that set-up.
 3. **A key.** Ekorn makes it.
 
 ## The steps
@@ -58,7 +58,7 @@ shows what will be sent, and sends nothing until you have confirmed. Every call 
 
 ## The tax return
 
-`ekorn send 2025 skattemelding` works as Wenche does:
+`ekorn send 2025 skattemelding` does this:
 
 1. Fetches the pre-filled tax return from Skatteetaten (`GET /api/skattemelding/v2/2025/<orgnr>`), for the party number and the document ID.
 2. Builds the tax return and the business specification from `2025/config.yaml`, with those.
@@ -66,7 +66,7 @@ shows what will be sent, and sends nothing until you have confirmed. Every call 
 4. Creates a submission in the Altinn app `skd/formueinntekt-skattemelding-v2`, sets the income year, uploads the envelope and takes it through to confirmation.
 5. You log in to Altinn with BankID and press “Send inn”. Skatteetaten requires a personal log-in for the last step. Until then, the tax return has not been delivered.
 
-If the tax return has been assessed by discretion (skjønnsfastsatt, because it was not delivered in time), a new submission becomes an appeal. Ekorn does not send that: deliver it with Wenche or in Altinn.
+If the tax return has been assessed by discretion (skjønnsfastsatt, because it was not delivered in time), a new submission becomes an appeal. Ekorn does not send that: file it in Altinn.
 
 ## Production
 
@@ -96,8 +96,7 @@ In the test environment, you confirm with `send`.
 ## Not there yet
 
 - **An appeal against a tax return assessed by discretion.**
-- **Annual accounts when the company owns “other shares”.** These need a note on the shares as an attachment, and Ekorn does not write it yet. Submit those annual accounts with Wenche, which writes the notes.
-- **Setting up the system user in Altinn** for the tax return. Wenche has commands for it.
+- **Setting up the system user in Altinn** for the tax return. You do that in Altinn.
 - **Signing the annual accounts, and “Send inn” for the tax return.** You do these yourself in Altinn with BankID. A program cannot do it for you.
 
 ## Test data

@@ -477,8 +477,8 @@ nb: Skattemeldingen kunne ikke bygges, så ingenting er sendt inn:
 en: The tax return could not be built, so nothing was submitted:
     - {feil}
 
-nb: Skatteetaten har skjønnsfastsatt skattemeldingen for {aar}, som regel fordi den ikke ble levert innen fristen. En innsending nå blir en klage på skjønnsfastsettingen, og den sender ikke Ekorn. Ingenting er sendt inn. Lever klagen med Wenche eller i Altinn.
-en: Skatteetaten has made a discretionary assessment of the tax return for {aar}, usually because it was not delivered by the deadline. A submission now becomes an appeal against the assessment, and Ekorn does not send that. Nothing was submitted. File the appeal with Wenche or in Altinn.
+nb: Skatteetaten har skjønnsfastsatt skattemeldingen for {aar}, som regel fordi den ikke ble levert innen fristen. En innsending nå blir en klage på skjønnsfastsettingen, og den sender ikke Ekorn. Ingenting er sendt inn. Lever klagen i Altinn.
+en: Skatteetaten has made a discretionary assessment of the tax return for {aar}, usually because it was not delivered by the deadline. A submission now becomes an appeal against the assessment, and Ekorn does not send that. Nothing was submitted. File the appeal in Altinn.
 
 # --- Tilstanden til hver innsending (sending/tilstand.rs) ---
 
@@ -605,8 +605,8 @@ en: The receipt has been written to {aar}/innsending/kvittering_{hva}.json, beca
 nb: Merket er fjernet: {hva} for {aar} regnes som ikke sendt, og kan sendes på nytt (ekorn send {aar} {hva}).
 en: The mark has been removed: {hva} for {aar} counts as not sent, and can be sent again (ekorn send {aar} {hva}).
 
-nb: Ingenting er sendt. Send inn fra Ekorn (ekorn send {aar} <dokument>, docs/maskinporten.md) eller med Wenche (last opp config.yaml på wenche.cloud). Skattemeldingen og årsregnskapet kan også leveres i Altinn. Aksjonærregisteroppgaven kan ikke: siden juni 2026 sendes den bare fra et regnskapsprogram.
-en: Nothing was sent. Submit from Ekorn (ekorn send {aar} <dokument>, docs/maskinporten.md) or with Wenche (upload config.yaml at wenche.cloud). The tax return and the annual accounts can also be filed in Altinn. The shareholder register return can't: since June 2026 it can only be sent from accounting software.
+nb: Ingenting er sendt. Send inn fra Ekorn (ekorn send {aar} <dokument>, docs/maskinporten.md). Skattemeldingen og årsregnskapet kan også leveres i Altinn. Aksjonærregisteroppgaven kan ikke: siden juni 2026 sendes den bare fra et regnskapsprogram.
+en: Nothing was sent. Submit from Ekorn (ekorn send {aar} <dokument>, docs/maskinporten.md). The tax return and the annual accounts can also be filed in Altinn. The shareholder register return can't: since June 2026 it can only be sent from accounting software.
 
 # --- ekorn send (crates/cli) ---
 

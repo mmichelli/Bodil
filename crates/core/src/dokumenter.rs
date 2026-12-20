@@ -277,9 +277,9 @@ fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64) -> String {
 /// («Lån fra aksjonær (kortsiktig)»), og føres da som annen kortsiktig gjeld.
 fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool) -> String {
     let f = |k: &str| match k {
-        // Wenches årsregnskap (RR-0002 slik Wenche fyller det ut) har ingen egen linje for
-        // investeringer i tilknyttet selskap: Wenches config har bare aksjer_i_datterselskap,
-        // andre_aksjer og langsiktige_fordringer under anleggsmidler, og avviser ukjente felt.
+        // Årsregnskapet (RR-0002 slik Ekorn fyller det ut) har ingen egen linje for
+        // investeringer i tilknyttet selskap: config.yaml har bare aksjer_i_datterselskap,
+        // andre_aksjer og langsiktige_fordringer under anleggsmidler, og ukjente felt avvises.
         // De føres derfor under andre_aksjer her, og fordeles på kode 1332 og 1350 i
         // næringsspesifikasjonen (naeringsspesifikasjon.poster nederst i fila).
         "andre_aksjer" => f("andre_aksjer") + f("investeringer_i_tilknyttet_selskap"),
@@ -315,7 +315,7 @@ fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool) -> Str
     linjer.iter().map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
 
-/// `config.yaml` for året: Wenches feltnavn, som også `ekorn innsending` leser.
+/// `config.yaml` for året: tallgrunnlaget `ekorn innsending` bygger filene fra.
 pub fn config(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, String> {
     let g = Grunnlag::les(md, selskap_yaml)?;
     let aar = g.aar;

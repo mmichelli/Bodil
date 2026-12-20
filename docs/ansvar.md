@@ -6,7 +6,7 @@ Du har selv det fulle ansvaret for at det du sender inn til myndighetene er korr
 
 Konkret betyr det:
 
-- **Kontroller alle tall og dokumenter** før du sender noe inn, med Ekorn eller Wenche.
+- **Kontroller alle tall og dokumenter** før du sender noe inn.
 - **Få en regnskapsfører eller revisor til å se over det første året**, særlig skatteberegningen. Da har du en verifisert mal for årene etter.
 - **Sørg for at selskapet ditt faktisk passer modellen** (passivt holdingselskap). Driftsselskaper er utenfor scope.
 - **Du, ikke verktøyet, er ansvarlig** overfor Skatteetaten, Brønnøysundregistrene og andre myndigheter.

@@ -301,7 +301,7 @@ impl Stopp {
                 vec![l.join("\n")]
             }
             Stopp::Bygg(feil) => vec![tr!("Skattemeldingen kunne ikke bygges, så ingenting er sendt inn:\n  - {feil}", feil = feil.join("\n  - "))],
-            Stopp::Skjoennsfastsatt => vec![tr!("Skatteetaten har skjønnsfastsatt skattemeldingen for {aar}, som regel fordi den ikke ble levert innen fristen. En innsending nå blir en klage på skjønnsfastsettingen, og den sender ikke Ekorn. Ingenting er sendt inn. Lever klagen med Wenche eller i Altinn.", aar)],
+            Stopp::Skjoennsfastsatt => vec![tr!("Skatteetaten har skjønnsfastsatt skattemeldingen for {aar}, som regel fordi den ikke ble levert innen fristen. En innsending nå blir en klage på skjønnsfastsettingen, og den sender ikke Ekorn. Ingenting er sendt inn. Lever klagen i Altinn.", aar)],
         }
     }
 }

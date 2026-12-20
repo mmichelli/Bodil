@@ -11,7 +11,7 @@ Et innsendt år skal ikke kunne endres uten at det synes (bokføringsloven § 4 
 3. **Send til regnskapsføreren:** `ekorn regnskapsforer 2025` lager en pakke med alt regnskapsføreren trenger (se under). Svaret kommer tilbake som `regnskapsforer.yaml`.
 4. **Protokoll:** `ekorn protokoll 2025` lager protokollen for generalforsamlingen.
 5. **Tallgrunnlag og filer til myndighetene:** `ekorn config 2025` og `ekorn innsending 2025`. Ekorn sender ingenting her.
-6. **Send inn:** `ekorn send 2025 <dokument>` (`docs/maskinporten.md`), med Wenche, eller selv i Altinn. Ekorn sender bare når regnskapsføreren ikke har åpne merknader.
+6. **Send inn:** `ekorn send 2025 <dokument>` (`docs/maskinporten.md`), eller selv i Altinn (ikke aksjonærregisteroppgaven, som bare kan sendes fra et regnskapsprogram). Ekorn sender bare når regnskapsføreren ikke har åpne merknader.
 7. **Lås året** når innsendingen er bekreftet: `ekorn laas 2025`. Ekorn spør først: en lås kan ikke angres.
 8. **Sikre året:** `ekorn sikre 2025 --til <mappe>`.
 

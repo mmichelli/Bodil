@@ -175,3 +175,21 @@ fn hver_vindustekst_finnes_paa_engelsk_naar_engelsk_er_valgt() {
         assert_eq!(plassholdere(&en), plassholdere(nb), "{id}");
     }
 }
+
+/// Ekorn sender selv. Ingen tekst eieren ser, skal vise til Wenche som en annen vei.
+#[test]
+fn ingen_tekst_viser_til_wenche() {
+    let mut feil = Vec::new();
+    for e in std::fs::read_dir(rot().join("crates/core/sprak/en")).unwrap().flatten() {
+        let tekst = std::fs::read_to_string(e.path()).unwrap();
+        for l in tekst.lines().filter(|l| !l.starts_with('#') && l.to_lowercase().contains("wenche")) {
+            feil.push(format!("{}: {l}", e.path().display()));
+        }
+    }
+    for (id, nb) in ekorn_core::utseende::TEKSTER {
+        if nb.to_lowercase().contains("wenche") {
+            feil.push(format!("{id}: {nb}"));
+        }
+    }
+    assert!(feil.is_empty(), "{}", feil.join("\n"));
+}

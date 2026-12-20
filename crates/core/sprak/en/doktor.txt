@@ -171,26 +171,11 @@ en: No years to check yet.
 nb: Maskinporten er satt opp: nøkkelen og klienten finnes, og innsendingen går til {miljo}.
 en: Maskinporten is set up: the key and the client exist, and submissions go to {miljo}.
 
-nb: Maskinporten er ikke satt opp, så Ekorn kan ikke sende inn selv. Du kan sende med Wenche eller i Altinn i stedet.
-en: Maskinporten is not set up, so Ekorn cannot submit by itself. You can submit with Wenche or in Altinn instead.
+nb: Maskinporten er ikke satt opp, så Ekorn kan ikke sende inn selv. Skattemeldingen og årsregnskapet kan leveres i Altinn i stedet.
+en: Maskinporten is not set up, so Ekorn cannot submit by itself. The tax return and the annual accounts can be filed in Altinn instead.
 
 nb: {e}. Se docs/maskinporten.md.
 en: {e}. See docs/maskinporten.md.
-
-nb: Wenche er ikke installert. Den trengs ikke: Ekorn sender selv, og wenche.cloud trenger den ikke.
-en: Wenche is not installed. It is not needed: Ekorn submits by itself, and wenche.cloud does not need it.
-
-nb: Wenche {versjon} er installert ({sti}), versjonen Ekorn er testet mot.
-en: Wenche {versjon} is installed ({sti}), the version Ekorn is tested against.
-
-nb: Wenche {versjon} er installert ({sti}), men Ekorn er testet mot Wenche {pinnet}.
-en: Wenche {versjon} is installed ({sti}), but Ekorn is tested against Wenche {pinnet}.
-
-nb: Wenche er installert ({sti}), men versjonen kunne ikke leses.
-en: Wenche is installed ({sti}), but its version could not be read.
-
-nb: Installer versjonen Ekorn er testet mot: pip install wenche=={pinnet}
-en: Install the version Ekorn is tested against: pip install wenche=={pinnet}
 
 # Lagring og kopier
 

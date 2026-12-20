@@ -12,7 +12,7 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 - `selskap.yaml` (stamdata, åpningsbalanse, eierposter). Finnes bare `selskap.example.yaml`, be brukeren kopiere den til `selskap.yaml` først.
 - `<år>/bankeksport.csv` med kolonnene `dato,beskrivelse,belop` (positivt = inn, negativt = ut). En ekstra kolonne `folio_id` fra en eldre Folio-import er kjent: la den stå i fila og ignorer den. Ser eksporten ellers annerledes ut, spør hvilke kolonner som er dato/beskrivelse/beløp i stedet for å gjette.
 - Forrige års `<år-1>/regnskap.md` hvis det finnes. Da brukes fjorårets utgående balanse som åpningsbalanse (overstyrer `aapningsbalanse` i `selskap.yaml`), og fjorårets tall fylles inn som sammenligningstall. Står en eierpost på en annen balanselinje i fjorårets fil enn den skal stå på i år, se «Overgang» under «Datterselskap eller andre aksjer».
-- **Første år i Ekorn for et eldre selskap** (fjorårets `regnskap.md` finnes ikke, men selskapet ble stiftet før regnskapsåret): fjorårets balanse per 31.12 er `aapningsbalanse` i `selskap.yaml` sammen med eierpostene til kostpris. Fjorårets resultatregnskap finnes ikke i noen fil. **Spør brukeren** om det, linje for linje, fra fjorårets innsendte årsregnskap (det finnes også i Regnskapsregisteret hos Brønnøysundregistrene). Ikke sett 0 uten at brukeren bekrefter det. Skriv tallene i sammenligningskolonnen, så `wenche-config` kan hente dem.
+- **Første år i Ekorn for et eldre selskap** (fjorårets `regnskap.md` finnes ikke, men selskapet ble stiftet før regnskapsåret): fjorårets balanse per 31.12 er `aapningsbalanse` i `selskap.yaml` sammen med eierpostene til kostpris. Fjorårets resultatregnskap finnes ikke i noen fil. **Spør brukeren** om det, linje for linje, fra fjorårets innsendte årsregnskap (det finnes også i Regnskapsregisteret hos Brønnøysundregistrene). Ikke sett 0 uten at brukeren bekrefter det. Skriv tallene i sammenligningskolonnen, så `ekorn config` kan hente dem.
 
 ## Den låste modellen (gjelder hver transaksjon)
 
@@ -75,9 +75,9 @@ Hver eierpost i `selskap.yaml` står på én av tre balanselinjer (rskl. § 6-2 
 - Er det ikke datterselskap, er det **tilknyttet selskap** ved betydelig innflytelse. Den «skal normalt anses å foreligge når den regnskapspliktige eier så mange aksjer eller andeler at de representerer minst 20 prosent av stemmene i foretaket» (rskl. § 1-4). `eierandel_prosent` på 20 eller mer gir `investeringer_i_tilknyttet_selskap` (konto 1330, linjen «Investeringer i tilknyttet selskap»), under 20 gir `andre_aksjer`.
 - **Flagg og spør** når linjen ikke kan avgjøres: eierandel på nøyaktig 50 % uten `datterselskap`, manglende `eierandel_prosent`, eller flere aksjeklasser med ulik stemmerett. Spør om selskapet har flertallet av stemmene eller rett til å velge flertallet av styret, og be brukeren sette `datterselskap` og `eierandel_prosent` på eierposten. Tyder noe på at innflytelsen avviker fra stemmeandelen (avtale, styreplass), flagg det også: «normalt» i § 1-4 er en presumsjon, ikke en regel.
 
-I årsregnskapet til Brønnøysund (Wenches `config.yaml`) finnes ingen egen linje for tilknyttet selskap: Wenche har bare `aksjer_i_datterselskap`, `andre_aksjer` og `langsiktige_fordringer`, og avviser ukjente felt. Investeringer i tilknyttet selskap føres derfor under `andre_aksjer` der, og med egen kode 1332 i næringsspesifikasjonen (`naeringsspesifikasjon.poster`, se wenche-config).
+I årsregnskapet til Brønnøysund (`config.yaml`, som `ekorn config` skriver) finnes ingen egen linje for tilknyttet selskap: anleggsmidlene er bare `aksjer_i_datterselskap`, `andre_aksjer` og `langsiktige_fordringer`, og ukjente felt avvises. Investeringer i tilknyttet selskap føres derfor under `andre_aksjer` der, og med egen kode 1332 i næringsspesifikasjonen (`naeringsspesifikasjon.poster`, som `ekorn config` skriver).
 
-Linjen styrer mer enn plasseringen: Wenche oppgir selskapet som morselskap i årsregnskapet når `aksjer_i_datterselskap` er over 0. Et heleid datterselskap under `andre_aksjer` rapporterer derfor holdingselskapet som «ikke morselskap».
+Linjen styrer mer enn plasseringen: Ekorn oppgir selskapet som morselskap i årsregnskapet når `aksjer_i_datterselskap` er over 0. Et heleid datterselskap under `andre_aksjer` rapporterer derfor holdingselskapet som «ikke morselskap».
 
 **Overgang fra Ekorn 1.4.x og eldre:** da sto tilknyttede selskap under `andre_aksjer`. Står en eierpost på 20 % eller mer (uten kontroll) under «Andre aksjer» i fjorårets `regnskap.md`, flytt kostprisen fra `selskap.yaml` til «Investeringer i tilknyttet selskap», både i åpningsbalansen og i sammenligningskolonnen (rskl. § 6-6 første ledd). Summen eiendeler endres ikke. Er kostprisen høyere enn andre aksjer i fjoråret, flagg og spør. Skriv flyttingen under Merknader, og ikke endre fjorårets `regnskap.md`. Veiviseren gjør dette selv.
 
@@ -130,12 +130,12 @@ Uten denne linjen går ikke balansen opp når salgssummen avviker fra kostprisen
    - `utbytte_utbetalt` = sum utbetalt til eier som utbytte, ikke nedbetaling av lån fra aksjonær. Dette tallet er **bare** en kontantstrøm og en post i aksjonærregisteroppgaven; det reduserer ikke egenkapitalen med mindre «Utbetaling uten avsetning» konkluderte med utbytte vedtatt i året
    - endring i `laan_fra_aksjonaer` = sum innskudd fra eier − sum nedbetalt lån til eier
 3. **Skattekostnad.** Et år uten utbytte gir normalt 0, siden bankrentene sjelden overstiger gebyrene. Et år med mottatt utbytte, eller med renteinntekter større enn kostnadene, har en liten reell skattekostnad, og regnskapsloven § 6-1 krever den som egen linje før årsresultatet. Regn i denne rekkefølgen:
-   - **Fremførbart underskudd 01.01** = «Underskudd til fremføring neste år» under «Skattemessig» i `<år-1>/regnskap.md`. Finnes ikke fjorårets fil (år 1, eller år ført utenfor Ekorn), **spør brukeren** om fremførbart underskudd fra fjorårets skattemelding i stedet for å anta 0. Fastsett tallet hvert år, også når årets inntekt er negativ: det er dette tallet `wenche-config` skal sende til Wenche.
-   - `skattepliktig_utbytte` regnes som i Wenche (fritaksmetoden, sktl. § 2-38 sjette ledd): er utbyttet fra datterselskap fullt fritatt, er det 3 % av `utbytte_fra_andre_aksjer`. Ellers, også når det ikke er utbytte fra datterselskap, er det 3 % av samlet utbytte (`utbytte_fra_datterselskap + utbytte_fra_andre_aksjer`). Begge rundes opp til nærmeste krone. Utbyttet fra datterselskap er fullt fritatt bare når eierandelen er mer enn 90 %: unntaket fra sjablonen gjelder konsern etter sktl. § 10-4, som krever *mer enn* 90 % av aksjene og stemmene, så nøyaktig 90 % gir 3 %. Utbytte fra andre aksjer får alltid 3 %. Eierandelen står under `eierposter` i `selskap.yaml`. Har selskapet utbytte fra flere eierposter på 20 % eller mer, der noen er over og noen er på eller under 90 %, flagg det og spør i stedet for å velge selv. Dette er en skattegrense og har ingenting med om eierposten er datterselskap å gjøre: en eierandel på 60 % er datterselskap i balansen, men utbyttet derfra er likevel 3 %-beskattet.
+   - **Fremførbart underskudd 01.01** = «Underskudd til fremføring neste år» under «Skattemessig» i `<år-1>/regnskap.md`. Finnes ikke fjorårets fil (år 1, eller år ført utenfor Ekorn), **spør brukeren** om fremførbart underskudd fra fjorårets skattemelding i stedet for å anta 0. Fastsett tallet hvert år, også når årets inntekt er negativ: det er dette tallet `ekorn config` setter i skattemeldingen.
+   - `skattepliktig_utbytte` regnes slik (fritaksmetoden, sktl. § 2-38 sjette ledd): er utbyttet fra datterselskap fullt fritatt, er det 3 % av `utbytte_fra_andre_aksjer`. Ellers, også når det ikke er utbytte fra datterselskap, er det 3 % av samlet utbytte (`utbytte_fra_datterselskap + utbytte_fra_andre_aksjer`). Begge rundes opp til nærmeste krone. Utbyttet fra datterselskap er fullt fritatt bare når eierandelen er mer enn 90 %: unntaket fra sjablonen gjelder konsern etter sktl. § 10-4, som krever *mer enn* 90 % av aksjene og stemmene, så nøyaktig 90 % gir 3 %. Utbytte fra andre aksjer får alltid 3 %. Eierandelen står under `eierposter` i `selskap.yaml`. Har selskapet utbytte fra flere eierposter på 20 % eller mer, der noen er over og noen er på eller under 90 %, flagg det og spør i stedet for å velge selv. Dette er en skattegrense og har ingenting med om eierposten er datterselskap å gjøre: en eierandel på 60 % er datterselskap i balansen, men utbyttet derfra er likevel 3 %-beskattet.
    - `skattepliktig_inntekt` = `skattepliktig_utbytte + andre_finansinntekter − andre_driftskostnader − rentekostnader`. Renteinntektene tas med fullt ut: fritaksmetoden gjelder bare utbytte. Gevinst og tap ved realisasjon av aksjer holdes utenfor: under fritaksmetoden er gevinsten skattefri og tapet ikke fradragsberettiget (sktl. § 2-38), og 3 %-sjablonen gjelder bare utbytte, ikke gevinst. Dette gjelder aksjer i norske aksjeselskaper. Er det solgte selskapet utenlandsk, **flagg og spør**: fritaksmetoden har egne vilkår for selskaper utenfor EØS og i lavskatteland (sktl. § 2-38), og Ekorn avgjør ikke det.
    - Er `skattepliktig_inntekt` positiv, trekk fra fremførbart underskudd 01.01, høyst like mye som inntekten. Det som trekkes fra er «anvendt fremført underskudd».
    - `skattekostnad` = 22 % av det som står igjen, rundet **ned** til nærmeste hele krone: «Ved beregning av skatte- og avgiftskrav avrundes beløpet ned til nærmeste hele krone» (skattebetalingsforskriften § 10-4-4). 288 kr gir 63,36 kr, som føres som 63 kr. 3 %-sjablonen over er inntekt, ikke selve kravet, og rundes fortsatt opp. Er `skattepliktig_inntekt` 0 eller negativ etter fradrag, er skattekostnaden 0. Er fjorårets skatt ført ut fordi den ikke kreves inn (se «Skatt som ikke kreves inn»), trekkes beløpet fra: `skattekostnad` = beregnet skatt − skatt som ikke kreves inn, og kan bli negativ.
-   - **Underskudd til fremføring neste år**: er `skattepliktig_inntekt` negativ, fremførbart underskudd 01.01 pluss hele det negative beløpet. Er den positiv, fremførbart underskudd 01.01 minus anvendt fremført underskudd. Dette er saldoen 31.12. Den blir neste års 01.01-tall og skal **ikke** til Wenche i år: Wenche legger selv til årets underskudd, så saldoen 31.12 i Wenches felt teller årets underskudd to ganger.
+   - **Underskudd til fremføring neste år**: er `skattepliktig_inntekt` negativ, fremførbart underskudd 01.01 pluss hele det negative beløpet. Er den positiv, fremførbart underskudd 01.01 minus anvendt fremført underskudd. Dette er saldoen 31.12. Den blir neste års 01.01-tall og skal **ikke** i `config.yaml` i år: skatteberegningen legger selv til årets underskudd, så saldoen 31.12 i feltet teller årets underskudd to ganger.
 4. **Årsresultat** = `utbytte_fra_datterselskap + utbytte_fra_andre_aksjer + andre_finansinntekter + gevinst_ved_realisasjon_av_aksjer − tap_ved_realisasjon_av_aksjer − andre_driftskostnader − rentekostnader − skattekostnad`
 5. **Utbytte for året.** Dette er en beslutning, ikke en transaksjon, så den kommer ikke fra bankeksporten. Spør brukeren om styret foreslår utbytte for dette regnskapsåret. Blir svaret ja:
    - `avsatt_utbytte_i_aar` = beløpet. Det avsettes som kortsiktig gjeld per 31.12 og reduserer egenkapitalen i **dette** året, ikke i året det utbetales (rskl. § 6-2, aksjeloven § 8-2 første ledd).
@@ -151,7 +151,7 @@ Uten denne linjen går ikke balansen opp når salgssummen avviker fra kostprisen
    - `avsatt_utbytte` = inngående avsatt utbytte − utbetalt i år mot den avsetningen + `avsatt_utbytte_i_aar`
    - `laan_fra_aksjonaer` = inngående lån + årets innskudd fra eier − årets nedbetaling. Kan ikke bli negativ: da er noe feilklassifisert
    - `leverandoergjeld` = inngående leverandørgjeld − betalt i år + årets ubetalte regninger per 31.12. Kan ikke bli negativ: da er en betaling feilklassifisert
-   - `betalbar_skatt` = inngående betalbar skatt − skatt betalt i år − skatt som ikke kreves inn + årets beregnede skatt. Skatten fastsettes og betales året etter, så årets skattekostnad står normalt ubetalt i balansen per 31.12. Dette er motposten til skattekostnaden: uten den går ikke balansen opp, og Wenche varsler om en skattekostnad uten motpost.
+   - `betalbar_skatt` = inngående betalbar skatt − skatt betalt i år − skatt som ikke kreves inn + årets beregnede skatt. Skatten fastsettes og betales året etter, så årets skattekostnad står normalt ubetalt i balansen per 31.12. Dette er motposten til skattekostnaden: uten den går ikke balansen opp.
 7. **Kontroller at balansen går opp:** sum eiendeler = sum egenkapital og gjeld. Hvis ikke, finn årsaken (oftest en feilklassifisert transaksjon eller feil åpningssaldo) før du går videre.
 8. **Utbytte uten dekning:** hvis `overkursfond + annen_egenkapital < 0` per 31.12 etter at avsetningen og et eventuelt utbytte vedtatt i året er trukket fra, **stopp**: utbytte kan bare deles ut av fri egenkapital (aksjeloven § 8-1). Dette gjelder avsetningen like fullt som en utbetaling, siden begge er utdelinger etter § 8-1. Kontrollen her gjelder årets balanse. Et utbytte vedtatt i året skal i tillegg ha dekning i sist godkjente balanse (valg 2 i «Utbetaling uten avsetning»), og at årets resultat dekker det, er ikke nok.
 
@@ -225,7 +225,7 @@ Skriv en lesbar markdown-fil med disse seksjonene (ikke skriv fødselsnummer i d
 
 Raden «Avsatt skatt for <år-1> som ikke kreves inn» står bare med når fjorårets skatt er ført ut (se «Skatt som ikke kreves inn»). `skattekostnad` i resultatregnskapet er da «Beregnet skatt (22 %)» minus beløpet. Kontrollen leser raden som en hendelse i modellen (`skatt_ikke_krevd`).
 
-«Fremførbart underskudd 01.01» er input til `underskudd_til_fremfoering` i `wenche-config`. «Underskudd til fremføring neste år» er saldoen 31.12 og blir neste års 01.01-tall. Uten seksjonen må tallet hentes manuelt fra fjorårets skattemelding hvert år.
+«Fremførbart underskudd 01.01» er input til `underskudd_til_fremfoering` i `config.yaml` (`ekorn config`). «Underskudd til fremføring neste år» er saldoen 31.12 og blir neste års 01.01-tall. Uten seksjonen må tallet hentes manuelt fra fjorårets skattemelding hvert år.
 
 ## Utbytte
 | Post | <år> |
@@ -236,7 +236,7 @@ Raden «Avsatt skatt for <år-1> som ikke kreves inn» står bare med når fjor�
 | Avsatt for året (styrets forslag, vedtas i protokollen) | <x> |
 | **Utestående avsatt utbytte 31.12** | <x> |
 
-Denne seksjonen er input til neste års bokføring, til `protokoll` og til `avsatt_utbytte` i `wenche-config`. De to midterste linjene er ulike ting: den første gjør opp en gjeldspost og rører ikke egenkapitalen, den andre reduserer egenkapitalen i år. Summen av dem er `utbytte_utbetalt` og går i aksjonærregisteroppgaven for dette året.
+Denne seksjonen er input til neste års bokføring, til `protokoll` og til `avsatt_utbytte` i `config.yaml` (`ekorn config`). De to midterste linjene er ulike ting: den første gjør opp en gjeldspost og rører ikke egenkapitalen, den andre reduserer egenkapitalen i år. Summen av dem er `utbytte_utbetalt` og går i aksjonærregisteroppgaven for dette året.
 
 ## Ubetalte regninger per 31.12
 | Leverandør | Fakturadato | Beløp |
@@ -250,7 +250,7 @@ Denne seksjonen er input til neste års bokføring, til `protokoll` og til `avsa
 | Ubetalte regninger per 31.12 | <x> |
 | **Leverandørgjeld 31.12** | <x> |
 
-Denne seksjonen er input til neste års bokføring og til `leverandoergjeld` i `wenche-config`. Skriv «Ingen» i den første tabellen hvis brukeren bekreftet at det ikke er ubetalte regninger.
+Denne seksjonen er input til neste års bokføring og til `leverandoergjeld` i `config.yaml` (`ekorn config`). Skriv «Ingen» i den første tabellen hvis brukeren bekreftet at det ikke er ubetalte regninger.
 
 ## Transaksjonslogg
 | Dato | Beskrivelse | Beløp | Klassifisert som |
@@ -302,8 +302,8 @@ Skriptet kjører transaksjonsloggen gjennom `tla/Ekorn.tla`, sammenligner hvert 
 
 Kjør sjekken på nytt hvis `regnskap.md` endres etterpå.
 
-Feltnavnene i tabellene er bevisst de samme som Wenche bruker, slik at `wenche-config`-skillen kan mappe dem nær mekanisk.
+Feltnavnene i tabellene er bevisst de samme som i `config.yaml`, slik at `ekorn config` kan mappe dem nær mekanisk.
 
 ## Neste steg
 
-Når `regnskap.md` er ferdig, balansen går opp og kontrollen over gikk gjennom: kjør **protokoll**-skillen, og deretter **wenche-config**.
+Når `regnskap.md` er ferdig, balansen går opp og kontrollen over gikk gjennom: kjør **protokoll**-skillen, og deretter `ekorn config <år>` og `ekorn innsending <år>`.

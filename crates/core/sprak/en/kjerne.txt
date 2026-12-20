@@ -937,8 +937,8 @@ en: Ekorn can't tell whether {dokument} arrived: the reply to the last step went
 nb: {dokument} er sendt, men filene er endret etter at det ble sendt. Se hva som er endret før du gjør noe mer (ekorn kontroller).
 en: {dokument} has been sent, but the files have changed since. See what changed before you do anything else (ekorn kontroller).
 
-nb: Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Sender du med Wenche eller selv i Altinn, lås året når alt er bekreftet (ekorn laas {aar}).
-en: Submit {dokument} (ekorn send {aar} {navn}). Ekorn shows you what will be sent, and asks before anything is sent. If you submit with Wenche or directly in Altinn instead, lock the year once everything is confirmed (ekorn lock {aar}).
+nb: Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Leverer du selv i Altinn, lås året når alt er bekreftet (ekorn laas {aar}).
+en: Submit {dokument} (ekorn send {aar} {navn}). Ekorn shows you what will be sent, and asks before anything is sent. If you file it yourself in Altinn instead, lock the year once everything is confirmed (ekorn lock {aar}).
 
 nb: Alt er sendt inn. Signer årsregnskapet i Altinn med BankID hvis du ikke har gjort det, og lås så året (ekorn laas {aar}).
 en: Everything has been submitted. Sign the annual accounts in Altinn with BankID if you have not done so, then lock the year (ekorn lock {aar}).
@@ -1000,8 +1000,8 @@ en: The deadline has been {flyttet}, because that day isn't a working day.
 nb: Ekorn: frister
 en: Ekorn: deadlines
 
-nb: Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Den kan ikke leveres i Altinn: siden juni 2026 sendes den bare fra et regnskapsprogram, som Ekorn eller Wenche. Sender du med Wenche, lås året når alt er bekreftet (ekorn laas {aar}).
-en: Submit {dokument} (ekorn send {aar} {navn}). Ekorn shows you what will be sent, and asks before anything is sent. It can't be filed in Altinn: since June 2026 it can only be sent from accounting software, such as Ekorn or Wenche. If you submit with Wenche instead, lock the year once everything is confirmed (ekorn lock {aar}).
+nb: Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Den kan ikke leveres i Altinn: siden juni 2026 sendes den bare fra et regnskapsprogram, som Ekorn.
+en: Submit {dokument} (ekorn send {aar} {navn}). Ekorn shows you what will be sent, and asks before anything is sent. It can't be filed in Altinn: since June 2026 it can only be sent from accounting software, such as Ekorn.
 
 nb: Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som står igjen. Avklar med regnskapsfører.
 en: Only tax payable of less than 100 kr at the start of the year goes uncollected (skattebetalingsforskriften § 10-4-1), and never more than what is still owed. Check this with your accountant.
@@ -1099,8 +1099,8 @@ en: "{hva}" isn't a letter Ekorn knows. Did you mean ekorn letter {k}?
 nb: Når året er ført og filene er laget, sender du fra Ekorn: ekorn send <år> <dokument>, eller «Send inn» i vinduet. Ekorn viser hva som sendes, og spør før noe går.
 en: Once the year's books are done and the files are made, you submit from Ekorn: ekorn send <year> <document>, or "Submit" in the window. Ekorn shows you what will be sent, and asks before anything is sent.
 
-nb: Er det sendt inn et annet sted (Wenche, Altinn), lås året når du har kvitteringen (ekorn laas <år>). En lås kan ikke angres, så lås først når du har kvitteringen.
-en: If it was submitted somewhere else (Wenche, Altinn), lock the year once you have the receipt (ekorn lock <year>). A lock can't be undone, so don't lock before you have the receipt.
+nb: Har du levert selv i Altinn, lås året når du har kvitteringen (ekorn laas <år>). En lås kan ikke angres, så lås først når du har kvitteringen.
+en: If you filed it yourself in Altinn, lock the year once you have the receipt (ekorn lock <year>). A lock can't be undone, so don't lock before you have the receipt.
 
 nb: Betal gebyret innen tre uker etter at du fikk kravet. Betaler ikke selskapet, kan styremedlemmene måtte betale det selv (§ 8-3 andre ledd). Er du styret, gjelder det deg, så betal i tide.
 en: Pay the fee within three weeks of receiving the demand. If the company doesn't pay, the board members may have to pay it themselves (§ 8-3, second paragraph). If you are the board, that means you, so pay on time.

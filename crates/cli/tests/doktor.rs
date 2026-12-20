@@ -93,10 +93,11 @@ fn alt_i_orden_gir_kode_0_og_endrer_ingenting() {
     let foer = alt_i(&m.hjem).into_iter().chain(alt_i(&m.rot)).collect::<Vec<_>>();
     let (kode, ut) = doktor(&m);
     assert_eq!(kode, 0, "{ut}");
-    for del in ["Programmene", &format!("Ekorn {}", env!("CARGO_PKG_VERSION")), "Mappa", "valgt med --mappe", "✓ selskap.yaml kan leses: Eksempel Holding AS", "Regnskapsår: 2025 (låst).", "✓ Mappa ligger ikke i git", "✓ De låste årene er uendret siden de ble låst: 2025.", "✓ 2025: bilaget stemmer med sjekksummen.", "Maskinporten er ikke satt opp", "Wenche er ikke installert", "! Ingen lagringssteder er satt opp. Legg til minst tre", "Nøkkelen til de krypterte kopiene finnes ikke", "Ekorn snakker bokmål: følger maskinens språk.", "Ingen problemer,"] {
+    for del in ["Programmene", &format!("Ekorn {}", env!("CARGO_PKG_VERSION")), "Mappa", "valgt med --mappe", "✓ selskap.yaml kan leses: Eksempel Holding AS", "Regnskapsår: 2025 (låst).", "✓ Mappa ligger ikke i git", "✓ De låste årene er uendret siden de ble låst: 2025.", "✓ 2025: bilaget stemmer med sjekksummen.", "Maskinporten er ikke satt opp", "! Ingen lagringssteder er satt opp. Legg til minst tre", "Nøkkelen til de krypterte kopiene finnes ikke", "Ekorn snakker bokmål: følger maskinens språk.", "Ingen problemer,"] {
         assert!(ut.contains(del), "mangler «{del}»:\n{ut}");
     }
     assert!(!ut.contains('✗'), "{ut}");
+    assert!(!ut.contains("Wenche"), "{ut}");
     assert!(!ut.contains(FNR), "{ut}");
     // Ingenting er skrevet: ikke i regnskapsmappa, og ikke hjemme (heller ikke lista over mapper).
     assert_eq!(foer, alt_i(&m.hjem).into_iter().chain(alt_i(&m.rot)).collect::<Vec<_>>());

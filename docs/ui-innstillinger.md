@@ -194,7 +194,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `send.skattemelding` | Skattemeldingen |
 | `send.skattemelding.til` | Til Skatteetaten, med næringsspesifikasjonen. |
 | `send.kommer` | Kommer senere |
-| `send.kommer.tekst` | Ekorn kan ikke sende skattemeldingen ennå. Send den med Wenche, eller selv i Altinn. |
+| `send.kommer.tekst` | Ekorn kan ikke sende skattemeldingen ennå. Lever den selv i Altinn. |
 | `send.ikke_sendt` | Ikke sendt |
 | `send.ikke_klar` | Kan ikke sendes nå |
 | `send.proevd` | Prøvd mot testmiljøet |
