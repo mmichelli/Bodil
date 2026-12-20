@@ -68,15 +68,15 @@ jobs:
         run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MC.cfg MC.tla
       - name: Oppbevaringen (tla/Lager.tla, og fem vakter fjernet med vilje)
         env:
-          TLA2TOOLS_JAR: tla/tla2tools.jar
+          TLA2TOOLS_JAR: ${{ github.workspace }}/tla/tla2tools.jar
         run: scripts/lager_tla.sh
       - name: Innsendingen (tla/Innsending.tla, og ni vakter fjernet med vilje)
         env:
-          TLA2TOOLS_JAR: tla/tla2tools.jar
+          TLA2TOOLS_JAR: ${{ github.workspace }}/tla/tla2tools.jar
         run: scripts/innsending_tla.sh
       - name: Rust-modellen mot TLA+ (tilfeldige forløp, og to feil lagt inn med vilje)
         env:
-          TLA2TOOLS_JAR: tla/tla2tools.jar
+          TLA2TOOLS_JAR: ${{ github.workspace }}/tla/tla2tools.jar
         run: scripts/rust_mot_tla.sh
       - name: Installer avhengigheter
         run: pip install pyyaml lxml "wenche==${WENCHE_PINNET}"
