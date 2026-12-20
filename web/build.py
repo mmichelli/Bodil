@@ -32,11 +32,11 @@ DOCS = REPO + "/blob/main/docs/"  # the docs on GitHub: maskinporten.md, lagring
 NET_NO = ("Regnskapet ligger i en mappe på maskinen din. Appen kontakter ingen av seg selv, bare når du ber om det: "
           "når du sender inn til myndighetene, henter årets transaksjoner fra banken Folio, lager kopier på lagringsstedene dine, "
           "eller henter lovtekst fra Lovdata. "
-          "Ingen konto, ingen sporing.")
+          "Du trenger ingen konto, og ingenting du gjør, blir sporet.")
 NET_EN = ("The books live in a folder on your computer. The app contacts nothing on its own, only when you ask it to: "
           "to submit to the authorities, to fetch the year's transactions from Folio if that is your bank, to copy the year "
           "to your storage places, or to fetch the text of a law from Lovdata. "
-          "No account, no tracking.")
+          "You need no account, and nothing you do is tracked.")
 
 SLUG = {
     "no": {
@@ -262,9 +262,9 @@ def closing(lang="no"):
     <h2>Get the year done</h2>
     <p class="get"><a class="button" href="{url("en", "download")}">Get started</a><a href="{u("check")}">Does it suit your company? (in Norwegian)</a></p>
     <ul class="promise">
-      <li><strong>Free.</strong> No account, no subscription.</li>
-      <li><strong>On your computer.</strong> The books stay with you, and the app contacts nothing until you ask it to.</li>
-      <li><strong>Open source.</strong> Anyone can check what it does.</li>
+      <li><strong>It costs nothing.</strong> There is no account to open and no subscription to pay.</li>
+      <li><strong>It runs on your computer.</strong> The books stay with you, and the app contacts nothing until you ask it to.</li>
+      <li><strong>Its code is open.</strong> Anyone can read exactly what it does with your figures.</li>
     </ul>
   </div>
 </section>"""
@@ -274,9 +274,9 @@ def closing(lang="no"):
     <h2>Få året ferdig</h2>
     <p class="get"><a class="button" href="{u("check")}">Sjekk om selskapet passer</a><a href="{u("download")}">Kom i gang: bygg fra kildekoden</a></p>
     <ul class="promise">
-      <li><strong>Gratis.</strong> Ingen konto, intet abonnement.</li>
-      <li><strong>På din maskin.</strong> Regnskapet blir hos deg, og appen kontakter ingen før du ber om det.</li>
-      <li><strong>Åpen kildekode.</strong> Hvem som helst kan sjekke hva den gjør.</li>
+      <li><strong>Den koster ingenting.</strong> Du oppretter ingen konto og betaler ikke abonnement.</li>
+      <li><strong>Den kjører på din maskin.</strong> Regnskapet blir hos deg, og appen kontakter ingen før du ber om det.</li>
+      <li><strong>Koden er åpen.</strong> Hvem som helst kan lese nøyaktig hva den gjør med tallene dine.</li>
     </ul>
   </div>
 </section>"""
