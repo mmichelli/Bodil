@@ -674,7 +674,7 @@ def credits():
         ("Skjemaer og kodelister for skattemeldingen, RF-1086 og SAF-T", "Skatteetaten", "Filene valideres mot dem", "Apache 2.0 (skattemeldingen), se <code>LISENSER/</code>"),
         (a("https://lovdata.no", "Lovdatas åpne data"), "Lovdata", "Lovtekstene guiden viser til", "Åpne data"),
         (a("https://age-encryption.org", "age"), "Filippo Valsorda med flere", "Kryptering av sikkerhetskopien", "Se prosjektet"),
-        ("Inter og Space Grotesk", "Rasmus Andersson; Florian Karsten", "Skriftene på dette nettstedet", "SIL Open Font License"),
+        ("Schibsted Grotesk", "Schibsted", "Skriften på dette nettstedet", "SIL Open Font License"),
         ("Rust, GTK 4 og libadwaita", "Prosjektene bak dem", "Språket og grensesnittet appen er bygget med", "Se hvert prosjekt"),
     ]
     return page_head("Takk til", f"{NAME} er et eget prosjekt. Det står på skuldrene til to andre, og sier det tydelig.") + f"""

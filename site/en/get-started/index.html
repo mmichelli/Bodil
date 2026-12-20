@@ -15,7 +15,7 @@
 <meta property="og:title" content="Get started with Ekorn: build from source">
 <meta property="og:description" content="Ready-made downloads are coming with the next release. Until then, here is how to build Ekorn from source on Linux, set up the folder for the books, choose your storage places, and get ready to submit.">
 <meta property="og:url" content="https://ekorn.michelli.no/en/get-started/">
-<meta property="og:image" content="https://ekorn.michelli.no/img/share/download-en.jpg?v=8">
+<meta property="og:image" content="https://ekorn.michelli.no/img/share/download-en.jpg?v=9">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -23,15 +23,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F5F6F3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12161E" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="../../img/favicon.png?v=8" sizes="64x64" type="image/png">
-<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png?v=8">
-<link rel="preload" href="../../fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../style.css?v=8">
+<link rel="icon" href="../../img/favicon.png?v=9" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="../../img/apple-touch-icon.png?v=9">
+<link rel="preload" href="../../fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../style.css?v=9">
 </head>
 <body>
 
 <header class="bar">
-  <a class="brand" href="../../en/"><img src="../../img/mark.webp?v=8" alt="" width="40" height="40"><span>Ekorn</span></a>
+  <a class="brand" href="../../en/"><img src="../../img/mark.webp?v=9" alt="" width="40" height="40"><span>Ekorn</span></a>
   <nav aria-label="Pages"><a href="../../en/how-it-works/">How it works</a><a href="../../regnskap-for-holdingselskap/" hreflang="no">Bookkeeping guide (in Norwegian)</a></nav>
   <div class="bar-side">
     <a class="nav-get" href="../../en/get-started/">Get started</a>
@@ -40,7 +40,7 @@
 </header>
 
 <main>
-<section class="page-head"><div><h1>Get started</h1><p class="lede">The app speaks English, and the main commands have English names. The file names and the field names in its files are Norwegian: the table below says what they mean. Ready-made downloads are coming with the next release. Until then, you build from source. It takes a few minutes, and you only do it once.</p></div><picture class="scene"><source srcset="../../img/scene-download-evening.webp?v=8" media="(prefers-color-scheme: dark)"><img src="../../img/scene-download-day.webp?v=8" alt="A squirrel at a laptop with an arrow pointing down on the screen and a box beside it" width="1200" height="896"></picture></section>
+<section class="page-head"><div><h1>Get started</h1><p class="lede">The app speaks English, and the main commands have English names. The file names and the field names in its files are Norwegian: the table below says what they mean. Ready-made downloads are coming with the next release. Until then, you build from source. It takes a few minutes, and you only do it once.</p></div><picture class="scene"><source srcset="../../img/scene-download-evening.webp?v=9" media="(prefers-color-scheme: dark)"><img src="../../img/scene-download-day.webp?v=9" alt="A squirrel at a laptop with an arrow pointing down on the screen and a box beside it" width="1200" height="896"></picture></section>
 <section class="more">
   <h2>The commands, and the Norwegian words you will see</h2>
   <div><div class="table-wrap"><table><thead><tr><th>Command or file</th><th>In English</th><th>What it does</th></tr></thead><tbody><tr><td data-label="Command or file"><code>ekorn</code></td><td data-label="In English">squirrel</td><td data-label="What it does">Shows where each year stands, the next step, and the deadlines</td></tr><tr><td data-label="Command or file"><code>ekorn start</code></td><td data-label="In English">start</td><td data-label="What it does">Creates <code>selskap.yaml</code> (the company’s details) in a new folder</td></tr><tr><td data-label="Command or file"><code>ekorn guide 2025</code> (<code>foer</code>)</td><td data-label="In English">do the books</td><td data-label="What it does">The guide: books the year from the bank export, one question at a time</td></tr><tr><td data-label="Command or file"><code>ekorn receipts 2025</code> (<code>bilag</code>)</td><td data-label="In English">supporting documents</td><td data-label="What it does">Shows which documents the year needs, and attaches them</td></tr><tr><td data-label="Command or file"><code>ekorn review 2025</code> (<code>gjennomgang</code>)</td><td data-label="In English">review</td><td data-label="What it does">Everything your accountant needs to check the year, in one file</td></tr><tr><td data-label="Command or file"><code>ekorn accountant 2025</code> (<code>regnskapsforer</code>)</td><td data-label="In English">accountant</td><td data-label="What it does">A package for your accountant, and a way to read their reply</td></tr><tr><td data-label="Command or file"><code>ekorn minutes 2025</code> (<code>protokoll</code>)</td><td data-label="In English">minutes</td><td data-label="What it does">Writes the minutes of the general meeting</td></tr><tr><td data-label="Command or file"><code>ekorn config 2025</code>, <code>ekorn innsending 2025</code></td><td data-label="In English">figures, submission</td><td data-label="What it does">Makes the figures, then the files for the authorities. Sends nothing</td></tr><tr><td data-label="Command or file"><code>ekorn send 2025 …</code></td><td data-label="In English">send</td><td data-label="What it does">Submits one filing, after showing you what will be sent</td></tr><tr><td data-label="Command or file"><code>ekorn lock 2025</code> (<code>laas</code>)</td><td data-label="In English">lock</td><td data-label="What it does">Locks the year once everything is submitted and confirmed</td></tr><tr><td data-label="Command or file"><code>ekorn lager</code></td><td data-label="In English">storage</td><td data-label="What it does">Your storage places, and the encrypted copies of each locked year</td></tr><tr><td data-label="Command or file"><code>ekorn deadlines</code> (<code>frister</code>)</td><td data-label="In English">deadlines</td><td data-label="What it does">The deadlines, with a calendar file if you want one</td></tr><tr><td data-label="Command or file"><code>ekorn letter gebyr</code> (<code>brev</code>)</td><td data-label="In English">letter</td><td data-label="What it does">Had a letter about a late-filing fee or a coercive fine? What it means and what to do today</td></tr><tr><td data-label="Command or file"><code>ekorn sprak en</code></td><td data-label="In English">language</td><td data-label="What it does">Switches the app to English</td></tr><tr><td data-label="Command or file"><code>selskap.yaml</code>, <code>bankeksport.csv</code></td><td data-label="In English">company, bank export</td><td data-label="What it does">The company’s details, and the year’s transactions from the bank</td></tr><tr><td data-label="Command or file"><code>regnskap.md</code>, <code>protokoll.md</code></td><td data-label="In English">accounts, minutes</td><td data-label="What it does">The accounts and the minutes, always in Norwegian</td></tr></tbody></table></div>

@@ -16,7 +16,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site")
-V = "8"  # bump when style.css or a picture changes, so browsers fetch them again
+V = "9"  # bump when style.css or a picture changes, so browsers fetch them again
 
 # The name may change.  It is written here and nowhere else in the pages'
 # frame; the texts use {N}.  See design/README.md for the other places.
@@ -134,7 +134,7 @@ def shell(lang, page, body, path=None):
 <meta name="theme-color" content="#12161E" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/img/favicon.png?v={V}" sizes="64x64" type="image/png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png?v={V}">
-<link rel="preload" href="/fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css?v={V}">
 </head>
 <body>
