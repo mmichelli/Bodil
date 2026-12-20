@@ -3,7 +3,7 @@ of the site is Norwegian, because the users are Norwegian company owners and the
 rules are Norwegian law.  The voice is docs/sprak.md, «Engelsk stemme»: British,
 friendly and crisp, with the glossary's words (the guide, the minutes, supporting
 documents, the shareholder register return)."""
-from build import DOCS, META, NAME, NET_EN, REPO, a, closing, facts, page_head, phase, scene, shot, table, u, url
+from build import DOCS, META, NAME, NET_EN, REPO, a, closing, e, facts, ge, page_head, phase, scene, shot, table, url
 
 PRE = 'style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace"'
 
@@ -77,7 +77,7 @@ def home():
 
 <section class="more">
   <h2>Credit</h2>
-  <div><p>{NAME} is an independent project. It builds on ideas and MIT-licensed code from <a href="https://github.com/olefredrik/Bodil">olefredrik/Bodil</a>, the original bookkeeping template, and from <a href="https://github.com/olefredrik/Wenche">olefredrik/Wenche</a>, the submission tool whose filings and submission flow were ported to Rust. {a(u("credits"), "Read the full credits (in Norwegian)")}.</p></div>
+  <div><p>{NAME} is an independent project. It builds on ideas and MIT-licensed code from <a href="https://github.com/olefredrik/Bodil">olefredrik/Bodil</a>, the original bookkeeping template, and from <a href="https://github.com/olefredrik/Wenche">olefredrik/Wenche</a>, the submission tool whose filings and submission flow were ported to Rust. {a(e("credits"), "Read the full credits")}.</p></div>
 </section>
 """ + closing("en")
 
@@ -110,7 +110,7 @@ def how():
     ("31 May", "The tax return (skattemeldingen)", "The Norwegian Tax Administration (Skatteetaten)"),
     ("30 June", "The ordinary general meeting", "The company itself"),
     ("31 July", "The annual accounts (årsregnskapet)", "The Register of Company Accounts (Regnskapsregisteret)"),
-])}<p class="fine table-note">When a Skatteetaten deadline falls on a Saturday, a Sunday or a public holiday, it moves to the next working day (skatteforvaltningsloven § 5-5, the Tax Administration Act), and the app shows the date it has moved to. The deadline at Regnskapsregisteret does not move, and the late fee starts on 1 August. “Add to calendar” in the app puts ten years of deadlines into your calendar, with a reminder before each one. Each deadline is explained in the Norwegian guide, {a(u("guide"), "Slik fører du regnskapet for et holdingselskap (in Norwegian)")}.</p></div></section>
+])}<p class="fine table-note">When a Skatteetaten deadline falls on a Saturday, a Sunday or a public holiday, it moves to the next working day (skatteforvaltningsloven § 5-5, the Tax Administration Act), and the app shows the date it has moved to. The deadline at Regnskapsregisteret does not move, and the late fee starts on 1 August. “Add to calendar” in the app puts ten years of deadlines into your calendar, with a reminder before each one. Each deadline is explained in {ge("tre-innsendinger-og-frister", "the bookkeeping guide")}.</p></div></section>
 <section class="more"><h2>How to get the app</h2><div><p>Downloads that are ready to install are coming with the next release, under Releases on GitHub. Until then you build the app from its source code. {a(url("en", "download"), "Get started")} shows how.</p></div></section>""" + closing("en")
 
 
@@ -153,7 +153,7 @@ def download():
     <li><a class="button" href="{REPO}">Mac</a><span class="fine">There is no app with a window for Mac yet. The terminal program <code>ekorn</code> can be built with Rust.</span></li>
     <li><a class="button" href="{REPO}">Windows</a><span class="fine">There is no app with a window for Windows yet. The terminal program <code>ekorn</code> can be built with Rust.</span></li>
   </ul>
-  <p class="fine">The buttons take you to the source code on GitHub. Ready-made downloads are coming with the next release, under {a(REPO + "/releases", "Releases on GitHub")}, with a checksum for each file. If you are not sure that your company suits {NAME}, {a(u("check"), "see whether it fits before you build anything (in Norwegian)")}.</p>
+  <p class="fine">The buttons take you to the source code on GitHub. Ready-made downloads are coming with the next release, under {a(REPO + "/releases", "Releases on GitHub")}, with a checksum for each file. If you are not sure that your company suits {NAME}, {a(e("check"), "see whether it fits before you build anything")}.</p>
 </section>
 <section class="article solo"><div class="prose">
 <h2>1. Build the app</h2>
@@ -184,7 +184,7 @@ ekorn lager legg-til mappe /media/usb --land NO   # or “Storage” in the wind
 <p>Each company has a folder of its own, with its own <code>selskap.yaml</code>. In the terminal you either work inside the folder (<code>cd ~/holding</code>) or name it, as in <code>ekorn --mappe ~/other-holding</code>. To make one folder the default in the terminal and the window alike, set <code>EKORN_MAPPE</code>. It takes precedence over the folder you are in, and if that folder holds another company, {NAME} tells you so. <code>--mappe</code> takes precedence over both. If you run <code>ekorn</code> in a folder without a company, it lists the companies you have used. The window opens the one you used last, and “Open another company …” at the foot of the sidebar (<kbd>Ctrl</kbd>+<kbd>O</kbd>) lets you switch. The dialog tells you which company is open now.</p>
 <h2>Want to try it without your own company?</h2>
 <p>The source code includes an example company (<code>selskap.example.en.yaml</code>) and an example file of bank transactions (<code>bankeksport.example.csv</code>) with seven lines. Copy them to an empty folder, and do a year with made-up figures.</p>
-<div class="note-box warn"><p><strong>{NAME} is a tool and not an accountant.</strong> It covers passive holding companies and nothing else, and what it produces is yours to check before you submit it. Submitting is the newest part of the app, so send your first filing to the authorities’ test environment, and ask an accountant to review your first year. {a(u("limits"), "Limits and responsibility (in Norwegian)")}.</p></div>
+<div class="note-box warn"><p><strong>{NAME} is a tool and not an accountant.</strong> It covers passive holding companies and nothing else, and what it produces is yours to check before you submit it. Submitting is the newest part of the app, so send your first filing to the authorities’ test environment, and ask an accountant to review your first year. {a(e("limits"), "Limits and responsibility")}.</p></div>
 <p class="fine">The full user guide is the {a(REPO + "#readme", "README (in Norwegian)")} on GitHub. If you would like to contribute or change something, start with {a(REPO + "/blob/main/DEVELOPERS.md", "DEVELOPERS.md (in Norwegian)")}.</p>
 </div></section>""" + closing("en")
 
