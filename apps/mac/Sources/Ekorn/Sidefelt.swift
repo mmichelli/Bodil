@@ -15,7 +15,7 @@ struct Sidefelt: View {
                     DisclosureGroup(isExpanded: $forfalteAapne) {
                         ForEach(f["frister"].liste) { Frist(f: $0.j, forfalt: true) }
                         Text(f["hva_naa"].t).font(look.liten).foregroundStyle(look.dempet)
-                            .fixedSize(horizontal: false, vertical: true).padding(.vertical, 4)
+                            .lineLimit(6).fixedSize(horizontal: false, vertical: true).padding(.vertical, 4)
                     } label: {
                         Label(f["tittel"].t, systemImage: "exclamationmark.circle.fill")
                             .font(look.f(look.tekst * 0.86, .semibold)).foregroundStyle(look.feil)
@@ -24,14 +24,13 @@ struct Sidefelt: View {
             }
             Section {
                 ForEach(s["frister"].liste) { Frist(f: $0.j, forfalt: false) }
-                Button { core.kalender() } label: { Label(s["kalender"].t, systemImage: "calendar.badge.plus") }
-                    .buttonStyle(.link).help(s["kalender_hjelp"].t).padding(.top, 2)
+                Lenke(tekst: s["kalender"].t, ikon: "calendar.badge.plus", hjelp: s["kalender_hjelp"].t) { core.kalender() }
+                    .padding(.top, 2)
             } header: {
                 Text(s["frister_tittel"].t)
             }
             Section {
-                Button { core.send("kontroller_laaste") } label: { Label(s["kontroller_laaste"].t, systemImage: "lock.shield") }
-                    .buttonStyle(.link)
+                Lenke(tekst: s["kontroller_laaste"].t, ikon: "lock.shield") { core.send("kontroller_laaste") }
                 if let t = s["laasmelding"]["tekst"].ikkeTom {
                     Text(t).font(look.liten).foregroundStyle(s["laasmelding"]["feil"].b ? look.feil : look.suksess)
                         .fixedSize(horizontal: false, vertical: true)
@@ -49,8 +48,7 @@ struct Sidefelt: View {
                 if let m = s["mappe"].ikkeTom {
                     Text(m).font(look.f(look.tekst * 0.74)).foregroundStyle(look.dempet).lineLimit(2).truncationMode(.middle)
                 }
-                Button { core.gjoer("bytt_selskap") } label: { Label(s["bytt_selskap"].t, systemImage: "building.2") }
-                    .buttonStyle(.link).help(s["bytt_selskap_hjelp"].t)
+                Lenke(tekst: s["bytt_selskap"].t, ikon: "building.2", hjelp: s["bytt_selskap_hjelp"].t) { core.gjoer("bytt_selskap") }
             }
             .padding(.horizontal, 14).padding(.bottom, 12)
             .background(look.grunn)
@@ -75,12 +73,31 @@ struct Frist: View {
             .frame(width: 42)
             VStack(alignment: .leading, spacing: 2) {
                 Text(f["navn"].t).font(look.f(look.tekst * 0.86, .semibold)).foregroundStyle(look.blekk)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(4).fixedSize(horizontal: false, vertical: true)
                 Text(f["under"].t).font(look.f(look.tekst * 0.74)).foregroundStyle(look.dempet)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(4).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.vertical, 3)
         .help(f["hjelp"].t)
+    }
+}
+
+/// En knapp som ser ut som en lenke i sidefeltet, i aksentfargen.
+struct Lenke: View {
+    @Environment(\.look) var look
+    let tekst: String
+    let ikon: String
+    var hjelp: String?
+    let handling: () -> Void
+    var body: some View {
+        Button(action: handling) {
+            Label { Text(tekst).lineLimit(3).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: ikon) }
+                .font(look.f(look.tekst * 0.84, .medium))
+                .foregroundStyle(look.aksent)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(hjelp ?? "")
     }
 }

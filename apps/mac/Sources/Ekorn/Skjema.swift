@@ -1,5 +1,6 @@
 // Selskapet i et skjema: søket i Enhetsregisteret, feltene, eierpostene og balansen.
 // Fødselsnummeret (`hemmelig`) vises ikke mens det skrives, og logges aldri.
+import AppKit
 import SwiftUI
 
 struct Skjema: View {
@@ -54,7 +55,7 @@ struct Skjema: View {
             }
             .padding(.horizontal, 24).padding(.vertical, 14)
         }
-        .frame(width: 680, height: 720)
+        .frame(width: 680, height: min(720, (NSScreen.main?.visibleFrame.height ?? 800) - 60))
         .background(look.grunn)
     }
 

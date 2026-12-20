@@ -1,5 +1,6 @@
 // Innstillingene (⌘,): hvert felt i look.json, sendt med en gang det endres. Verdiene leses
 // fra `utseende` i tilstanden, så de alltid er de som gjelder.
+import AppKit
 import SwiftUI
 
 struct Innstillinger: View {
@@ -25,7 +26,7 @@ struct Innstillinger: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 560, height: 640)
+        .frame(width: 580, height: min(640, (NSScreen.main?.visibleFrame.height ?? 800) - 80))
         .navigationTitle(d["tittel"].ikkeTom ?? core.tx("oppsett.tittel"))
         .onAppear(perform: hent)
         .onChange(of: core.state["sprak"].t) { hent() }
@@ -108,8 +109,12 @@ private struct TekstRad: View {
     @FocusState private var fokus: Bool
 
     var body: some View {
-        TextField(navn, text: Binding(get: { tekst ?? verdi }, set: { tekst = $0 }))
-            .focused($fokus)
+        LabeledContent(navn) {
+            TextField("", text: Binding(get: { tekst ?? verdi }, set: { tekst = $0 }))
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 180)
+                .focused($fokus)
+        }
             .onSubmit(send)
             .onChange(of: fokus) { if !fokus { send() } }
     }

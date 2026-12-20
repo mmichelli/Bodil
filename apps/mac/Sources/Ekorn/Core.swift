@@ -154,8 +154,13 @@ final class Core: ObservableObject {
         if !stoerrelseSatt, let w = s["utseende"]["width"].n, let h = s["utseende"]["height"].n,
            let vindu = NSApp?.windows.first(where: { $0.isVisible && $0.canBecomeMain }) {
             stoerrelseSatt = true
-            vindu.setContentSize(NSSize(width: w, height: h))
-            vindu.center()
+            // Så stort som utseendet sier, men aldri større enn skjermen.
+            let skjerm = (vindu.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: w, height: h)
+            let ramme = vindu.frameRect(forContentRect: NSRect(x: 0, y: 0, width: w, height: h))
+            let b = min(ramme.width, skjerm.width), hoeyde = min(ramme.height, skjerm.height)
+            vindu.setFrame(NSRect(x: skjerm.midX - b / 2, y: skjerm.midY - hoeyde / 2, width: b, height: hoeyde), display: true)
+            vindu.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
         }
         if !vistVed { vistVed = true; DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.aapneVis() } }
     }
