@@ -12,7 +12,7 @@
 <meta property="og:title" content="Takk til: prosjektene Ekorn bygger på">
 <meta property="og:description" content="Ekorn bygger på ideer og MIT-lisensiert kode fra olefredrik/Bodil og Wenche, og på åpne data og skjemaer fra Lovdata, Skatteetaten og Brønnøysundregistrene.">
 <meta property="og:url" content="https://ekorn.michelli.no/takk/">
-<meta property="og:image" content="https://ekorn.michelli.no/img/share/credits.jpg?v=6">
+<meta property="og:image" content="https://ekorn.michelli.no/img/share/credits.jpg?v=8">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,28 +20,28 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F5F6F3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12161E" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="../img/favicon.png?v=6" sizes="64x64" type="image/png">
-<link rel="apple-touch-icon" href="../img/apple-touch-icon.png?v=6">
+<link rel="icon" href="../img/favicon.png?v=8" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png?v=8">
 <link rel="preload" href="../fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../style.css?v=6">
+<link rel="stylesheet" href="../style.css?v=8">
 </head>
 <body>
 
 <header class="bar">
-  <a class="brand" href="../"><img src="../img/mark.webp?v=6" alt="" width="40" height="40"><span>Ekorn</span></a>
-  <nav>
-    <a href="../passer-det/">Passer det?</a><a href="../slik-gar-et-ar/">Slik går et år</a><a href="../regnskap-for-holdingselskap/">Regnskapsguiden</a><a href="../personvern/">Personvern</a><a href="../sporsmal/">Spørsmål</a>
+  <a class="brand" href="../"><img src="../img/mark.webp?v=8" alt="" width="40" height="40"><span>Ekorn</span></a>
+  <nav aria-label="Sidene"><a href="../passer-det/">Passer det?</a><a href="../slik-gar-et-ar/">Slik går et år</a><a href="../regnskap-for-holdingselskap/">Regnskapsguiden</a><a href="../personvern/">Personvern</a><a href="../sporsmal/">Spørsmål</a></nav>
+  <div class="bar-side">
     <a class="nav-get" href="../kom-i-gang/">Kom i gang</a>
     <a class="lang-switch" href="../en/" hreflang="en" lang="en"><img class="flag" src="../img/flag-gb.svg" alt="" width="22" height="16">English</a>
-  </nav>
+  </div>
 </header>
 
 <main>
 <section class="page-head plain"><h1>Takk til</h1><p class="lede">Ekorn er et eget prosjekt. Det står på skuldrene til to andre, og sier det tydelig.</p></section>
-<section class="more wide"><h2>Prosjektene det bygger på</h2><div class="table-wrap"><table><thead><tr><th>Prosjekt</th><th>Av</th><th>Hva det har gitt</th><th>Lisens</th></tr></thead><tbody><tr><td><a href="https://github.com/olefredrik/Bodil">olefredrik/Bodil</a></td><td>Ole Fredrik Lie</td><td>Den opprinnelige malen for bokføring av passive holdingselskaper: den låste modellen, arbeidsflyten og dokumentasjonen dette prosjektet vokste ut av</td><td>MIT</td></tr><tr><td><a href="https://github.com/olefredrik/Wenche">Wenche</a></td><td>Ole Fredrik Lie</td><td>Innsending til myndighetene. Koden som lager årsregnskapet (RR-0002), aksjonærregisteroppgaven (RF-1086), skatteberegningen, næringsspesifikasjonen og skattemeldingen, er portet derfra til Rust</td><td>MIT</td></tr></tbody></table></div>
+<section class="more wide"><h2>Prosjektene det bygger på</h2><div class="table-wrap"><table><thead><tr><th>Prosjekt</th><th>Av</th><th>Hva det har gitt</th><th>Lisens</th></tr></thead><tbody><tr><td data-label="Prosjekt"><a href="https://github.com/olefredrik/Bodil">olefredrik/Bodil</a></td><td data-label="Av">Ole Fredrik Lie</td><td data-label="Hva det har gitt">Den opprinnelige malen for bokføring av passive holdingselskaper: den låste modellen, arbeidsflyten og dokumentasjonen dette prosjektet vokste ut av</td><td data-label="Lisens">MIT</td></tr><tr><td data-label="Prosjekt"><a href="https://github.com/olefredrik/Wenche">Wenche</a></td><td data-label="Av">Ole Fredrik Lie</td><td data-label="Hva det har gitt">Innsending til myndighetene. Koden som lager årsregnskapet (RR-0002), aksjonærregisteroppgaven (RF-1086), skatteberegningen, næringsspesifikasjonen og skattemeldingen, er portet derfra til Rust</td><td data-label="Lisens">MIT</td></tr></tbody></table></div>
 <p class="fine table-note">Begge er utgitt under MIT-lisensen. Lisensteksten for koden som er portet fra Wenche, ligger i <a href="https://github.com/mmichelli/ekorn/tree/main/LISENSER">LISENSER/</a> i kildekoden, og opphavsretten til det opprinnelige arbeidet står i <a href="https://github.com/mmichelli/ekorn/blob/main/LICENSE">LICENSE</a>.</p></section>
 <section class="more"><h2>Hva som er nytt her</h2><dl class="facts"><div><dt>En app som ikke trenger en AI</dt><dd>Den opprinnelige malen førte regnskapet gjennom en AI-assistent. Her stiller en veiviser spørsmålene, og en modell i Rust regner.</dd></div><div><dt>Kontroller</dt><dd>Hvert tall kontrolleres mot bokføringsmodellen, og filene valideres mot myndighetenes skjemaer.</dd></div><div><dt>Bilag, logg, lås og kryptert kopi</dt><dd>Det som trengs for å kunne legge fram året fem år senere.</dd></div></dl></section>
-<section class="more wide"><h2>Data, skjemaer og verktøy</h2><div class="table-wrap"><table><thead><tr><th>Hva</th><th>Av</th><th>Brukt til</th><th>Lisens</th></tr></thead><tbody><tr><td>Skjemaer og kodelister for skattemeldingen, RF-1086 og SAF-T</td><td>Skatteetaten</td><td>Filene valideres mot dem</td><td>Apache 2.0 (skattemeldingen), se <code>LISENSER/</code></td></tr><tr><td><a href="https://lovdata.no">Lovdatas åpne data</a></td><td>Lovdata</td><td>Lovtekstene guiden viser til</td><td>Åpne data</td></tr><tr><td><a href="https://age-encryption.org">age</a></td><td>Filippo Valsorda med flere</td><td>Kryptering av sikkerhetskopien</td><td>Se prosjektet</td></tr><tr><td>Inter og Space Grotesk</td><td>Rasmus Andersson; Florian Karsten</td><td>Skriftene på dette nettstedet</td><td>SIL Open Font License</td></tr><tr><td>Rust, GTK 4 og libadwaita</td><td>Prosjektene bak dem</td><td>Språket og grensesnittet appen er bygget med</td><td>Se hvert prosjekt</td></tr></tbody></table></div></section>
+<section class="more wide"><h2>Data, skjemaer og verktøy</h2><div class="table-wrap"><table><thead><tr><th>Hva</th><th>Av</th><th>Brukt til</th><th>Lisens</th></tr></thead><tbody><tr><td data-label="Hva">Skjemaer og kodelister for skattemeldingen, RF-1086 og SAF-T</td><td data-label="Av">Skatteetaten</td><td data-label="Brukt til">Filene valideres mot dem</td><td data-label="Lisens">Apache 2.0 (skattemeldingen), se <code>LISENSER/</code></td></tr><tr><td data-label="Hva"><a href="https://lovdata.no">Lovdatas åpne data</a></td><td data-label="Av">Lovdata</td><td data-label="Brukt til">Lovtekstene guiden viser til</td><td data-label="Lisens">Åpne data</td></tr><tr><td data-label="Hva"><a href="https://age-encryption.org">age</a></td><td data-label="Av">Filippo Valsorda med flere</td><td data-label="Brukt til">Kryptering av sikkerhetskopien</td><td data-label="Lisens">Se prosjektet</td></tr><tr><td data-label="Hva">Inter og Space Grotesk</td><td data-label="Av">Rasmus Andersson; Florian Karsten</td><td data-label="Brukt til">Skriftene på dette nettstedet</td><td data-label="Lisens">SIL Open Font License</td></tr><tr><td data-label="Hva">Rust, GTK 4 og libadwaita</td><td data-label="Av">Prosjektene bak dem</td><td data-label="Brukt til">Språket og grensesnittet appen er bygget med</td><td data-label="Lisens">Se hvert prosjekt</td></tr></tbody></table></div></section>
 <section class="more"><h2>Tegningene</h2><div><p>Ekornet og rommene er laget for dette prosjektet med en bildegenerator, i samme stil og med samme farger som søsterprosjektet <a href="https://github.com/mmichelli/elg">Elg</a>. Nettstedets oppsett og stilark er hentet derfra.</p></div></section>
 <section class="get-it">
   <div class="get-it-inner">

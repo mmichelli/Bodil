@@ -16,7 +16,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site")
-V = "6"  # bump when style.css or a picture changes, so browsers fetch them again
+V = "8"  # bump when style.css or a picture changes, so browsers fetch them again
 
 # The name may change.  It is written here and nowhere else in the pages'
 # frame; the texts use {N}.  See design/README.md for the other places.
@@ -141,11 +141,11 @@ def shell(lang, page, body, path=None):
 
 <header class="bar">
   <a class="brand" href="{url(lang, "home")}"><img src="/img/mark.webp?v={V}" alt="" width="40" height="40"><span>{NAME}</span></a>
-  <nav>
-    {nav}
+  <nav aria-label="{t("Sidene", "Pages")}">{nav}</nav>
+  <div class="bar-side">
     <a class="nav-get" href="{url(lang, "download")}">{t("Kom i gang", "Get started")}</a>
     {switch}
-  </nav>
+  </div>
 </header>
 
 <main>
@@ -206,7 +206,9 @@ def cards(items, cls="cards"):
 
 def table(head, body, cls=""):
     th = "".join(f"<th>{h}</th>" for h in head)
-    tr = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in body)
+    # data-label: on a phone each row is shown as a card, with the column's heading over each cell
+    labels = [f' data-label="{re.sub("<[^>]+>", "", h)}"' if h else "" for h in head]
+    tr = "".join("<tr>" + "".join(f"<td{label}>{c}</td>" for label, c in zip(labels, r)) + "</tr>" for r in body)
     return f'<div class="table-wrap{" " + cls if cls else ""}"><table><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table></div>'
 
 
