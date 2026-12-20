@@ -1301,3 +1301,21 @@ en: There is no question waiting for an answer. Nothing has been saved.
 
 nb: Landet «{land}» er ikke et av dem Ekorn kjenner: {mulige}. Ingenting er lagt til.
 en: Ekorn doesn't know the country "{land}". Known: {mulige}. Nothing has been added.
+
+nb: Mappa {mappe} finnes ikke.
+en: The folder {mappe} doesn't exist.
+
+nb: Skriv organisasjonsnummeret {org} for å sende. Ingenting er sendt.
+en: Type the organisation number {org} to submit. Nothing has been sent.
+
+nb: Skriv send for å sende. Ingenting er sendt.
+en: Type send to submit. Nothing has been sent.
+
+nb: Spørsmålet er ikke det som venter nå. Ingenting er lagret.
+en: That isn't the question waiting now. Nothing has been saved.
+
+nb: Vent til det som går nå er ferdig, og prøv igjen.
+en: Wait until what's running now has finished, then try again.
+
+nb: {aar} er låst: året er sendt inn, og endres aldri. En feil rettes med et bilag i det åpne året.
+en: {aar} is locked: the year has been submitted and is never changed. A mistake is put right with a correcting entry in the open year.

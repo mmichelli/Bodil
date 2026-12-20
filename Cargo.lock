@@ -592,6 +592,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ekorn-tjeneste"
+version = "0.2.0"
+dependencies = [
+ "ekorn-core",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "encoding_rs"
 version = "0.8.44"
 source = "registry+https://github.com/rust-lang/crates.io-index"
