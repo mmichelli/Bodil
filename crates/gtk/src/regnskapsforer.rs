@@ -1,57 +1,50 @@
 //! Regnskapsføreren på årskortet: merknadene som står åpne, om året er gjennomgått, og
 //! knappen «Lag pakke til regnskapsføreren», som lager pakken i en mappe eieren velger.
 //! Filene med fødselsnummer er ikke med herfra: de tas med i terminalen, med
-//! `ekorn regnskapsforer <år> --med-fodselsnummer`.
+//! `ekorn regnskapsforer <år> --med-fodselsnummer`. Teksten og avgjørelsene er kjernens
+//! (`ekorn_core::vindu::regnskapsforer`).
 
 use std::rc::Rc;
 
 use adw::prelude::*;
-use ekorn_core::{i_dag, kjerne, regnskapsforer, tr};
+use ekorn_core::vindu::{regnskapsforer as vr, steg};
+use ekorn_core::{i_dag, kjerne};
 use gtk::gio;
 
 use crate::{deler, Ui};
 
 /// Linjene om regnskapsføreren, og knappen, under knappene på kortet for et ført år.
 pub fn paa_kortet(ui: &Rc<Ui>, a: &kjerne::Aar, kort: &gtk::Box) {
-    if !a.foert {
-        return;
+    let Some(k) = vr::kort(&ui.rot, a.aar, a.foert) else { return };
+    for (linje, advarsel) in &k.linjer {
+        kort.append(&deler::etikett(linje, &["caption", if *advarsel { "warning" } else { "dim-label" }]));
     }
-    // Alt er en advarsel, utenom at regnskapsføreren har gått gjennom året og ingenting er endret.
-    let uendret = regnskapsforer::les(&ui.rot, a.aar).ok().flatten().and_then(|t| t.gjennomgatt).is_some_and(|g| regnskapsforer::endret_siden(&ui.rot, a.aar, &g.versjon) == Ok(None));
-    let linjer = regnskapsforer::statuslinjer(&ui.rot, a.aar);
-    for (n, linje) in linjer.iter().enumerate() {
-        let advarsel = !(uendret && n + 1 == linjer.len());
-        kort.append(&deler::etikett(&crate::uten_kommandoer(linje.trim_start_matches("  - ")), &["caption", if advarsel { "warning" } else { "dim-label" }]));
-    }
-    let knapp = gtk::Button::builder().label(tr!("Lag pakke til regnskapsføreren")).tooltip_text(tr!("Lag en pakke til regnskapsføreren i en mappe du velger: regnskapet, SAF-T, saldobalanse, hovedbok, bilag, protokoll, innsendingsstatus og et utkast til uttalelse fra styret. Filer med fødselsnummer er ikke med.")).css_classes(["pill", "flat"]).halign(gtk::Align::Start).build();
+    let (navn, hjelp, tittel) = k.pakke;
+    let knapp = gtk::Button::builder().label(navn).tooltip_text(hjelp).css_classes(["pill", "flat"]).halign(gtk::Align::Start).build();
     let (u, aar) = (ui.clone(), a.aar);
     knapp.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::builder().title(tr!("Velg mappa pakken skal i")).modal(true).build();
+        let dialog = gtk::FileDialog::builder().title(tittel.as_str()).modal(true).build();
         let ui2 = u.clone();
         dialog.select_folder(Some(&u.win), gio::Cancellable::NONE, move |valgt| {
             let Some(mappe) = valgt.ok().and_then(|f| f.path()) else { return };
-            let til = mappe.join(format!("regnskapsforer-{aar}"));
-            let r = regnskapsforer::skriv_pakke(&ui2.rot, aar, regnskapsforer::Maal::Mappe(&til), &i_dag().to_string(), false).map(|k| k.linjer.join("\n"));
-            ui2.meld("regnskapsforer", aar, r);
+            ui2.meld("regnskapsforer", aar, steg::regnskapsforer_pakke(&ui2.rot, aar, &mappe, &i_dag().to_string()));
         });
     });
     kort.append(&knapp);
-    if ekorn_core::laas::er_laast(&ui.rot, a.aar) {
-        return;
-    }
+    let Some((navn, hjelp, filternavn, tittel)) = k.svar else { return };
     let rad = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     // Fila regnskapsføreren sender tilbake.
-    let inn = gtk::Button::builder().label(tr!("Legg inn svaret fra regnskapsføreren …")).tooltip_text(tr!("Velg fila regnskapsføreren sendte tilbake (regnskapsforer.yaml). Ekorn sier fra om noe i den ikke kan leses.")).css_classes(["pill", "flat"]).build();
+    let inn = gtk::Button::builder().label(navn).tooltip_text(hjelp).css_classes(["pill", "flat"]).build();
     let (ui, aar) = (ui.clone(), a.aar);
     inn.connect_clicked(move |_| {
         // Bare YAML-filer, så en annen fil ikke velges ved et uhell.
         let filter = gtk::FileFilter::new();
-        filter.set_name(Some(&tr!("Svaret fra regnskapsføreren (regnskapsforer.yaml)")));
+        filter.set_name(Some(&filternavn));
         filter.add_pattern("*.yaml");
         filter.add_pattern("*.yml");
         let filtre = gio::ListStore::new::<gtk::FileFilter>();
         filtre.append(&filter);
-        let dialog = gtk::FileDialog::builder().title(tr!("Fila fra regnskapsføreren")).modal(true).filters(&filtre).default_filter(&filter).build();
+        let dialog = gtk::FileDialog::builder().title(tittel.as_str()).modal(true).filters(&filtre).default_filter(&filter).build();
         // I nedlastingsmappa, der et vedlegg fra e-post havner, og ikke i «Nylige», der en
         // eldre regnskapsforer.yaml kan stå først.
         if let Some(ned) = gtk::glib::user_special_dir(gtk::glib::UserDirectory::Downloads).filter(|d| d.is_dir()) {
@@ -60,8 +53,7 @@ pub fn paa_kortet(ui: &Rc<Ui>, a: &kjerne::Aar, kort: &gtk::Box) {
         let ui2 = ui.clone();
         dialog.open(Some(&ui.win), gio::Cancellable::NONE, move |valgt| {
             let Some(fil) = valgt.ok().and_then(|f| f.path()) else { return };
-            let r = regnskapsforer::legg_inn(&ui2.rot, aar, &fil).map(|k| k.linjer.join("\n"));
-            ui2.meld("regnskapsforer", aar, r);
+            ui2.meld("regnskapsforer", aar, steg::regnskapsforer_svar(&ui2.rot, aar, &fil));
         });
     });
     rad.append(&inn);
@@ -71,25 +63,19 @@ pub fn paa_kortet(ui: &Rc<Ui>, a: &kjerne::Aar, kort: &gtk::Box) {
 /// Merknadene som står åpne, med det eieren kan gjøre med hver, i en dialog. En merknad på
 /// et svar har knappen «Ta tilbake svaret», så runden kan gjøres uten terminalen.
 pub fn vis_merknader(ui: &Rc<Ui>, aar: i32) {
-    let aapne = regnskapsforer::aapne(&ui.rot, aar).unwrap_or_default();
+    let (tittel, merknader) = vr::merknader(&ui.rot, aar);
     let side = adw::PreferencesPage::new();
-    let dialog = adw::Dialog::builder().title(tr!("Merknader fra regnskapsføreren for {aar}", aar)).content_width(600).content_height(620).build();
-    for m in &aapne {
-        let mut l = regnskapsforer::utfyllende(m, aar).into_iter().map(|x| crate::uten_kommandoer(&x));
+    let dialog = adw::Dialog::builder().title(tittel).content_width(600).content_height(620).build();
+    for m in merknader {
         // Merknaden i sin helhet, også kommentaren: en tittel på gruppen ville kuttet den.
         let gruppe = adw::PreferencesGroup::new();
-        let forste = format!("{}. {}", m.nr, l.next().unwrap_or_default());
-        gruppe.add(&gtk::Label::builder().label(&forste).wrap(true).xalign(0.0).css_classes(["heading"]).margin_bottom(6).build());
-        let tekst = l.collect::<Vec<_>>().join("\n\n");
-        gruppe.add(&gtk::Label::builder().label(&tekst).wrap(true).xalign(0.0).selectable(true).css_classes(["dim-label"]).build());
-        if let regnskapsforer::Gjelder::Svar { id, tittel, .. } = &m.gjelder {
-            let k = gtk::Button::builder().label(tr!("Ta tilbake svaret")).tooltip_text(tr!("Spørsmålet stilles på nytt i veiviseren, så du kan svare annerledes.")).css_classes(["pill"]).halign(gtk::Align::Start).margin_top(8).build();
-            let (u, d, id, tittel) = (ui.clone(), dialog.clone(), id.clone(), tittel.clone());
+        gruppe.add(&gtk::Label::builder().label(&m.overskrift).wrap(true).xalign(0.0).css_classes(["heading"]).margin_bottom(6).build());
+        gruppe.add(&gtk::Label::builder().label(&m.tekst).wrap(true).xalign(0.0).selectable(true).css_classes(["dim-label"]).build());
+        if let Some((id, navn, hjelp)) = m.ta_tilbake {
+            let k = gtk::Button::builder().label(navn).tooltip_text(hjelp).css_classes(["pill"]).halign(gtk::Align::Start).margin_top(8).build();
+            let (u, d) = (ui.clone(), dialog.clone());
             k.connect_clicked(move |_| {
-                let r = kjerne::veiviser_angre(&u.rot, aar, Some(&id)).map(|angret| match angret {
-                    Some(_) => tr!("Angret: svaret på «{hva}» er tatt tilbake. Spørsmålet stilles på nytt.", hva = tittel),
-                    None => tr!("Det er ingen svar å angre. Ingenting er endret."),
-                });
+                let r = steg::merknad_ta_tilbake(&u.rot, aar, &id);
                 let _ = ekorn_core::logg::foer_svar(&u.rot, "foer", Some(aar), &r);
                 d.close();
                 // Skjermbyttet tar bort kvitteringen, så den settes etterpå.

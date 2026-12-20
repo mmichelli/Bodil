@@ -111,22 +111,7 @@ pub fn melding(tekst: &str, feil: bool) -> gtk::Label {
     l
 }
 
-/// Elleve sifre på rad kan være et fødselsnummer, og vises aldri på skjermen.
-pub fn uten_fnr(tekst: &str) -> String {
-    let tegn: Vec<char> = tekst.chars().collect();
-    let mut ut = String::with_capacity(tekst.len());
-    let mut i = 0;
-    while i < tegn.len() {
-        let lengde = tegn[i..].iter().take_while(|c| c.is_ascii_digit()).count();
-        if lengde == 11 {
-            ut.push_str("[fødselsnummer skjult]");
-        } else {
-            ut.extend(&tegn[i..i + lengde.max(1)]);
-        }
-        i += lengde.max(1);
-    }
-    ut
-}
+pub use ekorn_core::vindu::tekst::uten_fnr;
 
 /// En stille, rund knapp til de flytende linjene.
 pub fn pille(navn: &str, hjelp: &str) -> gtk::Button {
@@ -229,19 +214,4 @@ pub fn alle_aar() -> gtk::Button {
     let b = med_tast(pille(&t("felles.alle_aar"), &t("felles.alle_aar.hjelp")), "oversikt");
     b.set_action_name(Some("win.oversikt"));
     b
-}
-
-#[cfg(test)]
-mod tester {
-    use super::*;
-
-    #[test]
-    fn et_foedselsnummer_vises_aldri() {
-        assert_eq!(uten_fnr("Kari, 24847799354, 1000 aksjer"), "Kari, [fødselsnummer skjult], 1000 aksjer");
-        assert_eq!(uten_fnr("24847799354"), "[fødselsnummer skjult]");
-        // Org.nr., beløp, datoer og sjekksummer er ikke fødselsnummer.
-        for t in ["Org.nr. 123456789", "67 413 kr", "2025-06-15", "sha256 08491f874295", "123456789012", "øre 1234567890"] {
-            assert_eq!(uten_fnr(t), t);
-        }
-    }
 }

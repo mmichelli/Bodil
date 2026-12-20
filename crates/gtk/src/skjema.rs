@@ -7,21 +7,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use ekorn_core::skjema::{self, Eierpost, Skjema};
-use ekorn_core::{brreg, logg, mapper, tr};
+use ekorn_core::skjema::{self, Skjema};
+use ekorn_core::vindu::skjema as vs;
+use ekorn_core::{brreg, logg};
 use gtk::{gio, glib};
 
 use crate::Ui;
-
-/// Et tall i kroner, med mellomrom og «kr» tillatt. Tomt er 0.
-fn kroner(tekst: &str) -> Option<i64> {
-    let t: String = tekst.chars().filter(|c| !c.is_whitespace() && *c != '\u{a0}').collect();
-    let t = t.trim_end_matches("kr").trim_end_matches(",-");
-    if t.is_empty() {
-        return Some(0);
-    }
-    t.replace('−', "-").parse().ok()
-}
 
 struct Postrader {
     selskap: adw::EntryRow,
@@ -29,6 +20,20 @@ struct Postrader {
     eierandel: adw::EntryRow,
     kostpris: adw::EntryRow,
     kjopt_aar: adw::EntryRow,
+}
+
+impl Postrader {
+    fn verdi(&self, id: &str) -> String {
+        match id {
+            "selskap" => &self.selskap,
+            "org_nummer" => &self.org_nummer,
+            "eierandel_prosent" => &self.eierandel,
+            "kostpris" => &self.kostpris,
+            _ => &self.kjopt_aar,
+        }
+        .text()
+        .to_string()
+    }
 }
 
 struct Felt {
@@ -64,67 +69,48 @@ fn tallrad(gruppe: &adw::PreferencesGroup, tittel: &str) -> adw::EntryRow {
 }
 
 impl Felt {
+    /// Raden for feltet med denne id-en.
+    fn rad(&self, id: &str) -> Option<gtk::Editable> {
+        Some(match id {
+            "navn" => self.navn.clone().upcast(),
+            "org_nummer" => self.org_nummer.clone().upcast(),
+            "leder" => self.leder.clone().upcast(),
+            "adresse" => self.adresse.clone().upcast(),
+            "epost" => self.epost.clone().upcast(),
+            "stiftelsesdato" => self.stiftelsesdato.clone().upcast(),
+            "aksjekapital" => self.aksjekapital.clone().upcast(),
+            "eier" => self.eier.clone().upcast(),
+            "fodselsnummer" => self.fodselsnummer.clone().upcast(),
+            "antall_aksjer" => self.antall_aksjer.clone().upcast(),
+            "bankinnskudd" => self.bank.clone().upcast(),
+            "annen_egenkapital" => self.annen_ek.clone().upcast(),
+            "laan_fra_aksjonaer" => self.laan.clone().upcast(),
+            "avsatt_utbytte" => self.avsatt.clone().upcast(),
+            "betalbar_skatt" => self.skatt.clone().upcast(),
+            "leverandoergjeld" => self.lev.clone().upcast(),
+            _ => return None,
+        })
+    }
+
     /// Skjemaet slik det står, og feltene der teksten ikke er et tall.
     fn les(&self) -> (Skjema, Vec<(&'static str, String)>) {
-        let feil = RefCell::new(Vec::new());
-        let tall = |r: &adw::EntryRow, id: &'static str| {
-            kroner(&r.text()).unwrap_or_else(|| {
-                feil.borrow_mut().push((id, tr!("«{tekst}» er ikke et tall. Skriv beløpet i hele kroner, for eksempel 30 000.", tekst = r.text())));
-                0
-            })
-        };
-        let mut s = Skjema {
-            navn: self.navn.text().into(),
-            org_nummer: self.org_nummer.text().replace(' ', ""),
-            leder: self.leder.text().into(),
-            adresse: self.adresse.text().into(),
-            epost: self.epost.text().trim().into(),
-            stiftelsesdato: self.stiftelsesdato.text().into(),
-            aksjekapital: tall(&self.aksjekapital, "aksjekapital"),
-            eier: self.eier.text().into(),
-            fodselsnummer: self.fodselsnummer.text().replace(' ', ""),
-            antall_aksjer: tall(&self.antall_aksjer, "antall_aksjer"),
-            bankinnskudd: tall(&self.bank, "bankinnskudd"),
-            annen_egenkapital: tall(&self.annen_ek, "annen_egenkapital"),
-            laan_fra_aksjonaer: tall(&self.laan, "laan_fra_aksjonaer"),
-            avsatt_utbytte: tall(&self.avsatt, "avsatt_utbytte"),
-            betalbar_skatt: tall(&self.skatt, "betalbar_skatt"),
-            leverandoergjeld: tall(&self.lev, "leverandoergjeld"),
-            eierposter: Vec::new(),
-        };
-        for p in self.poster.borrow().iter() {
-            let aar = p.kjopt_aar.text().trim().to_string();
-            let kjopt_aar = if aar.is_empty() { None } else { aar.parse().ok() };
-            if !aar.is_empty() && kjopt_aar.is_none() {
-                feil.borrow_mut().push(("eierpost.kjopt_aar", tr!("Kjøpsåret skal være et årstall, for eksempel 2025, eller tomt.")));
-            }
-            s.eierposter.push(Eierpost { selskap: p.selskap.text().into(), org_nummer: p.org_nummer.text().replace(' ', ""), eierandel_prosent: p.eierandel.text().into(), kostpris: tall(&p.kostpris, "eierpost.kostpris"), kjopt_aar });
-        }
-        (s, feil.into_inner())
+        let verdi = |id: &str| self.rad(id).map(|r| r.text().to_string()).unwrap_or_default();
+        let poster = self.poster.borrow();
+        let lesere: Vec<Box<dyn Fn(&str) -> String + '_>> = poster.iter().map(|p| Box::new(move |id: &str| p.verdi(id)) as Box<dyn Fn(&str) -> String>).collect();
+        let lesere: Vec<&dyn Fn(&str) -> String> = lesere.iter().map(|b| b.as_ref()).collect();
+        vs::les(&verdi, &lesere)
     }
 
     /// Setter inn det Enhetsregisteret vet. Resten står som eieren skrev det.
-    fn fyll(&self, e: &brreg::Enhet) -> Vec<String> {
+    fn fyll(&self, e: &brreg::Enhet) -> (String, bool) {
         let (mut s, _) = self.les();
-        let merknader = brreg::fyll(&mut s, e);
-        self.navn.set_text(&s.navn);
-        self.org_nummer.set_text(&s.org_nummer);
-        if !e.adresse.is_empty() {
-            self.adresse.set_text(&s.adresse);
+        let (endret, linje, merk) = vs::fyll(&mut s, e);
+        for (id, verdi) in endret {
+            if let Some(r) = self.rad(id) {
+                r.set_text(&verdi);
+            }
         }
-        if e.stiftelsesdato.is_some() {
-            self.stiftelsesdato.set_text(&s.stiftelsesdato);
-        }
-        if e.aksjekapital.is_some() {
-            self.aksjekapital.set_text(&s.aksjekapital.to_string());
-        }
-        if e.antall_aksjer.is_some() {
-            self.antall_aksjer.set_text(&s.antall_aksjer.to_string());
-        }
-        if e.leder.is_some() {
-            self.leder.set_text(&s.leder);
-        }
-        merknader
+        (linje, merk)
     }
 
     /// Feltene som er feil, merket røde. Resten nullstilles.
@@ -149,7 +135,7 @@ impl Felt {
             ("leverandoergjeld", self.lev.upcast_ref()),
         ];
         for (id, w) in rader {
-            if har(id) || (id == "bankinnskudd" && har("aapningsbalanse")) {
+            if har(id) || feil.iter().any(|(f, _)| vs::merkes(f) == id) {
                 w.add_css_class("error");
             } else {
                 w.remove_css_class("error");
@@ -170,17 +156,18 @@ impl Felt {
 /// Åpner skjemaet. Har `selskap.yaml` selskapets egne opplysninger, sier den det i stedet.
 pub fn aapne(ui: &Rc<Ui>) {
     if !skjema::kan_fylles(&ui.rot) {
-        ui.toast(&tr!("selskap.yaml har allerede selskapets egne opplysninger. Rett dem i fila."));
+        ui.toast(&vs::allerede_fylt());
         return;
     }
+    let tk = vs::tekster();
     let side = adw::PreferencesPage::new();
     let melding = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["error"]).visible(false).margin_start(12).margin_end(12).build();
 
     // Søket i Enhetsregisteret: det eneste i skjemaet som går ut av maskinen, og bare når
     // eieren trykker «Søk».
-    let finn = adw::PreferencesGroup::builder().title(tr!("Finn selskapet")).description(tr!("Søk i Brønnøysundregistrene, så fylles navn, nummer, adresse, stiftelsesdato, aksjekapital og leder inn for deg. Søket sender bare det du skriver i søkefeltet. Ingenting annet forlater maskinen.")).build();
-    let sokefelt = adw::EntryRow::builder().title(tr!("Navn eller organisasjonsnummer")).build();
-    let sok = gtk::Button::builder().label(tr!("Søk")).valign(gtk::Align::Center).css_classes(["pill"]).build();
+    let finn = adw::PreferencesGroup::builder().title(tk.finn_tittel.as_str()).description(tk.finn_beskrivelse.as_str()).build();
+    let sokefelt = adw::EntryRow::builder().title(tk.sokefelt.as_str()).build();
+    let sok = gtk::Button::builder().label(tk.sok.as_str()).valign(gtk::Align::Center).css_classes(["pill"]).build();
     sokefelt.add_suffix(&sok);
     finn.add(&sokefelt);
     let sokestatus = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["caption", "dim-label"]).margin_top(6).visible(false).build();
@@ -190,40 +177,44 @@ pub fn aapne(ui: &Rc<Ui>) {
     let treffgruppe = adw::PreferencesGroup::builder().visible(false).build();
     side.add(&treffgruppe);
 
-    let om = adw::PreferencesGroup::builder().title(tr!("Selskapet")).description(tr!("Slik det står i Brønnøysundregistrene (brreg.no).")).build();
-    let navn = rad(&om, &tr!("Navn, for eksempel Fjellbekk Invest AS"));
-    let org_nummer = tallrad(&om, &tr!("Organisasjonsnummer (9 siffer)"));
-    let stiftelsesdato = rad(&om, &tr!("Stiftelsesdato (DD.MM.ÅÅÅÅ)"));
-    let aksjekapital = tallrad(&om, &tr!("Aksjekapital i kroner"));
-    let adresse = rad(&om, &tr!("Forretningsadresse"));
-    let leder = rad(&om, &tr!("Daglig leder og styreleder"));
-    let epost = rad(&om, &tr!("E-post"));
-    epost.set_input_purpose(gtk::InputPurpose::Email);
-    side.add(&om);
+    // Gruppene og feltene er kjernens, så Mac og Windows spør om det samme.
+    let mut rader: std::collections::HashMap<&'static str, gtk::Widget> = std::collections::HashMap::new();
+    let mut sum = None;
+    for g in vs::grupper() {
+        let gruppe = adw::PreferencesGroup::builder().title(g.tittel.as_str()).description(g.beskrivelse.as_str()).build();
+        for f in &g.felt {
+            let w: gtk::Widget = match f.slag {
+                "hemmelig" => {
+                    let r = adw::PasswordEntryRow::builder().title(f.ledetekst.as_str()).build();
+                    gruppe.add(&r);
+                    r.upcast()
+                }
+                "tall" => tallrad(&gruppe, &f.ledetekst).upcast(),
+                "epost" => {
+                    let r = rad(&gruppe, &f.ledetekst);
+                    r.set_input_purpose(gtk::InputPurpose::Email);
+                    r.upcast()
+                }
+                _ => rad(&gruppe, &f.ledetekst).upcast(),
+            };
+            rader.insert(f.id, w);
+        }
+        if g.id == "balanse" {
+            let l = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["caption", "dim-label"]).margin_top(6).build();
+            gruppe.add(&l);
+            sum = Some(l);
+        }
+        side.add(&gruppe);
+    }
+    let sum = sum.expect("åpningsbalansen er en av gruppene");
+    let fodselsnummer = rader.remove("fodselsnummer").expect("fødselsnummeret").downcast::<adw::PasswordEntryRow>().expect("en passordrad");
+    let ta = |id: &str| rader.get(id).cloned().expect("feltet finnes i kjernens skjema").downcast::<adw::EntryRow>().expect("en tekstrad");
+    let (navn, org_nummer, stiftelsesdato, aksjekapital, adresse, leder, epost) = (ta("navn"), ta("org_nummer"), ta("stiftelsesdato"), ta("aksjekapital"), ta("adresse"), ta("leder"), ta("epost"));
+    let (eier, antall_aksjer) = (ta("eier"), ta("antall_aksjer"));
+    let (bank, annen_ek, laan, avsatt, skatt, lev) = (ta("bankinnskudd"), ta("annen_egenkapital"), ta("laan_fra_aksjonaer"), ta("avsatt_utbytte"), ta("betalbar_skatt"), ta("leverandoergjeld"));
 
-    let eiergruppe = adw::PreferencesGroup::builder().title(tr!("Eieren")).description(tr!("Den som eier aksjene i selskapet. Fødselsnummeret lagres bare på denne maskinen, og brukes i aksjonærregisteroppgaven. Aksjene føres som ordinære aksjer.")).build();
-    let eier = rad(&eiergruppe, &tr!("Navn"));
-    let fodselsnummer = adw::PasswordEntryRow::builder().title(tr!("Fødselsnummer (11 siffer)")).build();
-    eiergruppe.add(&fodselsnummer);
-    let antall_aksjer = tallrad(&eiergruppe, &tr!("Antall aksjer"));
-    side.add(&eiergruppe);
-
-    let balanse = adw::PreferencesGroup::builder()
-        .title(tr!("Åpningsbalansen"))
-        .description(tr!("Tallene fra balansen i siste innsendte årsregnskap, altså per 31.12 året før det første året du fører i Ekorn. Ble selskapet stiftet i det første året, står bare aksjekapitalen her, som bankinnskudd. Tomt er 0."))
-        .build();
-    let bank = tallrad(&balanse, &tr!("Bankinnskudd"));
-    let annen_ek = tallrad(&balanse, &tr!("Annen egenkapital (minus ved underskudd)"));
-    let laan = tallrad(&balanse, &tr!("Lån fra deg til selskapet"));
-    let avsatt = tallrad(&balanse, &tr!("Avsatt utbytte, ikke utbetalt"));
-    let skatt = tallrad(&balanse, &tr!("Betalbar skatt for året før"));
-    let lev = tallrad(&balanse, &tr!("Ubetalte regninger fra året før"));
-    let sum = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["caption", "dim-label"]).margin_top(6).build();
-    balanse.add(&sum);
-    side.add(&balanse);
-
-    let postgruppe = adw::PreferencesGroup::builder().title(tr!("Aksjer selskapet eier")).description(tr!("Aksjer i andre selskaper, til det de kostet. Kjøpt før det første året du fører i Ekorn? La kjøpsåret stå tomt: da hører aksjene med i åpningsbalansen over. Kjøpt senere? Skriv kjøpsåret, så kommer kjøpet fra fila fra banken.")).build();
-    let ny_post = gtk::Button::builder().label(tr!("Legg til aksjer …")).css_classes(["pill", "flat"]).halign(gtk::Align::Start).build();
+    let postgruppe = adw::PreferencesGroup::builder().title(tk.poster_tittel.as_str()).description(tk.poster_beskrivelse.as_str()).build();
+    let ny_post = gtk::Button::builder().label(tk.ny_post.as_str()).css_classes(["pill", "flat"]).halign(gtk::Align::Start).build();
     postgruppe.add(&ny_post);
     side.add(&postgruppe);
 
@@ -234,10 +225,7 @@ pub fn aapne(ui: &Rc<Ui>) {
         let (felt, sum) = (felt.clone(), sum.clone());
         Rc::new(move || {
             let (s, _) = felt.les();
-            let eiendeler = s.bankinnskudd + s.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).map(|p| p.kostpris).sum::<i64>();
-            let ek_gjeld = s.aksjekapital + s.annen_egenkapital + s.laan_fra_aksjonaer + s.avsatt_utbytte + s.betalbar_skatt + s.leverandoergjeld;
-            let (e, g) = (ekorn_core::regnskap::kr(eiendeler * 100), ekorn_core::regnskap::kr(ek_gjeld * 100));
-            sum.set_text(&if eiendeler == ek_gjeld { tr!("Eiendeler {e} = egenkapital og gjeld {g}. Balansen går opp.", e, g) } else { tr!("Eiendeler {e}, egenkapital og gjeld {g}. Balansen går ikke opp ennå.", e, g) });
+            sum.set_text(&vs::balanse(&s).0);
         })
     };
     {
@@ -266,58 +254,38 @@ pub fn aapne(ui: &Rc<Ui>) {
                 }
                 finn.set_visible(false);
                 // Sjekkes før noe sendes: et fødselsnummer går aldri ut, og vises ikke igjen.
-                if let Err(e) = brreg::tolk_sporsmaal(&tekst) {
+                if let Err(e) = vs::kan_soekes(&tekst) {
                     status(&e, true);
                     return;
                 }
-                status(&tr!("Søker i Brønnøysundregistrene …"), false);
+                status(&vs::soeker(), false);
                 sok.set_sensitive(false);
                 let (felt, finn, sok, treffrader, status) = (felt.clone(), finn.clone(), sok.clone(), treffrader.clone(), status.clone());
                 glib::spawn_future_local(async move {
-                    let r = gio::spawn_blocking(move || brreg::sok(&tekst)).await.unwrap_or_else(|_| Err(tr!("Søket stoppet uventet. Prøv igjen.")));
+                    let r = gio::spawn_blocking(move || vs::sok(&tekst)).await.unwrap_or_else(|_| Err(vs::stoppet()));
                     sok.set_sensitive(true);
-                    let (treff, i_alt) = match r {
+                    let (linje, treff) = match r {
                         Ok(t) => t,
                         Err(e) => return status(&e, true),
                     };
-                    // Tusener med mellomrom: 51 246.
-                    let tall = |n: u64| ekorn_core::regnskap::kr(n as i64 * 100).trim_end_matches(" kr").trim_end_matches(",00").to_string();
-                    status(
-                        &match (treff.len() as u64, i_alt) {
-                            (0, _) => tr!("Ingen treff. Prøv færre ord, eller organisasjonsnummeret."),
-                            (1, 1) => tr!("Ett treff. Velg det, så fylles feltene under inn."),
-                            (n, alle) if n == alle => tr!("{n} treff. Velg selskapet ditt, så fylles feltene under inn.", n),
-                            (n, alle) => tr!("Viser {n} av {alle} treff. Finner du ikke selskapet, skriv mer av navnet eller organisasjonsnummeret.", n, alle = tall(alle)),
-                        },
-                        false,
-                    );
+                    status(&linje, false);
                     for t in treff {
-                        let under = match &t.merknad {
-                            Some(m) => format!("{} · {m}", brreg::linje(&t)),
-                            None => brreg::linje(&t),
-                        };
-                        let rad = adw::ActionRow::builder().title(glib::markup_escape_text(&t.navn)).subtitle(glib::markup_escape_text(&under)).activatable(true).build();
-                        rad.add_suffix(&gtk::Label::builder().label(tr!("Velg")).css_classes(["accent"]).build());
+                        let rad = adw::ActionRow::builder().title(glib::markup_escape_text(&t.navn)).subtitle(glib::markup_escape_text(&t.under)).activatable(true).build();
+                        rad.add_suffix(&gtk::Label::builder().label(vs::tekster().velg).css_classes(["accent"]).build());
                         let (felt2, finn2, rader2, status2) = (felt.clone(), finn.clone(), treffrader.clone(), status.clone());
                         rad.connect_activated(move |_| {
-                            status2(&tr!("Henter {navn} …", navn = t.navn), false);
+                            status2(&vs::henter(&t.navn), false);
                             let (felt, finn, treffrader, status, nr) = (felt2.clone(), finn2.clone(), rader2.clone(), status2.clone(), t.org_nummer.clone());
                             glib::spawn_future_local(async move {
-                                let r = gio::spawn_blocking(move || brreg::hent(&nr)).await.unwrap_or_else(|_| Err(tr!("Søket stoppet uventet. Prøv igjen.")));
+                                let r = gio::spawn_blocking(move || brreg::hent(&nr)).await.unwrap_or_else(|_| Err(vs::stoppet()));
                                 match r {
                                     Ok(e) => {
-                                        let merknader = felt.fyll(&e);
+                                        let (linje, merk) = felt.fyll(&e);
                                         for r in treffrader.borrow_mut().drain(..) {
                                             finn.remove(&r);
                                         }
                                         finn.set_visible(false);
-                                        let fylt = tr!("Fylt inn fra Brønnøysundregistrene. Se over feltene, og fyll inn resten selv: e-post, eieren og åpningsbalansen.");
-                                        if merknader.is_empty() {
-                                            status(&fylt, false);
-                                        } else {
-                                            status(&format!("{}
-{fylt}", merknader.join(" ")), true);
-                                        }
+                                        status(&linje, merk);
                                         felt.epost.grab_focus();
                                     }
                                     Err(e) => status(&e, true),
@@ -356,19 +324,17 @@ pub fn aapne(ui: &Rc<Ui>) {
             let (s, mut feil) = felt.les();
             feil.extend(skjema::feil(&s));
             felt.merk(&feil);
-            if feil.is_empty() {
-                melding.set_visible(false);
-                return true;
-            }
-            let mut sett = Vec::new();
-            for (_, m) in &feil {
-                if !sett.contains(m) {
-                    sett.push(m.clone());
+            match vs::feilmelding(&feil) {
+                None => {
+                    melding.set_visible(false);
+                    true
+                }
+                Some(tekst) => {
+                    melding.set_text(&tekst);
+                    melding.set_visible(true);
+                    false
                 }
             }
-            melding.set_text(&format!("{}\n{}", tr!("Ingenting er lagret ennå. Rett feltene som er merket:"), sett.iter().map(|m| format!("•  {m}")).collect::<Vec<_>>().join("\n")));
-            melding.set_visible(true);
-            false
         })
     };
     let sjekk_igjen = {
@@ -406,12 +372,13 @@ pub fn aapne(ui: &Rc<Ui>) {
         let (felt, side, o, sj) = (felt.clone(), side.clone(), oppdater_sum.clone(), sjekk_igjen.clone());
         ny_post.connect_clicked(move |_| {
             let nr = felt.poster.borrow().len() + 1;
-            let gruppe = adw::PreferencesGroup::builder().title(tr!("Aksjer {nr}", nr)).build();
-            let selskap = rad(&gruppe, &tr!("Selskapet aksjene er i"));
-            let org_nummer = tallrad(&gruppe, &tr!("Organisasjonsnummeret til selskapet"));
-            let eierandel = rad(&gruppe, &tr!("Eierandel i prosent"));
-            let kostpris = tallrad(&gruppe, &tr!("Kostpris i kroner"));
-            let kjopt_aar = tallrad(&gruppe, &tr!("Kjøpsår (tomt hvis kjøpt før det første året i Ekorn)"));
+            let gruppe = adw::PreferencesGroup::builder().title(vs::post_tittel(nr)).build();
+            let mut r: Vec<adw::EntryRow> = vs::postfelt().iter().map(|f| if f.slag == "tall" { tallrad(&gruppe, &f.ledetekst) } else { rad(&gruppe, &f.ledetekst) }).collect();
+            let kjopt_aar = r.pop().expect("kjøpsåret");
+            let kostpris = r.pop().expect("kostprisen");
+            let eierandel = r.pop().expect("eierandelen");
+            let org_nummer = r.pop().expect("organisasjonsnummeret");
+            let selskap = r.pop().expect("selskapet");
             for r in [&kostpris, &kjopt_aar] {
                 let o = o.clone();
                 r.connect_changed(move |_| o());
@@ -428,9 +395,9 @@ pub fn aapne(ui: &Rc<Ui>) {
     }
 
     // Knappene står nederst, der eieren er når skjemaet er fylt ut, og er alltid synlige.
-    let lagre = gtk::Button::builder().label(tr!("Lagre selskapet")).css_classes(["pill", "suggested-action"]).build();
-    let avbryt = gtk::Button::builder().label(tr!("Avbryt")).css_classes(["pill"]).build();
-    let bare_malen = gtk::Button::builder().label(tr!("Heller fylle inn fila selv? Lag bare malen")).css_classes(["flat", "lenke"]).hexpand(true).halign(gtk::Align::Start).build();
+    let lagre = gtk::Button::builder().label(tk.lagre.as_str()).css_classes(["pill", "suggested-action"]).build();
+    let avbryt = gtk::Button::builder().label(tk.avbryt.as_str()).css_classes(["pill"]).build();
+    let bare_malen = gtk::Button::builder().label(tk.bare_malen.as_str()).css_classes(["flat", "lenke"]).hexpand(true).halign(gtk::Align::Start).build();
     let hode = adw::HeaderBar::new();
     let fot = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(8).margin_top(10).margin_bottom(10).margin_start(24).margin_end(24).build();
     fot.append(&bare_malen);
@@ -444,7 +411,7 @@ pub fn aapne(ui: &Rc<Ui>) {
     visning.add_top_bar(&hode);
     visning.add_bottom_bar(&fot);
     visning.set_content(Some(&rull));
-    let dialog = adw::Dialog::builder().title(tr!("Fyll inn selskapet")).content_width(620).content_height(760).child(&visning).focus_widget(&sokefelt).build();
+    let dialog = adw::Dialog::builder().title(tk.tittel.as_str()).content_width(620).content_height(760).child(&visning).focus_widget(&sokefelt).build();
 
     {
         let d = dialog.clone();
@@ -467,11 +434,10 @@ pub fn aapne(ui: &Rc<Ui>) {
                 return;
             }
             let (s, _) = felt.les();
-            let r = skjema::skriv(&ui.rot, &s).map(|k| k.linjer.join("\n"));
+            let r = vs::lagre(&ui.rot, &s);
             let _ = logg::foer_svar(&ui.rot, "start", None, &r);
             match r {
                 Ok(t) => {
-                    mapper::husk(&ui.rot);
                     *ui.startmelding.borrow_mut() = Some((t, false));
                     d.close();
                     ui.oppdater();

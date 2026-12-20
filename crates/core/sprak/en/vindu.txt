@@ -1289,3 +1289,15 @@ en: Couldn't write the key file {fil}: {e}
 
 nb: Begynn på {aar}
 en: Start {aar}
+
+nb: Det er ingen åpen merknad på det svaret. Ingenting er endret.
+en: There is no open comment on that answer. Nothing has been changed.
+
+nb: «{valg}» er ikke et av valgene på «{sporsmal}». Ingenting er lagret.
+en: "{valg}" is not one of the choices for "{sporsmal}". Nothing has been saved.
+
+nb: Det er ikke noe spørsmål som venter på svar. Ingenting er lagret.
+en: There is no question waiting for an answer. Nothing has been saved.
+
+nb: Landet «{land}» er ikke et av dem Ekorn kjenner: {mulige}. Ingenting er lagt til.
+en: Ekorn doesn't know the country "{land}". Known: {mulige}. Nothing has been added.

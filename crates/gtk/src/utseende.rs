@@ -5,12 +5,11 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::SystemTime;
 
-use ekorn_core::sprak::Sprak;
 use ekorn_core::utseende::{mappe, Utseende, FIL};
 use adw::prelude::*;
 use gtk::glib;
 
-use crate::farger::{kjenner_variabler, kontrast};
+use crate::farger::kjenner_variabler;
 use crate::Ui;
 
 thread_local! {
@@ -49,7 +48,7 @@ fn css(u: &Utseende, system: f64, variabler: bool) -> String {
     if !u.accent.is_empty() {
         let a = &u.accent;
         // Teksten oppå aksenten er den av lys og mørk som leses best.
-        let paa = if kontrast("#FFFFFF", a).unwrap_or(0.0) >= kontrast("#12161E", a).unwrap_or(0.0) { "#FFFFFF" } else { "#12161E" };
+        let paa = ekorn_core::vindu::farger::paa(a);
         css += &format!("@define-color accent_bg_color {a};\n@define-color accent_color {a};\n@define-color accent_fg_color {paa};\n");
         if variabler {
             css += &format!(":root {{ --accent-bg-color: {a}; --accent-color: {a}; --accent-fg-color: {paa}; }}\n");
@@ -76,8 +75,8 @@ fn ha_paa(ui: &Rc<Ui>, u: &Utseende) {
         }
     });
     let foer = NAA.replace(u.clone());
-    let byttet = ekorn_core::sprak::naa() != spraak(u);
-    ekorn_core::sprak::sett(spraak(u));
+    let byttet = ekorn_core::sprak::naa() != ekorn_core::sprak::for_utseende(u);
+    ekorn_core::sprak::sett(ekorn_core::sprak::for_utseende(u));
     if foer.sidebar != u.sidebar {
         ui.sett_sidefelt(u.sidebar);
     }
@@ -99,22 +98,6 @@ fn ha_paa(ui: &Rc<Ui>, u: &Utseende) {
     }
 }
 
-/// Språket vinduet skal snakke: `EKORN_SPRAK` først, så `language` i utseendet, så maskinens
-/// språk. Samme rekkefølge som i `ekorn_core::sprak`, men med utseendet som nettopp er lest.
-fn spraak(u: &Utseende) -> Sprak {
-    let miljo = |navn: &str| std::env::var(navn).ok().filter(|v| !v.is_empty());
-    if let Some(s) = miljo(ekorn_core::sprak::MILJO).as_deref().and_then(Sprak::fra_kode) {
-        return s;
-    }
-    if let Some(s) = Sprak::fra_kode(&u.language) {
-        return s;
-    }
-    match ["LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(|n| miljo(n)) {
-        Some(v) if Sprak::fra_kode(&v) == Some(Sprak::En) => Sprak::En,
-        _ => Sprak::Nb,
-    }
-}
-
 /// Les fila nå og ha på det som står der. Det som er galt med fila sies som en melding.
 pub fn les(ui: &Rc<Ui>) {
     let (u, galt) = Utseende::les(&mappe());
@@ -127,7 +110,7 @@ pub fn les(ui: &Rc<Ui>) {
 /// Utseendet i fila før vinduet finnes: størrelsen vinduet åpnes i står der.
 pub fn foer_vinduet() {
     let u = Utseende::les(&mappe()).0;
-    ekorn_core::sprak::sett(spraak(&u));
+    ekorn_core::sprak::sett(ekorn_core::sprak::for_utseende(&u));
     NAA.set(u);
 }
 

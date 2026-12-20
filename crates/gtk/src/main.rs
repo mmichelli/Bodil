@@ -14,7 +14,8 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use ekorn_core::utseende::{fyll, HANDLINGER};
-use ekorn_core::{i_dag, kjerne, laas, logg, mapper, sikre, sprak, tr};
+use ekorn_core::vindu::{self, aarskort};
+use ekorn_core::{i_dag, kjerne, laas, logg, mapper, tr};
 use gtk::{gdk, gio, glib};
 
 mod deler;
@@ -37,17 +38,9 @@ use deler::{etikett, framhev, med_tast, melding, overskrift, pille, sidetekst, t
 use flyt::Flyt;
 use utseende::uts;
 
-/// Teksten med denne id-en: Ekorns egen, eller den eieren har satt i `look.json`.
-/// En sti slik folk kjenner den igjen: hjemmemappa som `~`.
-pub fn kort_sti(sti: &std::path::Path) -> String {
-    let hjem = std::env::var_os("HOME").map(std::path::PathBuf::from).filter(|h| h.as_os_str().len() > 1);
-    match hjem.as_ref().and_then(|h| sti.strip_prefix(h).ok()) {
-        Some(rest) if rest.as_os_str().is_empty() => "~".into(),
-        Some(rest) => format!("~/{}", rest.display()),
-        None => sti.display().to_string(),
-    }
-}
+pub use ekorn_core::vindu::tekst::{kort_sti, uten_kommandoer};
 
+/// Teksten med denne id-en: Ekorns egen, eller den eieren har satt i `look.json`.
 pub fn t(id: &str) -> String {
     uts(|u| u.tekst_paa_spraaket(id))
 }
@@ -242,13 +235,12 @@ impl Ui {
     /// Skriver fristene til `frister.ics` i regnskapsmappa, viser hvordan de legges inn, og
     /// åpner fila i kalenderen hvis eieren vil.
     fn legg_i_kalenderen(self: &Rc<Self>) {
-        let fil = self.rot.join("frister.ics");
-        match kjerne::skriv_kalender(&self.rot, &fil, i_dag()) {
-            Ok(linjer) => {
-                let tekst = linjer.iter().map(|l| l.trim_start().to_string()).collect::<Vec<_>>().join("\n\n");
-                let d = adw::AlertDialog::new(Some(&tr!("Fristene er klare for kalenderen")), Some(&tekst));
-                d.add_response("lukk", &tr!("Lukk"));
-                d.add_response("aapne", &tr!("Åpne i kalenderen"));
+        match vindu::steg::kalender(&self.rot, i_dag()) {
+            Ok((fil, tekst)) => {
+                let (tittel, lukk, aapne) = vindu::oversikt::kalender_dialog();
+                let d = adw::AlertDialog::new(Some(&tittel), Some(&tekst));
+                d.add_response("lukk", &lukk);
+                d.add_response("aapne", &aapne);
                 d.set_response_appearance("aapne", adw::ResponseAppearance::Suggested);
                 d.set_default_response(Some("aapne"));
                 let ui = self.clone();
@@ -271,20 +263,20 @@ impl Ui {
     /// Brev om forsinkelsesgebyr eller tvangsmulkt: velg brevet, og se hva det betyr og hva
     /// som gjøres i dag for årene i denne mappa.
     fn brev(self: &Rc<Self>) {
-        let d = adw::AlertDialog::new(Some(&tr!("Hvilket brev har du fått?")), Some(&tr!("Står det «forsinkelsesgebyr» i brevet, er det fra Regnskapsregisteret. Står det «tvangsmulkt», er det fra Skatteetaten.")));
-        d.add_response("gebyr", &tr!("Forsinkelsesgebyr"));
-        d.add_response("tvangsmulkt", &tr!("Tvangsmulkt"));
-        d.add_response("avbryt", &tr!("Avbryt"));
+        let (tittel, tekst, valg) = vindu::oversikt::brev_spoersmaal();
+        let d = adw::AlertDialog::new(Some(&tittel), Some(&tekst));
+        for (id, navn) in &valg {
+            d.add_response(id, navn);
+        }
+        d.add_response("avbryt", &t("felles.avbryt"));
         d.set_close_response("avbryt");
         let ui = self.clone();
         d.connect_response(None, move |_, svar| {
             if svar == "avbryt" {
                 return;
             }
-            match kjerne::brev(&ui.rot, Some(svar), i_dag()) {
-                Ok(linjer) => {
-                    let (tittel, resten) = linjer.split_first().map(|(t, r)| (t.clone(), r.to_vec())).unwrap_or_default();
-                    let tekst = resten.iter().map(|l| l.trim_start()).collect::<Vec<_>>().join("\n").trim().to_string();
+            match vindu::steg::brev(&ui.rot, svar, i_dag()) {
+                Ok((tittel, tekst)) => {
                     let vis = adw::AlertDialog::new(Some(&tittel), Some(&tekst));
                     vis.add_response("lukk", &tr!("Lukk"));
                     vis.present(Some(&ui.win));
@@ -298,17 +290,14 @@ impl Ui {
     /// Et annet selskap: en av mappene som er brukt før, eller en ny. Vinduet åpnes på nytt
     /// i den mappa, så ingenting fra dette selskapet blir med over.
     fn bytt_selskap(self: &Rc<Self>) {
-        let andre: Vec<PathBuf> = mapper::siste().into_iter().filter(|m| *m != self.rot).collect();
-        let tekst = if andre.is_empty() { tr!("Hvert selskap har sin egen mappe. Velg mappa til det andre selskapet, eller en tom mappe for et nytt.") } else { tr!("Hvert selskap har sin egen mappe. Velg et av selskapene du har brukt, eller en annen mappe.") };
-        let naa = kjerne::selskapsnavn(&self.rot).unwrap_or_else(|| kort_sti(&self.rot));
-        let tekst = format!("{}\n\n{tekst}", tr!("Nå åpent: {naa}", naa));
-        let d = adw::AlertDialog::new(Some(&tr!("Åpne et annet selskap")), Some(&tekst));
-        for (i, m) in andre.iter().enumerate() {
-            let navn = kjerne::selskapsnavn(m).unwrap_or_else(|| m.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
-            d.add_response(&format!("m{i}"), &navn);
+        let (tittel, tekst, andre, velg) = vindu::oversikt::bytt_selskap(&self.rot);
+        let d = adw::AlertDialog::new(Some(&tittel), Some(&tekst));
+        for (i, (_, navn)) in andre.iter().enumerate() {
+            d.add_response(&format!("m{i}"), navn);
         }
-        d.add_response("velg", &tr!("Velg mappe …"));
-        d.add_response("avbryt", &tr!("Avbryt"));
+        let andre: Vec<PathBuf> = andre.into_iter().map(|(m, _)| m).collect();
+        d.add_response("velg", &velg);
+        d.add_response("avbryt", &t("felles.avbryt"));
         d.set_close_response("avbryt");
         let ui = self.clone();
         d.connect_response(None, move |_, svar| {
@@ -344,104 +333,84 @@ impl Ui {
         let boks = &self.sidefelt;
         toem(boks);
         boks.set_spacing(deler::luft(12));
-        // Frister som har gått ut for et år som ikke er låst, står øverst.
-        let forfalte = kjerne::forfalte(&self.rot, i_dag());
+        let felt = uts(|u| vindu::oversikt::sidefelt(&self.rot, u, i_dag()));
         // Frister som har gått ut, ligger sammenfoldet bak en dempet linje: fristene som
         // kommer, er det som skal gjøres nå. Foldet ut er dagene røde.
-        if !forfalte.is_empty() {
+        if let Some(forfalte) = &felt.forfalte {
             let indre = gtk::Box::new(gtk::Orientation::Vertical, deler::luft(12));
             indre.set_margin_top(8);
-            for f in &forfalte {
-                for (dato, navn, dager) in &f.frister {
-                    let rad = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-                    let tall = gtk::Label::builder().label(dager.to_string()).width_chars(3).xalign(1.0).valign(gtk::Align::Start).css_classes(["dager", "numeric", "error"]).build();
-                    let (dager, aar) = (dager.to_string(), f.aar.to_string());
-                    tall.set_tooltip_text(Some(&tr!("Gikk ut for {dager} dager siden", dager)));
-                    let tekst = gtk::Box::new(gtk::Orientation::Vertical, 2);
-                    tekst.append(&sidetekst(&sprak::tr(navn), &["heading"]));
-                    tekst.append(&sidetekst(&tr!("For {dager} dager siden ({dato}), for {aar}", dager, dato = dato.format("%d.%m.%Y"), aar), &["caption", "dim-label"]));
-                    rad.append(&tall);
-                    rad.append(&tekst);
-                    indre.append(&rad);
-                }
+            for f in &forfalte.frister {
+                let rad = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+                let tall = gtk::Label::builder().label(f.dager.to_string()).width_chars(3).xalign(1.0).valign(gtk::Align::Start).css_classes(["dager", "numeric", "error"]).build();
+                tall.set_tooltip_text(Some(&f.hjelp));
+                let tekst = gtk::Box::new(gtk::Orientation::Vertical, 2);
+                tekst.append(&sidetekst(&f.navn, &["heading"]));
+                tekst.append(&sidetekst(&f.under, &["caption", "dim-label"]));
+                rad.append(&tall);
+                rad.append(&tekst);
+                indre.append(&rad);
             }
-            let hva = sidetekst(&tr!("Er det sendt inn et annet sted, er alt i orden. Hvis ikke: lever så snart du kan."), &["caption"]);
+            let hva = sidetekst(&forfalte.hva_naa, &["caption"]);
             hva.set_wrap(true);
             indre.append(&hva);
-            let antall: usize = forfalte.iter().map(|f| f.frister.len()).sum();
-            let aar = forfalte.iter().map(|f| f.aar.to_string()).collect::<Vec<_>>().join(", ");
-            let tittel = if antall == 1 { tr!("1 frist for {aar} har gått ut", aar) } else { tr!("{n} frister for {aar} har gått ut", n = antall, aar) };
-            let etikett = sidetekst(&tittel, &["heading", "dim-label"]);
+            let etikett = sidetekst(&forfalte.tittel, &["heading", "dim-label"]);
             let ekspander = gtk::Expander::builder().label_widget(&etikett).child(&indre).expanded(self.forfalt_aapen.get()).build();
             let ui = self.clone();
             ekspander.connect_expanded_notify(move |e| ui.forfalt_aapen.set(e.is_expanded()));
             boks.append(&ekspander);
         }
-        let kommende = sidetekst(&t("side.frister"), &["heading", "dim-label"]);
-        if !forfalte.is_empty() {
+        let kommende = sidetekst(&felt.frister_tittel, &["heading", "dim-label"]);
+        if felt.forfalte.is_some() {
             kommende.set_margin_top(12);
         }
         boks.append(&kommende);
-        let kalender = gtk::Button::builder().label(tr!("Legg til i kalenderen")).halign(gtk::Align::Start).css_classes(["flat", "lenke"]).build();
-        kalender.set_tooltip_text(Some(&tr!("Lager en kalenderfil med fristene for de neste ti årene, med varsel før hver frist.")));
+        let kalender = gtk::Button::builder().label(felt.kalender.as_str()).halign(gtk::Align::Start).css_classes(["flat", "lenke"]).build();
+        kalender.set_tooltip_text(Some(&felt.kalender_hjelp));
         let ui = self.clone();
         kalender.connect_clicked(move |_| ui.legg_i_kalenderen());
         boks.append(&kalender);
-        for f in kjerne::frister(i_dag()) {
+        for f in &felt.frister {
             let rad = gtk::Box::new(gtk::Orientation::Horizontal, 12);
             let dager = gtk::Label::builder().label(f.dager.to_string()).width_chars(3).xalign(1.0).valign(gtk::Align::Start).css_classes(["dager", "numeric"]).build();
-            if f.dager <= 21 {
+            if f.snart {
                 dager.add_css_class("warning");
             }
-            let (dager_tekst, aar_tekst) = (f.dager.to_string(), f.for_aar.to_string());
-            dager.set_tooltip_text(Some(&tf("side.dager_igjen", &[("dager", &dager_tekst)])));
+            dager.set_tooltip_text(Some(&f.hjelp));
             let tekst = gtk::Box::new(gtk::Orientation::Vertical, 2);
-            tekst.append(&sidetekst(f.navn, &["heading"]));
-            let mut under = tf("side.frist", &[("dato", &f.dato.format("%d.%m.%Y").to_string()), ("aar", &aar_tekst), ("dager", &dager_tekst)]);
-            if let Some(fl) = kjerne::flyttet_fra(f.dato, f.navn) {
-                under = format!("{under} · {fl}");
-            }
-            tekst.append(&sidetekst(&under, &["caption", "dim-label"]));
+            tekst.append(&sidetekst(&f.navn, &["heading"]));
+            tekst.append(&sidetekst(&f.under, &["caption", "dim-label"]));
             // Tallet er dager: enheten står under, så det ikke må gjettes.
             let teller = gtk::Box::builder().orientation(gtk::Orientation::Vertical).valign(gtk::Align::Start).build();
             teller.append(&dager);
-            teller.append(&gtk::Label::builder().label(if f.dager == 1 { tr!("dag") } else { tr!("dager") }).xalign(1.0).css_classes(["caption", "dim-label"]).build());
+            teller.append(&gtk::Label::builder().label(f.enhet.as_str()).xalign(1.0).css_classes(["caption", "dim-label"]).build());
             rad.append(&teller);
             rad.append(&tekst);
             boks.append(&rad);
         }
-        let laaste = sidetekst(&t("side.laaste"), &["heading", "dim-label"]);
+        let laaste = sidetekst(&felt.laaste_tittel, &["heading", "dim-label"]);
         laaste.set_margin_top(12);
         boks.append(&laaste);
-        let sjekk = gtk::Button::builder().label(t("side.kontroller_laaste")).halign(gtk::Align::Start).css_classes(["flat", "lenke"]).build();
+        let sjekk = gtk::Button::builder().label(felt.kontroller_laaste.as_str()).halign(gtk::Align::Start).css_classes(["flat", "lenke"]).build();
         let ui = self.clone();
         sjekk.connect_clicked(move |_| {
-            let (funn, merknader) = laas::kontroller(&ui.rot, false);
-            let mut linjer: Vec<String> = merknader.iter().map(|m| tr!("Merk: {m}", m)).collect();
-            let feil = !funn.is_empty();
-            if feil {
-                linjer.extend(funn.iter().map(|f| format!("- {f}")));
-            } else {
-                linjer.push(tr!("OK: ingen låste år er endret."));
-            }
-            *ui.laasmelding.borrow_mut() = Some((linjer.join("\n"), feil));
+            *ui.laasmelding.borrow_mut() = Some(vindu::steg::kontroller_laaste(&ui.rot));
             ui.oppdater();
         });
         boks.append(&sjekk);
         if let Some((tekst, feil)) = &*self.laasmelding.borrow() {
             boks.append(&melding(tekst, *feil));
         }
-        if !uts(|u| u.skjult("mappe")) {
-            let mappe = sidetekst(&tf("side.mappe", &[("sti", &kort_sti(&self.rot))]), &["caption", "dim-label"]);
+        if let Some(sti) = &felt.mappe {
+            let mappe = sidetekst(sti, &["caption", "dim-label"]);
             mappe.set_wrap_mode(gtk::pango::WrapMode::WordChar);
             mappe.set_vexpand(true);
             mappe.set_valign(gtk::Align::End);
             boks.append(&mappe);
         }
         // Bytt selskap rett under mappa, så det synes uten paletten.
-        let bytt = gtk::Button::builder().label(tr!("Åpne et annet selskap …")).halign(gtk::Align::Start).css_classes(["flat", "lenke"]).build();
-        bytt.set_tooltip_text(Some(&tr!("Ctrl+O. Hvert selskap har sin egen mappe.")));
-        if uts(|u| u.skjult("mappe")) {
+        let bytt = gtk::Button::builder().label(felt.bytt_selskap.as_str()).halign(gtk::Align::Start).css_classes(["flat", "lenke"]).build();
+        bytt.set_tooltip_text(Some(&felt.bytt_selskap_hjelp));
+        if felt.mappe.is_none() {
             bytt.set_vexpand(true);
             bytt.set_valign(gtk::Align::End);
         }
@@ -454,56 +423,46 @@ impl Ui {
         let rot = &self.rot;
         let side = &self.oversikt;
         side.toem();
-        side.legg(&tittel(kjerne::selskapsnavn(rot).as_deref().unwrap_or("Ekorn")));
-        side.legg(&etikett(&t("oversikt.undertittel"), &["dim-label"]));
-
-        let (funn, _) = laas::kontroller(rot, false);
-        if !funn.is_empty() {
+        let o = uts(|u| vindu::oversikt::oversikt(rot, u, i_dag()));
+        side.legg(&tittel(&o.tittel));
+        side.legg(&etikett(&o.undertittel, &["dim-label"]));
+        if let Some((hode, funn)) = &o.laast_endret {
             let boks = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(4).css_classes(["card", "kort"]).build();
-            boks.append(&etikett(&tr!("Et låst år er endret"), &["heading", "error"]));
-            for f in &funn {
+            boks.append(&etikett(hode, &["heading", "error"]));
+            for f in funn {
                 boks.append(&etikett(&format!("•  {f}"), &[]));
             }
             side.legg(&boks);
         }
-        let mangler_selskap = !rot.join("selskap.yaml").exists();
-        if mangler_selskap {
-            let rad = tilbud(&etikett(&t("oversikt.start"), &[]));
-            rad.append(&self.lag_selskap_knapp(true));
-            side.legg(&rad);
-        } else if ekorn_core::skjema::kan_fylles(rot) {
-            // Malen står med eksempeldataene: skjemaet fyller den ut.
-            let rad = tilbud(&etikett(&tr!("Dette er eksempelselskapet. Fyll inn ditt eget, så gjelder alt under for det."), &[]));
-            // Har et år et neste steg, er det den ene framhevede knappen på siden.
-            let har_neste = laas::aarsmapper(rot).into_iter().any(|a| !neste_knapp(rot, &kjerne::status(rot, a)).is_empty());
-            let k = pille(&tr!("Fyll inn selskapet"), "");
-            let k = if har_neste { k.remove_css_class("flat"); k } else { framhev(k) };
+        let mut aar_tilbud = Vec::new();
+        for tb in &o.tilbud {
+            let rad = tilbud(&etikett(&tb.tekst, &[]));
+            let k = pille(&tb.knapp, "");
+            let k = if tb.framhevet { framhev(k) } else { k.remove_css_class("flat"); k };
+            // Den framhevede knappen øverst har tasten for neste steg.
+            let k = if tb.framhevet && tb.id != "fyll_inn" { med_tast(k, "neste") } else { k };
             k.set_valign(gtk::Align::Center);
-            let ui = self.clone();
-            k.connect_clicked(move |_| skjema::aapne(&ui));
+            if tb.id == "fyll_inn" {
+                let ui = self.clone();
+                k.connect_clicked(move |_| skjema::aapne(&ui));
+            } else {
+                k.set_action_name(Some("win.neste"));
+            }
             rad.append(&k);
-            side.legg(&rad);
+            if tb.id == "begynn" { aar_tilbud.push(rad) } else { side.legg(&rad) }
         }
         if let Some((tekst, feil)) = &*self.startmelding.borrow() {
             side.legg(&melding(tekst, *feil));
         }
         let aar: Vec<kjerne::Aar> = laas::aarsmapper(rot).into_iter().rev().map(|a| kjerne::status(rot, a)).collect();
-        let hode = overskrift(&t("oversikt.aar"));
+        let hode = overskrift(&o.aar_tittel);
         hode.set_margin_top(deler::luft(12));
         side.legg(&hode);
-        if aar.is_empty() && !mangler_selskap {
-            // Ingen år ennå: én knapp som åpner veiviseren for det første året, ikke bare en setning.
-            let foerst = kjerne::forste_aar_aa_foere(rot, i_dag()).to_string();
-            let rad = tilbud(&etikett(&tf("oversikt.ingen_aar", &[("aar", &foerst)]), &[]));
-            let k = pille(&tr!("Begynn på {aar}", aar = foerst), "");
-            // Står eksempelselskapet fortsatt, er «Fyll inn selskapet» den framhevede knappen.
-            let k = if ekorn_core::skjema::kan_fylles(rot) { k.remove_css_class("flat"); k } else { med_tast(framhev(k), "neste") };
-            k.set_valign(gtk::Align::Center);
-            k.set_action_name(Some("win.neste"));
-            rad.append(&k);
-            side.legg(&rad);
+        // Ingen år ennå: én knapp som åpner veiviseren for det første året, ikke bare en setning.
+        for rad in &aar_tilbud {
+            side.legg(rad);
         }
-        let med_neste = aar.iter().find(|a| !neste_knapp(rot, a).is_empty()).map(|a| a.aar);
+        let med_neste = aarskort::aar_med_neste(rot, &aar);
         for a in &aar {
             side.legg(&self.aarkort(a, med_neste == Some(a.aar)));
         }
@@ -517,22 +476,13 @@ impl Ui {
         }
         // Neste steg står på årskortet, der det hører hjemme, og har tasten sin der.
         // Det som alltid gjelder, står til slutt: det skal ikke konkurrere med årets gang.
-        side.legg(&etikett(&tr!("Alt ligger på denne maskinen, og ingenting sendes uten at du ber om det. Ekorn er et hjelpeverktøy, ikke en regnskapsfører."), &["caption", "dim-label"]));
+        side.legg(&etikett(&o.bunntekst, &["caption", "dim-label"]));
         side.knapper(&knapper);
     }
 
-    fn lag_selskap_knapp(self: &Rc<Self>, i_linja: bool) -> gtk::Button {
-        let k = framhev(pille(&t("oversikt.lag_selskap"), ""));
-        k.set_valign(gtk::Align::Center);
-        let k = if i_linja { med_tast(k, "neste") } else { k };
-        k.set_action_name(Some("win.neste"));
-        k
-    }
-
     fn lag_selskap(self: &Rc<Self>) {
-        let r = kjerne::start(&self.rot).map(|k| k.linjer.join("\n"));
+        let r = vindu::oversikt::lag_selskap(&self.rot);
         let _ = logg::foer_svar(&self.rot, "start", None, &r);
-        mapper::husk(&self.rot);
         *self.startmelding.borrow_mut() = Some(match r {
             Ok(t) => (t, false),
             Err(t) => (t, true),
@@ -549,7 +499,7 @@ impl Ui {
             "protokoll" => steg::protokoll(self, aar),
             "tallgrunnlag" => steg::config(self, aar),
             "filer" => steg::innsending(self, aar),
-            "kontroller" => self.meld("sjekk", aar, kontroller_regnskap(&self.rot, aar)),
+            "kontroller" => self.meld("sjekk", aar, vindu::steg::kontroller(&self.rot, aar, &i_dag().to_string())),
             "laas" => self.spor_om_laas(aar),
             "send" => self.vis(Skjerm::Send, aar),
             "merknader" => regnskapsforer::vis_merknader(self, aar),
@@ -559,26 +509,16 @@ impl Ui {
 
     /// Knappen «neste steg»: det første åpne året som har et neste steg, nyeste først.
     fn neste(self: &Rc<Self>) {
-        if !self.rot.join("selskap.yaml").exists() {
-            return skjema::aapne(self);
+        match vindu::oversikt::neste(&self.rot, i_dag()) {
+            Some(("lag_selskap", _)) => skjema::aapne(self),
+            // Ingen år ennå: veiviseren begynner med fila fra banken for det første året.
+            Some(("veiviser", Some(aar))) if laas::aarsmapper(&self.rot).is_empty() => self.vis(Skjerm::Veiviser, aar),
+            Some((knapp, Some(aar))) => {
+                self.vis(Skjerm::Oversikt, aar);
+                self.kjoer(knapp, aar);
+            }
+            _ => {}
         }
-        // Ingen år ennå: veiviseren begynner med fila fra banken for det første året.
-        if laas::aarsmapper(&self.rot).is_empty() {
-            return self.vis(Skjerm::Veiviser, kjerne::forste_aar_aa_foere(&self.rot, i_dag()));
-        }
-        let neste = laas::aarsmapper(&self.rot).into_iter().rev().map(|a| kjerne::status(&self.rot, a)).find_map(|a| Some((neste_knapp(&self.rot, &a), a.aar)).filter(|(k, _)| !k.is_empty()));
-        if let Some((knapp, aar)) = neste {
-            self.vis(Skjerm::Oversikt, aar);
-            self.kjoer(knapp, aar);
-        }
-    }
-
-    fn kortknapp(self: &Rc<Self>, id: &'static str, a: &kjerne::Aar) -> gtk::Button {
-        let navn = if id == "veiviser" && !a.foert { t("kort.veiviser.ny") } else { t(&format!("kort.{id}")) };
-        let k = gtk::Button::builder().label(navn).tooltip_text(t(&format!("kort.{id}.hjelp"))).css_classes(["pill", "flat"]).valign(gtk::Align::Center).build();
-        let (ui, aar) = (self.clone(), a.aar);
-        k.connect_clicked(move |_| ui.kjoer(id, aar));
-        k
     }
 
     /// `tast`: om dette er året tasten for neste steg gjelder, så knappen viser den.
@@ -590,98 +530,39 @@ impl Ui {
         let aarstall = etikett(&aar.to_string(), &["aarstall"]);
         aarstall.set_hexpand(true);
         hode.append(&aarstall);
-        let (tekst, klasse) = match (a.laast, a.sikret) {
-            (true, true) => (t("oversikt.laast_sikret"), "success"),
-            (true, false) => (t("oversikt.laast"), "success"),
-            _ => (t("oversikt.aapent"), "dim-label"),
-        };
-        hode.append(&gtk::Label::builder().label(tekst).css_classes(["caption", klasse]).build());
+        let (tekst, klasse) = uts(|u| aarskort::merke(a, u));
+        hode.append(&gtk::Label::builder().label(tekst).css_classes(["caption", if klasse == "dim" { "dim-label" } else { klasse }]).build());
         kort.append(&hode);
         // Året som én liste: hvert steg på sin rad, med hva som er gjort, hva som er neste
         // og knappen som gjør det. Ett sted å se, i stedet for brikker, en boks og en knapperad.
-        let neste_knapp = neste_knapp(&self.rot, a);
-        let gjort = |n: usize| a.steg.get(n).is_some_and(|s| s.ferdig);
-        let mangler = if a.foert && !a.laast { kjerne::bilag(&self.rot, aar).unwrap_or_default().iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).count() } else { 0 };
-        let har_filer = sende::har_filer(&self.rot, aar);
-        let vises = |id: &str| !uts(|u| u.skjult(id));
-        // (tittel, knappene, gjort (None: verken gjort eller ugjort), det som står under)
-        let mut rader: Vec<(String, Vec<&'static str>, Option<bool>, Option<String>)> = Vec::new();
-        if a.laast {
-            rader.push((tr!("Året er sendt inn og låst"), vec![], Some(true), None));
-            rader.push((tr!("Kryptert kopi"), vec![], Some(a.sikret), (!a.sikret).then(|| tr!("Ta en kopi som ligger et annet sted enn maskinen."))));
-        } else {
-            let mut foer = vec!["veiviser"];
-            if a.foert && vises("kontroller") {
-                foer.push("kontroller");
-            }
-            rader.push((tr!("Før regnskapet"), foer, Some(gjort(0) && gjort(1) && gjort(2)), None));
-            rader.push((tr!("Bilag"), if a.foert { vec!["bilag"] } else { vec![] }, Some(a.foert && mangler == 0), (mangler > 0).then(|| format!("{}.", kjerne::bilag_mangler(mangler)))));
-            if vises("gjennomgang") {
-                rader.push((tr!("Regnskapsfører"), if a.foert { vec!["gjennomgang"] } else { vec![] }, None, Some(tr!("La en regnskapsfører se over året. Valgfritt, men lurt det første året."))));
-            }
-            rader.push((tr!("Generalforsamling"), if a.foert { vec!["protokoll"] } else { vec![] }, Some(gjort(3)), None));
-            rader.push((tr!("Gjør klart til innsending"), if a.foert { vec!["tallgrunnlag", "filer"] } else { vec![] }, Some(gjort(4) && har_filer), None));
-            let forfalt = kjerne::forfalte(&self.rot, i_dag()).into_iter().find(|f| f.aar == aar).map(|f| f.frister.len());
-            let frist = match forfalt {
-                Some(1) => Some(tr!("1 frist har gått ut. Se fristene i sidefeltet.")),
-                Some(n) => Some(tr!("{n} frister har gått ut. Se fristene i sidefeltet.", n)),
-                // Filingene, ikke påminnelsen og ikke generalforsamlingen (den har sin egen rad).
-                None => {
-                    // Innsendingene: ikke påminnelsen 2. januar, og ikke generalforsamlingen i juni.
-                    let innsending = |f: &kjerne::Frist| f.for_aar == aar && !["02.01", "30.06"].contains(&f.dato.format("%d.%m").to_string().as_str());
-                    kjerne::frister(i_dag()).into_iter().find(innsending).map(|f| tr!("Neste frist: {dato}, {navn}.", dato = f.dato.format("%d.%m.%Y"), navn = f.navn))
-                }
-            };
-            // Hvert dokument med sin status, når noe er sendt eller prøvd: da er «ikke sendt» også nyttig.
-            let statuser: Vec<(sende::Hva, sende::Status)> = sende::ALLE.iter().map(|h| (*h, sende::status(&self.rot, aar, *h, &sende::Lokalt::default()))).collect();
-            let noe_sendt = har_filer && statuser.iter().any(|(_, s)| *s != sende::Status::IkkeSendt);
-            let under: Vec<String> = noe_sendt.then(|| statuser.iter().map(|(h, s)| sende::kort_status(*h, s))).into_iter().flatten().chain(frist).collect();
-            rader.push((tr!("Send inn"), if har_filer { vec!["send"] } else { vec![] }, Some(sendt_paa_ordentlig(&self.rot, aar)), (!under.is_empty()).then(|| under.join("\n"))));
-            rader.push((tr!("Lås året"), if a.foert { vec!["laas"] } else { vec![] }, Some(false), None));
-        }
         let liste = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(2).build();
-        // Åpne merknader fra regnskapsføreren er neste steg på raden hans.
-        let naa = |knapper: &[&str], tittel: &str| knapper.contains(&neste_knapp) || neste_knapp == "merknader" && tittel == tr!("Regnskapsfører");
-        // Det som kommer etter neste steg, kan ikke gjøres ennå: de radene har ingen knapp.
-        let neste_rad = rader.iter().position(|(tittel, knapper, ..)| !a.laast && naa(knapper, tittel));
-        for (nr, (tittel, knapper, ferdig, under)) in rader.iter().enumerate() {
-            let er_neste = neste_rad == Some(nr);
-            let senere = neste_rad.is_some_and(|n| nr > n);
+        for r in uts(|u| aarskort::rader(&self.rot, a, u, i_dag())) {
             let rad = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(10).css_classes(["rad"]).build();
-            let (tegn, klasse, hjelp) = match (er_neste, ferdig) {
-                (true, _) => ("●", "naa", t("oversikt.neste_her")),
-                (_, Some(true)) => ("✓", "gjort", t("oversikt.gjort")),
-                _ => ("○", "venter", t("oversikt.ikke_gjort")),
-            };
-            rad.add_css_class(klasse);
-            let merke = gtk::Label::builder().label(tegn).valign(gtk::Align::Start).width_chars(2).css_classes(["tegn"]).build();
-            merke.set_tooltip_text(Some(&hjelp));
+            rad.add_css_class(r.tegn.navn());
+            let merke = gtk::Label::builder().label(r.tegn.merke()).valign(gtk::Align::Start).width_chars(2).css_classes(["tegn"]).build();
+            merke.set_tooltip_text(Some(&r.tegn_hjelp));
             rad.append(&merke);
             let tekst = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(1).hexpand(true).valign(gtk::Align::Center).build();
-            tekst.append(&etikett(tittel, &["navn"]));
-            if er_neste {
-                if let Some(n) = &a.neste {
-                    tekst.append(&etikett(&uten_kommandoer(n), &[]));
-                }
+            tekst.append(&etikett(&r.tittel, &["navn"]));
+            if let Some(n) = &r.neste {
+                tekst.append(&etikett(n, &[]));
             }
-            if let Some(u) = under {
-                tekst.append(&etikett(u, &["caption", if er_neste || *ferdig == Some(true) { "dim-label" } else { "quiet" }]));
+            if let Some(u) = &r.under {
+                tekst.append(&etikett(u, &["caption", if r.under_dempet { "dim-label" } else { "quiet" }]));
             }
             rad.append(&tekst);
             let knapperad = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(6).valign(gtk::Align::Center).build();
-            if er_neste && neste_knapp == "merknader" {
-                let k = gtk::Button::builder().label(tr!("Vis merknadene")).css_classes(["pill"]).build();
+            if let Some(navn) = &r.merknader {
+                let k = gtk::Button::builder().label(navn.as_str()).css_classes(["pill"]).build();
                 let ui = self.clone();
                 k.connect_clicked(move |_| regnskapsforer::vis_merknader(&ui, aar));
                 knapperad.append(&framhev(k));
             }
-            for id in knapper {
-                // Av to knapper på en rad vises bare den som er neste, til begge er gjort.
-                if er_neste && knapper.contains(&neste_knapp) && *id != neste_knapp || senere && *id != "gjennomgang" && *id != "send" {
-                    continue;
-                }
-                let k = self.kortknapp(id, a);
-                knapperad.append(&match (*id == neste_knapp, tast) {
+            for knapp in &r.knapper {
+                let k = gtk::Button::builder().label(knapp.navn.as_str()).tooltip_text(knapp.hjelp.as_str()).css_classes(["pill", "flat"]).valign(gtk::Align::Center).build();
+                let (ui, id) = (self.clone(), knapp.id);
+                k.connect_clicked(move |_| ui.kjoer(id, aar));
+                knapperad.append(&match (knapp.framhevet, tast) {
                     (true, true) => med_tast(framhev(k), "neste"),
                     (true, false) => framhev(k),
                     _ => k,
@@ -697,18 +578,14 @@ impl Ui {
         }
 
         let knapper = Flyt::ny("knapper", 8);
-        if a.laast && !a.sikret {
-            if !sikre::nokkelsti().exists() {
+        match aarskort::sikring(a) {
+            Some(false) => {
                 let k = gtk::Button::builder().label(t("kort.lag_nokkel")).css_classes(["pill", "flat"]).build();
                 let ui = self.clone();
-                k.connect_clicked(move |_| {
-                    let r = sikre::ny_nokkel(&ui.rot, &i_dag().to_string()).map(|(sti, offentlig)| {
-                        format!("{}\n\n{}", tr!("Nøkkelen er laget: {sti}\nOffentlig del: {offentlig}", sti = sti.display(), offentlig), tr!("VIKTIG: Mister du nøkkelfila, kan ingen sikrede år leses igjen.\nSkriv den ut, og lagre den i en passordbehandler.\nLegg den aldri i git eller sammen med kopiene."))
-                    });
-                    ui.meld("ny-nokkel", aar, r);
-                });
+                k.connect_clicked(move |_| ui.meld("ny-nokkel", aar, vindu::steg::ny_nokkel(&ui.rot, &i_dag().to_string())));
                 knapper.legg(&k);
-            } else {
+            }
+            Some(true) => {
                 let velg = gtk::Button::builder().label(t("kort.velg_mappe")).css_classes(["pill", "flat"]).build();
                 let ui = self.clone();
                 velg.connect_clicked(move |_| {
@@ -726,15 +603,16 @@ impl Ui {
                 let sikre_knapp = gtk::Button::builder().label(t("kort.sikre")).css_classes(["pill", "suggested-action"]).sensitive(mappe.is_some()).build();
                 if let Some(m) = mappe {
                     let ui = self.clone();
-                    sikre_knapp.connect_clicked(move |_| ui.meld("sikre", aar, sikre::sikre(&ui.rot, aar, &m, &i_dag().to_string())));
+                    sikre_knapp.connect_clicked(move |_| ui.meld("sikre", aar, ekorn_core::sikre::sikre(&ui.rot, aar, &m, &i_dag().to_string())));
                 }
                 knapper.legg(&sikre_knapp);
             }
+            None => {}
         }
         if !knapper.er_tom() {
             kort.append(&knapper);
         }
-        if a.laast && !a.sikret {
+        if aarskort::sikring(a) == Some(true) {
             if let Some(m) = &*self.sikremappe.borrow() {
                 kort.append(&etikett(&tf("kort.sikre.legges", &[("sti", &m.display().to_string())]), &["caption", "dim-label"]));
             }
@@ -744,18 +622,12 @@ impl Ui {
     }
 
     fn spor_om_laas(self: &Rc<Self>, aar: i32) {
-        // Samme kontroll som i terminalen: et år med avvik låses ikke, og det som mangler vises først.
-        let mangler = match kjerne::foer_laas(&self.rot, aar, &i_dag().to_string()) {
-            Ok(m) => m,
+        let tekst = match vindu::steg::laas_spoersmaal(&self.rot, aar, &i_dag().to_string()) {
+            Ok(t) => t,
             Err(e) => return self.meld("laas", aar, Err(e)),
         };
-        // Advarselen er Ekorns egen, og kan ikke byttes ut i look.json.
-        let mut tekst = tr!("Lås først når året er sendt inn og bekreftet. En lås kan ikke angres: feil rettes etterpå med et bilag i det åpne året.");
-        if !mangler.is_empty() {
-            tekst += &format!("\n\n{}\n{}", tr!("Merk:"), mangler.iter().map(|m| format!("•  {m}")).collect::<Vec<_>>().join("\n"));
-        }
         let aar_tekst = aar.to_string();
-        let dialog = adw::AlertDialog::new(Some(&tf("laas.tittel", &[("aar", &aar_tekst)])), Some(&deler::uten_fnr(&tekst)));
+        let dialog = adw::AlertDialog::new(Some(&tf("laas.tittel", &[("aar", &aar_tekst)])), Some(&tekst));
         dialog.add_responses(&[("avbryt", &t("felles.avbryt")), ("laas", &tf("laas.knapp", &[("aar", &aar_tekst)]))]);
         dialog.set_response_appearance("laas", adw::ResponseAppearance::Suggested);
         dialog.set_default_response(Some("avbryt"));
@@ -763,13 +635,7 @@ impl Ui {
         let ui = self.clone();
         dialog.connect_response(None, move |_, svar| {
             if svar == "laas" {
-                let r = laas::laas(&ui.rot, aar, &i_dag().to_string()).map(|merknader| {
-                    let mut linjer = vec![tr!("Låst: {fil}", fil = format!("{aar}/{}", laas::LAASFIL))];
-                    linjer.extend(merknader.iter().map(|m| tr!("Merk: {m}", m)));
-                    linjer.push(tr!("Bruker du git: commit, tagg innsendt/{aar} og push, så er låsen varig der også.", aar));
-                    linjer.join("\n")
-                });
-                ui.meld("laas", aar, r);
+                ui.meld("laas", aar, vindu::steg::laas(&ui.rot, aar, &i_dag().to_string()));
             }
         });
         dialog.present(Some(&self.win));
@@ -779,10 +645,10 @@ impl Ui {
     fn tegn_logg(self: &Rc<Self>) {
         let side = &self.logg;
         side.toem();
-        side.legg(&tittel(&t("logg.tittel")));
-        side.legg(&etikett(&tf("logg.undertittel", &[("fil", logg::LOGGFIL)]), &["dim-label"]));
-        let tekst = logg::vis(&self.rot, None, 200);
-        side.legg(&markdown::vis(&markdown::logg_som_markdown(&tekst)));
+        let (overskrift, under, md, tekst) = uts(|u| vindu::sider::logg(&self.rot, u));
+        side.legg(&tittel(&overskrift));
+        side.legg(&etikett(&under, &["dim-label"]));
+        side.legg(&markdown::vis(&md));
         side.knapper(&[deler::alle_aar(), self.kopier_knapp(&tekst, &t("logg.kopier.hjelp"))]);
     }
 
@@ -804,52 +670,6 @@ fn med_tastenavn(hjelp: &str, handling: &str) -> String {
         Some(tast) => format!("{hjelp} ({})", tast.vist()),
         None => hjelp.to_string(),
     }
-}
-
-/// Knappen for neste steg på årskortet er den som er framhevet. Tom når året er låst.
-fn neste_knapp(rot: &std::path::Path, a: &kjerne::Aar) -> &'static str {
-    match a.steg.iter().position(|s| !s.ferdig) {
-        _ if a.laast => "",
-        Some(0..=2) => "veiviser",
-        // Åpne merknader stopper filene til myndighetene: se dem først.
-        _ if !ekorn_core::regnskapsforer::aapne(rot, a.aar).unwrap_or_default().is_empty() => "merknader",
-        Some(3) => "protokoll",
-        Some(4) if rot.join(a.aar.to_string()).join("config.yaml").exists() => "filer",
-        Some(4) => "tallgrunnlag",
-        // Filene er laget: send dem, så lås året når det er sendt på ordentlig.
-        _ if sende::har_filer(rot, a.aar) && !sendt_paa_ordentlig(rot, a.aar) => "send",
-        _ => "laas",
-    }
-}
-
-/// Om aksjonærregisteroppgaven og årsregnskapet er sendt til produksjon, med filene slik de er nå.
-fn sendt_paa_ordentlig(rot: &std::path::Path, aar: i32) -> bool {
-    [sende::Hva::Aksjonaerregister, sende::Hva::Aarsregnskap].iter().all(|h| sende::kvittering(rot, aar, *h).is_some_and(|k| k.miljo == ekorn_core::sending::Miljo::Prod && !k.endret))
-}
-
-/// Teksten for neste steg uten kommandoene fra terminalen: i appen er det knapper.
-fn uten_kommandoer(tekst: &str) -> String {
-    let mut ut = tekst.replace(", eller knappen i appen", "");
-    while let Some(start) = ut.find(" (ekorn ") {
-        match ut[start..].find(')') {
-            Some(slutt) => ut.replace_range(start..start + slutt + 1, ""),
-            None => break,
-        }
-    }
-    ut
-}
-
-/// Kjører årets regnskap gjennom bokføringsmodellen og skriver spesifikasjoner og SAF-T.
-/// `Err` er avvikene, eller grunnen til at kontrollen ikke kunne kjøres.
-fn kontroller_regnskap(rot: &std::path::Path, aar: i32) -> Result<String, String> {
-    let k = kjerne::kontroller_aar(rot, aar, &i_dag().to_string())?;
-    let mut linjer = k.linjer;
-    if k.avvik.is_empty() {
-        return Ok(linjer.join("\n"));
-    }
-    linjer.push(tr!("{n} avvik:", n = k.avvik.len()));
-    linjer.extend(k.avvik.iter().map(|a| format!("- {a}")));
-    Err(linjer.join("\n"))
 }
 
 fn bygg(app: &adw::Application, rot: PathBuf) {
@@ -1101,10 +921,24 @@ mod tester {
     /// Koden kan ikke be om en tekst som ikke finnes, og ingen tekst står ubrukt.
     #[test]
     fn koden_bruker_bare_tekster_som_finnes() {
-        let kilder = [include_str!("main.rs"), include_str!("veiviser.rs"), include_str!("steg.rs"), include_str!("oppsett.rs"), include_str!("kommandoer.rs"), include_str!("deler.rs"), include_str!("sende.rs")];
+        // Vinduets egne filer, og det vinduene deler i kjernen (der tar `t` utseendet først).
+        let kilder = [
+            include_str!("main.rs"),
+            include_str!("veiviser.rs"),
+            include_str!("steg.rs"),
+            include_str!("oppsett.rs"),
+            include_str!("kommandoer.rs"),
+            include_str!("deler.rs"),
+            include_str!("sende.rs"),
+            include_str!("../../core/src/vindu/aarskort.rs"),
+            include_str!("../../core/src/vindu/innsending.rs"),
+            include_str!("../../core/src/vindu/oversikt.rs"),
+            include_str!("../../core/src/vindu/sider.rs"),
+            include_str!("../../core/src/vindu/veiviser.rs"),
+        ];
         let mut brukt: Vec<&str> = Vec::new();
         for kilde in kilder {
-            for kall in ["t(\"", "tf(\""] {
+            for kall in ["t(\"", "tf(\"", "t(u, \"", "tf(u, \"", "t(ut, \""] {
                 let mut rest = kilde;
                 while let Some(start) = rest.find(kall) {
                     // Bare kall til funksjonen, ikke slutten av et annet navn.
@@ -1121,7 +955,7 @@ mod tester {
         }
         assert!(brukt.len() > 60, "fant bare {} kall", brukt.len());
         // Noen id-er settes sammen av navnet på en knapp.
-        let satt_sammen = |id: &str| ["kort.", "oversikt."].iter().any(|p| id.starts_with(p));
+        let satt_sammen = |id: &str| ["kort.", "oversikt."].iter().any(|p| id.starts_with(p)) || ekorn_core::vindu::innsending::ALLE.iter().any(|h| id == format!("send.{}", h.navn()) || id == format!("send.{}.til", h.navn()));
         for (id, _) in TEKSTER {
             assert!(satt_sammen(id) || brukt.contains(id), "{id} brukes ikke");
         }

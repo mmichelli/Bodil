@@ -3,6 +3,7 @@
 //! uten token, nøkler, fødselsnummer eller innhold, så eieren kan se hva som skjedde.
 
 pub mod altinn;
+pub mod falsk;
 pub mod maskinporten;
 pub mod nett;
 pub mod oppsett;
