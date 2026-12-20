@@ -1157,3 +1157,25 @@ fn ordinaert_utbytte_uten_avsetning_sier_hva_som_sjekkes_og_at_det_kan_vaere_i_o
     assert!(se < orden && orden < rett, "{flagg}");
     assert!(!flagg.contains("styrets forslag"), "uten fagord eieren ikke trenger: {flagg}");
 }
+
+#[test]
+fn fra_2027_sier_bilagskravet_at_fakturaen_skal_vaere_elektronisk() {
+    let (vv, _) = kjor(grunnlag(2025, SELSKAP, BANK, None), EKSEMPEL);
+    let aar1 = vv.regnskap_md.unwrap();
+    let bank = "dato,beskrivelse,belop\n2026-01-15,Gebyr kontohold,-50\n2026-05-20,Skatteetaten skatt 2025,-63\n2026-12-31,Renter,12.50\n";
+    let regning = |dato| -> Vec<Svarsett> { vec![("ubetalte", "legg_til", Box::leak(vec![("leverandoer", "Regnskapsfører AS"), ("fakturadato", dato), ("belop", "2500")].into_boxed_slice())), ("ubetalte", "ferdig", &[]), ("utbytte", "ingen", &[])] };
+    let mut svar = vec![("saldo", "oppgi", &[("belop", "67312,50")][..])];
+    svar.extend(regning("2026-12-15"));
+    let (vv, _) = kjor(grunnlag(2026, SELSKAP, bank, Some(&aar1)), &svar);
+    let k = vv.bilag.iter().find(|b| b.id == "ubetalt-1").unwrap();
+    assert!(!k.hvorfor.contains("elektronisk"), "før 2027: {k:?}");
+    let aar2 = vv.regnskap_md.unwrap();
+    let bank = "dato,beskrivelse,belop\n2027-01-15,Regnskapsfører AS,-2500\n2027-12-31,Renter,10\n";
+    let mut svar = vec![("linje-1", "leverandor", &[][..]), ("saldo", "oppgi", &[("belop", "64822,50")][..])];
+    svar.extend(regning("2027-12-15"));
+    let (vv, g) = kjor(grunnlag(2027, SELSKAP, bank, Some(&aar2)), &svar);
+    let k = vv.bilag.iter().find(|b| b.id == id(&g, 1)).unwrap();
+    assert!(k.hvorfor.contains("elektronisk faktura"), "{k:?}");
+    let k = vv.bilag.iter().find(|b| b.id == "ubetalt-1").unwrap_or_else(|| panic!("{:?} {:?}", vv.neste.map(|s| (s.id, s.tittel)), vv.utenfor));
+    assert!(k.hvorfor.contains("elektronisk faktura") && k.hvorfor.contains("opprinnelige format") && k.hvorfor.contains("regnskapsfører"), "{k:?}");
+}

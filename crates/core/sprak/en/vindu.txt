@@ -1,8 +1,8 @@
 # Engelsk for Ekorn: vindu. Se docs/sprak.md.
 
 # Vinduets tekster (TEKSTER i crates/core/src/utseende.rs). Eieren kan bytte dem i look.json.
-nb: Regnskap for passivt holdingselskap.
-en: Bookkeeping for a passive holding company.
+nb: Regnskapet for et passivt holdingselskap, år for år.
+en: The books for a passive holding company, year by year.
 
 nb: Regnskapsår
 en: Financial years
@@ -46,8 +46,8 @@ en: Settings
 nb: Språk, farger, tekststørrelse og hva som vises
 en: Language, colours, text size and what is shown
 
-nb: Les mappa på nytt
-en: Reload the folder
+nb: Oppdater
+en: Refresh
 
 nb: Tegn alt på nytt fra det som ligger i mappa
 en: Redraw everything from what is in the folder
@@ -97,8 +97,8 @@ en: Write the minutes of the general meeting
 nb: Lag tallgrunnlag
 en: Prepare the figures
 
-nb: Lag config.yaml med tallene til innsendingen
-en: Write config.yaml with the figures for the submission
+nb: Samle tallene til innsendingen
+en: Gather the figures for the submission
 
 nb: Lag filene til myndighetene
 en: Make the submission files
@@ -136,8 +136,8 @@ en: The backup goes in {sti}
 nb: Frister
 en: Deadlines
 
-nb: {dato} · for {aar} · om {dager} dager
-en: {dato} · for {aar} · in {dager} days
+nb: {dato} · for {aar}
+en: {dato} · for {aar}
 
 nb: {dager} dager igjen
 en: {dager} days left
@@ -238,20 +238,20 @@ en: {ledetekst} (optional)
 nb: Alle spørsmål er besvart
 en: All questions are answered
 
-nb: Se over tallene. Stemmer de, skriver Ekorn {aar}/regnskap.md og kontrollerer det mot bokføringsmodellen.
-en: Check the figures. If they are right, Ekorn writes {aar}/regnskap.md and checks it against the bookkeeping model.
+nb: Se over tallene. Stemmer de, skriver Ekorn regnskapet for {aar} og kontrollerer det.
+en: Look over the figures. If they're right, Ekorn writes the accounts for {aar} and checks them.
 
 nb: Regnskapet er skrevet
 en: The accounts have been written
 
-nb: {aar}/regnskap.md er skrevet fra disse svarene og kontrollert mot bokføringsmodellen.
-en: {aar}/regnskap.md has been written from these answers and checked against the bookkeeping model.
+nb: Regnskapet for {aar} er skrevet fra svarene dine og kontrollert.
+en: The accounts for {aar} have been written from your answers and checked.
 
 nb: Skriv regnskapet
 en: Write the accounts
 
-nb: Skriv regnskap.md og kontroller det mot bokføringsmodellen
-en: Write regnskap.md and check it against the bookkeeping model
+nb: Skriv regnskapet og kontroller det
+en: Write the accounts and check them
 
 nb: Merknader
 en: Notes
@@ -286,11 +286,11 @@ en: Supporting documents for {aar}
 nb: Dokumentasjonen bak regnskapet
 en: The documentation behind the accounts
 
-nb: Det som er bokført skal kunne dokumenteres (bokføringsloven § 10), og bilagene skal oppbevares i 5 år etter regnskapsårets slutt (§ 13). Bankgebyrer og bankrenter er dokumentert av bankens utskrifter, og trenger ikke eget bilag.
-en: Everything in the books must be documented (bokføringsloven, the Bookkeeping Act, § 10), and the supporting documents must be kept for 5 years after the end of the financial year (§ 13). Bank fees and bank interest are documented by the bank statements, and need no document of their own.
+nb: Det som er bokført, skal kunne dokumenteres, og bilagene tas vare på i fem år (bokføringsloven § 10 og § 13). Bankgebyrer og bankrenter trenger ikke eget bilag.
+en: Everything in the books needs a document behind it, kept for five years (bokføringsloven, the Bookkeeping Act, § 10 and § 13). Bank fees and bank interest need no document of their own.
 
-nb: Ekorn kopierer fila til {aar}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien. Originalen røres ikke.
-en: Ekorn copies the file to {aar}/bilag/. That folder is not in git, but it is included in the lock and in the backup. The original is not touched.
+nb: Ekorn tar en kopi av fila. Originalen røres ikke, og kopien blir med når året låses og sikres.
+en: Ekorn takes a copy of the file. The original isn't touched, and the copy goes along when the year is locked and backed up.
 
 nb: Ingen bilag å vise: året er ikke ført med veiviseren ennå.
 en: No documents to show: the books for the year have not been done with the guide yet.
@@ -322,8 +322,8 @@ en: Go to the guide
 nb: Gjennomgang {aar}
 en: Review {aar}
 
-nb: Alt en regnskapsfører trenger for å se over året. Den inneholder ikke fødselsnummer. Ingenting sendes: lagre den som fil, og send den selv.
-en: Everything your accountant needs to check the year. It contains no national identity numbers. Nothing is sent: save it as a file, and send it yourself.
+nb: Alt en regnskapsfører trenger for å se over året, uten fødselsnummer. Lagre den som fil, og send den selv.
+en: Everything an accountant needs to check the year, with no national identity numbers. Save it as a file and send it yourself.
 
 nb: Lagre som fil …
 en: Save as file …
@@ -337,8 +337,8 @@ en: Save the review
 nb: Kopier gjennomgangen som Markdown
 en: Copy the review as Markdown
 
-nb: Hva som er gjort, kontrollert og skrevet, nyeste først. Hele loggen ligger i {fil}.
-en: What has been done, checked and written, newest first. The full log is in {fil}.
+nb: Det som er gjort, kontrollert og skrevet, nyeste først.
+en: What has been done, checked and written, newest first.
 
 nb: Kopier loggen som tekst
 en: Copy the log as text
@@ -533,11 +533,11 @@ en: (missing text)
 nb: , fra {minst} til {mest}
 en: , from {minst} to {mest}
 
-nb: 1 linje er hentet fra {fil} og lagt i {aar}/bankeksport.csv.
-en: 1 line was read from {fil} and saved in {aar}/bankeksport.csv.
+nb: 1 linje er hentet fra {fil}.
+en: 1 line was read from {fil}.
 
-nb: {n} linjer er hentet fra {fil} og lagt i {aar}/bankeksport.csv.
-en: {n} lines were read from {fil} and saved in {aar}/bankeksport.csv.
+nb: {n} linjer er hentet fra {fil}.
+en: {n} lines were read from {fil}.
 
 nb: Angre forrige svar i veiviseren
 en: Undo the last answer in the guide
@@ -602,9 +602,6 @@ en: The review has been written to {sti}. It is in Norwegian, for your accountan
 nb: Gjør dette først når året er sendt inn og bekreftet. En lås kan ikke skrives på nytt: feil rettes etterpå med bilag i det åpne året.
 en: Only do this when the year is submitted and confirmed. A lock cannot be written again: mistakes are corrected afterwards with a correcting entry in the open year.
 
-nb: Gjør låsen varig: commit, tagg innsendt/{aar} og push.
-en: Make the lock permanent: commit, tag innsendt/{aar} and push.
-
 nb: Gå til neste steg
 en: Go to the next step
 
@@ -619,9 +616,6 @@ en: No meeting date was entered. The minutes were not written.
 
 nb: Kan ikke velges: {grunn}
 en: Cannot be chosen: {grunn}
-
-nb: Kjører bare på denne maskinen. Ingenting sendes uten at du ber om det. Ekorn er et hjelpeverktøy, ikke en regnskapsfører.
-en: Runs only on this computer. Nothing is sent unless you ask. Ekorn is a tool, not an accountant.
 
 nb: Knappene i linja nederst i oversikten, i rekkefølge; innstillinger er alltid med
 en: The buttons in the bar at the bottom of the overview, in order; settings is always included
@@ -665,8 +659,8 @@ en: Whether the buttons show their keys next to the name
 nb: Om lista over det som er gjort står utbrettet i veiviseren
 en: Whether the list of what is done is expanded in the guide
 
-nb: Rekkefølgen på knappene på årskortet; de som ikke nevnes kommer til slutt
-en: The order of the buttons on the year card; those not listed come last
+nb: Brukes ikke lenger: årskortet viser stegene i årets egen rekkefølge
+en: No longer used: the year card shows the steps in the year's own order
 
 nb: Skrevet til {sti}. Appen følger etter i løpet av et sekund eller to.
 en: Written to {sti}. The app follows within a second or two.
@@ -782,8 +776,8 @@ en: "{tast}" cannot be the key for both "{annen}" and "{id}". Give one of them a
 nb: «{t}» skriver i tekstfeltene, og kan ikke være tasten for «{handling}». Bruk den sammen med ctrl eller alt.
 en: "{t}" types in the text fields, and cannot be the key for "{handling}". Use it with ctrl or alt.
 
-nb: «{verdi}» er ikke et beløp. Skriv formuesverdien i kroner, for eksempel 50000. config.yaml er ikke skrevet.
-en: "{verdi}" is not an amount. Enter the wealth tax value in kroner, for example 50000. config.yaml was not written.
+nb: «{verdi}» er ikke et beløp. Skriv formuesverdien i kroner, for eksempel 50000. Ingenting er laget.
+en: "{verdi}" isn't an amount. Enter the tax value in kroner, for example 50000. Nothing has been made.
 
 nb: Nøkkelen er laget: {sti}
   Offentlig del: {offentlig}
@@ -807,8 +801,8 @@ en: Submit the files to the authorities from the app, through Maskinporten
 nb: Send inn {aar}
 en: Submit {aar}
 
-nb: Ekorn sender filene i {aar}/innsending slik de ligger. Hvert kall vises her mens det skjer, og føres i loggen.
-en: Nothing is sent until you choose to send it. Ekorn then sends the files in {aar}/innsending exactly as they are, and each call is shown here as it happens and written to the log.
+nb: Ingenting sendes før du velger det. Da sender Ekorn dokumentene slik de er laget, og du ser hvert steg mens det skjer.
+en: Nothing is sent until you choose to send it. Ekorn then sends the documents exactly as they were made, and you see each step as it happens.
 
 nb: Maskinporten
 en: Maskinporten
@@ -852,8 +846,8 @@ en: Save
 nb: 4. Prøv innloggingen. Ingenting sendes til myndighetene.
 en: 4. Test the login. Nothing is sent to the authorities.
 
-nb: Klient {klient}, mot {miljo}.
-en: Client {klient}, in {miljo}.
+nb: Klient {klient}.
+en: Client {klient}.
 
 nb: Nøkkelen og oppsettet ligger i {mappe}.
 en: The key and the settings are in {mappe}.
@@ -912,8 +906,8 @@ en: Uploaded to {miljo} {tid}, and waiting to be signed in Altinn.
 nb: Referanse: {referanse}.
 en: Reference: {referanse}.
 
-nb: Filene i {aar}/innsending som sendes:
-en: The files in {aar}/innsending that are sent:
+nb: Dette sendes:
+en: This is what's sent:
 
 nb: Mottaker: testmiljøet. En prøve, ikke levert på ordentlig.
 en: Recipient: the test environment. This is a trial: nothing is actually filed.
@@ -1027,12 +1021,6 @@ en: {dager} days ago ({dato}), for {aar}
 nb: Er det sendt inn et annet sted, er alt i orden. Hvis ikke: lever så snart du kan.
 en: If it was filed elsewhere, all is well. If not, file as soon as you can.
 
-nb: 1 frist for {aar} har gått ut. Se sidefeltet.
-en: One deadline for {aar} has passed. See the sidebar.
-
-nb: {n} frister for {aar} har gått ut. Se sidefeltet.
-en: {n} deadlines for {aar} have passed. See the sidebar.
-
 nb: Legg til i kalenderen
 en: Add to calendar
 
@@ -1125,3 +1113,107 @@ en: The accountant's reply (regnskapsforer.yaml)
 
 nb: Tar tilbake svaret på «{tittel}», så det spørsmålet stilles på nytt.
 en: Takes back your answer to "{tittel}", so that question is asked again.
+
+# Finn bilag i en mappe.
+
+nb: Bilag i mappa
+en: Documents in the folder
+
+nb: Ekorn leser PDF-ene og de elektroniske fakturaene (EHF) i mappa, og foreslår hvilket bilag hver hører til. Ingenting legges ved før du velger.
+en: Ekorn reads the PDFs and e-invoices (EHF) in the folder and suggests where each one belongs. Nothing is attached until you choose.
+
+nb: Finn bilag i en mappe …
+en: Find documents in a folder …
+
+nb: Legg ved bilag {nr}: {gjelder}
+en: Attach to item {nr}: {gjelder}
+
+nb: Lesingen stoppet uventet. Prøv igjen.
+en: Reading stopped unexpectedly. Try again.
+
+nb: Velg mappa med bilagene
+en: Choose the folder with the documents
+
+nb: {n} av {alle} filer kan høre til et bilag som mangler. Se over, og legg ved det som stemmer.
+en: {n} of {alle} files may belong to something that's missing a document. Look them over and attach the ones that fit.
+
+nb: Fila kan høre til et bilag som mangler. Se over, og legg den ved hvis det stemmer.
+en: This file may be one of the missing documents. Look it over and attach it if it fits.
+
+nb: Ingen av filene passer til et bilag som mangler. Merknaden under hver fil sier hvorfor.
+en: None of the files fits a missing document. The note under each file says why.
+
+# Årskortet som liste, loggen i klartekst.
+
+nb: 1 frist har gått ut. Se fristene i sidefeltet.
+en: One deadline has passed. See the deadlines in the sidebar.
+
+nb: {n} frister har gått ut. Se fristene i sidefeltet.
+en: {n} deadlines have passed. See the deadlines in the sidebar.
+
+nb: Alt ligger på denne maskinen, og ingenting sendes uten at du ber om det. Ekorn er et hjelpeverktøy, ikke en regnskapsfører.
+en: Everything stays on this computer, and nothing is sent unless you ask. Ekorn is a tool, not an accountant.
+
+nb: Bilag
+en: Supporting documents
+
+nb: Bruker du git: commit, tagg innsendt/{aar} og push, så er låsen varig der også.
+en: If you use git: commit, tag innsendt/{aar} and push, and the lock is permanent there too.
+
+nb: Dette er eksempelselskapet. Fyll inn ditt eget, så gjelder alt under for det.
+en: This is the example company. Fill in your own, and everything below is about yours.
+
+nb: Filer til myndighetene
+en: Files for the authorities
+
+nb: Før regnskapet
+en: Do the books
+
+nb: Generalforsamling
+en: General meeting
+
+nb: Gjør klart til innsending
+en: Get ready to file
+
+nb: Innsending
+en: Filing
+
+nb: Kryptert kopi
+en: Encrypted copy
+
+nb: Neste frist: {dato}, {navn}.
+en: Next deadline: {dato}, {navn}.
+
+nb: Regnskapet ført
+en: Books done
+
+nb: Regnskapet kontrollert
+en: Accounts checked
+
+nb: Regnskapsfører
+en: Accountant
+
+nb: Selskapet satt opp
+en: Company set up
+
+nb: Ta en kopi som ligger et annet sted enn maskinen.
+en: Keep a copy somewhere other than this computer.
+
+nb: Tallgrunnlag
+en: Figures
+
+nb: Valgfritt, men lurt det første året.
+en: Optional, but wise in the first year.
+
+nb: dag
+en: day
+
+nb: dager
+en: days
+
+nb: Året er sendt inn og låst
+en: The year is filed and locked
+
+nb: Året låst
+en: Year locked
+

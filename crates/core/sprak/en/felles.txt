@@ -19,8 +19,8 @@ en: Submission files
 nb: Sikret
 en: Backup
 
-nb: Påminnelse, ikke en frist: start årsoppgjøret
-en: Reminder, not a deadline: start the year-end work
+nb: Start årsoppgjøret (påminnelse, ingen frist)
+en: Start the year-end (a reminder, not a deadline)
 
 nb: Aksjonærregisteroppgaven (RF-1086)
 en: Shareholder register return (RF-1086)

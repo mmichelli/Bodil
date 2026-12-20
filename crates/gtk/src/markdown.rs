@@ -5,6 +5,8 @@
 
 use gtk::prelude::*;
 
+use ekorn_core::tr;
+
 use crate::deler::uten_fnr;
 use crate::utseende::uts;
 
@@ -124,6 +126,31 @@ pub fn vis(tekst: &str) -> gtk::TextView {
 
 /// Loggen slik `ekorn logg` skriver den, som Markdown: én overskrift per oppføring, med
 /// tidspunktet under og linjene som punkter.
+/// Kommandonavnet i loggen, sagt som det som skjedde. Ukjente navn vises som de er.
+fn hva_skjedde(kommando: &str) -> String {
+    match kommando {
+        "start" => tr!("Selskapet satt opp"),
+        "foer" => tr!("Regnskapet ført"),
+        "sjekk" => tr!("Regnskapet kontrollert"),
+        "bilag" => tr!("Bilag"),
+        "regnskapsforer" => tr!("Regnskapsfører"),
+        "protokoll" => tr!("Protokoll"),
+        "config" => tr!("Tallgrunnlag"),
+        "innsending" => tr!("Filer til myndighetene"),
+        "send" => tr!("Innsending"),
+        "laas" => tr!("Året låst"),
+        "sikre" | "lager" | "lager-detaljer" | "lager-drift" => tr!("Lagring"),
+        "maskinporten" => "Maskinporten".to_string(),
+        annet => annet.to_string(),
+    }
+}
+
+/// Tidspunktet fra loggen (UTC) på maskinens klokke, skrevet som dato og klokkeslett.
+fn lokal_tid(tid: &str) -> String {
+    let iso = tid.replacen(' ', "T", 1);
+    gtk::glib::DateTime::from_iso8601(&iso, None).and_then(|t| t.to_local()).and_then(|t| t.format("%d.%m.%Y kl. %H.%M")).map(|t| t.to_string()).unwrap_or_else(|_| tid.split('+').next().unwrap_or(tid).to_string())
+}
+
 pub fn logg_som_markdown(logg: &str) -> String {
     let mut ut = String::new();
     for linje in logg.lines() {
@@ -131,7 +158,10 @@ pub fn logg_som_markdown(logg: &str) -> String {
         if er_hode {
             let mut deler = linje.split("  ").map(str::trim).filter(|d| !d.is_empty());
             let (tid, hva, utfall) = (deler.next().unwrap_or_default(), deler.next().unwrap_or_default(), deler.next().unwrap_or_default());
-            ut += &format!("### {hva}: {utfall}\n*{}*\n", tid.split('+').next().unwrap_or(tid));
+            // Kommandoen fra loggen blir til det som skjedde, og utfallet nevnes bare når noe ikke gikk.
+            let (kommando, aar) = hva.split_once(' ').unwrap_or((hva, ""));
+            let hode = [hva_skjedde(kommando), aar.to_string()].into_iter().filter(|d| !d.is_empty()).collect::<Vec<_>>().join(" ");
+            ut += &if utfall == "OK" { format!("### {hode}\n*{}*\n", lokal_tid(tid)) } else { format!("### {hode}: {utfall}\n*{}*\n", lokal_tid(tid)) };
         } else if let Some(inni) = linje.strip_prefix("    ") {
             let inni = inni.trim_start_matches("- ").trim();
             ut += &match inni.strip_prefix("fil: ") {
@@ -184,11 +214,12 @@ mod tester {
 
     #[test]
     fn loggen_blir_overskrifter_og_punkter() {
-        let logg = "Viser de 2 nyeste av 9 oppføringer. Hele loggen ligger i logg/ekorn.jsonl.\n\n2026-12-19 00:03:02+00:00  foer 2025  OK\n    Regnskapet er skrevet til 2025/regnskap.md.\n    fil: 2025/regnskap.md  sha256 08491f874295\n\n2026-12-19 00:02:57+00:00  sjekk 2025  AVVIK\n    - Balansen går ikke opp.\n";
-        assert_eq!(
-            logg_som_markdown(logg),
-            "Viser de 2 nyeste av 9 oppføringer. Hele loggen ligger i logg/ekorn.jsonl.\n\n### foer 2025: OK\n*2026-12-19 00:03:02*\n- Regnskapet er skrevet til 2025/regnskap.md.\n- `2025/regnskap.md  sha256 08491f874295`\n\n### sjekk 2025: AVVIK\n*2026-12-19 00:02:57*\n- Balansen går ikke opp.\n"
-        );
+        let logg = "Viser de 2 nyeste av 9 oppføringer. Hele loggen ligger i logg/ekorn.jsonl.\n\n2026-12-19 12:03:02+00:00  foer 2025  OK\n    Regnskapet er skrevet til 2025/regnskap.md.\n    fil: 2025/regnskap.md  sha256 08491f874295\n\n2026-12-19 12:02:57+00:00  sjekk 2025  AVVIK\n    - Balansen går ikke opp.\n";
+        let md = logg_som_markdown(logg);
+        // Kommandoen er sagt som det som skjedde, OK nevnes ikke, og tiden er maskinens.
+        assert!(md.contains("### Regnskapet ført 2025\n*19.12.2026 kl. ") && md.contains("### Regnskapet kontrollert 2025: AVVIK\n*19.12.2026 kl. "), "{md}");
+        assert!(md.contains("- Regnskapet er skrevet til 2025/regnskap.md.\n- `2025/regnskap.md  sha256 08491f874295`\n") && md.ends_with("- Balansen går ikke opp.\n"), "{md}");
+        assert!(!md.contains("foer") && !md.contains("+00:00"), "{md}");
         assert_eq!(logg_som_markdown("Loggen er tom.\n"), "Loggen er tom.\n");
     }
 }

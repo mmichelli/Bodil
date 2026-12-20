@@ -399,7 +399,7 @@ impl Lagring {
         }
         // For den som har en maskin i Norge og vil gi venner et sted å legge kopiene.
         b.append(&overskrift(&tr!("For venner")));
-        let k = gtk::Button::builder().label(tr!("Driv et lagringssted for venner …")).css_classes(["flat"]).halign(gtk::Align::Start).build();
+        let k = gtk::Button::builder().label(tr!("Driv et lagringssted for venner …")).css_classes(["flat", "lenke"]).halign(gtk::Align::Start).build();
         let s = self.clone();
         k.connect_clicked(move |_| crate::drift::aapne(&s.ui, &s.dialog));
         b.append(&k);

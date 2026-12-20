@@ -117,8 +117,18 @@ fn ekorn_foreslaar_bilag_for_et_foert_aar_uten_aa_legge_ved_noe() {
     fs::write(inn.join("faktura-1042.pdf"), pdf(&["Regnskapsbyraa AS", "Faktura 1042", "Fakturadato 03.02.2025", "A betale 1 250,00"])).unwrap();
     fs::write(inn.join("annet.pdf"), pdf(&["Kvittering 77,00 01.01.2025"])).unwrap();
     fs::write(inn.join("notat.txt"), "1 250,00").unwrap();
+    let ehf = include_str!("data/ehf/faktura.xml").replace("2027-01-20", "2025-02-03").replace("2027-02-03", "2025-02-17").replace("6250.00", "1250.00").replace("Tallknuser Regnskap AS", "Regnskapsbyraa AS");
+    // Kjøperen i eksempelselskapet er 123456789.
+    fs::write(inn.join("ehf-1042.xml"), ehf.replace("915429882", "123456789")).unwrap();
+    // En EHF til et annet selskap: forslaget står, men det sies.
+    fs::write(inn.join("ehf-feil-kjoper.xml"), &ehf).unwrap();
     let funn = kjerne::foreslaa_bilag(rot, 2025, &inn).unwrap();
-    assert_eq!(funn.len(), 2, "bare PDF-er leses: {funn:?}");
+    assert_eq!(funn.len(), 4, "PDF-er og EHF-er leses, ikke annet: {funn:?}");
+    let e = funn.iter().find(|f| f.fil.ends_with("ehf-1042.xml")).unwrap();
+    assert!(e.forslag.len() == 1 && e.forslag[0].styrke == Styrke::Sikkert, "{e:?}");
+    assert!(e.merknad.as_deref().is_some_and(|m| m.contains("Elektronisk faktura") && m.contains("Regnskapsbyraa AS")), "{e:?}");
+    let feil = funn.iter().find(|f| f.fil.ends_with("ehf-feil-kjoper.xml")).unwrap();
+    assert!(feil.merknad.as_deref().is_some_and(|m| m.contains("915429882")), "{feil:?}");
     let f = funn.iter().find(|f| f.fil.ends_with("faktura-1042.pdf")).unwrap();
     assert_eq!(f.forslag.len(), 1, "{f:?}");
     assert!(f.forslag[0].styrke == Styrke::Sikkert && f.forslag[0].gjelder.contains("1042") && f.merknad.is_none(), "{f:?}");

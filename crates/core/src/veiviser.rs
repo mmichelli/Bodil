@@ -580,14 +580,25 @@ fn b10() -> String {
     tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10).")
 }
 
+/// Fra 1. januar 2027 skal kjøp fra andre bokføringspliktige dokumenteres med en elektronisk
+/// faktura (bokføringsloven § 10 annet ledd), som oppbevares i sitt opprinnelige format
+/// (§ 13 annet ledd), jf. endringslov 2026-06-19 nr. 39 og res. 2026-06-19 nr. 1154.
+fn med_efaktura(hvorfor: String, dato: &str) -> String {
+    let aar: i32 = dato.get(..4).and_then(|a| a.parse().ok()).unwrap_or(0);
+    if aar < 2027 {
+        return hvorfor;
+    }
+    format!("{hvorfor} {}", tr!("Fra 2027 skal en faktura fra en annen bokføringspliktig komme som elektronisk faktura, som EHF (bokføringsloven § 10 annet ledd), og den skal oppbevares i sitt opprinnelige format (§ 13). Får du bare en PDF, avklar med regnskapsfører."))
+}
+
 fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, automatisk: bool, vedtak: Option<&str>) -> Option<Bilagskrav> {
     use Hendelse::*;
     let (dokument, hvorfor, paakrevd): (String, String, bool) = match h {
         // Banken er selv motparten, og kontoutskriften er dokumentasjonen.
         Renteinntekt { .. } | Debetrente { .. } => return None,
         Driftskostnad { .. } if automatisk => return None,
-        Driftskostnad { .. } => (tr!("Faktura eller kvittering"), b10(), true),
-        LeverandorBetalt { .. } => (tr!("Fakturaen som ble betalt"), b10(), true),
+        Driftskostnad { .. } => (tr!("Faktura eller kvittering"), med_efaktura(b10(), &l.dato), true),
+        LeverandorBetalt { .. } => (tr!("Fakturaen som ble betalt"), med_efaktura(b10(), &l.dato), true),
         UtbytteVedtatt { .. } => (
             match vedtak {
                 Some(d) => tr!("Protokoll fra generalforsamlingen som vedtok utbyttet ({dato})", dato = dato_no(d)),
@@ -1601,7 +1612,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             id: format!("ubetalt-{}", i + 1),
             gjelder: format!("Ubetalt regning fra {}, datert {} ({})", u.leverandoer, dato_no(&u.fakturadato), kr(u.belop)),
             dokument: tr!("Fakturaen"),
-            hvorfor: tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Fakturaen viser også at kostnaden hører til {aar}.", aar),
+            hvorfor: med_efaktura(tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Fakturaen viser også at kostnaden hører til {aar}.", aar), &u.fakturadato),
             paakrevd: true,
         });
     }

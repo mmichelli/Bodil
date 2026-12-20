@@ -36,8 +36,8 @@ en: Tax payable for the year before
 nb: Daglig leder og styreleder
 en: Managing director and chair of the board
 
-nb: Den som eier aksjene i selskapet. Fødselsnummeret står bare i selskap.yaml, som ikke kommer i git, og brukes i aksjonærregisteroppgaven. Aksjene føres som ordinære aksjer; har selskapet flere aksjeklasser, rettes det i fila.
-en: Whoever owns the company's shares. The national identity number is kept only in selskap.yaml, which stays out of git, and is used for the shareholder register return. The shares are recorded as ordinary shares; if the company has more than one class, change it in the file.
+nb: Den som eier aksjene i selskapet. Fødselsnummeret lagres bare på denne maskinen, og brukes i aksjonærregisteroppgaven. Aksjene føres som ordinære aksjer.
+en: Whoever owns the company's shares. The national identity number is kept only on this computer, and is used for the shareholder register return. The shares are recorded as ordinary shares.
 
 nb: E-post
 en: Email
@@ -144,11 +144,11 @@ en: Give the company's name, as it stands in the Brønnøysund Register Centre.
 nb: Skriv stiftelsesdatoen som DD.MM.ÅÅÅÅ, for eksempel 14.03.2025. Den står i Enhetsregisteret.
 en: Give the founding date as DD.MM.YYYY, such as 14.03.2025. You'll find it in Enhetsregisteret.
 
-nb: Slik det står i Brønnøysundregistrene (brreg.no). Ekorn lager selskap.yaml av dette, med en forklaring til hvert felt.
-en: As it stands in the Brønnøysund Register Centre (brreg.no). Ekorn makes selskap.yaml from this, with an explanation of every field.
+nb: Slik det står i Brønnøysundregistrene (brreg.no).
+en: As it stands in the Brønnøysund Register Centre (brreg.no).
 
-nb: Start her: fyll inn selskapet, eieren og åpningsbalansen. Ekorn lager selskap.yaml av det, med en forklaring til hvert felt.
-en: Start here: fill in the company, the owner and the opening balance. Ekorn makes selskap.yaml from them, with an explanation of every field.
+nb: Start her: fyll inn selskapet, eieren og åpningsbalansen. Hvert felt har en forklaring.
+en: Start here: fill in the company, the owner and the opening balance. Every field comes with an explanation.
 
 nb: Stiftelsesdato (DD.MM.ÅÅÅÅ)
 en: Founding date (DD.MM.YYYY)
@@ -170,9 +170,6 @@ en: selskap.yaml already holds the company's own details, and the form won't ove
 
 nb: selskap.yaml har allerede selskapets egne opplysninger. Rett dem i fila.
 en: selskap.yaml already holds the company's own details. Correct them in the file.
-
-nb: selskap.yaml har fortsatt eksempeldataene fra malen. Fyll inn ditt eget selskap i skjemaet, eller i fila.
-en: selskap.yaml still has the template's example data. Fill in your own company in the form, or in the file.
 
 nb: «{tekst}» er ikke et tall. Skriv beløpet i hele kroner, for eksempel 30 000.
 en: "{tekst}" isn't a number. Give the amount in whole kroner, such as 30 000.

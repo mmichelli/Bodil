@@ -648,8 +648,8 @@ en: Submissions will then go to the authorities for real. Production needs its o
 nb: Ekorn sender nå til {miljo}. Prøv innloggingen.
 en: Ekorn now sends to {miljo}. Try the login.
 
-nb: Endre klient-ID og kid
-en: Change the client ID and kid
+nb: Endre klient-ID og nøkkel-ID
+en: Change the client ID and key ID
 
 nb: Fant ikke {fil}. Lagre klient-ID-en og kid først.
 en: Couldn't find {fil}. Save the client ID and kid first.

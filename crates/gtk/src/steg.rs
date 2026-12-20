@@ -56,7 +56,7 @@ pub fn config(ui: &Rc<Ui>, aar: i32) {
     };
     spoer(ui, &tf("tallgrunnlag.tittel", &[("aar", &aar_tekst)]), &tf("tallgrunnlag.tekst", &[("aar", &aar_tekst), ("poster", &poster)]), &t("tallgrunnlag.felt"), &t("tallgrunnlag.knapp"), move |verdi| {
         let r = match ekorn_core::regnskap::til_ore(&verdi).filter(|v| *v >= 0) {
-            None => Err(tr!("«{verdi}» er ikke et beløp. Skriv formuesverdien i kroner, for eksempel 50000. config.yaml er ikke skrevet.", verdi)),
+            None => Err(tr!("«{verdi}» er ikke et beløp. Skriv formuesverdien i kroner, for eksempel 50000. Ingenting er laget.", verdi)),
             Some(ore) => kjerne::skriv_config(&u.rot, aar, Some(ore), None).and_then(tekst_av),
         };
         u.meld("config", aar, r);
@@ -133,15 +133,18 @@ pub fn tegn_bilag(ui: &Rc<Ui>) {
     side.toem();
     side.legg(&tittel(&tf("bilag.tittel", &[("aar", &aar_tekst)])));
     side.legg(&etikett(&t("bilag.undertittel"), &["dim-label"]));
-    side.legg(&etikett(&t("bilag.lov"), &[]));
-    side.legg(&etikett(&tf("bilag.kopieres", &[("aar", &aar_tekst)]), &["caption", "dim-label"]));
+    // Loven og hva Ekorn gjør med fila er bakgrunn: det som mangler, er det siden handler om.
+    side.legg(&etikett(&format!("{} {}", t("bilag.lov"), tf("bilag.kopieres", &[("aar", &aar_tekst)])), &["caption", "dim-label"]));
     if let Some((tekst, feil)) = &*ui.kvittering.borrow() {
         side.legg(&melding(tekst, *feil));
     }
     let veiviser = pille(&t("bilag.veiviser"), &t("kort.veiviser.hjelp"));
     let u = ui.clone();
     veiviser.connect_clicked(move |_| u.vis(Skjerm::Veiviser, aar));
-    side.knapper(&[alle_aar(), veiviser]);
+    let finn = pille(&tr!("Finn bilag i en mappe …"), &tr!("Ekorn leser PDF-ene og de elektroniske fakturaene (EHF) i mappa, og foreslår hvilket bilag hver hører til. Ingenting legges ved før du velger."));
+    let u = ui.clone();
+    finn.connect_clicked(move |_| finn_bilag(&u, aar));
+    side.knapper(&[alle_aar(), veiviser, finn]);
     let rader = match kjerne::bilag(&ui.rot, aar) {
         Ok(r) => r,
         Err(e) => return side.legg(&melding(&e, true)),
@@ -174,9 +177,7 @@ pub fn tegn_bilag(ui: &Rc<Ui>) {
             kort.append(&etikett(f, &["caption", "error"]));
         }
         let knapp = gtk::Button::builder().label(if r.filer.is_empty() { t("bilag.legg_ved") } else { t("bilag.legg_ved_til") }).halign(gtk::Align::Start).margin_top(6).css_classes(["pill"]).build();
-        if paakrevd_mangler {
-            knapp.add_css_class("suggested-action");
-        }
+        // Hvert kort har sin knapp, og ingen av dem er viktigere enn de andre: ingen er framhevet.
         let (u, nr) = (ui.clone(), r.nr.to_string());
         knapp.connect_clicked(move |_| {
             let dialog = gtk::FileDialog::builder().title(t("bilag.velg")).modal(true).build();
@@ -200,4 +201,100 @@ pub fn tegn_bilag(ui: &Rc<Ui>) {
         kort.append(&knapp);
         side.legg(&kort);
     }
+}
+
+/// Velg en mappe, og se hvilke filer i den som passer til bilag som mangler. Leser i en egen
+/// tråd. Hvert forslag har en knapp som legger fila ved; ingenting legges ved av seg selv.
+fn finn_bilag(ui: &Rc<Ui>, aar: i32) {
+    let dialog = gtk::FileDialog::builder().title(tr!("Velg mappa med bilagene")).modal(true).build();
+    if let Some(ned) = glib::user_special_dir(glib::UserDirectory::Downloads).filter(|d| d.is_dir()) {
+        dialog.set_initial_folder(Some(&gio::File::for_path(ned)));
+    }
+    let u = ui.clone();
+    dialog.select_folder(Some(&ui.win), gio::Cancellable::NONE, move |valgt| {
+        if let Some(mappe) = valgt.ok().and_then(|f| f.path()) {
+            les_bilagsmappe(&u, aar, mappe);
+        }
+    });
+}
+
+/// Leser mappa i en egen tråd og viser det som passer. Også for skjermbilder
+/// (`EKORN_SKJERM=finn-bilag:<år>` med `EKORN_BILAGSMAPPE`).
+pub(crate) fn les_bilagsmappe(ui: &Rc<Ui>, aar: i32, mappe: std::path::PathBuf) {
+    let (rot, u) = (ui.rot.clone(), ui.clone());
+    glib::spawn_future_local(async move {
+        let r = gio::spawn_blocking(move || kjerne::foreslaa_bilag(&rot, aar, &mappe)).await.unwrap_or_else(|_| Err(tr!("Lesingen stoppet uventet. Prøv igjen.")));
+        match r {
+            Ok(funn) => vis_funn(&u, aar, funn),
+            Err(e) => {
+                *u.kvittering.borrow_mut() = Some((e, true));
+                u.tegn();
+            }
+        }
+    });
+}
+
+fn vis_funn(ui: &Rc<Ui>, aar: i32, funn: Vec<kjerne::Bilagsfunn>) {
+    use ekorn_core::bilagsforslag::Styrke;
+    let innhold = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).margin_top(12).margin_bottom(24).margin_start(24).margin_end(24).build();
+    let med_forslag = funn.iter().filter(|f| !f.forslag.is_empty()).count();
+    let innledning = match (med_forslag, funn.len()) {
+        (1, 1) => tr!("Fila kan høre til et bilag som mangler. Se over, og legg den ved hvis det stemmer."),
+        (0, _) => tr!("Ingen av filene passer til et bilag som mangler. Merknaden under hver fil sier hvorfor."),
+        (n, alle) => tr!("{n} av {alle} filer kan høre til et bilag som mangler. Se over, og legg ved det som stemmer.", n, alle),
+    };
+    innhold.append(&etikett(&innledning, &[]));
+    let rull = gtk::ScrolledWindow::builder().child(&innhold).hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).build();
+    let visning = adw::ToolbarView::new();
+    visning.add_top_bar(&adw::HeaderBar::new());
+    visning.set_content(Some(&rull));
+    let dialog = adw::Dialog::builder().title(tr!("Bilag i mappa")).content_width(640).content_height((220 + 150 * funn.len() as i32).min(640)).child(&visning).build();
+    for f in funn {
+        let kort = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(4).css_classes(["card", "valg"]).build();
+        let navn = f.fil.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        kort.append(&etikett(&navn, &["navn"]));
+        if let Some(m) = &f.merknad {
+            kort.append(&etikett(m, &["caption", "dim-label"]));
+        }
+        for forslag in &f.forslag {
+            let (tekst, framhevet) = match forslag.styrke {
+                Styrke::Sikkert => (tr!("Legg ved bilag {nr}: {gjelder}", nr = forslag.nr, gjelder = veiviser::vis_gjelder(&forslag.gjelder)), true),
+                Styrke::Mulig => (tr!("Kan passe til bilag {nr}: {gjelder}", nr = forslag.nr, gjelder = veiviser::vis_gjelder(&forslag.gjelder)), false),
+                Styrke::DatoPasserIkke => (tr!("Samme beløp som bilag {nr}, men datoen passer ikke: {gjelder}", nr = forslag.nr, gjelder = veiviser::vis_gjelder(&forslag.gjelder)), false),
+            };
+            let knapp = gtk::Button::builder().label(&tekst).halign(gtk::Align::Start).css_classes(["pill"]).build();
+            if let Some(l) = knapp.child().and_downcast::<gtk::Label>() {
+                l.set_wrap(true);
+                l.set_xalign(0.0);
+            }
+            if framhevet {
+                knapp.add_css_class("suggested-action");
+            }
+            let (u, nr, sti, d, k) = (ui.clone(), forslag.nr.to_string(), f.fil.clone(), dialog.clone(), kort.clone());
+            knapp.connect_clicked(move |_| {
+                let r = kjerne::legg_ved_bilag(&u.rot, aar, &nr, &sti).and_then(tekst_av);
+                let _ = ekorn_core::logg::foer_svar(&u.rot, "bilag", Some(aar), &r);
+                let ok = r.is_ok();
+                *u.kvittering.borrow_mut() = Some(match r {
+                    Ok(t) => (t, false),
+                    Err(t) => (t, true),
+                });
+                if ok {
+                    // Fila er lagt ved: kortet går bort, og resten står.
+                    k.set_sensitive(false);
+                    k.set_opacity(0.5);
+                }
+                let (u2, d2) = (u.clone(), d.clone());
+                glib::idle_add_local_once(move || {
+                    u2.tegn();
+                    if !ok {
+                        d2.close();
+                    }
+                });
+            });
+            kort.append(&knapp);
+        }
+        innhold.append(&kort);
+    }
+    dialog.present(Some(&ui.win));
 }

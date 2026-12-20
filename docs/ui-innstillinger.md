@@ -55,14 +55,14 @@ De åtte første er de samme som i Elg, med de samme områdene.
 | `height` | Vinduets høyde når det åpnes, i punkter | 520 til 3000 | 760 |
 | `sidebar` | Om fristene står framme i sidefeltet når vinduet åpnes | `true` eller `false` | `true` |
 | `done_open` | Om lista «Det som er gjort så langt» står utbrettet i veiviseren | `true` eller `false` | `false` |
-| `buttons` | Rekkefølgen på knappene på årskortet. De som ikke nevnes kommer til slutt: ingen knapp kan utelates | en liste med `veiviser`, `bilag`, `gjennomgang`, `protokoll`, `tallgrunnlag`, `filer`, `send`, `kontroller`, `laas` | den rekkefølgen |
+| `buttons` | Brukes ikke lenger: årskortet viser stegene i årets egen rekkefølge. Verdien godtas, så en eldre `look.json` fortsatt virker | en liste med `veiviser`, `bilag`, `gjennomgang`, `protokoll`, `tallgrunnlag`, `filer`, `send`, `kontroller`, `laas` | den rekkefølgen |
 | `bar` | Knappene i linja nederst i oversikten, i rekkefølge. `innstillinger` er alltid med, og knappen for neste steg står alltid sist | en liste med `logg`, `innstillinger`, `oppdater`, `kommandoer` | `logg`, `innstillinger`, `oppdater` |
 | `hide` | Det som skjules | en liste med `gjennomgang` (knappen), `kontroller` (knappen), `mappe` (stien i sidefeltet) | ingenting |
 | `shortcuts` | Egne taster: handling og tast | se under | se under |
 | `language` | Språket appen snakker. Det som går til myndighetene og regnskapsføreren er alltid på bokmål | `system` (følger maskinen), `nb` (bokmål), `en` (engelsk) | `system` |
 | `words` | Egen ordlyd: tekst-id og tekst | se under | se under |
 
-Knappen som er neste steg for et år vises alltid, framhevet, uansett `buttons` og `hide`. `width`, `height` og `sidebar` brukes når vinduet åpnes; resten følger fila mens appen kjører.
+Årskortet er en liste over årets steg. Steget som er neste, er framhevet og har knappen sin, uansett `hide`; stegene etter det får knappene sine når de kan gjøres. `width`, `height` og `sidebar` brukes når vinduet åpnes; resten følger fila mens appen kjører.
 
 ## Eksempler
 
@@ -94,7 +94,7 @@ Et objekt med handling og tast. En tast skrives som `ctrl+l`, `ctrl+shift+p`, `a
 | `oversikt` | Tilbake til alle år | `escape` |
 | `logg` | Vis loggen | `ctrl+l` |
 | `innstillinger` | Innstillinger | `ctrl+,` |
-| `oppdater` | Les mappa på nytt | `f5` |
+| `oppdater` | Oppdater | `f5` |
 | `frister` | Vis eller skjul fristene | `ctrl+b` |
 | `svar` | Svar på spørsmålet i veiviseren | `ctrl+enter` |
 | `angre` | Angre forrige svar i veiviseren | `ctrl+z` |
@@ -116,10 +116,10 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 
 | Id | Ekorns egen tekst |
 |---|---|
-| `oversikt.undertittel` | Regnskap for passivt holdingselskap. |
+| `oversikt.undertittel` | Regnskapet for et passivt holdingselskap, år for år. |
 | `oversikt.aar` | Regnskapsår |
 | `oversikt.ingen_aar` | Ingen regnskapsår ennå. Neste steg begynner på {aar}: velg fila fra banken, så tar veiviseren det derfra. |
-| `oversikt.start` | Start her: fyll inn selskapet, eieren og åpningsbalansen. Ekorn lager selskap.yaml av det, med en forklaring til hvert felt. |
+| `oversikt.start` | Start her: fyll inn selskapet, eieren og åpningsbalansen. Hvert felt har en forklaring. |
 | `oversikt.lag_selskap` | Fyll inn selskapet |
 | `oversikt.neste_steg` | Neste steg |
 | `oversikt.status` | Status |
@@ -134,7 +134,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `oversikt.logg.hjelp` | Vis hva som er gjort, kontrollert og skrevet |
 | `oversikt.innstillinger` | Innstillinger |
 | `oversikt.innstillinger.hjelp` | Språk, farger, tekststørrelse og hva som vises |
-| `oversikt.oppdater` | Les mappa på nytt |
+| `oversikt.oppdater` | Oppdater |
 | `oversikt.oppdater.hjelp` | Tegn alt på nytt fra det som ligger i mappa |
 | `oversikt.kommandoer` | Kommandoer |
 | `oversikt.kommandoer.hjelp` | Søk i alt som kan gjøres nå |
@@ -151,7 +151,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `kort.protokoll` | Lag protokoll |
 | `kort.protokoll.hjelp` | Lag protokollen for generalforsamlingen |
 | `kort.tallgrunnlag` | Lag tallgrunnlag |
-| `kort.tallgrunnlag.hjelp` | Lag config.yaml med tallene til innsendingen |
+| `kort.tallgrunnlag.hjelp` | Samle tallene til innsendingen |
 | `kort.filer` | Lag filene til myndighetene |
 | `kort.filer.hjelp` | Lag filene som sendes inn. Ingenting sendes. |
 | `kort.kontroller` | Kontroller regnskapet |
@@ -166,7 +166,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `kort.send` | Send inn |
 | `kort.send.hjelp` | Send filene til myndighetene fra appen, med Maskinporten |
 | `send.tittel` | Send inn {aar} |
-| `send.undertittel` | Ekorn sender filene i {aar}/innsending slik de ligger. Hvert kall vises her mens det skjer, og føres i loggen. |
+| `send.undertittel` | Ingenting sendes før du velger det. Da sender Ekorn dokumentene slik de er laget, og du ser hvert steg mens det skjer. |
 | `send.maskinporten` | Maskinporten |
 | `send.maskinporten.klar` | Satt opp |
 | `send.maskinporten.mangler` | Ikke satt opp |
@@ -182,7 +182,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `send.lagre` | Lagre |
 | `send.steg.proev` | 4. Prøv innloggingen. Ingenting sendes til myndighetene. |
 | `send.maskinporten.les_mer` | Veiledningen står i docs/maskinporten.md. |
-| `send.maskinporten.oppsatt` | Klient {klient}, mot {miljo}. |
+| `send.maskinporten.oppsatt` | Klient {klient}. |
 | `send.maskinporten.filer` | Nøkkelen og oppsettet ligger i {mappe}. |
 | `send.proev` | Prøv innloggingen |
 | `send.proev.hjelp` | Logg inn i Maskinporten uten å sende noe til myndighetene |
@@ -203,7 +203,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `send.sendt_da` | Sendt til {miljo} {tid}. |
 | `send.lastet_opp` | Lastet opp til {miljo} {tid}, og venter på signering i Altinn. |
 | `send.referanse` | Referanse: {referanse}. |
-| `send.filer` | Filene i {aar}/innsending som sendes: |
+| `send.filer` | Dette sendes: |
 | `send.miljo.test` | Mottaker: testmiljøet. En prøve, ikke levert på ordentlig. |
 | `send.miljo.prod` | Mottaker: produksjon. Dette er den ekte innsendingen. |
 | `send.sett_opp_foerst` | Sett opp Maskinporten over før du sender. |
@@ -229,7 +229,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `send.rettes_i_altinn` | Årsregnskapet sendes ikke på nytt herfra. Må noe rettes, gjør du det i Altinn. |
 | `send.annet_sted` | Sendes fra et annet vindu eller terminalen. Vent til den sendingen er ferdig. |
 | `side.frister` | Frister |
-| `side.frist` | {dato} · for {aar} · om {dager} dager |
+| `side.frist` | {dato} · for {aar} |
 | `side.dager_igjen` | {dager} dager igjen |
 | `side.laaste` | Låste år |
 | `side.kontroller_laaste` | Kontroller låste år |
@@ -263,11 +263,11 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `veiviser.felt.dato` | {ledetekst} (DD.MM.ÅÅÅÅ) |
 | `veiviser.felt.valgfritt` | {ledetekst} (kan stå tomt) |
 | `veiviser.besvart.tittel` | Alle spørsmål er besvart |
-| `veiviser.besvart.tekst` | Se over tallene. Stemmer de, skriver Ekorn {aar}/regnskap.md og kontrollerer det mot bokføringsmodellen. |
+| `veiviser.besvart.tekst` | Se over tallene. Stemmer de, skriver Ekorn regnskapet for {aar} og kontrollerer det. |
 | `veiviser.skrevet.tittel` | Regnskapet er skrevet |
-| `veiviser.skrevet.tekst` | {aar}/regnskap.md er skrevet fra disse svarene og kontrollert mot bokføringsmodellen. |
+| `veiviser.skrevet.tekst` | Regnskapet for {aar} er skrevet fra svarene dine og kontrollert. |
 | `veiviser.skriv` | Skriv regnskapet |
-| `veiviser.skriv.hjelp` | Skriv regnskap.md og kontroller det mot bokføringsmodellen |
+| `veiviser.skriv.hjelp` | Skriv regnskapet og kontroller det |
 | `veiviser.merknader` | Merknader |
 | `veiviser.gjenstaar` | Dette gjenstår |
 | `veiviser.gjenstaar.bilag` | Legg ved bilagene: {paakrevd} påkrevde og {anbefalt} anbefalte (knappen «Legg ved bilag»). |
@@ -279,8 +279,8 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `veiviser.regel` | Avgjort av regelen. {grunn} |
 | `bilag.tittel` | Bilag for {aar} |
 | `bilag.undertittel` | Dokumentasjonen bak regnskapet |
-| `bilag.lov` | Det som er bokført skal kunne dokumenteres (bokføringsloven § 10), og bilagene skal oppbevares i 5 år etter regnskapsårets slutt (§ 13). Bankgebyrer og bankrenter er dokumentert av bankens utskrifter, og trenger ikke eget bilag. |
-| `bilag.kopieres` | Ekorn kopierer fila til {aar}/bilag/. Den mappa ligger ikke i git, men blir med i låsen og i den sikrede kopien. Originalen røres ikke. |
+| `bilag.lov` | Det som er bokført, skal kunne dokumenteres, og bilagene tas vare på i fem år (bokføringsloven § 10 og § 13). Bankgebyrer og bankrenter trenger ikke eget bilag. |
+| `bilag.kopieres` | Ekorn tar en kopi av fila. Originalen røres ikke, og kopien blir med når året låses og sikres. |
 | `bilag.ingen` | Ingen bilag å vise: året er ikke ført med veiviseren ennå. |
 | `bilag.alle` | Alle påkrevde bilag er lagt ved. |
 | `bilag.paakrevd` | Påkrevd |
@@ -291,13 +291,13 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `bilag.velg` | Velg bilaget |
 | `bilag.veiviser` | Til veiviseren |
 | `gjennomgang.tittel` | Gjennomgang {aar} |
-| `gjennomgang.undertittel` | Alt en regnskapsfører trenger for å se over året. Den inneholder ikke fødselsnummer. Ingenting sendes: lagre den som fil, og send den selv. |
+| `gjennomgang.undertittel` | Alt en regnskapsfører trenger for å se over året, uten fødselsnummer. Lagre den som fil, og send den selv. |
 | `gjennomgang.lagre` | Lagre som fil … |
 | `gjennomgang.lagre.hjelp` | Skriv gjennomgangen til en fil du kan sende til regnskapsfører |
 | `gjennomgang.lagre.dialog` | Lagre gjennomgangen |
 | `gjennomgang.kopier.hjelp` | Kopier gjennomgangen som Markdown |
 | `logg.tittel` | Logg |
-| `logg.undertittel` | Hva som er gjort, kontrollert og skrevet, nyeste først. Hele loggen ligger i {fil}. |
+| `logg.undertittel` | Det som er gjort, kontrollert og skrevet, nyeste først. |
 | `logg.kopier.hjelp` | Kopier loggen som tekst |
 | `protokoll.tittel` | Protokoll for {aar} |
 | `protokoll.tekst` | Protokollen godkjenner årsregnskapet for {aar} og vedtar hva som skjer med resultatet. Den bygger på det kontrollerte regnskapet. Det eneste Ekorn ikke vet, er når generalforsamlingen ble holdt. Fristen er 30.06.{neste}. |

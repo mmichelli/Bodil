@@ -7,6 +7,15 @@ use adw::prelude::*;
 use crate::utseende::uts;
 use crate::t;
 
+// Rangordenen, den samme på hver skjerm og i hver dialog:
+//   1. sidens tittel (.doc-title), én per skjerm
+//   2. overskriften på et kort eller et spørsmål (.section, .aarstall)
+//   3. navnet på en rad eller et punkt (.navn): tung, i lesestørrelse
+//   4. lesetekst
+//   5. det som står ved siden av (caption, dempet): hvorfor, når, hvor
+//   en liten dempet overskrift (heading + dim-label) står over en gruppe
+// Handlinger: én fylt knapp per skjerm (det som er neste), ellers tonede piller i vanlig
+// vekt, og lenker (.lenke) for det som står i margen. Ingen knapp er tyngre enn en tittel.
 // Skriften er utformingen. Én skala, hvert trinn 1,2 ganger det forrige, fra størrelsen
 // teksten leses i (17 punkter der systemets er 16): 0,833 for det som står ved siden av
 // (taster, tidspunkt), 1 for lesing, 1,2 / 1,44 / 1,728 for de tre overskriftene. Sidens
@@ -20,7 +29,10 @@ pub const CSS: &str = "
 .person.talking { background: @accent_bg_color; color: @accent_fg_color; }
 .person.last { box-shadow: inset 0 0 0 1.5px @accent_bg_color; }
 .floatbar { background: @popover_bg_color; border-radius: 999px; padding: 5px; box-shadow: 0 6px 24px alpha(black, 0.16), 0 0 0 1px alpha(currentColor, 0.08); }
+button.pill { padding: 5px 16px; font-weight: 500; }
+button.lenke { font-weight: 500; color: @accent_color; padding: 2px 8px; min-height: 0; margin-left: -8px; }
 .floatbar button { padding: 4px 16px; font-weight: 500; }
+.slor { background-image: linear-gradient(to bottom, alpha(@window_bg_color, 0), @window_bg_color 62%); }
 .key { font-size: 0.833em; font-weight: 400; opacity: 0.55; }
 .stop { color: @destructive_color; }
 .who { font-weight: 700; font-size: 0.833em; letter-spacing: 0.01em; }
@@ -50,6 +62,17 @@ toast { margin-bottom: 76px; }
 .ferdig { color: @success_color; }
 .navn { font-weight: 700; }
 .valg button.pill { padding: 4px 16px; font-weight: 500; }
+.rad { padding: 8px 10px; border-radius: 10px; }
+.rad.naa { background: alpha(@accent_bg_color, 0.12); padding: 12px 10px; }
+.rad.venter .navn { font-weight: 500; opacity: 0.72; }
+.rad.gjort .navn { font-weight: 500; }
+.tegn { font-weight: 700; }
+.rad.gjort .tegn { color: @success_color; }
+.rad.naa .tegn { color: @accent_color; }
+.rad.venter .tegn { opacity: 0.4; }
+.rad button.pill { padding: 2px 13px; font-weight: 500; }
+.rad button.pill.flat { font-size: 0.9em; }
+.rad button.pill.flat { background: alpha(currentColor, 0.07); }
 ";
 
 /// Et mål i punkter, strukket eller krympet etter tettheten brukeren har valgt.
@@ -133,11 +156,6 @@ pub fn med_tast(b: gtk::Button, handling: &str) -> gtk::Button {
     b
 }
 
-/// En rund brikke, som navnene i Elg: her stegene året går gjennom.
-pub fn brikke(tekst: &str, klasse: &str) -> gtk::Label {
-    gtk::Label::builder().label(tekst).css_classes(["person", klasse]).build()
-}
-
 /// Det som er aktuelt nå: en tonet rad med tekst til venstre og knapper til høyre.
 pub fn tilbud(tekst: &impl IsA<gtk::Widget>) -> gtk::Box {
     let rad = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(8).css_classes(["offer"]).build();
@@ -173,6 +191,10 @@ impl Side {
         let rull = gtk::ScrolledWindow::builder().child(&kolonne(&innhold)).hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).hexpand(true).build();
         let linje = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(2).halign(gtk::Align::Center).valign(gtk::Align::End).margin_bottom(22).css_classes(["floatbar"]).build();
         let rot = gtk::Overlay::builder().child(&rull).build();
+        // Et slør bak linja: teksten toner ut under knappene i stedet for å stå bak dem.
+        let slor = gtk::Box::builder().valign(gtk::Align::End).height_request(96).can_target(false).css_classes(["slor"]).build();
+        linje.bind_property("visible", &slor, "visible").sync_create().build();
+        rot.add_overlay(&slor);
         rot.add_overlay(&linje);
         Side { rot, innhold, linje, rull }
     }

@@ -1,6 +1,6 @@
 # Plan: oppbevaringen av regnskapet
 
-Status: steg 1, 2, 3 og 5 er bygget (desember 2026): lagringssteder som mapper og S3, årskontroll, fortegnelse, regnskapsfører og siden «Lagring» i vinduet, se `docs/lagring.md`. Steg 0 (endringene i loven fra 2027) og steg 4 (gjenopprettingskode og nøkkelbiter) gjenstår; i stedet for steg 4 finnes et gjenopprettingsark med nøkkelen, til å skrive ut. Skrevet desember 2026, revidert samme måned.
+Status: steg 1, 2, 3 og 5 er bygget (desember 2026): lagringssteder som mapper og S3, årskontroll, fortegnelse, regnskapsfører og siden «Lagring» i vinduet, se `docs/lagring.md`. Steg 0 (endringene i loven fra 2027) er lest, se under. Steg 4 (gjenopprettingskode og nøkkelbiter) gjenstår; i stedet for steg 4 finnes et gjenopprettingsark med nøkkelen, til å skrive ut. Skrevet desember 2026, revidert samme måned.
 
 Ekorn kjører på eierens maskin. Regnskapet skal likevel oppbevares i fem år, sikret mot
 tap, og en sikkerhetskopi skal ligge et annet sted enn originalen. Denne planen sier
@@ -41,9 +41,15 @@ tolkning: regnskapsfører bør se over hvordan vi leser den.
 | Fortegnelse over hva som er sikkerhetskopiert, hvor ofte, og hvor original og kopi ligger, oppbevart i fem år | bokff. § 7-2 | Ekorn skriver fortegnelsen og legger den i hver kopi |
 | Samme regler for sikkerhetskopien som for originalen | bokff. § 7-2 | Også kopiene skal ligge i Norge |
 
-**Må sjekkes:** bokføringsloven endres fra 1. januar 2027 (lov 19. juni 2026 nr. 39), og
-bokff. § 7-7 og § 7-8 fra samme dato (forskrift 29. september 2026 nr. 1933). Lovteksten
-Ekorn har lastet ned, viser ikke endringene. De må leses før dette bygges.
+**Endringene fra 2027, lest desember 2026** (lov 19. juni 2026 nr. 39, i kraft etter res. 19. juni 2026 nr. 1154, og forskrift 29. september 2026 nr. 1933):
+
+- **I kraft 1. januar 2027:** bokfl. § 3, § 10, § 11 og § 13. Kravet om elektronisk regnskapssystem (§ 7 fjerde ledd) gjelder først fra 1. januar 2030.
+- **Elektronisk faktura** (§ 10 annet ledd): kjøp fra og salg til andre bokføringspliktige skal dokumenteres i elektronisk fakturaformat. Godkjent format er EHF / Peppol BIS Billing 3.0 eller nyere; for 2027 til 2029 kan partene avtale et annet elektronisk format (bokff. § 5-2-9). Unntaket for lav omsetning (bokff. § 1-2) gjelder ikke regnskapspliktige, altså ikke et AS.
+- **Oppbevaring** (§ 13 annet ledd): fem år for materiale etter første ledd nr. 1 til 4 (årsregnskap, spesifikasjoner, bokførte opplysninger og dokumentasjonen av dem), tre år og seks måneder for nr. 5 til 8. En elektronisk faktura skal oppbevares i sitt opprinnelige format.
+- **Standard form** (bokff. § 7-8): bokførte opplysninger skal kunne gis i standard form (SAF-T). Ekorn skriver SAF-T for hvert år.
+- **Etter avvikling** (bokff. § 7-7 tredje ledd): regnskapsmaterialet skal være tilgjengelig i seks måneder.
+
+For lagringen endrer dette lite: fem år gjelder fortsatt for alt Ekorn tar vare på, og kopiene tar med bilagene byte for byte, så en EHF-fil ligger der i sitt opprinnelige format. Ekorn leser EHF som bilag (`docs/bruk.md`). Teksten er lov og forskrift, ikke en tolkning: er noe uklart for ditt selskap, avklar med regnskapsfører.
 
 ## Avgjort
 
@@ -139,7 +145,7 @@ høyst ett lager, og eieren legger til et nytt når Ekorn ber om det.
 
 | Steg | Hva | Gir eieren |
 |---|---|---|
-| 0 | Endringene i loven fra 2027 lest. Formatet skrevet ned | Et grunnlag som er sjekket |
+| 0 | Endringene i loven fra 2027 lest. Formatet skrevet ned (gjort) | Et grunnlag som er sjekket |
 | 1 | Lagre som mapper, årskontroll og fortegnelse | Det loven krever, med USB, NAS, Jottacloud eller Syncthing |
 | 2 | Regnskapsføreren som mottaker | Regnskapsføreren kan se over og hjelpe |
 | 3 | S3-lagring | Jottacore eller venners S3-tjener |

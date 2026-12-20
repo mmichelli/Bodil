@@ -694,7 +694,7 @@ fn oppsett_kort(ui: &Rc<Ui>, mappe: &Path, oppsatt: &Oppsett, opptatt: bool) -> 
         Oppsett::Klar { klient_id, miljo } => {
             kort.append(&etikett(&tf("send.maskinporten.oppsatt", &[("klient", klient_id), ("miljo", &miljo.vist())]), &[]));
             kort.append(&miljovalg(ui, mappe, *miljo, opptatt));
-            let endre = gtk::Expander::builder().label(tr!("Endre klient-ID og kid")).build();
+            let endre = gtk::Expander::builder().label(tr!("Endre klient-ID og nøkkel-ID")).build();
             let indre = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(luft(8)).margin_top(8).build();
             klientfelt(ui, mappe, opptatt, true, &indre);
             endre.set_child(Some(&indre));
@@ -803,7 +803,7 @@ fn rad(ui: &Rc<Ui>, aar: i32, hva: Hva, miljo: Miljo, oppsatt: bool, opptatt: bo
         kort.append(&etikett(&if miljo == Miljo::Prod { t("send.miljo.prod") } else { t("send.miljo.test") }, &["caption", if miljo == Miljo::Prod { "warning" } else { "dim-label" }]));
     }
     match &klar {
-        Klar::Sperret(grunn) => kort.append(&etikett(&uten_fnr(grunn), &["caption", "warning"])),
+        Klar::Sperret(grunn) => kort.append(&etikett(&crate::uten_kommandoer(&uten_fnr(grunn)), &["caption", "warning"])),
         Klar::Kommer => kort.append(&etikett(&t("send.kommer.tekst"), &["caption", "dim-label"])),
         Klar::Ja { .. } if !oppsatt => kort.append(&etikett(&t("send.sett_opp_foerst"), &["caption", "dim-label"])),
         Klar::Ja { .. } => {}

@@ -78,6 +78,25 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - `deploy/lager` har et oppsett for tjeneren: Garage bak Caddy med https, og `sett-opp.sh`, som lager hemmelighetene, tildeler lagringen og skriver det du limer inn i Ekorn.
 - Testet mot en ekte Garage 2.6: vennen blir med, skriver, leser og låser opp en kopi. Admin-tokenet og invitasjonskodene står aldri i loggen.
 
+### Et roligere vindu
+
+Vinduet er gått gjennom skjerm for skjerm mot det eieren kommer for å gjøre (`docs/research/app-flyt.md`).
+
+- **Årskortet er én liste.** Hvert steg har sin rad: gjort, neste eller ikke ennå, med knappen sin. Før sto det samme tre steder: som brikker, i en boks og i linja nederst, pluss en rad med åtte knapper. Steg som ikke kan gjøres ennå, har ingen knapp. Innstillingen `buttons` brukes ikke lenger, men godtas.
+- **Én ting om gangen.** Sidefeltet med fristene hører til oversikten. Veiviseren, bilagene, gjennomgangen, loggen og innsendingen åpner uten det.
+- **Linjeavstanden er den innstillingen sier.** 1,5 ble tegnet som nesten 1,8, så alt tok for mye plass.
+- **Teksten toner ut under knappene nederst**, i stedet for å stå bak dem.
+- **Én rangorden for tekst og knapper**, lik på sidene og i dialogene: én fylt knapp per skjerm, pillene ellers er lette, og det som står i margen er lenker.
+- **Klartekst.** Filnavn, git og kommandoer er borte fra teksten eieren leser. Loggen sier «Regnskapet ført 2025» i stedet for «foer 2025: OK», med maskinens klokkeslett. Fristene i sidefeltet har «dager» under tallet.
+- Merknadene til slutt i veiviseren står i vanlig tekst med et farget merke, ikke som hele avsnitt i varselfarge.
+
+### Elektroniske fakturaer og bokføringsloven fra 2027
+
+- Ekorn leser elektroniske fakturaer (EHF / Peppol BIS Billing 3, også i SBDH-konvolutten) som bilag. «Finn bilag i en mappe …» på siden Bilag, og `ekorn bilag <år> --finn`, tar nå XML-filer sammen med PDF-ene, og foreslår bilaget når beløpet stemmer og betalingen ligger innen 90 dager etter fakturadatoen. Forslaget er sikkert bare når selgeren eller KID-en står i bankteksten. Fila legges ved som den er, i sitt opprinnelige format.
+- Ekorn sier fra når en faktura er stilet til et annet organisasjonsnummer enn selskapets, og når den er i en annen valuta enn kroner.
+- For år fra 2027 sier bilagskravet for kostnader og regninger at fakturaen skal komme som elektronisk faktura og oppbevares i sitt opprinnelige format (bokføringsloven § 10 annet ledd og § 13).
+- Endringene i bokføringsloven og -forskriften fra 1. januar 2027 er lest og skrevet ned i `docs/lager-plan.md`.
+
 ### Ellevte runde brukertester
 
 - Eier selskapet «andre aksjer», lager Ekorn aksjenoten (som PDF, slik Wenche gjør) og sender den som vedlegg til årsregnskapet. Altinn virusskanner vedlegget, og Ekorn venter på at det er godkjent før innsendingen fullføres. Årsregnskapet for slike selskaper må ikke lenger sendes med Wenche.

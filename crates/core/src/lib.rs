@@ -4,6 +4,7 @@
 
 pub mod bankformater;
 pub mod bilagsforslag;
+pub mod ehf;
 pub mod folio;
 pub mod innsending;
 pub mod dokumenter;

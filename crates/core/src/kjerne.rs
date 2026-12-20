@@ -123,7 +123,7 @@ pub struct Frist {
 
 /// Årshjulet for et passivt holdingselskap med kalenderår som regnskapsår.
 const AARSHJUL: [(u32, u32, &str); 5] = [
-    (1, 2, crate::n_!("Påminnelse, ikke en frist: start årsoppgjøret")),
+    (1, 2, crate::n_!("Start årsoppgjøret (påminnelse, ingen frist)")),
     (1, 31, crate::n_!("Aksjonærregisteroppgaven (RF-1086)")),
     (5, 31, crate::n_!("Skattemeldingen for AS")),
     (6, 30, crate::n_!("Ordinær generalforsamling")),
@@ -1620,7 +1620,7 @@ mod tester {
     #[test]
     fn frister_ruller_til_neste_aar() {
         let f = frister(NaiveDate::from_ymd_opt(2026, 12, 18).unwrap());
-        assert_eq!(f[0].navn, "Påminnelse, ikke en frist: start årsoppgjøret");
+        assert_eq!(f[0].navn, "Start årsoppgjøret (påminnelse, ingen frist)");
         assert_eq!((f[0].dager, f[0].for_aar), (15, 2026));
         // 31.01.2027 er en søndag: fristen er mandag 1. februar, og står da først.
         let f = frister(NaiveDate::from_ymd_opt(2027, 2, 1).unwrap());
@@ -1683,7 +1683,7 @@ pub fn send_klar(rot: &Path, aar: i32, hva: Sendes, _miljo: crate::sending::Milj
     if let Some(grunn) = std::fs::read_to_string(aarsmappe.join("regnskap.md")).ok().and_then(|md| veiviser_avvik(rot, aar, &md)).or_else(|| protokoll_avvik(rot, aar)).or_else(|| config_avvik(rot, aar)).or_else(|| innsending_avvik(rot, aar)) {
         return Err(tr!("{grunn} Ingenting er sendt.", grunn));
     }
-    let yaml = std::fs::read_to_string(aarsmappe.join("config.yaml")).map_err(|_| tr!("Fant ikke {aar}/config.yaml. Ingenting er sendt. Lag tallgrunnlaget først (ekorn config {aar}), og så filene (ekorn innsending {aar}).", aar))?;
+    let yaml = std::fs::read_to_string(aarsmappe.join("config.yaml")).map_err(|_| tr!("Tallgrunnlaget for {aar} er ikke laget ennå. Ingenting er sendt. Lag tallgrunnlaget først (ekorn config {aar}), og så filene (ekorn innsending {aar}).", aar))?;
     let regnskap = crate::innsending::config::les_aarsregnskap(&yaml).map_err(|e| tr!("{aar}/config.yaml kan ikke leses: {e}. Ingenting er sendt.", aar, e))?;
     let org = regnskap.selskap.org_nummer.clone();
     if hva == Sendes::Skattemelding {
@@ -2034,7 +2034,7 @@ pub struct Bilagsfunn {
 /// dokumenterer. Legger ikke ved noe: det gjør eieren med `legg_ved_bilag`.
 pub fn foreslaa_bilag(rot: &Path, aar: i32, sti: &Path) -> Result<Vec<Bilagsfunn>, String> {
     use crate::bilagsforslag::{belop_i, foreslaa, tekst_fra_pdf, Kandidat, Styrke};
-    let er_pdf = |p: &Path| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+    let er_pdf = |p: &Path| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf") || e.eq_ignore_ascii_case("xml"));
     let mut filer: Vec<std::path::PathBuf> = if sti.is_dir() {
         std::fs::read_dir(sti).map_err(|_| tr!("Kunne ikke lese mappa {fil}.", fil = sti.display()))?.flatten().map(|f| f.path()).filter(|p| p.is_file() && er_pdf(p)).collect()
     } else if sti.is_file() {
@@ -2044,8 +2044,9 @@ pub fn foreslaa_bilag(rot: &Path, aar: i32, sti: &Path) -> Result<Vec<Bilagsfunn
     };
     filer.sort();
     if filer.is_empty() {
-        return Err(tr!("Fant ingen PDF-er i {fil}.", fil = sti.display()));
+        return Err(tr!("Fant ingen PDF-er eller elektroniske fakturaer (EHF) i {fil}.", fil = sti.display()));
     }
+    let org = org_nummer(rot);
     let bank = veiviser_les(rot, aar)?.bank;
     let rader = bilag(rot, aar)?;
     let kandidater: Vec<Kandidat> = rader
@@ -2060,6 +2061,10 @@ pub fn foreslaa_bilag(rot: &Path, aar: i32, sti: &Path) -> Result<Vec<Bilagsfunn
     Ok(filer
         .into_iter()
         .map(|fil| {
+            let bytes = std::fs::read(&fil).unwrap_or_default();
+            if crate::ehf::er_ehf(&bytes) {
+                return ehf_funn(fil, &bytes, &kandidater, &rader, org.as_deref());
+            }
             let tekst = match std::fs::read(&fil).map_err(|_| tr!("Fila kunne ikke leses.")).and_then(|b| tekst_fra_pdf(&b)) {
                 Ok(t) => t,
                 Err(e) => return Bilagsfunn { fil, forslag: Vec::new(), merknad: Some(e) },
@@ -2083,6 +2088,35 @@ pub fn foreslaa_bilag(rot: &Path, aar: i32, sti: &Path) -> Result<Vec<Bilagsfunn
             Bilagsfunn { fil, forslag, merknad }
         })
         .collect())
+}
+
+/// Forslaget for en elektronisk faktura: beløpet og datoene leses rett ut av den.
+fn ehf_funn(fil: std::path::PathBuf, bytes: &[u8], kandidater: &[crate::bilagsforslag::Kandidat], rader: &[Bilagsrad], org: Option<&str>) -> Bilagsfunn {
+    use crate::bilagsforslag::Styrke;
+    let f = match crate::ehf::les(bytes) {
+        Ok(f) => f,
+        Err(e) => return Bilagsfunn { fil, forslag: Vec::new(), merknad: Some(e) },
+    };
+    let forslag: Vec<Bilagsforslag> = crate::ehf::foreslaa(&f, kandidater).into_iter().filter_map(|x| rader.iter().find(|r| r.nr == x.nr).map(|r| Bilagsforslag { nr: x.nr, gjelder: r.krav.gjelder.clone(), styrke: x.styrke })).collect();
+    let mut merknad = vec![tr!("Elektronisk faktura: {sammendrag}. Den legges ved som den er, i sitt opprinnelige format.", sammendrag = crate::ehf::sammendrag(&f))];
+    if let (Some(kjoper), Some(org)) = (f.kjoper_org.as_deref(), org) {
+        if kjoper != org {
+            merknad.push(tr!("Fakturaen er til organisasjonsnummer {kjoper}, ikke til selskapet ({org}). Er den sendt til feil selskap?", kjoper, org));
+        }
+    }
+    if f.valuta != "NOK" {
+        merknad.push(tr!("Fakturaen er i {valuta}. Ekorn sammenligner beløpet med banklinjene i kroner, så se selv etter.", valuta = f.valuta));
+    }
+    if forslag.is_empty() {
+        merknad.push(tr!("Ingen linje uten bilag har beløpet {belop} kr.", belop = format!("{},{:02}", f.ore / 100, f.ore % 100)));
+    } else if forslag[0].styrke == Styrke::DatoPasserIkke {
+        merknad.push(tr!("Beløpet stemmer, men betalingen ligger ikke innen 90 dager etter fakturadatoen. Se selv."));
+    } else if forslag.len() > 1 {
+        merknad.push(tr!("Beløpet passer til flere linjer. Se på datoen og teksten, og velg selv."));
+    } else if forslag[0].styrke != Styrke::Sikkert {
+        merknad.push(tr!("Beløpet og datoen passer, men selgeren eller KID-en står ikke i bankteksten. Kontroller selv."));
+    }
+    Bilagsfunn { fil, forslag, merknad: Some(merknad.join(" ")) }
 }
 
 /// Henter årets transaksjoner fra Folio og legger dem som `<år>/bankeksport.csv`.

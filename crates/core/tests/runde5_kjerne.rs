@@ -135,7 +135,7 @@ fn kontrollen_sier_at_posteringene_er_kontrollert() {
 #[test]
 fn starten_paa_aarsoppgjoeret_er_en_paaminnelse() {
     let f = kjerne::frister(chrono::NaiveDate::from_ymd_opt(2026, 12, 19).unwrap());
-    assert!(f[0].navn.starts_with("Påminnelse, ikke en frist"), "{}", f[0].navn);
+    assert!(f[0].navn.contains("påminnelse, ingen frist"), "{}", f[0].navn);
 }
 
 /// 9. Gjennomgangen: åpningsbalansen i første år, og loggen til regnskapsføreren.

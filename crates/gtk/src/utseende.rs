@@ -38,7 +38,10 @@ fn css(u: &Utseende, system: f64, variabler: bool) -> String {
     let em = u.text / system;
     let [h3, h2, h1] = u.overskrifter();
     let px = |n: f64| (n * u.luft()).round() as i32;
-    let mut css = format!(".side {{ font-size: {em:.4}em; }}\n.les, .notepad {{ line-height: {:.3}; }}\n.doc-title {{ font-size: {h1:.3}em; }}\n.aarstall {{ font-size: {h2:.3}em; }}\n.section {{ font-size: {h3:.3}em; }}\n", u.line);
+    // GTK regner linjeavstanden mot skriftens egen linjehøyde (om lag 1,2 ganger størrelsen),
+    // ikke mot størrelsen. Uten omregningen ble 1,5 til nesten 1,8 på skjermen.
+    let linje = (u.line / 1.2).max(1.0);
+    let mut css = format!(".side {{ font-size: {em:.4}em; }}\n.les, .notepad {{ line-height: {:.3}; }}\n.doc-title {{ font-size: {h1:.3}em; }}\n.aarstall {{ font-size: {h2:.3}em; }}\n.section {{ font-size: {h3:.3}em; }}\n", linje);
     css += &format!(".kort {{ padding: {}px; }}\n.valg {{ padding: {}px {}px; }}\n.melding {{ padding: {}px {}px; }}\n", px(18.0), px(12.0), px(14.0), px(12.0), px(16.0));
     if !u.font.is_empty() {
         css += &format!("window, popover, dialog, toast, tooltip {{ font-family: \"{}\"; }}\n", u.font);
@@ -155,7 +158,7 @@ mod tester {
         // Ekorns eget utseende, der systemets tekst er 16 punkter: størrelsene appen kommer med.
         assert_eq!(
             css(&Utseende::default(), 16.0, true),
-            ".side { font-size: 1.0625em; }\n.les, .notepad { line-height: 1.500; }\n.doc-title { font-size: 1.728em; }\n.aarstall { font-size: 1.440em; }\n.section { font-size: 1.200em; }\n.kort { padding: 18px; }\n.valg { padding: 12px 14px; }\n.melding { padding: 12px 16px; }\n"
+            ".side { font-size: 1.0625em; }\n.les, .notepad { line-height: 1.250; }\n.doc-title { font-size: 1.728em; }\n.aarstall { font-size: 1.440em; }\n.section { font-size: 1.200em; }\n.kort { padding: 18px; }\n.valg { padding: 12px 14px; }\n.melding { padding: 12px 16px; }\n"
         );
         let u = Utseende { text: 20.0, font: "Atkinson Hyperlegible".into(), accent: "#aa3355".into(), keys: false, density: "compact".into(), ..Utseende::default() };
         let paa = css(&u, 16.0, false);

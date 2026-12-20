@@ -34,9 +34,9 @@ Alt skjer i ett vindu, med én smal kolonne å lese i. Til venstre står fristen
 
 | Skjerm | Innhold |
 |---|---|
-| Alle år | Ett kort per regnskapsår: hvor året står, neste steg, og knappene for resten |
+| Alle år | Ett kort per regnskapsår. Kortet er en liste over årets steg: hva som er gjort, hva som er neste (framhevet, med knappen sin) og hva som kommer etterpå. Fristene står i sidefeltet |
 | Veiviseren | Bankfila, ett spørsmål om gangen, tallene til gjennomsyn, og «Skriv regnskapet» |
-| Bilag | Hva året trenger av dokumentasjon, og «Legg ved …» per bilag |
+| Bilag | Hva året trenger av dokumentasjon, «Legg ved …» per bilag, og «Finn bilag i en mappe …», som leser PDF-er og elektroniske fakturaer (EHF) og foreslår hvor de hører til |
 | Gjennomgang | Dokumentet til regnskapsfører, med funnene først. Kan kopieres eller lagres som fil |
 | Logg | Hva som er gjort, kontrollert og skrevet, nyeste først |
 
@@ -60,7 +60,7 @@ En endring som ikke kan brukes, avvises i sin helhet med en forklaring. Innstill
 
 ![Samme skjerm med mørkt utseende, egen farge og større skrift](app-eget-utseende.png)
 
-For skjermbilder og testing: `EKORN_VEIVISER=<år>` og `EKORN_BILAG=<år>` åpner rett på den skjermen, `EKORN_SKJERM` åpner `logg`, `gjennomgang:<år>`, `send:<år>`, `innstillinger`, `kommandoer`, `protokoll:<år>`, `tallgrunnlag:<år>`, `laas:<år>` eller `tips:<år>`, og `EKORN_UTSEENDE=<mappe>` leser `look.json` fra en annen mappe.
+For skjermbilder og testing: `EKORN_VEIVISER=<år>` og `EKORN_BILAG=<år>` åpner rett på den skjermen, `EKORN_SKJERM` åpner `logg`, `gjennomgang:<år>`, `send:<år>`, `innstillinger`, `kommandoer`, `protokoll:<år>`, `tallgrunnlag:<år>`, `laas:<år>`, `tips:<år>` eller `finn-bilag:<år>` (med `EKORN_BILAGSMAPPE`), og `EKORN_UTSEENDE=<mappe>` leser `look.json` fra en annen mappe.
 
 ## Terminalen
 

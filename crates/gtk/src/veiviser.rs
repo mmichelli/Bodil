@@ -148,7 +148,7 @@ fn tegn_bank(ui: &Rc<Ui>) {
             if let Some(sti) = valgt.ok().and_then(|f| f.path()) {
                 let aar = u2.aar.get();
                 let fil = sti.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                let r = kjerne::veiviser_hent_bank(&u2.rot, aar, &sti).map(|n| if n == 1 { tr!("1 linje er hentet fra {fil} og lagt i {aar}/bankeksport.csv.", fil, aar) } else { tr!("{n} linjer er hentet fra {fil} og lagt i {aar}/bankeksport.csv.", n, fil, aar) });
+                let r = kjerne::veiviser_hent_bank(&u2.rot, aar, &sti).map(|n| if n == 1 { tr!("1 linje er hentet fra {fil}.", fil, aar) } else { tr!("{n} linjer er hentet fra {fil}.", n, fil, aar) });
                 kvitter(&u2, r);
             }
         });
@@ -337,7 +337,13 @@ fn tegn_ferdig(ui: &Rc<Ui>, vv: &Veiviser) {
     if !flagg.is_empty() {
         side.legg(&overskrift(&tr!("Merk særlig")));
         for f in flagg {
-            side.legg(&etikett(&format!("•  {}", crate::uten_kommandoer(f)), &["warning"]));
+            // Bare merket har varselfargen: en hel avsnitt i farge er tungt å lese.
+            let rad = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            rad.append(&gtk::Label::builder().label("●").valign(gtk::Align::Start).css_classes(["warning", "caption"]).margin_top(5).build());
+            let tekst = etikett(&crate::uten_kommandoer(f), &[]);
+            tekst.set_hexpand(true);
+            rad.append(&tekst);
+            side.legg(&rad);
         }
     }
     if !vv.merknader.is_empty() {

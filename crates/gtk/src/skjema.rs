@@ -151,7 +151,7 @@ pub fn aapne(ui: &Rc<Ui>) {
     let side = adw::PreferencesPage::new();
     let melding = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["error"]).visible(false).margin_start(12).margin_end(12).build();
 
-    let om = adw::PreferencesGroup::builder().title(tr!("Selskapet")).description(tr!("Slik det står i Brønnøysundregistrene (brreg.no). Ekorn lager selskap.yaml av dette, med en forklaring til hvert felt.")).build();
+    let om = adw::PreferencesGroup::builder().title(tr!("Selskapet")).description(tr!("Slik det står i Brønnøysundregistrene (brreg.no).")).build();
     let navn = rad(&om, &tr!("Navn, for eksempel Fjellbekk Invest AS"));
     let org_nummer = tallrad(&om, &tr!("Organisasjonsnummer (9 siffer)"));
     let stiftelsesdato = rad(&om, &tr!("Stiftelsesdato (DD.MM.ÅÅÅÅ)"));
@@ -162,7 +162,7 @@ pub fn aapne(ui: &Rc<Ui>) {
     epost.set_input_purpose(gtk::InputPurpose::Email);
     side.add(&om);
 
-    let eiergruppe = adw::PreferencesGroup::builder().title(tr!("Eieren")).description(tr!("Den som eier aksjene i selskapet. Fødselsnummeret står bare i selskap.yaml, som ikke kommer i git, og brukes i aksjonærregisteroppgaven. Aksjene føres som ordinære aksjer; har selskapet flere aksjeklasser, rettes det i fila.")).build();
+    let eiergruppe = adw::PreferencesGroup::builder().title(tr!("Eieren")).description(tr!("Den som eier aksjene i selskapet. Fødselsnummeret lagres bare på denne maskinen, og brukes i aksjonærregisteroppgaven. Aksjene føres som ordinære aksjer.")).build();
     let eier = rad(&eiergruppe, &tr!("Navn"));
     let fodselsnummer = adw::PasswordEntryRow::builder().title(tr!("Fødselsnummer (11 siffer)")).build();
     eiergruppe.add(&fodselsnummer);

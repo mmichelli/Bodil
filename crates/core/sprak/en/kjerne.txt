@@ -480,8 +480,8 @@ en: Nothing was sent. Make the files first: ekorn innsending {aar}
 nb: {grunn} Ingenting er sendt.
 en: {grunn} Nothing was sent.
 
-nb: Fant ikke {aar}/config.yaml. Ingenting er sendt. Lag tallgrunnlaget først (ekorn config {aar}), og så filene (ekorn innsending {aar}).
-en: Could not find {aar}/config.yaml. Nothing was sent. Make the figures first (ekorn config {aar}), then the files (ekorn innsending {aar}).
+nb: Tallgrunnlaget for {aar} er ikke laget ennå. Ingenting er sendt. Lag tallgrunnlaget først (ekorn config {aar}), og så filene (ekorn innsending {aar}).
+en: The figures for {aar} haven't been made yet. Nothing was sent. Make the figures first (ekorn config {aar}), then the files (ekorn innsending {aar}).
 
 nb: {aar}/config.yaml kan ikke leses: {e}. Ingenting er sendt.
 en: {aar}/config.yaml cannot be read: {e}. Nothing was sent.
@@ -520,8 +520,8 @@ en: Could not read the folder {fil}.
 nb: Fant ikke {fil}.
 en: Could not find {fil}.
 
-nb: Fant ingen PDF-er i {fil}.
-en: Found no PDFs in {fil}.
+nb: Fant ingen PDF-er eller elektroniske fakturaer (EHF) i {fil}.
+en: Found no PDFs or e-invoices (EHF) in {fil}.
 
 nb: Fila kunne ikke leses.
 en: The file could not be read.
@@ -1116,3 +1116,50 @@ en: The guide stops: the year is outside what Ekorn keeps, so the accounts aren'
 
 nb: Fant ikke {aar}/innsending/{fil}. Selskapet eier andre aksjer, og da sendes aksjenoten med årsregnskapet. {lag}
 en: Couldn't find {aar}/innsending/{fil}. The company owns other shares, so the note on them goes with the annual accounts. {lag}
+
+# Elektroniske fakturaer (EHF) som bilag.
+
+nb: Beløpet og datoen passer, men selgeren eller KID-en står ikke i bankteksten. Kontroller selv.
+en: The amount and date fit, but neither the seller nor the KID appears in the bank text. Worth a check.
+
+nb: Beløpet passer til flere linjer. Se på datoen og teksten, og velg selv.
+en: The amount fits more than one line. Look at the date and the text, and choose.
+
+nb: Beløpet stemmer, men betalingen ligger ikke innen 90 dager etter fakturadatoen. Se selv.
+en: The amount matches, but the payment isn't within 90 days of the invoice date. Have a look.
+
+nb: Den elektroniske fakturaen mangler {hva}.
+en: The e-invoice is missing {hva}.
+
+nb: Elektronisk faktura: {sammendrag}. Den legges ved som den er, i sitt opprinnelige format.
+en: E-invoice: {sammendrag}. It's attached as it is, in its original format.
+
+nb: Faktura {nr} fra {selger}, datert {dato}, {belop}
+en: Invoice {nr} from {selger}, dated {dato}, {belop}
+
+nb: Kreditnota {nr} fra {selger}, datert {dato}, {belop}
+en: Credit note {nr} from {selger}, dated {dato}, {belop}
+
+nb: Fakturaen er i {valuta}. Ekorn sammenligner beløpet med banklinjene i kroner, så se selv etter.
+en: The invoice is in {valuta}. Ekorn compares amounts with the bank lines in kroner, so check it yourself.
+
+nb: Fakturaen er til organisasjonsnummer {kjoper}, ikke til selskapet ({org}). Er den sendt til feil selskap?
+en: The invoice is addressed to organisation number {kjoper}, not to the company ({org}). Was it sent to the wrong company?
+
+nb: Fila er ikke en elektronisk faktura (EHF) Ekorn kan lese.
+en: This file isn't an e-invoice (EHF) Ekorn can read.
+
+nb: Ingen linje uten bilag har beløpet {belop} kr.
+en: No line that still needs a document has the amount {belop} kr.
+
+nb: beløpet å betale
+en: the amount payable
+
+nb: fakturadatoen
+en: the invoice date
+
+nb: fakturanummeret
+en: the invoice number
+
+nb: navnet på selgeren
+en: the seller's name

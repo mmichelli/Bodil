@@ -51,6 +51,10 @@ Det som er bokført skal kunne dokumenteres (bokføringsloven § 10). Ekorn utle
 
 Bankgebyrer og bankrenter er dokumentert av bankens egne utskrifter. Du trenger ingen kontokoder: dem setter Ekorn.
 
+Har du mange filer, velg «Finn bilag i en mappe …» på siden Bilag (eller `ekorn bilag 2025 --finn <mappe>`). Ekorn leser PDF-ene og de elektroniske fakturaene (EHF) i mappa og foreslår hvilket bilag hver hører til: samme beløp, og en dato som passer. Ingenting legges ved før du velger.
+
+**Fra 2027** skal en faktura fra en annen bokføringspliktig mottas som elektronisk faktura, som EHF (bokføringsloven § 10 annet ledd), og oppbevares i sitt opprinnelige format (§ 13 annet ledd). Ekorn legger XML-fila ved som den er, og sier fra hvis den er stilet til et annet organisasjonsnummer. For 2027 til 2029 kan partene avtale et annet elektronisk format (bokføringsforskriften § 5-2-9). Får du bare en PDF, avklar med regnskapsfører.
+
 Fila kopieres til `<år>/bilag/` og føres med sjekksum i `<år>/bilag.yaml`. Endres eller forsvinner et bilag etterpå, sier kontrollen fra. Bilagene skal oppbevares i fem år.
 
 ## 4. La noen se over
