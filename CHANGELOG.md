@@ -14,6 +14,13 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 
 ## [1.5.0]
 
+### Linux-nedlastingen installerer seg selv
+
+- **Linux-pakken har `install.sh`**: den legger programmene i `~/.local/lib/ekorn`, `ekorn`,
+  `ekorn-app` og `ekorn-mcp` i `~/.local/bin`, og Ekorn i programmenyen med ekornet som ikon,
+  uten root. `uninstall.sh` fjerner det igjen og lar regnskapsmappene stå. Ikonet ligger i
+  `packaging/icons/`, også som `.ico` til Windows.
+
 ### Mikroteksten gjennomgått mot jobbene og inngangene
 
 - **328 av rundt 2 400 tekster er skrevet om**, på bokmål og engelsk, etter en gjennomgang

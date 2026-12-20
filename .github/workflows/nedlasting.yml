@@ -2,7 +2,7 @@ name: Nedlastinger
 
 # Ferdige programmer til hver utgivelse, så ingen må bygge fra kildekoden.
 # Kjører når en GitHub Release publiseres (/release lager den), og legger filene ved den.
-# Linux får terminalprogrammet, assistenttjeneren og vinduet. Mac og Windows får
+# Linux får terminalprogrammet, assistenttjeneren og vinduet, med install.sh. Mac og Windows får
 # terminalprogrammet og assistenttjeneren: vinduet er bare bygget for Linux ennå.
 # Prøvefunksjonen falsk-transport er aldri med i det som lastes ned.
 
@@ -52,6 +52,14 @@ jobs:
         shell: bash
         run: |
           navn="ekorn-$TAG-${{ matrix.navn }}"
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            # Med install.sh, som legger vinduet i programmenyen med ikonet.
+            packaging/linux/make-tarball.sh "$navn"
+            mv "target/$navn.tar.gz" .
+            sha256sum "$navn.tar.gz" > "$navn.tar.gz.sha256"
+            echo "FIL=$navn.tar.gz" >> "$GITHUB_ENV"
+            exit 0
+          fi
           mkdir "$navn"
           for f in ${{ matrix.filer }}; do cp "target/release/$f" "$navn/"; done
           cp README.md LICENSE selskap.example.yaml selskap.example.en.yaml bankeksport.example.csv "$navn/" 2>/dev/null || true
