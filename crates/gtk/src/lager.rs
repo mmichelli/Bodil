@@ -558,7 +558,9 @@ impl Lagring {
         let der = match self.i_ringen.get() {
             Some(d) => d,
             None => {
-                let navn = self.rot.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                // Selskapets navn kjenner eieren igjen i passordbehandleren; mappenavnet er bare reserven.
+                let mappe = self.rot.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                let navn = ekorn_core::kjerne::selskapsnavn(&self.rot).unwrap_or(mappe);
                 let d = crate::nokkelring::finnes(&offentlig) || crate::nokkelring::lagre(&navn, &offentlig, &innhold).is_ok();
                 self.i_ringen.set(Some(d));
                 d
