@@ -2,6 +2,8 @@
 
 Reviewed 18 December 2026. Companion to `competitors.md` and `jtbd.md`. Mirrors the idea in Elg's `site-structure.md`: the menu and front page start from the visitor's situation, and each situation has one page and one next action.
 
+**Update, 20 December 2026.** Ekorn now submits all three filings itself (`ekorn send`), and Wenche is no longer part of the product or offered as a route. What follows about the Wenche hand-off and a `/wenche/` page records the situation on the review date; do not build on it.
+
 **How far to trust this.** The queries are written the way people type them, based on the brief, on the titles competitors use for pages that already rank (Innoro, Talla, DNB, Sticos, Unimicro), and on the forced moments in `jtbd.md`. I had no search-volume tool, so no query is ranked by traffic; treat the order as a hypothesis. Law references are only to paragraphs looked up with `scripts/lov.py` on 18 December 2026. Fee amounts come from secondary sources and are marked where unverified.
 
 ## 1. Situations, queries, page, next action

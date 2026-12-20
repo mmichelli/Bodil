@@ -88,7 +88,7 @@ ekorn send 2025 skattemelding
 ekorn send 2025 aarsregnskap
 ```
 
-Ekorn viser hva som sendes, og spør først. I produksjon skriver du selskapets organisasjonsnummer for å bekrefte. Årsregnskapet signerer du etterpå i Altinn med BankID, og skattemeldingen sender du der med «Send inn». Oppsettet første gang: [Maskinporten](maskinporten.md). Du kan også sende med Wenche, se [Ekorn og Wenche](ekorn-og-wenche.md).
+Ekorn viser hva som sendes, og spør først. I produksjon skriver du selskapets organisasjonsnummer for å bekrefte. Årsregnskapet signerer du etterpå i Altinn med BankID, og skattemeldingen sender du der med «Send inn». Oppsettet første gang: [Maskinporten](maskinporten.md).
 
 !!! info "Frister"
     Aksjonærregisteroppgaven 31. januar · skattemeldingen 31. mai · generalforsamling 30. juni · årsregnskapet 31. juli. `ekorn` viser hvor mange dager det er igjen, og sier fra når en frist er passert.

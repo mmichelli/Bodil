@@ -26,7 +26,7 @@ Ingen andre kontoer, ingen inntekter utover utbytte fra eierposter, renter fra b
 
 Eierpostene står til kostpris, men på én av to linjer i balansen. Skillet er **kontroll**: et selskap er datterselskap når holdingselskapet har bestemmende innflytelse over det, og det har det alltid med flertallet av stemmene eller rett til å velge eller avsette flertallet av styret (regnskapsloven § 1-3, aksjeloven § 1-3 andre ledd). Ekorn leser det av `eierandel_prosent` i `selskap.yaml`: over 50 % er datterselskap, under 50 % er andre aksjer. Avviker stemmene fra eierandelen, eller følger kontrollen av en avtale, setter du `datterselskap: true` eller `false` på eierposten. Ved nøyaktig 50 % flagger Ekorn og spør.
 
-Linjen er ikke bare kosmetikk. Wenche oppgir selskapet som morselskap i årsregnskapet når det har aksjer i datterselskap, så et heleid datterselskap ført som andre aksjer gir feil opplysning. Små foretak trenger likevel ikke konsernregnskap (regnskapsloven § 3-2), så datterselskapet står fortsatt bare til kostpris.
+Linjen er ikke bare kosmetikk. Årsregnskapet oppgir selskapet som morselskap i årsregnskapet når det har aksjer i datterselskap, så et heleid datterselskap ført som andre aksjer gir feil opplysning. Små foretak trenger likevel ikke konsernregnskap (regnskapsloven § 3-2), så datterselskapet står fortsatt bare til kostpris.
 
 90 %-grensen hører til skatten, ikke balansen: den avgjør om utbytte er fullt skattefritt (se «Skatt» under).
 
@@ -38,7 +38,7 @@ Utbytte er den ene posten som ikke kommer fra bankeksporten, fordi den er en bes
 
 Det gjør protokollen til et ekte bilag: den vedtar noe som ennå ikke er utbetalt, og alt er datert når det faktisk skjer. Den gamle modellen, der utbyttet ble bokført når pengene forlot konto, tvang protokollen til å «vedta» en utdeling som hadde skjedd et år tidligere.
 
-Datoen for generalforsamlingen i protokollen brukes igjen året etter. Når det avsatte utbyttet utbetales, rapporteres vedtaksdatoen i aksjonærregisteroppgaven, og `wenche-config` henter den fra fjorårets `protokoll.md`. Skriv derfor den faktiske møtedatoen i protokollen.
+Datoen for generalforsamlingen i protokollen brukes igjen året etter. Når det avsatte utbyttet utbetales, rapporteres vedtaksdatoen i aksjonærregisteroppgaven, og `ekorn config` henter den fra fjorårets `protokoll.md`. Skriv derfor den faktiske møtedatoen i protokollen.
 
 Går det likevel penger til eier uten en avsetning å dekke dem med, gjetter ikke Ekorn. Den spør om det er en nedbetaling av lån fra aksjonær, et utbytte vedtatt i løpet av året på grunnlag av fjorårets godkjente regnskap (da kreves et bilag datert senest på betalingsdagen, og Ekorn lager det ikke i ettertid), et lån til aksjonær, eller en tilbakebetaling av innbetalt kapital.
 
@@ -50,11 +50,11 @@ Er en innbetaling fra eier egentlig en kapitalforhøyelse, krever den vedtak i g
 
 ## Skatt
 
-Renteinntekter fra banken er vanlig kapitalinntekt for selskapet. De omfattes ikke av fritaksmetoden og er fullt skattepliktige med 22 %. Rentekostnader er fradragsberettigede på samme måte som driftskostnadene. I et hvilende år er bankrentene som regel mindre enn gebyrene, så skattepliktig inntekt blir negativ og skattekostnaden 0. Mottar selskapet utbytte og eierandelen er 90 % eller lavere, er 3 % av utbyttet skattepliktig (sjablonregelen i fritaksmetoden, sktl. § 2-38 sjette ledd). Da har selskapet en reell, liten skattekostnad, og regnskapsloven § 6-1 krever den som egen linje før årsresultatet. Ekorn regner den etter samme regel som Wenche: skattepliktig del av utbyttet pluss renteinntekter, minus driftskostnader og rentekostnader, minus eventuelt fremført underskudd, ganget med 22 %. Overstiger renteinntektene kostnadene, gir det en skattekostnad også uten utbytte.
+Renteinntekter fra banken er vanlig kapitalinntekt for selskapet. De omfattes ikke av fritaksmetoden og er fullt skattepliktige med 22 %. Rentekostnader er fradragsberettigede på samme måte som driftskostnadene. I et hvilende år er bankrentene som regel mindre enn gebyrene, så skattepliktig inntekt blir negativ og skattekostnaden 0. Mottar selskapet utbytte og eierandelen er 90 % eller lavere, er 3 % av utbyttet skattepliktig (sjablonregelen i fritaksmetoden, sktl. § 2-38 sjette ledd). Da har selskapet en reell, liten skattekostnad, og regnskapsloven § 6-1 krever den som egen linje før årsresultatet. Ekorn regner den slik: skattepliktig del av utbyttet pluss renteinntekter, minus driftskostnader og rentekostnader, minus eventuelt fremført underskudd, ganget med 22 %. Overstiger renteinntektene kostnadene, gir det en skattekostnad også uten utbytte.
 
 Skatten fastsettes og betales året etter, så den står som **betalbar skatt** i balansen per 31.12. Betalingen året etter reduserer den gjelden og er ikke en ny kostnad. Ved eierandel over 90 % er utbyttet fullt skattefritt, og skattekostnaden blir 0. Grensen er *mer enn* 90 % (konsern etter sktl. § 10-4), så nøyaktig 90 % gir 3 %-sjablon. Grensen gjelder uavhengig av om eierposten er datterselskap i balansen.
 
-Selges en eierpost, er gevinsten skattefri og tapet ikke fradragsberettiget under fritaksmetoden, og 3 %-sjablonen gjelder ikke gevinst. Gevinst og tap står derfor i resultatet, men holdes utenfor skatteberegningen. Er det solgte selskapet utenlandsk, flagger Ekorn det. `wenche-config` fører beløpene til Wenches egne felt for gevinst og tap ved realisasjon av aksjer, og Wenche holder dem utenfor skatteberegningen på samme måte. Brukeren må selv fjerne eller redusere eierposten i `selskap.yaml`.
+Selges en eierpost, er gevinsten skattefri og tapet ikke fradragsberettiget under fritaksmetoden, og 3 %-sjablonen gjelder ikke gevinst. Gevinst og tap står derfor i resultatet, men holdes utenfor skatteberegningen. Er det solgte selskapet utenlandsk, flagger Ekorn det. `ekorn config` fører beløpene til egne felt for gevinst og tap ved realisasjon av aksjer, og skatteberegningen for skattemeldingen holder dem utenfor på samme måte. Brukeren må selv fjerne eller redusere eierposten i `selskap.yaml`.
 
 ## Flagg, ikke gjett
 
@@ -78,7 +78,7 @@ selskap.yaml              dine stamdata (utenfor git)
   bilag/                  avtaler, kvitteringer, verdioversikter (oppbevaringsplikt 5 år)
   regnskap.md             selve regnskapet (versjoneres)
   protokoll.md            generalforsamlingsprotokoll (versjoneres)
-  config.yaml             input til Wenche (utenfor git)
+  config.yaml             tallgrunnlaget til innsendingen (utenfor git)
 ```
 
 Git-historikken til `regnskap.md` fungerer som et uforanderlig revisjonsspor. Selve bilagene må du likevel oppbevare i fem år. Git er arbeidsboka, ikke arkivet.

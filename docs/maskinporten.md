@@ -2,8 +2,7 @@
 
 *In English: [maskinporten.en.md](maskinporten.en.md).*
 
-Ekorn kan sende aksjonærregisteroppgaven, årsregnskapet og skattemeldingen selv, uten
-Wenche. Flyten er portet fra Wenche, med de samme adressene, tilgangene og app-ene, og er
+Ekorn sender aksjonærregisteroppgaven, årsregnskapet og skattemeldingen selv. Flyten er
 prøvd mot opptak av svar, ikke mot de ekte tjenestene. Prøv den mot testmiljøet først.
 Produksjon er åpent, men bare gjennom porten under.
 
@@ -22,8 +21,8 @@ Ekorns del, nøkkelen og prøven av innloggingen, tar minutter. Resten venter p�
 selskapet godtar Digdirs bruksvilkår, at Skatteetaten gir selskapet tilgang til
 aksjonærregisteret, og at en systembruker godkjennes for selskapet i Altinn. Hvor lang tid
 godkjenningene tar, avhenger av dem, og det kan ikke Ekorn love noe om. Begynn i god tid før
-den første fristen. Er fristen nær og oppsettet ikke klart, send på en annen måte i år: med
-Wenche, eller den veien som leverer i dag.
+den første fristen. Er fristen nær og oppsettet ikke klart, lever skattemeldingen og årsregnskapet
+selv i Altinn i år.
 
 I vinduet ligger det samme under «Send inn» på årskortet.
 
@@ -38,9 +37,9 @@ I vinduet ligger det samme under «Send inn» på årskortet.
      Skatteetaten må gi selskapet tilgang før scopet kan velges.
    - `altinn:instances.read` og `altinn:instances.write` for årsregnskapet.
    - `skatteetaten:formueinntekt/skattemelding`, `altinn:instances.read` og
-     `altinn:instances.write` for skattemeldingen (som Wenche). Ekorn ber om ett token med
+     `altinn:instances.write` for skattemeldingen. Ekorn ber om ett token med
      alle tre, og et systembruker-token for selskapet (`authorization_details` med
-     `urn:altinn:systemuser` og selskapets org.nr.), slik Wenche gjør. Systembrukeren må
+     `urn:altinn:systemuser` og selskapets org.nr.). Systembrukeren må
      være godkjent for selskapet i Altinn, med tilgang til Altinn-appen
      `skd/formueinntekt-skattemelding-v2`. Det oppsettet gjør ikke Ekorn.
 3. **En nøkkel.** Den lager Ekorn.
@@ -81,7 +80,7 @@ som ble sendt.
 
 ## Skattemeldingen
 
-`ekorn send 2025 skattemelding` gjør det samme som Wenche:
+`ekorn send 2025 skattemelding` gjør dette:
 
 1. Henter den forhåndsutfylte skattemeldingen hos Skatteetaten
    (`GET /api/skattemelding/v2/2025/<orgnr>`), for partsnummeret og dokument-id-en.
@@ -95,7 +94,7 @@ som ble sendt.
    innlogging for det siste steget. Før det er skattemeldingen ikke levert.
 
 Er skattemeldingen skjønnsfastsatt (ikke levert i tide), blir en ny innsending en klage.
-Den sender ikke Ekorn: lever den med Wenche eller i Altinn.
+Den sender ikke Ekorn: lever den i Altinn.
 
 ## Produksjon
 
@@ -138,7 +137,7 @@ I testmiljøet bekrefter du med `send`.
 ## Det som ikke er med ennå
 
 - **Klage på skjønnsfastsatt skattemelding.**
-- **Oppsett av systembrukeren i Altinn** for skattemeldingen. Wenche har kommandoer for det.
+- **Oppsett av systembrukeren i Altinn** for skattemeldingen. Det gjør du i Altinn.
 - **Signeringen av årsregnskapet og «Send inn» for skattemeldingen.** Det gjør du selv i
   Altinn med BankID. Et program kan ikke gjøre det for deg.
 

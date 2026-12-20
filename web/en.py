@@ -15,7 +15,7 @@ STATUS = [
     ("Doing the books with the guide, attaching supporting documents, the review file for an accountant, the minutes, the files for the authorities, and locking a finished year", "All of this works today, in the terminal program (<code>ekorn</code>) and in the Linux app with a window (<code>ekorn-app</code>)."),
     ("Submitting from the app", "The app can submit the shareholder register return, the annual accounts and the tax return, from the terminal (<code>ekorn send</code>) and from the window (“Submit”). Send your first filing to the authorities’ test environment before you send one for real. The real submission opens only once you have seen exactly what will be sent and typed the company’s organisation number. Submitting needs a one-off set-up with Maskinporten, the authorities’ log-in for programs. You finish the annual accounts and the tax return yourself in Altinn with BankID."),
     ("Safe copies of finished years", "This works today. The app keeps encrypted copies of every locked year in at least three storage places that you choose, which can be folders, S3-compatible storage in Norway, or a friend’s storage place. It checks the copies once a year and gives you a recovery sheet."),
-    ("The note on shares in the annual accounts", "When the company owns shares that the accounts class as “other shares”, the app writes the note about them and sends it with the annual accounts, as Wenche does."),
+    ("The note on shares in the annual accounts", "When the company owns shares that the accounts class as “other shares”, the app writes the note about them and sends it with the annual accounts."),
     ("An app with a window for Mac and Windows", "There is none yet. The terminal program can be built on both."),
     ("Downloads that are ready to install", "These are coming with the next release, under Releases on GitHub: the Linux app with its window, and the terminal program for Mac and Windows. Until then you build the app from its source code."),
 ]
@@ -54,7 +54,7 @@ def home():
 <section class="more">
   <h2>What {NAME} is not</h2>
   <div>
-  <p>{NAME} is a tool and not an accountant, so responsibility for what is filed stays with you as the company’s board. It covers passive holding companies and nothing else. Submitting is the newest part of the app, so send your first filing to the authorities’ test environment before you send it in earnest. <a href="https://github.com/olefredrik/Wenche">Wenche</a>, another open tool, remains an alternative way to submit. Whichever you use, ask an accountant to review your first year.</p>
+  <p>{NAME} is a tool and not an accountant, so responsibility for what is filed stays with you as the company’s board. It covers passive holding companies and nothing else. Submitting is the newest part of the app, so send your first filing to the authorities’ test environment before you send it in earnest. Ask an accountant to review your first year.</p>
   {table(["Part of the app", "Where it stands today"], STATUS, "status")}
   </div>
 </section>
@@ -77,7 +77,7 @@ def home():
 
 <section class="more">
   <h2>Credit</h2>
-  <div><p>{NAME} is an independent project. It builds on ideas and MIT-licensed code from <a href="https://github.com/olefredrik/Bodil">olefredrik/Bodil</a>, the original bookkeeping template, and from <a href="https://github.com/olefredrik/Wenche">olefredrik/Wenche</a>, the submission tool whose filings and submission flow were ported to Rust. {a(e("credits"), "Read the full credits")}.</p></div>
+  <div><p>{NAME} is an independent project. It builds on ideas and MIT-licensed code from <a href="https://github.com/olefredrik/Bodil">olefredrik/Bodil</a>, the original bookkeeping template. {a(e("credits"), "Read the full credits")}.</p></div>
 </section>
 """ + closing("en")
 

@@ -47,10 +47,10 @@ Et holdingselskap som bare eier aksjer og har en bankkonto, må likevel føre re
 
 ## Hvor langt er det kommet?
 
-Veiviseren, bilagene, protokollen, innsendingsfilene, låsing, innsending og lagring er ferdige, i terminalen og i Linux-appen. Innsendingen krever et engangsoppsett hos [Maskinporten](maskinporten.md), og bør prøves mot testmiljøet først. [Wenche](ekorn-og-wenche.md) er et alternativ. Kopiene: [Lagring](lagring.md). Mac- og Windows-app finnes ikke ennå, og ferdige nedlastinger kommer med neste utgivelse. Se [Appen](app.md) for detaljene.
+Veiviseren, bilagene, protokollen, innsendingsfilene, låsing, innsending og lagring er ferdige, i terminalen og i Linux-appen. Innsendingen krever et engangsoppsett hos [Maskinporten](maskinporten.md), og bør prøves mot testmiljøet først. Kopiene: [Lagring](lagring.md). Mac- og Windows-app finnes ikke ennå, og ferdige nedlastinger kommer med neste utgivelse. Se [Appen](app.md) for detaljene.
 
 ## Trenger jeg en AI?
 
 Nei. Vil du ha noen å spørre underveis, kan en AI-assistent som Claude Code lede deg gjennom året eller se over et ferdig år. Den bruker de samme kommandoene som deg, og svarer aldri på dine vegne. Se [Bruk](bruk.md#med-en-ai-assistent).
 
-Ekorn er gratis og åpen kildekode, og bygger på [olefredrik/Bodil](https://github.com/olefredrik/Bodil) og [Wenche](https://github.com/olefredrik/Wenche).
+Ekorn er gratis og åpen kildekode, og bygger på [olefredrik/Bodil](https://github.com/olefredrik/Bodil).

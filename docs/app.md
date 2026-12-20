@@ -88,7 +88,7 @@ ekorn logg [<år>]               hva som er gjort, kontrollert og skrevet
 ekorn doktor                    gå gjennom oppsettet og se hva som må rettes
 ```
 
-Virker noe feil, kjør `ekorn doktor` (`ekorn doctor` på engelsk). Den går gjennom programmene, mappa, om `selskap.yaml`, `config.yaml` og bilagene holdes utenfor git, om de låste årene og bilagene er uendret, om et åpent år fortsatt følger av grunnlaget, oppsettet for innsending (Maskinporten og Wenche-versjonen), lagringsstedene og nøkkelen, og språket. Hver linje får ✓, ! (advarsel) eller ✗ (problem), med det som retter den. Den endrer ingenting, går ikke på nettet og viser aldri fødselsnummer eller nøkler, bare om de finnes. Den gir 1 når noe er et problem, ellers 0.
+Virker noe feil, kjør `ekorn doktor` (`ekorn doctor` på engelsk). Den går gjennom programmene, mappa, om `selskap.yaml`, `config.yaml` og bilagene holdes utenfor git, om de låste årene og bilagene er uendret, om et åpent år fortsatt følger av grunnlaget, oppsettet for innsending (Maskinporten), lagringsstedene og nøkkelen, og språket. Hver linje får ✓, ! (advarsel) eller ✗ (problem), med det som retter den. Den endrer ingenting, går ikke på nettet og viser aldri fødselsnummer eller nøkler, bare om de finnes. Den gir 1 når noe er et problem, ellers 0.
 
 Appen har de samme stegene som knapper på årskortet. [Slik går et år](bruk.md) forklarer hvert steg.
 
@@ -101,7 +101,7 @@ Appen har de samme stegene som knapper på årskortet. [Slik går et år](bruk.m
 ## Hva appen ikke gjør ennå
 
 - Innsendingen (`ekorn send`, «Send inn») er prøvd mot opptak av svar, ikke mot de ekte tjenestene. Prøv testmiljøet først. Klage på skjønnsfastsatt skattemelding og oppsett av systembrukeren i Altinn er ikke med: se [maskinporten.md](maskinporten.md).
-- Aksjenoten, som årsregnskapet skal ha når selskapet eier «andre aksjer», lages som en kort standardnote (som Wenches) og sendes som vedlegg.
+- Aksjenoten, som årsregnskapet skal ha når selskapet eier «andre aksjer», lages som en kort standardnote og sendes som vedlegg.
 - Den validerer ikke SAF-T-fila mot Skatteetatens XSD selv. Det gjør `scripts/tla_sjekk.py`, og CI validerer filene Rust skriver med `xmllint`.
 - Mac- og Windows-app. Ferdige nedlastinger kommer med neste utgivelse, under Releases på GitHub: Linux med vinduet, og terminalprogrammet for Mac og Windows.
 - Knappene i vinduet er ikke dekket av automatiske tester. Logikken bak dem er det: vinduet tegner bare det kjernen gir.

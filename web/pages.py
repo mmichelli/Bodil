@@ -3,7 +3,6 @@ the pages for the situations people arrive from, and the small print."""
 from build import (DOCS, ENTRIES, LOOKED_UP, META, NAME, NET_NO, REPO, a, cards, closing, facts, faq_block, job, kv, limits_line, more, page_head, phase,
                    pose, rows, scene, section, shot, table, term, u)
 
-WENCHE = "https://github.com/olefredrik/Wenche"
 UPSTREAM = "https://github.com/olefredrik/Bodil"
 G = "/regnskap-for-holdingselskap/"  # the guide's chapters live under this
 
@@ -45,7 +44,7 @@ def where_panel():
         ("Sikkerhetskopiene", "Kryptert, på lagringssteder du velger selv", True),
         ("Internett", "Brukes bare når du ber om det", True),
         ("Innsendingen", "Går fra appen når du har bekreftet", False),
-    ], "Fra appen går innsendingen rett til myndighetene. Sender du heller med nettutgaven av Wenche, et annet program for innsending, laster du opp en fil med fødselsnummeret ditt dit. " + a(u("private"), "Les hva det innebærer") + ".")
+    ], "Fra appen går innsendingen rett fra maskinen din til myndighetene, uten noe mellomledd som får se tallene eller fødselsnummeret. " + a(u("private"), "Les hva som forlater maskinen, og når") + ".")
 
 
 def status_panel():
@@ -82,7 +81,7 @@ STATUS = [
     ("Ferdige nedlastinger", "Kommer med neste utgivelse, under Releases på GitHub: Linux-appen med vindu, og terminalprogrammet for Mac og Windows. Til da må du bygge programmet fra kildekoden"),
     ("Innsending fra appen", "Ferdig for aksjonærregisteroppgaven, årsregnskapet og skattemeldingen, både fra terminalen (<code>ekorn send</code>) og fra vinduet («Send inn»). Send til myndighetenes testmiljø første gang. Ekte innsending åpnes når du har sett hva som skal sendes og skrevet inn selskapets organisasjonsnummer. Du må først gjøre et engangsoppsett hos Maskinporten, statens tjeneste som lar et program logge inn hos myndighetene på vegne av selskapet. Årsregnskapet og skattemeldingen fullfører du i Altinn med BankID"),
     ("Sikkerhetskopier", "Ferdig. Hvert låst år kopieres kryptert til minst tre lagringssteder du velger selv (mapper, S3-lagring i Norge eller lagringsplassen til en venn). Kopiene kontrolleres hvert år, og du får et ark som forklarer hvordan du henter dem tilbake"),
-    ("Noten om aksjene i årsregnskapet", "Lages og sendes med årsregnskapet når selskapet eier «andre aksjer», slik Wenche også gjør"),
+    ("Noten om aksjene i årsregnskapet", "Lages og sendes med årsregnskapet når selskapet eier «andre aksjer»"),
     ("Driftsselskaper med ansatte, salg eller mva", "Ligger utenfor det {N} gjør, og kommer ikke"),
 ]
 
@@ -405,7 +404,7 @@ META[("no", "faq")] = (f"Spørsmål om {NAME}: innsending, AI, personvern og ans
 
 def faq():
     qa = [
-        (f"Sender {NAME} inn til Skatteetaten og Brønnøysund?", f"Ja, både fra terminalen (<code>ekorn send</code>) og fra vinduet («Send inn»). Før første innsending må selskapet settes opp hos Maskinporten, statens tjeneste som lar et program logge inn hos myndighetene, og det gjør du én gang. Send til testmiljøet første gang. Ved ekte innsending ser du nøyaktig hva som sendes, og du bekrefter ved å skrive inn selskapets organisasjonsnummer. Årsregnskapet signerer du etterpå i Altinn med BankID. {a(WENCHE, 'Wenche')}, et annet åpent verktøy, kan du fortsatt bruke i stedet. {a(u('send'), 'Slik sender du inn')}."),
+        (f"Sender {NAME} inn til Skatteetaten og Brønnøysund?", f"Ja, både fra terminalen (<code>ekorn send</code>) og fra vinduet («Send inn»). Før første innsending må selskapet settes opp hos Maskinporten, statens tjeneste som lar et program logge inn hos myndighetene, og det gjør du én gang. Send til testmiljøet første gang. Ved ekte innsending ser du nøyaktig hva som sendes, og du bekrefter ved å skrive inn selskapets organisasjonsnummer. Årsregnskapet signerer du etterpå i Altinn med BankID. {a(u('send'), 'Slik sender du inn')}."),
         ("Er dette en regnskapsfører?", f"Nei, {NAME} er et hjelpeverktøy. Det appen lager, må kontrolleres før du sender det inn, og ansvaret for det som sendes, er ditt. La en regnskapsfører se over det første året."),
         ("Trenger jeg en AI eller et abonnement?", "Nei. Appen stiller spørsmålene og regner selv, og ingen språkmodell fører regnskapet. Vil du ha noen å spørre underveis, kan en AI-assistent lede deg gjennom veiviseren eller se over et ferdig år, men den svarer aldri på dine vegne."),
         ("Hva koster det?", f"Ingenting. {NAME} er gratis og har åpen kildekode under MIT-lisensen, og det finnes ingen betalt utgave."),
@@ -414,11 +413,11 @@ def faq():
         ("Hvor ligger tallene mine?", f"{NET_NO} {a(u('private'), 'Personvern')}."),
         ("Hvor ligger kopiene?", f"På minst tre lagringssteder du velger selv. Det kan være mapper (en USB-disk, en NAS eller en mappe som Jottacloud speiler), S3-lagring hos en leverandør i Norge, eller lagringsplassen til en venn, som du får tilgang til med en invitasjonskode. Kopiene er kryptert med nøkkelen din, så lagringsstedet ser bare krypterte filer. Har du en maskin i Norge, kan du {a(u('storage'), 'drive et lagringssted selv')}. Steder utenfor EØS, Storbritannia og Sveits avviser appen. {g('sikkerhetskopi', 'Om kopiene')}."),
         ("Hvilke banker virker det med?", "Alle banker som lar deg laste ned transaksjonene som en CSV-fil. Appen forstår både komma og semikolon som skilletegn, norske datoer og beløp, og filer med én beløpskolonne like godt som filer med egne kolonner for inn og ut. Kjenner den ikke igjen kolonnene, forteller den hvilke den fant."),
-        ("Hvordan vet jeg at det er riktig?", f"{NAME} fører bare de hendelsene som står på en kort, fast liste, og hvert tall kontrolleres mot den før noe blir skrevet. Filene til myndighetene kontrolleres mot skjemaene til Skatteetaten og Brønnøysundregistrene, og sammenlignes med det Wenche lager av de samme tallene. Ingenting av dette erstatter at et menneske som kan regnskap, ser over."),
+        ("Hvordan vet jeg at det er riktig?", f"{NAME} fører bare de hendelsene som står på en kort, fast liste, og hvert tall kontrolleres mot den før noe blir skrevet. Filene til myndighetene kontrolleres mot skjemaene til Skatteetaten og Brønnøysundregistrene, og testene sammenligner dem med fasitfiler for de samme tallene. Ingenting av dette erstatter at et menneske som kan regnskap, ser over."),
         ("Hva om noe i året ikke passer?", f"Da stopper veiviseren og sier hvorfor. Svarene dine er lagret, og <code>ekorn gjennomgang</code> lager det en regnskapsfører trenger for å føre året."),
         ("Hva om jeg oppdager en feil etter at året er låst?", f"Et år som er låst, endres aldri. Feilen rettes i stedet med et bilag i det året som fortsatt er åpent. Påvirker feilen noe som er sendt inn, bør du ta den med en regnskapsfører. {g('lasing-og-oppbevaring', 'Låsing og oppbevaring')}."),
         ("Hva om prosjektet stopper?", "Året ditt er en mappe med filer du kan lese uten appen: regnskapet og protokollen som tekst, bilagene slik de var, og hovedboken som SAF-T, et standardformat som andre systemer kan lese. Ingenting er låst inne i appen."),
-        ("Hvem lager det?", f"{NAME} er et norsk prosjekt med åpen kildekode, og arbeidet foregår åpent på {a(REPO, 'GitHub')}. Det bygger på ideer og kode fra {a(UPSTREAM, 'olefredrik/Bodil')} og {a(WENCHE, 'Wenche')}. Feil og ideer tas imot med takk der. {a(u('credits'), 'Takk til')}."),
+        ("Hvem lager det?", f"{NAME} er et norsk prosjekt med åpen kildekode, og arbeidet foregår åpent på {a(REPO, 'GitHub')}. Det bygger på ideer og kode fra {a(UPSTREAM, 'olefredrik/Bodil')}. Feil og ideer tas imot med takk der. {a(u('credits'), 'Takk til')}."),
     ]
     return page_head("Spørsmål og svar", "Her er svarene på det folk som regel lurer på før de tar appen i bruk.", "accountant", "Ekornet og en ugle med briller ved skrivebordet, uglen holder en sjekkliste") + faq_block(qa) + closing()
 
@@ -475,7 +474,7 @@ ekorn lager legg-til mappe /media/usb --land NO   # eller «Lagring» i vinduet<
 # ---- Sende inn ---------------------------------------------------------------
 
 META[("no", "send")] = (f"Sende inn fra {NAME}: aksjonærregisteroppgaven, årsregnskapet og skattemeldingen",
-                        f"{NAME} sender de tre innsendingene for deg, fra terminalen eller vinduet. Her står hva du gjør i Altinn, hvordan du setter opp Maskinporten, og hvordan du sender med Wenche.",
+                        f"{NAME} sender de tre innsendingene for deg, fra terminalen eller vinduet. Her står hva du gjør i Altinn, og hvordan du setter opp Maskinporten.",
                         "Send inn fra appen")
 
 
@@ -489,7 +488,7 @@ def send():
 <section class="more"><h2>Først til testmiljøet, så på ordentlig</h2>{facts([
     ("Testmiljøet", "Myndighetene har et testmiljø med oppdiktede selskaper og personer, der det du sender, ikke får noen følger. Prøv der først, og bekreft med <code>send</code>. Bruk aldri et ekte fødselsnummer i testmiljøet."),
     ("Den ekte innsendingen", "Den ekte innsendingen åpner seg først når noen krav er oppfylt. Året må være kontrollert uten avvik og ikke låst, protokollen og de påkrevde bilagene må finnes, og <code>selskap.yaml</code> kan ikke inneholde eksempeldata. Appen sier tydelig at dette er den ekte innsendingen og ikke kan tas tilbake, og du bekrefter ved å skrive inn selskapets organisasjonsnummer."),
-    ("Derfor testmiljøet først", "Innsendingen følger den samme flyten som Wenche, med de samme adressene og tilgangene. Send likevel til testmiljøet første gang, så ser du at alt virker for ditt selskap før noe går på ordentlig."),
+    ("Derfor testmiljøet først", "Ditt selskap har sitt eget oppsett hos Maskinporten og Altinn, og en feil der viser seg først når noe sendes. Send derfor til testmiljøet første gang, så ser du at alt virker for ditt selskap før noe går på ordentlig."),
 ])}</section>
 <section class="more"><h2>Det siste steget gjør du selv</h2>{facts([
     ("Aksjonærregisteroppgaven", "Denne sender og bekrefter {N} på egen hånd, og oppgaven er levert når Skatteetaten har godtatt bekreftelsen."),
@@ -502,23 +501,19 @@ def send():
 <ul>
 <li><strong>En klient</strong>, altså en registrering av programmet, i Digdirs selvbetjeningsløsning. Den må lages av en som kan logge inn på vegne av selskapet, og selskapet må først ha godtatt Digdirs bruksvilkår. Testmiljøet har sin egen selvbetjening.</li>
 <li><strong>Tilganger på klienten</strong>, som bestemmer hva programmet får sende. For aksjonærregisteroppgaven må Skatteetaten gi selskapet tilgang før den kan velges.</li>
-<li><strong>En systembruker i Altinn</strong>, godkjent for selskapet, som trengs for skattemeldingen. Den kan ikke {NAME} sette opp, men Wenche har kommandoer for det.</li>
+<li><strong>En systembruker i Altinn</strong>, godkjent for selskapet, som trengs for skattemeldingen. Den setter du opp selv i Altinn, fordi {NAME} ikke kan gjøre det for deg.</li>
 <li><strong>Nøkkelen</strong> lager {NAME} for deg med <code>ekorn maskinporten nokkel</code>, og <code>ekorn maskinporten test</code> prøver innloggingen uten å sende noe.</li>
 </ul>
-<p><strong>Hvor lang tid det tar:</strong> Nøkkelen og prøven er unnagjort på noen minutter. Resten venter på andre, nemlig bruksvilkårene hos Digdir, tilgangen fra Skatteetaten og systembrukeren i Altinn, og hvor lenge det tar, avhenger av når godkjenningene kommer. Begynn derfor i god tid før fristen. Haster det, bør du bruke Wenche eller den veien som leverer i dag.</p>
+<p><strong>Hvor lang tid det tar:</strong> Nøkkelen og prøven er unnagjort på noen minutter. Resten venter på andre, nemlig bruksvilkårene hos Digdir, tilgangen fra Skatteetaten og systembrukeren i Altinn, og hvor lenge det tar, avhenger av når godkjenningene kommer. Begynn derfor i god tid før fristen. Blir ikke oppsettet klart i tide, kan du levere skattemeldingen og årsregnskapet selv i Altinn det året, men aksjonærregisteroppgaven kan bare sendes fra et regnskapsprogram.</p>
 <p>Hele oppsettet står steg for steg i {a(DOCS + "maskinporten.md", "docs/maskinporten.md")}.</p>
 </div></section>
-<section class="more wide"><h2>Eller send med Wenche</h2><div><p>{a(WENCHE, "Wenche")} er et annet åpent verktøy for innsending, og koden {NAME} sender med, er hentet derfra. Du gir Wenche fila <code>config.yaml</code>, som inneholder tallene innsendingen bygger på, og Wenche fyller ut skjemaene fra den. Wenche lager notene til årsregnskapet, aksjenoten medregnet, og kan i tillegg sende en klage på en skattemelding som Skatteetaten har fastsatt etter skjønn.</p></div>{cards([
-    ("I nettleseren, uten installasjon", "Du trenger ikke installere noe. Du kobler selskapet til Altinn med BankID én gang, laster opp <code>config.yaml</code>, ser over, fyller inn det notene trenger, og sender.", "Fila inneholder fødselsnummeret ditt, og det følger med når du laster den opp"),
-    ("På din egen maskin", "Du installerer Wenche selv og setter opp Maskinporten, og da forlater fødselsnummeret aldri maskinen din.", "Det krever mer oppsett, men alt blir på din maskin"),
-])}<p class="card-foot">Wenche er et eget prosjekt med egne vilkår. Hvordan nettutgaven behandler det du laster opp, står i {a("https://olefredrik.github.io/Wenche/", "Wenches dokumentasjon")}.</p></section>
 <section class="more"><h2>Etter at du har sendt</h2>{facts([
     ("Ta vare på kvitteringene", "{N} lagrer sin egen kvittering i årets mappe. Legg også ved bekreftelsene fra Altinn og Skatteetaten før du låser året."),
     ("Lås året", f"<code>ekorn laas</code> låser året med sjekksummer, slik at det synes om noe senere blir endret. Låsen kan ikke angres, så appen spør deg først. {g('lasing-og-oppbevaring', 'Om låsing')}."),
     ("Lag kopiene", f"<code>ekorn lager sikre</code>, eller «Lag kopien» under «Lagring» i vinduet, legger en kryptert kopi av hele året, også bilagene og bankfila, på lagringsstedene dine. {g('sikkerhetskopi', 'Om kopiene')}."),
 ])}</section>
 <section class="more"><h2>Det du bør vite</h2><div>
-<p>To ting må du fortsatt gjøre utenfor {NAME}: klage på en skattemelding som er fastsatt etter skjønn, og sette opp systembrukeren i Altinn. Wenche kan gjøre begge deler. Signeringen av årsregnskapet og «Send inn» for skattemeldingen gjør du alltid selv i Altinn med BankID, fordi et program ikke kan gjøre det for deg.</p>
+<p>To ting må du fortsatt gjøre utenfor {NAME}, og begge gjør du i Altinn: klage på en skattemelding som er fastsatt etter skjønn, og sette opp systembrukeren. Signeringen av årsregnskapet og «Send inn» for skattemeldingen gjør du alltid selv i Altinn med BankID, fordi et program ikke kan gjøre det for deg.</p>
 {limits_line()}</div></section>""" + closing()
 
 
@@ -608,7 +603,6 @@ def private():
 ])}</section>
 <section class="more"><h2>Når noe forlater maskinen</h2>{facts([
     ("Når du sender inn fra appen", f"Filene går rett fra maskinen din til Skatteetaten og Altinn, gjennom Maskinporten. Aksjonærregisteroppgaven må ha fødselsnummer, så det blir sendt dit. Nøkkelen til Maskinporten ligger i <code>~/.config/ekorn/</code> og aldri i regnskapsmappa. {a(u('send'), 'Sende inn')}."),
-    ("Når du sender med Wenche", "Bruker du nettutgaven av Wenche, laster du opp <code>config.yaml</code>, som inneholder fødselsnummeret. Kjører du Wenche på din egen maskin, forlater det ikke maskinen før selve innsendingen."),
     ("Når noen ser over", "Gjennomgangsfila er laget for å deles. Den inneholder regnskapstallene, men ikke fødselsnummeret."),
     ("Når du lager kopier", f"Hver kopi blir kryptert med {a('https://age-encryption.org', 'age')} og nøkkelen din før den forlater maskinen. Lagringsstedet ser bare krypterte filer, med organisasjonsnummer og årstall i filnavnet. Steder utenfor EØS, Storbritannia og Sveits avviser appen. {g('sikkerhetskopi', 'Om kopiene')}."),
     ("Når du søker opp selskapet", "Skjemaet for selskapet kan søke i Brønnøysundregistrenes åpne register og fylle inn navn, adresse, stiftelsesdato, aksjekapital og leder. Registeret får bare det du skriver i søkefeltet. Et søk på elleve siffer blir aldri sendt, fordi det kan være et fødselsnummer."),
@@ -644,9 +638,9 @@ def limits():
 </ul></div></section>
 <section class="more"><h2>Det appen ikke gjør ennå</h2><div>{status_table()}
 <ul style="margin-top:1.4rem">
-<li>Den sender ikke klage på en skattemelding som Skatteetaten har fastsatt etter skjønn. Til det bruker du Wenche eller Altinn.</li>
-<li>Noten om aksjene, som kreves når selskapet eier «andre aksjer», er en kort standardnote med kostpris og bokført verdi, slik Wenche også lager den. Vil du ha mer i noten, kan du sende med Wenche.</li>
-<li>Den setter ikke opp systembrukeren i Altinn som skattemeldingen trenger, men Wenche har kommandoer for det.</li>
+<li>Den sender ikke klage på en skattemelding som Skatteetaten har fastsatt etter skjønn. Klagen leverer du selv i Altinn.</li>
+<li>Noten om aksjene, som kreves når selskapet eier «andre aksjer», er en kort standardnote med kostpris og bokført verdi. Mer enn det kan du ikke skrive i den fra appen.</li>
+<li>Den setter ikke opp systembrukeren i Altinn som skattemeldingen trenger. Det gjør du selv i Altinn.</li>
 <li>Den første innsendingen bør gå til testmiljøet, slik at du ser at alt virker for ditt selskap før du sender på ordentlig.</li>
 <li>Logikken bak knappene i vinduet er dekket av automatiske tester, men knappene selv er det ikke. Oppfører vinduet seg rart, kan du gjøre det samme i terminalen.</li>
 </ul></div></section>
@@ -661,14 +655,13 @@ def limits():
 # ---- Takk til ---------------------------------------------------------------
 
 META[("no", "credits")] = (f"Takk til: prosjektene {NAME} bygger på",
-                           f"{NAME} bygger på ideer og MIT-lisensiert kode fra olefredrik/Bodil og Wenche, og på åpne data og skjemaer fra Lovdata, Skatteetaten og Brønnøysundregistrene.",
+                           f"{NAME} bygger på ideer og MIT-lisensiert kode fra olefredrik/Bodil, og på åpne data og skjemaer fra Lovdata, Skatteetaten og Brønnøysundregistrene.",
                            "Takk til")
 
 
 def credits():
     projects = [
         (a(UPSTREAM, "olefredrik/Bodil"), "Ole Fredrik Lie", "Den opprinnelige malen for bokføring av passive holdingselskaper, med de faste reglene for føring, arbeidsflyten og dokumentasjonen som dette prosjektet vokste ut av", "MIT"),
-        (a(WENCHE, "Wenche"), "Ole Fredrik Lie", "Innsendingen til myndighetene. Koden som lager årsregnskapet (RR-0002), aksjonærregisteroppgaven (RF-1086), skatteberegningen, næringsspesifikasjonen og skattemeldingen, er oversatt derfra til Rust", "MIT"),
     ]
     data = [
         ("Skjemaer og kodelister for skattemeldingen, RF-1086 og SAF-T", "Skatteetaten", "Filene appen lager, kontrolleres mot dem", "Apache 2.0 (skattemeldingen), se <code>LISENSER/</code>"),
@@ -677,9 +670,9 @@ def credits():
         ("Schibsted Grotesk", "Schibsted", "Skriften på dette nettstedet", "SIL Open Font License"),
         ("Rust, GTK 4 og libadwaita", "Prosjektene bak dem", "Språket og grensesnittet appen er bygget med", "Se hvert prosjekt"),
     ]
-    return page_head("Takk til", f"{NAME} er et eget prosjekt, men det står på skuldrene til to andre, og det skal komme tydelig fram.") + f"""
+    return page_head("Takk til", f"{NAME} er et eget prosjekt, men det står på skuldrene til andre, og det skal komme tydelig fram.") + f"""
 <section class="more wide"><h2>Prosjektene det bygger på</h2>{table(["Prosjekt", "Av", "Hva det har gitt", "Lisens"], projects)}
-<p class="fine table-note">Begge er utgitt under MIT-lisensen. Lisensteksten for koden som er portet fra Wenche, ligger i {a(REPO + "/tree/main/LISENSER", "LISENSER/")} i kildekoden, og opphavsretten til det opprinnelige arbeidet står i {a(REPO + "/blob/main/LICENSE", "LICENSE")}.</p></section>
+<p class="fine table-note">Malen er utgitt under MIT-lisensen. Lisenstekstene for kode som er portet fra andre prosjekter, ligger i {a(REPO + "/tree/main/LISENSER", "LISENSER/")} i kildekoden, og opphavsretten til det opprinnelige arbeidet står i {a(REPO + "/blob/main/LICENSE", "LICENSE")}.</p></section>
 <section class="more"><h2>Hva som er nytt her</h2>{facts([
     ("En app som ikke trenger en AI", "Den opprinnelige malen førte regnskapet gjennom en AI-assistent. Her er det en veiviser som stiller spørsmålene, og faste regler skrevet i Rust som regner."),
     ("Kontroll av hvert tall", "Hvert tall kontrolleres mot de faste reglene for føring, og filene kontrolleres mot myndighetenes skjemaer."),
@@ -696,11 +689,11 @@ META[("no", "terms")] = (f"Vilkår | {NAME}", f"Vilkårene for {NAME} med vanlig
 
 def terms():
     return page_head("Vilkår", "Her er vilkårene forklart med vanlige ord, men det er selve lisensteksten som gjelder.") + f"""
-<section class="more"><h2>Lisensen</h2><div><p>{NAME} er utgitt under {a(REPO + "/blob/main/LICENSE", "MIT-lisensen")}. Du kan fritt bruke, endre og dele koden. Koden som er hentet fra Wenche, og skjemaene fra Skatteetaten, har egne lisenser i {a(REPO + "/tree/main/LISENSER", "LISENSER/")}.</p></div></section>
+<section class="more"><h2>Lisensen</h2><div><p>{NAME} er utgitt under {a(REPO + "/blob/main/LICENSE", "MIT-lisensen")}. Du kan fritt bruke, endre og dele koden. Kode som er hentet fra andre prosjekter, og skjemaene fra Skatteetaten, har egne lisenser i {a(REPO + "/tree/main/LISENSER", "LISENSER/")}.</p></div></section>
 <section class="more"><h2>Ingen garanti</h2><div><p>Programvaren leveres «som den er», uten garanti av noe slag og uten ansvar for utfallet av bruken. Det gjelder også tekstene på dette nettstedet: guiden er ikke regnskapsmessig, skattemessig eller juridisk rådgivning.</p></div></section>
 <section class="more"><h2>Ditt ansvar</h2><div><p>Du er ansvarlig for regnskapet til selskapet ditt og for det du sender inn til myndighetene. Kontroller derfor alt før du sender det inn. {a(u("limits"), "Grenser og ansvar")}.</p></div></section>
 <section class="more"><h2>Dataene dine</h2><div><p>Appen lagrer alt i mappa du velger, og tar ikke kontakt med noen før du ber om det, det vil si når du sender inn, lager kopier på lagringsstedene dine eller henter lovtekst. Vi har ingen tjeneste, ingen konto og ingen kopi av noe som helst. {a(u("private"), "Personvern")}.</p></div></section>
-<section class="more"><h2>Andre tjenester</h2><div><p>Maskinporten, Altinn, Skatteetaten, Lovdata, lagringsstedene du velger, Wenche, banken din og en eventuell AI-assistent er tjenester som drives av andre, med egne vilkår.</p></div></section>""" + closing()
+<section class="more"><h2>Andre tjenester</h2><div><p>Maskinporten, Altinn, Skatteetaten, Lovdata, lagringsstedene du velger, banken din og en eventuell AI-assistent er tjenester som drives av andre, med egne vilkår.</p></div></section>""" + closing()
 
 
 # ---- Alternativene ----------------------------------------------------------
@@ -735,7 +728,7 @@ def alt():
     ("Du vil betale for en time, ikke et år", f"Før regnskapet selv, og la en regnskapsfører {a(u('review'), 'se over fila')}."),
     ("Du er vant til å bruke en terminal", "I dag må du bygge programmet fra kildekoden, og det er den ærlige terskelen."),
 ])}</section>
-<section class="more"><h2>Søsterprosjektene</h2><div><p>{a(WENCHE, "Wenche")} kan sende inn det {NAME} fører, og innsendingen i {NAME} er hentet derfra. {a(UPSTREAM, "olefredrik/Bodil")} er malen dette prosjektet vokste ut av. {a(u("credits"), "Takk til")}.</p></div></section>""" + closing()
+<section class="more"><h2>Opphavet</h2><div><p>{a(UPSTREAM, "olefredrik/Bodil")} er malen dette prosjektet vokste ut av. {a(u("credits"), "Takk til")}.</p></div></section>""" + closing()
 
 
 # ---- For regnskapsføreren ---------------------------------------------------
@@ -766,7 +759,7 @@ def accountant():
 <li><strong>Betalinger til det offentlige.</strong> Verktøyet trekker fra alle driftskostnader, men merker skatt, gebyr og mulkt for deg, fordi de ikke alltid gir fradrag.</li>
 <li><strong>Eierandelene.</strong> De avgjør klassifiseringen i balansen og om treprosentregelen gjelder.</li>
 <li><strong>Formuesverdien av aksjene.</strong> Den har eieren oppgitt selv, fra RF-1088.</li>
-<li><strong>Notene.</strong> Sendes årsregnskapet fra {NAME}, fylles de feltene skjemaet har, som antall årsverk. Eier selskapet «andre aksjer», lages aksjenoten og sendes som vedlegg, slik Wenche også gjør.</li>
+<li><strong>Notene.</strong> Sendes årsregnskapet fra {NAME}, fylles de feltene skjemaet har, som antall årsverk. Eier selskapet «andre aksjer», lages aksjenoten og sendes som vedlegg.</li>
 </ul></div></section>
 <section class="more"><h2>Finner du en feil</h2><div><p>Eieren retter grunnlaget, altså bankfila eller svaret, og kjører veiviseren på nytt. Regnskapet skal ikke redigeres for hånd, for kontrollen oppdager det. Er året utenfor modellen, stopper verktøyet, og da er fila ment som grunnlag for at du fører året selv.</p>
 <p>Verktøyet skriver også hovedboken som SAF-T Financial, så du kan lese den inn i ditt eget system.</p></div></section>""" + closing()
