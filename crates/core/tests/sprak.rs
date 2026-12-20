@@ -63,7 +63,7 @@ fn literal(s: &str) -> Option<(String, usize)> {
 /// Alle tekster som oversettes: `tr!("…")` i koden, og vinduets tekster (TEKSTER).
 fn brukt() -> BTreeMap<String, String> {
     let mut filer = Vec::new();
-    for krate in ["core", "cli", "gtk", "mcp"] {
+    for krate in ["core", "cli", "gtk", "mcp", "tjeneste"] {
         rs_filer(&rot().join("crates").join(krate).join("src"), &mut filer);
     }
     let mut ut = BTreeMap::new();

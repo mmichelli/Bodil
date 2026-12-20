@@ -558,7 +558,7 @@ fn les_aksjonaerer(rot: &Yaml) -> Result<Vec<Aksjonaer>, KonfigFeil> {
 
 /// Året configen gjelder.
 pub fn les_regnskapsaar(yaml: &str) -> Result<i32, KonfigFeil> {
-    Ok(regnskapsaar_fra(hent(&les_raa(yaml)?, "regnskapsaar"))?)
+    regnskapsaar_fra(hent(&les_raa(yaml)?, "regnskapsaar"))
 }
 
 /// Aksjonærregisteroppgaven fra `config.yaml`.

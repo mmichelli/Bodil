@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/cli", "crates/gtk", "crates/mcp"]
+members = ["crates/core", "crates/cli", "crates/gtk", "crates/mcp", "crates/tjeneste"]
 
 [workspace.package]
 version = "0.2.0"
@@ -9,6 +9,12 @@ license = "MIT"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+# Koden bruker funksjoner med mange argumenter og tupler som svar med vilje: de leses
+# der de brukes, og en egen type for hver ville bare flyttet navnene et annet sted.
+[workspace.lints.clippy]
+too_many_arguments = "allow"
+type_complexity = "allow"
 
 [profile.release]
 lto = "thin"

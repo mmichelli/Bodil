@@ -65,21 +65,25 @@ thread_local! {
 }
 
 fn fra_maskinen() -> Sprak {
-    if let Some(s) = std::env::var(MILJO).ok().as_deref().and_then(Sprak::fra_kode) {
+    for_utseende(&crate::utseende::Utseende::les(&crate::utseende::mappe()).0)
+}
+
+/// Språket et vindu med dette utseendet bruker: `EKORN_SPRAK` foran alt, så valget i
+/// `look.json`, og ellers maskinens (`LC_ALL`, `LC_MESSAGES` eller `LANG`, den første som er
+/// satt). Bokmål når ingenting sier engelsk.
+pub fn for_utseende(u: &crate::utseende::Utseende) -> Sprak {
+    let miljo = |navn: &str| std::env::var(navn).ok().filter(|v| !v.is_empty());
+    if let Some(s) = miljo(MILJO).as_deref().and_then(Sprak::fra_kode) {
         return s;
     }
-    if let Some(s) = Sprak::fra_kode(&crate::utseende::Utseende::les(&crate::utseende::mappe()).0.language) {
+    if let Some(s) = Sprak::fra_kode(&u.language) {
         return s;
     }
     // Den første av disse som er satt, avgjør (slik maskinen selv gjør det).
-    for navn in ["LC_ALL", "LC_MESSAGES", "LANG"] {
-        if let Ok(v) = std::env::var(navn) {
-            if !v.is_empty() {
-                return if Sprak::fra_kode(&v) == Some(Sprak::En) { Sprak::En } else { Sprak::Nb };
-            }
-        }
+    match ["LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(|n| miljo(n)) {
+        Some(v) if Sprak::fra_kode(&v) == Some(Sprak::En) => Sprak::En,
+        _ => Sprak::Nb,
     }
-    Sprak::Nb
 }
 
 /// Språket som brukes nå.

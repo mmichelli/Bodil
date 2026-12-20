@@ -6,8 +6,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use ekorn_core::utseende::{Tast, HANDLINGER, KNAPPER};
-use ekorn_core::{kjerne, laas};
+use ekorn_core::utseende::Tast;
 use gtk::{gdk, glib, pango};
 
 use crate::utseende::uts;
@@ -74,25 +73,25 @@ struct Kommando {
     gjoer: Box<dyn Fn(&Rc<Ui>)>,
 }
 
-/// Alt som kan gjøres nå: handlingene, og knappene på hvert åpent årskort.
+/// Alt som kan gjøres nå: handlingene, og knappene på hvert åpent årskort. Lista er
+/// kjernens (`ekorn_core::vindu::kommandoer`); her tas det bort som ikke kan gjøres der
+/// eieren står.
 fn kommandoer(ui: &Rc<Ui>) -> Vec<Kommando> {
-    let mut ut: Vec<Kommando> = Vec::new();
-    for (id, navn, _) in HANDLINGER {
-        if id != "kommandoer" && kan(ui, id) {
-            ut.push(Kommando { navn: ekorn_core::sprak::tr(navn), tast: uts(|u| u.tast(id)).map(|t| t.vist()).unwrap_or_default(), gjoer: Box::new(move |ui| kjoer(ui, id)) });
-        }
-    }
-    for a in laas::aarsmapper(&ui.rot).into_iter().rev().map(|a| kjerne::status(&ui.rot, a)).filter(|a| !a.laast) {
-        for id in KNAPPER {
-            if id != "veiviser" && !a.foert || id == "send" && !crate::sende::har_filer(&ui.rot, a.aar) {
-                continue;
+    uts(|u| ekorn_core::vindu::kommandoer::kommandoer(&ui.rot, u))
+        .into_iter()
+        .filter(|k| k.aar.is_some() || kan(ui, k.id))
+        .map(|k| {
+            let (id, aar) = (k.id, k.aar);
+            Kommando {
+                navn: k.navn,
+                tast: k.tast,
+                gjoer: match aar {
+                    Some(aar) => Box::new(move |ui: &Rc<Ui>| ui.kjoer(id, aar)),
+                    None => Box::new(move |ui: &Rc<Ui>| kjoer(ui, id)),
+                },
             }
-            let navn = if id == "veiviser" && !a.foert { t("kort.veiviser.ny") } else { t(&format!("kort.{id}")) };
-            let aar = a.aar;
-            ut.push(Kommando { navn: format!("{aar}: {navn}"), tast: String::new(), gjoer: Box::new(move |ui| ui.kjoer(id, aar)) });
-        }
-    }
-    ut
+        })
+        .collect()
 }
 
 /// Alt som kan gjøres nå, funnet ved å skrive.

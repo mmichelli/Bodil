@@ -1,0 +1,30 @@
+[package]
+name = "ekorn-tjeneste"
+description = "Ekorn som hjelpeprogram for appene på Mac og Windows: JSON-linjer på stdin og stdout."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "ekorn_tjeneste"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ekorn-tjeneste"
+path = "src/main.rs"
+
+[dependencies]
+ekorn-core = { path = "../core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[features]
+# En falsk transport i stedet for nettet, for skjermbilder og prøving av siden «Send inn».
+# Ingenting sendes. Aldri i en utgave til eieren.
+falsk-transport = []
+
+[dev-dependencies]
+tempfile = "3"

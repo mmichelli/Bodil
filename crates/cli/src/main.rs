@@ -729,7 +729,7 @@ fn main() {
                         println!("{}", if ferdige == 1 { tr!("1 merknad er avklart (status: ok).") } else { tr!("{n} merknader er avklart (status: ok).", n = ferdige) });
                     }
                     if t.gjennomgatt.is_some() {
-                        regnskapsforer::statuslinjer(&rot, a).into_iter().filter(|l| !l.starts_with("  ")).last().into_iter().for_each(|l| println!("{l}"));
+                        regnskapsforer::statuslinjer(&rot, a).into_iter().rfind(|l| !l.starts_with("  ")).into_iter().for_each(|l| println!("{l}"));
                     }
                     i32::from(!aapne.is_empty())
                 })

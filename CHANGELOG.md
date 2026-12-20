@@ -14,6 +14,17 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 
 ## [1.5.0]
 
+### Hjelpeprogrammet for appene på Mac og Windows
+
+- **`ekorn-tjeneste`** er kjernen som et lite hjelpeprogram: Mac- og Windows-appen starter det
+  og snakker med det over standard inn og ut, én JSON-linje om gangen, slik Elg gjør. Hvert svar
+  har hele tilstanden vinduet tegner, med teksten ferdig oversatt, så appene ikke har egen logikk.
+  Kontrakten står i `docs/tjeneste.md`.
+- **Det vinduene viser er flyttet fra GTK-appen til kjernen** (`crates/core/src/vindu/`), så Linux,
+  Mac og Windows viser det samme. Bokføringsmodellen er uendret.
+- Innsending går bare med bekreftelsen eieren har skrevet inn, et låst år avviser hver kommando som
+  ville endre det, og tilstanden har aldri fødselsnummer eller nøkler.
+
 ### Linux-nedlastingen installerer seg selv
 
 - **Linux-pakken har `install.sh`**: den legger programmene i `~/.local/lib/ekorn`, `ekorn`,

@@ -74,7 +74,7 @@ fn utbytte_fordeles_etter_aksjer_og_stopper_naar_det_ikke_gaar_opp() {
     let to = to.replace("aksjonaerer:\n", "aksjonaerer:\n  - navn: \"Ola Nordmann\"\n    fodselsnummer: \"02020212345\"\n    antall_aksjer: 400\n    aksjeklasse: \"ordinære\"\n    innbetalt_kapital_per_aksje: 30\n");
     let config = d::config(MD, &to, &inn(0, Some("2025-05-20"))).unwrap();
     assert!(config.contains("utbytte_utbetalt: 4000") && config.contains("utbytte_utbetalt: 6000"), "{config}");
-    let skjev = to.replace("antall_aksjer: 400", "antall_aksjer: 333").replace("antall_aksjer: 600", "antall_aksjer: 667").replace("| -10 000 |", "| -10 000 |");
+    let skjev = to.replace("antall_aksjer: 400", "antall_aksjer: 333").replace("antall_aksjer: 600", "antall_aksjer: 667");
     // 10 000 kr på 333 av 1000 aksjer er 3 330 kr: går opp. 7 aksjer av 9 gjør det ikke.
     assert!(d::config(MD, &skjev, &inn(0, Some("2025-05-20"))).is_ok());
     let skjev = to.replace("antall_aksjer: 400", "antall_aksjer: 2").replace("antall_aksjer: 600", "antall_aksjer: 7");

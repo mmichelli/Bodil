@@ -23,7 +23,8 @@ pub const MILJO: &str = "EKORN_UTSEENDE";
 /// Mappa fila ligger i: `EKORN_UTSEENDE`, ellers `$XDG_DATA_HOME/ekorn`, ellers `~/.local/share/ekorn`.
 pub fn mappe() -> PathBuf {
     let satt = |navn: &str| std::env::var_os(navn).map(PathBuf::from).filter(|p| !p.as_os_str().is_empty());
-    satt(MILJO).unwrap_or_else(|| satt("XDG_DATA_HOME").unwrap_or_else(|| satt("HOME").unwrap_or_default().join(".local/share")).join("ekorn"))
+    // Uten HOME (Windows) ligger den under brukerens egen mappe, som de andre filene til Ekorn.
+    satt(MILJO).unwrap_or_else(|| satt("XDG_DATA_HOME").unwrap_or_else(|| satt("HOME").or_else(|| satt("USERPROFILE")).unwrap_or_default().join(".local").join("share")).join("ekorn"))
 }
 
 #[derive(Debug, Clone, PartialEq)]

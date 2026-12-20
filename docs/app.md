@@ -11,10 +11,11 @@ Ekorn har en app som viser hvor hvert regnskapsår står, hva som er neste steg,
 | `crates/core` | All logikk: bokføringsmodellen, kontroll av regnskapet, status, frister, låsing og kryptert sikring, og reglene for utseendefila (`utseende.rs`). Ingen `unsafe`, ingen avhengighet til et grensesnitt |
 | `crates/cli` | Programmet `ekorn` for terminalen |
 | `crates/gtk` | Programmet `ekorn-app` for Linux, med GTK 4 og libadwaita |
+| `crates/tjeneste` | Hjelpeprogrammet `ekorn-tjeneste`, som appene for Mac og Windows starter og snakker med over standard inn og ut (`docs/tjeneste.md`) |
 
 Kjernen skriver de samme filene som Python-skriptene: `laast.json` fra appen godtas av `scripts/laas.py --kontroller`, og en kopi kryptert av appen kan leses med `scripts/sikre.py` eller `age`, og omvendt.
 
-Mac og Windows er ikke bygget ennå. Planen er et eget grensesnitt per plattform (SwiftUI og WinUI 3) oppå den samme kjernen.
+Mac og Windows er ikke bygget ennå. Planen er et eget grensesnitt per plattform (SwiftUI og WinUI 3) oppå den samme kjernen. Det vinduene viser, bygges i `crates/core/src/vindu`, og appene får det fra hjelpeprogrammet `ekorn-tjeneste` (`docs/tjeneste.md`).
 
 ## Bygg og kjør
 

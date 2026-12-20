@@ -85,7 +85,7 @@ fn produksjon_gaar_bare_gjennom_porten_og_ingenting_sendes() {
     let t = klart_aar();
     let mut o = Opptak(Vec::new(), Vec::new());
     // Eksempelselskapet kan ikke sendes på ordentlig, uansett hva som skrives.
-    let e = kjerne::send(t.path(), 2025, Sendes::Aksjonaerregister, "123456789", &klient(), Miljo::Prod, &mut o).err().expect("skal nektes");
+    let e = kjerne::send(t.path(), 2025, Sendes::Aksjonaerregister, "123456789", &klient(), Miljo::Prod, &mut o).expect_err("skal nektes");
     assert!(e.contains("produksjon") && e.contains("Ingenting er sendt"), "{e}");
     assert!(o.1.is_empty());
 }
@@ -96,10 +96,10 @@ fn utdaterte_filer_og_laast_aar_sendes_ikke() {
     let rot = t.path();
     kjerne::skriv_protokoll(rot, 2025, "21.05.2026").unwrap();
     let mut o = Opptak(Vec::new(), Vec::new());
-    let e = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut o).err().expect("utdatert");
+    let e = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut o).expect_err("utdatert");
     assert!(e.contains("ekorn innsending 2025"), "{e}");
     fs::remove_dir_all(rot.join("2025/innsending")).unwrap();
-    let e = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut o).err().expect("ingen filer");
+    let e = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut o).expect_err("ingen filer");
     assert!(e.contains("ekorn innsending 2025"), "{e}");
     assert!(o.1.is_empty());
 }
@@ -128,7 +128,7 @@ fn aarsregnskap_med_andre_aksjer_sender_aksjenoten_som_vedlegg() {
     let flyttet = rot.join("note.pdf");
     fs::rename(&note, &flyttet).unwrap();
     let mut o = Opptak(Vec::new(), Vec::new());
-    let e = kjerne::send(rot, 2025, Sendes::Aarsregnskap, "send", &klient(), Miljo::Test, &mut o).err().expect("skal nektes");
+    let e = kjerne::send(rot, 2025, Sendes::Aarsregnskap, "send", &klient(), Miljo::Test, &mut o).expect_err("skal nektes");
     assert!(e.contains("aksjenote"), "{e}");
     assert!(o.1.is_empty());
     fs::rename(&flyttet, &note).unwrap();

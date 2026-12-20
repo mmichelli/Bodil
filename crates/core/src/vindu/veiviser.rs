@@ -1,0 +1,293 @@
+//! Veiviseren som skjerm: hva den viser nå (fila fra banken, et spørsmål, at året er
+//! utenfor, eller tallene før regnskapet skrives), med teksten ferdig. Svarene lagres i
+//! kjernen ([`super::steg::svar`], [`super::steg::angre`], [`super::steg::skriv`]).
+
+use std::path::Path;
+
+use crate::kjerne;
+use crate::laas;
+use crate::regnskap::kr;
+use crate::tr;
+use crate::utseende::Utseende;
+use crate::veiviser::{Feltslag, Veiviser};
+
+use super::tekst::uten_kommandoer;
+use super::{t, tf};
+
+/// Et felt under et valg.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Felt {
+    pub id: String,
+    /// Ledeteksten med enheten: «Beløp (kroner)».
+    pub ledetekst: String,
+    /// `belop`, `tekst`, `dato` eller `valg`.
+    pub slag: &'static str,
+    pub valgfritt: bool,
+    /// For `valg`: (id, tekst). Svaret er id-en.
+    pub alternativer: Vec<(String, String)>,
+}
+
+/// Et valg på spørsmålet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Valg {
+    pub id: String,
+    pub tekst: String,
+    pub forklaring: String,
+    /// Velges dette, stopper veiviseren: advarselen står alltid.
+    pub utenfor: Option<String>,
+    /// Kan ikke velges, og hvorfor.
+    pub sperret: Option<String>,
+    /// Vises når valget er valgt.
+    pub felt: Vec<Felt>,
+}
+
+/// Knappen som tar tilbake et svar.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Angre {
+    /// Svaret som tas tilbake (`veiviser_angre` med denne id-en).
+    pub id: Option<String>,
+    pub knapp: String,
+    pub hjelp: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Spoersmaal {
+    pub id: String,
+    pub tittel: String,
+    pub tekst: String,
+    pub hjelp: Vec<String>,
+    /// «Lov: …», når spørsmålet bygger på en paragraf.
+    pub lov: Option<String>,
+    /// Kjernens feil på et svar som er gitt fra før.
+    pub feil: Option<String>,
+    pub valg: Vec<Valg>,
+    pub svar: String,
+    pub svar_hjelp: String,
+    pub lagres: String,
+    /// «Angre forrige svar»: tar tilbake svaret rett før dette spørsmålet.
+    pub angre: Option<Angre>,
+}
+
+/// Knappen som skriver regnskapet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Skriv {
+    pub knapp: String,
+    pub hjelp: String,
+    /// Det ligger et regnskap der som ikke er ført med veiviseren: det erstattes, og
+    /// knappen er en advarsel. Send `erstatt: true` til `veiviser_skriv`.
+    pub erstatt: bool,
+    pub advarsel: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ferdig {
+    /// Regnskapet er skrevet og stemmer med svarene.
+    pub skrevet: bool,
+    pub tittel: String,
+    pub tekst: String,
+    /// (navn, beløpet i kroner som tekst)
+    pub noekkeltall: Vec<(String, String)>,
+    /// «Merk særlig» og flaggene.
+    pub merk: Option<(String, Vec<String>)>,
+    pub merknader: Option<(String, Vec<String>)>,
+    /// Når regnskapet ikke er skrevet ennå (eller ikke stemmer med svarene).
+    pub skriv: Option<Skriv>,
+    /// Når det er skrevet: det som gjenstår, nummerert.
+    pub gjenstaar: Option<(String, Vec<String>)>,
+    /// Når det er skrevet: knappen til bilagene, framhevet.
+    pub til_bilag: Option<(String, String)>,
+    pub angre: Angre,
+}
+
+/// Det skjermen viser nå.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Innhold {
+    Laast { tittel: String, tekst: String },
+    /// Fila fra banken mangler: velg den (`veiviser_hent_bank` med stien).
+    Bank { tittel: String, tekst: String, lokalt: String, knapp: String, dialog: String, filter: String },
+    KanIkkeStarte { tittel: String, feil: String },
+    /// Et svar har ført året utenfor det Ekorn fører.
+    Utenfor { tittel: String, grunn: String, ta_tilbake: Option<Angre> },
+    Spoersmaal(Spoersmaal),
+    Ferdig(Ferdig),
+}
+
+/// Ett steg som er gjort: det reglene avgjorde, eller det eieren svarte.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Steg {
+    pub id: String,
+    pub tittel: String,
+    pub utfall: String,
+    pub grunn: String,
+    pub flagg: Option<String>,
+    /// Et svar med et flagg kan tas tilbake herfra, ikke bare det siste.
+    pub ta_tilbake: Option<Angre>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Side {
+    pub tittel: String,
+    /// «Veiviseren · 3 av 12 steg».
+    pub undertittel: String,
+    /// (gjort, alt): framdriften.
+    pub framdrift: Option<(usize, usize)>,
+    pub innhold: Innhold,
+    /// «Det som er gjort så langt (3 steg)», om den er foldet ut, og stegene.
+    pub ferdige: Option<(String, bool, Vec<Steg>)>,
+}
+
+fn ledetekst(f: &crate::veiviser::Felt, u: &Utseende) -> String {
+    match (&f.slag, f.valgfritt) {
+        (Feltslag::Belop, true) => tf(u, "veiviser.felt.belop_valgfritt", &[("ledetekst", &f.ledetekst)]),
+        (Feltslag::Belop, false) => tf(u, "veiviser.felt.belop", &[("ledetekst", &f.ledetekst)]),
+        (Feltslag::Dato, _) => tf(u, "veiviser.felt.dato", &[("ledetekst", &f.ledetekst)]),
+        (_, true) => tf(u, "veiviser.felt.valgfritt", &[("ledetekst", &f.ledetekst)]),
+        _ => f.ledetekst.clone(),
+    }
+}
+
+fn spoersmaal(vv: &Veiviser, s: &crate::veiviser::Spoersmaal, u: &Utseende) -> Spoersmaal {
+    let valg = s
+        .valg
+        .iter()
+        .map(|v| Valg {
+            id: v.id.clone(),
+            tekst: v.tekst.clone(),
+            forklaring: v.forklaring.clone(),
+            // Advarslene på et valg er Ekorns egne, og står alltid.
+            utenfor: v.utenfor.then(|| tr!("Velger du dette, stopper veiviseren: det er utenfor det Ekorn kan føre, og en regnskapsfører må føre året.")),
+            sperret: v.sperret.as_ref().map(|grunn| tr!("Kan ikke velges: {grunn}", grunn)),
+            felt: v
+                .felt
+                .iter()
+                .map(|f| Felt {
+                    id: f.id.clone(),
+                    ledetekst: ledetekst(f, u),
+                    slag: match f.slag {
+                        Feltslag::Belop => "belop",
+                        Feltslag::Tekst => "tekst",
+                        Feltslag::Dato => "dato",
+                        Feltslag::Valg(_) => "valg",
+                    },
+                    valgfritt: f.valgfritt,
+                    alternativer: if let Feltslag::Valg(a) = &f.slag { a.clone() } else { Vec::new() },
+                })
+                .collect(),
+        })
+        .collect();
+    // «Angre forrige svar» tar tilbake svaret rett før spørsmålet som vises, så det er det
+    // spørsmålet som kommer igjen. Svar lenger ute i fila blir stående.
+    let angre = vv.ferdige.iter().rev().find(|f| !f.automatisk).map(|forrige| Angre { id: Some(forrige.id.clone()), knapp: t(u, "veiviser.angre"), hjelp: tr!("Tar tilbake svaret på «{tittel}», så det spørsmålet stilles på nytt.", tittel = forrige.tittel) });
+    Spoersmaal {
+        id: s.id.clone(),
+        tittel: s.tittel.clone(),
+        tekst: s.tekst.clone(),
+        hjelp: s.hjelp.clone(),
+        lov: (!s.lov.is_empty()).then(|| tf(u, "veiviser.lov", &[("lov", &s.lov.join(", "))])),
+        feil: s.feil.clone(),
+        valg,
+        svar: t(u, "veiviser.svar"),
+        svar_hjelp: t(u, "veiviser.svar.hjelp"),
+        lagres: t(u, "veiviser.lagres"),
+        angre,
+    }
+}
+
+fn ferdig(rot: &Path, aar: i32, vv: &Veiviser, u: &Utseende) -> Ferdig {
+    let aar_tekst = aar.to_string();
+    let skrevet = std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).ok();
+    let i_takt = skrevet.as_deref().is_some_and(|md| kjerne::veiviser_avvik(rot, aar, md).is_none());
+    // Flagg og merknader er Ekorns egne, og står alltid.
+    let flagg: Vec<String> = vv.ferdige.iter().filter_map(|f| f.flagg.as_deref()).map(uten_kommandoer).collect();
+    let skriv = (!i_takt).then(|| {
+        let fremmed = skrevet.as_deref().is_some_and(|md| !md.contains("Ført med Ekorns veiviser"));
+        if fremmed {
+            Skriv { knapp: tr!("Erstatt regnskapet som ligger der"), hjelp: String::new(), erstatt: true, advarsel: Some(tr!("Det ligger allerede et regnskap for {aar} som ikke er ført med veiviseren. Det erstattes hvis du skriver regnskapet nå.", aar)) }
+        } else {
+            Skriv { knapp: t(u, "veiviser.skriv"), hjelp: t(u, "veiviser.skriv.hjelp"), erstatt: false, advarsel: None }
+        }
+    });
+    let paakrevd = vv.bilag.iter().filter(|b| b.paakrevd).count();
+    Ferdig {
+        skrevet: i_takt,
+        tittel: if i_takt { t(u, "veiviser.skrevet.tittel") } else { t(u, "veiviser.besvart.tittel") },
+        tekst: if i_takt { tf(u, "veiviser.skrevet.tekst", &[("aar", &aar_tekst)]) } else { tf(u, "veiviser.besvart.tekst", &[("aar", &aar_tekst)]) },
+        noekkeltall: vv.noekkeltall.iter().map(|(navn, verdi)| (navn.clone(), kr(*verdi))).collect(),
+        merk: (!flagg.is_empty()).then(|| (tr!("Merk særlig"), flagg)),
+        merknader: (!vv.merknader.is_empty()).then(|| (t(u, "veiviser.merknader"), vv.merknader.clone())),
+        skriv,
+        gjenstaar: i_takt.then(|| {
+            let linjer = [
+                tf(u, "veiviser.gjenstaar.bilag", &[("paakrevd", &paakrevd.to_string()), ("anbefalt", &(vv.bilag.len() - paakrevd).to_string())]),
+                t(u, "veiviser.gjenstaar.gjennomgang"),
+                t(u, "veiviser.gjenstaar.protokoll"),
+                t(u, "veiviser.gjenstaar.filer"),
+                tf(u, "veiviser.gjenstaar.laas", &[("aar", &aar_tekst)]),
+            ];
+            (t(u, "veiviser.gjenstaar"), linjer.into_iter().enumerate().map(|(i, l)| format!("{}.  {l}", i + 1)).collect())
+        }),
+        til_bilag: i_takt.then(|| (t(u, "kort.bilag"), t(u, "kort.bilag.hjelp"))),
+        angre: Angre { id: None, knapp: t(u, "veiviser.angre"), hjelp: t(u, "veiviser.angre.hjelp") },
+    }
+}
+
+/// Skjermen for året slik den står nå.
+pub fn side(rot: &Path, aar: i32, u: &Utseende) -> Side {
+    let aar_tekst = aar.to_string();
+    let tittel = tf(u, "veiviser.tittel", &[("aar", &aar_tekst)]);
+    let undertittel = t(u, "veiviser.undertittel");
+    let enkel = |innhold| Side { tittel: tittel.clone(), undertittel: undertittel.clone(), framdrift: None, innhold, ferdige: None };
+    if laas::er_laast(rot, aar) {
+        return enkel(Innhold::Laast { tittel: tf(u, "veiviser.laast.tittel", &[("aar", &aar_tekst)]), tekst: t(u, "veiviser.laast.tekst") });
+    }
+    if !rot.join(aar.to_string()).join("bankeksport.csv").exists() {
+        return enkel(Innhold::Bank {
+            tittel: t(u, "veiviser.bank.tittel"),
+            tekst: tf(u, "veiviser.bank.tekst", &[("aar", &aar_tekst)]),
+            lokalt: t(u, "veiviser.bank.lokalt"),
+            knapp: t(u, "veiviser.bank.velg"),
+            dialog: t(u, "veiviser.bank.dialog"),
+            filter: t(u, "veiviser.bank.filter"),
+        });
+    }
+    let vv = match kjerne::veiviser_naa(rot, aar) {
+        Ok(vv) => vv,
+        Err(feil) => return enkel(Innhold::KanIkkeStarte { tittel: t(u, "veiviser.kan_ikke_starte"), feil }),
+    };
+    let gjort = vv.ferdige.len();
+    let alt = vv.steg_i_alt.max(gjort + usize::from(vv.neste.is_some()));
+    let innhold = if let Some(grunn) = &vv.utenfor {
+        Innhold::Utenfor {
+            tittel: tr!("{aar} kan ikke føres med Ekorn slik det står", aar),
+            grunn: grunn.clone(),
+            ta_tilbake: vv.utenfor_svar.as_ref().map(|id| Angre { id: Some(id.clone()), knapp: t(u, "veiviser.ta_tilbake"), hjelp: t(u, "veiviser.angre.hjelp") }),
+        }
+    } else if let Some(s) = &vv.neste {
+        Innhold::Spoersmaal(spoersmaal(&vv, s, u))
+    } else {
+        Innhold::Ferdig(ferdig(rot, aar, &vv, u))
+    };
+    let ferdige = (!vv.ferdige.is_empty()).then(|| {
+        let steg = vv
+            .ferdige
+            .iter()
+            .map(|f| Steg {
+                id: f.id.clone(),
+                tittel: f.tittel.clone(),
+                utfall: f.utfall.clone(),
+                grunn: if f.automatisk { tf(u, "veiviser.regel", &[("grunn", &f.grunn)]) } else { f.grunn.clone() },
+                flagg: f.flagg.as_deref().map(uten_kommandoer),
+                ta_tilbake: (f.flagg.is_some() && !f.automatisk).then(|| Angre { id: Some(f.id.clone()), knapp: t(u, "veiviser.ta_tilbake"), hjelp: t(u, "veiviser.angre.hjelp") }),
+            })
+            .collect();
+        let aapen = u.done_open || vv.neste.is_none() && vv.utenfor.is_none();
+        (tf(u, "veiviser.ferdige", &[("n", &gjort.to_string())]), aapen, steg)
+    });
+    Side {
+        undertittel: format!("{undertittel} · {}", tf(u, "veiviser.framdrift", &[("gjort", &gjort.to_string()), ("alt", &alt.to_string())])),
+        tittel,
+        framdrift: Some((gjort, alt)),
+        innhold,
+        ferdige,
+    }
+}
