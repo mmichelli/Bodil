@@ -42,7 +42,13 @@ final class Core: ObservableObject {
     private var vistVed = false
     private var stoerrelseSatt = false
 
+    /// Til standard feil, for CI: hva appen gjør, aldri noe fra regnskapet.
+    static func logg(_ s: String) {
+        FileHandle.standardError.write(Data("ekorn-app: \(s)\n".utf8))
+    }
+
     init() {
+        Core.logg("starter")
         Core.shared = self
         // Å skrive til en kjerne som har stoppet skal feile stille, ikke avslutte appen.
         signal(SIGPIPE, SIG_IGN)
@@ -137,6 +143,7 @@ final class Core: ObservableObject {
     }
 
     private func ta(_ s: J) {
+        if state.isNull { Core.logg("første tilstand, mappe: \(s["mappe"].finnes)") }
         state = s
         if let sti = s["mappe"]["path"].s { UserDefaults.standard.set(sti, forKey: "mappe") }
         NSApp?.appearance = switch s["utseende"]["theme"].t {

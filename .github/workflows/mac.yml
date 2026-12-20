@@ -56,6 +56,7 @@ jobs:
             screencapture -x "skjermbilder/$navn.png" || true
             pkill -x Ekorn || true
             sleep 2
+            cat "skjermbilder/$navn.log"
             if [ -f "skjermbilder/$navn.png" ]; then
               sips -Z 1400 -s format jpeg -s formatOptions 45 "skjermbilder/$navn.png" --out "skjermbilder/$navn.jpg" >/dev/null
               echo "SHOT-BEGIN mac-$navn"; base64 -b 76 -i "skjermbilder/$navn.jpg"; echo "SHOT-END"

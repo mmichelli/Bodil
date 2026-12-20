@@ -7,10 +7,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         Core.shared?.avslutt() ?? .terminateNow
     }
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate(ignoringOtherApps: true)
-    }
 }
 
 @main
@@ -19,7 +15,7 @@ struct EkornApp: App {
     @StateObject private var core = Core()
 
     var body: some Scene {
-        Window("Ekorn", id: "ekorn") {
+        WindowGroup("Ekorn") {
             Rot()
                 .environmentObject(core)
                 .frame(minWidth: 760, minHeight: 520)
@@ -116,6 +112,7 @@ struct Rot: View {
             Button("OK") { core.feil = nil }
         }
         .onAppear {
+            Core.logg("vinduet er åpent")
             core.aapneInnstillinger = { openSettings() }
             if core.state["utseende"]["sidebar"].finnes && !core.state["utseende"]["sidebar"].b { core.kolonner = .detailOnly }
         }
