@@ -42,7 +42,7 @@ SLUG = {
     "no": {
         "home": "", "check": "passer-det/", "how": "slik-gar-et-ar/", "app": "veiledning/", "uses": "situasjoner/", "why": "hvorfor/",
         "faq": "sporsmal/", "download": "kom-i-gang/", "private": "personvern/", "limits": "grenser/", "credits": "takk/", "terms": "vilkar/",
-        "alt": "alternativer/", "accountant": "for-regnskapsforer/", "send": "sende-inn/",
+        "alt": "alternativer/", "accountant": "for-regnskapsforer/", "send": "sende-inn/", "storage": "driv-et-lagringssted/",
         "first": "forste-ar/", "needacc": "ma-jeg-ha-regnskapsforer/", "deadline": "fristen-naermer-seg/", "received": "mottatt-utbytte/",
         "loan": "lan-mellom-deg-og-selskapet/", "payout": "utbytte-til-deg-selv/", "review": "regnskapsforeren-ser-over/",
         "guide": "regnskap-for-holdingselskap/",
@@ -99,7 +99,7 @@ def shell(lang, page, body, path=None):
         foot = f"""<p class="motto">Legger hver nøtt på plass. <span>Holder orden i forrådet.</span></p>
   <div class="footer-cols">
     <div><p class="footer-h">Hva bringer deg hit?</p>{"".join(a(u(p), n) for p, n in ENTRIES)}</div>
-    <div><p class="footer-h">{NAME}</p>{"".join(a(u(p), n) for p, n in NAV)}{a(u("app"), "Appen i bilder")}{a(u("send"), "Sende inn")}{a(u("alt"), f"{NAME} og alternativene")}{a(u("accountant"), "For regnskapsføreren")}{a(u("download"), "Kom i gang")}</div>
+    <div><p class="footer-h">{NAME}</p>{"".join(a(u(p), n) for p, n in NAV)}{a(u("app"), "Appen i bilder")}{a(u("send"), "Sende inn")}{a(u("storage"), "Driv et lagringssted")}{a(u("alt"), f"{NAME} og alternativene")}{a(u("accountant"), "For regnskapsføreren")}{a(u("download"), "Kom i gang")}</div>
     <div><p class="footer-h">Det med liten skrift</p>{a(u("limits"), "Grenser og ansvar")}{a(u("credits"), "Takk til")}{a(u("terms"), "Vilkår")}{a(REPO, "Kildekode")}{a(REPO + "/blob/main/DEVELOPERS.md", "For utviklere")}</div>
   </div>
   <p class="fine">{NAME} er gratis og åpen kildekode, med MIT-lisens. {NAME} er et hjelpeverktøy, ikke en regnskapsfører: det appen lager må kontrolleres før det sendes inn. Dette nettstedet setter ingen informasjonskapsler og har ingen sporing.</p>"""

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driv et lagringssted for Ekorn: slik setter du opp en tjener</title>
+<meta name="description" content="Har du en maskin i Norge, kan andre legge de krypterte kopiene av regnskapet sitt hos deg. Slik setter du opp tjeneren, sikkerhetskopien og påmeldingen, og hvorfor det hjelper alle at det finnes flere.">
+<link rel="canonical" href="https://mmichelli.github.io/ekorn/driv-et-lagringssted/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ekorn">
+<meta property="og:locale" content="nb_NO">
+<meta property="og:title" content="Driv et lagringssted for Ekorn: slik setter du opp en tjener">
+<meta property="og:description" content="Har du en maskin i Norge, kan andre legge de krypterte kopiene av regnskapet sitt hos deg. Slik setter du opp tjeneren, sikkerhetskopien og påmeldingen, og hvorfor det hjelper alle at det finnes flere.">
+<meta property="og:url" content="https://mmichelli.github.io/ekorn/driv-et-lagringssted/">
+<meta property="og:image" content="https://mmichelli.github.io/ekorn/img/share/storage.jpg?v=3">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Driv et lagringssted">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F5F6F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12161E" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../img/favicon.svg?v=3" type="image/svg+xml">
+<link rel="alternate icon" href="../img/favicon.png?v=3" sizes="32x32">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png?v=3">
+<link rel="preload" href="../fonts/space-grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css?v=3">
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="../"><img src="../img/mark.svg?v=3" alt="" width="40" height="40"><span>Ekorn</span></a>
+  <nav>
+    <a href="../passer-det/">Passer det?</a><a href="../slik-gar-et-ar/">Slik går et år</a><a href="../regnskap-for-holdingselskap/">Regnskapsguiden</a><a href="../personvern/">Personvern</a><a href="../sporsmal/">Spørsmål</a>
+    <a class="nav-get" href="../kom-i-gang/">Kom i gang</a>
+    <a class="lang-switch" href="../en/" hreflang="en" lang="en"><img class="flag" src="../img/flag-gb.svg" alt="" width="22" height="16">English</a>
+  </nav>
+</header>
+
+<main>
+<section class="page-head"><div><h1>Driv et lagringssted</h1><p class="lede">Har du en maskin i Norge, kan andre legge de krypterte kopiene av regnskapet sitt hos deg. Oppsettet er ett skript, og du kan ikke lese det folk lagrer.</p></div><picture class="scene"><source srcset="../img/scene-lock-evening.svg?v=3" media="(prefers-color-scheme: dark)"><img src="../img/scene-lock-day.svg?v=3" alt="Ekornet ved en låst eske med nøtter stablet i hyller bak" width="1200" height="896"></picture></section>
+<p class="job">«Jeg har en tjener som står og går. Kan den gjøre nytte for flere enn meg?»</p>
+<section class="more"><h2>Jo flere lagringssteder, jo tryggere for alle</h2><div>
+<p>Et regnskap skal oppbevares i fem år, og Ekorn legger en kryptert kopi av hvert låst år på lagringssteder eieren velger. Forrådet, Ekorns eget lagringssted, tar sin egen sikkerhetskopi og er nok alene. Men ingen bør være avhengig av én som driver.</p>
+<p>Finnes det flere lagringssteder, drevet av forskjellige folk, kan hver eier velge et par av dem. Da gjør det ingenting om ett legges ned, er borte en uke eller mister en disk: kopien ligger også hos de andre. Hvert nytt lagringssted gjør det lettere for alle å spre kopiene sine.</p>
+<p>Det koster lite. Et holdingselskaps år er noen få megabyte, så de minste leide tjenerne holder lenge.</p>
+</div></section>
+<section class="more"><h2>Det du påtar deg</h2><dl class="facts"><div><dt>Maskinen står i Norge</dt><dd>Da slipper de som bruker stedet, å melde fra til skattekontoret om oppbevaring i utlandet (bokføringsforskriften § 7-5).</dd></div><div><dt>Den svarer det meste av tiden</dt><dd>Ekorn tåler at et lagringssted er borte en stund, og sier fra til eieren i årskontrollen.</dd></div><div><dt>Du sletter ikke noe</dt><dd>Ekorn sletter aldri en kopi før fem år etter regnskapsårets slutt, og aldri en annens plass.</dd></div><div><dt>Du sier fra i god tid hvis du slutter</dt><dd>Så de som bruker stedet, rekker å legge til et annet.</dd></div><div><dt>Du kan ikke lese noe</dt><dd>Kopiene krypteres på eierens maskin før de sendes. Du ser krypterte filer, og hvilken plass som ble skrevet til og når.</dd></div></dl></section>
+<section class="more"><h2>Det du trenger</h2><dl class="facts"><div><dt>En maskin i Norge med Docker</dt><dd>En liten leid tjener hos en norsk leverandør, eller en maskin hjemme som kan nås utenfra. Port 80 og 443 må være åpne.</dd></div><div><dt>To navn som peker på maskinen</dt><dd>Ett folk bruker og ett bare du bruker, for eksempel <code>s3.dittdomene.no</code> og <code>admin.dittdomene.no</code>.</dd></div><div><dt>Et sted til sikkerhetskopien</dt><dd>En annen disk, eller en annen maskin du når med ssh. Ikke ved siden av tjeneren.</dd></div><div><dt>Programmene</dt><dd><code>git</code>, <code>openssl</code> og <code>rsync</code>. Resten henter skriptet.</dd></div></dl></section>
+<section class="more"><h2>Slik setter du det opp</h2><div>
+<p><strong>1. Hent filene</strong> til maskinen, og gå til mappa med oppsettet.</p>
+<pre style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace"><code>git clone https://github.com/mmichelli/ekorn && cd ekorn/deploy/lager</code></pre>
+<p><strong>2. Legg programmet <code>ekorn</code> for Linux i mappa.</strong> Ferdige nedlastinger kommer med neste utgivelse, og da henter skriptet det selv. Til da bygger du det (<a href="../kom-i-gang/">Kom i gang</a>) og kopierer <code>target/release/ekorn</code> hit.</p>
+<p><strong>3. Kjør oppsettet.</strong> Én linje: adressene, hvor mye av disken lagringen kan bruke, navnet folk ser, hvem som driver og hvordan du nås, og plassen per selskap i MB. <code>KOPI_TIL</code> er der sikkerhetskopien skal ligge.</p>
+<pre style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace"><code>KOPI_TIL=bruker@annen-maskin:ekorn-lager \
+  ./sett-opp.sh s3.dittdomene.no admin.dittdomene.no 100G \
+  aapent "Hos Ola" "Ola, ola@example.no" 200</code></pre>
+<p>Skriptet lager hemmelighetene, starter lagringen med https, tar den første sikkerhetskopien og setter opp en ny hver natt. Det kan kjøres på nytt uten å endre noe. Til slutt skriver det adressene og et admin-token. Tokenet gir full tilgang til tjeneren: ikke send det til noen.</p>
+<p><strong>4. Prøv selv.</strong> I Ekorn: «Lagring», «En invitasjon», og lim inn <code>https://s3.dittdomene.no</code>. Ekorn viser hvem stedet er og hvor det ligger, og prøver det med en gang.</p>
+<p><strong>5. Del adressen.</strong> Alle med Ekorn kan bli med på samme måte. Ingen konto, og ingenting om selskapet sendes.</p>
+<p class="fine">Vil du bare ha med venner, sløyfer du <code>aapent</code> og det som kommer etter. Da lager du en invitasjon til hver venn i vinduet: «Lagring», «Driv et lagringssted for venner …».</p>
+</div></section>
+<section class="more"><h2>Sikkerhetskopien</h2><dl class="facts"><div><dt>Hver natt</dt><dd>Skriptet <code>kopi.sh</code> kopierer alt til stedet du oppga, og skriver en linje med tidspunkt i <code>kopi.log</code>, også når det mislykkes.</dd></div><div><dt>Folk ser datoen</dt><dd>Stedet oppgir når det sist tok sikkerhetskopi. Ekorn viser datoen når noen legger til stedet, og årskontrollen sier fra hvis den mangler eller er eldre enn 35 dager.</dd></div><div><dt>Hente tilbake</dt><dd>På en ny maskin: <code>./hent-tilbake.sh</code> med stedet sikkerhetskopien ligger, og så oppsettet på nytt med de samme adressene.</dd></div><div><dt>Hold den for deg selv</dt><dd>Sikkerhetskopien har hemmelighetene til tjeneren. Det folk har lagret, er kryptert fra før.</dd></div></dl></section>
+<section class="more"><h2>Grenser og logger</h2><dl class="facts"><div><dt>Plassen er liten</dt><dd>Hvert selskap får plassen du valgte, 200 MB om du ikke sier noe annet. Det holder til mange år.</dd></div><div><dt>Grenser mot misbruk</dt><dd>Tre nye plasser per adresse per døgn, 200 i alt per døgn og 2000 i alt på tjeneren. Du kan endre tallene.</dd></div><div><dt>Tilgangsloggen</dt><dd>En linje per forespørsel: tidspunkt, hvilken plass, og om det ble skrevet eller lest. Aldri adressen til den som spurte, og aldri innholdet.</dd></div><div><dt>Loggene fyller ikke disken</dt><dd>De holdes til fem filer på 10 MB per tjeneste.</dd></div></dl></section>
+<section class="more"><h2>Slik det står nå</h2><div>
+<p>Påmeldingen, invitasjonene, sikkerhetskopien og gjenopprettingen er prøvd mot en ekte lagringstjener på en utviklermaskin. Skriptene er ikke kjørt på en leid tjener med Docker ennå, så regn med å måtte rette noe første gang, og si fra om det du finner på <a href="https://github.com/mmichelli/ekorn/issues">GitHub</a>.</p>
+<p>Lagringen bak er <a href="https://garagehq.deuxfleurs.fr">Garage</a>, en åpen S3-tjener laget for små oppsett. Alt i detalj, også hvordan du stenger ute en som slutter: <a href="https://github.com/mmichelli/ekorn/blob/main/docs/lager-drift.md">docs/lager-drift.md</a>.</p>
+</div></section>
+<section class="get-it">
+  <div class="get-it-inner">
+    <h2>Få året ferdig</h2>
+    <p class="get"><a class="button" href="../passer-det/">Sjekk om selskapet passer</a><a href="../kom-i-gang/">Kom i gang: bygg fra kildekoden</a></p>
+    <ul class="promise">
+      <li><strong>Gratis.</strong> Ingen konto, intet abonnement.</li>
+      <li><strong>På din maskin.</strong> Regnskapet blir hos deg, og appen kontakter ingen før du ber om det.</li>
+      <li><strong>Åpen kildekode.</strong> Hvem som helst kan sjekke hva den gjør.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p class="motto">Legger hver nøtt på plass. <span>Holder orden i forrådet.</span></p>
+  <div class="footer-cols">
+    <div><p class="footer-h">Hva bringer deg hit?</p><a href="../forste-ar/">Første år med holdingselskap</a><a href="../ma-jeg-ha-regnskapsforer/">Må jeg ha regnskapsfører?</a><a href="../fristen-naermer-seg/">Fristen nærmer seg</a><a href="../mottatt-utbytte/">Selskapet har fått utbytte</a><a href="../lan-mellom-deg-og-selskapet/">Lån mellom deg og selskapet</a><a href="../utbytte-til-deg-selv/">Utbytte til deg selv</a><a href="../regnskapsforeren-ser-over/">Regnskapsføreren skal se over</a></div>
+    <div><p class="footer-h">Ekorn</p><a href="../passer-det/">Passer det?</a><a href="../slik-gar-et-ar/">Slik går et år</a><a href="../regnskap-for-holdingselskap/">Regnskapsguiden</a><a href="../personvern/">Personvern</a><a href="../sporsmal/">Spørsmål</a><a href="../veiledning/">Appen i bilder</a><a href="../sende-inn/">Sende inn</a><a href="../driv-et-lagringssted/">Driv et lagringssted</a><a href="../alternativer/">Ekorn og alternativene</a><a href="../for-regnskapsforer/">For regnskapsføreren</a><a href="../kom-i-gang/">Kom i gang</a></div>
+    <div><p class="footer-h">Det med liten skrift</p><a href="../grenser/">Grenser og ansvar</a><a href="../takk/">Takk til</a><a href="../vilkar/">Vilkår</a><a href="https://github.com/mmichelli/ekorn">Kildekode</a><a href="https://github.com/mmichelli/ekorn/blob/main/DEVELOPERS.md">For utviklere</a></div>
+  </div>
+  <p class="fine">Ekorn er gratis og åpen kildekode, med MIT-lisens. Ekorn er et hjelpeverktøy, ikke en regnskapsfører: det appen lager må kontrolleres før det sendes inn. Dette nettstedet setter ingen informasjonskapsler og har ingen sporing.</p>
+</footer>
+
+</body>
+</html>

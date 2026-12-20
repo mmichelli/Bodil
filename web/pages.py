@@ -412,7 +412,7 @@ def faq():
         ("Hvilke selskaper passer det for?", f"Passive holdingselskaper: selskaper som eier aksjer i andre selskaper og ellers bare har bankkostnader og bankrenter, og eventuelt mottar og deler ut utbytte. {a(u('check'), 'Ta sjekken')}."),
         ("Hva med Mac og Windows?", f"Appen med vindu finnes bare for Linux nå. Terminalprogrammet er skrevet i Rust og kan bygges på Mac og Windows. Ferdige nedlastinger kommer med neste utgivelse, under Releases på GitHub. Til da bygger du fra kildekoden. {a(u('download'), 'Kom i gang')}."),
         ("Hvor ligger tallene mine?", f"{NET_NO} {a(u('private'), 'Personvern')}."),
-        ("Hvor ligger kopiene?", f"På minst tre lagringssteder du velger: mapper (en USB-disk, en NAS, en mappe Jottacloud speiler), S3-lagring hos en leverandør i Norge, eller en venns lagringssted med en invitasjonskode. Kopiene er kryptert med nøkkelen din, så lagringsstedet ser bare krypterte filer. Steder utenfor EØS, Storbritannia og Sveits avvises. {g('sikkerhetskopi', 'Om kopiene')}."),
+        ("Hvor ligger kopiene?", f"På minst tre lagringssteder du velger: mapper (en USB-disk, en NAS, en mappe Jottacloud speiler), S3-lagring hos en leverandør i Norge, eller en venns lagringssted med en invitasjonskode. Kopiene er kryptert med nøkkelen din, så lagringsstedet ser bare krypterte filer. Har du en maskin i Norge, kan du {a(u('storage'), 'drive et lagringssted selv')}. Steder utenfor EØS, Storbritannia og Sveits avvises. {g('sikkerhetskopi', 'Om kopiene')}."),
         ("Hvilke banker virker det med?", "Alle som lar deg laste ned transaksjonene som CSV. Appen leser komma og semikolon, norske datoer og beløp, og både én beløpskolonne og egne kolonner for inn og ut. Kjenner den ikke igjen kolonnene, sier den hvilke den fant."),
         ("Hvordan vet jeg at det er riktig?", f"Bokføringsmodellen er liten og låst, og hvert tall kontrolleres mot den før noe skrives. Filene til myndighetene valideres mot Skatteetatens og Brønnøysundregistrenes skjemaer, og sammenlignes med det Wenche lager for de samme tallene. Det erstatter ikke at et menneske som kan regnskap, ser over."),
         ("Hva om noe i året ikke passer?", f"Da stopper veiviseren og sier hvorfor. Svarene dine er lagret, og <code>ekorn gjennomgang</code> lager det en regnskapsfører trenger for å føre året."),
@@ -520,6 +520,67 @@ def send():
 <section class="more"><h2>Det du bør vite</h2><div>
 <p>Dette er ikke med ennå: klage på en skjønnsfastsatt skattemelding og oppsettet av systembrukeren i Altinn. Signeringen av årsregnskapet og «Send inn» for skattemeldingen gjør du alltid selv i Altinn med BankID: et program kan ikke gjøre det for deg.</p>
 {limits_line()}</div></section>""" + closing()
+
+
+# ---- Driv et lagringssted ----------------------------------------------------
+
+META[("no", "storage")] = (f"Driv et lagringssted for {NAME}: slik setter du opp en tjener",
+                           f"Har du en maskin i Norge, kan andre legge de krypterte kopiene av regnskapet sitt hos deg. Slik setter du opp tjeneren, sikkerhetskopien og påmeldingen, og hvorfor det hjelper alle at det finnes flere.",
+                           "Driv et lagringssted")
+
+
+def storage():
+    pre = 'style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace"'
+    drift = a(DOCS + "lager-drift.md", "docs/lager-drift.md")
+    return page_head("Driv et lagringssted", f"Har du en maskin i Norge, kan andre legge de krypterte kopiene av regnskapet sitt hos deg. Oppsettet er ett skript, og du kan ikke lese det folk lagrer.", "lock", "Ekornet ved en låst eske med nøtter stablet i hyller bak") + f"""
+{job("«Jeg har en tjener som står og går. Kan den gjøre nytte for flere enn meg?»")}
+<section class="more"><h2>Jo flere lagringssteder, jo tryggere for alle</h2><div>
+<p>Et regnskap skal oppbevares i fem år, og {NAME} legger en kryptert kopi av hvert låst år på lagringssteder eieren velger. Forrådet, {NAME}s eget lagringssted, tar sin egen sikkerhetskopi og er nok alene. Men ingen bør være avhengig av én som driver.</p>
+<p>Finnes det flere lagringssteder, drevet av forskjellige folk, kan hver eier velge et par av dem. Da gjør det ingenting om ett legges ned, er borte en uke eller mister en disk: kopien ligger også hos de andre. Hvert nytt lagringssted gjør det lettere for alle å spre kopiene sine.</p>
+<p>Det koster lite. Et holdingselskaps år er noen få megabyte, så de minste leide tjenerne holder lenge.</p>
+</div></section>
+<section class="more"><h2>Det du påtar deg</h2>{facts([
+    ("Maskinen står i Norge", "Da slipper de som bruker stedet, å melde fra til skattekontoret om oppbevaring i utlandet (bokføringsforskriften § 7-5)."),
+    ("Den svarer det meste av tiden", f"{NAME} tåler at et lagringssted er borte en stund, og sier fra til eieren i årskontrollen."),
+    ("Du sletter ikke noe", f"{NAME} sletter aldri en kopi før fem år etter regnskapsårets slutt, og aldri en annens plass."),
+    ("Du sier fra i god tid hvis du slutter", "Så de som bruker stedet, rekker å legge til et annet."),
+    ("Du kan ikke lese noe", "Kopiene krypteres på eierens maskin før de sendes. Du ser krypterte filer, og hvilken plass som ble skrevet til og når."),
+])}</section>
+<section class="more"><h2>Det du trenger</h2>{facts([
+    ("En maskin i Norge med Docker", "En liten leid tjener hos en norsk leverandør, eller en maskin hjemme som kan nås utenfra. Port 80 og 443 må være åpne."),
+    ("To navn som peker på maskinen", "Ett folk bruker og ett bare du bruker, for eksempel <code>s3.dittdomene.no</code> og <code>admin.dittdomene.no</code>."),
+    ("Et sted til sikkerhetskopien", "En annen disk, eller en annen maskin du når med ssh. Ikke ved siden av tjeneren."),
+    ("Programmene", "<code>git</code>, <code>openssl</code> og <code>rsync</code>. Resten henter skriptet."),
+])}</section>
+<section class="more"><h2>Slik setter du det opp</h2><div>
+<p><strong>1. Hent filene</strong> til maskinen, og gå til mappa med oppsettet.</p>
+<pre {pre}><code>git clone {REPO} && cd ekorn/deploy/lager</code></pre>
+<p><strong>2. Legg programmet <code>ekorn</code> for Linux i mappa.</strong> Ferdige nedlastinger kommer med neste utgivelse, og da henter skriptet det selv. Til da bygger du det ({a(u("download"), "Kom i gang")}) og kopierer <code>target/release/ekorn</code> hit.</p>
+<p><strong>3. Kjør oppsettet.</strong> Én linje: adressene, hvor mye av disken lagringen kan bruke, navnet folk ser, hvem som driver og hvordan du nås, og plassen per selskap i MB. <code>KOPI_TIL</code> er der sikkerhetskopien skal ligge.</p>
+<pre {pre}><code>KOPI_TIL=bruker@annen-maskin:ekorn-lager \\
+  ./sett-opp.sh s3.dittdomene.no admin.dittdomene.no 100G \\
+  aapent "Hos Ola" "Ola, ola@example.no" 200</code></pre>
+<p>Skriptet lager hemmelighetene, starter lagringen med https, tar den første sikkerhetskopien og setter opp en ny hver natt. Det kan kjøres på nytt uten å endre noe. Til slutt skriver det adressene og et admin-token. Tokenet gir full tilgang til tjeneren: ikke send det til noen.</p>
+<p><strong>4. Prøv selv.</strong> I {NAME}: «Lagring», «En invitasjon», og lim inn <code>https://s3.dittdomene.no</code>. {NAME} viser hvem stedet er og hvor det ligger, og prøver det med en gang.</p>
+<p><strong>5. Del adressen.</strong> Alle med {NAME} kan bli med på samme måte. Ingen konto, og ingenting om selskapet sendes.</p>
+<p class="fine">Vil du bare ha med venner, sløyfer du <code>aapent</code> og det som kommer etter. Da lager du en invitasjon til hver venn i vinduet: «Lagring», «Driv et lagringssted for venner …».</p>
+</div></section>
+<section class="more"><h2>Sikkerhetskopien</h2>{facts([
+    ("Hver natt", "Skriptet <code>kopi.sh</code> kopierer alt til stedet du oppga, og skriver en linje med tidspunkt i <code>kopi.log</code>, også når det mislykkes."),
+    ("Folk ser datoen", f"Stedet oppgir når det sist tok sikkerhetskopi. {NAME} viser datoen når noen legger til stedet, og årskontrollen sier fra hvis den mangler eller er eldre enn 35 dager."),
+    ("Hente tilbake", "På en ny maskin: <code>./hent-tilbake.sh</code> med stedet sikkerhetskopien ligger, og så oppsettet på nytt med de samme adressene."),
+    ("Hold den for deg selv", "Sikkerhetskopien har hemmelighetene til tjeneren. Det folk har lagret, er kryptert fra før."),
+])}</section>
+<section class="more"><h2>Grenser og logger</h2>{facts([
+    ("Plassen er liten", "Hvert selskap får plassen du valgte, 200 MB om du ikke sier noe annet. Det holder til mange år."),
+    ("Grenser mot misbruk", "Tre nye plasser per adresse per døgn, 200 i alt per døgn og 2000 i alt på tjeneren. Du kan endre tallene."),
+    ("Tilgangsloggen", "En linje per forespørsel: tidspunkt, hvilken plass, og om det ble skrevet eller lest. Aldri adressen til den som spurte, og aldri innholdet."),
+    ("Loggene fyller ikke disken", "De holdes til fem filer på 10 MB per tjeneste."),
+])}</section>
+<section class="more"><h2>Slik det står nå</h2><div>
+<p>Påmeldingen, invitasjonene, sikkerhetskopien og gjenopprettingen er prøvd mot en ekte lagringstjener på en utviklermaskin. Skriptene er ikke kjørt på en leid tjener med Docker ennå, så regn med å måtte rette noe første gang, og si fra om det du finner på {a(REPO + "/issues", "GitHub")}.</p>
+<p>Lagringen bak er {a("https://garagehq.deuxfleurs.fr", "Garage")}, en åpen S3-tjener laget for små oppsett. Alt i detalj, også hvordan du stenger ute en som slutter: {drift}.</p>
+</div></section>""" + closing()
 
 
 # ---- Personvern ---------------------------------------------------------------
@@ -925,6 +986,6 @@ review = entry(
     [("sporsmal-til-regnskapsforer", "Hva du bør spørre en regnskapsfører om", "Spørsmålene som gir mest for timen.")])
 
 
-PAGES = {"home": home, "check": check, "how": how, "app": app, "uses": uses, "why": why, "faq": faq, "download": download, "send": send,
+PAGES = {"home": home, "check": check, "how": how, "app": app, "uses": uses, "why": why, "faq": faq, "download": download, "send": send, "storage": storage,
          "private": private, "limits": limits, "credits": credits, "terms": terms, "alt": alt, "accountant": accountant,
          "first": first, "needacc": needacc, "deadline": deadline, "received": received, "loan": loan, "payout": payout, "review": review}
