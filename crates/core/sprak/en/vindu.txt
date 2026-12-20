@@ -879,8 +879,8 @@ en: To the Norwegian Tax Administration (Skatteetaten), with the business specif
 nb: Kommer senere
 en: Coming later
 
-nb: Ekorn kan ikke sende skattemeldingen ennå. Send den med Wenche, eller selv i Altinn.
-en: Ekorn cannot send the tax return yet. Send it with Wenche, or yourself in Altinn.
+nb: Ekorn kan ikke sende skattemeldingen ennå. Lever den selv i Altinn.
+en: Ekorn cannot send the tax return yet. File it yourself in Altinn.
 
 nb: Ikke sendt
 en: Not sent

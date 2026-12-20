@@ -742,7 +742,7 @@ fn innsendingsstatus(rot: &Path, aar: i32, i_dag: chrono::NaiveDate) -> String {
             (crate::sending::tilstand::Sendestatus::SendtMenEndret, _) => "Sendt fra Ekorn, men filene er endret etterpå".to_string(),
             (crate::sending::tilstand::Sendestatus::Usikker, _) => "Usikkert om det kom fram: eieren må se i Altinn-innboksen".to_string(),
             (crate::sending::tilstand::Sendestatus::Sender, _) => "Sendes nå".to_string(),
-            (crate::sending::tilstand::Sendestatus::IkkeSendt, _) => "Ingen kvittering i Ekorn. Er det sendt med Wenche eller i Altinn, be eieren om kvitteringen".to_string(),
+            (crate::sending::tilstand::Sendestatus::IkkeSendt, _) => "Ingen kvittering i Ekorn. Er det levert i Altinn, be eieren om kvitteringen".to_string(),
         };
         let kvittering = if kv.is_some() { format!("{} {}", tid, md_celle(&svar)).trim().to_string() } else { "–".into() };
         rader.push(Statusrad { frist: frist(nr), linje: format!("| {navn} | {} | {statustekst} | {kvittering} |", frist_tekst(frist(nr), ekte)) });

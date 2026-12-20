@@ -55,18 +55,6 @@ pub struct Del {
     pub linjer: Vec<Linje>,
 }
 
-/// Wenche-versjonen Ekorn er testet mot: `WENCHE_PINNET` i CI-jobben som tester mot Wenche,
-/// lest når Ekorn bygges. Da kan ikke kommandoen og CI vise hver sin versjon.
-pub fn wenche_pinnet() -> &'static str {
-    const JOBB: &str = include_str!("../../../.github/workflows/wenche-kompatibilitet.yml");
-    JOBB.lines().find_map(|l| l.trim().strip_prefix("WENCHE_PINNET:")).map(|v| v.split('#').next().unwrap_or("").trim().trim_matches('"')).unwrap_or("")
-}
-
-/// Det første versjonsnummeret (som 1.16.0) i en tekst.
-pub fn versjon_i(tekst: &str) -> Option<String> {
-    tekst.split(|c: char| !(c.is_ascii_digit() || c == '.')).map(|o| o.trim_matches('.')).find(|o| o.split('.').count() == 3 && o.split('.').all(|d| !d.is_empty())).map(str::to_string)
-}
-
 /// Programmet `navn` i en av mappene i `PATH`.
 pub fn paa_path(navn: &str) -> Option<PathBuf> {
     let fil = format!("{navn}{}", std::env::consts::EXE_SUFFIX);
@@ -211,25 +199,10 @@ fn aarene(rot: &Path) -> Vec<Linje> {
 }
 
 fn innsending() -> Vec<Linje> {
-    let mut ut = Vec::new();
-    match oppsett::les(&oppsett::mappe()) {
-        Ok((_, miljo)) => ut.push(Linje::ok(tr!("Maskinporten er satt opp: nøkkelen og klienten finnes, og innsendingen går til {miljo}.", miljo = miljo.vist()))),
-        Err(e) => ut.push(Linje::advarsel(tr!("Maskinporten er ikke satt opp, så Ekorn kan ikke sende inn selv. Du kan sende med Wenche eller i Altinn i stedet."), Some(tr!("{e}. Se docs/maskinporten.md.", e)))),
-    }
-    let pinnet = wenche_pinnet();
-    let installer = tr!("Installer versjonen Ekorn er testet mot: pip install wenche=={pinnet}", pinnet);
-    match paa_path("wenche") {
-        None => ut.push(Linje::ok(tr!("Wenche er ikke installert. Den trengs ikke: Ekorn sender selv, og wenche.cloud trenger den ikke."))),
-        Some(sti) => {
-            let svar = Command::new(&sti).arg("--version").output().ok().map(|u| String::from_utf8_lossy(&u.stdout).into_owned() + &String::from_utf8_lossy(&u.stderr));
-            match svar.as_deref().and_then(versjon_i) {
-                Some(v) if v == pinnet => ut.push(Linje::ok(tr!("Wenche {versjon} er installert ({sti}), versjonen Ekorn er testet mot.", versjon = v, sti = sti.display()))),
-                Some(v) => ut.push(Linje::advarsel(tr!("Wenche {versjon} er installert ({sti}), men Ekorn er testet mot Wenche {pinnet}.", versjon = v, sti = sti.display(), pinnet), Some(installer))),
-                None => ut.push(Linje::advarsel(tr!("Wenche er installert ({sti}), men versjonen kunne ikke leses.", sti = sti.display()), Some(installer))),
-            }
-        }
-    }
-    ut
+    vec![match oppsett::les(&oppsett::mappe()) {
+        Ok((_, miljo)) => Linje::ok(tr!("Maskinporten er satt opp: nøkkelen og klienten finnes, og innsendingen går til {miljo}.", miljo = miljo.vist())),
+        Err(e) => Linje::advarsel(tr!("Maskinporten er ikke satt opp, så Ekorn kan ikke sende inn selv. Skattemeldingen og årsregnskapet kan leveres i Altinn i stedet."), Some(tr!("{e}. Se docs/maskinporten.md.", e))),
+    }]
 }
 
 fn lagring(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Vec<Linje> {
@@ -272,25 +245,4 @@ fn lagring(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Vec<Linje> {
         ut.push(Linje::ok(tr!("Nøkkelen til de krypterte kopiene er ikke laget ennå. Den trengs når et år er låst (ekorn ny-nokkel).")));
     }
     ut
-}
-
-#[cfg(test)]
-mod tester {
-    use super::*;
-
-    #[test]
-    fn wenche_versjonen_er_den_ci_og_changelog_bruker() {
-        let v = wenche_pinnet();
-        assert_eq!(versjon_i(v).as_deref(), Some(v), "{v}");
-        let changelog = include_str!("../../../CHANGELOG.md");
-        let linje = changelog.lines().find(|l| l.starts_with("**Testet mot Wenche")).unwrap();
-        assert_eq!(versjon_i(linje).as_deref(), Some(v), "{linje}");
-    }
-
-    #[test]
-    fn versjonen_leses_fra_det_programmet_skriver() {
-        assert_eq!(versjon_i("wenche, version 1.16.0\n").as_deref(), Some("1.16.0"));
-        assert_eq!(versjon_i("Wenche 2.0.10.").as_deref(), Some("2.0.10"));
-        assert_eq!(versjon_i("ingen versjon 3.1"), None);
-    }
 }

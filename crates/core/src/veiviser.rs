@@ -1836,11 +1836,11 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
     ut
 }
 
-/// Notene til årsregnskapet, som tekst eieren kan lime inn i Wenche. Alltid bokmål. Bare
+/// Notene til årsregnskapet, som et utkast eieren leser gjennom. Alltid bokmål. Bare
 /// det som følger av regnskapet og selskap.yaml står her: notene skal leses gjennom.
 fn noter(g: &Grunnlag, slutt: &Tilstand, laan_kortsiktig: bool) -> String {
     let (aar, b, f) = (g.aar, &slutt.bal, &slutt.fjor);
-    let mut ut = String::from("\n## Noter\nTeksten under kan limes inn som noter til årsregnskapet (i Wenche: Dokumenter-fanen). Les den gjennom før den sendes: den bygger på regnskapet og selskap.yaml, og Ekorn vet ikke alt om selskapet.\n");
+    let mut ut = String::from("\n## Noter\nTeksten under er et utkast til noter til årsregnskapet. Les den gjennom: den bygger på regnskapet og selskap.yaml, og Ekorn vet ikke alt om selskapet.\n");
     let mut nr = 0;
     let mut note = |tittel: &str, tekst: String| {
         nr += 1;
