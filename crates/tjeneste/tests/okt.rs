@@ -125,8 +125,18 @@ fn en_hel_oekt_fra_tom_mappe_til_sendt_i_testmiljoeet() {
     // Skjemaet: feltene fra kjernen, og en skrivefeil ved feltet.
     let d = o.ok(json!({"cmd": "dialog", "hva": "skjema"}));
     assert_eq!(d["result"]["grupper"][0]["felt"][0]["id"], "navn");
-    let sjekk = o.ok(json!({"cmd": "skjema_sjekk", "felt": {"aksjekapital": "tretti"}}));
-    assert!(sjekk["result"]["feil"].as_array().unwrap().iter().any(|f| f["id"] == "aksjekapital"), "{}", sjekk["result"]);
+    assert_eq!(d["result"]["grupper"][1]["id"], "aksjonaerer");
+    assert_eq!(d["result"]["aksjonaerfelt"][1]["slag"], "hemmelig");
+    assert!(d["result"]["lagret"].is_null());
+    let sjekk = o.ok(json!({"cmd": "skjema_sjekk", "felt": {"aksjekapital": "tretti", "bankinnskudd": "100"}, "aksjonaerer": [{"navn": "Kari", "antall_aksjer": "mange"}]}));
+    let feil = sjekk["result"]["feil"].as_array().unwrap();
+    assert!(feil.iter().any(|f| f["id"] == "aksjekapital" && f["gruppe"] == "selskap"), "{}", sjekk["result"]);
+    assert!(feil.iter().any(|f| f["id"] == "aksjonaer.0.antall_aksjer" && f["gruppe"] == "aksjonaer.0"), "{}", sjekk["result"]);
+    // Linja over skjemaet er én linje, og balansen som ikke går opp står for seg.
+    assert!(!sjekk["result"]["melding"].as_str().unwrap().contains('\n'));
+    assert_eq!(sjekk["result"]["balanse"]["gaar_opp"], false);
+    // Årsregnskapet hentes med organisasjonsnummeret, og uten det sendes ingenting.
+    o.feil(json!({"cmd": "skjema_regnskap"}));
     // Et fødselsnummer søkes aldri på.
     o.feil(json!({"cmd": "skjema_sok", "tekst": FNR}));
 

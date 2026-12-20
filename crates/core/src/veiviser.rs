@@ -1129,7 +1129,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         return Err(if fjor.is_some() {
             tr!("Åpningsbalansen går ikke opp: eiendeler er {eiendeler}, egenkapital og gjeld er {ek_gjeld}. Rett {fjoraar}/regnskap.md før året føres. Er fjoråret låst, er fila endret etter låsingen: ekorn kontroller viser hva, og fila skal da legges tilbake slik den var.", eiendeler, ek_gjeld, fjoraar)
         } else {
-            let grunn = tr!("Åpningsbalansen går ikke opp: eiendeler er {eiendeler}, egenkapital og gjeld er {ek_gjeld}. Rett aapningsbalanse og eierposter i selskap.yaml før året føres.", eiendeler, ek_gjeld);
+            let grunn = tr!("Åpningsbalansen går ikke opp: eiendeler er {eiendeler}, egenkapital og gjeld er {ek_gjeld}. Fyll inn åpningsbalansen («Fyll inn åpningsbalansen» på oversikten, eller aapningsbalanse og eierposter i selskap.yaml) før året føres.", eiendeler, ek_gjeld);
             format!("{grunn} {}", aapning_hint(&aapning, avvik, fjoraar))
         });
     }

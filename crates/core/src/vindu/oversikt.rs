@@ -101,7 +101,8 @@ pub fn sidefelt(rot: &Path, u: &Utseende, i_dag: NaiveDate) -> Sidefelt {
 /// Et tilbud øverst på oversikten: teksten og knappen.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Tilbud {
-    /// `lag_selskap` (ingen selskap.yaml), `fyll_inn` (eksempelselskapet står) eller
+    /// `lag_selskap` (ingen selskap.yaml), `fyll_inn` (eksempelselskapet står, eller
+    /// åpningsbalansen er ikke ferdig) eller
     /// `begynn` (ingen år ennå).
     pub id: &'static str,
     pub tekst: String,
@@ -127,7 +128,9 @@ pub struct Oversikt {
 pub fn oversikt(rot: &Path, u: &Utseende, i_dag: NaiveDate) -> Oversikt {
     let (funn, _) = laas::kontroller(rot, false);
     let mangler_selskap = !rot.join("selskap.yaml").exists();
-    let eksempel = !mangler_selskap && crate::skjema::kan_fylles(rot);
+    let eksempel = !mangler_selskap && crate::skjema::har_eksempeldata(rot);
+    // Selskapet er lagret, men åpningsbalansen går ikke opp ennå.
+    let uferdig = if mangler_selskap || eksempel { None } else { kjerne::aapning_ulik(rot, kjerne::aapningsaar(rot)) };
     let aar = laas::aarsmapper(rot);
     let har_neste = aar.iter().any(|a| !super::aarskort::neste_knapp(rot, &kjerne::status(rot, *a)).is_empty());
     let mut tilbud = Vec::new();
@@ -136,11 +139,14 @@ pub fn oversikt(rot: &Path, u: &Utseende, i_dag: NaiveDate) -> Oversikt {
     } else if eksempel {
         // Har et år et neste steg, er det den ene framhevede knappen på siden.
         tilbud.push(Tilbud { id: "fyll_inn", tekst: tr!("Dette er eksempelselskapet. Fyll inn ditt eget, så gjelder alt under for det."), knapp: tr!("Fyll inn selskapet"), framhevet: !har_neste, aar: None });
+    } else if let Some((e, g)) = uferdig.filter(|_| crate::skjema::kan_fylles(rot)) {
+        let (e, g) = (crate::regnskap::kr(e), crate::regnskap::kr(g));
+        tilbud.push(Tilbud { id: "fyll_inn", tekst: tr!("Åpningsbalansen er ikke ferdig: eiendeler {e}, egenkapital og gjeld {g}. Fyll den inn før det første året føres. Tallene står i balansen i fjorårets årsregnskap.", e, g), knapp: tr!("Fyll inn åpningsbalansen"), framhevet: true, aar: None });
     }
     if aar.is_empty() && !mangler_selskap {
         let foerst = kjerne::forste_aar_aa_foere(rot, i_dag);
         // Står eksempelselskapet fortsatt, er «Fyll inn selskapet» den framhevede knappen.
-        tilbud.push(Tilbud { id: "begynn", tekst: tf(u, "oversikt.ingen_aar", &[("aar", &foerst.to_string())]), knapp: tr!("Begynn på {aar}", aar = foerst), framhevet: !eksempel, aar: Some(foerst) });
+        tilbud.push(Tilbud { id: "begynn", tekst: tf(u, "oversikt.ingen_aar", &[("aar", &foerst.to_string())]), knapp: tr!("Begynn på {aar}", aar = foerst), framhevet: !eksempel && uferdig.is_none(), aar: Some(foerst) });
     }
     Oversikt {
         tittel: kjerne::selskapsnavn(rot).unwrap_or_else(|| "Ekorn".into()),
@@ -153,10 +159,11 @@ pub fn oversikt(rot: &Path, u: &Utseende, i_dag: NaiveDate) -> Oversikt {
 }
 
 /// Neste steg: knappen og året, slik tasten for neste steg finner det. `lag_selskap` når
-/// selskap.yaml mangler, `veiviser` for det første året når det ikke er noen år, ellers
+/// selskap.yaml mangler eller åpningsbalansen ikke er ferdig, `veiviser` for det første året når det ikke er noen år, ellers
 /// knappen på det nyeste året med et neste steg. `None`: ingenting å gjøre.
 pub fn neste(rot: &Path, i_dag: NaiveDate) -> Option<(&'static str, Option<i32>)> {
-    if !rot.join("selskap.yaml").exists() {
+    // Uten selskap.yaml, eller med en åpningsbalanse som ikke er ferdig: skjemaet.
+    if !rot.join("selskap.yaml").exists() || (!crate::skjema::har_eksempeldata(rot) && crate::skjema::kan_fylles(rot)) {
         return Some(("lag_selskap", None));
     }
     let aar = laas::aarsmapper(rot);

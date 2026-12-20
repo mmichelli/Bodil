@@ -1,9 +1,11 @@
 //! Oppslag i Enhetsregisteret, Brønnøysundregistrenes åpne API (data.brreg.no): søk på navn
-//! eller organisasjonsnummer, og fyll selskapsskjemaet med det registeret vet.
+//! eller organisasjonsnummer, og fyll selskapsskjemaet med det registeret vet. Og det siste
+//! årsregnskapet selskapet har sendt inn, fra Regnskapsregisteret, til åpningsbalansen.
 //!
 //! Dette er det eneste i selskapsskjemaet som går ut av maskinen, og bare når eieren ber om
-//! det. Det som sendes er det eieren skrev i søkefeltet. Elleve siffer sendes aldri: det
-//! kan være et fødselsnummer. Fødselsdatoene i rollene leses ikke og lagres ikke.
+//! det. Det som sendes er det eieren skrev i søkefeltet, eller organisasjonsnummeret når
+//! årsregnskapet hentes. Elleve siffer sendes aldri: det kan være et fødselsnummer.
+//! Fødselsdatoene i rollene leses ikke og lagres ikke.
 
 use serde_json::Value;
 
@@ -12,6 +14,7 @@ use crate::skjema::Skjema;
 use crate::tr;
 
 const API: &str = "https://data.brreg.no/enhetsregisteret/api/enheter";
+const REGNSKAP_API: &str = "https://data.brreg.no/regnskapsregisteret/regnskap";
 /// Så mange treff hentes og vises: mer enn det er et tegn på at søket bør være smalere.
 pub const ANTALL: usize = 10;
 
@@ -207,6 +210,87 @@ pub fn fyll(s: &mut Skjema, e: &Enhet) -> Vec<String> {
     }
     merknader.extend(e.merknad.clone());
     merknader
+}
+
+/// Balansen i det siste årsregnskapet selskapet har sendt inn, slik Regnskapsregisteret har
+/// den. Hele kroner. Det registeret ikke har, er `None`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Aarsregnskap {
+    /// Regnskapsåret (året i `til_dato`).
+    pub aar: i32,
+    /// Siste dag i regnskapsåret, ISO-dato: balansen gjelder denne dagen.
+    pub til_dato: String,
+    pub bank: Option<i64>,
+    pub anleggsmidler: Option<i64>,
+    /// Investeringer under omløpsmidlene: aksjer eller fond som ikke er anleggsmidler.
+    pub investeringer: Option<i64>,
+    pub sum_eiendeler: Option<i64>,
+    pub innskutt_ek: Option<i64>,
+    pub opptjent_ek: Option<i64>,
+    pub sum_ek: Option<i64>,
+    pub kortsiktig_gjeld: Option<i64>,
+    pub langsiktig_gjeld: Option<i64>,
+    pub sum_gjeld: Option<i64>,
+}
+
+pub fn regnskap_url(org_nummer: &str) -> String {
+    format!("{REGNSKAP_API}/{org_nummer}")
+}
+
+fn ingen_regnskap() -> String {
+    tr!("Regnskapsregisteret har ikke noe årsregnskap for selskapet. Er selskapet nytt, er åpningsbalansen bare aksjekapitalen som bankinnskudd. Ellers står tallene i det siste årsregnskapet, eller hos regnskapsføreren som sendte det inn.")
+}
+
+/// Det siste årsregnskapet i svaret: selskapets eget (ikke konsernets), i kroner.
+pub fn tolk_regnskap(svar: &str) -> Result<Aarsregnskap, String> {
+    let v: Value = serde_json::from_str(svar).map_err(|_| tr!("Svaret fra Brønnøysundregistrene kunne ikke leses. Prøv igjen, eller fyll inn selv."))?;
+    let alle = v.as_array().ok_or_else(|| tr!("Svaret fra Brønnøysundregistrene kunne ikke leses. Prøv igjen, eller fyll inn selv."))?;
+    if alle.is_empty() {
+        return Err(ingen_regnskap());
+    }
+    let til = |r: &Value| tekst(&r["regnskapsperiode"]["tilDato"]);
+    let i_kroner: Vec<&Value> = alle.iter().filter(|r| matches!(tekst(&r["valuta"]).as_str(), "" | "NOK")).filter(|r| chrono::NaiveDate::parse_from_str(&til(r), "%Y-%m-%d").is_ok()).collect();
+    if i_kroner.is_empty() {
+        return Err(tr!("Årsregnskapet i Regnskapsregisteret er ikke ført i kroner, og fylles ikke inn. Avklar åpningsbalansen med regnskapsføreren."));
+    }
+    let selskapets: Vec<&Value> = i_kroner.iter().copied().filter(|r| tekst(&r["regnskapstype"]) == "SELSKAP").collect();
+    let kandidater = if selskapets.is_empty() { i_kroner } else { selskapets };
+    let r = kandidater.into_iter().max_by_key(|r| til(r)).expect("minst ett regnskap");
+    let belop = |v: &Value| v.as_f64().map(|b| b.round() as i64);
+    let (e, ek, g) = (&r["eiendeler"], &r["egenkapitalGjeld"]["egenkapital"], &r["egenkapitalGjeld"]["gjeldOversikt"]);
+    let til_dato = til(r);
+    Ok(Aarsregnskap {
+        aar: til_dato[..4].parse().unwrap_or_default(),
+        til_dato,
+        bank: belop(&e["sumBankinnskuddOgKontanter"]),
+        anleggsmidler: belop(&e["anleggsmidler"]["sumAnleggsmidler"]),
+        investeringer: belop(&e["sumInvesteringer"]),
+        sum_eiendeler: belop(&e["sumEiendeler"]),
+        // Feltnavnet er stavet slik i registeret.
+        innskutt_ek: belop(&ek["innskuttEgenkapital"]["sumInnskuttEgenkaptial"]).or_else(|| belop(&ek["innskuttEgenkapital"]["sumInnskuttEgenkapital"])),
+        opptjent_ek: belop(&ek["opptjentEgenkapital"]["sumOpptjentEgenkapital"]),
+        sum_ek: belop(&ek["sumEgenkapital"]),
+        kortsiktig_gjeld: belop(&g["kortsiktigGjeld"]["sumKortsiktigGjeld"]),
+        langsiktig_gjeld: belop(&g["langsiktigGjeld"]["sumLangsiktigGjeld"]),
+        sum_gjeld: belop(&g["sumGjeld"]),
+    })
+}
+
+/// Henter det siste årsregnskapet, med hentingen som et argument (for testene). Bare
+/// organisasjonsnummeret sendes.
+pub fn hent_regnskap_med(org_nummer: &str, hent: impl Fn(&str) -> Result<(u16, String), String>) -> Result<Aarsregnskap, String> {
+    if !orgnr_ok(org_nummer) {
+        return Err(tr!("Skriv organisasjonsnummeret først, eller søk opp selskapet over: årsregnskapet hentes med det."));
+    }
+    match hent(&regnskap_url(org_nummer)).map_err(|_| nede())? {
+        (200, svar) => tolk_regnskap(&svar),
+        (404 | 410 | 204, _) => Err(ingen_regnskap()),
+        _ => Err(nede()),
+    }
+}
+
+pub fn hent_regnskap(org_nummer: &str) -> Result<Aarsregnskap, String> {
+    hent_regnskap_med(org_nummer, nett)
 }
 
 fn nede() -> String {

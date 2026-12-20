@@ -72,12 +72,12 @@ fn styrets_leder_hentes_og_foedselsdatoen_blir_igjen() {
 fn skjemaet_fylles_uten_aa_roere_det_eieren_har_skrevet_selv() {
     let mut e = brreg::tolk_enhet(ENHET).unwrap();
     e.leder = brreg::tolk_leder(ROLLER);
-    let mut s = Skjema { epost: "kari@example.no".into(), eier: "Kari Nordmann".into(), bankinnskudd: 30_000, ..Skjema::default() };
+    let mut s = Skjema { epost: "kari@example.no".into(), aksjonaerer: vec![ekorn_core::skjema::Aksjonaer { navn: "Kari Nordmann".into(), ..Default::default() }], bankinnskudd: 30_000, ..Skjema::default() };
     let merknader = brreg::fyll(&mut s, &e);
     assert_eq!((s.navn.as_str(), s.org_nummer.as_str(), s.adresse.as_str()), ("FJELLBEKK INVEST AS", "915429882", "c/o Kari Nordmann, Storgata 1, 0155 OSLO"));
     assert_eq!((s.stiftelsesdato.as_str(), s.aksjekapital, s.antall_aksjer, s.leder.as_str()), ("11.02.2019", 30_000, 300, "Kari Anne Nordmann"));
     // Det registeret ikke vet, står som det sto.
-    assert_eq!((s.epost.as_str(), s.eier.as_str(), s.bankinnskudd), ("kari@example.no", "Kari Nordmann", 30_000));
+    assert_eq!((s.epost.as_str(), s.aksjonaerer[0].navn.as_str(), s.bankinnskudd), ("kari@example.no", "Kari Nordmann", 30_000));
     assert!(merknader.is_empty(), "{merknader:?}");
     // Et selskap som ikke er et AS, eller som er under avvikling, fylles, men det sies fra.
     let mut enk = brreg::tolk_enhet(r#"{"organisasjonsnummer":"920000010","navn":"X","organisasjonsform":{"kode":"ENK"},"underAvvikling":true}"#).unwrap();
@@ -132,4 +132,68 @@ fn et_oppslag_gaar_gjennom_hentingen_det_faar() {
     // Er registeret nede, sier feilen hva en gjør i stedet.
     let nede = |_: &str| -> Result<(u16, String), String> { Err("timeout".into()) };
     assert!(brreg::sok_med("fjellbekk", nede).unwrap_err().contains("Fyll inn selv"));
+}
+
+// --- Årsregnskapet i Regnskapsregisteret --------------------------------------------------
+
+const REGNSKAP: &str = include_str!("data/brreg/regnskap.json");
+
+/// Svaret har ett regnskap per år, ikke sortert: det siste for selskapet selv brukes.
+#[test]
+fn det_siste_aarsregnskapet_for_selskapet_leses() {
+    assert_eq!(brreg::regnskap_url("915429882"), "https://data.brreg.no/regnskapsregisteret/regnskap/915429882");
+    let r = brreg::tolk_regnskap(REGNSKAP).unwrap();
+    assert_eq!((r.aar, r.til_dato.as_str()), (2024, "2024-12-31"));
+    assert_eq!((r.bank, r.anleggsmidler, r.sum_eiendeler), (Some(32_350), Some(50_000), Some(82_350)));
+    assert_eq!((r.innskutt_ek, r.opptjent_ek, r.sum_ek), (Some(30_000), Some(350), Some(30_350)));
+    assert_eq!((r.kortsiktig_gjeld, r.langsiktig_gjeld, r.sum_gjeld), (Some(2_000), Some(50_000), Some(52_000)));
+    // Et konsernregnskap brukes ikke når selskapets eget finnes.
+    let med_konsern = REGNSKAP.replacen("\"regnskapstype\": \"SELSKAP\"", "\"regnskapstype\": \"KONSERN\"", 2).replacen("\"KONSERN\"", "\"SELSKAP\"", 1);
+    assert_eq!(brreg::tolk_regnskap(&med_konsern).unwrap().aar, 2023);
+    // Et regnskap i en annen valuta enn kroner fylles ikke inn.
+    assert!(brreg::tolk_regnskap(&REGNSKAP.replace("\"NOK\"", "\"USD\"")).unwrap_err().contains("kroner"));
+    assert!(brreg::tolk_regnskap("[]").unwrap_err().contains("årsregnskap"));
+}
+
+#[test]
+fn regnskapet_hentes_gjennom_hentingen_det_faar() {
+    let hent = |url: &str| -> Result<(u16, String), String> { Ok(if url.ends_with("/915429882") { (200, REGNSKAP.to_string()) } else { (404, String::new()) }) };
+    assert_eq!(brreg::hent_regnskap_med("915429882", hent).unwrap().aar, 2024);
+    // Ikke noe regnskap: et nytt selskap, eller et som ikke har sendt inn ennå.
+    let ingen = brreg::hent_regnskap_med("920000010", hent).unwrap_err();
+    assert!(ingen.contains("årsregnskap") && ingen.contains("aksjekapitalen"), "{ingen}");
+    let nede = |_: &str| -> Result<(u16, String), String> { Err("timeout".into()) };
+    assert!(brreg::hent_regnskap_med("915429882", nede).unwrap_err().contains("Fyll inn selv"));
+}
+
+/// Tallene som kan settes rett inn, settes inn. Gjelden kan ikke fordeles på feltene fra
+/// årsregnskapet alene, og aksjene har ingen post ennå: det sies, og ingenting gjettes.
+#[test]
+fn aapningsbalansen_fylles_fra_aarsregnskapet_uten_aa_gjette_paa_gjelden() {
+    use ekorn_core::vindu::skjema as vs;
+    let r = brreg::tolk_regnskap(REGNSKAP).unwrap();
+    let mut s = Skjema { aksjekapital: 30_000, laan_fra_aksjonaer: 7, ..Skjema::default() };
+    let f = vs::fyll_regnskap(&mut s, &r);
+    assert_eq!((s.bankinnskudd, s.annen_egenkapital), (32_350, 350));
+    let ider: Vec<&str> = f.endret.iter().map(|(id, _)| *id).collect();
+    assert_eq!(ider, ["bankinnskudd", "annen_egenkapital"]);
+    // Gjelden står som den sto.
+    assert_eq!(s.laan_fra_aksjonaer, 7);
+    assert!(f.linje.contains("2024") && f.linje.contains("31.12.2024") && f.linje.contains("2025"), "{}", f.linje);
+    let sjekk = f.sjekk.join("\n");
+    assert!(sjekk.contains("52 000 kr") && sjekk.contains("2 000 kr") && sjekk.contains("50 000 kr") && sjekk.contains("regnskapsfører"), "{sjekk}");
+    assert!(sjekk.contains("Aksjer selskapet eier"), "{sjekk}");
+    // Uten gjeld er hvert gjeldsfelt 0, og med aksjene på plass er det ingenting å sjekke for dem.
+    let uten_gjeld = REGNSKAP.replace("\"sumGjeld\": 52000.0", "\"sumGjeld\": 0.0").replace("\"sumKortsiktigGjeld\": 2000.0", "\"sumKortsiktigGjeld\": 0.0").replace("\"sumLangsiktigGjeld\": 50000.0", "\"sumLangsiktigGjeld\": 0.0");
+    let r = brreg::tolk_regnskap(&uten_gjeld).unwrap();
+    let mut s = Skjema { aksjekapital: 30_000, laan_fra_aksjonaer: 7, ..Skjema::default() };
+    s.eierposter.push(ekorn_core::skjema::Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "100".into(), kostpris: 50_000, kjopt_aar: None });
+    let f = vs::fyll_regnskap(&mut s, &r);
+    assert_eq!((s.laan_fra_aksjonaer, s.avsatt_utbytte, s.betalbar_skatt, s.leverandoergjeld), (0, 0, 0, 0));
+    assert!(f.sjekk.is_empty(), "{:?}", f.sjekk);
+    // Innskutt egenkapital som ikke er aksjekapitalen, settes ikke inn: forskjellen sies.
+    let mut s = Skjema { aksjekapital: 20_000, ..Skjema::default() };
+    let f = vs::fyll_regnskap(&mut s, &r);
+    assert_eq!(s.aksjekapital, 20_000);
+    assert!(f.sjekk.iter().any(|m| m.contains("overkurs")), "{:?}", f.sjekk);
 }

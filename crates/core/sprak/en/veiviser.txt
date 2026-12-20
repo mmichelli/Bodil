@@ -501,8 +501,8 @@ en: {fjoraar}/regnskap.md is for {gjelder}, not {fjoraar}. Put the right year's 
 nb: Åpningsbalansen går ikke opp: eiendeler er {eiendeler}, egenkapital og gjeld er {ek_gjeld}. Rett {fjoraar}/regnskap.md før året føres. Er fjoråret låst, er fila endret etter låsingen: ekorn kontroller viser hva, og fila skal da legges tilbake slik den var.
 en: The opening balance doesn't balance: assets are {eiendeler}, equity and liabilities are {ek_gjeld}. Correct {fjoraar}/regnskap.md before doing the books for the year. If last year is locked, the file was changed after locking: ekorn kontroller shows what, and the file must then be put back as it was.
 
-nb: Åpningsbalansen går ikke opp: eiendeler er {eiendeler}, egenkapital og gjeld er {ek_gjeld}. Rett aapningsbalanse og eierposter i selskap.yaml før året føres.
-en: The opening balance doesn't balance: assets are {eiendeler}, equity and liabilities are {ek_gjeld}. Correct aapningsbalanse and eierposter in selskap.yaml before doing the books for the year.
+nb: Åpningsbalansen går ikke opp: eiendeler er {eiendeler}, egenkapital og gjeld er {ek_gjeld}. Fyll inn åpningsbalansen («Fyll inn åpningsbalansen» på oversikten, eller aapningsbalanse og eierposter i selskap.yaml) før året føres.
+en: The opening balance doesn't balance: assets are {eiendeler}, equity and liabilities are {ek_gjeld}. Finish the opening balance ("Fill in the opening balance" on the overview, or aapningsbalanse and eierposter in selskap.yaml) before doing the books for the year.
 
 nb: Svaret på {id} gjelder ikke lenger: bankeksporten er endret på den linja. Spørsmålet stilles på nytt.
 en: The answer to {id} no longer applies: the bank export has changed on that line. The question will be asked again.

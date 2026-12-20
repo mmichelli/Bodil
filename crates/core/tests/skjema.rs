@@ -5,7 +5,7 @@
 use std::fs;
 
 use ekorn_core::kjerne;
-use ekorn_core::skjema::{self, Eierpost, Skjema};
+use ekorn_core::skjema::{self, Aksjonaer, Eierpost, Skjema};
 use ekorn_core::spor::Selskap;
 
 /// Syntetiske numre: org.nr. med riktig kontrollsiffer, og testfødselsnummeret fra malen.
@@ -21,9 +21,8 @@ fn jonas() -> Skjema {
         epost: "jonas@example.no".into(),
         stiftelsesdato: "14.03.2025".into(),
         aksjekapital: 30_000,
-        eier: "Jonas Fjell".into(),
-        fodselsnummer: FNR.into(),
         antall_aksjer: 300,
+        aksjonaerer: vec![Aksjonaer { navn: "Jonas Fjell".into(), fodselsnummer: FNR.into(), antall_aksjer: 300 }],
         bankinnskudd: 30_000,
         annen_egenkapital: 0,
         laan_fra_aksjonaer: 0,
@@ -82,14 +81,14 @@ fn feil_i_skjemaet_sies_ved_feltet_og_ingenting_skrives() {
     let t = tempfile::tempdir().unwrap();
     let mut s = jonas();
     s.org_nummer = "915429883".into();
-    s.fodselsnummer = "24847799355".into();
+    s.aksjonaerer[0].fodselsnummer = "24847799355".into();
     s.stiftelsesdato = "31.02.2025".into();
     s.navn = " ".into();
-    s.antall_aksjer = 0;
+    s.aksjonaerer[0].antall_aksjer = 0;
     s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "12345".into(), eierandel_prosent: "mye".into(), kostpris: 1, kjopt_aar: None });
     let feil = skjema::feil(&s);
-    let felt: Vec<&str> = feil.iter().map(|(f, _)| *f).collect();
-    for f in ["navn", "org_nummer", "fodselsnummer", "stiftelsesdato", "antall_aksjer", "eierpost.org_nummer", "eierpost.eierandel_prosent"] {
+    let felt: Vec<&str> = feil.iter().map(|(f, _)| f.as_str()).collect();
+    for f in ["navn", "org_nummer", "aksjonaer.0.fodselsnummer", "stiftelsesdato", "aksjonaer.0.antall_aksjer", "eierpost.org_nummer", "eierpost.eierandel_prosent"] {
         assert!(felt.contains(&f), "{f} mangler i {feil:?}");
     }
     // Fødselsnummeret står aldri i en melding.
@@ -98,48 +97,124 @@ fn feil_i_skjemaet_sies_ved_feltet_og_ingenting_skrives() {
     assert!(!t.path().join("selskap.yaml").exists());
 }
 
+/// Eieren har ikke tallene for åpningsbalansen for hånden. Selskapet lagres likevel, og
+/// det som ikke går opp er et åpent punkt ved feltene, ikke en feil som stopper lagringen.
 #[test]
-fn aapningsbalansen_som_ikke_gaar_opp_sies_med_forskjellen() {
+fn aapningsbalansen_som_ikke_gaar_opp_stopper_ikke_lagringen() {
     let mut s = jonas();
-    s.betalbar_skatt = 1_820;
-    let feil = skjema::feil(&s);
-    let (_, m) = feil.iter().find(|(f, _)| *f == "aapningsbalanse").expect("balansen går ikke opp");
-    assert!(m.contains("1 820 kr"), "{m}");
+    s.bankinnskudd = 0;
+    assert!(skjema::feil(&s).is_empty(), "{:?}", skjema::feil(&s));
+    let m = skjema::aapning_avvik(&s).expect("balansen går ikke opp");
+    assert!(m.starts_with("Går ikke opp ennå") && m.contains("0 kr") && m.contains("30 000 kr"), "{m}");
+    assert!(m.len() < 120, "kort: {m}");
     // Kjøpt i et år Ekorn fører: ikke med i åpningsbalansen.
     let mut s = jonas();
     s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "40".into(), kostpris: 10_000, kjopt_aar: None });
-    assert!(skjema::feil(&s).iter().any(|(f, _)| *f == "aapningsbalanse"));
+    assert!(skjema::aapning_avvik(&s).is_some());
     s.bankinnskudd = 20_000;
+    assert!(skjema::aapning_avvik(&s).is_none());
+}
+
+/// Selskapet lagres med en åpningsbalanse som ikke er ferdig. Oversikten og veiviseren sier
+/// det, ingen år føres før den går opp, og skjemaet kan åpnes igjen for å gjøre den ferdig.
+#[test]
+fn en_uferdig_aapningsbalanse_er_et_aapent_punkt_til_den_gaar_opp() {
+    use ekorn_core::utseende::Utseende;
+    use ekorn_core::vindu::veiviser::{self as vv, Innhold};
+    let t = tempfile::tempdir().unwrap();
+    let rot = t.path();
+    let mut s = jonas();
+    s.bankinnskudd = 0;
+    let k = skjema::skriv(rot, &s).unwrap();
+    assert!(k.linjer.iter().any(|l| l.contains("Åpningsbalansen er ikke ferdig")), "{:?}", k.linjer);
+    // Det første året kan ikke føres, og det sies hvorfor.
+    fs::create_dir(rot.join("2025")).unwrap();
+    let neste = kjerne::status(rot, 2025).neste.unwrap_or_default();
+    assert!(neste.contains("Åpningsbalansen er ikke ferdig") && neste.contains("30 000 kr"), "{neste}");
+    assert!(kjerne::aapning_uferdig(rot, 2025).is_some());
+    match vv::side(rot, 2025, &Utseende::default()).innhold {
+        Innhold::KanIkkeStarte { feil, .. } => assert!(feil.contains("Åpningsbalansen"), "{feil}"),
+        annet => panic!("veiviseren starter: {annet:?}"),
+    }
+    let o = ekorn_core::vindu::oversikt::oversikt(rot, &Utseende::default(), chrono::NaiveDate::from_ymd_opt(2026, 2, 1).unwrap());
+    let fyll = o.tilbud.iter().find(|t| t.id == "fyll_inn").expect("knappen som åpner skjemaet");
+    assert!(fyll.tekst.contains("Åpningsbalansen"), "{}", fyll.tekst);
+    // Skjemaet kan åpnes igjen, med det som er lagret. Fødselsnummeret leses ikke inn.
+    assert!(skjema::kan_fylles(rot));
+    let lest = skjema::les_fil(rot).expect("skjemaet leses fra fila");
+    assert_eq!((lest.navn.as_str(), lest.antall_aksjer, lest.aksjonaerer.len()), ("Fjellbekk Invest AS", 300, 1));
+    assert_eq!((lest.aksjonaerer[0].navn.as_str(), lest.aksjonaerer[0].fodselsnummer.as_str()), ("Jonas Fjell", ""));
+    assert_eq!(lest.stiftelsesdato, "14.03.2025");
+    // Et tomt fødselsnummer for en aksjonær som er lagret fra før, beholder det som står.
+    let mut ny = lest.clone();
+    ny.bankinnskudd = 30_000;
+    skjema::fyll_lagrede_fnr(rot, &mut ny);
+    assert_eq!(ny.aksjonaerer[0].fodselsnummer, FNR);
+    // Det eieren har lagt til i fila selv, står igjen etter at skjemaet er lagret på nytt.
+    let yaml = fs::read_to_string(rot.join("selskap.yaml")).unwrap().replace("tinginnskudd_ved_stiftelse: 0 ", "tinginnskudd_ved_stiftelse: 5000 ");
+    assert!(yaml.contains("tinginnskudd_ved_stiftelse: 5000"), "{yaml}");
+    fs::write(rot.join("selskap.yaml"), &yaml).unwrap();
+    skjema::skriv(rot, &ny).unwrap();
+    let yaml = fs::read_to_string(rot.join("selskap.yaml")).unwrap();
+    assert!(yaml.contains("tinginnskudd_ved_stiftelse: 5000") && yaml.contains(FNR), "{yaml}");
+    assert_eq!(yaml.matches("# Stamdata for selskapet").count(), 1, "{yaml}");
+    // Nå går den opp: ingenting mer å gjøre her, og skjemaet åpnes ikke igjen.
+    assert!(kjerne::aapning_uferdig(rot, 2025).is_none());
+    assert!(!skjema::kan_fylles(rot));
+    assert!(!kjerne::status(rot, 2025).neste.unwrap_or_default().contains("Åpningsbalansen"));
+}
+
+/// Holdingselskapet eies av to: begge kommer i fila, og aksjene må gå opp i selskapets antall.
+#[test]
+fn flere_aksjonaerer_kommer_i_fila_og_aksjene_maa_gaa_opp() {
+    let t = tempfile::tempdir().unwrap();
+    let mut s = jonas();
+    s.aksjonaerer = vec![
+        Aksjonaer { navn: "Jonas Fjell".into(), fodselsnummer: FNR.into(), antall_aksjer: 150 },
+        Aksjonaer { navn: "Kari Fjell".into(), fodselsnummer: "15876510089".into(), antall_aksjer: 100 },
+    ];
+    let feil = skjema::feil(&s);
+    let (_, m) = feil.iter().find(|(f, _)| f == "antall_aksjer").expect("aksjene går ikke opp");
+    assert!(m.contains("250") && m.contains("300"), "{m}");
+    s.aksjonaerer[1].antall_aksjer = 150;
     assert!(skjema::feil(&s).is_empty(), "{:?}", skjema::feil(&s));
+    skjema::skriv(t.path(), &s).unwrap();
+    let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    let selskap = Selskap::les(&yaml).unwrap();
+    let navn: Vec<&str> = selskap.eiere.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(navn, ["Jonas Fjell", "Kari Fjell"]);
+    assert_eq!(yaml.matches("innbetalt_kapital_per_aksje: 100").count(), 2, "{yaml}");
+    kjerne::selskap_klart(t.path()).unwrap();
+    // En aksjonær uten navn sies ved den aksjonæren.
+    let mut s = jonas();
+    s.aksjonaerer.push(Aksjonaer { navn: String::new(), fodselsnummer: String::new(), antall_aksjer: 0 });
+    let felt: Vec<String> = skjema::feil(&s).into_iter().map(|(f, _)| f).collect();
+    assert!(felt.contains(&"aksjonaer.1.navn".to_string()) && felt.contains(&"aksjonaer.1.fodselsnummer".to_string()), "{felt:?}");
+    assert!(!felt.iter().any(|f| f.starts_with("aksjonaer.0")), "{felt:?}");
+    // Ingen aksjonærer: det sies.
+    s.aksjonaerer.clear();
+    assert!(skjema::feil(&s).iter().any(|(f, _)| f == "aksjonaerer"));
 }
 
 #[test]
 fn et_nummer_med_feil_lengde_sier_hvor_mange_siffer_som_er_skrevet() {
     let mut s = jonas();
     s.org_nummer = "91542988".into();
-    s.fodselsnummer = "2484779935".into();
+    s.aksjonaerer[0].fodselsnummer = "2484779935".into();
     let feil = skjema::feil(&s);
-    let org = &feil.iter().find(|(f, _)| *f == "org_nummer").unwrap().1;
+    let org = &feil.iter().find(|(f, _)| f == "org_nummer").unwrap().1;
     assert!(org.contains("skrevet 8 siffer") && org.contains("9 siffer"), "{org}");
-    let fnr = &feil.iter().find(|(f, _)| *f == "fodselsnummer").unwrap().1;
+    let fnr = &feil.iter().find(|(f, _)| f == "aksjonaer.0.fodselsnummer").unwrap().1;
     assert!(fnr.contains("skrevet 10 siffer") && fnr.contains("11 siffer"), "{fnr}");
     assert!(!fnr.contains("2484779935"), "{fnr}");
     // Mellomrom teller ikke som feil lengde: «915 429 882» er 9 siffer.
     s.org_nummer = "915 429 883".into();
-    let org = skjema::feil(&s).into_iter().find(|(f, _)| *f == "org_nummer").unwrap().1;
+    let org = skjema::feil(&s).into_iter().find(|(f, _)| f == "org_nummer").unwrap().1;
     assert!(org.contains("kontrollsiffer") && !org.contains("du har skrevet"), "{org}");
     // Et tomt felt ber om nummeret, i stedet for å telle 0 siffer.
-    s.fodselsnummer = String::new();
-    let fnr = skjema::feil(&s).into_iter().find(|(f, _)| *f == "fodselsnummer").unwrap().1;
+    s.aksjonaerer[0].fodselsnummer = String::new();
+    let fnr = skjema::feil(&s).into_iter().find(|(f, _)| f == "aksjonaer.0.fodselsnummer").unwrap().1;
     assert!(fnr.starts_with("Skriv") && !fnr.contains("0 siffer"), "{fnr}");
-}
-
-#[test]
-fn en_balanse_som_ikke_gaar_opp_med_en_eierpost_viser_til_eierpostene() {
-    let mut s = jonas();
-    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "40".into(), kostpris: 10_000, kjopt_aar: None });
-    let m = skjema::feil(&s).into_iter().find(|(f, _)| *f == "aapningsbalanse").unwrap().1;
-    assert!(m.contains("Aksjer selskapet eier") && m.contains("kjøpsår"), "{m}");
 }
 
 #[test]

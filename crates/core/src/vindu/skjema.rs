@@ -1,12 +1,16 @@
 //! Selskapet i et skjema: feltene, hvordan de leses, summen av åpningsbalansen, søket i
-//! Brønnøysundregistrene og lagringen. Kjernen (`crate::skjema`) sjekker feltene og skriver
-//! `selskap.yaml` fra malen.
+//! Brønnøysundregistrene, årsregnskapet derfra og lagringen. Kjernen (`crate::skjema`)
+//! sjekker feltene og skriver `selskap.yaml` fra malen.
+//!
+//! Det som må til for å lagre, er selskapet og aksjonærene. En åpningsbalanse som ikke går
+//! opp, står ved åpningsbalansen og stopper ikke lagringen: ingen år føres før den går opp,
+//! og skjemaet kan åpnes igjen til den gjør det.
 
 use std::path::Path;
 
 use crate::brreg;
 use crate::regnskap::kr;
-use crate::skjema::{self, Eierpost, Skjema};
+use crate::skjema::{self, Aksjonaer, Eierpost, Skjema};
 use crate::{mapper, tr};
 
 /// Et felt i skjemaet.
@@ -19,7 +23,8 @@ pub struct Felt {
     pub slag: &'static str,
 }
 
-/// En gruppe felt med overskrift og forklaring.
+/// En gruppe felt med overskrift og forklaring. Gruppen `aksjonaerer` har ingen felt selv:
+/// aksjonærene er en liste, hver med [`aksjonaerfelt`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Gruppe {
     pub id: &'static str,
@@ -32,7 +37,7 @@ fn felt(id: &'static str, ledetekst: String, slag: &'static str) -> Felt {
     Felt { id, ledetekst, slag }
 }
 
-/// Gruppene i skjemaet, i rekkefølge: selskapet, eieren og åpningsbalansen.
+/// Gruppene i skjemaet, i rekkefølge: selskapet, aksjonærene og åpningsbalansen.
 pub fn grupper() -> Vec<Gruppe> {
     vec![
         Gruppe {
@@ -44,31 +49,42 @@ pub fn grupper() -> Vec<Gruppe> {
                 felt("org_nummer", tr!("Organisasjonsnummer (9 siffer)"), "tall"),
                 felt("stiftelsesdato", tr!("Stiftelsesdato (DD.MM.ÅÅÅÅ)"), "tekst"),
                 felt("aksjekapital", tr!("Aksjekapital i kroner"), "tall"),
+                felt("antall_aksjer", tr!("Antall aksjer i selskapet"), "tall"),
                 felt("adresse", tr!("Forretningsadresse"), "tekst"),
                 felt("leder", tr!("Daglig leder og styreleder"), "tekst"),
                 felt("epost", tr!("E-post"), "epost"),
             ],
         },
         Gruppe {
-            id: "eier",
-            tittel: tr!("Eieren"),
-            beskrivelse: tr!("Den som eier aksjene i selskapet. Fødselsnummeret lagres bare på denne maskinen, og brukes i aksjonærregisteroppgaven. Aksjene føres som ordinære aksjer."),
-            felt: vec![felt("eier", tr!("Navn"), "tekst"), felt("fodselsnummer", tr!("Fødselsnummer (11 siffer)"), "hemmelig"), felt("antall_aksjer", tr!("Antall aksjer"), "tall")],
+            id: "aksjonaerer",
+            tittel: tr!("Aksjonærer"),
+            beskrivelse: tr!("De som eier aksjene i selskapet per 31.12. Aksjene deres skal gå opp i antallet over. Fødselsnumrene lagres bare på denne maskinen, og brukes i aksjonærregisteroppgaven. Aksjene føres som ordinære aksjer."),
+            felt: Vec::new(),
         },
         Gruppe {
             id: "balanse",
             tittel: tr!("Åpningsbalansen"),
-            beskrivelse: tr!("Tallene fra balansen i siste innsendte årsregnskap, altså per 31.12 året før det første året du fører i Ekorn. Ble selskapet stiftet i det første året, står bare aksjekapitalen her, som bankinnskudd. Tomt er 0."),
+            beskrivelse: tr!("Tallene fra balansen i siste innsendte årsregnskap, altså per 31.12 året før det første året du fører i Ekorn. Årsregnskapet er offentlig hos Brønnøysundregistrene, så tallene kan hentes derfra, eller du kan spørre regnskapsføreren som sendte det inn. Ble selskapet stiftet i det første året, står bare aksjekapitalen her, som bankinnskudd. Tomt er 0. Har du ikke tallene nå, kan du lagre likevel og fylle dem inn senere."),
             felt: vec![
                 felt("bankinnskudd", tr!("Bankinnskudd"), "tall"),
                 felt("annen_egenkapital", tr!("Annen egenkapital (minus ved underskudd)"), "tall"),
-                felt("laan_fra_aksjonaer", tr!("Lån fra deg til selskapet"), "tall"),
+                felt("laan_fra_aksjonaer", tr!("Lån fra aksjonærene til selskapet, til sammen"), "tall"),
                 felt("avsatt_utbytte", tr!("Avsatt utbytte, ikke utbetalt"), "tall"),
                 felt("betalbar_skatt", tr!("Betalbar skatt for året før"), "tall"),
                 felt("leverandoergjeld", tr!("Ubetalte regninger fra året før"), "tall"),
             ],
         },
     ]
+}
+
+/// Feltene for én aksjonær. Feilene har id-ene `aksjonaer.<nr>.<felt>`, med nr fra 0.
+pub fn aksjonaerfelt() -> Vec<Felt> {
+    vec![felt("navn", tr!("Navn"), "tekst"), felt("fodselsnummer", tr!("Fødselsnummer (11 siffer)"), "hemmelig"), felt("antall_aksjer", tr!("Antall aksjer"), "tall")]
+}
+
+/// Ledeteksten til fødselsnummeret når det er lagret fra før: det vises ikke igjen.
+pub fn fnr_lagret() -> String {
+    tr!("Fødselsnummer (lagret: la feltet stå tomt for å beholde det)")
 }
 
 /// Feltene for én eierpost. Feilene har id-ene med `eierpost.` foran.
@@ -91,6 +107,10 @@ pub struct Tekster {
     pub sokefelt: String,
     pub sok: String,
     pub velg: String,
+    pub ny_aksjonaer: String,
+    pub fjern: String,
+    pub hent_regnskap: String,
+    pub hent_regnskap_hjelp: String,
     pub poster_tittel: String,
     pub poster_beskrivelse: String,
     pub ny_post: String,
@@ -107,6 +127,10 @@ pub fn tekster() -> Tekster {
         sokefelt: tr!("Navn eller organisasjonsnummer"),
         sok: tr!("Søk"),
         velg: tr!("Velg"),
+        ny_aksjonaer: tr!("Legg til en aksjonær …"),
+        fjern: tr!("Fjern"),
+        hent_regnskap: tr!("Hent fra siste innsendte årsregnskap"),
+        hent_regnskap_hjelp: tr!("Henter balansen fra Regnskapsregisteret i Brønnøysund. Bare organisasjonsnummeret sendes."),
         poster_tittel: tr!("Aksjer selskapet eier"),
         poster_beskrivelse: tr!("Aksjer i andre selskaper, til det de kostet. Kjøpt før det første året du fører i Ekorn? La kjøpsåret stå tomt: da hører aksjene med i åpningsbalansen over. Kjøpt senere? Skriv kjøpsåret, så kommer kjøpet fra fila fra banken."),
         ny_post: tr!("Legg til aksjer …"),
@@ -114,6 +138,11 @@ pub fn tekster() -> Tekster {
         avbryt: tr!("Avbryt"),
         bare_malen: tr!("Heller fylle inn fila selv? Lag bare malen"),
     }
+}
+
+/// Overskriften over aksjonær nummer `nr` (fra 1).
+pub fn aksjonaer_tittel(nr: usize) -> String {
+    tr!("Aksjonær {nr}", nr)
 }
 
 /// Overskriften over eierpost nummer `nr` (fra 1).
@@ -136,11 +165,14 @@ pub fn kroner(tekst: &str) -> Option<i64> {
     t.replace('−', "-").parse().ok()
 }
 
-/// Skjemaet slik feltene står (id → tekst; det som mangler er tomt), og feltene der teksten
-/// ikke er et tall. Kjernens egne krav sjekkes av [`feil`].
-pub fn les(verdi: &dyn Fn(&str) -> String, poster: &[&dyn Fn(&str) -> String]) -> (Skjema, Vec<(&'static str, String)>) {
-    let mut feil = Vec::new();
-    let mut tall = |tekst: String, id: &'static str| {
+/// Et felt slik det leses: id → tekst, og det som mangler er tomt.
+pub type Leser<'a> = &'a dyn Fn(&str) -> String;
+
+/// Skjemaet slik feltene står, og feltene der teksten ikke er et tall. En eierpost der alle
+/// feltene er tomme, er ikke med. Kjernens egne krav sjekkes av [`feil`].
+pub fn les(verdi: Leser, aksjonaerer: &[Leser], poster: &[Leser]) -> (Skjema, Vec<(String, String)>) {
+    let mut feil: Vec<(String, String)> = Vec::new();
+    let mut tall = |tekst: String, id: String| {
         kroner(&tekst).unwrap_or_else(|| {
             feil.push((id, tr!("«{tekst}» er ikke et tall. Skriv beløpet i hele kroner, for eksempel 30 000.", tekst)));
             0
@@ -153,65 +185,87 @@ pub fn les(verdi: &dyn Fn(&str) -> String, poster: &[&dyn Fn(&str) -> String]) -
         adresse: verdi("adresse"),
         epost: verdi("epost").trim().into(),
         stiftelsesdato: verdi("stiftelsesdato"),
-        aksjekapital: tall(verdi("aksjekapital"), "aksjekapital"),
-        eier: verdi("eier"),
-        fodselsnummer: verdi("fodselsnummer").replace(' ', ""),
-        antall_aksjer: tall(verdi("antall_aksjer"), "antall_aksjer"),
-        bankinnskudd: tall(verdi("bankinnskudd"), "bankinnskudd"),
-        annen_egenkapital: tall(verdi("annen_egenkapital"), "annen_egenkapital"),
-        laan_fra_aksjonaer: tall(verdi("laan_fra_aksjonaer"), "laan_fra_aksjonaer"),
-        avsatt_utbytte: tall(verdi("avsatt_utbytte"), "avsatt_utbytte"),
-        betalbar_skatt: tall(verdi("betalbar_skatt"), "betalbar_skatt"),
-        leverandoergjeld: tall(verdi("leverandoergjeld"), "leverandoergjeld"),
+        aksjekapital: tall(verdi("aksjekapital"), "aksjekapital".into()),
+        antall_aksjer: tall(verdi("antall_aksjer"), "antall_aksjer".into()),
+        aksjonaerer: Vec::new(),
+        bankinnskudd: tall(verdi("bankinnskudd"), "bankinnskudd".into()),
+        annen_egenkapital: tall(verdi("annen_egenkapital"), "annen_egenkapital".into()),
+        laan_fra_aksjonaer: tall(verdi("laan_fra_aksjonaer"), "laan_fra_aksjonaer".into()),
+        avsatt_utbytte: tall(verdi("avsatt_utbytte"), "avsatt_utbytte".into()),
+        betalbar_skatt: tall(verdi("betalbar_skatt"), "betalbar_skatt".into()),
+        leverandoergjeld: tall(verdi("leverandoergjeld"), "leverandoergjeld".into()),
         eierposter: Vec::new(),
     };
+    for (i, a) in aksjonaerer.iter().enumerate() {
+        let antall_aksjer = tall(a("antall_aksjer"), format!("aksjonaer.{i}.antall_aksjer"));
+        s.aksjonaerer.push(Aksjonaer { navn: a("navn"), fodselsnummer: a("fodselsnummer").replace(' ', ""), antall_aksjer });
+    }
     let mut postfeil = Vec::new();
     for p in poster {
+        if postfelt().iter().all(|f| p(f.id).trim().is_empty()) {
+            continue;
+        }
         let aar = p("kjopt_aar").trim().to_string();
         let kjopt_aar = if aar.is_empty() { None } else { aar.parse().ok() };
         if !aar.is_empty() && kjopt_aar.is_none() {
-            postfeil.push(("eierpost.kjopt_aar", tr!("Kjøpsåret skal være et årstall, for eksempel 2025, eller tomt.")));
+            postfeil.push(("eierpost.kjopt_aar".to_string(), tr!("Kjøpsåret skal være et årstall, for eksempel 2025, eller tomt.")));
         }
-        let kostpris = tall(p("kostpris"), "eierpost.kostpris");
+        let kostpris = tall(p("kostpris"), "eierpost.kostpris".into());
         s.eierposter.push(Eierpost { selskap: p("selskap"), org_nummer: p("org_nummer").replace(' ', ""), eierandel_prosent: p("eierandel_prosent"), kostpris, kjopt_aar });
     }
     feil.extend(postfeil);
     (s, feil)
 }
 
-/// Alle feilene: tallene som ikke er tall, og kjernens krav. Tom når skjemaet kan lagres.
-pub fn feil(verdi: &dyn Fn(&str) -> String, poster: &[&dyn Fn(&str) -> String]) -> (Skjema, Vec<(&'static str, String)>) {
-    let (s, mut feil) = les(verdi, poster);
+/// Alle feilene som stopper lagringen: tallene som ikke er tall, og kjernens krav. Tom når
+/// skjemaet kan lagres. Et fødselsnummer som står tomt for en aksjonær som er lagret fra før,
+/// er det som står i fila.
+pub fn feil(rot: &Path, verdi: Leser, aksjonaerer: &[Leser], poster: &[Leser]) -> (Skjema, Vec<(String, String)>) {
+    let (mut s, mut feil) = les(verdi, aksjonaerer, poster);
+    skjema::fyll_lagrede_fnr(rot, &mut s);
     feil.extend(skjema::feil(&s));
     (s, feil)
 }
 
-/// Feltene som skal merkes for en feil med denne id-en. `aapningsbalanse` gjelder
-/// bankinnskuddet.
-pub fn merkes(id: &str) -> &str {
-    if id == "aapningsbalanse" { "bankinnskudd" } else { id }
+/// Gruppen en feil står ved: `selskap`, `aksjonaerer`, `aksjonaer.<nr>`, `balanse` eller
+/// `eierposter`.
+pub fn gruppe(id: &str) -> String {
+    if let Some(rest) = id.strip_prefix("aksjonaer.") {
+        return format!("aksjonaer.{}", rest.split('.').next().unwrap_or_default());
+    }
+    if id.starts_with("eierpost.") {
+        return "eierposter".into();
+    }
+    match id {
+        "aksjonaerer" => "aksjonaerer".into(),
+        _ if grupper().iter().any(|g| g.id == "balanse" && g.felt.iter().any(|f| f.id == id)) => "balanse".into(),
+        _ => "selskap".into(),
+    }
 }
 
-/// Meldingen over skjemaet når noe er feil: hver feil én gang.
-pub fn feilmelding(feil: &[(&'static str, String)]) -> Option<String> {
-    let mut sett: Vec<&String> = Vec::new();
-    for (_, m) in feil {
-        if !sett.contains(&m) {
-            sett.push(m);
+/// Meldingene som står ved gruppen, hver én gang.
+pub fn ved_gruppen(feil: &[(String, String)], gruppe_id: &str) -> Vec<String> {
+    let mut ut: Vec<String> = Vec::new();
+    for (id, m) in feil {
+        if gruppe(id) == gruppe_id && !ut.contains(m) {
+            ut.push(m.clone());
         }
     }
-    (!sett.is_empty()).then(|| format!("{}\n{}", tr!("Ingenting er lagret ennå. Rett feltene som er merket:"), sett.iter().map(|m| format!("•  {m}")).collect::<Vec<_>>().join("\n")))
+    ut
 }
 
-/// Summen av åpningsbalansen, mens det skrives: (teksten, om den går opp).
+/// Linja over skjemaet når noe stopper lagringen. Hva som er feil, står ved feltene.
+pub fn feilmelding(feil: &[(String, String)]) -> Option<String> {
+    (!feil.is_empty()).then(|| tr!("Ingenting er lagret ennå. Rett feltene som er merket."))
+}
+
+/// Summen av åpningsbalansen, mens det skrives: (teksten, om den går opp). Går den ikke opp,
+/// står det kort, ved feltene.
 pub fn balanse(s: &Skjema) -> (String, bool) {
-    let eiendeler = s.bankinnskudd + s.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).map(|p| p.kostpris).sum::<i64>();
-    let ek_gjeld = s.aksjekapital + s.annen_egenkapital + s.laan_fra_aksjonaer + s.avsatt_utbytte + s.betalbar_skatt + s.leverandoergjeld;
-    let (e, g) = (kr(eiendeler * 100), kr(ek_gjeld * 100));
-    if eiendeler == ek_gjeld {
-        (tr!("Eiendeler {e} = egenkapital og gjeld {g}. Balansen går opp.", e, g), true)
-    } else {
-        (tr!("Eiendeler {e}, egenkapital og gjeld {g}. Balansen går ikke opp ennå.", e, g), false)
+    let (eiendeler, ek_gjeld) = skjema::aapning_sider(s);
+    match skjema::aapning_avvik(s) {
+        None => (tr!("Eiendeler {e} = egenkapital og gjeld {g}. Balansen går opp.", e = kr(eiendeler * 100), g = kr(ek_gjeld * 100)), true),
+        Some(m) => (m, false),
     }
 }
 
@@ -222,6 +276,43 @@ pub fn lagre(rot: &Path, s: &Skjema) -> Result<String, String> {
         mapper::husk(rot);
     }
     r
+}
+
+/// Det som er lagret fra før, når skjemaet åpnes igjen for å gjøre åpningsbalansen ferdig.
+/// Fødselsnumrene er ikke med.
+pub fn lagret(rot: &Path) -> Option<Skjema> {
+    skjema::kan_fylles(rot).then(|| skjema::les_fil(rot)).flatten()
+}
+
+/// Feltene i gruppene slik de står i skjemaet: (id, tekst). 0 er tomt.
+pub fn feltverdier(s: &Skjema) -> Vec<(&'static str, String)> {
+    let tall = |n: i64| if n == 0 { String::new() } else { n.to_string() };
+    vec![
+        ("navn", s.navn.clone()),
+        ("org_nummer", s.org_nummer.clone()),
+        ("stiftelsesdato", s.stiftelsesdato.clone()),
+        ("aksjekapital", tall(s.aksjekapital)),
+        ("antall_aksjer", tall(s.antall_aksjer)),
+        ("adresse", s.adresse.clone()),
+        ("leder", s.leder.clone()),
+        ("epost", s.epost.clone()),
+        ("bankinnskudd", tall(s.bankinnskudd)),
+        ("annen_egenkapital", tall(s.annen_egenkapital)),
+        ("laan_fra_aksjonaer", tall(s.laan_fra_aksjonaer)),
+        ("avsatt_utbytte", tall(s.avsatt_utbytte)),
+        ("betalbar_skatt", tall(s.betalbar_skatt)),
+        ("leverandoergjeld", tall(s.leverandoergjeld)),
+    ]
+}
+
+/// Feltene for en aksjonær: (id, tekst). Fødselsnummeret er alltid tomt.
+pub fn aksjonaer_verdier(a: &Aksjonaer) -> Vec<(&'static str, String)> {
+    vec![("navn", a.navn.clone()), ("fodselsnummer", String::new()), ("antall_aksjer", a.antall_aksjer.to_string())]
+}
+
+/// Feltene for en eierpost: (id, tekst).
+pub fn post_verdier(p: &Eierpost) -> Vec<(&'static str, String)> {
+    vec![("selskap", p.selskap.clone()), ("org_nummer", p.org_nummer.clone()), ("eierandel_prosent", p.eierandel_prosent.clone()), ("kostpris", p.kostpris.to_string()), ("kjopt_aar", p.kjopt_aar.map(|a| a.to_string()).unwrap_or_default())]
 }
 
 /// Et treff i søket, slik det vises.
@@ -304,12 +395,98 @@ pub fn fyll(s: &mut Skjema, e: &brreg::Enhet) -> (Vec<(&'static str, String)>, S
     if e.leder.is_some() {
         endret.push(("leder", s.leder.clone()));
     }
-    let fylt = tr!("Fylt inn fra Brønnøysundregistrene. Se over feltene, og fyll inn resten selv: e-post, eieren og åpningsbalansen.");
+    let fylt = tr!("Fylt inn fra Brønnøysundregistrene. Se over feltene, og fyll inn resten selv: e-post, aksjonærene og åpningsbalansen. Åpningsbalansen kan hentes fra det siste årsregnskapet.");
     if merknader.is_empty() {
         (endret, fylt, false)
     } else {
         (endret, format!("{}\n{fylt}", merknader.join(" ")), true)
     }
+}
+
+/// Linja mens årsregnskapet hentes.
+pub fn henter_regnskap() -> String {
+    tr!("Henter årsregnskapet fra Regnskapsregisteret …")
+}
+
+/// Henter det siste innsendte årsregnskapet. Bare organisasjonsnummeret går ut av maskinen.
+pub fn hent_regnskap(org_nummer: &str) -> Result<brreg::Aarsregnskap, String> {
+    brreg::hent_regnskap(&org_nummer.replace(' ', ""))
+}
+
+/// Det årsregnskapet fylte inn i åpningsbalansen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FraRegnskap {
+    /// Feltene som er endret: (id, ny verdi).
+    pub endret: Vec<(&'static str, String)>,
+    /// Hvilket årsregnskap tallene er fra, og hvilket år de gjelder som åpningsbalanse.
+    pub linje: String,
+    /// Det årsregnskapet ikke kan fordele på feltene: sjekkes mot årsregnskapet, eller med
+    /// regnskapsføreren.
+    pub sjekk: Vec<String>,
+}
+
+/// Fyller åpningsbalansen med det som kan settes rett inn fra årsregnskapet: bankinnskuddet,
+/// annen egenkapital, og gjelden når det ikke er noen. Det som må fordeles (gjelden på feltene,
+/// aksjene på eierpostene) gjettes ikke: det står i `sjekk`.
+pub fn fyll_regnskap(s: &mut Skjema, r: &brreg::Aarsregnskap) -> FraRegnskap {
+    let k = |v: i64| kr(v * 100);
+    let mut endret = Vec::new();
+    let mut sjekk = Vec::new();
+    if let Some(b) = r.bank {
+        s.bankinnskudd = b;
+        endret.push(("bankinnskudd", b.to_string()));
+    }
+    // Aksjekapitalen er innskutt egenkapital uten overkurs. Står den alt, rører den ikke.
+    match r.innskutt_ek {
+        Some(inn) if s.aksjekapital == 0 => {
+            s.aksjekapital = inn;
+            endret.push(("aksjekapital", inn.to_string()));
+            sjekk.push(tr!("Aksjekapitalen er satt til innskutt egenkapital, {inn}. Har selskapet overkursfond, er aksjekapitalen mindre: se Enhetsregisteret.", inn = k(inn)));
+        }
+        Some(inn) if inn != s.aksjekapital => sjekk.push(tr!("Innskutt egenkapital er {inn}, men aksjekapitalen er {ak}. Forskjellen på {f} er trolig overkursfond, som skjemaet ikke har et felt for. Avklar med regnskapsføreren.", inn = k(inn), ak = k(s.aksjekapital), f = k((inn - s.aksjekapital).abs()))),
+        _ => {}
+    }
+    let annen = r.opptjent_ek.or_else(|| Some(r.sum_ek? - r.innskutt_ek?));
+    if let Some(a) = annen {
+        s.annen_egenkapital = a;
+        endret.push(("annen_egenkapital", a.to_string()));
+    }
+    let gjeld = r.sum_gjeld.or_else(|| match (r.kortsiktig_gjeld, r.langsiktig_gjeld) {
+        (None, None) => None,
+        (kort, lang) => Some(kort.unwrap_or(0) + lang.unwrap_or(0)),
+    });
+    match gjeld {
+        Some(0) => {
+            for id in ["laan_fra_aksjonaer", "avsatt_utbytte", "betalbar_skatt", "leverandoergjeld"] {
+                endret.push((id, "0".to_string()));
+            }
+            (s.laan_fra_aksjonaer, s.avsatt_utbytte, s.betalbar_skatt, s.leverandoergjeld) = (0, 0, 0, 0);
+        }
+        Some(g) => sjekk.push(tr!("Gjelden var {g}: kortsiktig {kort} og langsiktig {lang}. Årsregnskapet sier ikke hvor mye som er lån fra aksjonærene, avsatt utbytte, betalbar skatt eller ubetalte regninger. Fordel den på feltene etter notene i årsregnskapet, eller spør regnskapsføreren.", g = k(g), kort = k(r.kortsiktig_gjeld.unwrap_or(0)), lang = k(r.langsiktig_gjeld.unwrap_or(0)))),
+        None => sjekk.push(tr!("Årsregnskapet har ikke gjelden. Fyll den inn fra årsregnskapet, eller spør regnskapsføreren.")),
+    }
+    // Aksjene i andre selskaper står som én sum: hvilke selskaper det er, står i notene.
+    let poster: i64 = s.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).map(|p| p.kostpris).sum();
+    match r.anleggsmidler.unwrap_or(0) {
+        0 => {}
+        a if s.eierposter.is_empty() => sjekk.push(tr!("Selskapet hadde anleggsmidler for {a}, trolig aksjer i andre selskaper. Legg dem inn under «Aksjer selskapet eier», én post per selskap med kostprisen. Hvilke selskaper det er, står i notene til årsregnskapet.", a = k(a))),
+        a if a != poster => sjekk.push(tr!("Aksjene under «Aksjer selskapet eier» er til sammen {p}, men anleggsmidlene i årsregnskapet var {a}. Se over kostprisene og kjøpsårene.", p = k(poster), a = k(a))),
+        _ => {}
+    }
+    if let Some(i) = r.investeringer.filter(|i| *i != 0) {
+        sjekk.push(tr!("Selskapet hadde kortsiktige investeringer for {i}, for eksempel fond eller aksjer som omløpsmidler. Ekorn fører aksjer som anleggsmidler til kostpris: avklar med regnskapsføreren.", i = k(i)));
+    }
+    let andre = r.sum_eiendeler.unwrap_or(0) - r.bank.unwrap_or(0) - r.anleggsmidler.unwrap_or(0) - r.investeringer.unwrap_or(0);
+    if andre > 0 {
+        sjekk.push(tr!("Selskapet hadde andre eiendeler for {andre}, for eksempel fordringer. Det er utenfor det Ekorn fører: avklar med regnskapsføreren.", andre = k(andre)));
+    }
+    let dato = chrono::NaiveDate::parse_from_str(&r.til_dato, "%Y-%m-%d").map(|d| d.format("%d.%m.%Y").to_string()).unwrap_or_else(|_| r.til_dato.clone());
+    let mut linje = tr!("Hentet fra årsregnskapet for {aar} i Regnskapsregisteret: balansen per {dato}. Det er åpningsbalansen når {neste} er det første året du fører i Ekorn.", aar = r.aar, dato, neste = r.aar + 1);
+    if !r.til_dato.ends_with("-12-31") {
+        linje.push(' ');
+        linje.push_str(&tr!("Regnskapsåret slutter ikke 31.12. Avklar åpningsbalansen med regnskapsføreren."));
+    }
+    FraRegnskap { endret, linje, sjekk }
 }
 
 #[cfg(test)]
@@ -328,11 +505,25 @@ mod tester {
     #[test]
     fn et_felt_som_ikke_er_et_tall_sies_ved_feltet() {
         let verdi = |id: &str| if id == "aksjekapital" { "tretti".into() } else { String::new() };
+        let aksjonaer = |id: &str| if id == "antall_aksjer" { "mange".into() } else { String::new() };
         let post = |id: &str| if id == "kjopt_aar" { "i fjor".into() } else { String::new() };
-        let (_, feil) = les(&verdi, &[&post]);
-        let ider: Vec<&str> = feil.iter().map(|(id, _)| *id).collect();
-        assert_eq!(ider, ["aksjekapital", "eierpost.kjopt_aar"]);
-        assert!(feilmelding(&feil).unwrap().starts_with("Ingenting er lagret ennå") || crate::sprak::naa() == crate::sprak::Sprak::En);
+        let (_, feil) = les(&verdi, &[&aksjonaer], &[&post]);
+        let ider: Vec<&str> = feil.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(ider, ["aksjekapital", "aksjonaer.0.antall_aksjer", "eierpost.kjopt_aar"]);
+        assert_eq!(gruppe(ider[1]), "aksjonaer.0");
+        assert_eq!(gruppe("bankinnskudd"), "balanse");
+        assert_eq!(gruppe("eierpost.kostpris"), "eierposter");
+        assert_eq!(ved_gruppen(&feil, "selskap").len(), 1);
+        // Linja over skjemaet er én linje: hva som er feil, står ved feltene.
+        let m = feilmelding(&feil).unwrap();
+        assert!(!m.contains('\n') && !m.contains("tretti"), "{m}");
+    }
+
+    #[test]
+    fn en_tom_eierpost_er_ikke_med() {
+        let tom = |_: &str| String::new();
+        let (s, feil) = les(&tom, &[], &[&tom]);
+        assert!(s.eierposter.is_empty() && feil.is_empty());
     }
 
     #[test]
@@ -341,7 +532,10 @@ mod tester {
             "aksjekapital" | "bankinnskudd" => "30 000".into(),
             _ => String::new(),
         };
-        let (s, _) = les(&verdi, &[]);
+        let (s, _) = les(&verdi, &[], &[]);
         assert!(balanse(&s).1);
+        let (s, _) = les(&|id: &str| if id == "aksjekapital" { "30 000".into() } else { String::new() }, &[], &[]);
+        let (tekst, opp) = balanse(&s);
+        assert!(!opp && tekst.contains("0 kr") && tekst.contains("30 000 kr"), "{tekst}");
     }
 }
