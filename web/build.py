@@ -25,6 +25,7 @@ MASCOT = "ekornet"  # the mascot has no name of its own; alt texts say "Ekornet"
 REPO = "https://github.com/mmichelli/ekorn"
 SITE = os.environ.get("SITE_URL", "https://ekorn.michelli.no").rstrip("/")
 LOOKED_UP = "18. desember 2026"  # the day the paragraphs were read, with the law lookup (`ekorn lov`)
+LOOKED_UP_EN = "18 December 2026"  # the same day, for the English pages: change the two together
 DOCS = REPO + "/blob/main/docs/"  # the docs on GitHub: maskinporten.md, lagring.md and the rest
 
 # What the app does on the network, said the same way everywhere.  Long form for
@@ -47,12 +48,35 @@ SLUG = {
         "loan": "lan-mellom-deg-og-selskapet/", "payout": "utbytte-til-deg-selv/", "review": "regnskapsforeren-ser-over/",
         "guide": "regnskap-for-holdingselskap/",
     },
-    "en": {"home": "en/", "how": "en/how-it-works/", "download": "en/get-started/"},
+    "en": {
+        "home": "en/", "check": "en/does-it-fit/", "how": "en/how-it-works/", "app": "en/the-app/", "uses": "en/situations/", "why": "en/why/",
+        "faq": "en/questions/", "download": "en/get-started/", "private": "en/privacy/", "limits": "en/limits/", "credits": "en/credits/", "terms": "en/terms/",
+        "alt": "en/alternatives/", "accountant": "en/for-accountants/", "send": "en/submitting/", "storage": "en/run-a-storage-place/",
+        "first": "en/first-year/", "needacc": "en/do-i-need-an-accountant/", "deadline": "en/deadline-approaching/", "received": "en/dividend-received/",
+        "loan": "en/money-between-you-and-the-company/", "payout": "en/paying-yourself-a-dividend/", "review": "en/accountant-review/",
+        "guide": "en/holding-company-accounts/",
+    },
 }
+# The guide's chapters in English: the Norwegian slug is the key, so a chapter and its translation are twins.
+GUIDE_EN = {
+    "aret-steg-for-steg": "the-year-in-order", "tre-innsendinger-og-frister": "what-to-file-and-when", "bokforingsmodellen": "what-is-booked-line-by-line",
+    "datterselskap-eller-andre-aksjer": "the-shares-the-company-owns", "bilag": "supporting-documents", "lan-fra-eier": "lending-the-company-money",
+    "utbytte-og-dekning": "how-much-dividend-the-company-can-pay", "fritaksmetoden": "the-participation-exemption", "skatt-og-underskudd": "tax-and-losses-from-earlier-years",
+    "arsregnskapet": "the-annual-accounts", "protokollen": "the-general-meeting-and-its-minutes", "saf-t": "saf-t-and-the-rule-changes-from-2027",
+    "lasing-og-oppbevaring": "locking-and-keeping-the-year", "sikkerhetskopi": "backups", "sporsmal-til-regnskapsforer": "what-to-ask-your-accountant",
+    "ordliste": "glossary",
+}
+for key, slug in GUIDE_EN.items():
+    SLUG["no"]["guide:" + key] = SLUG["no"]["guide"] + key + "/"
+    SLUG["en"]["guide:" + key] = SLUG["en"]["guide"] + slug + "/"
 NAV = [("check", "Passer det?"), ("how", "Slik går et år"), ("guide", "Regnskapsguiden"), ("private", "Personvern"), ("faq", "Spørsmål")]
+NAV_EN = [("check", "Does it fit?"), ("how", "How a year goes"), ("guide", "Bookkeeping guide"), ("private", "Privacy"), ("faq", "Questions")]
 ENTRIES = [("first", "Første år med holdingselskap"), ("needacc", "Må jeg ha regnskapsfører?"), ("deadline", "Fristen nærmer seg"),
            ("received", "Selskapet har fått utbytte"), ("loan", "Lån mellom deg og selskapet"), ("payout", "Utbytte til deg selv"),
            ("review", "Regnskapsføreren skal se over")]
+ENTRIES_EN = [("first", "Your holding company's first year"), ("needacc", "Do I need an accountant?"), ("deadline", "The deadline is close"),
+              ("received", "The company has received a dividend"), ("loan", "Money between you and the company"), ("payout", "Paying yourself a dividend"),
+              ("review", "Having an accountant look it over")]
 
 META = {}  # page -> (title, description, headline on the share picture); filled by the page modules
 
@@ -65,6 +89,16 @@ def url(lang, page):
 
 def u(page):
     return url("no", page)
+
+
+def e(page):
+    """A link to a page of the English site."""
+    return url("en", page)
+
+
+def ge(key, text):
+    """A link to a chapter of the English guide, by the chapter's Norwegian slug."""
+    return a("/" + SLUG["en"]["guide"] + GUIDE_EN[key] + "/", text)
 
 
 def a(href, text):
@@ -85,10 +119,8 @@ def shell(lang, page, body, path=None):
     other = "en" if lang == "no" else "no"
     twin = page in SLUG[other]
     t = (lambda no, en: no if lang == "no" else en)
-    if lang == "no":
-        nav = "".join(f'<a href="{u(p)}"{" aria-current=\"page\"" if p == page or (p == "guide" and page.startswith("guide")) else ""}>{n}</a>' for p, n in NAV)
-    else:
-        nav = f'<a href="{url("en", "how")}"{" aria-current=\"page\"" if page == "how" else ""}>How it works</a><a href="{u("guide")}" hreflang="no">Bookkeeping guide (in Norwegian)</a>'
+    nav = "".join(f'<a href="{url(lang, p)}"{" aria-current=\"page\"" if p == page or (p == "guide" and page.startswith("guide")) else ""}>{n}</a>'
+                  for p, n in (NAV if lang == "no" else NAV_EN))
     switch = f'<a class="lang-switch" href="{url(other, page)}" hreflang="{other}" lang="{other}">{flag(other)}{"English" if other == "en" else "Norsk"}</a>'
     alternates = ""
     if twin:
@@ -106,8 +138,9 @@ def shell(lang, page, body, path=None):
     else:
         foot = f"""<p class="motto">Every nut squirrelled away. <span>Nothing lost when winter comes.</span></p>
   <div class="footer-cols">
-    <div><p class="footer-h">{NAME}</p>{a(url("en", "home"), "Front page")}{a(url("en", "how"), "How it works")}{a(url("en", "download"), "Get started")}{a(DOCS + "maskinporten.en.md", "Submitting: the Maskinporten set-up")}{a(u("guide"), "The bookkeeping guide (in Norwegian)")}</div>
-    <div><p class="footer-h">Fine print</p>{a(u("limits"), "Limits and responsibility (in Norwegian)")}{a(u("credits"), "Credits (in Norwegian)")}{a(REPO, "Source")}{a(REPO + "/blob/main/DEVELOPERS.md", "For developers (in Norwegian)")}</div>
+    <div><p class="footer-h">What brings you here?</p>{"".join(a(e(p), n) for p, n in ENTRIES_EN)}</div>
+    <div><p class="footer-h">{NAME}</p>{"".join(a(e(p), n) for p, n in NAV_EN)}{a(e("app"), "The app in pictures")}{a(e("send"), "Submitting")}{a(e("storage"), "Run a storage place")}{a(e("alt"), f"{NAME} and the alternatives")}{a(e("accountant"), "For accountants")}{a(e("download"), "Get started")}</div>
+    <div><p class="footer-h">Fine print</p>{a(e("limits"), "Limits and responsibility")}{a(e("credits"), "Credits")}{a(e("terms"), "Terms")}{a(REPO, "Source")}{a(REPO + "/blob/main/DEVELOPERS.md", "For developers (in Norwegian)")}</div>
   </div>
   <p class="fine">{NAME} is free and open source under the MIT licence. It is a tool, not an accountant: check what it produces before you file it. {NAME} is Norwegian for squirrel. This site sets no cookies and runs no analytics.</p>"""
     return f"""<!doctype html>
@@ -247,8 +280,12 @@ def kv(title, items, note=""):
     return f'<figure class="panel"><p class="panel-title">{title}</p><dl class="kv">{body}</dl>{f"<p class=\"fine\">{note}</p>" if note else ""}</figure>'
 
 
-def limits_line():
+def limits_line(lang="no"):
     """Said on every page that explains a rule or sells the app."""
+    if lang == "en":
+        return (f'<div class="note-box warn"><p><strong>{NAME} is a tool, not an accountant.</strong> It keeps the books only for passive holding companies, '
+                f'submitting from the app is new and should be tried against the test environment first, and what it produces must be checked before it is filed. '
+                f'Have an accountant look over the first year. {a(e("limits"), "Limits and responsibility")}.</p></div>')
     return (f'<div class="note-box warn"><p><strong>{NAME} er et hjelpeverktøy, ikke en regnskapsfører.</strong> Den fører bare passive holdingselskaper, '
             f'innsendingen fra appen er ny og bør prøves mot testmiljøet først, og det den lager må kontrolleres før innsending. La en regnskapsfører se over det første året. '
             f'{a(u("limits"), "Grenser og ansvar")}.</p></div>')
@@ -260,7 +297,7 @@ def closing(lang="no"):
 <section class="get-it">
   <div class="get-it-inner">
     <h2>Get the year done</h2>
-    <p class="get"><a class="button" href="{url("en", "download")}">Get started</a><a href="{u("check")}">Does it suit your company? (in Norwegian)</a></p>
+    <p class="get"><a class="button" href="{url("en", "download")}">Get started</a><a href="{e("check")}">Does it fit your company?</a></p>
     <ul class="promise">
       <li><strong>It costs nothing.</strong> There is no account to open and no subscription to pay.</li>
       <li><strong>It runs on your computer.</strong> The books stay with you, and the app contacts nothing until you ask it to.</li>
@@ -294,6 +331,9 @@ def main():
     import pages
     import guide
     import en
+    import en_pages
+    import en_entries
+    import guide_en
 
     made = []
     for page, make in pages.PAGES.items():
@@ -302,9 +342,12 @@ def main():
     for path, page, body in guide.build():
         write(path, shell("no", page, body, path))
         made.append(path)
-    for page, make in en.PAGES.items():
+    for page, make in {**en.PAGES, **en_pages.PAGES, **en_entries.PAGES}.items():
         write(SLUG["en"][page], shell("en", page, make()))
         made.append(SLUG["en"][page])
+    for path, page, body in guide_en.build():
+        write(path, shell("en", page, body, path))
+        made.append(path)
     with open(os.path.join(ROOT, "sitemap.xml"), "w") as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                 + "".join(f"  <url><loc>{SITE}/{p}</loc></url>\n" for p in made) + "</urlset>\n")
