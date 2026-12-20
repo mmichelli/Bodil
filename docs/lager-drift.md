@@ -55,6 +55,8 @@ Når en kopi er tatt, skriver skriptet datoen i `paamelding/kopi.json`. Et lagri
 
 Det første henter alt og gjør det siste øyeblikksbildet til databasen. Det skriver aldri over en tjener som finnes. Det som ble lagret etter øyeblikksbildet, er ikke med: be folk kjøre årskontrollen, som legger tilbake kopiene som mangler.
 
+**Ekorns eget lagringssted teller som tre.** Den som bruker stedet Ekorn foreslår, trenger ikke flere lagringssteder. Da finnes regnskapet tre steder: originalen på eierens maskin, kopien på tjeneren, og tjenerens sikkerhetskopi på en annen disk eller maskin. Tjeneren trenger altså én sikkerhetskopi, ikke tre kopier. Det er et løfte fra den som driver stedet: uten sikkerhetskopien er det bare to. Andre lagringssteder (en invitasjon, en mappe, en S3-lagring) teller som ett hver, som før.
+
 Uten sikkerhetskopi virker stedet også, men da sier Ekorn til folk at stedet ikke oppgir noen, og det er de andre lagringsstedene deres som redder dem.
 
 Vil du heller sette opp Garage selv, gjør det etter Garages dokumentasjon. Ekorn trenger Garage versjon 2 eller nyere, med admin-API-et bak https.

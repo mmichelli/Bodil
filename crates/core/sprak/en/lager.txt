@@ -1117,3 +1117,12 @@ en: Three places could be one online, a USB drive at home, and a folder a cloud 
 
 nb: Når du legger det til, prøver Ekorn stedet med en liten prøvefil. Selve kopien lages når et år er sendt inn og låst, og du kan hente den tilbake når som helst.
 en: When you add it, Ekorn tries the place with a small test file. The copy itself is made once a year has been filed and locked, and you can fetch it back whenever you like.
+
+nb: {aar}: sikret, én hel kopi ved siste kontroll, hos et lagringssted som tar sin egen sikkerhetskopi.
+en: {aar}: safe. One complete copy at the last check, kept at a storage place that makes its own backup.
+
+nb: Én kopi, kontrollert {dato}, hos et lagringssted som tar sin egen sikkerhetskopi.
+en: One copy, checked on {dato}, kept at a storage place that makes its own backup.
+
+nb: {navn} tar sin egen sikkerhetskopi av tjeneren, og teller derfor som de tre lagringsstedene du trenger. Du kan legge til flere, men du må ikke.
+en: {navn} makes its own backup of the server, so it counts as the three storage places you need. You can add more, but you don’t have to.

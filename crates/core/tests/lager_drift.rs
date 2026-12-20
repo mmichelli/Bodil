@@ -503,9 +503,14 @@ fn ekte_garage_paamelding_over_nettet() {
         std::fs::write(rot.join("mottakere.txt"), format!("{}  # eier\n", id.to_public())).unwrap();
         std::fs::write(rot.join("selskap.yaml"), "selskap:\n  navn: \"Test Holding AS\"\n  org_nummer: \"123456785\"\n").unwrap();
     }
-    let linjer = paamelding::bli_med(&rot, &venn, &adresse, &nett, "2026-12-20").unwrap();
+    assert!(ekorn_core::lager::minst_tekst(&venn).is_some());
+    let linjer = paamelding::bli_med_som(&rot, &venn, &adresse, true, &nett, "2026-12-20").unwrap();
     assert!(linjer.join(" ").contains("ekorns-lager") && !linjer.join(" ").contains("ikke prøvd"), "{linjer:?}");
+    // Ekorns eget sted teller som de tre som trengs.
+    assert!(linjer.join(" ").contains("teller derfor som de tre") && !linjer.join(" ").contains("av minst"), "{linjer:?}");
+    assert!(ekorn_core::lager::minst_tekst(&venn).is_none());
     let k = ekorn_core::lager::Konfig::les(&venn).unwrap();
+    assert_eq!(k.teller(), 3);
     let aapnet = ekorn_core::lager::aapne(&venn, &k);
     let p = ekorn_core::lager::proev(&rot, &venn, &aapnet[0], "2026-12-20");
     assert!(p.is_ok(), "{p:?} {:?}", ekorn_core::lager::ta_detaljer());

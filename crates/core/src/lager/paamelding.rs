@@ -282,6 +282,13 @@ pub fn hent_kode(adresse: &str, http: &dyn Http) -> Result<String, String> {
 /// Legger standardstedet til som lagringssted: spør hvem det er, ber om en plass og blir med
 /// som med en invitasjon. Har eieren det allerede, spørres det ikke på nytt.
 pub fn bli_med(rot: &Path, oppsett: &Oppsett, adresse: &str, http: &dyn Http, i_dag: &str) -> Result<Vec<String>, String> {
+    let standard = self::adresse().as_deref() == Some(adresse.trim().trim_end_matches('/'));
+    bli_med_som(rot, oppsett, adresse, standard, http, i_dag)
+}
+
+/// Som `bli_med`. Er stedet Ekorns eget (`standard`), teller det som alle lagringsstedene
+/// som trengs: det tar sin egen sikkerhetskopi av tjeneren.
+pub fn bli_med_som(rot: &Path, oppsett: &Oppsett, adresse: &str, standard: bool, http: &dyn Http, i_dag: &str) -> Result<Vec<String>, String> {
     oppsett.sjekk(rot)?;
     let om = om(adresse, http)?;
     if !land_tillatt(&om.land)? {
@@ -300,5 +307,20 @@ pub fn bli_med(rot: &Path, oppsett: &Oppsett, adresse: &str, http: &dyn Http, i_
     if inv.endpoint.trim_end_matches('/') != om.s3.trim_end_matches('/') {
         return Err(tr!("Lagringsstedet ga en plass et annet sted enn det sa. Ekorn bruker den ikke. Ingenting er endret."));
     }
-    super::bli_med(rot, oppsett, &kode, i_dag)
+    let mut linjer = super::bli_med(rot, oppsett, &kode, i_dag)?;
+    if standard {
+        let mut konfig = Konfig::les(oppsett)?;
+        if let Some(navn) = konfig.plasser.iter().find(|p| p.hvor().contains(om.s3.trim_end_matches('/'))).map(|p| p.navn.clone()) {
+            konfig.standard = Some(navn.clone());
+            konfig.lagre(oppsett)?;
+            // Linjene om at det trengs flere lagringssteder, gjelder ikke lenger.
+            let n = konfig.plasser.len();
+            if n < super::MINST {
+                let flere = tr!("Dette er {n} av minst {minst} lagringssteder. Legg til {mangler} til: med tre kan ett forsvinne uten at du mister noe.", n, minst = super::MINST, mangler = super::MINST - n);
+                linjer.retain(|l| *l != flere);
+            }
+            linjer.push(tr!("{navn} tar sin egen sikkerhetskopi av tjeneren, og teller derfor som de tre lagringsstedene du trenger. Du kan legge til flere, men du må ikke.", navn));
+        }
+    }
+    Ok(linjer)
 }

@@ -16,7 +16,7 @@ Ingen kan lese kopiene uten nøkkelen din. Lagringsstedene ser bare krypterte fi
 2. **Prøv det.** Ekorn skriver en prøvefil, leser den tilbake, låser den opp og sletter den, med en gang du legger til et lagringssted. Prøven trenger krypteringsnøkkelen fra `ekorn ny-nokkel` (vinduet lager den selv). Den er ikke det samme som passordet eller nøkkelen til lagringsstedet. Finnes den ikke ennå, legges stedet til, og Ekorn sier at nøkkelen er neste steg. Senere: `ekorn lager test [<navn>]`, eller «Prøv».
 3. **Den første kopien.** Et år kopieres når det er sendt inn og låst, for da endres det ikke lenger. Til da er lagringsstedene klare, og du trenger ikke gjøre noe. Lås aldri et år bare for å få en kopi: låsen er for et år som er sendt inn, og skrives ikke på nytt. Når året er låst: `ekorn lager sikre <år>`, eller «Lag kopien». Hver kopi leses tilbake og sjekkes.
 
-Legg til **minst tre** lagringssteder. Med to kan ett forsvinne og det andre svikte før du merker det, og da er året tapt. Ekorn sier fra så lenge du har færre.
+Legg til **minst tre** lagringssteder. Med to kan ett forsvinne og det andre svikte før du merker det, og da er året tapt. Ekorn sier fra så lenge du har færre. Unntaket er **Ekorns eget lagringssted**: det tar sin egen sikkerhetskopi av tjeneren og teller derfor som alle tre. Da ligger regnskapet på maskinen din, på tjeneren og i tjenerens sikkerhetskopi (`docs/lager-drift.md`).
 
 Ekorn kontakter et lagringssted bare når du ber om det: når du legger det til, prøver det, lager en kopi, kontrollerer eller henter tilbake. `ekorn`, `ekorn lager` og vinduet viser det Ekorn sist så, og kontakter ingen.
 

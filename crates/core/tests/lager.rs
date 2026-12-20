@@ -87,6 +87,31 @@ fn sikre(m: &Miljo, aar: i32) -> Vec<String> {
 }
 
 #[test]
+fn ekorns_eget_lagringssted_teller_som_tre() {
+    let m = miljo();
+    let mut k = med_mapper(&m, &["ekorn"]);
+    // Ett vanlig sted er ikke nok.
+    assert!(lager::minst_tekst(&m.oppsett).is_some());
+    assert_eq!(k.teller(), 1);
+    k.standard = Some("ekorn".into());
+    k.lagre(&m.oppsett).unwrap();
+    let k = Konfig::les(&m.oppsett).unwrap();
+    assert_eq!((k.standard.as_deref(), k.teller()), (Some("ekorn"), 3));
+    assert!(lager::minst_tekst(&m.oppsett).is_none());
+    let ut = sikre(&m, 2025);
+    assert!(ut.iter().any(|l| l.contains("2025: sikret, én hel kopi") && l.contains("sikkerhetskopi")), "{ut:?}");
+    assert!(!ut.iter().any(|l| l.contains("av minst")), "{ut:?}");
+    assert_eq!(tilstand(&m, 2025, I_DAG), Tilstand::Sikret(1));
+    assert!(lager::er_sikret(&m.rot, &m.oppsett, 2025, dag(I_DAG)));
+    let linje = lager::statuslinje(&m.rot, &m.oppsett, dag(I_DAG)).unwrap();
+    assert!(!linje.contains("bare") && !linje.contains("ikke sikret"), "{linje}");
+    // Fjernes stedet, gjelder kravet om tre igjen, og et nytt sted med samme navn arver ikke vekten.
+    lager::fjern(&m.rot, &m.oppsett, "ekorn", I_DAG).unwrap();
+    med_mapper(&m, &["ekorn"]);
+    assert_eq!(Konfig::les(&m.oppsett).unwrap().teller(), 1);
+}
+
+#[test]
 fn tre_lagre_gir_et_sikret_aar_og_neste_aarskontroll() {
     let m = miljo();
     med_mapper(&m, &["usb", "nas", "jotta"]);
@@ -401,6 +426,7 @@ fn lagrene_ligger_aldri_i_regnskapsmappa_og_kopien_er_adskilt_fra_originalen() {
 fn konfigurasjonen_leses_slik_den_ble_skrevet() {
     let m = miljo();
     let k = Konfig {
+        standard: None,
         original_land: "NO".into(),
         plasser: vec![
             Plass { navn: "usb".into(), slag: Slag::Mappe { sti: PathBuf::from("/media/\"usb\" disk") }, land: "NO".into(), drift: String::new() },
@@ -823,7 +849,7 @@ impl Http for Utilgjengelig {
 #[test]
 fn en_feil_i_forbindelsen_sies_med_vanlige_ord_og_detaljen_staar_bare_i_loggen() {
     let m = miljo();
-    let konfig = Konfig { plasser: vec![s3_plass()], original_land: "NO".into() };
+    let konfig = Konfig { plasser: vec![s3_plass()], original_land: "NO".into(), standard: None };
     konfig.lagre(&m.oppsett).unwrap();
     fs::write(lager::hemmelig_fil(&m.oppsett, "venn"), format!("{S3_HEMMELIG}\n")).unwrap();
     #[cfg(unix)]
