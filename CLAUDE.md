@@ -6,9 +6,9 @@ Din rolle (Claude) er en av tre, og eieren velger:
 
 - **Lede eieren gjennom året** med `veiviser`-skillen. Du stiller veiviserens spørsmål og sender svarene videre. Du svarer aldri på eierens vegne.
 - **Se over et ferdig år** med `gjennomgang`-skillen. Du endrer ingenting.
-- **Føre selv** med `bokforing`, `protokoll` og `wenche-config`, slik den opprinnelige malen (olefredrik/Bodil) virket. Bruk dette bare når eieren ber om det: veiviseren er hovedveien.
+- **Føre selv** med `bokforing` og `protokoll`, slik den opprinnelige malen (olefredrik/Bodil) virket, og deretter Ekorns egne `ekorn config` og `ekorn innsending`. Bruk dette bare når eieren ber om det: veiviseren er hovedveien.
 
-Du sender **ingenting** selv. Innsendingen gjøres av eieren: i Ekorn (`ekorn send`, eller «Send inn» i vinduet, der eieren bekrefter med organisasjonsnummeret), med Wenche, eller selv i Altinn. Kjør aldri `ekorn send` for eieren.
+Du sender **ingenting** selv. Innsendingen gjøres av eieren: i Ekorn (`ekorn send`, eller «Send inn» i vinduet, der eieren bekrefter med organisasjonsnummeret), eller selv i Altinn. Kjør aldri `ekorn send` for eieren.
 
 ## Scope
 
@@ -69,23 +69,22 @@ Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra b
 2. Avgjør utbytte for året (styrets forslag, kun ved dekning i fri egenkapital) → avsettes som gjeld i balansen
 3. **Kontroller** med `ekorn sjekk <år>` (bygges med `cargo build --release`, se `docs/app.md`): transaksjonsloggen kjøres gjennom bokføringsmodellen, hvert tall sammenlignes, og `<år>/spesifikasjoner.md` og `<år>/saf-t.xml` skrives. Ikke gå videre med avvik. `python3 scripts/tla_sjekk.py <år>` gjør det samme gjennom TLC, og validerer i tillegg SAF-T-fila mot Skatteetatens XSD. Kan ingen av dem kjøres, si det til brukeren i stedet for å hoppe over kontrollen i stillhet
 4. **protokoll** → `<år>/protokoll.md` (godkjenner regnskapet, vedtar utbytte)
-5. **wenche-config** → `<år>/config.yaml` + sjekkliste. Valgfri lokal validering med `wenche valider-aarsregnskap` hvis Wenche er installert (ikke påkrevd for web-brukere)
-6. Brukeren sender inn, på én av to måter: **hostet** (wenche.cloud → Tall → «Hent tall fra Bodil», last opp `config.yaml`, anbefalt) eller **self-hosted** (`cd <år> && wenche`). Fyller noter i Dokumenter-fanen og sender
+5. `ekorn config <år>` → `<år>/config.yaml` (tallgrunnlaget), og `ekorn innsending <år>` → filene til myndighetene, kontrollert mot skjemaene
+6. Eieren sender inn: `ekorn send <år> <dokument>` eller «Send inn» i vinduet (`docs/maskinporten.md`), eller selv i Altinn. Du kjører aldri `ekorn send`
 7. **Lås året** når innsendingen er bekreftet: `ekorn laas <år>`, commit, tagg `innsendt/<år>` og push. Spør brukeren før du låser: en lås skrives ikke på nytt
 8. **Sikre året** med `ekorn sikre <år> --til <mappe>` (kryptert kopi av alt, også det som ikke ligger i git). Er brukeren usikker på hvor de står, kjør `ekorn`
 
-## Arbeidsdeling mot Wenche
+## Innsendingen
 
-- Wenche eier innsending og datamodellen. Ekorn produserer `config.yaml` mot Wenches feltnavn og selv-verifiserer med `wenche valider-aarsregnskap` når Wenche er installert lokalt (validering er valgfri; web-brukere på wenche.cloud trenger ikke installere Wenche).
-- Wenche genererer de fire pålagte notene selv. Ekorn lager dem **ikke**. Note-input (antall ansatte = 0, lån til nærstående) fylles i Wenches Dokumenter-fane, ikke her.
-- `formuesverdi_aksjer` (RF-1088S post 209) kan ikke utledes fra bankeksporten. wenche-config flagger dette som manuelt input.
+- Ekorn sender selv. `ekorn config <år>` skriver `<år>/config.yaml` (tallgrunnlaget, med fødselsnummer, utenfor git), `ekorn innsending <år>` bygger og kontrollerer filene fra den, og eieren sender med `ekorn send`.
+- Årsregnskapet sendes med det skjemaet har felt for i notene (antall årsverk), og aksjenoten som vedlegg når selskapet eier andre aksjer. Notene i `regnskap.md` er et utkast eieren leser gjennom.
+- `formuesverdi_aksjer` (RF-1088S post 209) kan ikke utledes fra bankeksporten. `ekorn config` krever den (`--formuesverdi <kroner>`).
 
 ## Versjonering og CHANGELOG
 
 - **Hver PR som endrer oppførsel** (skills, workflow, bokføringsmodell, feltmapping) navngir versjonen den utgir: skriv entryen under en `## [X.Y.Z]`-overskrift i `CHANGELOG.md`, ikke under en unavngitt «Ikke utgitt». Velg X.Y.Z etter SemVer-reglene øverst i CHANGELOG. Ren docs/whitespace uten oppførselsendring trenger ingen entry. Gjør dette uoppfordret når du forbereder PR-en.
-- **Er du først ute for den versjonen** (overskriften finnes ikke fra før): opprett `## [X.Y.Z]`, legg «Testet mot Wenche ≥ …»-linjen i seksjonen, legg til `[X.Y.Z]: …/compare/vFORRIGE...vX.Y.Z` i lenkeblokken nederst, og bump release-badgen i README til `vX.Y.Z` (den er statisk: `img.shields.io/badge/release-vX.Y.Z-blue`). Senere PR-er mot samme versjon føyer bare til en linje under overskriften.
-- **Wenche-versjon ett sted:** når en nyere Wenche adopteres, oppdater `WENCHE_PINNET` i `.github/workflows/wenche-kompatibilitet.yml` og «Testet mot Wenche ≥ …»-linjen i samme PR. CI feiler hvis de to ikke matcher.
-- Fordi CHANGELOG og badge navngis i PR-ene, er **`/release` bare en tag**: den verifiserer at main er ren og gaten grønn, og kjører `git tag` + GitHub Release med noten fra den navngitte seksjonen. Ingen egen versjons-bump-PR. Taggen er versjonen; ingen versjonsfil.
+- **Er du først ute for den versjonen** (overskriften finnes ikke fra før): opprett `## [X.Y.Z]`, legg til `[X.Y.Z]: …/compare/vFORRIGE...vX.Y.Z` i lenkeblokken nederst, og bump release-badgen i README til `vX.Y.Z` (den er statisk: `img.shields.io/badge/release-vX.Y.Z-blue`). Senere PR-er mot samme versjon føyer bare til en linje under overskriften.
+- Fordi CHANGELOG og badge navngis i PR-ene, er **`/release` bare en tag**: den verifiserer at main er ren og testene grønne, og kjører `git tag` + GitHub Release med noten fra den navngitte seksjonen. Ingen egen versjons-bump-PR. Taggen er versjonen; ingen versjonsfil.
 
 ## Ansvar
 

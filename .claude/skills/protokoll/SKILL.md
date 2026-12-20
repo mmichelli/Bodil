@@ -63,4 +63,4 @@ ___________________________
 
 ## Neste steg
 
-Kjør **wenche-config**-skillen for å generere `config.yaml` til Wenche.
+Kjør `ekorn config <år>` for å lage tallgrunnlaget (`config.yaml`), og `ekorn innsending <år>` for filene til myndighetene. Eieren sender inn selv (`ekorn send <år> <dokument>`).
