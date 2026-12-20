@@ -45,9 +45,9 @@ ROOM = (
 SQUIRREL = (
     "The character is a friendly Norwegian red squirrel: round russet body, cream tummy, cream muzzle with a dark "
     "nose and two small front teeth, pointed ears with dark tufts, small dot eyes with one white light, a big bushy "
-    "tail to one side with the tip curling outward, and a blue pencil tucked behind one ear the way a carpenter carries "
-    "one: it rests in the gap between the ear and the head, the ear in front of it and hiding its middle, so that only "
-    "the point shows in front of the ear and the end behind it. The pencil never lies across the forehead or the face. It does not look at the viewer."
+    "tail to one side with the tip curling outward, and its blue pencil held in one paw "
+    "when that paw is free, or lying on the desk beside it. Nothing at all on its head or ears: no pencil, no hat, no "
+    "earring, no accessory. It does not look at the viewer."
 )
 EVENING = (
     "Make the evening version of this exact picture. Change nothing about the composition, the characters or the "
@@ -149,13 +149,6 @@ def make_pose(name, character):
     save(os.path.join(RASTER, f"pose-{name}.png"), ask(prompt, [character], "1:1"))
 
 
-def reference(name, svg_text, width):
-    """A drawing from draw.py as a picture, to show the generator the composition."""
-    path = os.path.join(RASTER, f"ref-{name}.png")
-    subprocess.run(["rsvg-convert", "-w", str(width), "-b", "white", "-o", path], input=svg_text.encode(), check=True)
-    return path
-
-
 def make_mark(name, character):
     prompt = (f"{STYLE}\n\n{SQUIRREL}\n\nAn app icon. A navy #1D3159 square with generously rounded corners, standing on a "
               "perfectly flat pure white #FFFFFF background with clear space around it. In the square is a snow-white circle, "
@@ -171,10 +164,11 @@ def make_background(name):
     prompt = (f"{STYLE}\n\nA very wide background band for a web page: {scenery}. The scenery stands only in the bottom fifth of "
               f"the picture. Everything above it, four fifths of the picture, is one perfectly flat, empty sky in exactly {sky}: "
               "no clouds, no moon, no gradient, no texture. No animals, no people, no buildings, no text.\n\n"
-              "The first reference picture is the current background: keep its composition, its colours and how low the "
-              "scenery stands, but draw the scenery with more craft, in the style of the second reference picture "
-              "(its room and its animals are not part of this picture).")
-    save(os.path.join(RASTER, f"bg-{name}.png"), ask(prompt, [reference("bg-" + name, draw.background(name), 1584), STYLE_REF], "21:9"))
+              "Draw the scenery the way the spruce outside the window is drawn in the reference picture: soft, rounded, "
+              "organic shapes in a few flat tones, with the same charm and the same small amount of detail. Not a row of "
+              "identical triangles or a repeated pattern: every tree and hill a little different, in two or three depths. "
+              "The room, the desk and the animals in the reference are not part of this picture.")
+    save(os.path.join(RASTER, f"bg-{name}.png"), ask(prompt, [os.path.join(RASTER, "scene-home-day.png")], "21:9"))
 
 
 def edit(name, change, aspect):
