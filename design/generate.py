@@ -159,6 +159,30 @@ def make_mark(name, character):
     save(os.path.join(RASTER, f"{name}.png"), ask(prompt, [character], "1:1"))
 
 
+def make_app_icon(character):
+    """The icon in the app menu, the dock and the taskbar.  Only the squirrel is drawn; app_icon() puts it on the square."""
+    prompt = (f"{STYLE}\n\n{SQUIRREL}\n\nFor a desktop app icon seen at 16 to 64 pixels: the squirrel's head and its big "
+              "curled tail, side by side, on a perfectly flat pure white #FFFFFF background with wide clear space all round. "
+              "The head at the left, slightly turned, the tail curling up behind it at the right; the body stops at the chest "
+              "in a clean rounded edge. Large simple shapes and strong flat colours, with only the details that still read at "
+              "32 pixels (the ear tufts, the eyes, the cream muzzle). Nothing else: no text, no pencil and nothing blue anywhere on it, no collar, no shadow, no ground, "
+              "no frame or shape behind it.\n\nThe reference picture shows the squirrel as it must look: take only the "
+              "squirrel from it.")
+    save(os.path.join(RASTER, "app-icon.png"), ask(prompt, [character], "1:1"))
+
+
+def app_icon(size, out):
+    """The squirrel on a navy square with rounded corners, drawn here so its edges are exact."""
+    figure = os.path.join(RASTER, "app-icon-figure.png")
+    put("app-icon", 1600, 1600, "cutout", out=figure)
+    big = 1024
+    subprocess.run(["magick", "-size", f"{big}x{big}", "xc:none", "-fill", "#1D3159",
+                    "-draw", f"roundrectangle 40,40 {big - 41},{big - 41} 190,190",
+                    "(", figure, "-resize", "760x760", ")", "-gravity", "center", "-geometry", "+0+10", "-composite",
+                    "-resize", f"{size}x{size}", "-strip", out], check=True)
+    print("icon", os.path.basename(out))
+
+
 def make_background(name):
     sky, scenery = BACKGROUNDS[name]
     prompt = (f"{STYLE}\n\nA very wide background band for a web page: {scenery}. The scenery stands only in the bottom fifth of "
@@ -211,6 +235,7 @@ if __name__ == "__main__":
     poses = [n for n in POSES if not args or "pose-" + n in args]
     marks = [n for n in MARKS if not args or n in args]
     backgrounds = [n for n in BACKGROUNDS if not args or "bg-" + n in args]
+    want_icon = not args or "app-icon" in args
     os.makedirs(RASTER, exist_ok=True)
     if change:  # the evening pictures are made again from the changed day ones; backgrounds have no squirrel
         backgrounds = []
@@ -231,6 +256,8 @@ if __name__ == "__main__":
             make_mark(name, character)
         for name in backgrounds:
             make_background(name)
+        if want_icon:
+            make_app_icon(character)
     made = lambda name: os.path.exists(os.path.join(RASTER, name + ".png"))
     for name in scenes:
         for when in ("day", "evening"):
@@ -247,3 +274,9 @@ if __name__ == "__main__":
     for name in backgrounds:
         if made("bg-" + name):
             put("bg-" + name, 1584, 672, "band", BACKGROUNDS[name][0])
+    if want_icon and made("app-icon"):  # the apps' icons: packaging/icons, read by the Linux, Mac and Windows packages
+        icons = os.path.join(draw.OUT, "..", "..", "packaging", "icons")
+        for size in (1024, 256):
+            app_icon(size, os.path.join(icons, f"ekorn-{size}.png"))
+        subprocess.run(["magick", os.path.join(icons, "ekorn-1024.png"), "-define", "icon:auto-resize=256,64,48,32,16",
+                        os.path.join(icons, "ekorn.ico")], check=True)
