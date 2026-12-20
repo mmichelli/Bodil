@@ -57,7 +57,13 @@ struct Menyer: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            meny("bytt_selskap")
+            // Alltid med, også før tilstanden er kommet, så Arkiv-menyen ikke forsvinner.
+            if core.state["taster"].a.contains(where: { $0["handling"].t == "bytt_selskap" }) {
+                meny("bytt_selskap")
+            } else {
+                Button(core.en ? "Open company …" : "Åpne selskap …") { core.velgSelskap() }
+                    .keyboardShortcut("o")
+            }
             Divider()
             meny("kalender")
             meny("brev")
