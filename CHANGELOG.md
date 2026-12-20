@@ -19,8 +19,8 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - **Linux-pakken har `install.sh`**: den legger programmene i `~/.local/lib/ekorn`, `ekorn`,
   `ekorn-app` og `ekorn-mcp` i `~/.local/bin`, og Ekorn i programmenyen med ekornet som ikon,
   uten root. `uninstall.sh` fjerner det igjen og lar regnskapsmappene stå.
-- **Eget app-ikon**: ekornets hode og hale på en marineblå firkant med runde hjørner, tegnet for
-  å kunne leses ned til 16 piksler. Firkanten tegnes av skriptet, så kantene er rene. Ikonet
+- **Eget app-ikon**: ekornets hode i en hvit sirkel med marineblå ring, med øredottene over ringen
+  og blyanten bak øret, lagt opp som Elgs ikon. Tegnet for å kunne leses ned til 16 piksler. Ikonet
   ligger i `packaging/icons/`, også som `.ico` til Windows (`design/generate.py app-icon`).
 
 ### Mikroteksten gjennomgått mot jobbene og inngangene
