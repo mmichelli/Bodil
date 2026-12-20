@@ -58,6 +58,9 @@ ImageMagick and `rsvg-convert`. It can be given names to make only
 those: `generate.py home pose-lock mark bg-night`. A scene is made as the day picture first
 and the evening picture from it; the generated pictures are kept at full size in
 `design/raster/`, which is not in git, and `site/img/` gets each one cut to its place.
+`generate.py --edit "<one change>" home mark` changes one thing in pictures
+that are already made and keeps the rest of each drawing, which is how the pencil was
+moved behind the ear in all of them.
 No two runs give the same picture: look at each one before it goes out, and
 write its `alt` text from what is actually in it. `render.js` needs Playwright
 with Chromium.
