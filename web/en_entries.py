@@ -85,8 +85,8 @@ first = entry(
     ["The opening balance, if the company has a history whose books you did not keep yourself.",
      "A first financial year that is shorter or longer than a calendar year. Do not do such a year with {N} until an accountant has looked at it.",
      "Whether the company has opted out of audit. That is decided at incorporation or by the general meeting (aksjeloven § 7-6, the Limited Liability Companies Act)."],
-    [("aret-steg-for-steg", "The year, step by step", "The order the work has to be done in."), ("tre-innsendinger-og-frister", "Three filings and four deadlines", "What goes to whom, and when."),
-     ("sporsmal-til-regnskapsforer", "What to ask an accountant", "Especially useful in the first year.")])
+    [("aret-steg-for-steg", "The whole year, in the right order", "The order the work has to be done in."), ("tre-innsendinger-og-frister", "What to file, and when", "What goes to whom, and when."),
+     ("sporsmal-til-regnskapsforer", "What to ask your accountant", "Especially useful in the first year.")])
 
 needacc = entry(
     "needacc", "Does a holding company need an accountant? And an auditor?",
@@ -116,7 +116,7 @@ needacc = entry(
      "It stops when the year is beyond what it can book, and tells you that an accountant must take over."],
     ["Whether your company meets the conditions for opting out of audit.",
      "What a review ought to cost. Ask two accountants for a price and compare."],
-    [("sporsmal-til-regnskapsforer", "What to ask an accountant", "A list you can take with you."), ("bokforingsmodellen", "What is booked, line by line", "So that you know what the app has done.")])
+    [("sporsmal-til-regnskapsforer", "What to ask your accountant", "A list you can take with you."), ("bokforingsmodellen", "What is booked, line by line", "So that you know what the app has done.")])
 
 deadline = entry(
     "deadline", "Deadline approaching: annual accounts, tax return, shareholder register return",
@@ -143,7 +143,7 @@ deadline = entry(
      "An ordinary year asks few answers of you, as long as the bank file and last year’s figures are to hand.",
      f"{NAME} sends the three filings from the app. The first time, though, the company has to be set up with Maskinporten, and the approvals there can take longer than you have. If the set-up is not ready, use whichever route gets the filing in today. {a(e('send'), 'Submitting')}."],
     ["An application to have a fee or a fine waived.", "What to do when filings are missing for several years."],
-    [("tre-innsendinger-og-frister", "Three filings and four deadlines", "What has to be filed, with whom, and when."), ("aret-steg-for-steg", "The year, step by step", "So that it is not a rush next year.")])
+    [("tre-innsendinger-og-frister", "What to file, and when", "What has to be filed, with whom, and when."), ("aret-steg-for-steg", "The whole year, in the right order", "So that it is not a rush next year.")])
 
 received = entry(
     "received", "Dividend from a subsidiary to a holding company: the participation exemption and 3 %",
@@ -170,8 +170,8 @@ received = entry(
      "When taxable income turns positive, it books the tax charge as a line of its own and tax payable (betalbar skatt) in the balance sheet.",
      "It asks for the dividend statement from the paying company as a recommended supporting document."],
     ["Dividends from foreign companies.", "When your share of the votes differs from your share of the company.", "The tax rate for the year. {N} uses 22 %, and the current rate is set in the Storting’s tax resolution."],
-    [("fritaksmetoden", "The participation exemption and the three per cent", "The whole chapter."), ("skatt-og-underskudd", "Tax and losses from earlier years", "How the tax is worked out in a quiet year."),
-     ("datterselskap-eller-andre-aksjer", "Subsidiary or other shares", "The three thresholds: 20, 50 and 90 per cent.")])
+    [("fritaksmetoden", "The participation exemption and the three per cent", "The whole chapter."), ("skatt-og-underskudd", "Tax, and losses from earlier years", "How the tax is worked out in a quiet year."),
+     ("datterselskap-eller-andre-aksjer", "The shares the company owns", "The three thresholds: 20, 50 and 90 per cent.")])
 
 loan = entry(
     "loan", "Shareholder loan to a limited company, and money taken out: what was it?",
@@ -198,7 +198,7 @@ loan = entry(
      "It stops on a loan from the company to you and on repayment of capital, and an accountant must then do the books for the year.",
      "It flags answers that contradict the bank’s text, for instance when a payment marked “utbytte” (dividend) is answered as repayment of a loan."],
     ["Whether an agreement between you and the company needs the board’s approval under § 3-8.", "Interest on the loan. Interest to the owner cannot be booked in the app, and it tells you so.", "Anything that looks like a loan from the company to you."],
-    [("lan-fra-eier", "Lending the company money", "The whole chapter."), ("utbytte-og-dekning", "How much dividend the company can pay", "When the payment was a dividend.")])
+    [("lan-fra-eier", "When you lend the company money", "The whole chapter."), ("utbytte-og-dekning", "How much dividend the company can pay", "When the payment was a dividend.")])
 
 payout = entry(
     "payout", "Dividend from a holding company to yourself: how much, and how?",
@@ -249,7 +249,7 @@ review = entry(
      "It overwrites no file except an earlier review.",
      "If you would like a round before the accountant, an AI assistant can read the same file with a critical eye. The assistant changes nothing."],
     None,
-    [("sporsmal-til-regnskapsforer", "What to ask an accountant", "The questions that get the most out of the hour.")])
+    [("sporsmal-til-regnskapsforer", "What to ask your accountant", "The questions that get the most out of the hour.")])
 
 
 PAGES = {"first": first, "needacc": needacc, "deadline": deadline, "received": received, "loan": loan, "payout": payout, "review": review}
