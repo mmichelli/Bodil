@@ -82,7 +82,10 @@ ekorn sikre <år> --til <mappe>  kryptert kopi av et låst år i én mappe
 ekorn sjekk <år>                kontroller regnskapet, skriv spesifikasjoner og SAF-T
 ekorn kontroller                regn ut alle låser på nytt
 ekorn logg [<år>]               hva som er gjort, kontrollert og skrevet
+ekorn doktor                    gå gjennom oppsettet og se hva som må rettes
 ```
+
+Virker noe feil, kjør `ekorn doktor` (`ekorn doctor` på engelsk). Den går gjennom programmene, mappa, om `selskap.yaml`, `config.yaml` og bilagene holdes utenfor git, om de låste årene og bilagene er uendret, om et åpent år fortsatt følger av grunnlaget, oppsettet for innsending (Maskinporten og Wenche-versjonen), lagringsstedene og nøkkelen, og språket. Hver linje får ✓, ! (advarsel) eller ✗ (problem), med det som retter den. Den endrer ingenting, går ikke på nettet og viser aldri fødselsnummer eller nøkler, bare om de finnes. Den gir 1 når noe er et problem, ellers 0.
 
 Appen har de samme stegene som knapper på årskortet. [Slik går et år](bruk.md) forklarer hvert steg.
 

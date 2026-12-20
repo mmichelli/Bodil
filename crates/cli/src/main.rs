@@ -8,6 +8,7 @@
 //!     ekorn regnskapsforer <år> [--til <mappe>|--zip <fil>] [--med-fodselsnummer] [--merknader] [--legg-inn <fil>]
 //!     ekorn foer <år> [--skriv] [--overskriv] [--angre <id>]
 //!     ekorn sprak [nb|en|system]
+//!     ekorn doktor
 //!
 //! Alt som kontrollerer eller skriver noe, føres i loggen (`logg/ekorn.jsonl`).
 
@@ -17,7 +18,7 @@ mod lager;
 use ekorn_core::logg::{self, Utfall};
 use ekorn_core::sprak::{self, Sprak};
 use ekorn_core::utseende::{self, Utseende};
-use ekorn_core::{gjennomgang, i_dag, kjerne, laas, mapper, n_, regnskapsforer, sikre, tr, veiviser};
+use ekorn_core::{doktor, gjennomgang, i_dag, kjerne, laas, mapper, n_, regnskapsforer, sikre, tr, veiviser};
 use std::path::{Path, PathBuf};
 
 /// Én rad i hjelpen.
@@ -33,6 +34,8 @@ enum Rad {
 
 const HJELP: &[Rad] = &[
     Rad::Tekst(n_!("Ekorn: regnskap for et passivt holdingselskap. Alt ligger i mappa du står i, og ingenting sendes uten at du ber om det.")),
+    Rad::Tom,
+    Rad::Tekst(n_!("Virker noe feil? Kjør ekorn doktor: den går gjennom oppsettet og sier hva som må rettes.")),
     Rad::Tom,
     Rad::Tekst(n_!("Slik går et år, i denne rekkefølgen:")),
     Rad::Tom,
@@ -81,6 +84,7 @@ const HJELP: &[Rad] = &[
     Rad::Kommando("ekorn brev [gebyr|tvangsmulkt]", n_!("Fått brev om forsinkelsesgebyr eller tvangsmulkt? Se hva det betyr, og hva du gjør i dag.")),
     Rad::Kommando("ekorn lov <lov> <paragraf>", n_!("Slå opp gjeldende lovtekst, for eksempel ekorn lov asl 8-1. Henter lovene fra Lovdata første gang (--oppdater henter på nytt, --sok <ord> søker, --liste viser lovene).")),
     Rad::Kommando("ekorn sprak [nb|en|system]", n_!("Vis eller velg språket Ekorn snakker. Det som går til myndighetene og regnskapsføreren er alltid på bokmål.")),
+    Rad::Kommando("ekorn doktor", n_!("Gå gjennom oppsettet: programmene, mappa, private filer i git, de låste årene, bilagene, innsendingen, lagringen og språket. Sier hva som må rettes, og endrer ingenting.")),
     Rad::Tom,
     Rad::Kommando("--mappe <mappe>", n_!("Bruk en annen mappe enn den du står i.")),
     Rad::Tom,
@@ -91,7 +95,7 @@ const HJELP: &[Rad] = &[
 const PLASSHOLDERE: [&str; 13] = [n_!("<år>"), n_!("<fil>"), n_!("<mappe>"), n_!("<sti>"), n_!("<navn>"), n_!("<dato>"), n_!("<kr>"), n_!("<dokument>"), n_!("<lov>"), n_!("<paragraf>"), n_!("<nr eller navn>"), n_!("<valg>"), n_!("[felt=verdi ...]")];
 
 /// Engelske navn på kommandoene: (engelsk, norsk).
-const ENGELSKE_NAVN: [(&str, &str); 12] = [
+const ENGELSKE_NAVN: [(&str, &str); 13] = [
     ("help", "hjelp"),
     ("language", "sprak"),
     ("accountant", "regnskapsforer"),
@@ -104,6 +108,7 @@ const ENGELSKE_NAVN: [(&str, &str); 12] = [
     ("review", "gjennomgang"),
     ("lock", "laas"),
     ("law", "lov"),
+    ("doctor", "doktor"),
 ];
 
 /// Hjelpen, med kolonnene tilpasset den lengste kommandoen på språket som brukes.
@@ -175,11 +180,12 @@ fn hjelp() -> String {
     ut
 }
 
-const KOMMANDOER: [&str; 25] = ["brev", "lager", "regnskapsforer", "folio", "send", "maskinporten", "frister", "lov", "start", "bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp", "sprak"];
+const KOMMANDOER: [&str; 26] = ["doktor", "brev", "lager", "regnskapsforer", "folio", "send", "maskinporten", "frister", "lov", "start", "bilag", "protokoll", "config", "status", "foer", "sjekk", "gjennomgang", "innsending", "laas", "sikre", "ny-nokkel", "les-kopi", "kontroller", "logg", "hjelp", "sprak"];
 
 /// Valgene (`--…`) hver kommando tar. Et valg som ikke står her, avvises før noe gjøres:
 /// et valg med en skrivefeil skal ikke bare forsvinne.
-const VALG: [(&str, &[&str]); 25] = [
+const VALG: [(&str, &[&str]); 26] = [
+    ("doktor", &[]),
     ("brev", &[]),
     ("lager", &["--land", "--navn", "--region", "--nokkel-id", "--endpoint", "--bucket", "--kontakt", "--fjern", "--eldre", "--til", "--standard", "--adresse", "--lytt", "--per-adresse", "--per-dogn", "--i-alt"]),
     ("regnskapsforer", &["--til", "--zip", "--med-fodselsnummer", "--merknader", "--legg-inn"]),
@@ -294,8 +300,11 @@ fn main() {
         args.remove(i);
     }
     let rot = rot.canonicalize().unwrap_or_else(|_| avslutt(&tr!("Fant ikke mappa {sti}. Kontroller stien du ga med --mappe eller EKORN_MAPPE. Ingenting er endret.", sti = rot.display())));
-    // Mappene med et selskap huskes, så de kan vises når du står i feil mappe.
-    mapper::husk(&rot);
+    // Mappene med et selskap huskes, så de kan vises når du står i feil mappe. Doktoren
+    // endrer ingenting, heller ikke den lista.
+    if !args.first().is_some_and(|a| a == "doktor" || a == "doctor") {
+        mapper::husk(&rot);
+    }
     // EKORN_MAPPE går foran mappa du står i. Er den et annet selskap, sies det, så du vet hvilket du ser på.
     if fra_miljo.is_some() && !med_mappe {
         if let Ok(her) = std::env::current_dir().and_then(|h| h.canonicalize()) {
@@ -428,6 +437,16 @@ fn main() {
             Ok(0)
         }
         "sprak" => sprak_kommando(args.get(1).map(String::as_str)),
+        "doktor" => {
+            let kilde = if med_mappe {
+                tr!("valgt med --mappe")
+            } else if fra_miljo.is_some() {
+                tr!("fra EKORN_MAPPE")
+            } else {
+                tr!("mappa du står i")
+            };
+            Ok(doktor(&rot, &kilde))
+        }
         "lager" => lager::kjor(&rot, &args[1..], &dato).map(|linjer| {
             linjer.into_iter().for_each(&mut si);
             0
@@ -963,6 +982,72 @@ fn main() {
     }
 }
 
+/// «Ekorn snakker bokmål: følger maskinens språk.»: språket, og hvor valget kommer fra.
+fn spraaket_og_hvorfor() -> String {
+    let mappe = utseende::mappe();
+    let u = Utseende::les(&mappe).0;
+    let navn = spraaknavn(sprak::naa());
+    let hvorfor = if let Some(v) = std::env::var(sprak::MILJO).ok().filter(|v| Sprak::fra_kode(v).is_some()) {
+        tr!("valgt med {miljo}={v}", miljo = sprak::MILJO, v)
+    } else if let Some(s) = Sprak::fra_kode(&u.language) {
+        tr!("valgt i innstillingene ({kode} i {fil})", kode = s.kode(), fil = mappe.join(utseende::FIL).display())
+    } else {
+        tr!("følger maskinens språk")
+    };
+    tr!("Ekorn snakker {navn}: {hvorfor}.", navn, hvorfor)
+}
+
+/// Programmene: versjonen, hvor dette programmet ligger, og om de andre finnes ved siden
+/// av det eller i PATH.
+fn programmene() -> Vec<doktor::Linje> {
+    let mut ut = Vec::new();
+    let her = std::env::current_exe().ok();
+    let versjon = env!("CARGO_PKG_VERSION");
+    ut.push(doktor::Linje::ok(match &her {
+        Some(sti) => tr!("Ekorn {versjon} kjører fra {sti}.", versjon, sti = sti.display()),
+        None => tr!("Ekorn {versjon}. Hvor programmet ligger, kunne ikke leses.", versjon),
+    }));
+    let mut andre = vec![("ekorn-mcp", tr!("for språkmodeller")), ("ekorn-tjeneste", tr!("for appene på Mac og Windows"))];
+    if cfg!(target_os = "linux") {
+        andre.insert(0, ("ekorn-app", tr!("vinduet")));
+    }
+    for (navn, hva) in andre {
+        let ved_siden = her.as_ref().and_then(|h| h.parent()).map(|m| m.join(format!("{navn}{}", std::env::consts::EXE_SUFFIX))).filter(|p| p.is_file());
+        match ved_siden.or_else(|| doktor::paa_path(navn)) {
+            Some(sti) => ut.push(doktor::Linje::ok(tr!("{navn} ({hva}): {sti}", navn, hva, sti = sti.display()))),
+            None => ut.push(doktor::Linje::advarsel(tr!("{navn} ({hva}) finnes ikke ved siden av ekorn eller i PATH.", navn, hva), Some(tr!("Den følger med nedlastingen fra GitHub, og bygges med cargo build --release. Trenger du den ikke, kan du se bort fra dette.")))),
+        }
+    }
+    ut
+}
+
+/// `ekorn doktor`: går gjennom oppsettet og sier hva som må rettes. Endrer ingenting.
+/// Gir 1 når noe er et problem (✗), ellers 0.
+fn doktor(rot: &Path, kilde: &str) -> i32 {
+    let mut deler = vec![doktor::Del { tittel: tr!("Programmene"), linjer: programmene() }];
+    deler.extend(doktor::sjekk(rot, kilde, i_dag()));
+    deler.push(doktor::Del { tittel: tr!("Språket"), linjer: vec![doktor::Linje::ok(spraaket_og_hvorfor())] });
+    println!("{}
+", tr!("Ekorn doktor: går gjennom oppsettet. Ingenting endres, og ingenting sendes."));
+    for d in &deler {
+        println!("{}", d.tittel);
+        for l in &d.linjer {
+            let mut linjer = l.tekst.lines();
+            println!("  {} {}", l.merke.tegn(), linjer.next().unwrap_or_default());
+            linjer.for_each(|x| println!("      {x}"));
+            if let Some(r) = &l.rett {
+                let mut r = r.lines();
+                println!("    {} {}", tr!("Rett:"), r.next().unwrap_or_default());
+                r.for_each(|x| println!("      {x}"));
+            }
+        }
+        println!();
+    }
+    let (problemer, _, linje) = doktor::oppsummering(&deler);
+    println!("{linje}");
+    i32::from(problemer > 0)
+}
+
 /// `ekorn sprak [nb|en|system]`: viser språket og hvorfor, eller lagrer et nytt valg i
 /// look.json, slik innstillingene i vinduet gjør.
 fn sprak_kommando(valg: Option<&str>) -> Result<i32, String> {
@@ -971,15 +1056,7 @@ fn sprak_kommando(valg: Option<&str>) -> Result<i32, String> {
     let (u, feil) = Utseende::les(&mappe);
     let miljo = std::env::var(sprak::MILJO).ok().filter(|v| Sprak::fra_kode(v).is_some());
     let Some(valg) = valg else {
-        let navn = spraaknavn(sprak::naa());
-        let hvorfor = if let Some(v) = &miljo {
-            tr!("valgt med {miljo}={v}", miljo = sprak::MILJO, v)
-        } else if let Some(s) = Sprak::fra_kode(&u.language) {
-            tr!("valgt i innstillingene ({kode} i {fil})", kode = s.kode(), fil = fil.display())
-        } else {
-            tr!("følger maskinens språk")
-        };
-        println!("{}", tr!("Ekorn snakker {navn}: {hvorfor}.", navn, hvorfor));
+        println!("{}", spraaket_og_hvorfor());
         if let Some(f) = feil {
             println!("{}", tr!("Merk: {m}", m = f));
         }

@@ -9,6 +9,7 @@ pub mod ehf;
 pub mod folio;
 pub mod innsending;
 pub mod dokumenter;
+pub mod doktor;
 pub mod gjennomgang;
 pub mod kjerne;
 pub mod modell;

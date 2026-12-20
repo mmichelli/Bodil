@@ -53,7 +53,8 @@ pub fn filer_i_aar(mappe: &Path) -> Vec<String> {
     ut
 }
 
-fn git(rot: &Path, arg: &[&str]) -> Option<String> {
+/// Kjører git i mappa. `None` når git ikke finnes eller svarer med en feil.
+pub(crate) fn git(rot: &Path, arg: &[&str]) -> Option<String> {
     let ut = Command::new("git").arg("-C").arg(rot).args(arg).output().ok()?;
     ut.status.success().then(|| String::from_utf8_lossy(&ut.stdout).into_owned())
 }

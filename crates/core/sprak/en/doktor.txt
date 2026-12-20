@@ -1,0 +1,216 @@
+# Engelsk for Ekorn: doktor. Se docs/sprak.md.
+# Det ekorn doktor viser (crates/core/src/doktor.rs og crates/cli/src/main.rs).
+
+# Hjelpen
+
+nb: Virker noe feil? Kjør ekorn doktor: den går gjennom oppsettet og sier hva som må rettes.
+en: Something seems wrong? Run ekorn doctor: it goes through your set-up and says what to fix.
+
+nb: Gå gjennom oppsettet: programmene, mappa, private filer i git, de låste årene, bilagene, innsendingen, lagringen og språket. Sier hva som må rettes, og endrer ingenting.
+en: Go through your set-up: the programs, the folder, private files in git, the locked years, the receipts, submitting, storage and the language. Says what to fix, and changes nothing.
+
+# Overskriftene og oppsummeringen
+
+nb: Ekorn doktor: går gjennom oppsettet. Ingenting endres, og ingenting sendes.
+en: Ekorn doctor: going through your set-up. Nothing is changed, and nothing is sent.
+
+nb: Programmene
+en: Programs
+
+nb: Mappa
+en: Folder
+
+nb: Private filer og git
+en: Private files and git
+
+nb: Årene
+en: Years
+
+nb: Språket
+en: Language
+
+nb: Rett:
+en: Fix:
+
+nb: Alt ser bra ut: ingen problemer, ingen advarsler.
+en: All looks good: no problems, no warnings.
+
+nb: {problemer}, {advarsler}.
+en: {problemer}, {advarsler}.
+
+nb: ingen problemer
+en: no problems
+
+nb: 1 problem
+en: 1 problem
+
+nb: {n} problemer
+en: {n} problems
+
+nb: ingen advarsler
+en: no warnings
+
+nb: 1 advarsel
+en: 1 warning
+
+nb: {n} advarsler
+en: {n} warnings
+
+# Programmene
+
+nb: Ekorn {versjon} kjører fra {sti}.
+en: Ekorn {versjon} runs from {sti}.
+
+nb: Ekorn {versjon}. Hvor programmet ligger, kunne ikke leses.
+en: Ekorn {versjon}. Where the program is could not be read.
+
+nb: vinduet
+en: the window
+
+nb: for språkmodeller
+en: for language models
+
+nb: for appene på Mac og Windows
+en: for the Mac and Windows apps
+
+nb: {navn} ({hva}): {sti}
+en: {navn} ({hva}): {sti}
+
+nb: {navn} ({hva}) finnes ikke ved siden av ekorn eller i PATH.
+en: {navn} ({hva}) is not next to ekorn or on PATH.
+
+nb: Den følger med nedlastingen fra GitHub, og bygges med cargo build --release. Trenger du den ikke, kan du se bort fra dette.
+en: It comes with the download from GitHub, and is built with cargo build --release. If you do not need it, you can ignore this.
+
+# Mappa
+
+nb: valgt med --mappe
+en: chosen with --mappe
+
+nb: fra EKORN_MAPPE
+en: from EKORN_MAPPE
+
+nb: mappa du står i
+en: the folder you are in
+
+nb: Ekorn leser {mappe} ({kilde}).
+en: Ekorn reads {mappe} ({kilde}).
+
+nb: selskap.yaml kan leses: {navn}, org.nr. {orgnr}.
+en: selskap.yaml can be read: {navn}, organisation number {orgnr}.
+
+nb: Ingen regnskapsår ennå.
+en: No accounting years yet.
+
+nb: Regnskapsår: {aarene}.
+en: Accounting years: {aarene}.
+
+nb: {aar} (låst)
+en: {aar} (locked)
+
+# Private filer og git
+
+nb: git er ikke installert, så det er ingen git å holde de private filene utenfor.
+en: git is not installed, so there is no git to keep the private files out of.
+
+nb: Mappa ligger ikke i git, så de private filene kan ikke havne der.
+en: The folder is not in git, so the private files cannot end up there.
+
+nb: Mappa ligger i git, og selskap.yaml, config.yaml og bilagene er holdt utenfor.
+en: The folder is in git, and selskap.yaml, config.yaml and the receipts are kept out of it.
+
+nb: {fil} ligger i git, og den har fødselsnummer.
+en: {fil} is in git, and it has national identity numbers.
+
+nb: {fil} ligger i git. Bilagene skal oppbevares utenfor git.
+en: {fil} is in git. The receipts are to be kept outside git.
+
+nb: Ta den ut av git uten å slette den: git rm {r}--cached {spor}, legg {monster} i .gitignore og commit. Er den pushet, ligger den fortsatt i historikken der.
+en: Take it out of git without deleting it: git rm {r}--cached {spor}, add {monster} to .gitignore and commit. If it has been pushed, it is still in the history there.
+
+nb: {fil} er ikke unntatt i .gitignore, så den kan havne i git ved et uhell.
+en: {fil} is not excluded in .gitignore, so it can end up in git by mistake.
+
+nb: Legg {monster} i .gitignore.
+en: Add {monster} to .gitignore.
+
+# Årene
+
+nb: De låste årene er uendret siden de ble låst: {aarene}.
+en: The locked years are unchanged since they were locked: {aarene}.
+
+nb: {aar}: bilag som ikke stemmer med sjekksummen i {aar}/bilag.yaml:
+en: {aar}: receipts that do not match the checksum in {aar}/bilag.yaml:
+
+nb: Legg tilbake originalen, eller ta bilaget ut av lista og legg det ved på nytt (ekorn bilag {aar} --fjern <navnet i lista>).
+en: Put the original back, or take the receipt off the list and attach it again (ekorn receipts {aar} --fjern <the name in the list>).
+
+nb: {aar}: bilaget stemmer med sjekksummen.
+en: {aar}: the receipt matches its checksum.
+
+nb: {aar}: alle {n} bilag stemmer med sjekksummene.
+en: {aar}: all {n} receipts match their checksums.
+
+nb: {aar}: åpent, ikke ført ennå.
+en: {aar}: open, the books are not done yet.
+
+nb: {aar}: åpent, ført uten veiviseren. ekorn sjekk {aar} kontrollerer tallene.
+en: {aar}: open, done without the guide. ekorn check {aar} checks the figures.
+
+nb: {aar}: regnskapet stemmer ikke lenger med grunnlaget.
+en: {aar}: the accounts no longer match what they are based on.
+
+nb: {aar}: åpent, og regnskapet følger av bankfila, svarene og fjoråret.
+en: {aar}: open, and the accounts follow from the bank file, the answers and last year.
+
+nb: Ingen år å kontrollere ennå.
+en: No years to check yet.
+
+# Innsending
+
+nb: Maskinporten er satt opp: nøkkelen og klienten finnes, og innsendingen går til {miljo}.
+en: Maskinporten is set up: the key and the client exist, and submissions go to {miljo}.
+
+nb: Maskinporten er ikke satt opp, så Ekorn kan ikke sende inn selv. Du kan sende med Wenche eller i Altinn i stedet.
+en: Maskinporten is not set up, so Ekorn cannot submit by itself. You can submit with Wenche or in Altinn instead.
+
+nb: {e}. Se docs/maskinporten.md.
+en: {e}. See docs/maskinporten.md.
+
+nb: Wenche er ikke installert. Den trengs ikke: Ekorn sender selv, og wenche.cloud trenger den ikke.
+en: Wenche is not installed. It is not needed: Ekorn submits by itself, and wenche.cloud does not need it.
+
+nb: Wenche {versjon} er installert ({sti}), versjonen Ekorn er testet mot.
+en: Wenche {versjon} is installed ({sti}), the version Ekorn is tested against.
+
+nb: Wenche {versjon} er installert ({sti}), men Ekorn er testet mot Wenche {pinnet}.
+en: Wenche {versjon} is installed ({sti}), but Ekorn is tested against Wenche {pinnet}.
+
+nb: Wenche er installert ({sti}), men versjonen kunne ikke leses.
+en: Wenche is installed ({sti}), but its version could not be read.
+
+nb: Installer versjonen Ekorn er testet mot: pip install wenche=={pinnet}
+en: Install the version Ekorn is tested against: pip install wenche=={pinnet}
+
+# Lagring og kopier
+
+nb: Ingen lagringssteder er satt opp ennå. De trengs når et år er låst (ekorn lager).
+en: No storage places are set up yet. They are needed once a year is locked (ekorn lager).
+
+nb: 1 lagringssted er satt opp: {navn}.
+en: 1 storage place is set up: {navn}.
+
+nb: {n} lagringssteder er satt opp: {navn}.
+en: {n} storage places are set up: {navn}.
+
+nb: Nøkkelen til de krypterte kopiene finnes ({fil}).
+en: The key for the encrypted copies exists ({fil}).
+
+nb: Nøkkelen til de krypterte kopiene finnes ikke ({fil}).
+en: The key for the encrypted copies does not exist ({fil}).
+
+nb: Lag den med ekorn ny-nokkel. Har du en fra før, legg den tilbake fra gjenopprettingsarket eller passordbehandleren.
+en: Create it with ekorn ny-nokkel. If you already have one, put it back from the recovery sheet or your password manager.
+
+nb: Nøkkelen til de krypterte kopiene er ikke laget ennå. Den trengs når et år er låst (ekorn ny-nokkel).
+en: The key for the encrypted copies has not been created yet. It is needed once a year is locked (ekorn ny-nokkel).
