@@ -1,0 +1,6 @@
+{"organisasjonsnummer":"915429882","navn":"FJELLBEKK INVEST AS","organisasjonsform":{"kode":"AS","beskrivelse":"Aksjeselskap"},
+"forretningsadresse":{"adresse":["c/o Kari Nordmann","Storgata 1"],"postnummer":"0155","poststed":"OSLO","kommune":"OSLO","land":"Norge","landkode":"NO"},
+"postadresse":{"adresse":["Postboks 9"],"postnummer":"0101","poststed":"OSLO"},
+"kapital":{"antallAksjer":300,"belop":30000.0,"innfortDato":"2019-03-04","type":"Aksjekapital","valuta":"NOK"},
+"stiftelsesdato":"2019-02-11","konkurs":false,"underAvvikling":false,"underTvangsavviklingEllerTvangsopplosning":false,
+"naeringskode1":{"beskrivelse":"Holdingselskaper","kode":"64.200"},"respons_klasse":"Enhet"}

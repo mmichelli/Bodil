@@ -1,0 +1,7 @@
+{"rollegrupper":[
+{"type":{"kode":"DAGL","beskrivelse":"Daglig leder"},"roller":[{"type":{"kode":"DAGL","beskrivelse":"Daglig leder"},"person":{"fodselsdato":"1980-01-01","navn":{"fornavn":"Ola","etternavn":"Hansen"},"erDoed":false},"fratraadt":false,"avregistrert":false,"rekkefolge":0}]},
+{"type":{"kode":"STYR","beskrivelse":"Styre"},"roller":[
+ {"type":{"kode":"MEDL","beskrivelse":"Styremedlem"},"person":{"fodselsdato":"1975-05-05","navn":{"fornavn":"Per","etternavn":"Olsen"},"erDoed":false},"fratraadt":false,"rekkefolge":1},
+ {"type":{"kode":"LEDE","beskrivelse":"Styrets leder"},"person":{"fodselsdato":"1982-02-02","navn":{"fornavn":"Kari","mellomnavn":"Anne","etternavn":"Nordmann"},"erDoed":false},"fratraadt":false,"rekkefolge":0}]},
+{"type":{"kode":"REVI","beskrivelse":"Revisor"},"roller":[{"type":{"kode":"REVI","beskrivelse":"Revisor"},"enhet":{"organisasjonsnummer":"920000010","navn":["Tallknuser Revisjon AS"]},"fratraadt":false}]}
+]}

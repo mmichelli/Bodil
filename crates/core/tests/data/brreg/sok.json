@@ -1,0 +1,4 @@
+{"_embedded":{"enheter":[
+{"organisasjonsnummer":"915429882","navn":"FJELLBEKK INVEST AS","organisasjonsform":{"kode":"AS","beskrivelse":"Aksjeselskap"},"forretningsadresse":{"adresse":["Storgata 1"],"postnummer":"0155","poststed":"OSLO","kommune":"OSLO","land":"Norge"},"konkurs":false,"underAvvikling":false,"underTvangsavviklingEllerTvangsopplosning":false},
+{"organisasjonsnummer":"920000010","navn":"FJELLBEKK EIENDOM","organisasjonsform":{"kode":"ENK","beskrivelse":"Enkeltpersonforetak"},"postadresse":{"adresse":["Postboks 12"],"postnummer":"5003","poststed":"BERGEN"},"konkurs":true,"underAvvikling":false}
+]},"page":{"number":0,"size":10,"totalElements":37,"totalPages":4}}

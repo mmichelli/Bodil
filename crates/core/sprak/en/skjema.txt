@@ -200,3 +200,78 @@ en: The national identity number is digits only, 11 in all.
 
 nb: Fødselsnummeret har 11 siffer, men du har skrevet {n} siffer.
 en: The national identity number has 11 digits, but you've typed {n}.
+
+nb: Det er ni siffer, men kontrollsifferet stemmer ikke. Se etter en skrivefeil, eller søk på navnet.
+en: That's nine digits, but the check digit doesn't add up. Look for a typo, or search by name.
+
+nb: Elleve siffer ser ut som et fødselsnummer. Det sendes ikke. Søk på selskapets navn eller organisasjonsnummer (9 siffer).
+en: Eleven digits looks like a national identity number, so it hasn't been sent. Search by the company's name or its organisation number (9 digits).
+
+nb: Et organisasjonsnummer har 9 siffer. Du kan også søke på navnet.
+en: An organisation number has 9 digits. You can search by name, too.
+
+nb: Fant ikke {nr} i Enhetsregisteret. Se etter en skrivefeil, eller søk på navnet.
+en: Couldn't find {nr} in Enhetsregisteret. Look for a typo, or search by name.
+
+nb: Fikk ikke svar fra Brønnøysundregistrene. Se at maskinen er på nett og prøv igjen. Fyll inn selv hvis det ikke går: opplysningene står på brreg.no.
+en: No answer from the Brønnøysund Register Centre. Check that you're online and try again. If it still won't work, fill the form in yourself: the details are on brreg.no.
+
+nb: Registeret sier at selskapet er konkurs.
+en: The register says the company is bankrupt.
+
+nb: Registeret sier at selskapet er slettet.
+en: The register says the company has been struck off.
+
+nb: Registeret sier at selskapet er under avvikling.
+en: The register says the company is being wound up.
+
+nb: Skriv minst to tegn av navnet, eller organisasjonsnummeret (9 siffer).
+en: Type at least two characters of the name, or the organisation number (9 digits).
+
+nb: Svaret fra Brønnøysundregistrene kunne ikke leses. Prøv igjen, eller fyll inn selv.
+en: The answer from the Brønnøysund Register Centre couldn't be read. Try again, or fill the form in yourself.
+
+nb: {navn} er ikke et aksjeselskap ({form}). Ekorn fører bare passive holdingselskaper som er AS.
+en: {navn} isn't a private limited company ({form}). Ekorn only keeps books for passive holding companies that are an AS.
+
+nb: Finn selskapet
+en: Find the company
+
+nb: Søk i Brønnøysundregistrene, så fylles navn, nummer, adresse, stiftelsesdato, aksjekapital og leder inn for deg. Søket sender bare det du skriver i søkefeltet. Ingenting annet forlater maskinen.
+en: Search the Brønnøysund Register Centre and the name, number, address, founding date, share capital, and chair are filled in for you. The search sends only what you type in the search field. Nothing else leaves your machine.
+
+nb: Navn eller organisasjonsnummer
+en: Name or organisation number
+
+nb: Søk
+en: Search
+
+nb: Søker i Brønnøysundregistrene …
+en: Searching the Brønnøysund Register Centre …
+
+nb: Søket stoppet uventet. Prøv igjen.
+en: The search stopped unexpectedly. Try again.
+
+nb: Ingen treff. Prøv færre ord, eller organisasjonsnummeret.
+en: No matches. Try fewer words, or the organisation number.
+
+nb: Ett treff. Velg det, så fylles feltene under inn.
+en: One match. Choose it and the fields below are filled in.
+
+nb: {n} treff. Velg selskapet ditt, så fylles feltene under inn.
+en: {n} matches. Choose your company and the fields below are filled in.
+
+nb: Viser {n} av {alle} treff. Finner du ikke selskapet, skriv mer av navnet eller organisasjonsnummeret.
+en: Showing {n} of {alle} matches. If your company isn't here, type more of the name or the organisation number.
+
+nb: Velg
+en: Choose
+
+nb: Henter {navn} …
+en: Fetching {navn} …
+
+nb: Fylt inn fra Brønnøysundregistrene. Se over feltene, og fyll inn resten selv: e-post, eieren og åpningsbalansen.
+en: Filled in from the Brønnøysund Register Centre. Check the fields, and fill in the rest yourself: e-mail, the owner, and the opening balance.
+
+nb: Lagre selskapet
+en: Save the company

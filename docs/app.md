@@ -1,6 +1,6 @@
 # Appen
 
-Ekorn har en app som viser hvor hvert regnskapsår står, hva som er neste steg, og når fristene er. Veiviseren fører året, og resten av stegene (bilag, gjennomgang, protokoll, tallgrunnlag, filer, låsing og kryptert kopi) er knapper på årskortet. Appen er skrevet i Rust og bruker plattformens eget grensesnitt. Den er ikke en nettside i et vindu, og den sender ingenting ut av maskinen.
+Ekorn har en app som viser hvor hvert regnskapsår står, hva som er neste steg, og når fristene er. Veiviseren fører året, og resten av stegene (bilag, gjennomgang, protokoll, tallgrunnlag, filer, låsing og kryptert kopi) er knapper på årskortet. Appen er skrevet i Rust og bruker plattformens eget grensesnitt. Den er ikke en nettside i et vindu, og ingenting går ut av maskinen uten at du ber om det: søket i Brønnøysundregistrene, innsendingen og kopiene til lagringsstedene.
 
 ![Appen på Linux](app.png)
 
@@ -60,7 +60,7 @@ En endring som ikke kan brukes, avvises i sin helhet med en forklaring. Innstill
 
 ![Samme skjerm med mørkt utseende, egen farge og større skrift](app-eget-utseende.png)
 
-For skjermbilder og testing: `EKORN_VEIVISER=<år>` og `EKORN_BILAG=<år>` åpner rett på den skjermen, `EKORN_SKJERM` åpner `logg`, `gjennomgang:<år>`, `send:<år>`, `innstillinger`, `kommandoer`, `protokoll:<år>`, `tallgrunnlag:<år>`, `laas:<år>`, `tips:<år>` eller `finn-bilag:<år>` (med `EKORN_BILAGSMAPPE`), og `EKORN_UTSEENDE=<mappe>` leser `look.json` fra en annen mappe.
+For skjermbilder og testing: `EKORN_VEIVISER=<år>` og `EKORN_BILAG=<år>` åpner rett på den skjermen, `EKORN_SKJERM` åpner `logg`, `gjennomgang:<år>`, `send:<år>`, `innstillinger`, `selskap` (skjemaet, og med `EKORN_SOK=<tekst>` søkes det med en gang), `kommandoer`, `protokoll:<år>`, `tallgrunnlag:<år>`, `laas:<år>`, `tips:<år>` eller `finn-bilag:<år>` (med `EKORN_BILAGSMAPPE`), og `EKORN_UTSEENDE=<mappe>` leser `look.json` fra en annen mappe.
 
 ## Terminalen
 

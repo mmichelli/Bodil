@@ -8,7 +8,8 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use ekorn_core::skjema::{self, Eierpost, Skjema};
-use ekorn_core::{logg, mapper, tr};
+use ekorn_core::{brreg, logg, mapper, tr};
+use gtk::{gio, glib};
 
 use crate::Ui;
 
@@ -102,6 +103,30 @@ impl Felt {
         (s, feil.into_inner())
     }
 
+    /// Setter inn det Enhetsregisteret vet. Resten står som eieren skrev det.
+    fn fyll(&self, e: &brreg::Enhet) -> Vec<String> {
+        let (mut s, _) = self.les();
+        let merknader = brreg::fyll(&mut s, e);
+        self.navn.set_text(&s.navn);
+        self.org_nummer.set_text(&s.org_nummer);
+        if !e.adresse.is_empty() {
+            self.adresse.set_text(&s.adresse);
+        }
+        if e.stiftelsesdato.is_some() {
+            self.stiftelsesdato.set_text(&s.stiftelsesdato);
+        }
+        if e.aksjekapital.is_some() {
+            self.aksjekapital.set_text(&s.aksjekapital.to_string());
+        }
+        if e.antall_aksjer.is_some() {
+            self.antall_aksjer.set_text(&s.antall_aksjer.to_string());
+        }
+        if e.leder.is_some() {
+            self.leder.set_text(&s.leder);
+        }
+        merknader
+    }
+
     /// Feltene som er feil, merket røde. Resten nullstilles.
     fn merk(&self, feil: &[(&'static str, String)]) {
         let har = |id: &str| feil.iter().any(|(f, _)| *f == id);
@@ -150,6 +175,17 @@ pub fn aapne(ui: &Rc<Ui>) {
     }
     let side = adw::PreferencesPage::new();
     let melding = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["error"]).visible(false).margin_start(12).margin_end(12).build();
+
+    // Søket i Enhetsregisteret: det eneste i skjemaet som går ut av maskinen, og bare når
+    // eieren trykker «Søk».
+    let finn = adw::PreferencesGroup::builder().title(tr!("Finn selskapet")).description(tr!("Søk i Brønnøysundregistrene, så fylles navn, nummer, adresse, stiftelsesdato, aksjekapital og leder inn for deg. Søket sender bare det du skriver i søkefeltet. Ingenting annet forlater maskinen.")).build();
+    let sokefelt = adw::EntryRow::builder().title(tr!("Navn eller organisasjonsnummer")).build();
+    let sok = gtk::Button::builder().label(tr!("Søk")).valign(gtk::Align::Center).css_classes(["pill"]).build();
+    sokefelt.add_suffix(&sok);
+    finn.add(&sokefelt);
+    let sokestatus = gtk::Label::builder().wrap(true).xalign(0.0).css_classes(["caption", "dim-label"]).margin_top(6).visible(false).build();
+    finn.add(&sokestatus);
+    side.add(&finn);
 
     let om = adw::PreferencesGroup::builder().title(tr!("Selskapet")).description(tr!("Slik det står i Brønnøysundregistrene (brreg.no).")).build();
     let navn = rad(&om, &tr!("Navn, for eksempel Fjellbekk Invest AS"));
@@ -201,6 +237,102 @@ pub fn aapne(ui: &Rc<Ui>) {
             sum.set_text(&if eiendeler == ek_gjeld { tr!("Eiendeler {e} = egenkapital og gjeld {g}. Balansen går opp.", e, g) } else { tr!("Eiendeler {e}, egenkapital og gjeld {g}. Balansen går ikke opp ennå.", e, g) });
         })
     };
+    {
+        let treffrader: Rc<RefCell<Vec<adw::ActionRow>>> = Rc::default();
+        let status = {
+            let l = sokestatus.clone();
+            Rc::new(move |tekst: &str, feil: bool| {
+                l.set_text(tekst);
+                if feil {
+                    l.remove_css_class("dim-label");
+                    l.add_css_class("error");
+                } else {
+                    l.remove_css_class("error");
+                    l.add_css_class("dim-label");
+                }
+                l.set_visible(!tekst.is_empty());
+            })
+        };
+        let kjor = {
+            let (felt, finn, sokefelt, sok, treffrader, status) = (felt.clone(), finn.clone(), sokefelt.clone(), sok.clone(), treffrader.clone(), status.clone());
+            Rc::new(move || {
+                let tekst = sokefelt.text().to_string();
+                for r in treffrader.borrow_mut().drain(..) {
+                    finn.remove(&r);
+                }
+                // Sjekkes før noe sendes: et fødselsnummer går aldri ut, og vises ikke igjen.
+                if let Err(e) = brreg::tolk_sporsmaal(&tekst) {
+                    status(&e, true);
+                    return;
+                }
+                status(&tr!("Søker i Brønnøysundregistrene …"), false);
+                sok.set_sensitive(false);
+                let (felt, finn, sok, treffrader, status) = (felt.clone(), finn.clone(), sok.clone(), treffrader.clone(), status.clone());
+                glib::spawn_future_local(async move {
+                    let r = gio::spawn_blocking(move || brreg::sok(&tekst)).await.unwrap_or_else(|_| Err(tr!("Søket stoppet uventet. Prøv igjen.")));
+                    sok.set_sensitive(true);
+                    let (treff, i_alt) = match r {
+                        Ok(t) => t,
+                        Err(e) => return status(&e, true),
+                    };
+                    status(
+                        &match (treff.len() as u64, i_alt) {
+                            (0, _) => tr!("Ingen treff. Prøv færre ord, eller organisasjonsnummeret."),
+                            (1, 1) => tr!("Ett treff. Velg det, så fylles feltene under inn."),
+                            (n, alle) if n == alle => tr!("{n} treff. Velg selskapet ditt, så fylles feltene under inn.", n),
+                            (n, alle) => tr!("Viser {n} av {alle} treff. Finner du ikke selskapet, skriv mer av navnet eller organisasjonsnummeret.", n, alle),
+                        },
+                        false,
+                    );
+                    for t in treff {
+                        let under = match &t.merknad {
+                            Some(m) => format!("{} · {m}", brreg::linje(&t)),
+                            None => brreg::linje(&t),
+                        };
+                        let rad = adw::ActionRow::builder().title(glib::markup_escape_text(&t.navn)).subtitle(glib::markup_escape_text(&under)).activatable(true).build();
+                        rad.add_suffix(&gtk::Label::builder().label(tr!("Velg")).css_classes(["accent"]).build());
+                        let (felt2, finn2, rader2, status2) = (felt.clone(), finn.clone(), treffrader.clone(), status.clone());
+                        rad.connect_activated(move |_| {
+                            status2(&tr!("Henter {navn} …", navn = t.navn), false);
+                            let (felt, finn, treffrader, status, nr) = (felt2.clone(), finn2.clone(), rader2.clone(), status2.clone(), t.org_nummer.clone());
+                            glib::spawn_future_local(async move {
+                                let r = gio::spawn_blocking(move || brreg::hent(&nr)).await.unwrap_or_else(|_| Err(tr!("Søket stoppet uventet. Prøv igjen.")));
+                                match r {
+                                    Ok(e) => {
+                                        let merknader = felt.fyll(&e);
+                                        for r in treffrader.borrow_mut().drain(..) {
+                                            finn.remove(&r);
+                                        }
+                                        let fylt = tr!("Fylt inn fra Brønnøysundregistrene. Se over feltene, og fyll inn resten selv: e-post, eieren og åpningsbalansen.");
+                                        if merknader.is_empty() {
+                                            status(&fylt, false);
+                                        } else {
+                                            status(&format!("{}
+{fylt}", merknader.join(" ")), true);
+                                        }
+                                        felt.epost.grab_focus();
+                                    }
+                                    Err(e) => status(&e, true),
+                                }
+                            });
+                        });
+                        finn.add(&rad);
+                        treffrader.borrow_mut().push(rad);
+                    }
+                });
+            })
+        };
+        let k = kjor.clone();
+        sok.connect_clicked(move |_| k());
+        let k = kjor.clone();
+        sokefelt.connect_entry_activated(move |_| k());
+        // Skjermbildekroken: EKORN_SOK=<tekst> søker med en gang skjemaet åpnes.
+        if let Ok(tekst) = std::env::var("EKORN_SOK") {
+            sokefelt.set_text(&tekst);
+            kjor();
+        }
+    }
+
     for r in [&felt.aksjekapital, &felt.bank, &felt.annen_ek, &felt.laan, &felt.avsatt, &felt.skatt, &felt.lev] {
         let o = oppdater_sum.clone();
         r.connect_changed(move |_| o());
@@ -286,21 +418,24 @@ pub fn aapne(ui: &Rc<Ui>) {
         });
     }
 
-    let lagre = gtk::Button::builder().label(tr!("Lagre")).css_classes(["suggested-action"]).build();
-    let avbryt = gtk::Button::builder().label(tr!("Avbryt")).build();
-    let bare_malen = gtk::Button::builder().label(tr!("Heller fylle inn fila selv? Lag bare malen")).css_classes(["flat"]).halign(gtk::Align::Center).margin_bottom(12).build();
-    let hode = adw::HeaderBar::builder().show_end_title_buttons(false).show_start_title_buttons(false).build();
-    hode.pack_start(&avbryt);
-    hode.pack_end(&lagre);
+    // Knappene står nederst, der eieren er når skjemaet er fylt ut, og er alltid synlige.
+    let lagre = gtk::Button::builder().label(tr!("Lagre selskapet")).css_classes(["pill", "suggested-action"]).build();
+    let avbryt = gtk::Button::builder().label(tr!("Avbryt")).css_classes(["pill"]).build();
+    let bare_malen = gtk::Button::builder().label(tr!("Heller fylle inn fila selv? Lag bare malen")).css_classes(["flat", "lenke"]).hexpand(true).halign(gtk::Align::Start).build();
+    let hode = adw::HeaderBar::new();
+    let fot = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(8).margin_top(10).margin_bottom(10).margin_start(24).margin_end(24).build();
+    fot.append(&bare_malen);
+    fot.append(&avbryt);
+    fot.append(&lagre);
     let innhold = gtk::Box::new(gtk::Orientation::Vertical, 6);
     innhold.append(&melding);
     innhold.append(&side);
-    innhold.append(&bare_malen);
     let rull = gtk::ScrolledWindow::builder().child(&innhold).hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).build();
     let visning = adw::ToolbarView::new();
     visning.add_top_bar(&hode);
+    visning.add_bottom_bar(&fot);
     visning.set_content(Some(&rull));
-    let dialog = adw::Dialog::builder().title(tr!("Fyll inn selskapet")).content_width(620).content_height(760).child(&visning).focus_widget(&felt.navn).build();
+    let dialog = adw::Dialog::builder().title(tr!("Fyll inn selskapet")).content_width(620).content_height(760).child(&visning).focus_widget(&sokefelt).build();
 
     {
         let d = dialog.clone();

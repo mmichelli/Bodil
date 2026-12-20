@@ -78,6 +78,13 @@ Ekorn er testet mot. Den versjonen er også pinnet i CI
 - `deploy/lager` har et oppsett for tjeneren: Garage bak Caddy med https, og `sett-opp.sh`, som lager hemmelighetene, tildeler lagringen og skriver det du limer inn i Ekorn.
 - Testet mot en ekte Garage 2.6: vennen blir med, skriver, leser og låser opp en kopi. Admin-tokenet og invitasjonskodene står aldri i loggen.
 
+### Søk opp selskapet i Brønnøysundregistrene
+
+- Skjemaet «Fyll inn selskapet» har et søkefelt øverst. Skriv navnet eller organisasjonsnummeret, velg selskapet, og navn, nummer, forretningsadresse, stiftelsesdato, aksjekapital, antall aksjer og styrets leder (ellers daglig leder) fylles inn fra Enhetsregisteret. E-post, eieren og åpningsbalansen fyller du inn selv.
+- Søket sender bare det du skriver i søkefeltet, til `data.brreg.no`. Elleve siffer sendes ikke og gjentas ikke i meldingen: det kan være et fødselsnummer. Fødselsdatoene i registerets roller leses ikke.
+- Er selskapet ikke et AS, eller står det som konkurs, under avvikling eller slettet, sier skjemaet det. Svarer ikke registeret, fylles skjemaet inn for hånd som før.
+- «Lagre selskapet» og «Avbryt» står nederst i skjemaet, alltid synlige, i stedet for i tittellinja.
+
 ### Et roligere vindu
 
 Vinduet er gått gjennom skjerm for skjerm mot det eieren kommer for å gjøre (`docs/research/app-flyt.md`).
