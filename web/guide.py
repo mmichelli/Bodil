@@ -646,7 +646,7 @@ def page(i):
 def index():
     toc = "".join(f'<li><a href="/{BASE}{ch["slug"]}/"><b>{ch["short"]}</b><span>{ch["lede"]}</span></a></li>' for ch in CH)
     return page_head("Slik fører du regnskapet for et holdingselskap", f"Alt prosjektet har lært om å gjøre bøkene for et passivt holdingselskap, i {len(CH)} kapitler. Hvert kapittel sier hva du må gjøre, regelen bak, og hva {NAME} gjør med det.",
-                     "guide", "Ekornet leser i en oppslått bok, med en stabel bøker, en liten ugle og fire permer på hylla") + f"""
+                     "guide", "Ekornet leser i en oppslått bok, med en stabel bøker, en liten ugle og tre permer på hylla") + f"""
 <section class="more wide"><h2>Kapitlene</h2><ol class="toc">{toc}</ol></section>
 <section class="more"><h2>Slik er guiden laget</h2><dl class="facts">
 <div><dt>Paragrafene er lest</dt><dd>Hver lovhenvisning er slått opp i gjeldende tekst fra Lovdatas åpne data {LOOKED_UP}, og står nederst i kapitlet med lenke.</dd></div>

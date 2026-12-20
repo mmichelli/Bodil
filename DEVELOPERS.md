@@ -69,9 +69,9 @@ Fødselsnummer, nøkler, bankeksport og bilag. `.gitignore` holder dem ute. Test
 `site/` er det ferdige nettstedet og ligger i git. GitHub Pages publiserer mappa som den er (`.github/workflows/site.yml`): ingenting bygges der. Du bygger på din egen maskin og sjekker inn resultatet.
 
 ```bash
-python3 design/draw.py        # tegningene -> site/img/*.svg
+python3 design/generate.py    # scenene, utklippene, merket og bakgrunnene, med bildegenerator (trenger GEMINI_API_KEY)
 python3 web/build.py          # sidene -> site/
-node design/render.js         # ikoner og delebilder (trenger Playwright med Chromium)
+node design/render.js         # delebilder (trenger Playwright med Chromium)
 python3 web/check_links.py    # hver intern lenke og fil. Skal gi 0 brutte
 python3 -m http.server -d site 8000
 ```
@@ -82,7 +82,7 @@ python3 -m http.server -d site 8000
 | `web/pages.py` | De norske sidene og inngangssidene |
 | `web/guide.py` | Regnskapsguiden, kapittel for kapittel |
 | `web/en.py` | De engelske sidene |
-| `design/draw.py`, `design/render.js` | Tegningene. Se [design/README.md](design/README.md) |
+| `design/draw.py`, `design/generate.py`, `design/render.js` | Tegningene. Se [design/README.md](design/README.md) |
 | `site/style.css`, `site/fonts/` | Utseendet. Rediger `style.css` direkte: generatoren rører den ikke |
 
 Generatoren er Python uten avhengigheter, og brukes bare av den som endrer nettstedet. Lenkene skrives relative, så nettstedet virker både på en prosjektadresse og på et eget domene. `SITE_URL=https://… python3 web/build.py` setter adressen som brukes i sitemap og delebilder.
