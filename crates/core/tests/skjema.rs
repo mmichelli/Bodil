@@ -234,3 +234,13 @@ fn eksempelets_egne_kommentarer_kommer_ikke_med_i_fila() {
     assert!(en.contains("start of the\n") && en.contains("# year.\n"), "{en}");
     assert!(en.contains("filled in from the form"), "{en}");
 }
+
+#[test]
+fn skjemaet_lagres_ogsaa_paa_engelsk() {
+    // Den engelske malen har en kommentar på linja `selskap:`. Feltene skal fylles likevel.
+    let t = tempfile::tempdir().unwrap();
+    ekorn_core::sprak::med(ekorn_core::sprak::Sprak::En, || skjema::skriv(t.path(), &jonas())).unwrap();
+    let selskap = Selskap::les(&fs::read_to_string(t.path().join("selskap.yaml")).unwrap()).unwrap();
+    assert_eq!(selskap.navn, "Fjellbekk Invest AS");
+    assert_eq!(selskap.org_nummer, ORGNR);
+}

@@ -55,12 +55,14 @@ jobs:
             "velkommen" = ""; "start" = "tom"; "oversikt" = "holding"; "laast" = "laast";
             "veiviser-bank" = "bank"; "veiviser" = "spoersmaal"; "veiviser-ferdig" = "ferdig";
             "bilag" = "holding"; "gjennomgang" = "holding"; "logg" = "holding"; "send" = "holding"; "lagring" = "laast";
-            "skjema" = "tom"; "innstillinger" = "holding"; "protokoll" = "holding"; "send-dialog" = "holding";
+            "skjema" = "tom"; "skjema-feil" = "tom"; "skjema-aksjonaerer" = "uferdig"; "uferdig" = "uferdig"; "innstillinger" = "holding"; "protokoll" = "holding"; "send-dialog" = "holding";
             "til-produksjon" = "holding"; "bytt_selskap" = "holding"; "kommandoer" = "holding"; "kalender" = "holding"
           }
           foreach ($navn in $skjermer.Keys) {
-            $vis = switch ($navn) { "start" { "oversikt" } "laast" { "oversikt" } "veiviser-bank" { "veiviser" } "veiviser-ferdig" { "veiviser" } default { $navn } }
+            $vis = switch ($navn) { "start" { "oversikt" } "laast" { "oversikt" } "uferdig" { "oversikt" } "skjema-feil" { "skjema" } "skjema-aksjonaerer" { "skjema" } "veiviser-bank" { "veiviser" } "veiviser-ferdig" { "veiviser" } default { $navn } }
             $env:EKORN_VIS = $vis
+            # «Lagre» på et tomt skjema: feilene ved feltene.
+            $env:EKORN_SKJEMA_LAGRE = if ($navn -eq "skjema-feil") { "1" } else { "" }
             $env:EKORN_MAPPE = if ($skjermer[$navn]) { "C:\ekorn-demo\$($skjermer[$navn])" } else { "" }
             $p = Start-Process -FilePath out\ekorn-app.exe -PassThru
             Start-Sleep -Seconds 12

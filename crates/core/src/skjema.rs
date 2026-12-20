@@ -298,7 +298,8 @@ fn sett_i(linjer: &mut [String], nokkel: &str, verdi: &str, kommentar: Option<&s
 
 /// Setter verdien til `nokkel` i seksjonen, og beholder kommentaren bak den.
 fn sett(linjer: &mut [String], seksjon: &str, nokkel: &str, verdi: &str, kommentar: Option<&str>) {
-    let Some(start) = linjer.iter().position(|l| l == &format!("{seksjon}:")) else { return };
+    // Linja kan ha en kommentar etter nøkkelen, som i den engelske malen.
+    let Some(start) = linjer.iter().position(|l| l.split('#').next().unwrap_or_default().trim_end() == format!("{seksjon}:")) else { return };
     let slutt = linjer.iter().enumerate().skip(start + 1).find(|(_, l)| !l.is_empty() && !l.starts_with(' ') && !l.starts_with('#')).map_or(linjer.len(), |(i, _)| i);
     sett_i(&mut linjer[start + 1..slutt], nokkel, verdi, kommentar);
 }

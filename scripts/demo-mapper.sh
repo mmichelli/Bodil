@@ -14,6 +14,8 @@
 #   ferdig/      alle spørsmålene svart, regnskapet ikke skrevet
 #   holding/     2025 ført, protokoll og filer laget, aksjonærregisteret sendt i testmiljøet
 #   laast/       som holding/, med 2025 låst
+#   uferdig/     selskapet lagret fra skjemaet med to aksjonærer og en åpningsbalanse som
+#                ikke går opp ennå (syntetiske fødselsnumre)
 # og miljøet appen skal startes med, i <mappe>/miljo.env (EKORN_UTSEENDE, EKORN_OPPSETT,
 # EKORN_LAGER, EKORN_NOKKEL), så ingenting havner der eierens egne filer ligger.
 set -euo pipefail
@@ -25,7 +27,7 @@ rot=$(cd "$(dirname "$0")/.." && pwd)
 sti() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else echo "$1"; fi; }
 
 rm -rf "$ut"
-mkdir -p "$ut"/{tom,bank,spoersmaal,ferdig,holding,laast,utseende,maskinporten,lager,nokkel,kopier}
+mkdir -p "$ut"/{tom,bank,spoersmaal,ferdig,holding,laast,uferdig,utseende,maskinporten,lager,nokkel,kopier}
 U=$(sti "$ut")
 export EKORN_UTSEENDE="$U/utseende" EKORN_OPPSETT="$U/maskinporten" EKORN_LAGER="$U/lager" EKORN_NOKKEL="$U/nokkel/ekorn-nokkel.txt" EKORN_SPRAK=nb
 unset EKORN_MAPPE
@@ -84,6 +86,9 @@ cp -r "$ut/holding/." "$ut/laast/"
   echo '{"cmd":"laas","aar":2025}'
   echo '{"cmd":"lager_mappe","path":"'"$U/kopier"'","land":"NO"}'
 } | kjoer laast
+
+# Selskapet fra skjemaet: to aksjonærer, og bare bankinnskuddet i åpningsbalansen.
+echo '{"cmd":"skjema_lagre","felt":{"navn":"Fjellbekk Invest AS","org_nummer":"915429882","stiftelsesdato":"14.03.2022","aksjekapital":"30000","antall_aksjer":"300","adresse":"Bekkveien 2, 0450 Oslo","leder":"Jonas Fjell","epost":"jonas@example.no","bankinnskudd":"12000"},"aksjonaerer":[{"navn":"Jonas Fjell","fodselsnummer":"24847799354","antall_aksjer":"200"},{"navn":"Ida Fjell","fodselsnummer":"15876510089","antall_aksjer":"100"}]}' | kjoer uferdig
 
 # Mappene som er brukt, til «Bytt selskap» og startskjermen: holding sist, så den står først.
 for m in tom laast holding; do echo '{"cmd":"state"}' | kjoer $m; done
