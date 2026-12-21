@@ -26,7 +26,7 @@ Kun passive holdingselskaper: selskaper som eier aksjer i andre selskaper og ell
 | Utbytte for regnskapsåret (styrets forslag, ikke en banktransaksjon) | Avsatt utbytte (kortsiktig gjeld), reduserer egenkapital i avsetningsåret |
 | Renteinntekt fra banken | Andre finansinntekter (fullt skattepliktig, ingen fritaksmetode) |
 | Renter belastet av banken på kontoen (debetrenter) | Rentekostnader |
-| Penger inn fra et annet selskap, som eieren bekrefter er et lån | Andre langsiktige lån (gjeld). Långiveren står i `selskap.yaml` (`laangivere`). Låneavtalen er påkrevd bilag. Skal lånet betales tilbake innen ett år, eller kan det kreves tilbake når som helst, er det kortsiktig og utenfor modellen |
+| Penger inn fra et annet selskap, som eieren bekrefter er et lån | Andre langsiktige lån (gjeld). Långiveren står i `selskap.yaml` (`laangivere`). Låneavtalen er påkrevd bilag. Skal lånet betales tilbake innen ett år, eller kan det kreves tilbake når som helst, er det kortsiktig og utenfor modellen. Et oppgjør uten bank, ved motregning (for eksempel salg av en eierpost til långiveren mot lånet), er også utenfor modellen: flagg og stopp |
 | Penger ut til långiveren, bekreftet som nedbetaling, opp til utestående lån fra selskap | Reduserer andre langsiktige lån (gjeld), ikke egenkapital |
 | Renter på lån fra selskap, betalt fra kontoen | Rentekostnader |
 | Renter långiveren har lagt til lånet (ikke en banktransaksjon) | Rentekostnader, med andre langsiktige lån som motpost. Oppgaven fra långiveren over renter og saldo 31.12 er påkrevd bilag, og saldoen skal stemme med den |

@@ -29,7 +29,8 @@ sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
   oppgir långiveren og saldoen.
 - **Netto rentekostnader over 5 millioner kroner stopper året**, fordi rentefradraget da kan
   avskjæres (skatteloven § 6-41 fjerde ledd). Et lån som er kortsiktig, eller i en annen valuta,
-  er utenfor modellen, og veiviseren stopper.
+  er utenfor modellen, og veiviseren stopper. Det samme gjelder et oppgjør uten bank, for
+  eksempel et salg av aksjer til långiveren som gjøres opp mot lånet.
 - Modellen er endret i alle tre utgavene: `CLAUDE.md` og `bokforing`-skillen, `tla/Ekorn.tla`
   (med egenskapen `SelskapslaanBareRenterIResultat`) og `crates/core/src/modell.rs`.
   `config.yaml` fyller `andre_langsiktige_laan`, SAF-T har konto 2290, og

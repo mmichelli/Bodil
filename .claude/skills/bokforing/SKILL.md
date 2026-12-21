@@ -116,6 +116,7 @@ Et holdingselskap kan ha lånt penger av et annet selskap, for eksempel til å k
 - **Spør brukeren** om hver banklinje til eller fra långiveren: nytt lån, nedbetaling eller renter. Beskrivelsen alene avgjør det ikke. Låneavtalen er påkrevd bilag.
 - **Renter som legges til lånet** i stedet for å betales, står ikke i bankeksporten. Spør etter oppgaven fra långiveren over renter og saldo 31.12, før rentene som rentekostnader med lånet som motpost, og kontroller at saldoen 31.12 stemmer med oppgaven. Oppgaven er påkrevd bilag.
 - Rentene gir fradrag og øker underskuddet til fremføring. Er netto rentekostnader (rentekostnader minus renteinntekter) over 5 millioner kroner i året, kan fradraget avskjæres (skatteloven § 6-41, slå opp med `ekorn lov sktl 6-41`). Flagg og stopp.
+- **Flagg og stopp** når lånet er gjort opp helt eller delvis uten at pengene gikk over kontoen, for eksempel når selskapet selger en eierpost til långiveren og salget gjøres opp mot lånet (motregning). Verken salget eller nedbetalingen står da i bankeksporten.
 - **Flagg og spør** når lånet skal betales tilbake innen ett år eller kan kreves tilbake når som helst (kortsiktig gjeld), når det er i en annen valuta, eller har andre vilkår enn rente og nedbetaling. Det er utenfor modellen.
 
 ### Salg av eierpost

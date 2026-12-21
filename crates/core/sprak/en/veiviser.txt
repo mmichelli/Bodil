@@ -1201,8 +1201,8 @@ en: Interest that isn't paid from the account but added to the loan isn't in the
 nb: Saldo på lånet 31.12.{aar} ifølge långiveren
 en: Balance of the loan at 31.12.{aar} according to the lender
 
-nb: Saldoen {saldo} stemmer ikke med lånet 01.01 ({aapning}), linjene om lånet i bankeksporten og rentene du har oppgitt ({renter}). Les tallene en gang til på oppgaven fra långiveren. Er de riktige, mangler en linje om lånet i bankeksporten, eller en linje er ført som noe annet.
-en: The balance {saldo} doesn't match the loan at 01.01 ({aapning}), the lines about the loan in the bank export and the interest you entered ({renter}). Read the figures on the lender's statement once more. If they are right, a line about the loan is missing from the bank export, or a line has been entered as something else.
+nb: Saldoen {saldo} stemmer ikke med lånet 01.01 ({aapning}), linjene om lånet i bankeksporten og rentene du har oppgitt ({renter}). Les tallene en gang til på oppgaven fra långiveren. Er de riktige, mangler en linje om lånet i bankeksporten, en linje er ført som noe annet, eller lånet er gjort opp uten at pengene gikk over kontoen (velg det svaret).
+en: The balance {saldo} doesn't match the loan at 01.01 ({aapning}), the lines about the loan in the bank export and the interest you entered ({renter}). Read the figures on the lender's statement once more. If they are right, a line about the loan is missing from the bank export, a line has been entered as something else, or the loan has been settled without the money going through the account (choose that answer).
 
 nb: Skriv rentene som et beløp i kroner, 0 eller mer, for eksempel 12500.
 en: Enter the interest as an amount in kroner, 0 or more, for example 12500.
@@ -1248,3 +1248,9 @@ en: dividend
 
 nb: {foran} og {siste}
 en: {foran}, and {siste}
+
+nb: Lånet er gjort opp, helt eller delvis, uten at pengene gikk over kontoen, for eksempel ved at långiveren kjøpte aksjer av selskapet
+en: The loan has been settled, in full or in part, without the money going through the account, for example by the lender buying shares from the company
+
+nb: Et oppgjør ved motregning står ikke i bankeksporten, og et salg av aksjer til långiveren som gjøres opp mot lånet, fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
+en: A settlement by set-off isn't in the bank export, and Ekorn doesn't keep books for a sale of shares to the lender that is settled against the loan. The year stops, and an accountant must do the books for it.

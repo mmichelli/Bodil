@@ -58,7 +58,7 @@ Har selskapet lånt penger av et annet selskap, for eksempel til å kjøpe aksje
 
 Ofte betales ikke rentene, men legges til lånet. Da står de ikke i bankeksporten. Ved årets slutt spør Ekorn hvor mye renter som er lagt til, og hva saldoen er 31.12 ifølge oppgaven fra långiveren. Rentene føres som rentekostnader med lånet som motpost, og saldoen skal stemme med det Ekorn kommer fram til. Oppgaven og låneavtalen er påkrevde bilag.
 
-Rentene gir fradrag og øker underskuddet til fremføring. Er netto rentekostnader over 5 millioner kroner i året, kan fradraget avskjæres etter skatteloven § 6-41, og da stopper Ekorn. Et lån som skal betales tilbake innen ett år, eller kan kreves tilbake når som helst, er kortsiktig gjeld og utenfor modellen.
+Rentene gir fradrag og øker underskuddet til fremføring. Er netto rentekostnader over 5 millioner kroner i året, kan fradraget avskjæres etter skatteloven § 6-41, og da stopper Ekorn. Et lån som skal betales tilbake innen ett år, eller kan kreves tilbake når som helst, er kortsiktig gjeld og utenfor modellen. Det samme er et oppgjør uten bank: selger selskapet aksjer til långiveren og gjøres salget opp mot lånet, står verken salget eller nedbetalingen i bankeksporten, og Ekorn stopper året.
 
 ## Skatt
 

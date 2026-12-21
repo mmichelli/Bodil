@@ -1592,6 +1592,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                 ],
                 vec![
                     oppgi,
+                    utenfor("motregning", &tr!("Lånet er gjort opp, helt eller delvis, uten at pengene gikk over kontoen, for eksempel ved at långiveren kjøpte aksjer av selskapet"), &tr!("Et oppgjør ved motregning står ikke i bankeksporten, og et salg av aksjer til långiveren som gjøres opp mot lånet, fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.")),
                     utenfor("kortsiktig", &tr!("Lånet skal betales tilbake innen ett år, eller kan kreves tilbake når som helst"), &tr!("Et slikt lån står under kortsiktig gjeld, og det fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.")),
                     utenfor("annet", &tr!("Noe annet: lånet er i en annen valuta, eller har andre vilkår enn rente og nedbetaling"), &tr!("Det er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")),
                 ],
@@ -1622,7 +1623,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         };
         if saldo != etter.bal.andre_laan {
             // Tallet som ville gått gjennom oppgis ikke: da kontrollerte svaret ingenting.
-            spoer!(Spoersmaal { feil: Some(tr!("Saldoen {saldo} stemmer ikke med lånet 01.01 ({aapning}), linjene om lånet i bankeksporten og rentene du har oppgitt ({renter}). Les tallene en gang til på oppgaven fra långiveren. Er de riktige, mangler en linje om lånet i bankeksporten, eller en linje er ført som noe annet.", saldo = kr(saldo), aapning = kr(aapning.andre_laan), renter = kr(renter))), ..s })
+            spoer!(Spoersmaal { feil: Some(tr!("Saldoen {saldo} stemmer ikke med lånet 01.01 ({aapning}), linjene om lånet i bankeksporten og rentene du har oppgitt ({renter}). Les tallene en gang til på oppgaven fra långiveren. Er de riktige, mangler en linje om lånet i bankeksporten, en linje er ført som noe annet, eller lånet er gjort opp uten at pengene gikk over kontoen (velg det svaret).", saldo = kr(saldo), aapning = kr(aapning.andre_laan), renter = kr(renter))), ..s })
         }
         tilstand = etter;
         renter_lagt_til = renter;

@@ -227,3 +227,15 @@ fn saldoen_fra_laangiveren_maa_stemme() {
     assert_eq!(s.id, "selskapslaan");
     assert!(s.feil.as_deref().is_some_and(|f| f.contains("stemmer ikke")), "{:?}", s.feil);
 }
+
+/// Selger selskapet aksjer til långiveren og gjøres salget opp mot lånet, står det ikke i
+/// banken. Det fører ikke Ekorn: svaret stopper året.
+#[test]
+fn oppgjoer_mot_laanet_uten_bank_stopper_aaret() {
+    let mut g = grunnlag();
+    let mut alle = FOER_LINJA.to_vec();
+    alle.extend_from_slice(&[("linje", "selskapslaan_rente", &[][..]), ("kontoer", "nei", &[]), ("selskapslaan", "motregning", &[])]);
+    let vv = svar(&mut g, &alle);
+    assert!(vv.neste.is_none() && vv.regnskap_md.is_none());
+    assert!(vv.utenfor.as_deref().is_some_and(|u| u.contains("motregning")), "{:?}", vv.utenfor);
+}
