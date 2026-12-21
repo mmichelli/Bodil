@@ -1219,8 +1219,8 @@ pub fn legg_ved_bilag(rot: &Path, aar: i32, nr: &str, fil: &Path) -> Result<Kont
         let navn = f.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
         ["selskap.yaml", "config.yaml", ".env", laas::LAASFIL, BILAGSLISTE, "lager-signering.txt"].contains(&navn.as_str()) || navn.ends_with(".pem") || navn.ends_with(".key") || navn.starts_with("aksjonaerregister_") || navn.contains("nokkel")
     };
-    let hemmelige = [crate::sending::oppsett::mappe(), crate::lager::Oppsett::fra_miljo().mappe, crate::sikre::nokkelsti()];
-    if er_egen(fil) || er_egen(&ekte) || hemmelige.iter().filter_map(|m| m.canonicalize().ok()).any(|m| ekte.starts_with(m)) {
+    let hemmelige = [Some(crate::sending::oppsett::mappe()), crate::lager::Oppsett::fra_miljo().ok().map(|o| o.mappe), crate::privat::konfigmappe().ok(), crate::sikre::nokkelsti().ok()];
+    if er_egen(fil) || er_egen(&ekte) || hemmelige.iter().flatten().filter_map(|m| m.canonicalize().ok()).any(|m| ekte.starts_with(m)) {
         return Err(tr!("{fil} er en av Ekorns egne filer eller en nøkkel, og kan inneholde fødselsnummer. Den legges ikke ved som bilag.", fil = vist));
     }
     let filnavn = ekte.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
