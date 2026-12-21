@@ -298,7 +298,7 @@ Når Maskinporten er klar, ligger feltene for klient-ID og kid bak en utvidbar �
   drift }
 ```
 
-Når `mottakere` ikke er `null`, er lista over hvem som kan lese kopiene ikke godkjent, og ingen kopier lages. Vis `tekst` og hver nøkkel i `nokler` (en nøkkel eieren ikke har godkjent før, er merket), og knappen `knapp`, som sender `lager_godkjenn`. Mac- og Windows-appen viser foreløpig bare `sammendrag` og feilen; eieren godkjenner i terminalen.
+Når `mottakere` ikke er `null`, er lista over hvem som kan lese kopiene ikke godkjent, og ingen kopier lages. Vis `tekst` og hver nøkkel i `nokler` (en nøkkel eieren ikke har godkjent før, er merket), og knappen `knapp`, som sender `lager_godkjenn`: svaret er dialogen der eieren skriver «godkjenn».
 
 `sammendrag` står øverst og størst. Så lenge lagringen settes opp, er `steg` ikke `null`: `overskrift` («Steg 1 av 3»), og for `id` lik `velg_sted` måtene (`maater`), for `proev` knappen `lager_proev` med `navn` = `knapp.verdi`, for `forste_kopi` knappen `lager_sikre` med `aar` = `knapp.verdi`. Når `steg` er `null`, står måtene under `legg_til_tittel`.
 
@@ -444,7 +444,7 @@ Svarene på oppsettet står i `maskinporten.svar`.
 |---|---|---|
 | `lager_proev` | `navn` | Jobb. Prøver et sted med en liten prøvefil. Lager nøkkelen først hvis den ikke finnes |
 | `lager_sikre` | `aar` | Jobb. Lager den krypterte kopien av et låst år på hvert sted |
-| `lager_kontroller` | | Jobb. Kontrollerer kopiene |
+| `lager_kontroller` | `tekst`, `bekreftelse` | Jobb. Kontrollerer kopiene. Fant den en liste i et lagringssted som eieren må se først (på en ny maskin), er `result` i hendelsen `ferdig` `{dialog}` med hva `bekreft`, og ingenting er gjort. `tekst` er lista eieren så, og står i `args` |
 | `lager_hent` | `aar` | Jobb. Henter året tilbake fra en kopi, til en egen mappe. Regnskapsmappa endres ikke. `result`: `{tittel, tekst, lukk}` |
 | `lager_mappe` | `path`, `land` | Legger til en mappe som lagringssted, og starter jobben `lager_proev` for den |
 | `lager_s3` | `felt: {navn, adresse, bucket, region, nokkel_id, hemmelig}`, `land` | Legger til S3-lagring, og starter jobben `lager_proev` for den. Den hemmelige nøkkelen lagres bare på maskinen |

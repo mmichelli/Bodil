@@ -127,6 +127,9 @@ pub struct Oversikt {
 
 pub fn oversikt(rot: &Path, u: &Utseende, i_dag: NaiveDate) -> Oversikt {
     let (funn, _) = laas::kontroller(rot, false);
+    if let Ok(o) = crate::lager::Oppsett::fra_miljo() {
+        laas::husk_signerte(rot, &o);
+    }
     let mangler_selskap = !rot.join("selskap.yaml").exists();
     let eksempel = !mangler_selskap && crate::skjema::har_eksempeldata(rot);
     // Selskapet er lagret, men åpningsbalansen går ikke opp ennå.

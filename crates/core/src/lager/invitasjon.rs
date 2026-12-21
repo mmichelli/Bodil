@@ -59,7 +59,12 @@ pub fn les(kode: &str) -> Result<Invitasjon, String> {
         return Err(tr!("Invitasjonen er laget av en nyere Ekorn. Oppdater Ekorn og prøv igjen. Ingenting er endret."));
     }
     let s = |n: &str| v[n].as_str().unwrap_or_default().trim().to_string();
-    let inv = Invitasjon { navn: s("navn"), endpoint: s("endpoint"), bucket: s("bucket"), region: s("region"), nokkel_id: s("nokkel_id"), hemmelig: Hemmelig::ny(s("hemmelig")), land: s("land"), drift: s("drift") };
+    // Navnet og hvem som driver, vises og havner i fortegnelsen. Resten er ett ord hver.
+    let tekst = |n: &str| crate::paa_en_linje(&s(n), 200);
+    if ["endpoint", "bucket", "region", "nokkel_id", "hemmelig", "land"].iter().any(|n| s(n).len() > 300 || !s(n).chars().all(|c| c.is_ascii_graphic() && c != '|')) {
+        return Err(feil());
+    }
+    let inv = Invitasjon { navn: tekst("navn"), endpoint: s("endpoint"), bucket: s("bucket"), region: s("region"), nokkel_id: s("nokkel_id"), hemmelig: Hemmelig::ny(s("hemmelig")), land: s("land"), drift: tekst("drift") };
     if inv.endpoint.is_empty() || inv.bucket.is_empty() || inv.nokkel_id.is_empty() || inv.hemmelig.avslor().is_empty() || inv.land.is_empty() {
         return Err(feil());
     }

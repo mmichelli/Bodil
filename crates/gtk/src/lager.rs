@@ -131,9 +131,27 @@ impl Lagring {
         });
     }
 
+    /// Kontrollen. På en ny maskin finner den en liste i lagringsstedene, som eieren må se først.
     fn kontroller(self: &Rc<Self>) {
         let (rot, oppsett) = (self.rot.clone(), self.oppsett.clone());
-        self.bak(move || vl::kontroller(&rot, &oppsett, &i_dag().to_string()), |s, r| s.meld_svar(r));
+        self.bak(
+            move || vl::listeforslag(&rot, &oppsett).ok_or_else(|| vl::kontroller(&rot, &oppsett, &i_dag().to_string())),
+            |s, r| match r {
+                Err(svar) => s.meld_svar(svar),
+                Ok((forslag, [tittel, tekst, knapp])) => {
+                    let d = adw::AlertDialog::new(Some(&tittel), Some(&tekst));
+                    d.add_responses(&[("avbryt", &crate::t("felles.avbryt")), ("bruk", &knapp)]);
+                    let (s2, forslag) = (s.clone(), Cell::new(Some(forslag)));
+                    d.connect_response(Some("bruk"), move |_, _| {
+                        let (rot, oppsett) = (s2.rot.clone(), s2.oppsett.clone());
+                        if let Some(f) = forslag.take() {
+                            s2.bak(move || vl::godta_og_kontroller(&rot, &oppsett, &f, &i_dag().to_string()), |s, r| s.meld_svar(r));
+                        }
+                    });
+                    d.present(Some(&s.dialog));
+                }
+            },
+        );
     }
 
     fn hent_tilbake(self: &Rc<Self>, aar: i32) {

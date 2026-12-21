@@ -46,6 +46,7 @@ struct Lagring: View {
             Text(side["sammendrag"].t).font(look.h3).foregroundStyle(look.blekk).fixedSize(horizontal: false, vertical: true)
             if let m = side["minst"].ikkeTom { Tekst(m, dempet: true) }
             Melding(side["melding"])
+            if side["mottakere"].finnes { mottakere(side["mottakere"]) }
             if side["sted"].finnes { sted(side["sted"]) }
             if side["steg"].finnes { steg(side["steg"]) }
             if n["finnes"].b {
@@ -156,6 +157,20 @@ struct Lagring: View {
                     }
                 }
             }
+        }
+    }
+
+    /// Hvem som kan lese kopiene, når eieren ikke har godkjent lista. Knappen åpner dialogen
+    /// der eieren skriver at lista er sett.
+    private func mottakere(_ m: J) -> some View {
+        Boks(farge: look.advarsel) {
+            Text(m["tittel"].t).font(look.f(look.tekst, .semibold)).foregroundStyle(look.blekk)
+            Tekst(m["tekst"].t)
+            ForEach(m["nokler"].liste) { n in
+                Text(n.j.t).font(.system(.callout, design: .monospaced)).foregroundStyle(look.blekk)
+                    .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+            }
+            Knapp(navn: m["knapp"].t, framhevet: true) { core.send("lager_godkjenn") }
         }
     }
 

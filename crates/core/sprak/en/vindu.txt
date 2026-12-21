@@ -790,13 +790,6 @@ nb: Nøkkelen er laget: {sti}
 en: The key has been created: {sti}
   Public part: {offentlig}
 
-nb: VIKTIG: Mister du nøkkelfila, kan ingen sikrede år leses igjen.
-  Skriv den ut, og lagre den i en passordbehandler.
-  Legg den aldri i git eller sammen med kopiene.
-en: IMPORTANT: If you lose the key file, no backed-up year can be read again.
-  Print it, and keep it in a password manager.
-  Never put it in git or next to the backups.
-
 # Siden «Send inn» (crates/gtk/src/sende.rs).
 nb: Send inn
 en: Submit
@@ -1394,3 +1387,21 @@ en: New copies of the accounts can be read with these keys: {nokler}. Only appro
 
 nb: godkjenn
 en: approve
+
+nb: Bruk lista
+en: Use the list
+
+nb: Bruke lista over kopiene fra lagringsstedet?
+en: Use the list of copies from the storage place?
+
+nb: bruk
+en: use
+
+nb: VIKTIG: Mister du nøkkelfila, kan ingen sikrede år leses igjen.
+  Ta vare på den og på lager-signering.txt i samme mappe, som viser at kopiene er dine.
+  Skriv ut gjenopprettingsarket under Lagring: det har begge.
+  Legg dem aldri i git eller sammen med kopiene.
+en: IMPORTANT: If you lose the key file, no backed-up years can be read again.
+  Keep it and lager-signering.txt in the same folder, which shows that the copies are yours.
+  Print the recovery sheet under Storage: it has both.
+  Never put them in git or together with the copies.

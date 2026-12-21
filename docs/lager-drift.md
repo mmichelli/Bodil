@@ -49,6 +49,19 @@ Kjør `sett-opp.sh` på nytt som root, med de samme argumentene. Det
 
 Husk `ADMIN_TILLAT`: uten den er admin-adressen stengt etter oppgraderingen.
 
+### Oppgradere til 1.6.1
+
+Hent den nye mappa `deploy/lager`, og kjør `sett-opp.sh` på nytt som root med de samme argumentene (og `ADMIN_TILLAT` og `KOPI_TIL` som før). `garage.toml`, tokenene og kopiene står. Det
+
+- stenger opplasting i deler (S3 multipart) i Caddy, og avbryter påbegynte opplastinger i plassene. Ekorn legger hver fil med én PUT. En opplasting i deler teller ikke i kvoten før den er ferdig, så påbegynte opplastinger kunne fylt disken,
+- setter en grense på 200 filer på hver plass som ikke har en. En eier har én fil per år per selskap, og tre til (lista, signaturen og en prøvefil): ti selskaper med ti år hver er 130. Trenger noen flere, sett det selv med `garage bucket set-quotas --max-objects <antall> <bøtte>`: en grense som finnes, røres ikke,
+- setter opp diskvakta (under),
+- og starter Caddy og påmeldingen på nytt, så det nye oppsettet og programmet gjelder.
+
+### Når disken blir full
+
+`diskvakt.sh` kjører hver time fra cron. Er mer enn 80 % av disken brukt, skriver den det til systemloggen (`journalctl -t ekorn-lager`), og cron sender linja på e-post hvis maskinen kan det. Vil du ha beskjeden på telefonen, oppgi en adresse som tar imot en POST med tekst, for eksempel et emne hos ntfy: `VARSEL_URL=https://ntfy.sh/<et langt, tilfeldig navn>`. Den huskes i `hemmelig/varsel`. Linja har maskinnavnet og hvor full disken er, ikke noe om dem som bruker stedet.
+
 ### Sikkerhetskopi av tjeneren
 
 Tjeneren er én maskin. Sikkerhetskopien er det som redder den når disken ryker. Oppgi hvor den skal ligge når du setter opp:
@@ -82,7 +95,7 @@ Vil du heller sette opp Garage selv, gjør det etter Garages dokumentasjon. Ekor
 
 ## 2. Koble Ekorn til tjeneren
 
-I vinduet: **Lagring**, nederst **Driv et lagringssted for venner …**. Fyll inn navnet vennene ser (for eksempel «Hos Ola»), S3-adressen, admin-adressen, regionen (`garage`), hvordan vennene når deg, kvoten per venn, og admin-tokenet. Trykk **Koble til og sjekk**.
+I Ekorn for Linux: **Lagring**, nederst **Driv et lagringssted for venner …** (Mac- og Windows-appen har ikke denne delen). Fyll inn navnet vennene ser (for eksempel «Hos Ola»), S3-adressen, admin-adressen, regionen (`garage`), hvordan vennene når deg, kvoten per venn, og admin-tokenet. Trykk **Koble til og sjekk**.
 
 Ekorn sjekker at tjeneren svarer og godtar tokenet før noe lagres. Oppsettet ligger i `~/.config/ekorn/drift.yaml`, og tokenet for seg i `drift.hemmelig`, som bare du kan lese. Tokenet står aldri i loggen.
 
@@ -142,7 +155,8 @@ Det som stopper misbruk, er at plassen er liten og at det er grenser:
 
 | Grense | Standard | Valg |
 |---|---|---|
-| Nye plasser per adresse per døgn | 3 | `--per-adresse` |
+| Nye plasser per adresse per døgn (for IPv6: per nett, /64) | 3 | `--per-adresse` |
+| Filer per plass | 200 | `garage bucket set-quotas --max-objects` |
 | Nye plasser i alt per døgn | 200 | `--per-dogn` |
 | Plasser i alt på tjeneren | 2000 | `--i-alt` |
 
@@ -209,4 +223,4 @@ Regn med at en tjener på nettet blir angrepet, og at den som prøver, har lest 
 
 `crates/core/tests/lager_drift.rs` kjører mot en falsk Garage (også påmeldingen og grensene), og, når `EKORN_GARAGE` peker på Garage-programmet, mot en ekte Garage: koble til, invitere, vennen blir med og skriver, leser og låser opp en prøvefil, ny kode stenger den gamle ute, og å stenge virker. Påmeldingen prøves på samme måte på en ekte port: en Ekorn spør, blir med og prøver stedet, får nei når grensen er nådd, og søppel på porten gir et svar og ikke en heng.
 
-Sikkerhetskopien er prøvd for hånd mot en ekte Garage uten Docker: `kopi.sh` kopierte, `hent-tilbake.sh` satte tjeneren opp i en tom mappe, og bøtta, nøkkelen og tildelingen var tilbake. Et objekt lagret før sikkerhetskopien ble hentet over S3 fra den gjenopprettede tjeneren, med den samme nøkkelen, og var likt bit for bit. Skriptene er ikke kjørt som root på en ekte tjener med Docker. Det som er prøvd for hånd i Docker: Garage v2.6.0 uten `admin_token`, som bruker 10001 med `read_only` og `cap_drop: [ALL]`; tokenet med begrenset omfang svarer på helsesjekken, men får nei på `ListKeys` og `CreateAdminToken`; påmeldingen med de samme begrensningene ga en plass med sitt eget token; Caddy starter som bruker 10001 på port 443, og admin-adressen avviser alle når `ADMIN_TILLAT` ikke er satt. `sett-opp.sh` er kjørt uten Docker (`UTEN_DOCKER=1`) mot en Garage i Docker: tokenene lages én gang, gjenbrukes, og byttes med `ROTER=1`, og argumenter med anførselstegn eller klammer stoppes.
+Sikkerhetskopien er prøvd for hånd mot en ekte Garage uten Docker: `kopi.sh` kopierte, `hent-tilbake.sh` satte tjeneren opp i en tom mappe, og bøtta, nøkkelen og tildelingen var tilbake. Et objekt lagret før sikkerhetskopien ble hentet over S3 fra den gjenopprettede tjeneren, med den samme nøkkelen, og var likt bit for bit. Skriptene er ikke kjørt som root på en ekte tjener med Docker. Det som er prøvd for hånd i Docker: Garage v2.6.0 uten `admin_token`, som bruker 10001 med `read_only` og `cap_drop: [ALL]`; tokenet med begrenset omfang svarer på helsesjekken, men får nei på `ListKeys` og `CreateAdminToken`; påmeldingen med de samme begrensningene ga en plass med sitt eget token; Caddy starter som bruker 10001 på port 443, og admin-adressen avviser alle når `ADMIN_TILLAT` ikke er satt. Sperren for opplasting i deler er prøvd med Caddy 2.11 foran en ekte Garage: PUT, GET og HEAD går gjennom, og `POST`, `uploads` og `uploadId` får nei, også når navnet er kodet (`uploa%64Id`). `sett-opp.sh` er kjørt uten Docker (`UTEN_DOCKER=1`) mot en Garage i Docker: tokenene lages én gang, gjenbrukes, og byttes med `ROTER=1`, og argumenter med anførselstegn eller klammer stoppes.

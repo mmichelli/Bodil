@@ -18,6 +18,8 @@
 #   EKORN_VERSJON=v1.6.1                   Ekorn-utgaven påmeldingen kjører
 #   EKORN_SHA256=<sjekksum>                sjekksummen du har kontrollert selv, når gh ikke finnes
 #   ROTER=1                                lager nye admin-tokener og tar bort de gamle
+#   VARSEL_URL=https://ntfy.sh/<emne>      adressen som får beskjed når disken blir full (en
+#                                          POST med én linje tekst). Huskes til neste gang
 #
 # Begge navnene må peke på maskinen (DNS) før Caddy kan hente sertifikater. Kapasiteten er
 # hvor mye av disken Garage kan bruke. Skriptet lager garage.toml med nye hemmeligheter
@@ -40,6 +42,8 @@ EKORN_SHA256=${EKORN_SHA256:-}
 EKORN_REPO=${EKORN_REPO:-mmichelli/Ekorn}
 ADMIN_TILLAT=${ADMIN_TILLAT:-}
 ROTER=${ROTER:-}
+# Filer en bøtte kan ha, det samme som MAKS_FILER i crates/core/src/lager/drift.rs.
+MAKS_FILER=200
 # Brukeren tjenestene kjører som i containerne (compose.yaml).
 TJENESTE=10001
 # Hvordan garage-kommandoen kjøres. Testene setter den til et lokalt program.
@@ -60,6 +64,7 @@ for v in "$S3_VERT" "$ADMIN_VERT"; do
 done
 case "$KAPASITET" in '' | *[!0-9KMGTBi]*) stopp "Kapasiteten skal være et tall med enhet, for eksempel 100G." ;; esac
 case "$ADMIN_TILLAT" in *[!0-9A-Fa-f.:/\ ]*) stopp "ADMIN_TILLAT skal være IP-adresser eller nett (203.0.113.7/32), skilt med mellomrom." ;; esac
+case "${VARSEL_URL:-}" in '' | https://*) ;; *) stopp "VARSEL_URL skal begynne med https://." ;; esac
 case "$EKORN_VERSJON" in v[0-9]*) ;; *) stopp "EKORN_VERSJON skal være en utgave, for eksempel v1.6.1." ;; esac
 case "${EKORN_VERSJON#v}" in *[!0-9.]*) stopp "EKORN_VERSJON skal være en utgave, for eksempel v1.6.1." ;; esac
 case "$EKORN_SHA256" in '') ;; *[!0-9a-f]*) stopp "EKORN_SHA256 skal være 64 tegn 0-9 og a-f." ;; *) [ ${#EKORN_SHA256} -eq 64 ] || stopp "EKORN_SHA256 skal være 64 tegn 0-9 og a-f." ;; esac
@@ -231,7 +236,37 @@ fi
 if [ -z "${UTEN_DOCKER:-}" ]; then
 	skriv_env
 	docker compose up -d
+	# Caddy og påmeldingen leser oppsettet og programmet bare når de starter: uten dette ville
+	# en oppgradering ikke gjelde før neste omstart.
+	docker compose up -d --force-recreate --no-deps caddy
+	[ "$AAPENT" != aapent ] || docker compose up -d --force-recreate --no-deps paamelding
 fi
+
+# Plassene fra før 1.6.1 har ingen grense for antall filer, og kan ha påbegynte opplastinger i
+# deler, som er stengt nå. En grense du har satt selv, står. Kvoten i MB røres ikke.
+for b in $($GARAGE bucket list 2>/dev/null | grep -oE 'ekorn-[a-z0-9-]+' | sort -u); do
+	case "$($GARAGE bucket info "$b" 2>/dev/null)" in
+	*'maximum number of objects'*) ;;
+	*) $GARAGE bucket set-quotas --max-objects "$MAKS_FILER" "$b" >/dev/null 2>&1 && echo "$b kan nå ha høyst $MAKS_FILER filer." ;;
+	esac
+	$GARAGE bucket cleanup-incomplete-uploads --older-than 1h "$b" >/dev/null 2>&1 || true
+done
+
+# Diskvakta: én gang i timen, også uten sikkerhetskopi. Adressen den varsler, ligger i
+# hemmelig/, ikke i cron: den som kjenner den, kan sende falske varsler.
+if [ -n "${VARSEL_URL:-}" ]; then
+	(umask 077 && printf '%s\n' "$VARSEL_URL" > hemmelig/varsel)
+fi
+if [ -z "${UTEN_DOCKER:-}" ] && [ -d /etc/cron.d ] && trygg_sti "$LAGER"; then
+	install -d -o root -g root -m 0755 /usr/local/lib/ekorn-lager
+	install -o root -g root -m 0755 diskvakt.sh /usr/local/lib/ekorn-lager/diskvakt.sh
+	printf '%s\n' "23 * * * * root LAGER='$LAGER' /usr/local/lib/ekorn-lager/diskvakt.sh" > /etc/cron.d/ekorn-lager-disk
+	chmod 0644 /etc/cron.d/ekorn-lager-disk
+	echo "Diskvakta ser etter hver time, og sier fra når disken er 80 % full (journalctl -t ekorn-lager)."
+else
+	echo "Kjør diskvakt.sh hver time fra cron, så får du vite det før disken er full."
+fi
+[ -s hemmelig/varsel ] || echo "Ingen adresse får varselet om full disk. Oppgi en med VARSEL_URL=https://…, eller se i systemloggen."
 
 # Sikkerhetskopien: én gang nå, og så hver natt. Uten KOPI_TIL sies det fra at den mangler.
 # Cron kjører en kopi av kopi.sh som bare root kan endre, ikke den i denne mappa.
@@ -275,7 +310,7 @@ fi
 if [ -n "$NYTT" ]; then
 	cat <<TEKST
 
-Ferdig. I Ekorn: Lagring, «Driv et lagringssted for venner …», og fyll inn:
+Ferdig. I Ekorn for Linux: Lagring, «Driv et lagringssted for venner …», og fyll inn:
 
   S3-adressen:    https://$S3_VERT
   Admin-adressen: https://$ADMIN_VERT

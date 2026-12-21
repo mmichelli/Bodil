@@ -25,17 +25,16 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use chrono::NaiveDate;
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signer, VerifyingKey};
 use serde_json::{json, Value};
 use yaml_rust2::Yaml;
 
-use crate::laas::{er_laast, sha256, sti_i_aar, LAASFIL};
-use crate::{mottakere, privat, sikre, tr};
+use crate::laas::{self, er_laast, sha256, sti_i_aar, LAASFIL};
+use crate::{mottakere, paa_en_linje, privat, signering, sikre, tr};
 
 pub use s3::Hemmelig;
 
 pub const KONFIGFIL: &str = "lager.yaml";
-const SIGNERINGSFIL: &str = "lager-signering.txt";
 const SIKRING: &str = "sikring";
 const LISTE: &str = "lager.json";
 const KONTROLL: &str = "kontroll.json";
@@ -199,7 +198,7 @@ impl Konfig {
                 "s3" => Slag::S3 { endpoint: felt(&p, "endpoint"), bucket: felt(&p, "bucket"), region: felt(&p, "region"), nokkel_id: felt(&p, "nokkel_id") },
                 annet => return Err(tr!("{fil}: «{slag}» er ikke et slag lagringssted Ekorn kjenner. Bruk mappe eller s3.", fil = fil.display(), slag = annet)),
             };
-            plasser.push(Plass { navn: felt(&p, "navn"), slag, land: felt(&p, "land").to_uppercase(), drift: felt(&p, "drift") });
+            plasser.push(Plass { navn: felt(&p, "navn"), slag, land: felt(&p, "land").to_uppercase(), drift: paa_en_linje(&felt(&p, "drift"), 200) });
         }
         let original_land = y["original_land"].as_str().unwrap_or("NO").to_uppercase();
         let standard = y["standard"].as_str().map(str::to_string).filter(|n| plasser.iter().any(|p| &p.navn == n));
@@ -440,12 +439,17 @@ pub fn konto(rot: &Path) -> String {
     format!("ekorn/{}", if id.is_empty() { "selskap".to_string() } else { id })
 }
 
+/// Vet Ekorn hvilket selskap mappa gjelder?
+pub(crate) fn har_orgnr(rot: &Path) -> bool {
+    fra_selskap(rot, "org_nummer").is_some()
+}
+
 fn kopinavn(aar: i32) -> String {
     format!("{aar}.tar.gz.age")
 }
 
 // ---------------------------------------------------------------------------------------
-// Signeringsnøkkelen og den signerte lista.
+// Den signerte lista.
 
 pub(crate) fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
@@ -454,31 +458,6 @@ pub(crate) fn hex(b: &[u8]) -> String {
 pub(crate) fn fra_hex(s: &str) -> Option<Vec<u8>> {
     let s = s.trim();
     s.len().is_multiple_of(2).then(|| (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok()).collect::<Option<Vec<u8>>>()).flatten()
-}
-
-/// Eierens signeringsnøkkel. Lages første gang den trengs, når `lag` er sann.
-pub(crate) fn signeringsnokkel(oppsett: &Oppsett, lag: bool) -> Result<Option<SigningKey>, String> {
-    let fil = oppsett.mappe.join(SIGNERINGSFIL);
-    if fil.exists() {
-        privat::sjekk_bare_eier(&fil)?;
-    }
-    if let Ok(t) = fs::read_to_string(&fil) {
-        let linje = t.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with('#')).unwrap_or("");
-        let frø: [u8; 32] = fra_hex(linje).and_then(|b| b.try_into().ok()).ok_or_else(|| tr!("{fil} er ikke en signeringsnøkkel Ekorn kan lese. Flytt den ikke: uten den kan lista over sikrede år ikke signeres.", fil = fil.display()))?;
-        return Ok(Some(SigningKey::from_bytes(&frø)));
-    }
-    if !lag {
-        return Ok(None);
-    }
-    let nokkel = SigningKey::generate(&mut rand::rngs::OsRng);
-    let innhold = format!(
-        "# Ekorns signeringsnøkkel for lista over sikrede år. Laget {}. Del den aldri.\n# offentlig: {}\n{}\n",
-        crate::i_dag(),
-        hex(nokkel.verifying_key().as_bytes()),
-        hex(&nokkel.to_bytes())
-    );
-    privat::skriv(&fil, innhold.as_bytes(), true)?;
-    Ok(Some(nokkel))
 }
 
 /// Ett år i lista.
@@ -540,37 +519,219 @@ impl Liste {
 
 /// Er `sig` (hex) eierens signatur på `data`?
 fn signatur_stemmer(oppsett: &Oppsett, data: &[u8], sig: &str) -> bool {
-    let Ok(Some(n)) = signeringsnokkel(oppsett, false) else { return false };
-    let offentlig: VerifyingKey = n.verifying_key();
-    let Some(b) = fra_hex(sig).and_then(|b| <[u8; 64]>::try_from(b).ok()) else { return false };
-    offentlig.verify(data, &Signature::from_bytes(&b)).is_ok()
+    signering::nokkel(oppsett).ok().flatten().is_some_and(|n| signering::stemmer(&n.verifying_key(), data, sig))
 }
 
-/// Lista `data` med signaturen `sig`, når den er eierens.
-pub(crate) fn signert_liste(oppsett: &Oppsett, data: &[u8], sig: &str) -> Option<Liste> {
-    signatur_stemmer(oppsett, data, sig).then(|| Liste::fra_json(&String::from_utf8_lossy(data))).flatten()
+/// Lista `data` med signaturen `sig`, når den er laget med `nokkel`.
+pub(crate) fn signert_liste(nokkel: &VerifyingKey, data: &[u8], sig: &str) -> Option<Liste> {
+    signering::stemmer(nokkel, data, sig).then(|| Liste::fra_json(&String::from_utf8_lossy(data))).flatten()
 }
 
-/// Lista i regnskapsmappa: `None` når ingen år er sikret til lagrene. Den andre verdien
-/// sier om signaturen er eierens.
-pub fn les_liste(rot: &Path, oppsett: &Oppsett) -> Option<(Liste, bool)> {
+/// Lista i regnskapsmappa slik den står: innholdet, og om signaturen er eierens.
+fn les_lokal(rot: &Path, oppsett: &Oppsett) -> Option<(Liste, bool)> {
     let data = fs::read(rot.join(SIKRING).join(LISTE)).ok()?;
     let sig = fs::read_to_string(rot.join(SIKRING).join(format!("{LISTE}.sig"))).unwrap_or_default();
-    let liste = Liste::fra_json(&String::from_utf8_lossy(&data)).unwrap_or_default();
-    Some((liste, signatur_stemmer(oppsett, &data, &sig)))
+    Some((Liste::fra_json(&String::from_utf8_lossy(&data)).unwrap_or_default(), signatur_stemmer(oppsett, &data, &sig)))
+}
+
+/// Hvorfor Ekorn ikke stoler på lista i regnskapsmappa: den er ikke signert av eieren, gjelder
+/// et annet selskap, eller er eldre enn den maskinen sist signerte.
+fn listefeil(rot: &Path, oppsett: &Oppsett, liste: &Liste, egen: bool) -> Option<String> {
+    if !egen {
+        Some(tr!("Lista over sikrede år ({mappe}/{fil}) er ikke signert med din nøkkel. Den kan være endret av noen andre.", mappe = SIKRING, fil = LISTE))
+    } else if liste.konto != konto(rot) {
+        Some(tr!("Lista over sikrede år ({mappe}/{fil}) gjelder et annet selskap.", mappe = SIKRING, fil = LISTE))
+    } else if signering::liste_sist(rot, oppsett).is_some_and(|sist| liste.signert < sist) {
+        Some(tr!("Lista over sikrede år ({mappe}/{fil}) er eldre enn den Ekorn sist signerte på denne maskinen.", mappe = SIKRING, fil = LISTE))
+    } else {
+        None
+    }
+}
+
+/// Lista i regnskapsmappa: `None` når ingen år er sikret til lagrene. Den andre verdien sier
+/// om Ekorn kan stole på den: signert av eieren, for dette selskapet, og ikke eldre enn den
+/// maskinen sist signerte.
+pub fn les_liste(rot: &Path, oppsett: &Oppsett) -> Option<(Liste, bool)> {
+    les_lokal(rot, oppsett).map(|(l, egen)| {
+        let gyldig = listefeil(rot, oppsett, &l, egen).is_none();
+        (l, gyldig)
+    })
 }
 
 /// Signerer lista og skriver den i regnskapsmappa. Gir (lista, signaturen) som lagt i lagrene.
 fn skriv_liste(rot: &Path, oppsett: &Oppsett, liste: &mut Liste) -> Result<(Vec<u8>, String), String> {
-    let nokkel = signeringsnokkel(oppsett, true)?.expect("lages over");
-    liste.signert = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+    let nokkel = signering::nokkel_eller_ny(rot, oppsett)?;
+    liste.konto = konto(rot);
+    // Tidspunktet går aldri bakover, heller ikke når klokka gjør det: en eldre liste godtas ikke.
+    let naa = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+    liste.signert = naa.max(signering::liste_sist(rot, oppsett).unwrap_or_default());
     let data = liste.til_json().into_bytes();
     let sig = hex(&nokkel.sign(&data).to_bytes());
     let mappe = rot.join(SIKRING);
     fs::create_dir_all(&mappe).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = mappe.display(), e))?;
     fs::write(mappe.join(LISTE), &data).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = LISTE, e))?;
     fs::write(mappe.join(format!("{LISTE}.sig")), format!("{sig}\n")).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = LISTE, e))?;
+    signering::husk_liste(rot, oppsett, &liste.signert)?;
     Ok((data, sig))
+}
+
+// ---------------------------------------------------------------------------------------
+// Lista fra lagringsstedene: på en ny maskin, eller når den i regnskapsmappa ikke er til å
+// stole på.
+
+/// En liste Ekorn fant, men ikke tar i bruk før eieren har sett den og godtatt den.
+#[derive(Clone, Debug)]
+pub struct Listeforslag {
+    liste: Liste,
+    /// Hvor den ligger. Tomt når ingen liste kan brukes, og eieren kan begynne på en ny.
+    fra: String,
+    /// Signert med nøkkelen på denne maskinen?
+    egen: bool,
+    /// Eldre enn den denne maskinen sist signerte?
+    eldre: bool,
+    /// Det de andre lagringsstedene svarte.
+    svar: Vec<String>,
+}
+
+impl Listeforslag {
+    /// Signert av eieren, og ikke eldre enn den maskinen sist signerte. Andre lister godtas
+    /// bare ved tastaturet.
+    pub fn trygt(&self) -> bool {
+        self.egen && !self.eldre
+    }
+
+    /// Sjekksummen til lista: det eieren så, er det som godtas.
+    pub fn merke(&self) -> String {
+        s3::sha256_hex(self.liste.til_json().as_bytes())
+    }
+
+    /// Lista slik eieren ser den: selskapet, datoen og årene, og hva som er usikkert.
+    pub fn tekst(&self) -> String {
+        let svar: String = self.svar.iter().map(|s| format!("\n  - {s}")).collect();
+        if self.fra.is_empty() {
+            return tr!("Lista over sikrede år mangler i regnskapsmappa eller kan ikke brukes, og Ekorn fant ingen annen for dette selskapet. Vent til alle lagringsstedene svarer hvis du kan. Ellers kan du begynne på en ny liste, og kopiere hvert låst år på nytt etterpå. Ingen kopier slettes.") + &svar;
+        }
+        let aarene: Vec<String> = self.liste.aar.iter().map(|o| o.aar.to_string()).collect();
+        let aarene = if aarene.is_empty() { tr!("ingen") } else { aarene.join(", ") };
+        let hode = tr!("Ekorn fant en liste over kopiene i {fra}. Selskap: {selskap}. Signert: {dato}. År: {aarene}.", fra = self.fra, selskap = selskap_i(&self.liste.konto), dato = vis_tidspunkt(&self.liste.signert), aarene);
+        let resten = if !self.egen {
+            tr!("Den er ikke signert med signeringsnøkkelen på denne maskinen. Det er riktig hvis nøkkelen er ny, eller hvis arket ditt manglet den. Ellers kan noen andre ha laget lista: hvem som helst med den offentlige nøkkelen din kan lage kopier som ser riktige ut.")
+        } else if self.eldre {
+            tr!("Den er signert med din nøkkel, men er eldre enn den Ekorn sist signerte på denne maskinen. Lagringsstedet kan ha mistet den nyeste, eller holde den tilbake.")
+        } else {
+            tr!("Den er signert med din nøkkel. Mangler det et år du vet er kopiert, er dette ikke den nyeste lista.")
+        };
+        format!("{hode} {resten}{svar}")
+    }
+
+    fn feil(&self) -> String {
+        let videre = if self.trygt() { tr!("Kjør årskontrollen, så spør Ekorn om du vil bruke den (ekorn lager kontroller). Ingenting er endret.") } else { tr!("Du kan godta den ved tastaturet i en terminal: kjør ekorn lager kontroller. Ingenting er endret.") };
+        format!("{}{}{videre}", self.tekst(), if self.svar.is_empty() { " " } else { "\n" })
+    }
+}
+
+/// Selskapet i en liste eller en kvittering, slik eieren kjenner det: «org.nr. 123456785».
+pub(crate) fn selskap_i(konto: &str) -> String {
+    let id = paa_en_linje(konto.trim_start_matches("ekorn/"), 60);
+    if id.len() == 9 && id.chars().all(|c| c.is_ascii_digit()) { tr!("org.nr. {id}", id) } else { id }
+}
+
+/// Datoen i et tidspunkt fra en liste noen andre kan ha laget.
+fn vis_tidspunkt(s: &str) -> String {
+    s.get(..10).and_then(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").ok()).map_or_else(|| tr!("ukjent dato"), norsk)
+}
+
+/// Lista Ekorn bygger på.
+pub enum Listevalg {
+    Klar(Liste),
+    /// Eieren må godta den først.
+    MaaGodtas(Listeforslag),
+    /// Ingen liste noe sted, og denne maskinen har aldri signert noen.
+    Ingen,
+}
+
+/// Resultatet av å lete etter lista.
+pub struct Listesoek {
+    pub valg: Listevalg,
+    /// Det hvert lagringssted uten en liste eieren har signert, svarte.
+    svar: Vec<String>,
+    /// Når lista i regnskapsmappa er byttet ut med en fra lagringsstedene: hvorfor.
+    byttet: Option<String>,
+}
+
+/// Lista i regnskapsmappa når den er til å stole på og ingen steder har en nyere, ellers den
+/// fra lagringsstedene. En liste maskinen ikke har signert selv, må eieren godta.
+pub fn finn_liste(rot: &Path, oppsett: &Oppsett, lagre: &[Aapnet]) -> Listesoek {
+    let konto = konto(rot);
+    let sist = signering::liste_sist(rot, oppsett);
+    let (mut egne, mut andre, mut svar) = (Vec::new(), Vec::new(), Vec::new());
+    for l in lagre {
+        let navn = &l.plass.navn;
+        let (data, sig) = match (l.lager.hent(&format!("{konto}/{LISTE}")), l.lager.hent(&format!("{konto}/{LISTE}.sig"))) {
+            (Err(e), _) | (_, Err(e)) => {
+                svar.push(tr!("{navn}: svarte ikke: {e}", navn, e));
+                continue;
+            }
+            (Ok(None), _) => {
+                svar.push(tr!("{navn}: fant ingen signert liste.", navn));
+                continue;
+            }
+            (Ok(Some(data)), Ok(sig)) => (data, String::from_utf8_lossy(&sig.unwrap_or_default()).into_owned()),
+        };
+        match Liste::fra_json(&String::from_utf8_lossy(&data)) {
+            Some(liste) if liste.konto != konto => svar.push(tr!("{navn}: fant ingen signert liste for dette selskapet. Lista der gjelder {selskap}.", navn, selskap = selskap_i(&liste.konto))),
+            Some(liste) if signatur_stemmer(oppsett, &data, &sig) => egne.push((liste, navn.clone())),
+            liste => {
+                svar.push(tr!("{navn}: fant ingen signert liste. Den som ligger der, er ikke signert med din nøkkel.", navn));
+                andre.extend(liste.filter(|l| !l.aar.is_empty()).map(|l| (l, navn.clone())));
+            }
+        }
+    }
+    let mut byttet = None;
+    let lokal = les_lokal(rot, oppsett).map(|(l, egen)| {
+        let feil = listefeil(rot, oppsett, &l, egen);
+        (l, egen, feil)
+    });
+    let nyeste = |l: Vec<(Liste, String)>| l.into_iter().reduce(|a, b| if b.0.signert > a.0.signert { b } else { a });
+    let forslag = |liste: Liste, fra: String, egen: bool| {
+        let eldre = egen && sist.as_ref().is_some_and(|s| liste.signert < *s);
+        Listevalg::MaaGodtas(Listeforslag { liste, fra, egen, eldre, svar: svar.clone() })
+    };
+    let valg = match (lokal, nyeste(egne.clone())) {
+        (Some((mut l, _, None)), f) if f.as_ref().is_none_or(|(f, _)| f.signert <= l.signert) => {
+            // Et sted som var borte da lista ble laget på nytt, kan ha år eieren har signert før.
+            for o in egne.into_iter().flat_map(|(e, _)| e.aar) {
+                if l.finn(o.aar).is_none() {
+                    l.sett(o);
+                }
+            }
+            Listevalg::Klar(l)
+        }
+        // Den siste lista denne maskinen signerte: eieren har alt godtatt den.
+        (lokal, Some((f, _))) if sist.as_ref() == Some(&f.signert) => {
+            byttet = lokal.and_then(|(_, _, feil)| feil).map(|feil| format!("{feil} {}", tr!("Den er byttet ut med den signerte lista fra lagringsstedene.")));
+            Listevalg::Klar(f)
+        }
+        (_, Some((f, fra))) => forslag(f, fra, true),
+        (Some((l, egen, _)), None) if l.konto == konto && !l.aar.is_empty() => forslag(l, tr!("regnskapsmappa"), egen),
+        (lokal, None) => match nyeste(andre) {
+            Some((l, fra)) => forslag(l, fra, false),
+            None if lokal.is_some() || sist.is_some() => forslag(Liste::default(), String::new(), false),
+            None => Listevalg::Ingen,
+        },
+    };
+    Listesoek { valg, svar, byttet }
+}
+
+/// Eieren har sett lista og godtar den: den signeres og legges i regnskapsmappa. Den som lå
+/// der, blir liggende ved siden av. Lagringsstedene får den ved neste årskontroll eller kopi.
+pub fn godta_liste(rot: &Path, oppsett: &Oppsett, forslag: &Listeforslag) -> Result<(), String> {
+    oppsett.sjekk(rot)?;
+    let fil = rot.join(SIKRING).join(LISTE);
+    if fil.exists() {
+        fs::copy(&fil, rot.join(SIKRING).join(format!("{LISTE}.gammel"))).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = LISTE, e))?;
+    }
+    skriv_liste(rot, oppsett, &mut forslag.liste.clone()).map(|_| ())
 }
 
 // ---------------------------------------------------------------------------------------
@@ -756,7 +917,7 @@ pub fn oversikt(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Oversikt {
     let liste = les_liste(rot, oppsett);
     let kontroll = Kontroll::les(rot);
     let n = konfig.plasser.len();
-    let laaste: Vec<i32> = crate::laas::aarsmapper(rot).into_iter().filter(|a| er_laast(rot, *a)).collect();
+    let laaste: Vec<i32> = laas::aarsmapper(rot).into_iter().filter(|a| er_laast(rot, *a)).collect();
     if n == 0 && !laaste.is_empty() {
         advarsler.push(tr!("Ingen lagringssteder er satt opp. Legg til minst tre steder kopiene kan ligge (ekorn lager legg-til mappe <sti> --land NO)."));
     } else if n > 0 && konfig.teller() < MINST {
@@ -766,8 +927,8 @@ pub fn oversikt(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Oversikt {
         let (navn, land) = (&p.navn, landnavn(&p.land));
         advarsler.push(tr!("{navn} ligger i {land}, ikke i Norge. Da skal skattekontoret ha skriftlig beskjed (bokføringsforskriften § 7-5). Ekorn har skrevet brevet: brev-til-skattekontoret-{navn}.md.", navn, land));
     }
-    if let Some((_, false)) = &liste {
-        advarsler.push(tr!("Lista over sikrede år ({mappe}/{fil}) er ikke signert med din nøkkel. Den kan være endret av noen andre. Kjør årskontrollen: den henter den signerte lista igjen (ekorn lager kontroller).", mappe = SIKRING, fil = LISTE));
+    if let Some(feil) = les_lokal(rot, oppsett).and_then(|(l, egen)| listefeil(rot, oppsett, &l, egen)) {
+        advarsler.push(tr!("{feil} Kjør årskontrollen: den leter etter den signerte lista i lagringsstedene (ekorn lager kontroller).", feil));
     }
     for s in &kontroll.svikt {
         let (lager, d, hva) = (&s.lager, norsk(dato(&s.dato)), &s.hva);
@@ -785,6 +946,13 @@ pub fn oversikt(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Oversikt {
     }
     if !oppsett.nokkel.exists() && !i_lista.is_empty() {
         advarsler.push(tr!("Nøkkelen {fil} finnes ikke på denne maskinen, så kopiene kan ikke låses opp og kontrolleres her. Legg den tilbake fra gjenopprettingsarket eller passordbehandleren.", fil = oppsett.nokkel.display()));
+    }
+    if oppsett.nokkel.exists() {
+        if signering::mangler(rot, oppsett) {
+            advarsler.push(tr!("Signeringsnøkkelen {fil} finnes ikke på denne maskinen, så Ekorn kan ikke se at lista over kopiene og låsene er dine. Legg den tilbake fra gjenopprettingsarket. Har du den ikke lenger, lag en ny i en terminal: ekorn lager signering ny.", fil = oppsett.mappe.join(signering::FIL).display()));
+        } else if (!i_lista.is_empty() || laaste.iter().any(|a| sikre::er_sikret(rot, *a))) && signering::sist_ark(rot, oppsett) != ark_innhold(oppsett, &konfig) {
+            advarsler.push(tr!("Skriv ut et nytt gjenopprettingsark, og kast det gamle. Et ark skrevet før Ekorn 1.6.1, eller før du la til et lagringssted på nett, kan mangle noe du trenger på en ny maskin: signeringsnøkkelen, eller tilgangen til lagringsstedet (ekorn lager gjenopprettingsark)."));
+        }
     }
     let mut alle: BTreeSet<i32> = i_lista.clone();
     alle.extend(laaste.iter().copied());
@@ -852,7 +1020,7 @@ pub fn fortegnelse(rot: &Path, konfig: &Konfig, liste: &Liste, kontroll: &Kontro
             Slag::Mappe { .. } => "mappe",
             Slag::S3 { .. } => "S3-lagring",
         };
-        let drift = if p.drift.is_empty() { String::new() } else { format!(", drevet av {}", p.drift) };
+        let drift = if p.drift.is_empty() { String::new() } else { format!(", drevet av {}", p.drift.replace('|', "/")) };
         ut += &format!("| Kopi: {} | {}{drift} | {slag} | {} |\n", p.navn, p.hvor(), landnavn(&p.land));
     }
     ut += "\n## Siste test\n\n";
@@ -1076,32 +1244,10 @@ fn laas_filer_mangler(rot: &Path, aar: i32) -> Result<Vec<String>, String> {
     Ok(laas["filer"].as_object().map(|f| f.keys().filter(|n| !sti_i_aar(&mappe, n).exists()).cloned().collect()).unwrap_or_default())
 }
 
-/// Lista Ekorn bygger på: den i regnskapsmappa når den er eierens, ellers en signert fra et lager.
-fn gjeldende_liste(rot: &Path, oppsett: &Oppsett, lagre: &[Aapnet], funn: &mut Vec<String>) -> Liste {
-    let konto = konto(rot);
-    match les_liste(rot, oppsett) {
-        Some((l, true)) => l,
-        lokal => {
-            let mut beste: Option<Liste> = None;
-            for l in lagre {
-                let (Ok(Some(data)), Ok(Some(sig))) = (l.lager.hent(&format!("{konto}/{LISTE}")), l.lager.hent(&format!("{konto}/{LISTE}.sig"))) else { continue };
-                if signatur_stemmer(oppsett, &data, &String::from_utf8_lossy(&sig)) {
-                    if let Some(liste) = Liste::fra_json(&String::from_utf8_lossy(&data)) {
-                        if beste.as_ref().is_none_or(|b| liste.signert > b.signert) {
-                            beste = Some(liste);
-                        }
-                    }
-                }
-            }
-            if lokal.is_some() {
-                funn.push(match &beste {
-                    Some(_) => tr!("Lista over sikrede år i regnskapsmappa var ikke signert med din nøkkel, og er byttet ut med den signerte lista fra lagringsstedene."),
-                    None => tr!("Lista over sikrede år i regnskapsmappa er ikke signert med din nøkkel, og ingen lagringssteder har en signert liste. Ekorn stoler ikke på den."),
-                });
-            }
-            beste.unwrap_or_else(|| Liste { konto: konto.clone(), ..Liste::default() })
-        }
-    }
+/// Er originalen i regnskapsmappa den samme som ble sikret, med alle filene?
+fn original_hel(rot: &Path, o: &Oppfoering) -> bool {
+    let laas = rot.join(o.aar.to_string()).join(LAASFIL);
+    sha256(&laas).ok().as_deref() == Some(o.laas_sha256.as_str()) && laas_filer_mangler(rot, o.aar).is_ok_and(|m| m.is_empty()) && laas::kontroller(rot, false).0.iter().all(|f| !f.starts_with(&o.aar.to_string()))
 }
 
 /// Hvorfor et år som ikke er låst, ikke kopieres. Eieren skal aldri låse et år for å få en
@@ -1123,10 +1269,12 @@ pub fn sikre_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[Aapnet
     if !mangler.is_empty() {
         return Err(tr!("Disse filene står i låsen, men finnes ikke her: {filer}. Ingenting er sikret. Sikre året fra maskinen som har alle filene.", filer = mangler.join(", ")));
     }
-    let liste = match les_liste(rot, oppsett) {
-        Some((_, false)) => return Err(tr!("Lista over sikrede år er ikke signert med din nøkkel, så Ekorn bygger ikke videre på den. Kjør årskontrollen først (ekorn lager kontroller). Ingenting er sikret.")),
-        Some((l, true)) => l,
-        None => Liste { konto: konto(rot), ..Liste::default() },
+    // En liste som ligger i et lagringssted fra før (på en ny maskin), skal ikke skrives over.
+    let soek = finn_liste(rot, oppsett, lagre);
+    let mut liste = match soek.valg {
+        Listevalg::Klar(l) => l,
+        Listevalg::MaaGodtas(f) => return Err(f.feil()),
+        Listevalg::Ingen => Liste::default(),
     };
     let mut kontroll = Kontroll::les(rot);
     let laas_sha = sha256(&rot.join(aar.to_string()).join(LAASFIL))?;
@@ -1134,7 +1282,7 @@ pub fn sikre_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[Aapnet
     let mut tenkt = liste.clone();
     tenkt.sett(Oppfoering { aar, fil: kopinavn(aar), lagre: lagre.iter().map(|l| l.plass.navn.clone()).collect(), tidspunkt: i_dag.into(), ..Oppfoering::default() });
     let (kryptert, mottakere) = lag_kopi(rot, oppsett, aar, &fortegnelse(rot, konfig, &tenkt, &kontroll, i_dag))?;
-    let mut linjer = Vec::new();
+    let mut linjer: Vec<String> = soek.byttet.into_iter().collect();
     if oppsett.nokkel.exists() {
         let (_, funn, _) = sikre::les_kopi(&oppsett.nokkel, &kryptert)?;
         if !funn.is_empty() {
@@ -1158,8 +1306,6 @@ pub fn sikre_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[Aapnet
         kontroll.lagre.insert(g.clone(), (i_dag.into(), true));
         linjer.push(tr!("{navn}: kopien er lagt der, lest tilbake og stemmer.", navn = g));
     }
-    let mut liste = liste;
-    liste.konto = k.clone();
     liste.sett(Oppfoering { aar, fil: kopinavn(aar), sha256: sha, laas_sha256: laas_sha, lagre: gode.clone(), tidspunkt: i_dag.to_string(), mottakere });
     let (data, sig) = skriv_liste(rot, oppsett, &mut liste)?;
     for (navn, e) in legg_ut_liste(lagre, &k, &data, &sig) {
@@ -1167,12 +1313,6 @@ pub fn sikre_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[Aapnet
     }
     kontroll.aar.insert(aar, Aarssjekk { sjekket: gode.clone(), tapt: false, dato: i_dag.into() });
     kontroll.skriv(rot)?;
-    // Kvitteringen `ekorn` ser etter, når to hele kopier finnes (som `ekorn sikre`).
-    let kvittering = rot.join(SIKRING).join(format!("{aar}.json"));
-    if gode.iter().map(|g| konfig.vekt(g)).sum::<usize>() >= 2 && !kvittering.exists() {
-        let k = json!({"aar": aar, "sikret": i_dag, "fil": kopinavn(aar), "sha256": liste.finn(aar).map(|o| o.sha256.clone()), "laas_sha256": liste.finn(aar).map(|o| o.laas_sha256.clone()), "lagre": gode});
-        fs::write(&kvittering, serde_json::to_string_pretty(&k).unwrap() + "\n").map_err(|e| e.to_string())?;
-    }
     skriv_fortegnelse(rot, konfig, &liste, &kontroll, i_dag)?;
     let t = tilstand(Some(&(liste, true)), &kontroll, konfig, aar, dato(i_dag));
     linjer.push(tilstandstekst(aar, &t));
@@ -1203,7 +1343,9 @@ enum Funnet {
     Hel,
     Mangler,
     Endret,
-    Svarer(String),
+    /// Kopien er den som står i lista, men nøkkelen på denne maskinen låser den ikke opp.
+    Laast(String),
+    SvarerIkke(String),
 }
 
 /// Årskontrollen: henter hver kopi fra hvert lager, låser den opp, sjekker den mot den
@@ -1212,11 +1354,19 @@ pub fn kontroller_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[A
     oppsett.sjekk(rot)?;
     let idag = dato(i_dag);
     let mut r = Rapport::default();
-    let mut liste = gjeldende_liste(rot, oppsett, lagre, &mut r.funn);
+    let soek = finn_liste(rot, oppsett, lagre);
+    r.funn.extend(soek.byttet);
+    let mut liste = match soek.valg {
+        Listevalg::Klar(l) => l,
+        Listevalg::MaaGodtas(f) => return Err(f.feil()),
+        Listevalg::Ingen => Liste::default(),
+    };
     if liste.aar.is_empty() && r.funn.is_empty() {
         // Ingenting er kopiert: det er ingen kontroll, og den skrives ikke ned som en.
         r.linjer.push(tr!("Ingen år er kopiert ennå, så det er ingenting å kontrollere."));
-        let laast = crate::laas::aarsmapper(rot).into_iter().find(|a| er_laast(rot, *a) && !kan_slettes(*a, idag));
+        // På en ny maskin kan det være et sted som ikke svarer, eller holder noe tilbake.
+        r.linjer.extend(soek.svar);
+        let laast = laas::aarsmapper(rot).into_iter().find(|a| er_laast(rot, *a) && !kan_slettes(*a, idag));
         r.linjer.push(match laast {
             Some(aar) => tr!("{aar} er låst og kan kopieres nå (ekorn lager sikre {aar}).", aar),
             None => tr!("Den første kopien lages når et år er sendt inn og låst. Til da er lagringsstedene klare, og du trenger ikke gjøre noe."),
@@ -1229,16 +1379,19 @@ pub fn kontroller_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[A
     let k = konto(rot);
     let mut kontroll = Kontroll::les(rot);
     kontroll.svikt.clear();
-    // Lister i lagrene som ikke er eierens, nevnes: de erstattes under.
+    // Lister i lagrene som ikke er eierens, nevnes når de er erstattet.
+    let mut fremmede = Vec::new();
     for l in lagre {
         if let (Ok(Some(data)), sig) = (l.lager.hent(&format!("{k}/{LISTE}")), l.lager.hent(&format!("{k}/{LISTE}.sig"))) {
             let sig = sig.ok().flatten().map(|s| String::from_utf8_lossy(&s).into_owned()).unwrap_or_default();
             if !signatur_stemmer(oppsett, &data, &sig) {
-                r.funn.push(tr!("Lista i {navn} er ikke signert med din nøkkel. Den er erstattet med den signerte.", navn = l.plass.navn));
+                fremmede.push(tr!("Lista i {navn} er ikke signert med din nøkkel. Den er erstattet med den signerte.", navn = l.plass.navn));
             }
         }
     }
+    laas::husk_signerte(rot, oppsett);
     let mut nye = Vec::new();
+    let (mut alle_hele, mut originaler, mut gjort) = (true, true, true);
     for o in liste.aar.clone() {
         let aar = o.aar;
         if kan_slettes(aar, idag) {
@@ -1250,7 +1403,7 @@ pub fn kontroller_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[A
         let mut god: Option<Vec<u8>> = None;
         for l in lagre {
             let f = match l.lager.hent(&navn) {
-                Err(e) => Funnet::Svarer(e),
+                Err(e) => Funnet::SvarerIkke(e),
                 Ok(None) => Funnet::Mangler,
                 Ok(Some(b)) if s3::sha256_hex(&b) != o.sha256 => Funnet::Endret,
                 Ok(Some(b)) => match sikre::les_kopi(&oppsett.nokkel, &b) {
@@ -1258,70 +1411,85 @@ pub fn kontroller_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[A
                         god.get_or_insert(b);
                         Funnet::Hel
                     }
-                    _ => Funnet::Endret,
+                    Ok(_) => Funnet::Endret,
+                    Err(e) => Funnet::Laast(e),
                 },
             };
             funnet.push(f);
         }
+        let original = original_hel(rot, &o);
+        originaler &= original;
         let mut oppf = o.clone();
-        if god.is_none() {
-            // Ingen hel kopi: originalen brukes, når den er den samme som ble sikret.
-            let lokal = rot.join(aar.to_string()).join(LAASFIL);
-            let original_hel = lokal.exists() && sha256(&lokal).ok().as_deref() == Some(o.laas_sha256.as_str()) && laas_filer_mangler(rot, aar).map(|m| m.is_empty()).unwrap_or(false) && crate::laas::kontroller(rot, false).0.iter().all(|f| !f.starts_with(&format!("{aar}")));
-            if original_hel {
-                let (b, m) = lag_kopi(rot, oppsett, aar, &fortegnelse(rot, konfig, &liste, &kontroll, i_dag))?;
-                oppf.sha256 = s3::sha256_hex(&b);
-                oppf.mottakere = m;
-                god = Some(b);
-                funnet.iter_mut().for_each(|f| if *f == Funnet::Hel { *f = Funnet::Endret });
-                r.funn.push(tr!("Ingen lagringssteder hadde en hel kopi av {aar}. Ekorn laget en ny kopi fra originalen i regnskapsmappa.", aar));
-            } else {
-                r.funn.push(tr!("{aar} finnes ikke helt i noe lagringssted, og originalen er endret eller borte. Året kan være tapt. Snakk med regnskapsføreren.", aar));
-                kontroll.aar.insert(aar, Aarssjekk { sjekket: Vec::new(), tapt: true, dato: i_dag.into() });
-                continue;
-            }
+        // En ny kopi lages bare når det er et sted som svarer og mangler den. Et sted som ikke
+        // svarer, kan ha den hele gamle.
+        let ny_kopi = god.is_none() && original && funnet.iter().any(|f| matches!(f, Funnet::Mangler | Funnet::Endret));
+        if ny_kopi {
+            let (b, m) = lag_kopi(rot, oppsett, aar, &fortegnelse(rot, konfig, &liste, &kontroll, i_dag))?;
+            oppf.sha256 = s3::sha256_hex(&b);
+            oppf.mottakere = m;
+            god = Some(b);
         }
-        let god = god.expect("satt over");
         let mut hele = Vec::new();
+        let mut uviss = false;
         for (l, f) in lagre.iter().zip(funnet) {
             let lnavn = l.plass.navn.clone();
-            match f {
-                Funnet::Hel => {
-                    hele.push(lnavn.clone());
-                    kontroll.lagre.insert(lnavn, (i_dag.into(), true));
-                }
-                Funnet::Svarer(e) => {
+            let ok = match f {
+                Funnet::Hel => true,
+                Funnet::SvarerIkke(e) => {
+                    uviss = true;
                     r.funn.push(tr!("{navn} svarte ikke: {e}", navn = lnavn, e));
-                    kontroll.lagre.insert(lnavn, (i_dag.into(), false));
+                    false
+                }
+                Funnet::Laast(e) => {
+                    uviss = true;
+                    r.funn.push(tr!("Kopien av {aar} i {navn} er den som står i lista, men kan ikke låses opp med nøkkelen på denne maskinen: {e} Legg tilbake nøkkelen kopien ble laget med. Er den borte, lag nye kopier fra originalen (ekorn lager sikre {aar}).", aar, navn = lnavn, e = med_punktum(&e)));
+                    false
                 }
                 f => {
                     let hva = if f == Funnet::Mangler { tr!("manglet") } else { tr!("var endret") };
-                    let ut = legg_ut(std::slice::from_ref(l), &navn, &god, &oppf.sha256);
-                    if ut.0.is_empty() {
-                        let e = ut.1.first().map(|x| x.1.clone()).unwrap_or_default();
-                        r.funn.push(tr!("Kopien av {aar} i {navn} {hva}, og kunne ikke erstattes: {e}", aar, navn = lnavn, hva, e));
-                        kontroll.lagre.insert(lnavn, (i_dag.into(), false));
-                    } else {
-                        r.funn.push(tr!("Kopien av {aar} i {navn} {hva}. Den er erstattet med en hel kopi.", aar, navn = lnavn, hva));
-                        hele.push(lnavn.clone());
-                        kontroll.lagre.insert(lnavn, (i_dag.into(), true));
-                    }
+                    let feil = god.as_ref().map(|g| legg_ut(std::slice::from_ref(l), &navn, g, &oppf.sha256).1.pop());
+                    r.funn.push(match &feil {
+                        // Ingen hel kopi å legge der.
+                        None => tr!("Kopien av {aar} i {navn} {hva}.", aar, navn = lnavn, hva),
+                        Some(None) => tr!("Kopien av {aar} i {navn} {hva}. Den er erstattet med en hel kopi.", aar, navn = lnavn, hva),
+                        Some(Some((_, e))) => tr!("Kopien av {aar} i {navn} {hva}, og kunne ikke erstattes: {e}", aar, navn = lnavn, hva, e),
+                    });
+                    matches!(feil, Some(None))
                 }
+            };
+            kontroll.lagre.insert(lnavn.clone(), (i_dag.into(), ok));
+            if ok {
+                hele.push(lnavn);
             }
         }
-        oppf.lagre = hele.clone();
-        nye.push(oppf);
-        kontroll.aar.insert(aar, Aarssjekk { sjekket: hele.clone(), tapt: false, dato: i_dag.into() });
-        r.kontrollert += 1;
+        alle_hele &= !hele.is_empty();
+        let tapt = hele.is_empty() && !original && !uviss;
+        gjort &= !hele.is_empty() || tapt;
+        kontroll.aar.insert(aar, Aarssjekk { sjekket: hele.clone(), tapt, dato: i_dag.into() });
+        // Lista endres bare når en hel kopi er sett. Ellers står den gamle, og de gamle kopiene
+        // gjelder når lagringsstedet svarer igjen.
+        if hele.is_empty() {
+            r.funn.push(if tapt {
+                tr!("{aar} finnes ikke helt i noe lagringssted, og originalen er endret eller borte. Året kan være tapt. Snakk med regnskapsføreren.", aar)
+            } else {
+                tr!("Ekorn fikk ikke sett noen hel kopi av {aar}. Lista over kopiene er ikke endret. Prøv igjen når lagringsstedene svarer.", aar)
+            });
+        } else {
+            if ny_kopi {
+                r.funn.push(tr!("Ingen lagringssteder hadde en hel kopi av {aar}. Ekorn laget en ny kopi fra originalen i regnskapsmappa.", aar));
+            }
+            nye.push(Oppfoering { lagre: hele, ..oppf });
+            r.kontrollert += 1;
+        }
         let t = tilstand(Some(&(Liste { aar: vec![o.clone()], ..Liste::default() }, true)), &kontroll, konfig, aar, idag);
         r.linjer.push(tilstandstekst(aar, &t));
     }
-    for o in nye {
-        liste.sett(o);
-    }
-    liste.konto = k.clone();
-    if !liste.aar.is_empty() {
+    let endret = !nye.is_empty();
+    nye.into_iter().for_each(|o| liste.sett(o));
+    // Så Ekorn ingen hel kopi noe sted, er det ikke noe nytt å signere.
+    if endret {
         let (data, sig) = skriv_liste(rot, oppsett, &mut liste)?;
+        r.funn.extend(fremmede);
         for (navn, e) in legg_ut_liste(lagre, &k, &data, &sig) {
             r.funn.push(tr!("{navn} tok ikke imot lista over sikrede år: {e}", navn, e));
             kontroll.lagre.insert(navn, (i_dag.into(), false));
@@ -1330,15 +1498,21 @@ pub fn kontroller_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[A
     if konfig.teller() < MINST {
         r.funn.push(tr!("Bare {n} av minst {minst} lagringssteder er satt opp. Med så få kan ett forsvinne og et annet svikte før du merker det, og da er året tapt. Legg til et lagringssted til (ekorn lager legg-til).", n = konfig.plasser.len(), minst = MINST));
     }
-    if !r.funn.is_empty() && !kontroll.aar.values().any(|a| a.tapt) {
-        r.linjer.push(tr!("Ingenting er tapt: originalen ligger på maskinen din, og hvert år finnes helt i minst ett lagringssted."));
+    if !r.funn.is_empty() && r.kontrollert > 0 && alle_hele {
+        r.linjer.push(if originaler { tr!("Ingenting er tapt: originalen ligger på maskinen din, og hvert år finnes helt i minst ett lagringssted.") } else { tr!("Hvert år finnes helt i minst ett lagringssted.") });
     }
-    kontroll.sist = Some(i_dag.into());
+    // Et år ingen svarte for, er ikke kontrollert: da er årskontrollen loven ber om, ikke gjort.
+    if gjort {
+        kontroll.sist = Some(i_dag.into());
+    }
     kontroll.funn = r.funn.clone();
     kontroll.skriv(rot)?;
     skriv_fortegnelse(rot, konfig, &liste, &kontroll, i_dag)?;
-    let neste = norsk(idag.checked_add_months(chrono::Months::new(12)).unwrap_or(idag));
-    r.linjer.push(tr!("Resultatet står i {fil}. Neste årskontroll innen {neste}.", fil = FORTEGNELSE, neste));
+    r.linjer.push(if gjort {
+        tr!("Resultatet står i {fil}. Neste årskontroll innen {neste}.", fil = FORTEGNELSE, neste = norsk(idag.checked_add_months(chrono::Months::new(12)).unwrap_or(idag)))
+    } else {
+        tr!("Dette teller ikke som en årskontroll: Ekorn fikk ikke sett en hel kopi av hvert år. Kjør den igjen.")
+    });
     Ok(r)
 }
 
@@ -1385,7 +1559,7 @@ pub fn krypter_paa_nytt_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagr
             kontroll.meld_svikt(n, i_dag, e);
         }
         if gode.is_empty() {
-            linjer.push(tr!("{aar}: ingen lagringssteder tok imot den nye kopien. Den gamle ligger der fortsatt.", aar = o.aar));
+            linjer.push(tr!("{aar}: Ekorn fikk ikke bekreftet den nye kopien i noe lagringssted. Kjør ekorn lager kontroller.", aar = o.aar));
             continue;
         }
         let aar = o.aar;
@@ -1474,6 +1648,7 @@ pub fn regnskapsforer(rot: &Path, oppsett: &Oppsett, nokkel: &str, fjern: bool, 
     Ok(vec![
         tr!("Regnskapsføreren er lagt til i {fil} med nøkkelen {nokkel}. Sjekk at det er den regnskapsføreren ga deg. Nye kopier kan leses av regnskapsføreren, men ikke endres uten at det oppdages: lista over kopiene og lista over mottakere er signert med din nøkkel.", fil, nokkel),
         tr!("Eldre år kan regnskapsføreren lese når de er kryptert på nytt (ekorn lager regnskapsforer <nøkkel> --eldre)."),
+        tr!("Gi regnskapsføreren den offentlige signeringsnøkkelen din, så regnskapsføreren kan se at en kopi er din med ekorn les-kopi <fil> --signert-av <nøkkel>. Den er ikke hemmelig: {offentlig}", offentlig = signering_offentlig(oppsett).unwrap_or_default()),
     ])
 }
 
@@ -1510,7 +1685,7 @@ pub fn steg(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Steg {
         return Steg::Proev { navn: konfig.plasser[0].navn.clone() };
     }
     let i_lista: BTreeSet<i32> = les_liste(rot, oppsett).map(|(l, _)| l.aar.iter().map(|o| o.aar).collect()).unwrap_or_default();
-    if let Some(aar) = crate::laas::aarsmapper(rot).into_iter().find(|a| er_laast(rot, *a) && !i_lista.contains(a) && !kan_slettes(*a, i_dag)) {
+    if let Some(aar) = laas::aarsmapper(rot).into_iter().find(|a| er_laast(rot, *a) && !i_lista.contains(a) && !kan_slettes(*a, i_dag)) {
         return Steg::ForsteKopi { aar };
     }
     if virker < MINST {
@@ -1679,12 +1854,18 @@ pub struct Stopp {
 }
 
 impl Stopp {
+    /// Teksten og handlingen, på hver sin linje når teksten er en liste over stedene.
+    fn med(&self, vis: impl Fn(&Handling) -> String) -> String {
+        let skille = if self.tekst.contains('\n') { "\n" } else { " " };
+        self.handling.as_ref().map_or_else(|| self.tekst.clone(), |h| format!("{}{skille}{}", self.tekst, vis(h)))
+    }
+
     pub fn vindu(&self) -> String {
-        self.handling.as_ref().map_or_else(|| self.tekst.clone(), |h| format!("{} {}", self.tekst, h.vindu()))
+        self.med(Handling::vindu)
     }
 
     pub fn terminal(&self) -> String {
-        self.handling.as_ref().map_or_else(|| self.tekst.clone(), |h| format!("{} {}", self.tekst, h.terminal()))
+        self.med(Handling::terminal)
     }
 }
 
@@ -1800,44 +1981,65 @@ pub fn sammendrag(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> String {
 /// og filene blir liggende der; finnes den fra før, stopper Ekorn. Skriver ingenting i
 /// regnskapsmappa. Gir (mappa filene ligger i, når de ble liggende, filene, lagringsstedet).
 pub fn hent_tilbake_med(rot: &Path, oppsett: &Oppsett, lagre: &[Aapnet], aar: i32, til: Option<&Path>) -> Result<(Option<PathBuf>, Vec<String>, String), Stopp> {
-    let ingen = || Stopp { tekst: tr!("Fant ingen hel kopi av {aar} å hente. Ingenting er endret, og originalen ligger fortsatt på maskinen din.", aar), handling: Some(Handling::Kontroller) };
+    // Originalen nevnes bare når den faktisk ligger her: på en ny maskin gjør den ikke det.
+    let original = if er_laast(rot, aar) && laas_filer_mangler(rot, aar).is_ok_and(|m| m.is_empty()) { format!(" {}", tr!("Originalen ligger fortsatt på maskinen din.")) } else { String::new() };
+    let steder = |svar: &[String]| svar.iter().map(|s| format!("\n  - {s}")).collect::<String>();
+    let soek = finn_liste(rot, oppsett, lagre);
     // Er året aldri kopiert, er det ingenting å kontrollere heller: si hvorfor i stedet.
-    let aldri = || Stopp {
-        tekst: if crate::laas::er_laast(rot, aar) {
-            tr!("{aar} er ikke kopiert ennå. Lag kopiene nå (ekorn lager sikre {aar}). Originalen ligger fortsatt på maskinen din.", aar)
+    let aldri = || {
+        let tekst = if er_laast(rot, aar) {
+            tr!("{aar} er ikke kopiert ennå. Lag kopiene nå (ekorn lager sikre {aar}).", aar)
+        } else if rot.join(aar.to_string()).is_dir() {
+            tr!("{aar} er ikke kopiert ennå: et år kopieres når det er sendt inn og låst. Ingenting er endret.", aar)
         } else {
-            tr!("{aar} er ikke kopiert ennå: et år kopieres når det er sendt inn og låst. Originalen ligger på maskinen din, og ingenting er endret.", aar)
-        },
-        handling: None,
+            tr!("{aar} står ikke i noen liste over kopier som Ekorn fant. Er dette en ny maskin, må selskap.yaml ha organisasjonsnummeret, og lagringsstedene være lagt til. Ingenting er endret.", aar)
+        };
+        Stopp { tekst: format!("{tekst}{original}{}", steder(&soek.svar)), handling: None }
     };
-    let Some((liste, true)) = les_liste(rot, oppsett) else { return Err(aldri()) };
+    let liste = match &soek.valg {
+        Listevalg::Klar(l) => l,
+        Listevalg::MaaGodtas(f) if f.trygt() => return Err(Stopp { tekst: tr!("{liste} Årskontrollen spør om du vil bruke den. Ingenting er endret.", liste = f.tekst()), handling: Some(Handling::Kontroller) }),
+        Listevalg::MaaGodtas(f) => return Err(f.feil().into()),
+        Listevalg::Ingen => return Err(aldri()),
+    };
     let o = liste.finn(aar).ok_or_else(aldri)?;
     let fil = format!("{}/{}", konto(rot), o.fil);
+    let mut svar = Vec::new();
     for l in lagre {
-        let Ok(Some(b)) = l.lager.hent(&fil) else { continue };
-        if s3::sha256_hex(&b) != o.sha256 {
-            continue;
-        }
-        let Ok((_, funn, tar)) = sikre::les_kopi(&oppsett.nokkel, &b) else { continue };
-        if !funn.is_empty() {
-            continue;
-        }
+        let navn = &l.plass.navn;
+        let lest = match l.lager.hent(&fil) {
+            Ok(Some(b)) if s3::sha256_hex(&b) == o.sha256 => sikre::les_kopi(&oppsett.nokkel, &b),
+            Ok(Some(_)) => Err(tr!("kopien er ikke den som står i lista.")),
+            Ok(None) => Err(tr!("kopien er ikke der.")),
+            Err(e) => Err(tr!("svarte ikke: {e}", e)),
+        };
+        let tar = match lest {
+            Ok((laas, funn, tar)) if funn.is_empty() && laas == o.laas_sha256 => tar,
+            Ok(_) => {
+                svar.push(format!("{navn}: {}", tr!("filene i kopien stemmer ikke med låsen.")));
+                continue;
+            }
+            Err(e) => {
+                svar.push(format!("{navn}: {e}"));
+                continue;
+            }
+        };
         let filer = match til {
             Some(til) => {
                 privat::ny_mappe(til)?;
-                let mappe = sikre::pakk_ut_data(&tar, til).map_err(|_| ingen())?;
-                crate::laas::filer_i_aar(&mappe)
+                let mappe = sikre::pakk_ut_data(&tar, til)?;
+                laas::filer_i_aar(&mappe)
             }
             None => {
                 // Prøven: den opplåste kopien blir ikke liggende igjen.
                 let tmp = privat::midlertidig()?;
-                let mappe = sikre::pakk_ut_data(&tar, tmp.path()).map_err(|_| ingen())?;
-                crate::laas::filer_i_aar(&mappe)
+                let mappe = sikre::pakk_ut_data(&tar, tmp.path())?;
+                laas::filer_i_aar(&mappe)
             }
         };
-        return Ok((til.map(Path::to_path_buf), filer, l.plass.navn.clone()));
+        return Ok((til.map(Path::to_path_buf), filer, navn.clone()));
     }
-    Err(ingen())
+    Err(Stopp { tekst: format!("{}{original}{}", tr!("Fant ingen hel kopi av {aar} å hente. Ingenting er endret.", aar), steder(&svar)), handling: Some(Handling::Kontroller) })
 }
 
 pub fn hent_tilbake(rot: &Path, oppsett: &Oppsett, aar: i32, til: Option<&Path>) -> Result<(Option<PathBuf>, Vec<String>, String), Stopp> {
@@ -1853,17 +2055,24 @@ pub fn standardmappe_for_ark() -> Option<PathBuf> {
 
 /// Den offentlige delen av signeringsnøkkelen (hex), regnet ut fra den hemmelige.
 pub fn signering_offentlig(oppsett: &Oppsett) -> Option<String> {
-    signeringsnokkel(oppsett, false).ok().flatten().map(|n| hex(n.verifying_key().as_bytes()))
+    signering::nokkel(oppsett).ok().flatten().map(|n| hex(n.verifying_key().as_bytes()))
 }
 
 /// Den offentlige signeringsnøkkelen som PEM, slik `openssl pkeyutl -verify` leser den.
 fn signering_pem(oppsett: &Oppsett) -> Option<String> {
     use base64::Engine;
-    let n = signeringsnokkel(oppsett, false).ok().flatten()?;
+    let n = signering::nokkel(oppsett).ok().flatten()?;
     // SubjectPublicKeyInfo for Ed25519 (RFC 8410): et fast hode og de 32 bytene.
     let mut der = vec![0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00];
     der.extend_from_slice(n.verifying_key().as_bytes());
     Some(format!("-----BEGIN PUBLIC KEY-----\n{}\n-----END PUBLIC KEY-----", base64::engine::general_purpose::STANDARD.encode(der)))
+}
+
+/// Det et ark må ha for at det skal være nok på en ny maskin: signeringsnøkkelen, og tilgangen
+/// til S3-stedene.
+fn ark_innhold(oppsett: &Oppsett, konfig: &Konfig) -> Value {
+    let steder: Vec<String> = konfig.plasser.iter().filter(|p| matches!(p.slag, Slag::S3 { .. })).map(Plass::hvor).collect();
+    json!({"signering": signering_offentlig(oppsett), "steder": steder})
 }
 
 /// Skriver gjenopprettingsarket: nøkkelen og hvordan et år hentes tilbake uten Ekorn. Det
@@ -1887,7 +2096,9 @@ pub fn gjenopprettingsark(rot: &Path, oppsett: &Oppsett, i_dag: &str, til: Optio
     let nokkel = fs::read_to_string(&oppsett.nokkel).map_err(|_| tr!("Nøkkelen din finnes ikke ennå. Lag den først (ekorn ny-nokkel)."))?;
     let hemmelig = nokkel.lines().map(str::trim).find(|l| l.starts_with("AGE-SECRET-KEY-")).ok_or_else(|| tr!("Fant ikke nøkkelen i {fil}.", fil = oppsett.nokkel.display()))?;
     let offentlig = mottakere::offentlig_fra_hemmelig(&nokkel).unwrap_or_default();
-    let signering = signeringsnokkel(oppsett, false)?.map(|n| hex(&n.to_bytes()));
+    // Er signeringsnøkkelen borte, skrives arket uten den: resten trengs like fullt, og Lagring
+    // sier fra om nøkkelen.
+    let signering = if signering::mangler(rot, oppsett) { None } else { Some(hex(&signering::nokkel_eller_ny(rot, oppsett)?.to_bytes())) };
     let konfig = Konfig::les(oppsett).unwrap_or_default();
     let navn = crate::kjerne::selskapsnavn(rot).unwrap_or_else(|| "Selskapet".into());
     let dato = norsk(dato(i_dag));
@@ -1905,6 +2116,14 @@ pub fn gjenopprettingsark(rot: &Path, oppsett: &Oppsett, i_dag: &str, til: Optio
     for p in &konfig.plasser {
         ut += &format!("- {}: {} ({})\n", p.navn, p.hvor(), landnavn(&p.land));
     }
+    // Uten nøkkelen til en S3-lagring kommer ingen til kopiene der. Den står som en invitasjon,
+    // som `ekorn lager bli-med` leser.
+    for p in &konfig.plasser {
+        if let (Slag::S3 { endpoint, bucket, region, nokkel_id }, Some(hemmelig)) = (&p.slag, les_hemmelig(oppsett, &p.navn)?) {
+            let kode = invitasjon::lag(&invitasjon::Invitasjon { navn: p.navn.clone(), endpoint: endpoint.clone(), bucket: bucket.clone(), region: region.clone(), nokkel_id: nokkel_id.clone(), hemmelig, land: p.land.clone(), drift: p.drift.clone() });
+            ut += &format!("\n{}\n\n    {kode}\n", tr!("Tilgangen til {navn} (hemmelig). På en ny maskin: kjør `ekorn lager bli-med`, og lim inn koden.", navn = p.navn));
+        }
+    }
     ut += &format!("\n{}\n\n", tr!("Kopiene ligger i mappa `{mappe}` på hvert lagringssted, en fil per år: `<år>.tar.gz.age`.", mappe = konto(rot)));
     ut += &format!(
         "## {}\n\n1. {}\n2. {}\n3. {}\n4. {}\n5. {}\n6. {}\n\n{}\n\n{}\n",
@@ -1918,7 +2137,16 @@ pub fn gjenopprettingsark(rot: &Path, oppsett: &Oppsett, i_dag: &str, til: Optio
         tr!("Kopien er kryptert, men age viser ikke hvem som laget den. Det er lista med signaturen din som viser at den er din."),
         tr!("Med Ekorn: legg nøkkelen i `~/.config/ekorn/nokkel.txt` og signeringsnøkkelen i `~/.config/ekorn/lager-signering.txt`, og kjør `ekorn les-kopi 2025.tar.gz.age`. Ekorn sjekker kopien mot den signerte lista før den låses opp.")
     );
+    ut += &format!(
+        "\n## {}\n\n1. {}\n2. {}\n3. {}\n4. {}\n",
+        tr!("Hente alt tilbake på en ny maskin med Ekorn"),
+        tr!("Legg nøkkelen i `~/.config/ekorn/nokkel.txt` og signeringsnøkkelen i `~/.config/ekorn/lager-signering.txt`. Bare du skal kunne lese dem: kjør `chmod 600` på begge."),
+        tr!("Lag regnskapsmappa med `ekorn start <mappe>`, og skriv organisasjonsnummeret i `selskap.yaml`. Kjør så `ekorn ny-nokkel` der: den tar i bruk nøkkelen du la inn."),
+        tr!("Legg til lagringsstedene: `ekorn lager bli-med` for koden over, eller `ekorn lager legg-til mappe <sti> --land NO` for en disk."),
+        tr!("Kjør `ekorn lager hent-tilbake 2025 --til <en ny mappe>`. Ekorn viser lista den fant, og spør før den brukes.")
+    );
     let fil = mappe.join(format!("ekorn-gjenopprettingsark-{}.md", konto(rot).replace('/', "-")));
     privat::skriv(&fil, ut.as_bytes(), false)?;
+    signering::husk_ark(rot, oppsett, &ark_innhold(oppsett, &konfig))?;
     Ok(fil)
 }

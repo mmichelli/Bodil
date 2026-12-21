@@ -62,6 +62,11 @@ fn mottakerbekreftelse(rot: &Path, oppsett: &ekorn_core::lager::Oppsett) -> steg
     steg::Bekreft::ny(tr!("Godkjenne hvem som kan lese kopiene?"), tr!("Nye kopier av regnskapet kan leses med disse nøklene: {nokler}. Godkjenn bare hvis du kjenner hver av dem.", nokler), tr!("godkjenn"), tr!("Godkjenn lista"))
 }
 
+/// Før en liste fra et lagringssted tas i bruk på en ny maskin: selskapet, datoen og årene.
+fn listebekreftelse([tittel, tekst, knapp]: [String; 3]) -> steg::Bekreft {
+    steg::Bekreft::ny(tittel, tekst, tr!("bruk"), knapp)
+}
+
 fn mangler(felt: &str) -> String {
     format!("Missing field {felt:?}.")
 }
@@ -707,6 +712,7 @@ impl App {
         match cmd {
             "lager_proev" | "lager_sikre" | "lager_kontroller" | "lager_hent" | "lager_spoer" | "lager_ta_plass" => {
                 let (navn, adresse, aar) = (r.navn.clone(), r.adresse.trim().trim_end_matches('/').to_string(), r.aar);
+                let (merke, bekreftelse) = (r.tekst.clone(), r.bekreftelse.clone());
                 if cmd == "lager_ta_plass" && !adresse.is_empty() {
                     if let Some(d) = krev(&self.u, r, "bekreft", &stedbekreftelse(&adresse), cmd, json!({"adresse": adresse})) {
                         return Ok(d);
@@ -741,7 +747,17 @@ impl App {
                             Box::new(move |app: &mut App| vis(app, res))
                         }
                         "lager_kontroller" => {
-                            let res = vl::kontroller(&rot, &oppsett, &idag);
+                            let res = match vl::listeforslag(&rot, &oppsett) {
+                                None => vl::kontroller(&rot, &oppsett, &idag),
+                                Some((f, tekster)) => {
+                                    // Det eieren godtok, må være lista som ble vist.
+                                    let b = listebekreftelse(tekster);
+                                    if merke != f.merke() || !b.godtar(&bekreftelse) {
+                                        return Box::new(move |app: &mut App| Ok(json!({"dialog": bekreftdialog(&app.u, "bekreft", &b, "lager_kontroller", json!({"tekst": f.merke()}))})));
+                                    }
+                                    vl::godta_og_kontroller(&rot, &oppsett, &f, &idag)
+                                }
+                            };
                             Box::new(move |app: &mut App| vis(app, res))
                         }
                         "lager_hent" => {

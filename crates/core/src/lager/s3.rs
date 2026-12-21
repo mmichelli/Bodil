@@ -188,8 +188,8 @@ impl S3 {
     }
 
     fn feil(&self, hva: &str, svar: &Svar) -> String {
-        // Bare feilkoden fra tjeneren, ikke resten av svaret.
-        let kode = std::str::from_utf8(&svar.kropp).ok().and_then(|t| roxmltree::Document::parse(t).ok().and_then(|d| d.descendants().find(|n| n.has_tag_name("Code")).and_then(|n| n.text()).map(str::to_string))).unwrap_or_default();
+        // Bare feilkoden fra tjeneren, ikke resten av svaret. S3-kodene er ett ord med bokstaver.
+        let kode = std::str::from_utf8(&svar.kropp).ok().and_then(|t| roxmltree::Document::parse(t).ok().and_then(|d| d.descendants().find(|n| n.has_tag_name("Code")).and_then(|n| n.text()).map(|k| k.chars().filter(char::is_ascii_alphanumeric).take(60).collect::<String>()))).unwrap_or_default();
         let status = svar.status;
         tr!("S3-lagringen {bucket} svarte {status} {kode} på {hva}.", bucket = self.bucket, status, kode, hva)
     }
@@ -236,7 +236,7 @@ impl Lager for S3 {
                 return Err(self.feil("LIST", &svar));
             }
             let tekst = String::from_utf8_lossy(&svar.kropp).into_owned();
-            let dok = roxmltree::Document::parse(&tekst).map_err(|e| tr!("S3-lagringen {bucket} ga en liste Ekorn ikke kan lese: {e}", bucket = self.bucket, e))?;
+            let dok = roxmltree::Document::parse(&tekst).map_err(|e| tr!("S3-lagringen {bucket} ga en liste Ekorn ikke kan lese: {e}", bucket = self.bucket, e = crate::paa_en_linje(&e.to_string(), 200)))?;
             for k in dok.descendants().filter(|n| n.has_tag_name("Contents")) {
                 if let Some(n) = k.children().find(|c| c.has_tag_name("Key")).and_then(|c| c.text()) {
                     ut.push(n.to_string());

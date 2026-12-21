@@ -25,6 +25,43 @@ sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
 - **Ekorn viser riktig versjon.** v1.6.0 kalte seg 1.5.0 i vinduet og i SAF-T-fila. Nedlastingene
   bygges ikke lenger når taggen og versjonen i `Cargo.toml` er ulike.
 
+### Kopiene tåler et lagringssted som svikter, og du blir ikke stengt ute fra dine egne
+
+- **En årskontroll som mislykkes, endrer ikke lista over kopiene.** Svarte et lagringssted
+  halvveis, eller ikke i det hele tatt, signerte Ekorn en ny sjekksum ingen steder hadde, og de
+  hele kopiene gjaldt ikke lenger. Nå endres lista bare når en ny kopi er lest tilbake. «Ingenting
+  er tapt» står bare når hvert år har en hel kopi, og en kontroll som ikke så en hel kopi av
+  hvert år, teller ikke som årskontrollen. En kopi nøkkelen på maskinen ikke passer til, skrives ikke over.
+- **På en ny maskin viser Ekorn lista den fant**, med selskap, dato og år, og bruker den først når
+  du sier ja. En liste fra et annet selskap brukes aldri. Maskinen husker når lista sist ble
+  signert, så en eldre liste oppdages. Finnes ingen liste, sier Ekorn hva hvert sted svarte, og
+  originalen nevnes bare når den ligger på maskinen.
+- **Et år står ikke lenger som sikret bare fordi det en gang ble kopiert.** Kvitteringen Ekorn
+  skrev for lagringsstedene, teller ikke mer: det gjør siste årskontroll.
+- **`ekorn les-kopi` åpner kopier fra 1.5.0 og 1.6.0 igjen.** Kan Ekorn ikke se at du har laget
+  kopien, sier den hvorfor, og spør i terminalen om du vil åpne den likevel. `ekorn sikre` legger
+  en signert kvittering ved siden av kopien. Kommandoen sier år og selskap, avviser en kopi fra et
+  annet selskap, og pakker ut filene med `--til <mappe>`.
+- **Regnskapsføreren kan sjekke en kopi** med `ekorn les-kopi <fil> --signert-av <nøkkel>`.
+  `ekorn lager signering` viser den offentlige nøkkelen du gir fra deg.
+- **Gjenopprettingsarket er nok alene.** Signeringsnøkkelen lages sammen med nøkkelen, og arket har
+  nå også tilgangen til S3-stedene. **Skriv ut et nytt ark:** `ekorn doktor` og Lagring sier fra.
+- **En borte signeringsnøkkel erstattes ikke i det stille.** `ekorn lager signering ny` lager en i
+  terminalen. Låser signert med en annen nøkkel er en merknad, og stopper ikke låsing og sending.
+  Den offentlige nøkkelen står fra nå av i `laast.json.sig`. Ekorn 1.6.0 kan ikke lese den, så
+  **oppgrader Ekorn på alle maskinene du bruker.**
+- **En slettet signatur på en lås oppdages**, når maskinen har sett den før. Låser uten signatur
+  vises som en merknad. `ekorn lager signering godkjenn` godtar en lås slik den står.
+- **Taggen `innsendt/<år>` gjelder bare mappa den ble laget for**, så to selskaper i samme repo
+  ikke stopper hverandre.
+- **Lista over hvem som kan lese kopiene godkjennes også i Mac- og Windows-appen.** I terminalen
+  må du sitte ved tastaturet for å godkjenne den eller legge til en regnskapsfører.
+- **Tekst fra en invitasjon, en S3-tjener eller en merknad** kan ikke lenger styre terminalen
+  eller legge til linjer i fortegnelsen.
+- **Lagringstjeneren (`deploy/lager`):** høyst 200 filer per plass, opplasting i deler er stengt,
+  `diskvakt.sh` varsler når disken er 80 % full, og påmeldingen teller et helt IPv6-nett (/64) som
+  én adresse. Kjør `sett-opp.sh` på nytt (`docs/lager-drift.md`).
+
 ## [1.6.0]
 
 ### Utgivelsene og lagringstjeneren tåler et angrep bedre

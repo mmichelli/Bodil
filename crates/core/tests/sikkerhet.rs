@@ -267,12 +267,15 @@ fn en_pycache_mappe_i_et_aar_er_et_funn_og_stopper_laasingen() {
 #[test]
 fn en_signert_laas_som_er_skrevet_om_oppdages() {
     let m = miljo();
-    assert_eq!(laas::usignerte(&m.rot), vec![2025]);
+    let sjekk = || laas::kontroller_med(&m.rot, false, Some(&m.oppsett));
+    let (funn, merknader) = sjekk();
+    assert!(funn.is_empty() && merknader.iter().any(|x| x.contains("2025/laast.json er ikke signert") && x.contains("før Ekorn 1.6.0")), "{funn:?} {merknader:?}");
     assert_eq!(laas::signert(&m.rot, 2025, &m.oppsett), None);
     laas::signer(&m.rot, 2025, &m.oppsett).unwrap();
     assert!(laas::signer(&m.rot, 2025, &m.oppsett).is_err(), "en signatur skrives aldri på nytt");
     assert_eq!(laas::signert(&m.rot, 2025, &m.oppsett), Some(Some(true)));
-    assert!(laas::usignerte(&m.rot).is_empty());
+    let (funn, merknader) = sjekk();
+    assert!(funn.is_empty() && !merknader.iter().any(|x| x.contains("signert")), "{funn:?} {merknader:?}");
     // Den som kan skrive i mappa, endrer regnskapet og skriver låsen om så sjekksummene stemmer.
     fs::write(m.rot.join("2025/regnskap.md"), REGNSKAP.replace("67 413", "67 400")).unwrap();
     let laasfil = m.rot.join("2025/laast.json");

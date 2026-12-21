@@ -9,7 +9,9 @@ use std::path::{Path, PathBuf};
 
 use ekorn_core::lager::{self, invitasjon, Hemmelig, Oppsett, Plass, Slag};
 use ekorn_core::mottakere::{self, Status};
-use ekorn_core::{i_dag, tr};
+use ekorn_core::{i_dag, laas, signering, tr};
+
+use crate::ved_tastaturet;
 
 /// Verdien etter et valg, som `--land NO`.
 fn valg(args: &[String], navn: &str) -> Option<String> {
@@ -61,17 +63,23 @@ fn les_skjult(miljo: &str, ledetekst: &str) -> Option<String> {
     lest.ok().filter(|n| *n > 0).map(|_| linje.trim().to_string()).filter(|s| !s.is_empty())
 }
 
-/// Spør eieren om lista over hvem som kan lese kopiene, med hver nøkkel vist. Godkjent bare
-/// når svaret er «ja».
-fn spoer_om_godkjenning(rot: &Path, oppsett: &Oppsett, grunn: &str) -> Result<Vec<String>, String> {
-    eprintln!("{grunn}");
-    eprintln!("{}", tr!("Disse nøklene kan lese kopiene. Sjekk hver av dem: en nøkkel du ikke kjenner, kan noen ha lagt til."));
-    mottakere::beskriv(rot, oppsett).iter().for_each(|l| eprintln!("  {l}"));
-    eprint!("{} ", tr!("Skriv ja for å godkjenne lista, eller noe annet for å la være:"));
+/// Stiller et spørsmål, og ser om svaret er «ja».
+pub fn svarer_ja(ledetekst: &str) -> bool {
+    eprint!("{ledetekst} ");
     std::io::stderr().flush().ok();
     let mut svar = String::new();
     std::io::stdin().read_line(&mut svar).ok();
-    if svar.trim() != tr!("ja") {
+    svar.trim() == tr!("ja")
+}
+
+/// Spør eieren om lista over hvem som kan lese kopiene, med hver nøkkel vist. Godkjent bare
+/// når svaret er «ja», ved tastaturet.
+fn spoer_om_godkjenning(rot: &Path, oppsett: &Oppsett, grunn: &str) -> Result<Vec<String>, String> {
+    ved_tastaturet(&tr!("Lista avgjør hvem som kan lese regnskapet"))?;
+    eprintln!("{grunn}");
+    eprintln!("{}", tr!("Disse nøklene kan lese kopiene. Sjekk hver av dem: en nøkkel du ikke kjenner, kan noen ha lagt til."));
+    mottakere::beskriv(rot, oppsett).iter().for_each(|l| eprintln!("  {l}"));
+    if !svarer_ja(&tr!("Skriv ja for å godkjenne lista, eller noe annet for å la være:")) {
         return Err(tr!("Lista er ikke godkjent, og ingen kopier er laget. Er det en nøkkel du ikke kjenner, fjern linja fra {fil} og godkjenn lista etterpå (ekorn lager mottakere godkjenn).", fil = mottakere::FIL));
     }
     let mut ut = vec![tr!("Lista er godkjent og signert med din nøkkel. Disse kan lese nye kopier:")];
@@ -88,6 +96,64 @@ pub fn godkjenn_om_noedvendig(rot: &Path, oppsett: &Oppsett) -> Result<(), Strin
         }
     }
     Ok(())
+}
+
+/// På en ny maskin, eller når lista i regnskapsmappa ikke er til å stole på: vis lista Ekorn
+/// fant i lagringsstedene, og ta den i bruk når eieren svarer ja. Uten tastatur sier
+/// kommandoen selv hva som mangler.
+fn godta_liste_om_noedvendig(rot: &Path, oppsett: &Oppsett) -> Result<(), String> {
+    if ved_tastaturet("").is_err() {
+        return Ok(());
+    }
+    let lagre = lager::aapne(oppsett, &lager::Konfig::les(oppsett)?);
+    if let lager::Listevalg::MaaGodtas(f) = lager::finn_liste(rot, oppsett, &lagre).valg {
+        eprintln!("{}", f.tekst());
+        if !svarer_ja(&tr!("Skriv ja for å bruke den, eller noe annet for å la være:")) {
+            return Err(tr!("Lista er ikke tatt i bruk. Ingenting er endret."));
+        }
+        lager::godta_liste(rot, oppsett, &f)?;
+    }
+    Ok(())
+}
+
+/// `ekorn lager signering`: den offentlige nøkkelen, en ny når den gamle er borte, og låsene
+/// eieren godtar slik de står.
+fn signeringen(rot: &Path, oppsett: &Oppsett, hva: Option<&str>) -> Result<Vec<String>, String> {
+    let vis = |offentlig: String| tr!("Den offentlige signeringsnøkkelen din (ikke hemmelig): {offentlig}", offentlig);
+    match hva {
+        None => {
+            let offentlig = lager::signering_offentlig(oppsett).ok_or_else(|| tr!("Signeringsnøkkelen ({fil}) finnes ikke på denne maskinen. Legg den tilbake fra gjenopprettingsarket. Har du den ikke lenger, eller har du aldri hatt en: ekorn lager signering ny.", fil = oppsett.mappe.join(signering::FIL).display()))?;
+            Ok(vec![vis(offentlig), tr!("Den viser at en kopi er din. Gi den til regnskapsføreren, som sjekker kopien med ekorn les-kopi <fil> --signert-av <nøkkel>.")])
+        }
+        Some("ny") => {
+            ved_tastaturet(&tr!("En ny signeringsnøkkel gjelder alt Ekorn signerer fra nå av"))?;
+            eprintln!("{}", tr!("Lag en ny signeringsnøkkel bare hvis den forrige er borte, også fra gjenopprettingsarket. Låsene og lista over kopiene er signert med den forrige: Ekorn kan ikke lenger se at de er dine, og spør deg om lista i neste årskontroll."));
+            if !svarer_ja(&tr!("Skriv ja for å lage en ny, eller noe annet for å la være:")) {
+                return Err(tr!("Ingen nøkkel er laget. Ingenting er endret."));
+            }
+            let offentlig = signering::ny(oppsett)?;
+            Ok(vec![
+                tr!("Signeringsnøkkelen er laget: {fil}", fil = oppsett.mappe.join(signering::FIL).display()),
+                vis(offentlig),
+                tr!("Nå: 1. Se over hvem som kan lese kopiene, og godkjenn på nytt (ekorn lager mottakere godkjenn). 2. Kjør årskontrollen (ekorn lager kontroller). 3. Skriv ut et nytt gjenopprettingsark (ekorn lager gjenopprettingsark)."),
+            ])
+        }
+        Some("godkjenn") => {
+            let usikre = laas::usikre_laaser(rot, oppsett);
+            if usikre.is_empty() {
+                return Ok(vec![tr!("Ingen låser trenger godkjenning. Ingenting er endret.")]);
+            }
+            ved_tastaturet(&tr!("Å godta en lås Ekorn ikke kan se at du har skrevet, er ditt valg"))?;
+            usikre.iter().for_each(|(_, f)| eprintln!("  - {f}"));
+            eprintln!("{}", tr!("Sammenlign først regnskapet med det du sendte inn. Godtar du låsen, endres den ikke: Ekorn husker på denne maskinen at du har sett den."));
+            if !svarer_ja(&tr!("Skriv ja for å godta låsene slik de står, eller noe annet for å la være:")) {
+                return Err(tr!("Låsene er ikke godtatt. Ingenting er endret."));
+            }
+            laas::godta_laaser(rot, oppsett)?;
+            Ok(vec![tr!("Låsene er godtatt slik de står: {aarene}.", aarene = usikre.iter().map(|(a, _)| a.to_string()).collect::<Vec<_>>().join(", "))])
+        }
+        Some(annet) => Err(tr!("«{annet}» er ikke noe ekorn lager signering kan. Skriv ekorn lager signering, ekorn lager signering ny eller ekorn lager signering godkjenn. Ingenting er endret.", annet)),
+    }
 }
 
 fn land(args: &[String]) -> Result<String, String> {
@@ -206,6 +272,9 @@ fn kjor_uten_detaljer(rot: &Path, args: &[String], dato: &str) -> Result<Vec<Str
     let frie = frie(args);
     if matches!(frie.first().map(String::as_str), Some("sikre" | "kontroller")) || (frie.first().map(String::as_str) == Some("regnskapsforer") && har(args, "--eldre")) {
         godkjenn_om_noedvendig(rot, &oppsett)?;
+    }
+    if matches!(frie.first().map(String::as_str), Some("sikre" | "kontroller" | "hent-tilbake")) {
+        godta_liste_om_noedvendig(rot, &oppsett)?;
     }
     let linjer = match frie.first().map(String::as_str) {
         None | Some("vis") => vis(rot, &oppsett),
@@ -331,6 +400,9 @@ fn kjor_uten_detaljer(rot: &Path, args: &[String], dato: &str) -> Result<Vec<Str
         }
         Some("regnskapsforer") => {
             let nokkel = frie.get(1).ok_or_else(|| tr!("Oppgi regnskapsførerens offentlige nøkkel: ekorn lager regnskapsforer <nøkkel>. Den begynner med age1."))?;
+            if !har(args, "--fjern") {
+                ved_tastaturet(&tr!("Den som har nøkkelen, kan lese nye kopier av regnskapet"))?;
+            }
             let mut ut = lager::regnskapsforer(rot, &oppsett, nokkel, har(args, "--fjern"), dato)?;
             if har(args, "--eldre") {
                 ut.extend(lager::krypter_paa_nytt(rot, &oppsett, dato)?);
@@ -338,6 +410,7 @@ fn kjor_uten_detaljer(rot: &Path, args: &[String], dato: &str) -> Result<Vec<Str
             ut
         }
         Some("rydd") => lager::rydd(rot, &oppsett, aarstall(frie.get(1))?, dato)?,
+        Some("signering") => signeringen(rot, &oppsett, frie.get(1).map(String::as_str))?,
         Some("mottakere") => match (frie.get(1).map(String::as_str), mottakere::status(rot, &oppsett)) {
             (Some("godkjenn"), Status::Ingen) => return Err(tr!("{fil} har ingen mottakere å godkjenne. Lag en nøkkel først (ekorn ny-nokkel).", fil = mottakere::FIL)),
             (Some("godkjenn"), Status::IkkeGodkjent { grunn, .. }) => spoer_om_godkjenning(rot, &oppsett, &grunn)?,
@@ -354,7 +427,7 @@ fn kjor_uten_detaljer(rot: &Path, args: &[String], dato: &str) -> Result<Vec<Str
             }
         },
         Some(annet) => {
-            return Err(tr!("«{annet}» er ikke noe ekorn lager kan. Velg legg-til, bli-med, test, sikre, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, mottakere, inviter, fjern eller rydd. Ingenting er endret.", annet));
+            return Err(tr!("«{annet}» er ikke noe ekorn lager kan. Velg legg-til, bli-med, test, sikre, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, mottakere, signering, inviter, fjern eller rydd. Ingenting er endret.", annet));
         }
     };
     Ok(linjer)

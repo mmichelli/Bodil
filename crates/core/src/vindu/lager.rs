@@ -45,8 +45,8 @@ pub fn stoppet() -> String {
 
 /// Uten nøkkel kan ingenting prøves: den lages først, én gang.
 fn med_noekkel(rot: &Path, oppsett: &Oppsett, i_dag: &str) -> Result<(), String> {
-    if !oppsett.nokkel.exists() {
-        sikre::ny_nokkel(rot, oppsett, i_dag)?;
+    if lager::mangler_noekkel(rot, oppsett) {
+        sikre::klargjor_nokkel(rot, oppsett, i_dag)?;
     }
     Ok(())
 }
@@ -83,6 +83,28 @@ pub fn kontroller(rot: &Path, oppsett: &Oppsett, i_dag: &str) -> Result<String, 
             l
         }),
     )
+}
+
+/// Lista Ekorn fant i lagringsstedene og eieren må godta før kontrollen, på en ny maskin:
+/// (tittelen, teksten, knappen). Bare en liste signert av eieren: en annen godtas bare ved
+/// tastaturet, og da sier kontrollen det. Går ut av maskinen.
+pub fn listeforslag(rot: &Path, oppsett: &Oppsett) -> Option<(lager::Listeforslag, [String; 3])> {
+    let lagre = lager::aapne(oppsett, &lager::Konfig::les(oppsett).ok()?);
+    match lager::finn_liste(rot, oppsett, &lagre).valg {
+        lager::Listevalg::MaaGodtas(f) if f.trygt() => {
+            let tekst = f.tekst();
+            Some((f, [tr!("Bruke lista over kopiene fra lagringsstedet?"), tekst, tr!("Bruk lista")]))
+        }
+        _ => None,
+    }
+}
+
+/// Eieren har sett lista og vil bruke den: da gjøres kontrollen med den.
+pub fn godta_og_kontroller(rot: &Path, oppsett: &Oppsett, f: &lager::Listeforslag, i_dag: &str) -> Result<String, String> {
+    match lager::godta_liste(rot, oppsett, f) {
+        Ok(()) => kontroller(rot, oppsett, i_dag),
+        Err(e) => foer(rot, Err(e)),
+    }
 }
 
 /// Prøver å hente et år tilbake fra en kopi: (tittel, tekst). Den opplåste kopien pakkes ut i

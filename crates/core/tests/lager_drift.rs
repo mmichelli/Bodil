@@ -203,7 +203,7 @@ fn en_invitasjon_gir_egen_boette_nokkel_og_kvote() {
     assert_eq!(format!("{:?}", inv.hemmelig), "***");
     assert!(!hemmelig.is_empty());
     let bøtte = t.bøtter.values().next().unwrap();
-    assert_eq!(bøtte["quotas"]["maxSize"], json!(1024u64 * 1024 * 1024));
+    assert_eq!(bøtte["quotas"], json!({"maxSize": 1024u64 * 1024 * 1024, "maxObjects": 200}));
     assert_eq!(t.tilgang[bøtte["id"].as_str().unwrap()], vec![inv.nokkel_id.clone()]);
 }
 
@@ -375,6 +375,21 @@ fn grensene_holder_per_adresse_per_dogn_og_i_alt() {
     assert_eq!(m.garage.0.lock().unwrap().bøtter.len(), 4);
 }
 
+/// Én IPv6-kunde får et helt /64, så adressene i det teller som én.
+#[test]
+fn et_ipv6_nett_teller_som_en_adresse() {
+    let m = tilkoblet();
+    let regler = Regler { per_adresse: 1, per_dogn: 100, i_alt: 100 };
+    let mut teller = Teller::default();
+    let mut be = |adresse: &str| spor(&m, &regler, &mut teller, "POST", "/ekorn/lager/bli-med", adresse, 0).0;
+    assert_eq!(be("2001:db8:1:2::1"), 201);
+    assert_eq!(be("2001:db8:1:2:ffff::9"), 429);
+    assert_eq!(be("2001:db8:1:3::1"), 201);
+    assert_eq!(be("192.0.2.1"), 201);
+    assert_eq!(be("::ffff:192.0.2.1"), 429);
+    assert_eq!(be("192.0.2.2"), 201);
+}
+
 #[test]
 fn paameldingen_roper_ikke_ut_tjenerens_feil() {
     let m = tilkoblet();
@@ -502,7 +517,7 @@ fn ekte_garage_paamelding_over_nettet() {
     {
         use age::secrecy::ExposeSecret;
         let id = age::x25519::Identity::generate();
-        std::fs::write(&venn.nokkel, format!("# public key: {}\n{}\n", id.to_public(), id.to_string().expose_secret())).unwrap();
+        ekorn_core::privat::skriv(&venn.nokkel, format!("# public key: {}\n{}\n", id.to_public(), id.to_string().expose_secret()).as_bytes(), true).unwrap();
         std::fs::write(rot.join("mottakere.txt"), format!("{}  # eier\n", id.to_public())).unwrap();
         std::fs::write(rot.join("selskap.yaml"), "selskap:\n  navn: \"Test Holding AS\"\n  org_nummer: \"123456785\"\n").unwrap();
     }

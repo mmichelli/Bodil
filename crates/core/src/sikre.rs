@@ -3,8 +3,10 @@
 //!
 //! age viser ikke hvem som laget en kopi: hvem som helst med de offentlige nøklene kan lage
 //! en. Derfor står sjekksummen til hver kopi i en liste signert med eierens signeringsnøkkel
-//! (`sikring/<år>.json` og `.sig` for `ekorn sikre`, `lager.json` for lagringsstedene), og
-//! `ekorn les-kopi` låser bare opp en kopi som står der.
+//! (`sikring/<år>.json` og `.sig` for `ekorn sikre`, også ved siden av kopien, og `lager.json`
+//! for lagringsstedene). `ekorn les-kopi` låser opp en kopi som står der. En annen kopi, for
+//! eksempel fra før signaturen fantes, åpnes bare når eieren har sett hvorfor den er usikker
+//! og vil det likevel: ingen skal stenges ute fra sitt eget regnskap.
 
 use std::fs;
 use std::io::{Read, Write};
@@ -12,12 +14,12 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{json, Value};
 
-use ed25519_dalek::{Signature, Signer, Verifier};
+use ed25519_dalek::{Signer, VerifyingKey};
 
 use crate::lager::{self, Oppsett};
 use crate::laas::{er_laast, filer_i_aar, sha256, sti_i_aar, LAASFIL};
 use crate::mottakere::{self, Status};
-use crate::{privat, tr};
+use crate::{privat, signering, tr};
 
 const KVITTERINGER: &str = "sikring";
 
@@ -29,8 +31,15 @@ pub fn nokkelsti() -> Result<PathBuf, String> {
     Ok(privat::konfigmappe()?.join("nokkel.txt"))
 }
 
+/// Har eieren laget en kopi med `ekorn sikre`? Kvitteringen Ekorn før 1.6.1 skrev for
+/// lagringsstedene (med `lagre`), teller ikke: den sa «sikret» også når årskontrollen ikke fant
+/// kopiene. Der svarer [`lager::er_sikret`].
 pub fn er_sikret(rot: &Path, aar: i32) -> bool {
-    rot.join(KVITTERINGER).join(format!("{aar}.json")).exists()
+    les_json(&rot.join(KVITTERINGER).join(format!("{aar}.json"))).is_some_and(|v| v["lagre"].is_null())
+}
+
+fn les_json(sti: &Path) -> Option<Value> {
+    serde_json::from_slice(&fs::read(sti).ok()?).ok()
 }
 
 /// Lager nøkkelen og legger den offentlige delen i `mottakere.txt`, signert som godkjent av
@@ -55,6 +64,11 @@ pub fn ny_nokkel(rot: &Path, oppsett: &Oppsett, i_dag: &str) -> Result<(PathBuf,
         valg.mode(0o600);
     }
     valg.open(&sti).and_then(|mut f| f.write_all(innhold.as_bytes())).map_err(|e| e.to_string())?;
+    // Signeringsnøkkelen lages med en gang, så den er med på det første gjenopprettingsarket.
+    // Er noe alt signert med en som er borte, lages ingen ny her: Lagring sier fra om den.
+    if !signering::mangler(rot, oppsett) {
+        signering::nokkel_eller_ny(rot, oppsett)?;
+    }
     let merknad = tr!("eier, {dato}", dato = i_dag);
     if let Status::IkkeGodkjent { .. } = mottakere::status(rot, oppsett) {
         let mut f = fs::OpenOptions::new().append(true).create(true).open(rot.join(mottakere::FIL)).map_err(|e| e.to_string())?;
@@ -63,6 +77,19 @@ pub fn ny_nokkel(rot: &Path, oppsett: &Oppsett, i_dag: &str) -> Result<(PathBuf,
         mottakere::legg_til(rot, oppsett, &offentlig, &merknad)?;
     }
     Ok((sti, offentlig))
+}
+
+/// `ekorn ny-nokkel`: lager nøkkelen, eller tar i bruk den som finnes når denne regnskapsmappa
+/// ikke har noen mottakere: på en ny maskin med nøkkelen fra arket, eller i et selskap til. Gir
+/// (nøkkelfila, den offentlige delen, om nøkkelen ble laget nå).
+pub fn klargjor_nokkel(rot: &Path, oppsett: &Oppsett, i_dag: &str) -> Result<(PathBuf, String, bool), String> {
+    match mottakere::eier(oppsett).filter(|_| mottakere::les(rot).is_empty()) {
+        Some(offentlig) => {
+            mottakere::legg_til(rot, oppsett, &offentlig, &tr!("eier, {dato}", dato = i_dag))?;
+            Ok((oppsett.nokkel.clone(), offentlig, false))
+        }
+        None => ny_nokkel(rot, oppsett, i_dag).map(|(sti, offentlig)| (sti, offentlig, true)),
+    }
 }
 
 fn pakk(mappe: &Path) -> Result<Vec<u8>, String> {
@@ -169,73 +196,137 @@ fn kvitteringsmelding(data: &[u8]) -> Vec<u8> {
     m
 }
 
-/// En kvittering fra `ekorn sikre`, når den er signert med eierens nøkkel.
-fn signert_kvittering(sti: &Path, oppsett: &Oppsett) -> Option<Value> {
-    let nokkel = lager::signeringsnokkel(oppsett, false).ok()??;
+/// En kvittering fra `ekorn sikre`, når den er signert med `nokkel`.
+fn signert_kvittering(sti: &Path, nokkel: &VerifyingKey) -> Option<Value> {
     let (data, sig) = (fs::read(sti).ok()?, fs::read_to_string(sti.with_extension("json.sig")).ok()?);
-    let b = <[u8; 64]>::try_from(lager::fra_hex(&sig)?).ok()?;
-    nokkel.verifying_key().verify(&kvitteringsmelding(&data), &Signature::from_bytes(&b)).ok()?;
-    serde_json::from_slice(&data).ok()
+    signering::stemmer(nokkel, &kvitteringsmelding(&data), &sig).then(|| serde_json::from_slice(&data).ok()).flatten()
 }
 
-/// Sjekksummene i kvitteringene fra `ekorn sikre` som er signert med eierens nøkkel.
-fn signerte_kvitteringer(rot: &Path, oppsett: &Oppsett) -> Vec<String> {
-    fs::read_dir(rot.join(KVITTERINGER))
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x == "json"))
-        .filter_map(|p| signert_kvittering(&p, oppsett))
-        .flat_map(|v| v["kopier"].as_array().cloned().unwrap_or_default())
-        .filter_map(|k| k["sha256"].as_str().map(str::to_string))
-        .collect()
+/// Har kvitteringen kopien med sjekksummen `sha`? Den siste kopien, eller en av dem før.
+fn har_kopien(v: &Value, sha: &str) -> bool {
+    v["sha256"] == sha || v["kopier"].as_array().is_some_and(|k| k.iter().any(|k| k["sha256"] == sha))
 }
 
-/// Står kopien med sjekksummen `sha` i en liste signert med eierens nøkkel? Lista over
-/// kopiene i regnskapsmappa, lista ved siden av kopien (slik den ligger i et lagringssted),
-/// og kvitteringene fra `ekorn sikre`.
-fn signert_kopi(rot: &Path, oppsett: &Oppsett, fil: &Path, sha: &str) -> Result<(), String> {
-    if lager::signering_offentlig(oppsett).is_none() {
-        return Err(tr!("Signeringsnøkkelen din finnes ikke på denne maskinen, så Ekorn kan ikke se at kopien er din. Legg den tilbake fra gjenopprettingsarket (lager-signering.txt i konfigurasjonsmappa), og prøv igjen. Kopien er ikke låst opp."));
-    }
-    let i_lista = |l: &lager::Liste| l.aar.iter().any(|o| o.sha256 == sha);
-    if lager::les_liste(rot, oppsett).is_some_and(|(l, egen)| egen && i_lista(&l)) {
-        return Ok(());
-    }
-    let ved_siden = fil.parent().map(|m| (m.join("lager.json"), m.join("lager.json.sig")));
-    if let Some((data, sig)) = ved_siden.and_then(|(d, s)| Some((fs::read(d).ok()?, fs::read_to_string(s).ok()?))) {
-        if lager::signert_liste(oppsett, &data, &sig).is_some_and(|l| i_lista(&l)) {
-            return Ok(());
+/// Det en signert liste sier om en kopi.
+#[derive(Default)]
+struct Opphav {
+    /// Selskapet (`ekorn/<org.nr.>`). Kvitteringene fra 1.6.0 sier det ikke.
+    konto: Option<String>,
+    aar: Option<i64>,
+}
+
+/// Hvor kopien står i en liste signert med `nokkel`: lista over kopiene og kvitteringene fra
+/// `ekorn sikre`, i regnskapsmappa og ved siden av kopien.
+fn finn_opphav(rot: &Path, nokkel: &VerifyingKey, fil: &Path, sha: &str) -> Option<Opphav> {
+    let mapper = [rot.join(KVITTERINGER), mappa_til(fil)];
+    let fra_liste = mapper.iter().find_map(|m| {
+        let (data, sig) = (fs::read(m.join("lager.json")).ok()?, fs::read_to_string(m.join("lager.json.sig")).ok()?);
+        let l = lager::signert_liste(nokkel, &data, &sig)?;
+        l.aar.iter().find(|o| o.sha256 == sha).map(|o| Opphav { konto: Some(l.konto.clone()), aar: Some(o.aar.into()) })
+    });
+    fra_liste.or_else(|| {
+        mapper.iter().flat_map(|m| kvitteringer(m)).filter_map(|p| signert_kvittering(&p, nokkel)).find(|v| har_kopien(v, sha)).map(|v| Opphav { konto: v["konto"].as_str().map(str::to_string), aar: v["aar"].as_i64() })
+    })
+}
+
+fn mappa_til(fil: &Path) -> PathBuf {
+    fil.parent().filter(|m| !m.as_os_str().is_empty()).unwrap_or(Path::new(".")).to_path_buf()
+}
+
+fn kvitteringer(mappe: &Path) -> impl Iterator<Item = PathBuf> {
+    fs::read_dir(mappe).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "json"))
+}
+
+/// En kopi lest med `les`.
+pub struct Lest {
+    pub aar: i64,
+    /// Selskapet kopien gjelder, når lista den står i, sier det.
+    pub selskap: Option<String>,
+    /// Er kopien laget av eieren, så langt Ekorn kan se?
+    pub sikkert_opphav: bool,
+    pub funn: Vec<String>,
+}
+
+/// `ekorn les-kopi`: ser først om kopien står i en liste signert av eieren, låser den opp, og
+/// sjekker hver fil mot låsen den inneholder og mot regnskapsmappa.
+///
+/// `signert_av` er den offentlige signeringsnøkkelen til den som laget kopien, når det er en
+/// annen (regnskapsføreren leser eierens kopi). Er opphavet usikkert, får `godta` grunnen: bare
+/// når den svarer ja, åpnes kopien. Med `til` pakkes filene ut i den nye mappa.
+pub fn les(rot: &Path, oppsett: &Oppsett, fil: &Path, signert_av: Option<&str>, til: Option<&Path>, godta: &dyn Fn(&str) -> bool) -> Result<Lest, String> {
+    let vist = fil.display();
+    // Lest én gang: det som sjekkes, er det som låses opp.
+    let kryptert = fs::read(fil).map_err(|e| tr!("Kunne ikke lese {fil}: {e}", fil = vist, e))?;
+    let sha = lager::s3::sha256_hex(&kryptert);
+    let egen = signering::nokkel(oppsett)?.map(|n| n.verifying_key());
+    let nokkel = match signert_av {
+        Some(n) => Some(signering::les_offentlig(n).ok_or_else(|| tr!("«{nokkel}» er ikke en offentlig signeringsnøkkel: den har 64 tegn, 0-9 og a-f. Eieren ser sin med ekorn lager signering. Kopien er ikke låst opp.", nokkel = crate::paa_en_linje(n, 80)))?),
+        None => egen,
+    };
+    let opphav = nokkel.and_then(|n| finn_opphav(rot, &n, fil, &sha));
+    let her = lager::konto(rot);
+    // En annens kopi gjelder et annet selskap enn mappa du står i.
+    let annet_selskap = signert_av.is_none() && opphav.as_ref().and_then(|o| o.konto.as_ref()).is_some_and(|k| *k != her && lager::har_orgnr(rot));
+    let tvil = match &opphav {
+        Some(o) if annet_selskap => Some(tr!("{fil} er en kopi for {selskap}, ikke for selskapet i denne mappa ({her}).", fil = vist, selskap = lager::selskap_i(o.konto.as_deref().unwrap_or_default()), her = lager::selskap_i(&her))),
+        Some(_) => None,
+        None => Some(ukjent_opphav(rot, oppsett, fil, &sha, nokkel.is_some(), signert_av.is_some())),
+    };
+    if let Some(t) = &tvil {
+        if !godta(t) {
+            return Err(tr!("{grunn} Kopien er ikke låst opp. Vet du hvor den kommer fra, kan du åpne den likevel: kjør ekorn les-kopi i en terminal, og svar ja.", grunn = t));
         }
     }
-    if signerte_kvitteringer(rot, oppsett).iter().any(|s| s == sha) {
-        return Ok(());
+    let (laas, mut funn, data) = laas_opp(oppsett, fil, &kryptert)?;
+    let aar = laas["aar"].as_i64().unwrap_or(0);
+    let ventet = opphav.as_ref().and_then(|o| o.aar);
+    if ventet.is_some_and(|v| v != aar) {
+        funn.push(tr!("Kopien inneholder {aar}, men lista den står i, sier {ventet}.", aar, ventet = ventet.unwrap_or_default()));
     }
-    Err(tr!("{fil} står ikke i noen liste signert med din nøkkel, så Ekorn kan ikke se at du har laget den. Hvem som helst med den offentlige nøkkelen din kan lage en kopi som ser riktig ut. Kopien er ikke låst opp. Bruk en kopi fra et lagringssted, eller legg lager.json og lager.json.sig fra lagringsstedet ved siden av kopien.", fil = fil.display()))
+    if signert_av.is_none() && !annet_selskap {
+        funn.extend(mot_mappa(rot, aar, &laas)?);
+    }
+    if let Some(til) = til {
+        privat::ny_mappe(til)?;
+        pakk_ut_data(&data, til)?;
+    }
+    Ok(Lest { aar, selskap: opphav.as_ref().and_then(|o| o.konto.as_deref()).map(lager::selskap_i), sikkert_opphav: tvil.is_none(), funn })
 }
 
-/// Låser opp kopien i en midlertidig mappe, og sjekker hver fil mot låsen den inneholder og
-/// mot låsen i regnskapsmappa.
-fn kontroller_innhold(rot: &Path, oppsett: &Oppsett, fil: &Path) -> Result<Vec<String>, String> {
-    let kryptert = fs::read(fil).map_err(|e| tr!("Kunne ikke lese {fil}: {e}", fil = fil.display(), e))?;
-    let data = dekrypter_med(&oppsett.nokkel, &kryptert)?;
+/// Hvorfor Ekorn ikke kan se hvem som laget kopien.
+fn ukjent_opphav(rot: &Path, oppsett: &Oppsett, fil: &Path, sha: &str, har_nokkel: bool, en_annens: bool) -> String {
+    let vist = fil.display();
+    let mut t = if !har_nokkel {
+        tr!("Signeringsnøkkelen din finnes ikke på denne maskinen, så Ekorn kan ikke se at kopien er din. Står den på gjenopprettingsarket, legg den i {sti}. Et ark fra Ekorn 1.5.0 kan mangle den.", sti = oppsett.mappe.join(signering::FIL).display())
+    } else if en_annens {
+        tr!("{fil} står ikke i noen liste signert med nøkkelen du oppga. Be eieren om kvitteringen eller lista som lå ved siden av kopien.", fil = vist)
+    } else {
+        tr!("{fil} står ikke i noen liste signert med din nøkkel, så Ekorn kan ikke se at du har laget den. Hvem som helst med den offentlige nøkkelen din kan lage en kopi som ser riktig ut.", fil = vist)
+    };
+    if let Some(k) = [rot.join(KVITTERINGER), mappa_til(fil)].iter().flat_map(|m| kvitteringer(m)).find(|p| les_json(p).is_some_and(|v| har_kopien(&v, sha))) {
+        t = format!("{t} {}", tr!("Kopien står i kvitteringen {kvittering}, men den er ikke signert med nøkkelen. Slik var alle kvitteringer fra Ekorn 1.5.0. Den som kan skrive i mappa, kan ha laget den.", kvittering = k.display()));
+    }
+    t
+}
+
+/// Låser opp kopien i en midlertidig mappe: (låsen, funnene, det opplåste arkivet).
+fn laas_opp(oppsett: &Oppsett, fil: &Path, kryptert: &[u8]) -> Result<(Value, Vec<String>, Vec<u8>), String> {
+    let data = dekrypter_med(&oppsett.nokkel, kryptert)?;
     let tmp = privat::midlertidig()?;
     let mappe = pakk_ut_data(&data, tmp.path()).map_err(|e| if e.is_empty() { tr!("{fil} ser ikke ut som et sikret regnskapsår fra Ekorn.", fil = fil.display()) } else { e })?;
-    let (laas, mut funn) = sjekk_mot_laasen(&mappe)?;
-    let aar = laas["aar"].as_i64().unwrap_or(0);
-    let lokal = rot.join(aar.to_string()).join(LAASFIL);
-    if lokal.exists() && sha256(&lokal)? != sha256(&mappe.join(LAASFIL))? {
-        funn.push(tr!("Låsen i kopien er ikke den samme som {aar}/{fil}.", aar, fil = LAASFIL));
-    }
-    Ok(funn)
+    let (laas, funn) = sjekk_mot_laasen(&mappe)?;
+    Ok((laas, funn, data))
 }
 
-/// `ekorn les-kopi`: sjekker først at kopien står i en liste signert med eierens nøkkel, og
-/// låser den så opp og sjekker hver fil mot låsen den inneholder og mot repoet.
+/// Er låsen i kopien den samme som i regnskapsmappa?
+fn mot_mappa(rot: &Path, aar: i64, laas: &Value) -> Result<Option<String>, String> {
+    let lokal = rot.join(aar.to_string()).join(LAASFIL);
+    Ok((lokal.exists() && les_json(&lokal).as_ref() != Some(laas)).then(|| tr!("Låsen i kopien er ikke den samme som {aar}/{fil}.", aar, fil = LAASFIL)))
+}
+
+/// Som `les`, uten å spørre: en kopi med usikkert opphav låses ikke opp. Gir funnene.
 pub fn kontroller(rot: &Path, oppsett: &Oppsett, fil: &Path) -> Result<Vec<String>, String> {
-    signert_kopi(rot, oppsett, fil, &sha256(fil)?)?;
-    kontroller_innhold(rot, oppsett, fil)
+    les(rot, oppsett, fil, None, None, &|_| false).map(|l| l.funn)
 }
 
 /// Krypterer det låste året til `<maal>/<år>.tar.gz.age`, leser kopien tilbake, og skriver en
@@ -263,7 +354,8 @@ pub fn sikre(rot: &Path, oppsett: &Oppsett, aar: i32, maal: &Path, i_dag: &str) 
 
     // En sikkerhetskopi som ikke er prøvd, er ikke en kopi.
     let lest_tilbake = if oppsett.nokkel.exists() {
-        let funn = kontroller_innhold(rot, oppsett, &ut)?;
+        let (laas, mut funn, _) = laas_opp(oppsett, &ut, &fs::read(&ut).map_err(|e| e.to_string())?)?;
+        funn.extend(mot_mappa(rot, aar.into(), &laas)?);
         if !funn.is_empty() {
             return Err(tr!("Kopien ble skrevet til {fil}, men kan ikke leses tilbake riktig. Ikke stol på den:\n  - {funn}", fil = ut.display(), funn = funn.join("\n  - ")));
         }
@@ -273,19 +365,22 @@ pub fn sikre(rot: &Path, oppsett: &Oppsett, aar: i32, maal: &Path, i_dag: &str) 
     };
     let sha = sha256(&ut)?;
     let kvfil = rot.join(KVITTERINGER).join(format!("{aar}.json"));
+    let signering = signering::nokkel_eller_ny(rot, oppsett)?;
     // Kopiene som er laget før, står i kvitteringen fortsatt, når den er signert av eieren.
-    let mut kopier: Vec<Value> = signert_kvittering(&kvfil, oppsett).and_then(|v| v["kopier"].as_array().cloned()).unwrap_or_default();
+    let mut kopier: Vec<Value> = signert_kvittering(&kvfil, &signering.verifying_key()).and_then(|v| v["kopier"].as_array().cloned()).unwrap_or_default();
     kopier.push(json!({"fil": ut.file_name().unwrap().to_string_lossy(), "sha256": sha, "sikret": i_dag}));
     let kvittering = json!({
-        "aar": aar, "sikret": i_dag, "fil": ut.file_name().unwrap().to_string_lossy(),
+        "aar": aar, "konto": lager::konto(rot), "sikret": i_dag, "fil": ut.file_name().unwrap().to_string_lossy(),
         "sha256": sha, "laas_sha256": sha256(&mappe.join(LAASFIL))?,
         "antall_filer": filer.len(), "mottakere": mottakere, "kopier": kopier,
     });
     let data = serde_json::to_string_pretty(&kvittering).unwrap() + "\n";
-    let signering = lager::signeringsnokkel(oppsett, true)?.expect("lages over");
+    let sig = lager::hex(&signering.sign(&kvitteringsmelding(data.as_bytes())).to_bytes()) + "\n";
     fs::create_dir_all(rot.join(KVITTERINGER)).map_err(|e| e.to_string())?;
-    fs::write(&kvfil, &data).map_err(|e| e.to_string())?;
-    fs::write(kvfil.with_extension("json.sig"), lager::hex(&signering.sign(&kvitteringsmelding(data.as_bytes())).to_bytes()) + "\n").map_err(|e| e.to_string())?;
+    // Kvitteringen ligger også ved siden av kopien: på en ny maskin er den alt som finnes.
+    for f in [kvfil, maal.join(format!("{aar}.tar.gz.age.json"))] {
+        fs::write(&f, &data).and_then(|_| fs::write(f.with_extension("json.sig"), &sig)).map_err(|e| tr!("Kopien er laget: {kopi}. Men Ekorn kunne ikke skrive kvitteringen {fil}: {e}", kopi = ut.display(), fil = f.display(), e))?;
+    }
     let (fil, antall) = (ut.display(), filer.len());
     let sikret = if mottakere.len() == 1 { tr!("Sikret: {fil} ({antall} filer, kryptert til 1 mottaker).", fil, antall) } else { tr!("Sikret: {fil} ({antall} filer, kryptert til {mottakere} mottakere).", fil, antall, mottakere = mottakere.len()) };
     Ok(if lest_tilbake { tr!("{sikret} Lest tilbake og kontrollert mot låsen.", sikret) } else { tr!("{sikret} Ikke lest tilbake: nøkkelen finnes ikke på denne maskinen.", sikret) })

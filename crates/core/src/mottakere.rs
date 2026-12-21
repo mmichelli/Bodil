@@ -14,16 +14,16 @@
 use std::fs;
 use std::path::Path;
 
-use ed25519_dalek::{Signature, Signer, Verifier};
+use ed25519_dalek::Signer;
 use serde_json::{json, Value};
 
 use crate::lager::{self, Oppsett};
-use crate::{privat, tr};
+use crate::{privat, signering, tr};
 
 pub const FIL: &str = "mottakere.txt";
 pub const SIGNATUR: &str = "mottakere.txt.sig";
 /// Den siste lista eieren godkjente, per konto: i konfigurasjonsmappa, aldri i regnskapsmappa.
-const GODKJENT: &str = "mottakere-godkjent.json";
+pub(crate) const GODKJENT: &str = "mottakere-godkjent.json";
 
 /// Én nøkkel i lista, med merknaden etter `#`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,8 +39,9 @@ pub fn les(rot: &Path) -> Vec<Mottaker> {
         .lines()
         .filter_map(|l| {
             let (nokkel, merknad) = l.split_once('#').unwrap_or((l, ""));
-            let nokkel = nokkel.trim();
-            (!nokkel.is_empty()).then(|| Mottaker { nokkel: nokkel.to_string(), merknad: merknad.trim().to_string() })
+            // Fila kan andre skrive i, og linjene vises for den som skal godkjenne dem.
+            let nokkel = crate::paa_en_linje(nokkel, 200);
+            (!nokkel.is_empty()).then(|| Mottaker { nokkel, merknad: crate::paa_en_linje(merknad, 80) })
         })
         .collect()
 }
@@ -108,7 +109,7 @@ pub fn status(rot: &Path, oppsett: &Oppsett) -> Status {
         })
         .collect();
     let ikke = |grunn: String| Status::IkkeGodkjent { mottakere: mottakere.clone(), grunn, nye: nye.clone() };
-    let nokkel = match lager::signeringsnokkel(oppsett, false) {
+    let nokkel = match signering::nokkel(oppsett) {
         Ok(Some(n)) => n,
         Ok(None) => return ikke(tr!("Signeringsnøkkelen din finnes ikke på denne maskinen, så Ekorn kan ikke se at du har godkjent lista.")),
         Err(e) => return ikke(e),
@@ -118,7 +119,7 @@ pub fn status(rot: &Path, oppsett: &Oppsett) -> Status {
     let Some((tidspunkt, hex)) = sig.trim().split_once(' ') else {
         return ikke(tr!("Du har ikke godkjent lista ennå."));
     };
-    let gyldig = lager::fra_hex(hex).and_then(|b| <[u8; 64]>::try_from(b).ok()).is_some_and(|b| nokkel.verifying_key().verify(&melding(&konto, tidspunkt, &data), &Signature::from_bytes(&b)).is_ok());
+    let gyldig = signering::stemmer(&nokkel.verifying_key(), &melding(&konto, tidspunkt, &data), hex);
     if !gyldig {
         return ikke(tr!("Lista er endret etter at du godkjente den, eller signaturen er ikke din."));
     }
@@ -164,7 +165,7 @@ pub fn godkjenn(rot: &Path, oppsett: &Oppsett) -> Result<Vec<String>, String> {
 }
 
 fn signer(rot: &Path, oppsett: &Oppsett) -> Result<(), String> {
-    let nokkel = lager::signeringsnokkel(oppsett, true)?.expect("lages over");
+    let nokkel = signering::nokkel_eller_ny(rot, oppsett)?;
     let konto = lager::konto(rot);
     let data = fs::read(rot.join(FIL)).map_err(|e| tr!("Kunne ikke lese {fil}: {e}", fil = FIL, e))?;
     // Tidspunktet med nanosekunder: to godkjenninger samme sekund skal kunne skilles.
