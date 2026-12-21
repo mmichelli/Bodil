@@ -39,9 +39,19 @@ Hvert tall kontrolleres mot bokføringsmodellen før noe skrives. Alt som gjøre
 
 ## Kom i gang
 
-Ferdige nedlastinger kommer med neste utgivelse, under [Releases](https://github.com/mmichelli/ekorn/releases) på GitHub: Linux med vinduet, og terminalprogrammet for Mac og Windows. Hver fil bygges på GitHub fra taggen og får en signert attest. Kontroller fila før du åpner den, med `gh attestation verify <fil> --repo mmichelli/Ekorn`. Sjekksummen (`.sha256`) ved siden av sier bare at nedlastingen kom hel fram: den som kunne bytte ut fila, kunne bytte ut sjekksummen også.
+Ferdige nedlastinger ligger under [Releases](https://github.com/mmichelli/ekorn/releases/latest) på GitHub:
 
-Til da bygger du fra kildekoden, med [Rust](https://rustup.rs) installert:
+| Maskin | Fil | Slik installerer du |
+|---|---|---|
+| Mac (macOS 14 eller nyere, Apple silicon og Intel) | `ekorn-<versjon>-mac.dmg` | Dra Ekorn til Programmer. Appen er ikke notarisert hos Apple, så første gang trykker du «Åpne likevel» under Systeminnstillinger → Personvern og sikkerhet |
+| Windows 10 eller 11 | `ekorn-<versjon>-windows-setup.exe` | Kjør installasjonsprogrammet. Det trenger ikke administratorrettigheter, og legger `ekorn` i PATH. Advarer SmartScreen, velger du «Mer informasjon» og så «Kjør likevel» |
+| Linux (Ubuntu 24.04 eller nyere) | `ekorn-<versjon>-linux-x86_64.tar.gz` | Pakk ut og kjør `./install.sh`, som legger vinduet i programmenyen |
+
+Terminalprogrammet alene finnes også for Mac (Apple silicon) og Windows.
+
+Hver fil bygges på GitHub fra taggen og får en signert attest. Kontroller fila før du åpner den, med `gh attestation verify <fil> --repo mmichelli/Ekorn --source-ref refs/tags/v<versjon>`. Sjekksummen (`.sha256`) ved siden av sier bare at nedlastingen kom hel fram: den som kunne bytte ut fila, kunne bytte ut sjekksummen også.
+
+Vil du bygge selv, trenger du [Rust](https://rustup.rs):
 
 ```bash
 sudo apt install libgtk-4-dev libadwaita-1-dev     # Ubuntu 24.04 eller nyere, bare for vinduet
@@ -74,8 +84,9 @@ Når et år er låst, legger Ekorn krypterte kopier ([age](https://age-encryptio
 | Innsending fra appen | Ferdig: aksjonærregisteroppgaven, årsregnskapet og skattemeldingen. Prøvd mot opptak av svar: prøv testmiljøet først. Produksjon bak en port. Krever Maskinporten |
 | Lagring | Ferdig: krypterte kopier på minst tre lagringssteder, årskontroll, gjenopprettingsark, lesetilgang for regnskapsfører |
 | Linux-app (GTK 4 / libadwaita) | Ferdig |
-| Mac- og Windows-app | Ikke bygget. Terminalprogrammet kan bygges der |
-| Ferdige nedlastinger | Kommer med neste utgivelse, under Releases på GitHub. Til da: bygg fra kildekoden |
+| Mac-app (SwiftUI, macOS 14 eller nyere, Apple silicon og Intel) | Ferdig. Ikke notarisert hos Apple: første gang trykker du «Åpne likevel» under Personvern og sikkerhet |
+| Windows-app (WinUI 3, Windows 10 og 11) | Ferdig, med installasjonsprogram uten administratorrettigheter |
+| Ferdige nedlastinger | Under Releases på GitHub fra v1.6.1, for Linux, Mac og Windows, hver med signert attest |
 | Aksjenoten i årsregnskapet | Lages og sendes med årsregnskapet når selskapet eier «andre aksjer» |
 | Klage på skjønnsfastsatt skattemelding | Sendes ikke fra Ekorn. Lever klagen i Altinn |
 | Driftsselskaper | Utenfor det Ekorn gjør, og blir ikke bygget |

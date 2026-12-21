@@ -23,6 +23,7 @@ V = "10"  # bump when style.css or a picture changes, so browsers fetch them aga
 NAME = "Ekorn"
 MASCOT = "ekornet"  # the mascot has no name of its own; alt texts say "Ekornet"
 REPO = "https://github.com/mmichelli/ekorn"
+RELEASES = REPO + "/releases/latest"
 SITE = os.environ.get("SITE_URL", "https://ekorn.michelli.no").rstrip("/")
 LOOKED_UP = "18. desember 2026"  # the day the paragraphs were read, with the law lookup (`ekorn lov`)
 LOOKED_UP_EN = "18 December 2026"  # the same day, for the English pages: change the two together

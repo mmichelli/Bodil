@@ -22,6 +22,8 @@ Hver plattform har sitt eget grensesnitt oppå den samme kjernen: GTK på Linux,
 
 **Mac.** `apps/mac/make-app.sh` bygger `target/Ekorn.app` med `ekorn-tjeneste`, `ekorn` og `ekorn-mcp` inni, og `target/Ekorn.dmg` å dra til Programmer (macOS 14 eller nyere, Xcode og Rust). Med `UNIVERSELL=1` virker den på både Apple silicon og Intel, slik den i utgivelsene gjør. CI (`.github/workflows/mac.yml`) bygger den på hver push, åpner hver skjerm med mappene fra `apps/mac/ci-seed.py` (`EKORN_VIS=<skjerm>` velger skjermen) og legger diskfila ved en utgivelse. Nøkkelen til kopiene legges også i Nøkkelring.
 
+**Windows.** `apps/windows` er appen i WinUI 3, og `packaging/windows/installer.iss` (Inno Setup) lager `target/Ekorn-Setup.exe`. Installasjonen gjelder bare brukeren som er logget inn og trenger ikke administratorrettigheter. Vinduet `ekorn-app.exe`, `ekorn-tjeneste.exe`, `ekorn.exe` og `ekorn-mcp.exe` legges i samme mappe, og mappa legges i brukerens PATH, så `ekorn` virker i terminalen. Vinduet heter `ekorn-app.exe` fordi Windows ikke skiller `Ekorn.exe` fra `ekorn.exe`. CI (`.github/workflows/windows.yml`) bygger appen og installasjonsprogrammet på hver push, tar skjermbilder av hver skjerm og legger installasjonsprogrammet ved en utgivelse som `ekorn-<versjon>-windows-setup.exe`, med sjekksum.
+
 ## Bygg og kjør
 
 ```bash
@@ -112,7 +114,8 @@ Appen har de samme stegene som knapper på årskortet. [Slik går et år](bruk.m
 - Innsendingen (`ekorn send`, «Send inn») er prøvd mot opptak av svar, ikke mot de ekte tjenestene. Prøv testmiljøet først. Klage på skjønnsfastsatt skattemelding og oppsett av systembrukeren i Altinn er ikke med: se [maskinporten.md](maskinporten.md).
 - Aksjenoten, som årsregnskapet skal ha når selskapet eier «andre aksjer», lages som en kort standardnote og sendes som vedlegg.
 - Den validerer ikke SAF-T-fila mot Skatteetatens XSD selv. Det gjør `scripts/tla_sjekk.py`, og CI validerer filene Rust skriver med `xmllint`.
-- Mac- og Windows-app. Ferdige nedlastinger kommer med neste utgivelse, under Releases på GitHub: Linux med vinduet, og terminalprogrammet for Mac og Windows. Hver fil har en signert attest fra arbeidsflyten som bygget den (`gh attestation verify <fil> --repo mmichelli/Ekorn`). Sjekksummen ved siden av viser bare at nedlastingen er hel, ikke hvor fila kom fra.
+- Nedlastingene har en signert attest fra arbeidsflyten som bygget dem (`gh attestation verify <fil> --repo mmichelli/Ekorn --source-ref refs/tags/v<versjon>`). Sjekksummen ved siden av viser bare at nedlastingen er hel, ikke hvor fila kom fra.
+- Mac-appen er ikke notarisert hos Apple, og Windows-installasjonsprogrammet er ikke signert. Første gang må du derfor trykke «Åpne likevel» under Personvern og sikkerhet på Mac, og på Windows velge «Mer informasjon» og «Kjør likevel» hvis SmartScreen advarer.
 - Knappene i vinduet er ikke dekket av automatiske tester. Logikken bak dem er det: vinduet tegner bare det kjernen gir.
 
 ## Tester

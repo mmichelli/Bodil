@@ -1,6 +1,6 @@
 """The Norwegian pages outside the guide: the front page, the pages in the menu,
 the pages for the situations people arrive from, and the small print."""
-from build import (DOCS, ENTRIES, LOOKED_UP, META, NAME, NET_NO, REPO, a, cards, closing, facts, faq_block, job, kv, limits_line, more, page_head, phase,
+from build import (DOCS, ENTRIES, LOOKED_UP, META, NAME, NET_NO, RELEASES, REPO, a, cards, closing, facts, faq_block, job, kv, limits_line, more, page_head, phase,
                    pose, rows, scene, section, shot, table, term, u)
 
 UPSTREAM = "https://github.com/olefredrik/Bodil"
@@ -78,8 +78,8 @@ def review_panel():
 STATUS = [
     ("Alt arbeidet med året: spørsmålene i veiviseren, bilagene, gjennomgangsfila til regnskapsføreren, protokollen, tallene og filene til myndighetene, låsingen og den krypterte kopien", "Ferdig, både i terminalen (<code>ekorn</code>) og i Linux-appen (<code>ekorn-app</code>)"),
     ("Linux-appen med vindu (GTK 4 og libadwaita)", "Ferdig"),
-    ("En app med vindu for Mac og Windows", "Finnes ikke. Terminalprogrammet kan du likevel bygge selv på begge"),
-    ("Ferdige nedlastinger", "Kommer med neste utgivelse, under Releases på GitHub: Linux-appen med vindu, og terminalprogrammet for Mac og Windows. Til da må du bygge programmet fra kildekoden"),
+    ("Appene med vindu for Mac og Windows", "Ferdig. Mac-appen krever macOS 14 eller nyere, og Windows-appen virker på Windows 10 og 11. De har de samme skjermene som Linux-appen og leser de samme filene"),
+    ("Ferdige nedlastinger", "Ligger under Releases på GitHub fra versjon 1.6.1: et installasjonsprogram for Windows, en diskfil for Mac og en pakke for Linux, hver med en signert attest du kan kontrollere fila mot. Appene er ikke signert hos Apple og Microsoft, så maskinen spør om du stoler på dem første gang du åpner dem"),
     ("Innsending fra appen", "Ferdig for aksjonærregisteroppgaven, årsregnskapet og skattemeldingen, både fra terminalen (<code>ekorn send</code>) og fra vinduet («Send inn»). Send til myndighetenes testmiljø første gang. Ekte innsending åpnes når du har sett hva som skal sendes og skrevet inn selskapets organisasjonsnummer. Du må først gjøre et engangsoppsett hos Maskinporten, statens tjeneste som lar et program logge inn hos myndighetene på vegne av selskapet. Årsregnskapet og skattemeldingen fullfører du i Altinn med BankID"),
     ("Sikkerhetskopier", "Ferdig. Hvert låst år kopieres kryptert til minst tre lagringssteder du velger selv (mapper, S3-lagring i Norge eller lagringsplassen til en venn). Kopiene kontrolleres hvert år, og du får et ark som forklarer hvordan du henter dem tilbake"),
     ("Noten om aksjene i årsregnskapet", "Lages og sendes med årsregnskapet når selskapet eier «andre aksjer»"),
@@ -333,7 +333,7 @@ def app():
         ("<code>ekorn logg [&lt;år&gt;]</code>", "Viser hva som er gjort, kontrollert og skrevet."),
     ]
     return page_head(f"Slik bruker du {NAME}", "Her er fire skjermbilder av appen og kommandoene som gjør det samme i terminalen. Appen og terminalen leser de samme filene, så du kan bytte mellom dem når du vil.", "download", "Ekornet ved en bærbar med en pil ned på skjermen og en eske ved siden av") + f"""
-<section class="guide-index"><ol>{index}</ol><p class="fine guide-note">Bildene er tatt i Linux-appen, med eksempelselskapet som følger med. En app med vindu for Mac og Windows finnes ikke ennå.</p></section>
+<section class="guide-index"><ol>{index}</ol><p class="fine guide-note">Bildene er tatt i Linux-appen, med eksempelselskapet som følger med. Appene for Mac og Windows har de samme skjermene og gjør det samme.</p></section>
 <ol class="guide">{"".join(step(i + 1, *s) for i, s in enumerate(steps))}</ol>
 <section class="more"><h2>Alle kommandoene</h2><div>{table(["Kommando", "Hva den gjør"], cmds)}<p class="fine table-note"><code>ekorn hjelp</code> viser alle kommandoene med valgene deres. Med <code>--mappe &lt;mappe&gt;</code> arbeider appen i en annen mappe enn den du står i.</p></div></section>""" + closing()
 
@@ -410,7 +410,7 @@ def faq():
         ("Trenger jeg en AI eller et abonnement?", "Nei. Appen stiller spørsmålene og regner selv, og ingen språkmodell fører regnskapet. Vil du ha noen å spørre underveis, kan en AI-assistent lede deg gjennom veiviseren eller se over et ferdig år, men den svarer aldri på dine vegne."),
         ("Hva koster det?", f"Ingenting. {NAME} er gratis og har åpen kildekode under MIT-lisensen, og det finnes ingen betalt utgave."),
         ("Hvilke selskaper passer det for?", f"Passive holdingselskaper, det vil si selskaper som eier aksjer i andre selskaper og ellers bare har bankkostnader og bankrenter, og som kanskje mottar og deler ut utbytte. {a(u('check'), 'Sjekk om ditt passer')}."),
-        ("Hva med Mac og Windows?", f"Appen med vindu finnes foreløpig bare for Linux. Terminalprogrammet er skrevet i Rust og kan bygges på Mac og Windows. Ferdige nedlastinger kommer med neste utgivelse, under Releases på GitHub, og til da bygger du programmet fra kildekoden. {a(u('download'), 'Kom i gang')}."),
+        ("Hva med Mac og Windows?", f"Begge har sin egen app med vindu. Mac-appen krever macOS 14 eller nyere, og Windows-appen virker på Windows 10 og 11. De leser de samme filene som Linux-appen og terminalprogrammet, så regnskapsmappa kan flyttes mellom maskiner uten at noe endres. Fordi appene ikke er signert hos Apple og Microsoft, spør maskinen om du stoler på dem første gang du åpner dem, og {a(u('download'), 'Kom i gang')} viser hva du trykker på."),
         ("Hvor ligger tallene mine?", f"{NET_NO} {a(u('private'), 'Personvern')}."),
         ("Hvor ligger kopiene?", f"På minst tre lagringssteder du velger selv. Det kan være mapper (en USB-disk, en NAS eller en mappe som Jottacloud speiler), S3-lagring hos en leverandør i Norge, eller lagringsplassen til en venn, som du får tilgang til med en invitasjonskode. Kopiene er kryptert med nøkkelen din, så lagringsstedet ser bare krypterte filer. Har du en maskin i Norge, kan du {a(u('storage'), 'drive et lagringssted selv')}. Steder utenfor EØS, Storbritannia og Sveits avviser appen. {g('sikkerhetskopi', 'Om kopiene')}."),
         ("Hvilke banker virker det med?", "Alle banker som lar deg laste ned transaksjonene som en CSV-fil. Appen forstår både komma og semikolon som skilletegn, norske datoer og beløp, og filer med én beløpskolonne like godt som filer med egne kolonner for inn og ut. Kjenner den ikke igjen kolonnene, forteller den hvilke den fant."),
@@ -425,26 +425,26 @@ def faq():
 
 # ---- Kom i gang (download) --------------------------------------------------
 
-META[("no", "download")] = (f"Kom i gang med {NAME}: bygg fra kildekoden",
-                            f"Slik bygger du {NAME} fra kildekoden på Linux, lager mappa for regnskapet, velger lagringssteder og fører det første året, til ferdige nedlastinger kommer.",
+META[("no", "download")] = (f"Kom i gang med {NAME}: last ned appen og før det første året",
+                            f"Last ned {NAME} for Mac, Windows eller Linux, lag mappa for regnskapet, velg lagringssteder og før det første året.",
                             f"Kom i gang med {NAME}")
 
 
 def download():
-    return page_head(f"Kom i gang", f"Ferdige nedlastinger kommer med neste utgivelse, under Releases på GitHub. Til da bygger du programmet selv fra kildekoden, noe som tar noen minutter og bare må gjøres én gang.", "download", "Ekornet ved en bærbar med en pil ned på skjermen og en eske ved siden av") + f"""
+    return page_head(f"Kom i gang", f"Last ned appen for maskinen din, lag en mappe til regnskapet og før det første året. Nedlastingen og mappa ordner du én gang, og etter det handler hvert år om bankfila og noen få spørsmål.", "download", "Ekornet ved en bærbar med en pil ned på skjermen og en eske ved siden av") + f"""
 <section class="download">
-  <h2>Hva som finnes nå</h2>
+  <h2>Last ned</h2>
   <ul class="platforms">
-    <li class="yours"><a class="button" href="{REPO}">Linux</a><span class="fine">Appen med vindu (GTK 4 og libadwaita) og terminalprogrammet, som begge bygges fra kildekoden, for Ubuntu 24.04 eller nyere.</span></li>
-    <li><a class="button" href="{REPO}">Mac</a><span class="fine">Det finnes ingen app ennå, men terminalprogrammet <code>ekorn</code> kan bygges med Rust.</span></li>
-    <li><a class="button" href="{REPO}">Windows</a><span class="fine">Det finnes ingen app ennå, men terminalprogrammet <code>ekorn</code> kan bygges med Rust.</span></li>
+    <li><a class="button" href="{RELEASES}">Mac</a><span class="fine">Diskfila <code>ekorn-…-mac.dmg</code> er for macOS 14 eller nyere og virker både på Mac-er med Apple-brikke og med Intel. Dra Ekorn til Programmer. Appen er ikke notarisert hos Apple, så maskinen stopper den første gang. Da trykker du «Åpne likevel» under Systeminnstillinger → Personvern og sikkerhet. På macOS 14 kan du også høyreklikke på appen og velge Åpne.</span></li>
+    <li><a class="button" href="{RELEASES}">Windows</a><span class="fine">Installasjonsprogrammet <code>ekorn-…-windows-setup.exe</code> er for Windows 10 og 11. Det installerer bare for deg, uten administratorrettigheter, og gjør <code>ekorn</code> tilgjengelig i terminalen. Advarer SmartScreen, velger du «Mer informasjon» og deretter «Kjør likevel».</span></li>
+    <li><a class="button" href="{RELEASES}">Linux</a><span class="fine">Pakken <code>ekorn-…-linux-x86_64.tar.gz</code> har appen med vindu og terminalprogrammet, for Ubuntu 24.04 eller nyere. Pakk den ut og kjør <code>./install.sh</code>, så ligger {NAME} i programmenyen.</span></li>
   </ul>
-  <p class="fine">Knappene fører til kildekoden på GitHub. Ferdige nedlastinger kommer med neste utgivelse, under {a(REPO + "/releases", "Releases på GitHub")}. Er du usikker på om selskapet passer, {a(u("check"), "sjekk det først")}.</p>
-  <p class="fine">Hver fil bygges på GitHub fra kildekoden og får en signert attest som viser hvilken utgave og hvilken commit den ble bygget fra. Før du åpner en fil, kan du kontrollere den med GitHubs kommandolinjeprogram: <code>gh attestation verify &lt;fil&gt; --repo mmichelli/Ekorn</code>. Sjekksummen ved siden av hver fil sier bare at nedlastingen kom hel fram, for den som kunne bytte ut fila, kunne like gjerne bytte ut sjekksummen.</p>
+  <p class="fine">Knappene fører til den siste utgivelsen på GitHub. Der ligger også terminalprogrammet alene for Mac og Windows, for deg som ikke trenger vinduet. Er du usikker på om selskapet passer, {a(u("check"), "sjekk det først")}.</p>
+  <p class="fine">Hver fil bygges på GitHub fra kildekoden og får en signert attest som viser hvilken utgave den ble bygget fra. Før du åpner en fil, kan du kontrollere den med GitHubs kommandolinjeprogram, med versjonen du lastet ned til slutt: <code>gh attestation verify &lt;fil&gt; --repo mmichelli/Ekorn --source-ref refs/tags/v&lt;versjon&gt;</code>. Sjekksummen ved siden av hver fil sier bare at nedlastingen kom hel fram, for den som kunne bytte ut fila, kunne like gjerne bytte ut sjekksummen.</p>
 </section>
 <section class="article solo"><div class="prose">
-<h2>1. Bygg programmet</h2>
-<p>Du trenger <a href="https://rustup.rs">Rust</a>, programmeringsspråket appen er skrevet i. For appen med vindu trenger du i tillegg GTK 4 og libadwaita.</p>
+<h2>1. Installer programmet</h2>
+<p>Har du lastet ned appen over, er dette steget gjort. Vil du heller bygge {NAME} selv fra kildekoden, trenger du <a href="https://rustup.rs">Rust</a>, programmeringsspråket appen er skrevet i, og for appen med vindu på Linux i tillegg GTK 4 og libadwaita.</p>
 <pre><code>sudo apt install libgtk-4-dev libadwaita-1-dev     # bare for appen med vindu
 git clone {REPO} ekorn && cd ekorn
 cargo build --release</code></pre>
@@ -720,7 +720,7 @@ def alt():
         ("Være trygg på at det er riktig", "Kontrollerer hvert tall, stopper heller enn å gjette og lager en fil til gjennomgang, men ingen har faglig ansvar", "Avhenger av tjenesten", "Modne programmer med kundestøtte", "Har faglig ansvar"),
         ("Betale i forhold til arbeidet", "Gratis, uten abonnement", "Ofte gratis eller betaling per innsending", "Løpende abonnement", "Honorar"),
         ("Ha tallene hos deg selv", "Lokalt og uten konto, med krypterte kopier der du velger", "I skyen", "I skyen", "Hos regnskapsføreren"),
-        ("Bruke det i dag, uten å bygge noe", "Ikke ennå, for programmet må bygges fra kildekoden. Ferdige nedlastinger kommer med neste utgivelse", "Ja", "Ja", "Ja"),
+        ("Bruke det i dag, uten å bygge noe", "Ja, med ferdige nedlastinger for Mac, Windows og Linux", "Ja", "Ja", "Ja"),
     ]
     return page_head(f"{NAME} og alternativene", "Du har fire veier å velge mellom, og hver av dem kan være den riktige. Denne siden forsøker å si når.", "guide", "Ekornet leser i en oppslått bok, med en stabel bøker og en liten ugle ved siden av") + f"""
 <section class="more wide"><h2>Hvem som er best på hva</h2>{table(head, body)}
@@ -735,7 +735,7 @@ def alt():
     ("Tallene skal bli hos deg", "Du har ingen konto og ingen leverandør som kan endre prisen eller forsvinne med dataene, og kopiene ligger kryptert der du selv velger."),
     ("Du vil forstå det du skriver under på", "Hvert valg og hver regel blir forklart, og alt som er gjort, står i en logg du kan lese."),
     ("Du vil betale for en time, ikke et år", f"Før regnskapet selv, og la en regnskapsfører {a(u('review'), 'se over fila')}."),
-    ("Du er vant til å bruke en terminal", "I dag må du bygge programmet fra kildekoden, og det er den ærlige terskelen."),
+    ("Du vil installere det som et vanlig program", "Appen lastes ned for Mac, Windows eller Linux, og alt den trenger fra deg, er fila fra nettbanken og svar på noen få spørsmål."),
 ])}</section>
 <section class="more"><h2>Opphavet</h2><div><p>{a(UPSTREAM, "olefredrik/Bodil")} er malen dette prosjektet vokste ut av. {a(u("credits"), "Takk til")}.</p></div></section>""" + closing()
 

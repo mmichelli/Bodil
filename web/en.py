@@ -3,7 +3,7 @@ of the site is Norwegian, because the users are Norwegian company owners and the
 rules are Norwegian law.  The voice is docs/sprak.md, «Engelsk stemme»: British,
 friendly and crisp, with the glossary's words (the guide, the minutes, supporting
 documents, the shareholder register return)."""
-from build import DOCS, META, NAME, NET_EN, REPO, a, closing, e, facts, ge, page_head, phase, scene, shot, table, url
+from build import DOCS, META, NAME, NET_EN, RELEASES, REPO, a, closing, e, facts, ge, page_head, phase, scene, shot, table, url
 
 PRE = 'style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace"'
 
@@ -16,8 +16,8 @@ STATUS = [
     ("Submitting from the app", "The app can submit the shareholder register return, the annual accounts and the tax return, from the terminal (<code>ekorn send</code>) and from the window (“Submit”). Send your first filing to the authorities’ test environment before you send one for real. The real submission opens only once you have seen exactly what will be sent and typed the company’s organisation number. Submitting needs a one-off set-up with Maskinporten, the authorities’ log-in for programs. You finish the annual accounts and the tax return yourself in Altinn with BankID."),
     ("Safe copies of finished years", "This works today. The app keeps encrypted copies of every locked year in at least three storage places that you choose, which can be folders, S3-compatible storage in Norway, or a friend’s storage place. It checks the copies once a year and gives you a recovery sheet."),
     ("The note on shares in the annual accounts", "When the company owns shares that the accounts class as “other shares”, the app writes the note about them and sends it with the annual accounts."),
-    ("An app with a window for Mac and Windows", "There is none yet. The terminal program can be built on both."),
-    ("Downloads that are ready to install", "These are coming with the next release, under Releases on GitHub: the Linux app with its window, and the terminal program for Mac and Windows. Until then you build the app from its source code."),
+    ("Apps with a window for Mac and Windows", "These are done. The Mac app needs macOS 14 or later, and the Windows app runs on Windows 10 and 11."),
+    ("Downloads that are ready to install", "These are on Releases on GitHub from version 1.6.1: an installer for Windows, a disk image for Mac and a package for Linux, each with a signed attestation."),
 ]
 
 
@@ -111,11 +111,11 @@ def how():
     ("30 June", "The ordinary general meeting", "The company itself"),
     ("31 July", "The annual accounts (årsregnskapet)", "The Register of Company Accounts (Regnskapsregisteret)"),
 ])}<p class="fine table-note">When a Skatteetaten deadline falls on a Saturday, a Sunday or a public holiday, it moves to the next working day (skatteforvaltningsloven § 5-5, the Tax Administration Act), and the app shows the date it has moved to. The deadline at Regnskapsregisteret does not move, and the late fee starts on 1 August. “Add to calendar” in the app puts ten years of deadlines into your calendar, with a reminder before each one. Each deadline is explained in {ge("tre-innsendinger-og-frister", "the bookkeeping guide")}.</p></div></section>
-<section class="more"><h2>How to get the app</h2><div><p>Downloads that are ready to install are coming with the next release, under Releases on GitHub. Until then you build the app from its source code. {a(url("en", "download"), "Get started")} shows how.</p></div></section>""" + closing("en")
+<section class="more"><h2>How to get the app</h2><div><p>Download it for Mac, Windows or Linux from Releases on GitHub, and install it like any other program. {a(url("en", "download"), "Get started")} shows which file to choose and what to click the first time you open it.</p></div></section>""" + closing("en")
 
 
-META[("en", "download")] = (f"Get started with {NAME}: build the app, set up your company and do the first year",
-                            f"Until ready-made downloads arrive, this is how to build {NAME} on Linux, set up your company’s folder, choose where copies are kept and get ready to submit.",
+META[("en", "download")] = (f"Get started with {NAME}: download the app, set up your company and do the first year",
+                            f"Download {NAME} for Mac, Windows or Linux, set up your company’s folder, choose where copies are kept and get ready to submit.",
                             f"Get started with {NAME}")
 
 
@@ -140,25 +140,25 @@ COMMANDS = [
 
 
 def download():
-    return page_head("Get started", "Ready-made downloads are coming with the next release. Until then you build the app from its source code, which takes a few minutes and has to be done only once. The app speaks English and its main commands have English names, while the names of its files and of the fields inside them are Norwegian. The table below says what they mean.", "download", "A squirrel at a laptop with an arrow pointing down on the screen and a box beside it") + f"""
+    return page_head("Get started", "Download the app for your computer, make a folder for the books and do the first year. The download and the folder are done once, and after that each year comes down to the bank file and a few questions. The app speaks English and its main commands have English names, while the names of its files and of the fields inside them are Norwegian. The table below says what they mean.", "download", "A squirrel at a laptop with an arrow pointing down on the screen and a box beside it") + f"""
+<section class="download">
+  <h2>Download</h2>
+  <ul class="platforms">
+    <li><a class="button" href="{RELEASES}">Mac</a><span class="fine">The disk image <code>ekorn-…-mac.dmg</code> is for macOS 14 or later and runs on Macs with Apple silicon and with Intel. Drag Ekorn to Applications. The app is not notarised by Apple, so your Mac stops it the first time. Click “Open Anyway” under System Settings → Privacy &amp; Security. On macOS 14 you can also right-click the app and choose Open.</span></li>
+    <li><a class="button" href="{RELEASES}">Windows</a><span class="fine">The installer <code>ekorn-…-windows-setup.exe</code> is for Windows 10 and 11. It installs for you alone, without administrator rights, and makes <code>ekorn</code> available in the terminal. If SmartScreen warns you, choose “More info” and then “Run anyway”.</span></li>
+    <li><a class="button" href="{RELEASES}">Linux</a><span class="fine">The package <code>ekorn-…-linux-x86_64.tar.gz</code> holds the app with a window and the terminal program, for Ubuntu 24.04 or later. Unpack it and run <code>./install.sh</code>, and {NAME} appears in your applications menu.</span></li>
+  </ul>
+  <p class="fine">The buttons take you to the latest release on GitHub. The terminal program on its own is there too, for Mac and Windows, if you have no need of the window. If you are not sure that your company suits {NAME}, {a(e("check"), "see whether it fits first")}.</p>
+  <p class="fine">Each file is built on GitHub from the source code and carries a signed attestation of the release it was built from. Before you open a file you can check it with GitHub’s command-line tool, giving the version you downloaded at the end: <code>gh attestation verify &lt;file&gt; --repo mmichelli/Ekorn --source-ref refs/tags/v&lt;version&gt;</code>. The checksum beside each file tells you only that the download arrived whole, since anyone able to swap the file could just as easily swap the checksum.</p>
+</section>
 <section class="more">
   <h2>The commands, and the Norwegian words you will see</h2>
   <div>{table(["Command or file", "In English", "What it does"], COMMANDS)}
   <p class="fine table-note"><code>ekorn help</code> lists every command, under its English name once you have chosen English. The Norwegian name shown in brackets works as well. The field names in <code>selskap.yaml</code> are explained in English in the file itself.</p></div>
 </section>
-<section class="download">
-  <h2>What you can run today</h2>
-  <ul class="platforms">
-    <li class="yours"><a class="button" href="{REPO}">Linux</a><span class="fine">On Linux you get the app with a window (GTK 4 and libadwaita) and the terminal program, both built from source. You need Ubuntu 24.04 or later.</span></li>
-    <li><a class="button" href="{REPO}">Mac</a><span class="fine">There is no app with a window for Mac yet. The terminal program <code>ekorn</code> can be built with Rust.</span></li>
-    <li><a class="button" href="{REPO}">Windows</a><span class="fine">There is no app with a window for Windows yet. The terminal program <code>ekorn</code> can be built with Rust.</span></li>
-  </ul>
-  <p class="fine">The buttons take you to the source code on GitHub. Ready-made downloads are coming with the next release, under {a(REPO + "/releases", "Releases on GitHub")}. If you are not sure that your company suits {NAME}, {a(e("check"), "see whether it fits before you build anything")}.</p>
-  <p class="fine">Each file is built on GitHub from the source code and carries a signed attestation of the release and the commit it was built from. Before you open a file you can check it with GitHub’s command-line tool: <code>gh attestation verify &lt;file&gt; --repo mmichelli/Ekorn</code>. The checksum beside each file tells you only that the download arrived whole, since anyone able to swap the file could just as easily swap the checksum.</p>
-</section>
 <section class="article solo"><div class="prose">
-<h2>1. Build the app</h2>
-<p>To build the app you need <a href="https://rustup.rs">Rust</a>, and for the app with a window you also need GTK 4 and libadwaita.</p>
+<h2>1. Install the app</h2>
+<p>If you have downloaded the app above, this step is done. If you would rather build {NAME} yourself from its source code, you need <a href="https://rustup.rs">Rust</a>, and for the app with a window on Linux you also need GTK 4 and libadwaita.</p>
 <pre {PRE}><code>sudo apt install libgtk-4-dev libadwaita-1-dev     # only for the app with a window
 git clone {REPO} ekorn && cd ekorn
 cargo build --release</code></pre>
