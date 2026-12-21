@@ -15,7 +15,7 @@
 #   KOPI_TIL=/mnt/annen-disk/ekorn-lager   sikkerhetskopi hver natt, til en annen disk eller
 #                                          en annen maskin (bruker@maskin:mappe, se kopi.sh)
 #   ADMIN_TILLAT="203.0.113.7/32"          adressene som når admin-API-et. Uten: ingen
-#   EKORN_VERSJON=v1.6.0                   Ekorn-utgaven påmeldingen kjører
+#   EKORN_VERSJON=v1.6.1                   Ekorn-utgaven påmeldingen kjører
 #   EKORN_SHA256=<sjekksum>                sjekksummen du har kontrollert selv, når gh ikke finnes
 #   ROTER=1                                lager nye admin-tokener og tar bort de gamle
 #
@@ -35,7 +35,7 @@ KONTAKT=${6:-}
 KVOTE_MB=${7:-200}
 # Utgaven påmeldingen kjører. Den står fast her, og byttes når skriptet kommer i en ny utgave:
 # skriptet henter aldri «siste» av seg selv.
-EKORN_VERSJON=${EKORN_VERSJON:-v1.6.0}
+EKORN_VERSJON=${EKORN_VERSJON:-v1.6.1}
 EKORN_SHA256=${EKORN_SHA256:-}
 EKORN_REPO=${EKORN_REPO:-mmichelli/Ekorn}
 ADMIN_TILLAT=${ADMIN_TILLAT:-}
@@ -60,8 +60,8 @@ for v in "$S3_VERT" "$ADMIN_VERT"; do
 done
 case "$KAPASITET" in '' | *[!0-9KMGTBi]*) stopp "Kapasiteten skal være et tall med enhet, for eksempel 100G." ;; esac
 case "$ADMIN_TILLAT" in *[!0-9A-Fa-f.:/\ ]*) stopp "ADMIN_TILLAT skal være IP-adresser eller nett (203.0.113.7/32), skilt med mellomrom." ;; esac
-case "$EKORN_VERSJON" in v[0-9]*) ;; *) stopp "EKORN_VERSJON skal være en utgave, for eksempel v1.6.0." ;; esac
-case "${EKORN_VERSJON#v}" in *[!0-9.]*) stopp "EKORN_VERSJON skal være en utgave, for eksempel v1.6.0." ;; esac
+case "$EKORN_VERSJON" in v[0-9]*) ;; *) stopp "EKORN_VERSJON skal være en utgave, for eksempel v1.6.1." ;; esac
+case "${EKORN_VERSJON#v}" in *[!0-9.]*) stopp "EKORN_VERSJON skal være en utgave, for eksempel v1.6.1." ;; esac
 case "$EKORN_SHA256" in '') ;; *[!0-9a-f]*) stopp "EKORN_SHA256 skal være 64 tegn 0-9 og a-f." ;; *) [ ${#EKORN_SHA256} -eq 64 ] || stopp "EKORN_SHA256 skal være 64 tegn 0-9 og a-f." ;; esac
 trygg_sti() { case "$1" in '' | *[!A-Za-z0-9._/@:+-]*) return 1 ;; esac; }
 if [ -n "${KOPI_TIL:-}" ]; then
@@ -123,7 +123,7 @@ hent_ekorn() {
 		gh attestation verify "$tmp/$fil.tar.gz" --repo "$EKORN_REPO" \
 			--signer-workflow "$EKORN_REPO/.github/workflows/nedlasting.yml" \
 			--source-ref "refs/tags/$EKORN_VERSJON" >/dev/null ||
-			{ rm -rf "$tmp"; stopp "gh attestation verify godtok ikke $fil.tar.gz. Er gh logget inn (gh auth login)? Utgaver før v1.6.0 har ingen attest: oppgi da sjekksummen du har kontrollert selv, som EKORN_SHA256=…"; }
+			{ rm -rf "$tmp"; stopp "gh attestation verify godtok ikke $fil.tar.gz. Er gh logget inn (gh auth login)? Utgaver før v1.6.1 har ingen attest: oppgi da sjekksummen du har kontrollert selv, som EKORN_SHA256=…"; }
 	else
 		rm -rf "$tmp"
 		stopp "Programmet kan ikke kontrolleres her: installer gh (cli.github.com), eller kontroller fila på din egen maskin med gh attestation verify $fil.tar.gz --repo $EKORN_REPO og oppgi sha256sum-en som EKORN_SHA256=…"

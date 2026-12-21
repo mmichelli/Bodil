@@ -32,10 +32,12 @@ jobs:
       matrix:
         include:
           - { navn: linux-x86_64, os: ubuntu-24.04, pakker: "-p ekorn -p ekorn-mcp -p ekorn-app", filer: "ekorn ekorn-mcp ekorn-app" }
-          - { navn: mac-arm64, os: macos-14, pakker: "-p ekorn -p ekorn-mcp", filer: "ekorn ekorn-mcp" }
+          # Bygges for Apple silicon på en Intel-maskin: de har egen kø hos GitHub. Testene kjører på Intel.
+          - { navn: mac-arm64, os: macos-15-intel, maal: aarch64-apple-darwin, pakker: "-p ekorn -p ekorn-mcp", filer: "ekorn ekorn-mcp" }
           - { navn: windows-x86_64, os: windows-2022, pakker: "-p ekorn -p ekorn-mcp", filer: "ekorn.exe ekorn-mcp.exe" }
     env:
       TAG: ${{ github.ref_name }}
+      MAAL: ${{ matrix.maal }}
       # Lagringsstedet «Ekorns lagringssted» under Lagring peker på (docs/lager-drift.md). Settes som en
       # variabel på repoet (Settings, Variables). Tom: knappen vises ikke.
       EKORN_STANDARD_LAGER: ${{ vars.EKORN_STANDARD_LAGER }}
@@ -50,6 +52,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      # Versjonen i Cargo.toml vises i appen og skrives i SAF-T-fila.
+      - name: Taggen og versjonen i Cargo.toml er den samme
+        shell: bash
+        run: |
+          if ! grep -qx "version = \"${TAG#v}\"" Cargo.toml; then
+            echo "::error::Taggen er $TAG, men Cargo.toml har $(grep -m1 '^version' Cargo.toml)."; exit 1
+          fi
       - name: GTK og libadwaita
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libadwaita-1-dev
@@ -58,7 +67,9 @@ jobs:
         run: cargo test --locked --no-fail-fast ${{ matrix.pakker }}
       - name: Bygg
         shell: bash
-        run: cargo build --release --locked ${{ matrix.pakker }}
+        run: |
+          if [ -n "$MAAL" ]; then rustup target add "$MAAL"; fi
+          cargo build --release --locked ${{ matrix.pakker }} ${MAAL:+--target "$MAAL"}
       - name: Pakk
         shell: bash
         run: |
@@ -71,7 +82,7 @@ jobs:
             exit 0
           fi
           mkdir "$navn"
-          for f in ${{ matrix.filer }}; do cp "target/release/$f" "$navn/"; done
+          for f in ${{ matrix.filer }}; do cp "target/${MAAL:+$MAAL/}release/$f" "$navn/"; done
           cp README.md LICENSE selskap.example.yaml selskap.example.en.yaml bankeksport.example.csv "$navn/" 2>/dev/null || true
           if [ "$RUNNER_OS" = "Windows" ]; then
             7z a "ut/$navn.zip" "$navn" > /dev/null
@@ -87,7 +98,9 @@ jobs:
   utgivelse:
     name: Legg ved utgivelsen
     needs: bygg
-    if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
+    # Også når en av plattformene feilet: de andre skal ikke vente på den. Siste steg feiler da, så
+    # «Re-run failed jobs» bygger den som mangler og legger den ved.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -114,3 +127,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" ut/* --clobber --repo "$GITHUB_REPOSITORY"
+      - name: Alle plattformene er med
+        if: needs.bygg.result != 'success'
+        run: |
+          echo "::error::En plattform mangler i utgivelsen. Kjør de feilede jobbene på nytt."
+          exit 1

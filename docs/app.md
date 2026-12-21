@@ -18,7 +18,7 @@ Kjernen skriver de samme filene som Python-skriptene: `laast.json` fra appen god
 
 Hver plattform har sitt eget grensesnitt oppå den samme kjernen: GTK på Linux, SwiftUI på Mac (`apps/mac`) og WinUI 3 på Windows. Det vinduene viser, bygges i `crates/core/src/vindu`, og Mac og Windows får det fra hjelpeprogrammet `ekorn-tjeneste` (`docs/tjeneste.md`).
 
-**Mac.** `apps/mac/make-app.sh` bygger `target/Ekorn.app` med `ekorn-tjeneste`, `ekorn` og `ekorn-mcp` inni, og `target/Ekorn.dmg` å dra til Programmer (macOS 14 eller nyere, Xcode og Rust). CI (`.github/workflows/mac.yml`) bygger den på hver push, åpner hver skjerm med mappene fra `apps/mac/ci-seed.py` (`EKORN_VIS=<skjerm>` velger skjermen) og legger diskfila ved en utgivelse. Nøkkelen til kopiene legges også i Nøkkelring.
+**Mac.** `apps/mac/make-app.sh` bygger `target/Ekorn.app` med `ekorn-tjeneste`, `ekorn` og `ekorn-mcp` inni, og `target/Ekorn.dmg` å dra til Programmer (macOS 14 eller nyere, Xcode og Rust). Med `UNIVERSELL=1` virker den på både Apple silicon og Intel, slik den i utgivelsene gjør. CI (`.github/workflows/mac.yml`) bygger den på hver push, åpner hver skjerm med mappene fra `apps/mac/ci-seed.py` (`EKORN_VIS=<skjerm>` velger skjermen) og legger diskfila ved en utgivelse. Nøkkelen til kopiene legges også i Nøkkelring.
 
 ## Bygg og kjør
 
@@ -29,6 +29,8 @@ cd <mappa med regnskapet>
 /sti/til/ekorn/target/release/ekorn-app          # vindu
 /sti/til/ekorn/target/release/ekorn              # terminal
 ```
+
+`scripts/bygg-lokalt.sh` bygger nedlastingene på en Linux-maskin med Docker, uten GitHub: Linux-pakken med vinduet, og terminalprogrammet med assistenttjeneren for Mac (Apple silicon) og Windows. Filene legges i `target/lokal/`. De har ingen attest og er til prøving; det som legges ut, bygges av GitHub Actions fra taggen. Mac-appen må bygges på en Mac.
 
 Appen leser mappa den startes i. Sett `EKORN_MAPPE` for å peke et annet sted.
 
