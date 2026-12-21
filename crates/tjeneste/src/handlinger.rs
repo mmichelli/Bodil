@@ -56,6 +56,12 @@ fn stedbekreftelse(hvor: &str) -> steg::Bekreft {
     steg::Bekreft::ny(tr!("Legge til et sted for kopiene?"), tr!("De krypterte kopiene av regnskapet sendes også hit: {hvor}. Legg det bare til hvis du selv har valgt stedet.", hvor), tr!("legg til"), tr!("Legg til"))
 }
 
+/// Før lista over hvem som kan lese kopiene godkjennes: hver nøkkel, og at eieren kjenner dem.
+fn mottakerbekreftelse(rot: &Path, oppsett: &ekorn_core::lager::Oppsett) -> steg::Bekreft {
+    let nokler = ekorn_core::mottakere::beskriv(rot, oppsett).join("; ");
+    steg::Bekreft::ny(tr!("Godkjenne hvem som kan lese kopiene?"), tr!("Nye kopier av regnskapet kan leses med disse nøklene: {nokler}. Godkjenn bare hvis du kjenner hver av dem.", nokler), tr!("godkjenn"), tr!("Godkjenn lista"))
+}
+
 fn mangler(felt: &str) -> String {
     format!("Missing field {felt:?}.")
 }
@@ -807,6 +813,9 @@ impl App {
                 vis(self, res)
             }
             "lager_godkjenn" => {
+                if let Some(d) = krev(&self.u, r, "bekreft", &mottakerbekreftelse(&rot, &oppsett), "lager_godkjenn", json!({})) {
+                    return Ok(d);
+                }
                 let res = vl::godkjenn_mottakere(&rot, &oppsett);
                 vis(self, res)
             }

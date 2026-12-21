@@ -1385,3 +1385,12 @@ en: key
 
 nb: stedet i invitasjonen
 en: the place in the invitation
+
+nb: Godkjenne hvem som kan lese kopiene?
+en: Approve who can read the copies?
+
+nb: Nye kopier av regnskapet kan leses med disse nøklene: {nokler}. Godkjenn bare hvis du kjenner hver av dem.
+en: New copies of the accounts can be read with these keys: {nokler}. Only approve if you recognise each of them.
+
+nb: godkjenn
+en: approve
