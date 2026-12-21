@@ -34,6 +34,11 @@ pub struct Skjema {
     pub bankinnskudd: i64,
     pub annen_egenkapital: i64,
     pub laan_fra_aksjonaer: i64,
+    /// Lån fra et annet selskap, med renter som er lagt til lånet.
+    pub andre_langsiktige_laan: i64,
+    /// Selskapet som har lånt selskapet pengene. Skjemaet har én långiver.
+    pub laangiver: String,
+    pub laangiver_org_nummer: String,
     pub avsatt_utbytte: i64,
     pub betalbar_skatt: i64,
     pub leverandoergjeld: i64,
@@ -111,6 +116,9 @@ pub fn les_fil(rot: &Path) -> Option<Skjema> {
         bankinnskudd: tall(&aap["bankinnskudd"]),
         annen_egenkapital: tall(&aap["annen_egenkapital"]),
         laan_fra_aksjonaer: tall(&aap["laan_fra_aksjonaer"]),
+        andre_langsiktige_laan: tall(&aap["andre_langsiktige_laan"]),
+        laangiver: t(&dok["laangivere"][0]["selskap"]),
+        laangiver_org_nummer: t(&dok["laangivere"][0]["org_nummer"]),
         avsatt_utbytte: tall(&aap["avsatt_utbytte"]),
         betalbar_skatt: tall(&aap["betalbar_skatt"]),
         leverandoergjeld: tall(&aap["leverandoergjeld"]),
@@ -242,6 +250,17 @@ pub fn feil(s: &Skjema) -> Vec<(String, String)> {
     if s.antall_aksjer > 0 && s.aksjonaerer.iter().all(|a| a.antall_aksjer > 0) && !s.aksjonaerer.is_empty() && til_sammen != s.antall_aksjer {
         legg("antall_aksjer", tr!("Aksjonærene eier {til_sammen} aksjer til sammen, men selskapet har {antall}. Aksjene skal gå opp i selskapets antall.", til_sammen, antall = s.antall_aksjer));
     }
+    if s.andre_langsiktige_laan > 0 || !s.laangiver.trim().is_empty() {
+        if s.laangiver.trim().is_empty() {
+            legg("laangiver", tr!("Skriv navnet på selskapet som har lånt selskapet pengene."));
+        }
+        if !kjerne::orgnr_ok(&uten_mellomrom(&s.laangiver_org_nummer)) {
+            legg("laangiver_org_nummer", tr!("Skriv organisasjonsnummeret til långiveren: 9 siffer med riktig kontrollsiffer. Det står på låneavtalen og i Enhetsregisteret."));
+        }
+    }
+    if s.andre_langsiktige_laan < 0 {
+        legg("andre_langsiktige_laan", tr!("Lånet kan ikke være mindre enn 0."));
+    }
     for p in &s.eierposter {
         if p.selskap.trim().is_empty() {
             legg("eierpost.selskap", tr!("Skriv navnet på selskapet aksjene er i."));
@@ -263,7 +282,7 @@ pub fn feil(s: &Skjema) -> Vec<(String, String)> {
 /// bankinnskuddet og eierpostene som ikke er kjøpt i et år Ekorn fører.
 pub fn aapning_sider(s: &Skjema) -> (i64, i64) {
     let eiendeler = s.bankinnskudd + s.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).map(|p| p.kostpris).sum::<i64>();
-    let ek_gjeld = s.aksjekapital + s.annen_egenkapital + s.laan_fra_aksjonaer + s.avsatt_utbytte + s.betalbar_skatt + s.leverandoergjeld;
+    let ek_gjeld = s.aksjekapital + s.annen_egenkapital + s.laan_fra_aksjonaer + s.andre_langsiktige_laan + s.avsatt_utbytte + s.betalbar_skatt + s.leverandoergjeld;
     (eiendeler, ek_gjeld)
 }
 
@@ -350,8 +369,19 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
         }
         linjer.splice(start..slutt, nye);
     }
-    for (k, v) in [("bankinnskudd", s.bankinnskudd), ("annen_egenkapital", s.annen_egenkapital), ("laan_fra_aksjonaer", s.laan_fra_aksjonaer), ("avsatt_utbytte", s.avsatt_utbytte), ("betalbar_skatt", s.betalbar_skatt), ("leverandoergjeld", s.leverandoergjeld)] {
+    for (k, v) in [("bankinnskudd", s.bankinnskudd), ("annen_egenkapital", s.annen_egenkapital), ("laan_fra_aksjonaer", s.laan_fra_aksjonaer), ("andre_langsiktige_laan", s.andre_langsiktige_laan), ("avsatt_utbytte", s.avsatt_utbytte), ("betalbar_skatt", s.betalbar_skatt), ("leverandoergjeld", s.leverandoergjeld)] {
         sett(&mut linjer, "aapningsbalanse", k, &v.to_string(), None);
+    }
+    // Långiveren: lista byttes ut, forklaringene (kommentarene) beholdes.
+    if let Some(start) = linjer.iter().position(|l| l == "laangivere:" || l.starts_with("laangivere: [")) {
+        let slutt = linjer.iter().enumerate().skip(start + 1).find(|(_, l)| l.is_empty() || (!l.starts_with(' ') && !l.starts_with('#'))).map_or(linjer.len(), |(i, _)| i);
+        let kommentarer: Vec<String> = linjer[start + 1..slutt].iter().filter(|l| l.trim_start().starts_with('#')).cloned().collect();
+        let ny: Vec<String> = if s.laangiver.trim().is_empty() {
+            std::iter::once("laangivere: []".to_string()).chain(kommentarer).collect()
+        } else {
+            ["laangivere:".to_string(), format!("  - selskap: {}", sitat(s.laangiver.trim())), format!("    org_nummer: {}", sitat(&uten_mellomrom(&s.laangiver_org_nummer)))].into_iter().chain(kommentarer).collect()
+        };
+        linjer.splice(start..slutt, ny);
     }
     // Eierpostene: eksempelets post ut, forklaringene (kommentarene) beholdes.
     if let Some(start) = linjer.iter().position(|l| l == "eierposter:" || l.starts_with("eierposter: [")) {

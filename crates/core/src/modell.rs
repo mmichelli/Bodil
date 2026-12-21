@@ -10,7 +10,11 @@ use std::collections::BTreeMap;
 /// Øre per krone. Avrunding til hel krone i skatteberegningen bruker denne.
 pub const KRONE: i64 = 100;
 
-pub const KONTOER: [u16; 21] = [1300, 1330, 1350, 1920, 2000, 2020, 2050, 2250, 2400, 2500, 2800, 7790, 8000, 8050, 8071, 8078, 8150, 8178, 8300, 8920, 8960];
+pub const KONTOER: [u16; 22] = [1300, 1330, 1350, 1920, 2000, 2020, 2050, 2250, 2290, 2400, 2500, 2800, 7790, 8000, 8050, 8071, 8078, 8150, 8178, 8300, 8920, 8960];
+
+/// Netto rentekostnader over dette er utenfor modellen: da kan rentefradraget avskjæres
+/// (skatteloven § 6-41 fjerde ledd, terskelbeløpet for selskap som ikke er i konsern).
+pub const RENTETERSKEL: i64 = 5_000_000 * KRONE;
 
 /// Konto -> saldo, debet positiv og kredit negativ.
 pub type Saldo = BTreeMap<u16, i64>;
@@ -27,6 +31,8 @@ pub struct Aapning {
     pub overkurs: i64,
     pub annen_ek: i64,
     pub laan: i64,
+    /// Lån fra et annet selskap (konto 2290), med renter.
+    pub andre_laan: i64,
     pub lev: i64,
     pub skatt: i64,
     pub avsatt: i64,
@@ -44,6 +50,7 @@ pub struct Balanse {
     /// Inngående verdi fram til årsavslutningen.
     pub annen_ek: i64,
     pub laan: i64,
+    pub andre_laan: i64,
     pub lev: i64,
     pub skatt: i64,
     pub avsatt: i64,
@@ -166,6 +173,14 @@ pub enum Hendelse {
     /// er bilaget.
     SkattIkkeKrevd { belop: i64 },
     LeverandorBetalt { belop: i64 },
+    /// Penger inn fra et annet selskap som lån.
+    LaanFraSelskap { belop: i64 },
+    NedbetalingSelskapslaan { belop: i64 },
+    /// Renter på lånet fra selskapet, betalt fra kontoen.
+    RenterSelskapslaan { belop: i64 },
+    /// Renter långiveren har lagt til lånet. Ingen banktransaksjon: oppgaven fra
+    /// långiveren er bilaget.
+    RenterLagtTilLaan { belop: i64 },
     Aarsslutt { ubetalt: i64, avsetning: i64 },
 }
 
@@ -186,6 +201,10 @@ impl Hendelse {
             Self::SkattBetalt { .. } => "skatt_betalt",
             Self::SkattIkkeKrevd { .. } => "skatt_ikke_krevd",
             Self::LeverandorBetalt { .. } => "leverandor_betalt",
+            Self::LaanFraSelskap { .. } => "laan_fra_selskap",
+            Self::NedbetalingSelskapslaan { .. } => "nedbetaling_selskapslaan",
+            Self::RenterSelskapslaan { .. } => "renter_selskapslaan",
+            Self::RenterLagtTilLaan { .. } => "renter_lagt_til_laan",
             Self::Aarsslutt { .. } => "aarsslutt",
         }
     }
@@ -204,15 +223,18 @@ impl Hendelse {
             | Self::Kjop { belop, .. }
             | Self::Salg { belop, .. }
             | Self::SkattBetalt { belop }
-            | Self::LeverandorBetalt { belop } => Some(*belop),
-            Self::SkattIkkeKrevd { .. } | Self::Aarsslutt { .. } => None,
+            | Self::LeverandorBetalt { belop }
+            | Self::LaanFraSelskap { belop }
+            | Self::NedbetalingSelskapslaan { belop }
+            | Self::RenterSelskapslaan { belop } => Some(*belop),
+            Self::SkattIkkeKrevd { .. } | Self::RenterLagtTilLaan { .. } | Self::Aarsslutt { .. } => None,
         }
     }
 
     /// Beløpet hendelsen gjelder når den ikke går gjennom banken.
     pub fn belop_utenfor_bank(&self) -> Option<i64> {
         match self {
-            Self::SkattIkkeKrevd { belop } => Some(*belop),
+            Self::SkattIkkeKrevd { belop } | Self::RenterLagtTilLaan { belop } => Some(*belop),
             _ => None,
         }
     }
@@ -251,11 +273,11 @@ fn rund_ned(n: i64, d: i64) -> i64 {
 impl Tilstand {
     pub fn ny(a: &Aapning) -> Self {
         let mut saldo: Saldo = KONTOER.iter().map(|k| (*k, 0)).collect();
-        for (konto, v) in [(1920, a.bank), (1300, a.datter), (1330, a.tilknyttet), (1350, a.andre), (2000, -a.aksjekapital), (2020, -a.overkurs), (2050, -a.annen_ek), (2250, -a.laan), (2400, -a.lev), (2500, -a.skatt), (2800, -a.avsatt)] {
+        for (konto, v) in [(1920, a.bank), (1300, a.datter), (1330, a.tilknyttet), (1350, a.andre), (2000, -a.aksjekapital), (2020, -a.overkurs), (2050, -a.annen_ek), (2250, -a.laan), (2290, -a.andre_laan), (2400, -a.lev), (2500, -a.skatt), (2800, -a.avsatt)] {
             saldo.insert(konto, v);
         }
         Self {
-            bal: Balanse { bank: a.bank, datter: a.datter, tilknyttet: a.tilknyttet, andre: a.andre, aksjekapital: a.aksjekapital, overkurs: a.overkurs, annen_ek: a.annen_ek, laan: a.laan, lev: a.lev, skatt: a.skatt, avsatt: a.avsatt },
+            bal: Balanse { bank: a.bank, datter: a.datter, tilknyttet: a.tilknyttet, andre: a.andre, aksjekapital: a.aksjekapital, overkurs: a.overkurs, annen_ek: a.annen_ek, laan: a.laan, andre_laan: a.andre_laan, lev: a.lev, skatt: a.skatt, avsatt: a.avsatt },
             res: Lopende::default(),
             fremfoert: a.fremfoert,
             fri_ek_sist: a.overkurs + a.annen_ek,
@@ -284,7 +306,7 @@ impl Tilstand {
     }
 
     pub fn gjeld(&self) -> i64 {
-        self.bal.laan + self.bal.lev + self.bal.skatt + self.bal.avsatt
+        self.bal.laan + self.bal.andre_laan + self.bal.lev + self.bal.skatt + self.bal.avsatt
     }
 
     /// Fritaksmetoden: 3 % av utbytte fra eierposter på 90 % eller lavere.
@@ -337,6 +359,10 @@ impl Tilstand {
             SkattBetalt { belop } => vec![vec![(2500, belop), (1920, -belop)]],
             SkattIkkeKrevd { belop } => vec![vec![(2500, belop), (8300, -belop)]],
             LeverandorBetalt { belop } => vec![vec![(2400, belop), (1920, -belop)]],
+            LaanFraSelskap { belop } => vec![vec![(1920, belop), (2290, -belop)]],
+            NedbetalingSelskapslaan { belop } => vec![vec![(2290, belop), (1920, -belop)]],
+            RenterSelskapslaan { belop } => vec![vec![(8150, belop), (1920, -belop)]],
+            RenterLagtTilLaan { belop } => vec![vec![(8150, belop), (2290, -belop)]],
             Aarsslutt { ubetalt: u, avsetning } => {
                 let skatt = self.skattekostnad(u);
                 let rest = self.aarsresultat(u) - avsetning;
@@ -451,8 +477,34 @@ impl Tilstand {
                 bal.bank -= belop;
                 bal.lev -= belop;
             }
+            LaanFraSelskap { belop } => {
+                bal.bank += belop;
+                bal.andre_laan += belop;
+            }
+            NedbetalingSelskapslaan { belop } => {
+                if belop > bal.andre_laan {
+                    return None;
+                }
+                bal.bank -= belop;
+                bal.andre_laan -= belop;
+            }
+            RenterSelskapslaan { belop } => {
+                bal.bank -= belop;
+                res.rente += belop;
+            }
+            RenterLagtTilLaan { belop } => {
+                if belop <= 0 {
+                    return None;
+                }
+                bal.andre_laan += belop;
+                res.rente += belop;
+            }
             Aarsslutt { ubetalt: u, avsetning } => {
                 if u < 0 || avsetning < 0 {
+                    return None;
+                }
+                // Over terskelen kan rentefradraget avskjæres (skatteloven § 6-41).
+                if self.res.rente - self.res.fin > RENTETERSKEL {
                     return None;
                 }
                 let skatt = self.skattekostnad(u);
@@ -524,6 +576,7 @@ impl Tilstand {
             && -s[&2020] == b.overkurs
             && -s[&2050] == b.annen_ek - r.vedtatt
             && -s[&2250] == b.laan
+            && -s[&2290] == b.andre_laan
             && -s[&2400] == b.lev
             && -s[&2500] == b.skatt
             && -s[&2800] == b.avsatt
@@ -542,7 +595,7 @@ impl Tilstand {
             ("Proevebalanse", sum(s, 0) == 0),
             ("BalansenGaarOpp", self.eiendeler() == self.egenkapital() + self.gjeld()),
             ("HovedbokStemmer", hovedbok),
-            ("IngenNegativePoster", b.laan >= 0 && b.lev >= 0 && b.skatt >= 0 && b.avsatt >= 0 && b.datter >= 0 && b.tilknyttet >= 0 && b.andre >= 0 && self.fremfoert >= 0),
+            ("IngenNegativePoster", b.laan >= 0 && b.andre_laan >= 0 && b.lev >= 0 && b.skatt >= 0 && b.avsatt >= 0 && b.datter >= 0 && b.tilknyttet >= 0 && b.andre >= 0 && self.fremfoert >= 0),
             ("VedtattHarDekning", r.vedtatt <= 0 || r.vedtatt <= self.fri_ek_sist),
             ("UtdelingHarDekning", !(f.avsetning > 0 || f.vedtatt > 0) || self.fri_ek_sist >= 0),
             ("IngenSkattMedUnderskudd", f.skattekostnad <= 0 || self.fremfoert == 0),
@@ -568,6 +621,7 @@ impl Tilstand {
             ("overkursfond", b.overkurs),
             ("annen_egenkapital", b.annen_ek),
             ("laan_fra_aksjonaer", b.laan),
+            ("andre_langsiktige_laan", b.andre_laan),
             ("leverandoergjeld", b.lev),
             ("betalbar_skatt", b.skatt),
             ("avsatt_utbytte", b.avsatt),

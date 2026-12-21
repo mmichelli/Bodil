@@ -13,6 +13,10 @@ Ekorn fører etter en bevisst minimal, låst bokføringsmodell. Den dekker det e
 | Penger ut til eier utover det | Flagges: nedbetaling av lån fra aksjonær, utbytte vedtatt i året, lån til aksjonær, eller tilbakebetaling av kapital |
 | Renteinntekt fra banken | Andre finansinntekter (fullt skattepliktig) |
 | Renter belastet av banken på kontoen (debetrenter) | Rentekostnader |
+| Penger inn fra et annet selskap, bekreftet som lån | Andre langsiktige lån (gjeld) |
+| Penger ut til långiveren, bekreftet som nedbetaling, opp til utestående lån fra selskap | Reduserer andre langsiktige lån (gjeld), ikke egenkapital |
+| Renter på lån fra selskap, betalt fra kontoen | Rentekostnader |
+| Renter långiveren har lagt til lånet (ikke en banktransaksjon) | Rentekostnader, med andre langsiktige lån som motpost |
 | Renter på lån i banken, til eier eller til Skatteetaten | Flagges: et lån i banken er utenfor modellen; ellers hvilket lån, og om renten er fradragsberettiget |
 | Alle andre utbetalinger | Driftskostnad (typisk bankgebyrer) |
 | Kjøp av eierpost | Finansielle anleggsmidler til kostpris (fra `selskap.yaml`): aksjer i datterselskap eller andre aksjer |
@@ -20,7 +24,7 @@ Ekorn fører etter en bevisst minimal, låst bokføringsmodell. Den dekker det e
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), ikke en kostnad |
 | Regning for regnskapsåret som er ubetalt per 31.12 (ikke en banktransaksjon) | Driftskostnad i året, med leverandørgjeld som motpost. Betalingen året etter reduserer leverandørgjelden og er ikke en ny kostnad |
 
-Ingen andre kontoer, ingen inntekter utover utbytte fra eierposter, renter fra banken og gevinst ved salg av aksjer. Resultatet blir normalt et lite underskudd lik driftskostnadene minus bankrentene, med mindre det er mottatt utbytte.
+Ingen andre kontoer, ingen inntekter utover utbytte fra eierposter, renter fra banken og gevinst ved salg av aksjer. Resultatet blir normalt et lite underskudd lik driftskostnadene og rentekostnadene minus bankrentene, med mindre det er mottatt utbytte.
 
 ## Datterselskap eller andre aksjer
 
@@ -47,6 +51,14 @@ Går det likevel penger til eier uten en avsetning å dekke dem med, gjetter ikk
 Penger inn fra eier føres som lån fra aksjonær, og en nedbetaling av lånet reduserer gjelden igjen. Begge deler er bevegelser i en gjeldspost og rører verken resultat eller egenkapital. Nedbetalingen gjettes likevel ikke på når den kan forveksles med utbytte: har selskapet både utestående avsatt utbytte og lån fra aksjonær, er en utbetaling til eier tvetydig, og bare brukeren vet hva den var. Forskjellen betyr noe for eieren, fordi utbytte er skattepliktig og går i aksjonærregisteroppgaven, mens en nedbetaling av lån ikke er det. Derfor spør Ekorn i stedet for å la avsetningen dekke utbetalingen først.
 
 Er en innbetaling fra eier egentlig en kapitalforhøyelse, krever den vedtak i generalforsamlingen og registrering i Foretaksregisteret (aksjeloven kapittel 10), og den endrer aksjekapitalen i stedet for gjelden. Ekorn fører innbetalinger som lån med mindre beskrivelsen tyder på noe annet, og flagger da i stedet for å gjette.
+
+## Lån fra selskap
+
+Har selskapet lånt penger av et annet selskap, for eksempel til å kjøpe aksjene, står lånet som andre langsiktige lån, og långiveren står i `selskap.yaml` under `laangivere`. En banklinje som navngir långiveren, kan være et nytt lån, en nedbetaling eller renter, og Ekorn spør hva den var.
+
+Ofte betales ikke rentene, men legges til lånet. Da står de ikke i bankeksporten. Ved årets slutt spør Ekorn hvor mye renter som er lagt til, og hva saldoen er 31.12 ifølge oppgaven fra långiveren. Rentene føres som rentekostnader med lånet som motpost, og saldoen skal stemme med det Ekorn kommer fram til. Oppgaven og låneavtalen er påkrevde bilag.
+
+Rentene gir fradrag og øker underskuddet til fremføring. Er netto rentekostnader over 5 millioner kroner i året, kan fradraget avskjæres etter skatteloven § 6-41, og da stopper Ekorn. Et lån som skal betales tilbake innen ett år, eller kan kreves tilbake når som helst, er kortsiktig gjeld og utenfor modellen.
 
 ## Skatt
 

@@ -35,7 +35,7 @@ pub fn hendelse(h: &Hendelse) -> String {
 }
 
 fn aapning(a: &Aapning) -> String {
-    felt(&[("bank", a.bank.to_string()), ("datter", a.datter.to_string()), ("tilknyttet", a.tilknyttet.to_string()), ("andre", a.andre.to_string()), ("aksjekapital", a.aksjekapital.to_string()), ("overkurs", a.overkurs.to_string()), ("annenEK", a.annen_ek.to_string()), ("laan", a.laan.to_string()), ("lev", a.lev.to_string()), ("skatt", a.skatt.to_string()), ("avsatt", a.avsatt.to_string()), ("fremfoert", a.fremfoert.to_string())])
+    felt(&[("bank", a.bank.to_string()), ("datter", a.datter.to_string()), ("tilknyttet", a.tilknyttet.to_string()), ("andre", a.andre.to_string()), ("aksjekapital", a.aksjekapital.to_string()), ("overkurs", a.overkurs.to_string()), ("annenEK", a.annen_ek.to_string()), ("laan", a.laan.to_string()), ("andreLaan", a.andre_laan.to_string()), ("lev", a.lev.to_string()), ("skatt", a.skatt.to_string()), ("avsatt", a.avsatt.to_string()), ("fremfoert", a.fremfoert.to_string())])
 }
 
 fn saldo(s: &Saldo) -> String {
@@ -46,7 +46,7 @@ pub fn tilstand(t: &Tilstand) -> String {
     let (b, r, f) = (&t.bal, &t.res, &t.fjor);
     let n = |v: i64| v.to_string();
     felt(&[
-        ("bal", felt(&[("bank", n(b.bank)), ("datter", n(b.datter)), ("tilknyttet", n(b.tilknyttet)), ("andre", n(b.andre)), ("aksjekapital", n(b.aksjekapital)), ("overkurs", n(b.overkurs)), ("annenEK", n(b.annen_ek)), ("laan", n(b.laan)), ("lev", n(b.lev)), ("skatt", n(b.skatt)), ("avsatt", n(b.avsatt))])),
+        ("bal", felt(&[("bank", n(b.bank)), ("datter", n(b.datter)), ("tilknyttet", n(b.tilknyttet)), ("andre", n(b.andre)), ("aksjekapital", n(b.aksjekapital)), ("overkurs", n(b.overkurs)), ("annenEK", n(b.annen_ek)), ("laan", n(b.laan)), ("andreLaan", n(b.andre_laan)), ("lev", n(b.lev)), ("skatt", n(b.skatt)), ("avsatt", n(b.avsatt))])),
         ("res", felt(&[("drift", n(r.drift)), ("utbFritatt", n(r.utb_fritatt)), ("utbDatterSjablon", n(r.utb_datter_sjablon)), ("utbAndre", n(r.utb_andre)), ("fin", n(r.fin)), ("rente", n(r.rente)), ("gevinst", n(r.gevinst)), ("tap", n(r.tap)), ("vedtatt", n(r.vedtatt)), ("utbetalt", n(r.utbetalt)), ("ikkeKrevd", n(r.ikke_krevd))])),
         ("fremfoert", n(t.fremfoert)),
         ("friEKSist", n(t.fri_ek_sist)),
@@ -102,7 +102,7 @@ impl Tilfeldig {
         use Hendelse::*;
         const ANDELER: [i64; 8] = [0, 1, 1999, 2000, 9000, 9001, 10_000, 10_001];
         let belop = self.belop();
-        match self.neste(15) {
+        match self.neste(19) {
             0 => InnskuddEier { belop },
             1 => NedbetalingLaan { belop },
             2 => UtbetalingAvsetning { belop },
@@ -116,6 +116,10 @@ impl Tilfeldig {
             10 => SkattBetalt { belop },
             11 => LeverandorBetalt { belop },
             12 => SkattIkkeKrevd { belop },
+            13 => LaanFraSelskap { belop },
+            14 => NedbetalingSelskapslaan { belop },
+            15 => RenterSelskapslaan { belop },
+            16 => RenterLagtTilLaan { belop },
             _ => Aarsslutt { ubetalt: self.belop() - if self.neste(20) == 0 { 1 } else { 0 }, avsetning: if self.neste(2) == 0 { 0 } else { self.belop() } },
         }
     }
@@ -127,8 +131,8 @@ pub fn tilfeldig_forloep(froe: u64, lengde: usize, per_steg: usize) -> (Aapning,
     // Betalbar skatt 01.01 under og over 100 kr, så skatt som ikke kreves inn prøves begge veier.
     const SKATT: [i64; 4] = [0, 6_300, 9_999, 10_000];
     let skatt = SKATT[t.neste(4) as usize];
-    let a = Aapning { bank: 3_000_000 + t.belop(), tilknyttet: 500_000, andre: 1_000_000, aksjekapital: 3_000_000, annen_ek: 500_000 + t.belop(), laan: 500_000, skatt, ..Default::default() };
-    let a = Aapning { bank: a.aksjekapital + a.annen_ek + a.laan + a.skatt - a.tilknyttet - a.andre, ..a };
+    let a = Aapning { bank: 3_000_000 + t.belop(), tilknyttet: 500_000, andre: 1_000_000, aksjekapital: 3_000_000, annen_ek: 500_000 + t.belop(), laan: 500_000, andre_laan: 700_000, skatt, ..Default::default() };
+    let a = Aapning { bank: a.aksjekapital + a.annen_ek + a.laan + a.andre_laan + a.skatt - a.tilknyttet - a.andre, ..a };
     let (mut spor, mut tilstander, mut proever) = (Vec::new(), vec![Tilstand::ny(&a)], Vec::new());
     while spor.len() < lengde {
         let naa = tilstander.last().unwrap().clone();

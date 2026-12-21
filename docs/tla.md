@@ -102,9 +102,9 @@ Slått opp i Norsk Lovtidend 18.12.2026. `lov.py` viser gjeldende tekst, så end
 
 - **Balansen går opp**, også midt i året, og hovedbokens prøvebalanse går i null.
 - **Hovedboken stemmer med balansen** konto for konto.
-- **Ingen negative poster:** lån fra aksjonær, leverandørgjeld, betalbar skatt, avsatt utbytte, eierposter og fremførbart underskudd.
+- **Ingen negative poster:** lån fra aksjonær, lån fra selskap, leverandørgjeld, betalbar skatt, avsatt utbytte, eierposter og fremførbart underskudd.
 - **Utbytte har dekning** i fri egenkapital (aksjeloven § 8-1), både en avsetning og et utbytte vedtatt i løpet av året.
-- **Oppgjør av avsatt utbytte rører ikke egenkapitalen**, og bevegelser i lån fra aksjonær rører verken resultat eller egenkapital.
+- **Oppgjør av avsatt utbytte rører ikke egenkapitalen**, og bevegelser i lån fra aksjonær rører verken resultat eller egenkapital. Lån fra selskap endres bare av innbetaling og nedbetaling, som ikke rører resultat eller egenkapital, og av renter lagt til lånet, som er en rentekostnad like stor som økningen.
 - **Betaling av skatt og leverandørgjeld er ikke en ny kostnad.**
 - **Skatt betales ikke** så lenge det står fremførbart underskudd igjen.
 - **Et avsluttet år er disponert fullt ut:** resultatkontoene går i null.
@@ -113,7 +113,10 @@ Modellsjekken prøver alle hendelsesforløp innenfor små grenser (to år, noen 
 
 ```bash
 cd tla && java -cp tla2tools.jar tlc2.TLC -config MC.cfg MC.tla
+cd tla && java -cp tla2tools.jar tlc2.TLC -config MCSelskapslaan.cfg MC.tla
 ```
+
+Den andre sjekken tar med lån fra et annet selskap (innbetaling, nedbetaling, renter betalt og renter lagt til lånet), med færre hendelser per år. Med alle hendelsene i ett søk blir det for stort.
 
 Den går gjennom rundt 3,6 millioner tilstander og tar et kvarters tid, og kjøres i CI når modellen endres. **Endres den låste modellen i `CLAUDE.md` eller i `bokforing`-skillen, skal `tla/Ekorn.tla` endres i samme PR.**
 

@@ -758,7 +758,7 @@ pub fn aapning_ulik(rot: &Path, aar: i32) -> Option<(i64, i64)> {
         return None;
     }
     let a = s.aapning_for(aar);
-    let (eiendeler, ek_gjeld) = (a.bank + a.datter + a.tilknyttet + a.andre, a.aksjekapital + a.overkurs + a.annen_ek + a.laan + a.lev + a.skatt + a.avsatt);
+    let (eiendeler, ek_gjeld) = (a.bank + a.datter + a.tilknyttet + a.andre, a.aksjekapital + a.overkurs + a.annen_ek + a.laan + a.andre_laan + a.lev + a.skatt + a.avsatt);
     (eiendeler != ek_gjeld).then_some((eiendeler, ek_gjeld))
 }
 

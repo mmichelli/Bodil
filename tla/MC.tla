@@ -10,25 +10,34 @@
 (***************************************************************************)
 EXTENDS Ekorn
 
-CONSTANTS MaksAar, MaksSteg
+CONSTANTS MaksAar, MaksSteg, MedSelskapslaan
 
 VARIABLE steg   \* hendelser hittil i inneværende år, for å begrense søket
 
 Belop == {1, 10}
+
+MCAndreLaan == IF MedSelskapslaan THEN 1 ELSE 0
 
 MCHendelser ==
          [type : {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning",
                   "utbytte_vedtatt", "renteinntekt", "debetrente", "driftskostnad",
                   "skatt_betalt", "skatt_ikke_krevd", "leverandor_betalt"},
           belop : Belop]
+    \* Lån fra selskap prøves i en egen, kortere sjekk (MCSelskapslaan.cfg): med alle
+    \* hendelsene i ett søk blir det for stort for tiden CI har.
+    \cup (IF MedSelskapslaan
+          THEN [type : {"laan_fra_selskap", "nedbetaling_selskapslaan", "renter_selskapslaan",
+                        "renter_lagt_til_laan"}, belop : {1, 10}]
+          ELSE {})
     \cup [type : {"utbytte_mottatt"}, belop : {40}, andel : {1000, 2000, 9000, 9001}]
     \cup [type : {"kjop"}, belop : {10}, kategori : Kategorier]
     \cup [type : {"salg"}, belop : {1, 10}, kost : {10}, kategori : Kategorier]
     \cup [type : {"aarsslutt"}, ubetalt : {0, 1}, avsetning : {0, 10}]
 
-\* Nystiftet selskap: aksjekapitalen står i banken.
-MCAapning == [bank |-> 30, datter |-> 0, tilknyttet |-> 0, andre |-> 0, aksjekapital |-> 30,
-              overkurs |-> 0, annenEK |-> 0, laan |-> 0, lev |-> 0, skatt |-> 0,
+\* Nystiftet selskap: aksjekapitalen står i banken. I sjekken av lån fra selskap har
+\* selskapet også lånt 1 av et annet selskap, så nedbetalingen kan treffe taket.
+MCAapning == [bank |-> 30 + MCAndreLaan, datter |-> 0, tilknyttet |-> 0, andre |-> 0, aksjekapital |-> 30,
+              overkurs |-> 0, annenEK |-> 0, laan |-> 0, andreLaan |-> MCAndreLaan, lev |-> 0, skatt |-> 0,
               avsatt |-> 0, fremfoert |-> 0]
 
 MCInit == Init /\ steg = 0

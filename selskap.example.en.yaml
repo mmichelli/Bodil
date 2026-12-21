@@ -61,6 +61,9 @@ aapningsbalanse:
   laan_fra_aksjonaer: 50000          # shareholder loan: owed to the owner at the start of the
                                      # year (here: used to pay for the shareholding below).
                                      # Repayments during the year reduce it
+  andre_langsiktige_laan: 0          # loan from another company at the start of the year
+                                     # (with any interest added to the loan). The lender is
+                                     # under laangivere below. 0 = no such loans
   avsatt_utbytte: 0                  # dividend payable: dividend decided in last year's accounts
                                      # and not yet paid out on 01.01. Paying it this year
                                      # settles this debt and does not reduce equity again
@@ -69,6 +72,14 @@ aapningsbalanse:
   leverandoergjeld: 0                # accounts payable: last year's unpaid bills on 01.01.
                                      # Paying them this year reduces the debt and is not a
                                      # new cost
+
+# Companies that have lent the company money (optional). Ekorn recognises bank lines to
+# and from them by name, and asks at the end of the year how much interest was added to
+# the loan. The loan agreement and the lender's statement of interest and balance are
+# attachments.
+laangivere: []
+#   - selskap: "Lender AS"
+#     org_nummer: "987654321"
 
 # Shareholdings (eierposter) in other companies, at cost (financial fixed assets).
 # Change this only when you buy or sell.

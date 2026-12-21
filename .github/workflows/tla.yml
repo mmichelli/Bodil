@@ -64,6 +64,9 @@ jobs:
       - name: Modellsjekk (alle forløp innenfor grensene i MC.cfg)
         working-directory: tla
         run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MC.cfg MC.tla
+      - name: Modellsjekk av lån fra selskap (MCSelskapslaan.cfg)
+        working-directory: tla
+        run: java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -config MCSelskapslaan.cfg MC.tla
       - name: Oppbevaringen (tla/Lager.tla, og fem vakter fjernet med vilje)
         env:
           TLA2TOOLS_JAR: ${{ github.workspace }}/tla/tla2tools.jar

@@ -69,6 +69,9 @@ pub fn grupper() -> Vec<Gruppe> {
                 felt("bankinnskudd", tr!("Bankinnskudd"), "tall"),
                 felt("annen_egenkapital", tr!("Annen egenkapital (minus ved underskudd)"), "tall"),
                 felt("laan_fra_aksjonaer", tr!("Lån fra aksjonærene til selskapet, til sammen"), "tall"),
+                felt("andre_langsiktige_laan", tr!("Lån fra et annet selskap, med renter lagt til"), "tall"),
+                felt("laangiver", tr!("Selskapet som har lånt selskapet pengene (tomt hvis ingen)"), "tekst"),
+                felt("laangiver_org_nummer", tr!("Organisasjonsnummeret til långiveren"), "tekst"),
                 felt("avsatt_utbytte", tr!("Avsatt utbytte, ikke utbetalt"), "tall"),
                 felt("betalbar_skatt", tr!("Betalbar skatt for året før"), "tall"),
                 felt("leverandoergjeld", tr!("Ubetalte regninger fra året før"), "tall"),
@@ -191,6 +194,9 @@ pub fn les(verdi: Leser, aksjonaerer: &[Leser], poster: &[Leser]) -> (Skjema, Ve
         bankinnskudd: tall(verdi("bankinnskudd"), "bankinnskudd".into()),
         annen_egenkapital: tall(verdi("annen_egenkapital"), "annen_egenkapital".into()),
         laan_fra_aksjonaer: tall(verdi("laan_fra_aksjonaer"), "laan_fra_aksjonaer".into()),
+        andre_langsiktige_laan: tall(verdi("andre_langsiktige_laan"), "andre_langsiktige_laan".into()),
+        laangiver: verdi("laangiver").trim().into(),
+        laangiver_org_nummer: verdi("laangiver_org_nummer").replace(' ', ""),
         avsatt_utbytte: tall(verdi("avsatt_utbytte"), "avsatt_utbytte".into()),
         betalbar_skatt: tall(verdi("betalbar_skatt"), "betalbar_skatt".into()),
         leverandoergjeld: tall(verdi("leverandoergjeld"), "leverandoergjeld".into()),
@@ -299,6 +305,9 @@ pub fn feltverdier(s: &Skjema) -> Vec<(&'static str, String)> {
         ("bankinnskudd", tall(s.bankinnskudd)),
         ("annen_egenkapital", tall(s.annen_egenkapital)),
         ("laan_fra_aksjonaer", tall(s.laan_fra_aksjonaer)),
+        ("andre_langsiktige_laan", tall(s.andre_langsiktige_laan)),
+        ("laangiver", s.laangiver.clone()),
+        ("laangiver_org_nummer", s.laangiver_org_nummer.clone()),
         ("avsatt_utbytte", tall(s.avsatt_utbytte)),
         ("betalbar_skatt", tall(s.betalbar_skatt)),
         ("leverandoergjeld", tall(s.leverandoergjeld)),
@@ -457,12 +466,12 @@ pub fn fyll_regnskap(s: &mut Skjema, r: &brreg::Aarsregnskap) -> FraRegnskap {
     });
     match gjeld {
         Some(0) => {
-            for id in ["laan_fra_aksjonaer", "avsatt_utbytte", "betalbar_skatt", "leverandoergjeld"] {
+            for id in ["laan_fra_aksjonaer", "andre_langsiktige_laan", "avsatt_utbytte", "betalbar_skatt", "leverandoergjeld"] {
                 endret.push((id, "0".to_string()));
             }
-            (s.laan_fra_aksjonaer, s.avsatt_utbytte, s.betalbar_skatt, s.leverandoergjeld) = (0, 0, 0, 0);
+            (s.laan_fra_aksjonaer, s.andre_langsiktige_laan, s.avsatt_utbytte, s.betalbar_skatt, s.leverandoergjeld) = (0, 0, 0, 0, 0);
         }
-        Some(g) => sjekk.push(tr!("Gjelden var {g}: kortsiktig {kort} og langsiktig {lang}. Årsregnskapet sier ikke hvor mye som er lån fra aksjonærene, avsatt utbytte, betalbar skatt eller ubetalte regninger. Fordel den på feltene etter notene i årsregnskapet, eller spør regnskapsføreren.", g = k(g), kort = k(r.kortsiktig_gjeld.unwrap_or(0)), lang = k(r.langsiktig_gjeld.unwrap_or(0)))),
+        Some(g) => sjekk.push(tr!("Gjelden var {g}: kortsiktig {kort} og langsiktig {lang}. Årsregnskapet sier ikke hvor mye som er lån fra aksjonærene, lån fra et annet selskap, avsatt utbytte, betalbar skatt eller ubetalte regninger. Fordel den på feltene etter notene i årsregnskapet, eller spør regnskapsføreren.", g = k(g), kort = k(r.kortsiktig_gjeld.unwrap_or(0)), lang = k(r.langsiktig_gjeld.unwrap_or(0)))),
         None => sjekk.push(tr!("Årsregnskapet har ikke gjelden. Fyll den inn fra årsregnskapet, eller spør regnskapsføreren.")),
     }
     // Aksjene i andre selskaper står som én sum: hvilke selskaper det er, står i notene.

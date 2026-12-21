@@ -53,6 +53,7 @@ KONTOER: dict[int, tuple[str, str, str]] = {
     2020: ("Overkurs", "egenkapital", "2020"),
     2050: ("Annen egenkapital", "egenkapital", "2050"),
     2250: ("Lån fra aksjonær", "langsiktigGjeld", "2250"),
+    2290: ("Andre langsiktige lån", "langsiktigGjeld", "2290"),
     2400: ("Leverandørgjeld", "kortsiktigGjeld", "2400"),
     2500: ("Betalbar skatt", "kortsiktigGjeld", "2500"),
     2800: ("Avsatt utbytte", "kortsiktigGjeld", "2800"),
@@ -79,7 +80,8 @@ AARSSLUTT_TEKST = [
 # Hendelsene som er en linje i bankeksporten. Resten føres i årsoppgjøret.
 BANKHENDELSER = {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning", "utbytte_vedtatt",
                  "utbytte_mottatt", "renteinntekt", "debetrente", "driftskostnad", "kjop",
-                 "salg", "skatt_betalt", "leverandor_betalt"}
+                 "salg", "skatt_betalt", "leverandor_betalt", "laan_fra_selskap",
+                 "nedbetaling_selskapslaan", "renter_selskapslaan"}
 
 HVORFOR = {
     "nedbetaling_laan": "Nedbetalingen er større enn utestående lån fra aksjonær.",
@@ -94,8 +96,11 @@ HVORFOR = {
                         "inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som "
                         "står igjen. Avklar med regnskapsfører.",
     "leverandor_betalt": "Betalingen er større enn leverandørgjelden i balansen.",
+    "nedbetaling_selskapslaan": "Nedbetalingen er større enn utestående lån fra selskap.",
     "aarsslutt": "Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt "
-                 "i året) gir negativ fri egenkapital (aksjeloven § 8-1).",
+                 "i året) gir negativ fri egenkapital (aksjeloven § 8-1), eller netto "
+                 "rentekostnader er over 5 millioner kroner, der rentefradraget kan "
+                 "avskjæres (skatteloven § 6-41). Avklar med regnskapsfører.",
 }
 
 
@@ -191,6 +196,7 @@ BALANSELINJER = {
     "overkursfond": "overkursfond",
     "annen_egenkapital": "annen egenkapital",
     "laan_fra_aksjonaer": "lån fra aksjonær",
+    "andre_langsiktige_laan": "andre langsiktige lån",
     "leverandoergjeld": "leverandørgjeld",
     "betalbar_skatt": "betalbar skatt",
     "avsatt_utbytte": "avsatt utbytte",
@@ -202,7 +208,7 @@ UTENFOR_MODELLEN = [
     ("resultat", "lønnskostnader"), ("resultat", "avskrivninger"),
     ("resultat", "andre finanskostnader"),
     ("balanse", "langsiktige fordringer"), ("balanse", "kortsiktige fordringer"),
-    ("balanse", "andre langsiktige lån"), ("balanse", "skyldige offentlige avgifter"),
+    ("balanse", "skyldige offentlige avgifter"),
     ("balanse", "annen kortsiktig gjeld"),
 ]
 
@@ -225,6 +231,7 @@ def les_regnskap(sti: Path) -> dict:
         "skatt": finn_seksjon(tab, "skattemessig"),
         "utbytte": finn_seksjon(tab, "utbytte"),
         "ubetalte": finn_seksjon(tab, "ubetalte regninger"),
+        "selskapslaan": finn_seksjon(tab, "lån fra selskap"),
         "logg": finn_seksjon(tab, "transaksjonslogg"),
         "laan_kortsiktig": "| Lån fra aksjonær (kortsiktig) |" in tekst,
     }
@@ -270,7 +277,7 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
     fjor = {k: tall(b, 2, p) for k, p in BALANSELINJER.items()}
     if fjor["bankinnskudd"] is not None and fjor["aksjekapital"] is not None:
         for navn in ("langsiktige fordringer", "kortsiktige fordringer",
-                     "andre langsiktige lån", "skyldige offentlige avgifter",
+                     "skyldige offentlige avgifter",
                      "annen kortsiktig gjeld"):
             if tall(b, 2, navn):
                 raise Feil(f"Åpningsbalansen har «{navn}» ulik 0. Det er utenfor modellen.")
@@ -279,7 +286,8 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
             "tilknyttet": fjor["investeringer_i_tilknyttet_selskap"] or 0,
             "andre": fjor["andre_aksjer"] or 0, "aksjekapital": fjor["aksjekapital"],
             "overkurs": fjor["overkursfond"] or 0, "annenEK": fjor["annen_egenkapital"] or 0,
-            "laan": fjor["laan_fra_aksjonaer"] or 0, "lev": fjor["leverandoergjeld"] or 0,
+            "laan": fjor["laan_fra_aksjonaer"] or 0,
+            "andreLaan": fjor["andre_langsiktige_laan"] or 0, "lev": fjor["leverandoergjeld"] or 0,
             "skatt": fjor["betalbar_skatt"] or 0, "avsatt": fjor["avsatt_utbytte"] or 0,
         }
     else:
@@ -297,7 +305,8 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
                for k in ("datter", "tilknyttet", "andre")},
             "aksjekapital": kr((selskap.get("selskap") or {}).get("aksjekapital")),
             "overkurs": kr(a.get("overkursfond")), "annenEK": kr(a.get("annen_egenkapital")),
-            "laan": kr(a.get("laan_fra_aksjonaer")), "lev": kr(a.get("leverandoergjeld")),
+            "laan": kr(a.get("laan_fra_aksjonaer")), "andreLaan": kr(a.get("andre_langsiktige_laan")),
+            "lev": kr(a.get("leverandoergjeld")),
             "skatt": kr(a.get("betalbar_skatt")), "avsatt": kr(a.get("avsatt_utbytte")),
         }
         # Et regnskap uten linjen for tilknyttet selskap har slike eierposter under andre aksjer.
@@ -344,6 +353,10 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
         return krev(False, "utbytte_vedtatt")
     if "avsatt utbytte" in k:
         return krev(False, "utbetaling_avsetning")
+    if "renter på lån fra selskap" in k:
+        return krev(False, "renter_selskapslaan")
+    if "lån fra selskap" in k:
+        return {"type": "laan_fra_selskap" if inn else "nedbetaling_selskapslaan", "belop": b}
     if "lån fra aksjonær" in k:
         return {"type": "innskudd_eier" if inn else "nedbetaling_laan", "belop": b}
     if "utbytte fra" in k:
@@ -409,6 +422,13 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
                           "dato": f"{aar}-12-31",
                           "beskrivelse": f"Betalbar skatt for {aar - 1} som ikke kreves inn",
                           "bilag": f"Skatteoppgjøret for {aar - 1}"})
+    # Renter långiveren har lagt til lånet, er ikke en banklinje. De står under «Lån fra selskap».
+    renter = tall(r["selskapslaan"], 1, "renter lagt til lånet")
+    if renter:
+        hendelser.append({"type": "renter_lagt_til_laan", "belop": renter,
+                          "dato": f"{aar}-12-31",
+                          "beskrivelse": f"Renter for {aar} lagt til lånet fra selskap",
+                          "bilag": f"Renteoppgaven fra långiveren for {aar}"})
     ubetalt = tall(r["ubetalte"], 1, "ubetalte regninger per 31.12") or 0
     avsetning = tall(r["utbytte"], 1, "avsatt for året") or 0
     hendelser.append({"type": "aarsslutt", "ubetalt": ubetalt, "avsetning": avsetning,
@@ -458,6 +478,8 @@ def egenkontroll(r: dict, aap: dict) -> list[str]:
         ("Utestående avsatt utbytte 01.01", tall(r["utbytte"], 1, "utestående avsatt utbytte 01.01"),
          aap["avsatt"]),
         ("Leverandørgjeld 01.01", tall(r["ubetalte"], 1, "leverandørgjeld 01.01"), aap["lev"]),
+        ("Lån fra selskap 01.01", tall(r["selskapslaan"], 1, "lån fra selskap 01.01"),
+         aap["andreLaan"]),
     ]
     for navn, oppgitt, aapning in par:
         if oppgitt is not None and oppgitt != aapning:

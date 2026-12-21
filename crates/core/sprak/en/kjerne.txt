@@ -489,7 +489,6 @@ en: {aar}/config.yaml cannot be read: {e}. Nothing was sent.
 nb: Fant ikke {aar}/innsending/{fil}. {lag}
 en: Could not find {aar}/innsending/{fil}. {lag}
 
-
 nb: Fant ingen underskjema for aksjonærene i {aar}/innsending. {lag}
 en: Found no sub-forms for the shareholders in {aar}/innsending. {lag}
 
@@ -739,9 +738,6 @@ en: The payment is larger than the tax payable in the balance sheet.
 
 nb: Betalingen er større enn leverandørgjelden i balansen.
 en: The payment is larger than the accounts payable in the balance sheet.
-
-nb: Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt i året) gir negativ fri egenkapital (aksjeloven § 8-1).
-en: The year cannot be closed: the distribution (dividend payable or dividend decided during the year) leaves free equity negative (aksjeloven § 8-1).
 
 nb: Modellen tillater ikke denne hendelsen her.
 en: The model does not allow this event here.
@@ -1030,7 +1026,6 @@ en:   {aar}: {dokument} hasn't been sent from Ekorn.
 nb:   {aar}: {dokument} er sendt fra Ekorn. Løper gebyret eller mulkten likevel, kan noe mangle i det som er sendt: brevet sier hva.
 en:   {aar}: {dokument} has been sent from Ekorn. If the fee or fine is still running, something may be missing from what was sent: the letter says what.
 
-
 nb: Betal mulkten slik brevet sier. Etterpå kan Skatteetaten redusere eller frafalle den av særlige grunner som forelå da den ble ilagt (§ 14-1 tredje ledd). Hvordan du ber om det, står i brevet.
 en: Pay the fine as the letter says. Afterwards, Skatteetaten can reduce or waive it for special reasons that applied when it was imposed (§ 14-1, third paragraph). The letter says how to ask.
 
@@ -1048,8 +1043,6 @@ en: Shareholding "{selskap}": at exactly 50 %, Ekorn can't tell whether it's a s
 
 nb: Ekorn finner ikke noe år i denne mappa som ikke er levert. Gjelder brevet et annet år eller et annet selskap, se i den mappa (ekorn --mappe <mappe>).
 en: Ekorn can't find a year in this folder that hasn't been filed. If the letter is about another year or another company, look in that folder (ekorn --mappe <folder>).
-
-
 
 nb: Før året (ekorn foer {aar} --bank <fila fra banken>).
 en: Do the books for the year (ekorn guide {aar} --bank <the file from your bank>).
@@ -1172,3 +1165,9 @@ en: uploaded, but the files have changed since
 
 nb:   {aar}: {dokument} er lastet opp fra Ekorn. Det er ikke levert før det er signert i Altinn: har du ikke signert det med BankID, gjør det nå. Er det signert og gebyret løper likevel, sier brevet hva som mangler.
 en:   {aar}: {dokument} was uploaded from Ekorn. It isn't filed until it is signed in Altinn: if you haven't signed it with BankID, do so now. If it is signed and the fee still runs, the letter says what is missing.
+
+nb: Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt i året) gir negativ fri egenkapital (aksjeloven § 8-1), eller netto rentekostnader er over 5 millioner kroner, der rentefradraget kan avskjæres (skatteloven § 6-41). Avklar med regnskapsfører.
+en: The year can't be closed: the distribution (dividend set aside or decided during the year) gives negative distributable equity (Limited Liability Companies Act § 8-1), or net interest costs are over 5 million kroner, where the interest deduction can be limited (Taxation Act § 6-41). Check with an accountant.
+
+nb: Nedbetalingen er større enn utestående lån fra selskap.
+en: The repayment is larger than the outstanding loan from the company.

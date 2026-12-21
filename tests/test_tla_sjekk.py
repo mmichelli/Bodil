@@ -337,17 +337,61 @@ def test_bilag_fra_loggen_brukes() -> None:
         "2025/bilag/faktura-17.pdf"]
 
 
+SELSKAPSLAAN = ROT / "tests" / "fixtures" / "regnskap" / "selskapslaan.2025.md"
+
+
+def test_selskapslaan_leses() -> None:
+    """Lån fra et annet selskap: åpningsbalansen har lånet, og rentene som er lagt til
+    lånet blir en hendelse uten banklinje rett før årsavslutningen."""
+    r = t.les_regnskap(SELSKAPSLAAN)
+    spor = t.bygg_spor(r, None)
+    assert [h["type"] for h in spor] == [
+        "driftskostnad", "driftskostnad", "renter_lagt_til_laan", "aarsslutt"]
+    assert spor[-2]["belop"] == 2500000 and spor[-2]["dato"] == "2025-12-31"
+    aap, _ = t.aapningsbalanse(r, None)
+    assert aap["andreLaan"] == 100000000
+    assert t.egenkontroll(r, aap) == []
+    for klass, inn, typ in [("Lån fra selskap (innbetaling)", True, "laan_fra_selskap"),
+                            ("Lån fra selskap (nedbetaling)", False, "nedbetaling_selskapslaan"),
+                            ("Renter på lån fra selskap", False, "renter_selskapslaan")]:
+        assert t.klassifiser(100 if inn else -100, klass, "x", None)["type"] == typ
+
+
+def test_selskapslaan_gaar_gjennom_tlc() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        tekst = SELSKAPSLAAN.read_text(encoding="utf-8")
+        sti = Path(tmp) / "regnskap.md"
+        sti.write_text(tekst, encoding="utf-8")
+        ut = t.sjekk(sti, SELSKAP, _jar())
+        assert ut["avvik"] == [], ut["avvik"]
+        b = ut["res"]["beregnet"]
+        assert b["andre_langsiktige_laan"] == 102500000 and b["rentekostnader"] == 2500000
+        for versjon in ("1.30", "1.40"):
+            fil = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(fil, 2025) == [], t.kontroller_saft(fil, 2025)
+            gyldig, melding = t.valider_xsd(fil, versjon)
+            assert gyldig in (None, True), melding
+            xml = fil.read_text(encoding="utf-8")
+            assert "<AccountID>2290</AccountID>" in xml
+        # Uten rentene stemmer ikke lånet 31.12.
+        sti.write_text(tekst.replace("| Renter lagt til lånet | 25 000 |",
+                                     "| Renter lagt til lånet | 0 |"), encoding="utf-8")
+        ut = t.sjekk(sti, SELSKAP, _jar())
+        assert any("Andre langsiktige lån" in a for a in ut["avvik"]), ut["avvik"]
+
+
 def main() -> int:
     uten_tlc = [test_belop_tolkes, test_klassifisering, test_feil_fortegn_og_ukjent_avvises,
                 test_eierandel_fra_selskap_yaml, test_spor_fra_fixture,
-                test_bilag_fra_loggen_brukes]
+                test_bilag_fra_loggen_brukes, test_selskapslaan_leses]
     med_tlc = [test_gyldig_aar_gaar_gjennom, test_feil_sluttall_fanges, test_feil_skatt_fanges,
                test_feilklassifisert_transaksjon_fanges, test_nedbetaling_over_laanet_nektes,
                test_utbytte_uten_dekning_nektes, test_avsetning_uten_dekning_nektes,
                test_ubalansert_aapningsbalanse_fanges, test_saft_er_gyldig_og_feil_fanges,
                test_spesifikasjoner, test_saft_innhold_henger_sammen,
                test_saft_med_leverandorgjeld, test_skatteetatens_eksempelfiler,
-               test_skatt_som_ikke_kreves_inn, test_tilknyttet_selskap]
+               test_skatt_som_ikke_kreves_inn, test_tilknyttet_selskap,
+               test_selskapslaan_gaar_gjennom_tlc]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

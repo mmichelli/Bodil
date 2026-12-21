@@ -30,7 +30,28 @@ fn jonas() -> Skjema {
         betalbar_skatt: 0,
         leverandoergjeld: 0,
         eierposter: Vec::new(),
+        ..Default::default()
     }
+}
+
+#[test]
+fn laan_fra_et_annet_selskap_krever_laangiveren_og_lagres_med_den() {
+    let t = tempfile::tempdir().unwrap();
+    let mut s = Skjema { bankinnskudd: 20_000, annen_egenkapital: -10_000, andre_langsiktige_laan: 1_000_000, ..jonas() };
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "10".into(), kostpris: 1_000_000, kjopt_aar: None });
+    let ids: Vec<String> = skjema::feil(&s).into_iter().map(|(id, _)| id).collect();
+    assert!(ids.contains(&"laangiver".to_string()) && ids.contains(&"laangiver_org_nummer".to_string()), "{ids:?}");
+    s.laangiver = "Långiver Eiendom AS".into();
+    s.laangiver_org_nummer = "911111128".into();
+    assert!(skjema::feil(&s).is_empty(), "{:?}", skjema::feil(&s));
+    assert_eq!(skjema::aapning_sider(&s), (1_020_000, 1_020_000));
+    skjema::skriv(t.path(), &s).unwrap();
+    let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    let selskap = Selskap::les(&yaml).unwrap();
+    assert_eq!(selskap.laangivere, vec![("Långiver Eiendom AS".to_string(), "911111128".to_string())]);
+    assert_eq!(selskap.aapning.andre_laan, 1_000_000 * 100);
+    let lest = skjema::les_fil(t.path()).unwrap();
+    assert_eq!((lest.andre_langsiktige_laan, lest.laangiver.as_str(), lest.laangiver_org_nummer.as_str()), (1_000_000, "Långiver Eiendom AS", "911111128"));
 }
 
 #[test]
