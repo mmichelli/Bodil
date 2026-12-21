@@ -146,8 +146,36 @@ fn en_config_yaml_i_git_er_et_problem_og_den_sier_hvordan_den_tas_ut() {
     assert!(ut.contains("! 2025/config.yaml er ikke unntatt i .gitignore") && ut.contains("Legg */config.yaml i .gitignore."), "{ut}");
     fs::write(m.rot.join(".gitignore"), "selskap.yaml\n*/config.yaml\n*/bilag/*\n").unwrap();
     let (_, ut) = doktor(&m);
+    // Malen Ekorn lager nå, har flere linjer: de som mangler, sies.
+    assert!(ut.contains("! Mappas .gitignore mangler linjer fra den Ekorn lager nå:") && ut.contains("regnskapsforer-*/") && ut.contains("*.pem"), "{ut}");
+    assert!(ut.contains("! aksjonaerregister_*.xml er ikke unntatt i .gitignore"), "{ut}");
+    fs::write(m.rot.join(".gitignore"), ekorn_core::kjerne::MAL_GITIGNORE[0].1).unwrap();
+    let (_, ut) = doktor(&m);
     assert!(ut.contains("✓ Mappa ligger i git, og selskap.yaml, config.yaml og bilagene er holdt utenfor."), "{ut}");
     assert!(m.rot.join("2025/config.yaml").exists());
+}
+
+#[test]
+fn en_pakke_til_regnskapsfoereren_eller_en_noekkel_i_git_er_et_problem() {
+    let m = mappe();
+    if !m.bin.join("git").exists() {
+        return;
+    }
+    git(&m.rot, &["init", "-q"]);
+    fs::write(m.rot.join(".gitignore"), "selskap.yaml\n").unwrap();
+    fs::create_dir_all(m.rot.join("regnskapsforer-2025")).unwrap();
+    fs::write(m.rot.join("regnskapsforer-2025/regnskap.md"), REGNSKAP).unwrap();
+    fs::create_dir_all(m.rot.join("2025/innsending")).unwrap();
+    fs::write(m.rot.join("2025/innsending/aksjonaerregister_2025_123456789_hovedskjema.xml"), format!("<fnr>{FNR}</fnr>")).unwrap();
+    fs::write(m.rot.join("maskinporten_privat.pem"), "nøkkel").unwrap();
+    git(&m.rot, &["add", "regnskapsforer-2025", "2025/innsending", "maskinporten_privat.pem"]);
+    let (kode, ut) = doktor(&m);
+    assert_eq!(kode, 1, "{ut}");
+    assert!(ut.contains("✗ regnskapsforer-*/ ligger i git. Pakken til regnskapsføreren"), "{ut}");
+    assert!(ut.contains("git rm -r --cached regnskapsforer-2025/regnskap.md"), "{ut}");
+    assert!(ut.contains("✗ aksjonaerregister_*.xml ligger i git, og den har fødselsnummer."), "{ut}");
+    assert!(ut.contains("✗ *.pem ligger i git, og det er en nøkkel eller en hemmelighet."), "{ut}");
+    assert!(!ut.contains(FNR), "{ut}");
 }
 
 #[test]

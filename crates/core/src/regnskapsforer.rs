@@ -1077,14 +1077,15 @@ pub fn skriv_pakke(rot: &Path, aar: i32, maal: Maal, i_dag: &str, med_fnr: bool)
                     std::fs::remove_dir_all(m).map_err(|e| tr!("Kunne ikke slette {fil}: {e}", fil = vist.clone(), e))?;
                 }
             }
-            for (f, innhold) in &pakke.filer {
-                let ut = m.join(f);
-                if let Some(p) = ut.parent() {
-                    std::fs::create_dir_all(p).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = p.display(), e))?;
-                }
-                std::fs::write(&ut, innhold).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = ut.display(), e))?;
+            // Pakken har bilagene og alle transaksjonene, og kan ha fødselsnummer: bare eieren
+            // kan lese den.
+            if !m.exists() {
+                crate::privat::ny_mappe(m)?;
             }
-            std::fs::write(m.join(MERKE), "Ekorn: pakke til regnskapsføreren. Mappa skrives over neste gang pakken lages.\n").map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = m.join(MERKE).display(), e))?;
+            for (f, innhold) in &pakke.filer {
+                crate::privat::skriv(&m.join(f), innhold, false)?;
+            }
+            crate::privat::skriv(&m.join(MERKE), "Ekorn: pakke til regnskapsføreren. Mappa skrives over neste gang pakken lages.\n".as_bytes(), false)?;
         }
         Maal::Zip(z) => {
             if z.is_dir() {
@@ -1095,7 +1096,7 @@ pub fn skriv_pakke(rot: &Path, aar: i32, maal: Maal, i_dag: &str, med_fnr: bool)
             }
             let mappenavn = format!("regnskapsforer-{aar}");
             let filer: Vec<(String, &[u8])> = pakke.filer.iter().map(|(f, b)| (format!("{mappenavn}/{f}"), b.as_slice())).collect();
-            std::fs::write(z, zip(&filer)?).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = vist.clone(), e))?;
+            crate::privat::skriv(z, &zip(&filer)?, false).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = vist.clone(), e))?;
         }
     }
     let mut skrevet = vec![sti.clone()];

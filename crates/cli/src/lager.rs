@@ -8,6 +8,7 @@ use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 
 use ekorn_core::lager::{self, invitasjon, Hemmelig, Oppsett, Plass, Slag};
+use ekorn_core::mottakere::{self, Status};
 use ekorn_core::{i_dag, tr};
 
 /// Verdien etter et valg, som `--land NO`.
@@ -58,6 +59,35 @@ fn les_skjult(miljo: &str, ledetekst: &str) -> Option<String> {
     stty("echo");
     eprintln!();
     lest.ok().filter(|n| *n > 0).map(|_| linje.trim().to_string()).filter(|s| !s.is_empty())
+}
+
+/// Spør eieren om lista over hvem som kan lese kopiene, med hver nøkkel vist. Godkjent bare
+/// når svaret er «ja».
+fn spoer_om_godkjenning(rot: &Path, oppsett: &Oppsett, grunn: &str) -> Result<Vec<String>, String> {
+    eprintln!("{grunn}");
+    eprintln!("{}", tr!("Disse nøklene kan lese kopiene. Sjekk hver av dem: en nøkkel du ikke kjenner, kan noen ha lagt til."));
+    mottakere::beskriv(rot, oppsett).iter().for_each(|l| eprintln!("  {l}"));
+    eprint!("{} ", tr!("Skriv ja for å godkjenne lista, eller noe annet for å la være:"));
+    std::io::stderr().flush().ok();
+    let mut svar = String::new();
+    std::io::stdin().read_line(&mut svar).ok();
+    if svar.trim() != tr!("ja") {
+        return Err(tr!("Lista er ikke godkjent, og ingen kopier er laget. Er det en nøkkel du ikke kjenner, fjern linja fra {fil} og godkjenn lista etterpå (ekorn lager mottakere godkjenn).", fil = mottakere::FIL));
+    }
+    let mut ut = vec![tr!("Lista er godkjent og signert med din nøkkel. Disse kan lese nye kopier:")];
+    ut.extend(mottakere::godkjenn(rot, oppsett)?.into_iter().map(|l| format!("  {l}")));
+    Ok(ut)
+}
+
+/// Før en kopi lages: er lista over mottakere ikke godkjent, og eieren sitter ved tastaturet,
+/// spør Ekorn om den. Uten tastatur sier kopieringen selv hva som mangler.
+pub fn godkjenn_om_noedvendig(rot: &Path, oppsett: &Oppsett) -> Result<(), String> {
+    if let Status::IkkeGodkjent { grunn, .. } = mottakere::status(rot, oppsett) {
+        if std::io::stdin().is_terminal() {
+            spoer_om_godkjenning(rot, oppsett, &grunn)?.iter().for_each(|l| eprintln!("{l}"));
+        }
+    }
+    Ok(())
 }
 
 fn land(args: &[String]) -> Result<String, String> {
@@ -172,8 +202,11 @@ pub fn kjor(rot: &Path, args: &[String], dato: &str) -> Result<Vec<String>, Stri
 }
 
 fn kjor_uten_detaljer(rot: &Path, args: &[String], dato: &str) -> Result<Vec<String>, String> {
-    let oppsett = Oppsett::fra_miljo();
+    let oppsett = Oppsett::fra_miljo()?;
     let frie = frie(args);
+    if matches!(frie.first().map(String::as_str), Some("sikre" | "kontroller")) || (frie.first().map(String::as_str) == Some("regnskapsforer") && har(args, "--eldre")) {
+        godkjenn_om_noedvendig(rot, &oppsett)?;
+    }
     let linjer = match frie.first().map(String::as_str) {
         None | Some("vis") => vis(rot, &oppsett),
         Some("legg-til") => {
@@ -236,8 +269,12 @@ fn kjor_uten_detaljer(rot: &Path, args: &[String], dato: &str) -> Result<Vec<Str
         }
         Some("hent-tilbake") => {
             let aar = aarstall(frie.get(1))?;
-            let (mappe, filer, fra) = lager::hent_tilbake(rot, &oppsett, aar).map_err(|s| s.terminal())?;
-            let mut ut = vec![tr!("Hentet {aar} fra {fra}, låst opp og pakket ut i {mappe}. Ingenting i regnskapsmappa er endret.", aar, fra, mappe = mappe.display())];
+            let til = valg(args, "--til").map(PathBuf::from);
+            let (mappe, filer, fra) = lager::hent_tilbake(rot, &oppsett, aar, til.as_deref()).map_err(|s| s.terminal())?;
+            let mut ut = vec![match mappe {
+                Some(m) => tr!("Hentet {aar} fra {fra}, låst opp og pakket ut i {mappe}, som bare du kan lese. Ingenting i regnskapsmappa er endret.", aar, fra, mappe = m.display()),
+                None => tr!("Hentet {aar} fra {fra}, låst opp og pakket ut for å prøve. Den opplåste kopien er slettet igjen, og ingenting i regnskapsmappa er endret. Vil du ha filene, bruk --til <mappe>.", aar, fra),
+            }];
             ut.push(tr!("{n} filer:", n = filer.len()));
             ut.extend(filer.iter().map(|f| format!("  {f}")));
             ut
@@ -301,8 +338,23 @@ fn kjor_uten_detaljer(rot: &Path, args: &[String], dato: &str) -> Result<Vec<Str
             ut
         }
         Some("rydd") => lager::rydd(rot, &oppsett, aarstall(frie.get(1))?, dato)?,
+        Some("mottakere") => match (frie.get(1).map(String::as_str), mottakere::status(rot, &oppsett)) {
+            (Some("godkjenn"), Status::Ingen) => return Err(tr!("{fil} har ingen mottakere å godkjenne. Lag en nøkkel først (ekorn ny-nokkel).", fil = mottakere::FIL)),
+            (Some("godkjenn"), Status::IkkeGodkjent { grunn, .. }) => spoer_om_godkjenning(rot, &oppsett, &grunn)?,
+            (Some("godkjenn"), Status::Godkjent(_)) => vec![tr!("Lista er allerede godkjent. Ingenting er endret.")],
+            (Some(annet), _) => return Err(tr!("«{annet}» er ikke noe ekorn lager mottakere kan. Skriv ekorn lager mottakere, eller ekorn lager mottakere godkjenn. Ingenting er endret.", annet)),
+            (None, status) => {
+                let mut ut = vec![match &status {
+                    Status::Ingen => tr!("Ingen mottakere ennå. Lag nøkkelen din først (ekorn ny-nokkel)."),
+                    Status::Godkjent(_) => tr!("Du har godkjent lista. Disse kan lese nye kopier:"),
+                    Status::IkkeGodkjent { grunn, .. } => tr!("{grunn} Ingen kopier lages før du har godkjent den (ekorn lager mottakere godkjenn). Disse står i lista:", grunn),
+                }];
+                ut.extend(mottakere::beskriv(rot, &oppsett).into_iter().map(|l| format!("  {l}")));
+                ut
+            }
+        },
         Some(annet) => {
-            return Err(tr!("«{annet}» er ikke noe ekorn lager kan. Velg legg-til, bli-med, test, sikre, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, inviter, fjern eller rydd. Ingenting er endret.", annet));
+            return Err(tr!("«{annet}» er ikke noe ekorn lager kan. Velg legg-til, bli-med, test, sikre, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, mottakere, inviter, fjern eller rydd. Ingenting er endret.", annet));
         }
     };
     Ok(linjer)

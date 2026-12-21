@@ -100,7 +100,7 @@ pub fn knappenavn(id: &str, a: &Aar, u: &Utseende) -> String {
 /// Om sikringen står på kortet: et låst år uten kryptert kopi. `true` når nøkkelen finnes,
 /// så kopien kan lages med en gang; ellers lages nøkkelen først.
 pub fn sikring(a: &Aar) -> Option<bool> {
-    (a.laast && !a.sikret).then(|| sikre::nokkelsti().exists())
+    (a.laast && !a.sikret).then(|| sikre::nokkelsti().is_ok_and(|n| n.exists()))
 }
 
 /// Merket øverst til høyre på kortet: teksten, og om det er `success` eller `dim`.

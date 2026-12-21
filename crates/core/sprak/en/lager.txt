@@ -260,9 +260,6 @@ en: The key is already in {fil}. Nothing was changed.
 nb: Lag din egen nøkkel først (ekorn ny-nokkel), så du selv kan lese kopiene. Ingenting er endret.
 en: Make your own key first (ekorn ny-nokkel), so that you can read the copies yourself. Nothing was changed.
 
-nb: Regnskapsføreren er lagt til i {fil}. Nye kopier kan leses av regnskapsføreren, men ikke endres uten at det oppdages: lista over kopiene er signert med din nøkkel.
-en: Your accountant has been added to {fil}. Your accountant can read new copies, but cannot change them without it being noticed: the list of copies is signed with your key.
-
 nb: Eldre år kan regnskapsføreren lese når de er kryptert på nytt (ekorn lager regnskapsforer <nøkkel> --eldre).
 en: Your accountant can read older years once they have been encrypted again (ekorn lager regnskapsforer <key> --eldre).
 
@@ -340,9 +337,6 @@ en: Press Check now.
 
 nb: I orden, kontrollert {d}.
 en: All well, checked on {d}.
-
-nb: Bare du og regnskapsføreren kan lese dem.
-en: Only you and your accountant can read them.
 
 nb: Ingen kan lese dem uten nøkkelen din.
 en: Nobody can read them without your key.
@@ -437,9 +431,6 @@ en: No invitation was given. Nothing was changed.
 nb: Ingen lagringssteder er satt opp ennå. Ingenting er prøvd.
 en: No storage places have been set up yet. Nothing was tested.
 
-nb: Hentet {aar} fra {fra}, låst opp og pakket ut i {mappe}. Ingenting i regnskapsmappa er endret.
-en: Fetched {aar} from {fra}, unlocked it, and unpacked it in {mappe}. Nothing in the accounts folder has been changed.
-
 nb: {n} filer:
 en: {n} files:
 
@@ -464,9 +455,6 @@ en: The annual check found the following:
 nb: Oppgi regnskapsførerens offentlige nøkkel: ekorn lager regnskapsforer <nøkkel>. Den begynner med age1.
 en: Give your accountant's public key: ekorn lager regnskapsforer <key>. It starts with age1.
 
-nb: «{annet}» er ikke noe ekorn lager kan. Velg legg-til, bli-med, test, sikre, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, inviter, fjern eller rydd. Ingenting er endret.
-en: "{annet}" is not something ekorn lager can do. Choose legg-til, bli-med, test, sikre, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, inviter, fjern, or rydd. Nothing was changed.
-
 nb: Lagringsstedene kopiene ligger i: vis, legg-til, bli-med, test, sikre <år>, kontroller (årskontrollen), hent-tilbake <år>, gjenopprettingsark, regnskapsforer, inviter. Se docs/lagring.md.
 en: The storage places the copies are kept in: vis, legg-til, bli-med, test, sikre <year>, kontroller (the annual check), hent-tilbake <year>, gjenopprettingsark, regnskapsforer, inviter. See docs/lagring.md.
 
@@ -478,9 +466,6 @@ en: The work stopped unexpectedly. Nothing has been lost: the original is on you
 
 nb: {aar} kan hentes tilbake
 en: {aar} can be restored
-
-nb: Ekorn hentet kopien fra {fra}, låste den opp og la filene i {mappe}. Ingenting i regnskapsmappa er endret.
-en: Ekorn fetched the copy from {fra}, unlocked it, and put the files in {mappe}. Nothing in the accounts folder has been changed.
 
 nb: Lukk
 en: Close
@@ -736,14 +721,8 @@ en: Getting a year back without Ekorn
 nb: Skriv nøkkelen over i en fil, `nokkel.txt`.
 en: Copy the key into a file called `nokkel.txt`.
 
-nb: Hent `2025.tar.gz.age` (eller året du trenger) fra et lagringssted.
-en: Fetch `2025.tar.gz.age` (or whichever year you need) from a storage place.
-
 nb: Kjør `age -d -i nokkel.txt 2025.tar.gz.age | tar xz`. Programmet age finnes på age-encryption.org.
 en: Run `age -d -i nokkel.txt 2025.tar.gz.age | tar xz`. You can get the age program from age-encryption.org.
-
-nb: Med Ekorn: legg nøkkelen i `~/.config/ekorn/nokkel.txt` og kjør `ekorn les-kopi 2025.tar.gz.age`.
-en: With Ekorn: put the key in `~/.config/ekorn/nokkel.txt` and run `ekorn les-kopi 2025.tar.gz.age`.
 
 # Å drive et lagringssted for venner (lager/drift.rs).
 
@@ -1138,3 +1117,170 @@ en: Storage: the storage place is ready
 
 nb: Lagring: ett lagringssted, som tar sin egen sikkerhetskopi
 en: Storage: one storage place, which makes its own backup
+
+# Hvem kopiene krypteres til, signerte kopier og låser, og private filer.
+
+nb: De kan leses med nøkkelen din og med: {andre}.
+en: They can be read with your key and with: {andre}.
+
+nb: Den samme som PEM, til openssl (lagre den som signering.pem):
+en: The same as PEM, for openssl (save it as signering.pem):
+
+nb: Disse nøklene kan lese kopiene. Sjekk hver av dem: en nøkkel du ikke kjenner, kan noen ha lagt til.
+en: These keys can read the copies. Check each of them: someone may have added a key you do not recognise.
+
+nb: Du har godkjent lista. Disse kan lese nye kopier:
+en: You have approved the list. These can read new copies:
+
+nb: Du har ikke godkjent hvem som kan lese dem: nye kopier lages ikke før du har gjort det.
+en: You have not approved who can read them: no new copies are made until you have.
+
+nb: Du har ikke godkjent lista ennå.
+en: You have not approved the list yet.
+
+nb: Ekorn hentet kopien fra {fra}, låste den opp og pakket ut {n} filer. Den opplåste kopien er slettet igjen, og ingenting i regnskapsmappa er endret.
+en: Ekorn fetched the copy from {fra}, unlocked it and unpacked {n} files. The unlocked copy has been deleted again, and nothing in the accounts folder was changed.
+
+nb: Ekorn krypterer ikke kopiene før du har godkjent hvem som kan lese dem. {grunn}{nye} Se over lista og godkjenn den med ekorn lager mottakere godkjenn, eller under Lagring i vinduet. Ingenting er kopiert.
+en: Ekorn does not encrypt the copies until you have approved who can read them. {grunn}{nye} Look through the list and approve it with ekorn lager mottakere godkjenn, or under Storage in the window. Nothing was copied.
+
+nb: Fant ikke hjemmemappa di (HOME er ikke satt), så Ekorn vet ikke hvor nøklene ligger. Sett HOME, og prøv igjen. Ingenting er endret.
+en: Could not find your home folder (HOME is not set), so Ekorn does not know where the keys are. Set HOME and try again. Nothing was changed.
+
+nb: Godkjenn lista
+en: Approve the list
+
+nb: Hent `2025.tar.gz.age` (eller året du trenger), `lager.json` og `lager.json.sig` fra samme mappe i et lagringssted.
+en: Fetch `2025.tar.gz.age` (or the year you need), `lager.json` and `lager.json.sig` from the same folder in a storage place.
+
+nb: Hentet {aar} fra {fra}, låst opp og pakket ut for å prøve. Den opplåste kopien er slettet igjen, og ingenting i regnskapsmappa er endret. Vil du ha filene, bruk --til <mappe>.
+en: Fetched {aar} from {fra}, unlocked and unpacked it as a test. The unlocked copy has been deleted again, and nothing in the accounts folder was changed. If you want the files, use --til <folder>.
+
+nb: Hentet {aar} fra {fra}, låst opp og pakket ut i {mappe}, som bare du kan lese. Ingenting i regnskapsmappa er endret.
+en: Fetched {aar} from {fra}, unlocked and unpacked it into {mappe}, which only you can read. Nothing in the accounts folder was changed.
+
+nb: Hvem kan lese kopiene?
+en: Who can read the copies?
+
+nb: Ingen mottakere ennå. Lag nøkkelen din først (ekorn ny-nokkel).
+en: No recipients yet. Make your key first (ekorn ny-nokkel).
+
+nb: Kopien er kryptert, men age viser ikke hvem som laget den. Det er lista med signaturen din som viser at den er din.
+en: The copy is encrypted, but age does not show who made it. It is the list with your signature that shows it is yours.
+
+nb: Kunne ikke lage en midlertidig mappe: {e}
+en: Could not make a temporary folder: {e}
+
+nb: Legg linjene til i .gitignore. ekorn start viser hele malen i en ny mappe.
+en: Add the lines to .gitignore. ekorn start shows the whole template in a new folder.
+
+nb: Lista er allerede godkjent. Ingenting er endret.
+en: The list is already approved. Nothing was changed.
+
+nb: Lista er en eldre utgave enn den du sist godkjente på denne maskinen.
+en: The list is an older version than the one you last approved on this computer.
+
+nb: Lista er endret etter at du godkjente den, eller signaturen er ikke din.
+en: The list has changed since you approved it, or the signature is not yours.
+
+nb: Lista er godkjent og signert med din nøkkel. Disse kan lese nye kopier:
+en: The list is approved and signed with your key. These can read new copies:
+
+nb: Lista er ikke godkjent, og ingen kopier er laget. Er det en nøkkel du ikke kjenner, fjern linja fra {fil} og godkjenn lista etterpå (ekorn lager mottakere godkjenn).
+en: The list is not approved, and no copies were made. If there is a key you do not recognise, remove the line from {fil} and approve the list afterwards (ekorn lager mottakere godkjenn).
+
+nb: Mappas .gitignore mangler linjer fra den Ekorn lager nå: {linjer}
+en: The folder's .gitignore lacks lines from the one Ekorn makes now: {linjer}
+
+nb: Med Ekorn: legg nøkkelen i `~/.config/ekorn/nokkel.txt` og signeringsnøkkelen i `~/.config/ekorn/lager-signering.txt`, og kjør `ekorn les-kopi 2025.tar.gz.age`. Ekorn sjekker kopien mot den signerte lista før den låses opp.
+en: With Ekorn: put the key in `~/.config/ekorn/nokkel.txt` and the signing key in `~/.config/ekorn/lager-signering.txt`, and run `ekorn les-kopi 2025.tar.gz.age`. Ekorn checks the copy against the signed list before it is unlocked.
+
+nb: Merk: låsen er ikke signert: {e}
+en: Note: the lock is not signed: {e}
+
+nb: NY: ikke godkjent før
+en: NEW: not approved before
+
+nb: Nøkler du ikke har godkjent før: {nye}.
+en: Keys you have not approved before: {nye}.
+
+nb: Offentlig del (ikke hemmelig), som viser at en liste over kopiene er din:
+en: Public part (not secret), which shows that a list of the copies is yours:
+
+nb: Regnskapsføreren er lagt til i {fil} med nøkkelen {nokkel}. Sjekk at det er den regnskapsføreren ga deg. Nye kopier kan leses av regnskapsføreren, men ikke endres uten at det oppdages: lista over kopiene og lista over mottakere er signert med din nøkkel.
+en: Your accountant has been added to {fil} with the key {nokkel}. Check that it is the one your accountant gave you. New copies can be read by your accountant, but not changed without it being noticed: the list of copies and the list of recipients are signed with your key.
+
+nb: Signeringsnøkkelen din finnes ikke på denne maskinen, så Ekorn kan ikke se at du har godkjent lista.
+en: Your signing key is not on this computer, so Ekorn cannot see that you have approved the list.
+
+nb: Signeringsnøkkelen din finnes ikke på denne maskinen, så Ekorn kan ikke se at kopien er din. Legg den tilbake fra gjenopprettingsarket (lager-signering.txt i konfigurasjonsmappa), og prøv igjen. Kopien er ikke låst opp.
+en: Your signing key is not on this computer, so Ekorn cannot see that the copy is yours. Put it back from the recovery sheet (lager-signering.txt in the configuration folder) and try again. The copy was not unlocked.
+
+nb: Sjekk at kopien er den som står i lista: `sha256sum 2025.tar.gz.age` skal gi det samme som `sha256` for 2025 i `lager.json`.
+en: Check that the copy is the one in the list: `sha256sum 2025.tar.gz.age` should give the same as `sha256` for 2025 in `lager.json`.
+
+nb: Sjekk at lista er din: lagre den offentlige signeringsnøkkelen over som `signering.pem`, og kjør `xxd -r -p lager.json.sig > lager.sig.bin` og `openssl pkeyutl -verify -pubin -inkey signering.pem -rawin -in lager.json -sigfile lager.sig.bin`. Det skal stå «Signature Verified Successfully».
+en: Check that the list is yours: save the public signing key above as `signering.pem`, and run `xxd -r -p lager.json.sig > lager.sig.bin` and `openssl pkeyutl -verify -pubin -inkey signering.pem -rawin -in lager.json -sigfile lager.sig.bin`. It should say "Signature Verified Successfully".
+
+nb: Skriv ja for å godkjenne lista, eller noe annet for å la være:
+en: Type yes to approve the list, or anything else to leave it:
+
+nb: Stemmer ikke en av dem, er kopien eller lista ikke din: bruk en kopi fra et annet lagringssted.
+en: If either does not match, the copy or the list is not yours: use a copy from another storage place.
+
+nb: din nøkkel
+en: your key
+
+nb: eier, {dato}
+en: owner, {dato}
+
+nb: ja
+en: yes
+
+nb: nøkkelfila {fil} kan ikke leses
+en: the key file {fil} cannot be read
+
+nb: regnskapsfører, {dato}
+en: accountant, {dato}
+
+nb: uten merknad
+en: no note
+
+nb: {aar} har git-taggen {tagg}, men låsen {aar}/{fil} mangler. Den er slettet etter innsending.
+en: {aar} has the git tag {tagg}, but the lock {aar}/{fil} is missing. It was deleted after submission.
+
+nb: {aar} har mapper Ekorn ikke tar med i låsen: {mapper}. Slett dem eller flytt dem ut av {aar}, og lås så. {aar} er ikke låst.
+en: {aar} has folders Ekorn does not include in the lock: {mapper}. Delete them or move them out of {aar}, then lock. {aar} is not locked.
+
+nb: {aar}/{fil} er ikke signert med din nøkkel: låsen er endret eller skrevet av noen andre.
+en: {aar}/{fil} is not signed with your key: the lock has been changed or written by someone else.
+
+nb: {aar}/{m} er en mappe låsen ikke dekker. Filene der er ikke sjekket: slett mappa, eller flytt den ut av {aar}.
+en: {aar}/{m} is a folder the lock does not cover. The files there are not checked: delete the folder, or move it out of {aar}.
+
+nb: {fil} finnes fra før. Ekorn pakker ikke ut over noe: velg en mappe som ikke finnes. Ingenting er endret.
+en: {fil} already exists. Ekorn does not unpack over anything: choose a folder that does not exist. Nothing was changed.
+
+nb: {fil} har ingen mottakere å godkjenne. Lag en nøkkel først (ekorn ny-nokkel).
+en: {fil} has no recipients to approve. Make a key first (ekorn ny-nokkel).
+
+nb: {fil} ligger i git, og det er en nøkkel eller en hemmelighet.
+en: {fil} is in git, and it is a key or a secret.
+
+nb: {fil} ligger i git. Pakken til regnskapsføreren har bilagene og alle transaksjonene.
+en: {fil} is in git. The package for your accountant has the supporting documents and all the transactions.
+
+nb: {fil} står ikke i noen liste signert med din nøkkel, så Ekorn kan ikke se at du har laget den. Hvem som helst med den offentlige nøkkelen din kan lage en kopi som ser riktig ut. Kopien er ikke låst opp. Bruk en kopi fra et lagringssted, eller legg lager.json og lager.json.sig fra lagringsstedet ved siden av kopien.
+en: {fil} is not in any list signed with your key, so Ekorn cannot see that you made it. Anyone with your public key can make a copy that looks right. The copy was not unlocked. Use a copy from a storage place, or put lager.json and lager.json.sig from the storage place next to the copy.
+
+nb: {grunn} Ingen kopier lages før du har godkjent den (ekorn lager mottakere godkjenn). Disse står i lista:
+en: {grunn} No copies are made until you have approved it (ekorn lager mottakere godkjenn). These are in the list:
+
+nb: {grunn} Ingen kopier lages før du har godkjent lista. Sjekk hver nøkkel: en nøkkel du ikke kjenner, kan noen ha lagt til. Fjern den fra {fil} før du godkjenner.
+en: {grunn} No copies are made until you have approved the list. Check each key: someone may have added a key you do not recognise. Remove it from {fil} before you approve.
+
+nb: «{annet}» er ikke noe ekorn lager kan. Velg legg-til, bli-med, test, sikre, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, mottakere, inviter, fjern eller rydd. Ingenting er endret.
+en: "{annet}" is not something ekorn lager can do. Choose legg-til, bli-med, test, sikre, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, mottakere, inviter, fjern or rydd. Nothing was changed.
+
+nb: «{annet}» er ikke noe ekorn lager mottakere kan. Skriv ekorn lager mottakere, eller ekorn lager mottakere godkjenn. Ingenting er endret.
+en: "{annet}" is not something ekorn lager mottakere can do. Type ekorn lager mottakere, or ekorn lager mottakere godkjenn. Nothing was changed.

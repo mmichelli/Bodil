@@ -363,7 +363,7 @@ impl App {
             "sikre" => {
                 let (rot, aar) = (self.rot()?, self.aar(&r)?);
                 let Some(mappe) = self.sikremappe.clone() else { return Err(mangler("sikremappe")) };
-                self.meld("sikre", aar, ekorn_core::sikre::sikre(&rot, aar, &mappe, &idag))
+                self.meld("sikre", aar, Lageroppsett::fra_miljo().and_then(|o| ekorn_core::sikre::sikre(&rot, &o, aar, &mappe, &idag)))
             }
             "regnskapsforer_pakke" => {
                 let (rot, aar) = (self.rot()?, self.aar(&r)?);
@@ -677,7 +677,7 @@ impl App {
 
     fn lager(&mut self, cmd: &str, r: &Req) -> Result<Value, String> {
         let rot = self.rot()?;
-        let oppsett = Lageroppsett::fra_miljo();
+        let oppsett = Lageroppsett::fra_miljo()?;
         let idag = i_dag().to_string();
         // Svaret står øverst i «Lagring».
         fn vis(app: &mut App, res: Result<String, String>) -> Result<Value, String> {
@@ -804,6 +804,10 @@ impl App {
             }
             "lager_fjern" => {
                 let res = vl::fjern(&rot, &oppsett, &r.navn, &idag);
+                vis(self, res)
+            }
+            "lager_godkjenn" => {
+                let res = vl::godkjenn_mottakere(&rot, &oppsett);
                 vis(self, res)
             }
             "lager_ark" => {

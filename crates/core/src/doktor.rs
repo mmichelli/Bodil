@@ -68,7 +68,13 @@ pub fn sjekk(rot: &Path, kilde: &str, i_dag: NaiveDate) -> Vec<Del> {
         Del { tittel: tr!("Private filer og git"), linjer: git(rot) },
         Del { tittel: tr!("Årene"), linjer: aarene(rot) },
         Del { tittel: tr!("Innsending"), linjer: innsending() },
-        Del { tittel: tr!("Lagring og kopier"), linjer: lagring(rot, &Oppsett::fra_miljo(), i_dag) },
+        Del {
+            tittel: tr!("Lagring og kopier"),
+            linjer: match Oppsett::fra_miljo() {
+                Ok(o) => lagring(rot, &o, i_dag),
+                Err(e) => vec![Linje::problem(e, None)],
+            },
+        },
     ]
 }
 
@@ -114,15 +120,45 @@ fn mappa(rot: &Path, kilde: &str) -> Vec<Linje> {
     ut
 }
 
-/// De private filene: (slik den vises, stien git spør om, mønsteret i .gitignore, har den fødselsnummer).
-fn private_filer(rot: &Path) -> Vec<(String, String, &'static str, bool)> {
-    let mut ut = vec![("selskap.yaml".to_string(), "selskap.yaml".to_string(), "selskap.yaml", true)];
+/// Hvorfor en privat fil ikke skal i git.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Grunn {
+    Fodselsnummer,
+    Bilag,
+    Nokkel,
+    Pakke,
+}
+
+/// En privat fil: slik den vises, filene git spør om (pathspec), en sti `check-ignore` kan
+/// prøve, mønsteret i .gitignore, og hvorfor den er privat.
+struct Privat {
+    vist: String,
+    spor: String,
+    sjekk: String,
+    monster: &'static str,
+    grunn: Grunn,
+}
+
+fn private_filer(rot: &Path) -> Vec<Privat> {
+    let p = |vist: &str, spor: &str, sjekk: &str, monster, grunn| Privat { vist: vist.into(), spor: spor.into(), sjekk: sjekk.into(), monster, grunn };
+    let mut ut = vec![p("selskap.yaml", "selskap.yaml", "selskap.yaml", "selskap.yaml", Grunn::Fodselsnummer)];
     for a in laas::aarsmapper(rot) {
-        ut.push((format!("{a}/config.yaml"), format!("{a}/config.yaml"), "*/config.yaml", true));
+        ut.push(p(&format!("{a}/config.yaml"), &format!("{a}/config.yaml"), &format!("{a}/config.yaml"), "*/config.yaml", Grunn::Fodselsnummer));
         // En fil i mappa: .gitignore unntar filene, så en fil der viser om de holdes utenfor.
-        ut.push((format!("{a}/bilag/"), format!("{a}/bilag/bilag.pdf"), "*/bilag/*", false));
+        ut.push(p(&format!("{a}/bilag/"), &format!("{a}/bilag"), &format!("{a}/bilag/bilag.pdf"), "*/bilag/*", Grunn::Bilag));
     }
+    ut.push(p("aksjonaerregister_*.xml", ":(glob)**/aksjonaerregister_*.xml", "2025/innsending/aksjonaerregister_2025_hovedskjema.xml", "aksjonaerregister_*.xml", Grunn::Fodselsnummer));
+    ut.push(p("*.pem", ":(glob)**/*.pem", "maskinporten_privat.pem", "*.pem", Grunn::Nokkel));
+    ut.push(p(".env", ":(glob)**/.env", ".env", ".env", Grunn::Nokkel));
+    ut.push(p("regnskapsforer-*/", ":(glob)**/regnskapsforer-*/**", "regnskapsforer-2025/regnskap.md", "regnskapsforer-*/", Grunn::Pakke));
     ut
+}
+
+/// Mønstrene i malen for .gitignore (`ekorn start`) som mangler i mappas .gitignore.
+pub fn mangler_i_gitignore(rot: &Path) -> Vec<&'static str> {
+    let har = std::fs::read_to_string(rot.join(".gitignore")).unwrap_or_default();
+    let har: Vec<&str> = har.lines().map(str::trim).collect();
+    kjerne::MAL_GITIGNORE[0].1.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#') && !har.contains(l)).collect()
 }
 
 fn git(rot: &Path) -> Vec<Linje> {
@@ -133,16 +169,26 @@ fn git(rot: &Path) -> Vec<Linje> {
         return vec![Linje::ok(tr!("Mappa ligger ikke i git, så de private filene kan ikke havne der."))];
     }
     let mut ut = Vec::new();
-    for (fil, sjekk, monster, fnr) in private_filer(rot) {
-        let spor = fil.trim_end_matches('/');
-        let sporet = laas::git(rot, &["ls-files", "--", spor]).unwrap_or_default().lines().any(|l| !l.ends_with(".gitkeep"));
-        if sporet {
-            let tekst = if fnr { tr!("{fil} ligger i git, og den har fødselsnummer.", fil) } else { tr!("{fil} ligger i git. Bilagene skal oppbevares utenfor git.", fil) };
-            let r = if fil.ends_with('/') { "-r " } else { "" };
+    for f in private_filer(rot) {
+        let (fil, monster) = (&f.vist, f.monster);
+        let sporet: Vec<String> = laas::git(rot, &["ls-files", "--", &f.spor]).unwrap_or_default().lines().filter(|l| !l.ends_with(".gitkeep")).map(str::to_string).collect();
+        if !sporet.is_empty() {
+            let tekst = match f.grunn {
+                Grunn::Fodselsnummer => tr!("{fil} ligger i git, og den har fødselsnummer.", fil),
+                Grunn::Bilag => tr!("{fil} ligger i git. Bilagene skal oppbevares utenfor git.", fil),
+                Grunn::Nokkel => tr!("{fil} ligger i git, og det er en nøkkel eller en hemmelighet.", fil),
+                Grunn::Pakke => tr!("{fil} ligger i git. Pakken til regnskapsføreren har bilagene og alle transaksjonene.", fil),
+            };
+            let r = if f.grunn == Grunn::Bilag || f.grunn == Grunn::Pakke { "-r " } else { "" };
+            let spor = if f.grunn == Grunn::Bilag { f.spor.clone() } else { sporet.join(" ") };
             ut.push(Linje::problem(tekst, Some(tr!("Ta den ut av git uten å slette den: git rm {r}--cached {spor}, legg {monster} i .gitignore og commit. Er den pushet, ligger den fortsatt i historikken der.", r, spor, monster))));
-        } else if laas::git(rot, &["check-ignore", "-q", &sjekk]).is_none() {
+        } else if laas::git(rot, &["check-ignore", "-q", &f.sjekk]).is_none() {
             ut.push(Linje::advarsel(tr!("{fil} er ikke unntatt i .gitignore, så den kan havne i git ved et uhell.", fil), Some(tr!("Legg {monster} i .gitignore.", monster))));
         }
+    }
+    let mangler = mangler_i_gitignore(rot);
+    if !mangler.is_empty() {
+        ut.push(Linje::advarsel(tr!("Mappas .gitignore mangler linjer fra den Ekorn lager nå: {linjer}", linjer = mangler.join("  ")), Some(tr!("Legg linjene til i .gitignore. ekorn start viser hele malen i en ny mappe."))));
     }
     if ut.is_empty() {
         ut.push(Linje::ok(tr!("Mappa ligger i git, og selskap.yaml, config.yaml og bilagene er holdt utenfor.")));

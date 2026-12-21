@@ -1,4 +1,10 @@
 //! Låsing av innsendte regnskapsår.
+//!
+//! Låsen (`<år>/laast.json`) har sjekksummen til hver fil i året. Den oppdager en endring,
+//! men den som kan skrive i mappa, kan også skrive en ny lås. Det som viser at låsen er den
+//! eieren skrev, er en pushet git-tagg `innsendt/<år>`, og signaturen i `<år>/laast.json.sig`,
+//! laget med eierens signeringsnøkkel når året låses. Låser fra før signaturen fantes, godtas
+//! uten den.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -13,7 +19,11 @@ use crate::regnskap::{self, kr, BALANSELINJER};
 use crate::tr;
 
 pub const LAASFIL: &str = "laast.json";
-const UTELATT: [&str; 3] = [LAASFIL, ".gitkeep", ".DS_Store"];
+pub const LAASSIGNATUR: &str = "laast.json.sig";
+const UTELATT: [&str; 4] = [LAASFIL, LAASSIGNATUR, ".gitkeep", ".DS_Store"];
+/// Mapper Ekorn ikke tar med i låsen. Finnes en i et år, stopper låsingen, og kontrollen sier
+/// fra: der kunne noe ligge uten å bli sjekket eller kopiert.
+const UTELATTE_MAPPER: [&str; 1] = ["__pycache__"];
 const ANBEFALT: [&str; 4] = ["protokoll.md", "spesifikasjoner.md", "saf-t.xml", "bankeksport.csv"];
 
 pub fn sha256(sti: &Path) -> Result<String, String> {
@@ -38,7 +48,7 @@ pub fn filer_i_aar(mappe: &Path) -> Vec<String> {
             let sti = e.path();
             let navn = e.file_name().to_string_lossy().into_owned();
             if sti.is_dir() {
-                if navn != "__pycache__" {
+                if !UTELATTE_MAPPER.contains(&navn.as_str()) {
                     gaa(&sti, rot, ut);
                 }
             } else if !UTELATT.contains(&navn.as_str()) {
@@ -57,6 +67,65 @@ pub fn filer_i_aar(mappe: &Path) -> Vec<String> {
 pub(crate) fn git(rot: &Path, arg: &[&str]) -> Option<String> {
     let ut = Command::new("git").arg("-C").arg(rot).args(arg).output().ok()?;
     ut.status.success().then(|| String::from_utf8_lossy(&ut.stdout).into_owned())
+}
+
+/// Mappene i året Ekorn ikke tar med i låsen, som stier relativt til årets mappe.
+fn utelatte_mapper(mappe: &Path) -> Vec<String> {
+    fn gaa(m: &Path, rot: &Path, ut: &mut Vec<String>) {
+        for e in fs::read_dir(m).into_iter().flatten().flatten() {
+            let sti = e.path();
+            if sti.is_dir() {
+                if UTELATTE_MAPPER.contains(&e.file_name().to_string_lossy().as_ref()) {
+                    ut.push(sti.strip_prefix(rot).unwrap().to_string_lossy().replace('\\', "/"));
+                } else {
+                    gaa(&sti, rot, ut);
+                }
+            }
+        }
+    }
+    let mut ut = Vec::new();
+    gaa(mappe, mappe, &mut ut);
+    ut.sort();
+    ut
+}
+
+fn laasmelding(data: &[u8]) -> Vec<u8> {
+    let mut m = b"ekorn-laas 1\n".to_vec();
+    m.extend_from_slice(data);
+    m
+}
+
+/// Signerer låsen med eierens signeringsnøkkel (`<år>/laast.json.sig`). Kalles rett etter at
+/// året er låst. En signatur skrives aldri på nytt, og en eldre lås får ingen.
+pub fn signer(rot: &Path, aar: i32, oppsett: &crate::lager::Oppsett) -> Result<(), String> {
+    use ed25519_dalek::Signer;
+    let mappe = rot.join(aar.to_string());
+    let data = fs::read(mappe.join(LAASFIL)).map_err(|e| tr!("Kunne ikke lese {fil}: {e}", fil = format!("{aar}/{LAASFIL}"), e))?;
+    let nokkel = crate::lager::signeringsnokkel(oppsett, true)?.expect("lages over");
+    let sig = crate::lager::hex(&nokkel.sign(&laasmelding(&data)).to_bytes()) + "\n";
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(mappe.join(LAASSIGNATUR))
+        .and_then(|mut f| std::io::Write::write_all(&mut f, sig.as_bytes()))
+        .map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/{LAASSIGNATUR}"), e))
+}
+
+/// Er låsen signert med eierens nøkkel? `None`: den er ikke signert. `Some(None)`: den er
+/// signert, men signeringsnøkkelen finnes ikke her, så det kan ikke sjekkes.
+pub fn signert(rot: &Path, aar: i32, oppsett: &crate::lager::Oppsett) -> Option<Option<bool>> {
+    use ed25519_dalek::{Signature, Verifier};
+    let mappe = rot.join(aar.to_string());
+    let sig = fs::read_to_string(mappe.join(LAASSIGNATUR)).ok()?;
+    let Ok(Some(nokkel)) = crate::lager::signeringsnokkel(oppsett, false) else { return Some(None) };
+    let data = fs::read(mappe.join(LAASFIL)).unwrap_or_default();
+    let b = crate::lager::fra_hex(&sig).and_then(|b| <[u8; 64]>::try_from(b).ok());
+    Some(Some(b.is_some_and(|b| nokkel.verifying_key().verify(&laasmelding(&data), &Signature::from_bytes(&b)).is_ok())))
+}
+
+/// De låste årene uten signatur: låst før signaturen fantes, eller signaturen er slettet.
+pub fn usignerte(rot: &Path) -> Vec<i32> {
+    aarsmapper(rot).into_iter().filter(|a| er_laast(rot, *a) && !rot.join(a.to_string()).join(LAASSIGNATUR).exists()).collect()
 }
 
 pub fn er_laast(rot: &Path, aar: i32) -> bool {
@@ -110,6 +179,10 @@ pub fn laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, String> {
     if !funn.is_empty() {
         return Err(tr!("Et tidligere låst år er endret, så {aar} er ikke låst. Rydd opp i dette først:\n  - {funn}", aar, funn = funn.join("\n  - ")));
     }
+    let utelatt = utelatte_mapper(&mappe);
+    if !utelatt.is_empty() {
+        return Err(tr!("{aar} har mapper Ekorn ikke tar med i låsen: {mapper}. Slett dem eller flytt dem ut av {aar}, og lås så. {aar} er ikke låst.", aar, mapper = utelatt.join(", ")));
+    }
     let mut merknader: Vec<String> = ANBEFALT
         .iter()
         .filter(|n| !mappe.join(n).exists())
@@ -145,6 +218,15 @@ pub fn laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, String> {
 /// Regner ut alle låser på nytt. Returnerer (funn, merknader).
 pub fn kontroller(rot: &Path, streng: bool) -> (Vec<String>, Vec<String>) {
     let (mut funn, mut merknader) = (Vec::new(), Vec::new());
+    let i_git = git(rot, &["rev-parse", "--git-dir"]).is_some();
+    // Et år som er sendt inn, men ikke har lås: låsen er slettet.
+    for aar in aarsmapper(rot).into_iter().filter(|a| !er_laast(rot, *a)) {
+        let tagg = format!("innsendt/{aar}");
+        if i_git && git(rot, &["rev-parse", "-q", "--verify", &format!("refs/tags/{tagg}")]).is_some() {
+            funn.push(tr!("{aar} har git-taggen {tagg}, men låsen {aar}/{fil} mangler. Den er slettet etter innsending.", aar, tagg, fil = LAASFIL));
+        }
+    }
+    let oppsett = crate::lager::Oppsett::fra_miljo().ok();
     for aar in aarsmapper(rot).into_iter().filter(|a| er_laast(rot, *a)) {
         let mappe = rot.join(aar.to_string());
         let data = match les_laas(rot, aar) {
@@ -177,6 +259,12 @@ pub fn kontroller(rot: &Path, streng: bool) -> (Vec<String>, Vec<String>) {
         }
         for n in naa.iter().filter(|n| !filer.contains_key(*n)) {
             funn.push(tr!("{aar}/{n} er lagt til etter låsing.", aar, n));
+        }
+        for m in utelatte_mapper(&mappe) {
+            funn.push(tr!("{aar}/{m} er en mappe låsen ikke dekker. Filene der er ikke sjekket: slett mappa, eller flytt den ut av {aar}.", aar, m));
+        }
+        if let Some(Some(false)) = oppsett.as_ref().and_then(|o| signert(rot, aar, o)) {
+            funn.push(tr!("{aar}/{fil} er ikke signert med din nøkkel: låsen er endret eller skrevet av noen andre.", aar, fil = LAASFIL));
         }
 
         // Kjeden: forrige års lås skal være den dette året ble låst oppå.

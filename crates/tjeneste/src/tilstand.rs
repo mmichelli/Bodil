@@ -352,13 +352,19 @@ impl App {
 
     fn lagring(&self, rot: &Path) -> Value {
         use ekorn_core::vindu::lager as vl;
-        let oppsett = Lageroppsett::fra_miljo();
+        // Uten hjemmemappe vet ikke Ekorn hvor nøklene ligger: det er alt siden sier.
+        let oppsett = match Lageroppsett::fra_miljo() {
+            Ok(o) => o,
+            Err(e) => return json!({"sammendrag": e, "melding": melding(&self.lagring.melding)}),
+        };
         let s = vl::side(rot, &oppsett, i_dag());
         let nt = vl::noekkeltekster();
         let tk = vl::skjematekster();
         let (maater, maater_hjelp) = vl::maater(&oppsett);
         json!({
             "tittel": s.tittel, "sammendrag": s.sammendrag, "minst": s.minst, "melding": melding(&self.lagring.melding),
+            // Lista over hvem som kan lese kopiene, når eieren ikke har godkjent den (`lager_godkjenn`).
+            "mottakere": s.mottakere.as_ref().map(|m| json!({"tittel": m.tittel, "tekst": m.tekst, "nokler": m.nokler, "knapp": m.knapp})),
             "steg": s.steg.as_ref().map(|st| json!({"nr": st.nr, "overskrift": st.overskrift, "tittel": st.tittel, "setning": st.setning, "id": st.id,
                 "knapp": st.knapp.as_ref().map(|(knapp, verdi)| json!({"knapp": knapp, "verdi": verdi}))})),
             "noekkel": {

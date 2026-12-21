@@ -3,7 +3,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use ekorn_core::{kjerne, laas, sikre};
+use ekorn_core::lager::Oppsett;
+use ekorn_core::{kjerne, laas, mottakere, sikre};
 
 const REGNSKAP: &str = include_str!("../../../tests/fixtures/regnskap/regnskap.2025.md");
 
@@ -167,22 +168,22 @@ fn laasen_inneholder_utgaaende_balanse_i_oere() {
     assert_eq!(l["filer"]["regnskap.md"]["sha256"].as_str().unwrap().len(), 64);
 }
 
-/// Én test for hele sikringen: nøkkelstien styres av en miljøvariabel, og den deles av hele prosessen.
+/// Hele sikringen med `ekorn sikre`, med konfigurasjonsmappa og nøkkelen i testens egen mappe.
 #[test]
 fn sikring_fra_noekkel_til_kontrollert_kopi() {
     let t = selskap();
     let rot = t.path().join("selskap");
     let maal = t.path().join("kopier");
     let nokkel = t.path().join("hemmelig/nokkel.txt");
-    std::env::set_var("EKORN_NOKKEL", &nokkel);
+    let oppsett = Oppsett { mappe: t.path().join("hemmelig"), nokkel: nokkel.clone() };
     foert_aar(&rot, 2025);
     skriv(&rot, "2025/bilag/faktura.pdf", "pdf");
 
-    assert!(sikre::sikre(&rot, 2025, &maal, "2026-06-02").unwrap_err().contains("ikke sendt inn og låst"));
+    assert!(sikre::sikre(&rot, &oppsett, 2025, &maal, "2026-06-02").unwrap_err().contains("ikke sendt inn og låst"));
     laas::laas(&rot, 2025, "2026-06-01").unwrap();
-    assert!(sikre::sikre(&rot, 2025, &maal, "2026-06-02").unwrap_err().contains("Lag en nøkkel først"));
+    assert!(sikre::sikre(&rot, &oppsett, 2025, &maal, "2026-06-02").unwrap_err().contains("Lag en nøkkel først"));
 
-    let (sti, offentlig) = sikre::ny_nokkel(&rot, "2026-06-02").unwrap();
+    let (sti, offentlig) = sikre::ny_nokkel(&rot, &oppsett, "2026-06-02").unwrap();
     assert_eq!(sti, nokkel);
     assert!(offentlig.starts_with("age1"));
     let privat = fs::read_to_string(&nokkel).unwrap();
@@ -192,10 +193,12 @@ fn sikring_fra_noekkel_til_kontrollert_kopi() {
         use std::os::unix::fs::PermissionsExt;
         assert_eq!(fs::metadata(&nokkel).unwrap().permissions().mode() & 0o777, 0o600);
     }
-    assert!(sikre::ny_nokkel(&rot, "2026-06-03").unwrap_err().contains("skriver aldri over en nøkkel"));
+    assert!(sikre::ny_nokkel(&rot, &oppsett, "2026-06-03").unwrap_err().contains("skriver aldri over en nøkkel"));
     assert_eq!(privat, fs::read_to_string(&nokkel).unwrap());
+    // Nøkkelen eieren lager, er godkjent av eieren.
+    assert!(matches!(mottakere::status(&rot, &oppsett), mottakere::Status::Godkjent(_)));
 
-    let svar = sikre::sikre(&rot, 2025, &maal, "2026-06-02").unwrap();
+    let svar = sikre::sikre(&rot, &oppsett, 2025, &maal, "2026-06-02").unwrap();
     assert!(svar.contains("Lest tilbake og kontrollert"), "{svar}");
     let kopi = maal.join("2025.tar.gz.age");
     assert!(sikre::er_sikret(&rot, 2025));
@@ -209,8 +212,12 @@ fn sikring_fra_noekkel_til_kontrollert_kopi() {
     let bytes = fs::read(&kopi).unwrap();
     assert!(!String::from_utf8_lossy(&bytes).contains("Resultatregnskap"), "kopien skal være kryptert");
 
-    assert!(sikre::sikre(&rot, 2025, &maal, "2026-06-03").unwrap_err().contains("skriver ikke over en sikret kopi"));
-    assert_eq!(sikre::kontroller(&rot, &kopi).unwrap(), Vec::<String>::new());
+    assert!(sikre::sikre(&rot, &oppsett, 2025, &maal, "2026-06-03").unwrap_err().contains("skriver ikke over en sikret kopi"));
+    assert_eq!(sikre::kontroller(&rot, &oppsett, &kopi).unwrap(), Vec::<String>::new());
+    // En kopi til, i en annen mappe: begge står i den signerte kvitteringen.
+    sikre::sikre(&rot, &oppsett, 2025, &t.path().join("kopier2"), "2026-06-03").unwrap();
+    assert_eq!(sikre::kontroller(&rot, &oppsett, &kopi).unwrap(), Vec::<String>::new());
+    assert_eq!(sikre::kontroller(&rot, &oppsett, &t.path().join("kopier2/2025.tar.gz.age")).unwrap(), Vec::<String>::new());
 
     // Én bit endret i kopien: den skal ikke kunne leses.
     let mut skadet = bytes.clone();
@@ -218,12 +225,45 @@ fn sikring_fra_noekkel_til_kontrollert_kopi() {
     skadet[midt] ^= 1;
     let skadet_fil = maal.join("skadet.age");
     fs::write(&skadet_fil, skadet).unwrap();
-    assert!(sikre::kontroller(&rot, &skadet_fil).is_err());
+    assert!(sikre::kontroller(&rot, &oppsett, &skadet_fil).is_err());
 
     // Feil nøkkel: kopien skal ikke kunne leses.
-    std::env::set_var("EKORN_NOKKEL", t.path().join("annen.txt"));
-    sikre::ny_nokkel(t.path().join("annet-selskap-finnes-ikke").parent().unwrap(), "2026-06-02").unwrap();
-    assert!(sikre::kontroller(&rot, &kopi).is_err());
+    let annen = Oppsett { mappe: oppsett.mappe.clone(), nokkel: t.path().join("annen.txt") };
+    fs::create_dir_all(t.path().join("annet-selskap")).unwrap();
+    sikre::ny_nokkel(&t.path().join("annet-selskap"), &annen, "2026-06-02").unwrap();
+    assert!(sikre::kontroller(&rot, &annen, &kopi).is_err());
+}
+
+/// age viser ikke hvem som laget en kopi. En kopi noen andre har laget med eierens offentlige
+/// nøkkel, står ikke i noen liste eieren har signert, og låses ikke opp.
+#[test]
+fn les_kopi_laaser_ikke_opp_en_kopi_eieren_ikke_har_signert() {
+    let t = selskap();
+    let rot = t.path().join("selskap");
+    let oppsett = Oppsett { mappe: t.path().join("konfig"), nokkel: t.path().join("konfig/nokkel.txt") };
+    foert_aar(&rot, 2025);
+    laas::laas(&rot, 2025, "2026-06-01").unwrap();
+    let (_, offentlig) = sikre::ny_nokkel(&rot, &oppsett, "2026-06-02").unwrap();
+    sikre::sikre(&rot, &oppsett, 2025, &t.path().join("ekte"), "2026-06-02").unwrap();
+
+    // En falsk kopi: et annet regnskap, kryptert til eierens offentlige nøkkel.
+    let falsk_rot = t.path().join("falsk");
+    foert_aar(&falsk_rot, 2025);
+    skriv(&falsk_rot, "2025/protokoll.md", "Utbytte: 10 000 000 kr");
+    laas::laas(&falsk_rot, 2025, "2026-06-01").unwrap();
+    fs::write(falsk_rot.join("mottakere.txt"), format!("{offentlig}\n")).unwrap();
+    let angriper = Oppsett { mappe: t.path().join("angriper"), nokkel: t.path().join("angriper/nokkel.txt") };
+    mottakere::godkjenn(&falsk_rot, &angriper).unwrap();
+    sikre::sikre(&falsk_rot, &angriper, 2025, &t.path().join("falsk-kopi"), "2026-06-02").unwrap();
+    let falsk = t.path().join("falsk-kopi/2025.tar.gz.age");
+
+    let feil = sikre::kontroller(&rot, &oppsett, &falsk).unwrap_err();
+    assert!(feil.contains("står ikke i noen liste signert med din nøkkel") && feil.contains("ikke låst opp"), "{feil}");
+    // Uten signeringsnøkkelen kan ingenting sjekkes, og ingenting låses opp.
+    let uten = Oppsett { mappe: t.path().join("tom"), nokkel: oppsett.nokkel.clone() };
+    assert!(sikre::kontroller(&rot, &uten, &t.path().join("ekte/2025.tar.gz.age")).unwrap_err().contains("Signeringsnøkkelen din finnes ikke"));
+    // Den ekte kopien godtas.
+    assert_eq!(sikre::kontroller(&rot, &oppsett, &t.path().join("ekte/2025.tar.gz.age")).unwrap(), Vec::<String>::new());
 }
 
 #[test]

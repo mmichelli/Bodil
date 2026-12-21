@@ -426,7 +426,7 @@ fn main() {
                 println!("{}", tr!("{aar} er over og kan føres: last ned transaksjonene fra nettbanken som CSV, og kjør\n  ekorn foer {aar} --bank <fila fra banken>", aar));
                 println!();
             }
-            if let Some(l) = ekorn_core::lager::statuslinje(&rot, &ekorn_core::lager::Oppsett::fra_miljo(), i_dag()) {
+            if let Some(l) = ekorn_core::lager::Oppsett::fra_miljo().ok().and_then(|o| ekorn_core::lager::statuslinje(&rot, &o, i_dag())) {
                 println!("{l}\n");
             }
             println!("{}", tr!("Frister:"));
@@ -489,11 +489,15 @@ fn main() {
             })
             .map(|m| {
                 m.iter().for_each(|m| si(tr!("Merk: {m}", m)));
+                // Signaturen viser at låsen er eierens. Uten den er året låst likevel.
+                if let Err(e) = ekorn_core::lager::Oppsett::fra_miljo().and_then(|o| laas::signer(&rot, aar(1), &o)) {
+                    si(tr!("Merk: låsen er ikke signert: {e}", e));
+                }
                 si(tr!("Låst: {fil}", fil = format!("{}/{}", aar(1), laas::LAASFIL)));
                 filer.push(rot.join(aar(1).to_string()).join(laas::LAASFIL));
                 0
             }),
-        "ny-nokkel" => sikre::ny_nokkel(&rot, &dato).map(|(sti, offentlig)| {
+        "ny-nokkel" => ekorn_core::lager::Oppsett::fra_miljo().and_then(|o| sikre::ny_nokkel(&rot, &o, &dato)).map(|(sti, offentlig)| {
             si(tr!("Nøkkelen er laget: {sti}", sti = sti.display()));
             si(tr!("Offentlig del: {offentlig}", offentlig));
             si(tr!("Skriv ut nøkkelfila og lagre den i en passordbehandler. Mister du den, kan ingen sikrede år leses."));
@@ -501,7 +505,7 @@ fn main() {
         }),
         "sikre" => {
             let til = args.iter().position(|a| a == "--til").and_then(|i| args.get(i + 1)).unwrap_or_else(|| avslutt(&tr!("Oppgi mappa kopien skal til: ekorn sikre <år> --til <mappe>. Ingenting er kopiert.")));
-            sikre::sikre(&rot, aar(1), &PathBuf::from(til), &dato).map(|m| {
+            ekorn_core::lager::Oppsett::fra_miljo().and_then(|o| lager::godkjenn_om_noedvendig(&rot, &o).and_then(|_| sikre::sikre(&rot, &o, aar(1), &PathBuf::from(til), &dato))).map(|m| {
                 si(m);
                 0
             })
@@ -601,7 +605,7 @@ fn main() {
         }
         "les-kopi" => {
             let fil = args.get(1).unwrap_or_else(|| avslutt(&tr!("Oppgi den krypterte kopien: ekorn les-kopi <fil>")));
-            sikre::kontroller(&rot, &PathBuf::from(fil)).map(|funn| {
+            ekorn_core::lager::Oppsett::fra_miljo().and_then(|o| sikre::kontroller(&rot, &o, &PathBuf::from(fil))).map(|funn| {
                 if funn.is_empty() {
                     si(tr!("OK: kopien kan leses, og hver fil stemmer med låsen."));
                     0

@@ -50,7 +50,7 @@ pub fn status(rot: &Path, aar: i32) -> Aar {
     let mappe = rot.join(aar.to_string());
     let laast = laas::er_laast(rot, aar);
     // Sikret: en kryptert kopi med `ekorn sikre`, eller hele kopier på lagringsstedene.
-    let sikret = sikre::er_sikret(rot, aar) || (laast && crate::lager::er_sikret(rot, &crate::lager::Oppsett::fra_miljo(), aar, crate::i_dag()));
+    let sikret = sikre::er_sikret(rot, aar) || (laast && crate::lager::Oppsett::fra_miljo().is_ok_and(|o| crate::lager::er_sikret(rot, &o, aar, crate::i_dag())));
     let mut steg: Vec<Steg> = STEG
         .iter()
         .map(|(navn, fil, _)| Steg { navn: statisk(navn), ferdig: mappe.join(fil).exists() || (laast && *fil == "bankeksport.csv") })
@@ -511,7 +511,8 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
             Ok(filer) if filer.is_empty() => {}
             Ok(filer) => {
                 for (filnavn, innhold) in &filer {
-                    std::fs::write(mappe.join(filnavn), innhold).map_err(|e| format!("{vist}/{filnavn}: {e}"))?;
+                    // Aksjonærregisteroppgaven har fødselsnummer: filene er bare eierens.
+                    crate::privat::skriv(&mappe.join(filnavn), innhold.as_bytes(), false).map_err(|e| format!("{vist}/{filnavn}: {e}"))?;
                     skrevet.push(mappe.join(filnavn));
                 }
                 linjer.push(if filer.len() == 1 { tr!("{navn}: 1 fil skrevet til {vist}.", navn, vist) } else { tr!("{navn}: {n} filer skrevet til {vist}.", navn, n = filer.len(), vist) });
@@ -1390,7 +1391,8 @@ pub fn start(rot: &Path) -> Result<Kontroll, String> {
         if sti.exists() {
             linjer.push(tr!("{navn} finnes fra før, og er ikke rørt.", navn));
         } else {
-            std::fs::write(&sti, innhold).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = navn, e))?;
+            // selskap.yaml får aksjonærenes fødselsnummer: bare eieren kan lese den.
+            crate::privat::skriv(&sti, innhold.as_bytes(), true).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = navn, e))?;
             linjer.push(tr!("Laget {navn}: {hva}.", navn, hva));
             filer.push(sti);
         }
@@ -1521,7 +1523,8 @@ pub fn skriv_config(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato
     }
     let sti = rot.join(aar.to_string()).join("config.yaml");
     let erstatter = sti.exists();
-    std::fs::write(&sti, tekst).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/config.yaml"), e))?;
+    // Fødselsnummer: bare eieren kan lese fila.
+    crate::privat::skriv(&sti, tekst.as_bytes(), false).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/config.yaml"), e))?;
     let mut linjer = vec![if erstatter { tr!("Tallgrunnlaget er skrevet til {aar}/config.yaml, og erstatter det som lå der. Fila inneholder fødselsnummer og skal ikke i git.", aar) } else { tr!("Tallgrunnlaget er skrevet til {aar}/config.yaml. Fila inneholder fødselsnummer og skal ikke i git.", aar) }];
     linjer.extend(std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
     if poster.is_empty() {

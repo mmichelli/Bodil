@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use chrono::NaiveDate;
 
 use crate::lager::{self, Farge, Hemmelig, Oppsett, Plass, Slag, Steg};
-use crate::{logg, sikre, tr};
+use crate::{logg, mottakere, sikre, tr};
 
 use super::tekst::{kort_sti, uten_kommandoer, uten_kommandoer_linjer};
 
@@ -46,7 +46,7 @@ pub fn stoppet() -> String {
 /// Uten nøkkel kan ingenting prøves: den lages først, én gang.
 fn med_noekkel(rot: &Path, oppsett: &Oppsett, i_dag: &str) -> Result<(), String> {
     if !oppsett.nokkel.exists() {
-        sikre::ny_nokkel(rot, i_dag)?;
+        sikre::ny_nokkel(rot, oppsett, i_dag)?;
     }
     Ok(())
 }
@@ -54,6 +54,11 @@ fn med_noekkel(rot: &Path, oppsett: &Oppsett, i_dag: &str) -> Result<(), String>
 /// Prøver et sted med en liten prøvefil. Går ut av maskinen for et sted på nett.
 pub fn proev(rot: &Path, oppsett: &Oppsett, navn: &str, i_dag: &str) -> Result<String, String> {
     foer(rot, med_noekkel(rot, oppsett, i_dag).and_then(|_| lager::proev_navn(rot, oppsett, navn, i_dag)).map(|l| vec![l]))
+}
+
+/// Eieren godkjenner lista over hvem som kan lese kopiene, etter å ha sett nøklene.
+pub fn godkjenn_mottakere(rot: &Path, oppsett: &Oppsett) -> Result<String, String> {
+    foer(rot, mottakere::godkjenn(rot, oppsett).map(|l| std::iter::once(tr!("Lista er godkjent og signert med din nøkkel. Disse kan lese nye kopier:")).chain(l).collect()))
 }
 
 /// Lager den krypterte kopien av et låst år på hvert sted.
@@ -80,13 +85,13 @@ pub fn kontroller(rot: &Path, oppsett: &Oppsett, i_dag: &str) -> Result<String, 
     )
 }
 
-/// Henter et år tilbake fra en kopi, til en egen mappe: (tittel, tekst). Regnskapsmappa
-/// endres ikke.
+/// Prøver å hente et år tilbake fra en kopi: (tittel, tekst). Den opplåste kopien pakkes ut i
+/// en midlertidig mappe bare eieren kan lese, og slettes igjen. Regnskapsmappa endres ikke.
 pub fn hent_tilbake(rot: &Path, oppsett: &Oppsett, aar: i32) -> Result<(String, String), String> {
-    match lager::hent_tilbake(rot, oppsett, aar) {
-        Ok((mappe, filer, fra)) => Ok((
+    match lager::hent_tilbake(rot, oppsett, aar, None) {
+        Ok((_, filer, fra)) => Ok((
             tr!("{aar} kan hentes tilbake", aar),
-            format!("{}\n\n{}", tr!("Ekorn hentet kopien fra {fra}, låste den opp og la filene i {mappe}. Ingenting i regnskapsmappa er endret.", fra, mappe = kort_sti(&mappe)), filer.join("\n")),
+            format!("{}\n\n{}", tr!("Ekorn hentet kopien fra {fra}, låste den opp og pakket ut {n} filer. Den opplåste kopien er slettet igjen, og ingenting i regnskapsmappa er endret.", fra, n = filer.len()), filer.join("\n")),
         )),
         Err(e) => {
             foer_detaljer(rot);
@@ -197,10 +202,11 @@ pub fn gjenopprettingsark(rot: &Path, oppsett: &Oppsett, i_dag: &str) -> Result<
     })
 }
 
-/// Nøkkelfila slik den står, og den offentlige delen av nøkkelen. Vises og logges aldri.
+/// Nøkkelfila slik den står, og den offentlige delen av nøkkelen (regnet ut fra den
+/// hemmelige). Vises og logges aldri.
 pub fn noekkel(oppsett: &Oppsett) -> Option<(String, String)> {
     let innhold = std::fs::read_to_string(&oppsett.nokkel).ok()?;
-    let offentlig = innhold.lines().find_map(|l| l.strip_prefix("# public key: ")).map(|o| o.trim().to_string())?;
+    let offentlig = mottakere::offentlig_fra_hemmelig(&innhold)?;
     Some((innhold, offentlig))
 }
 
@@ -210,13 +216,15 @@ pub fn savnet_noekkel(rot: &Path, oppsett: &Oppsett) -> Vec<String> {
     if oppsett.nokkel.exists() {
         return Vec::new();
     }
-    sikre::les_mottakere(rot)
+    mottakere::les(rot).into_iter().map(|m| m.nokkel).collect()
 }
 
 /// Legger nøkkelen tilbake fra en nøkkelring (eller en passordbehandler). Bare en nøkkel som
-/// hører til denne mappa legges tilbake, og aldri over en fil som finnes.
+/// hører til denne mappa legges tilbake, og aldri over en fil som finnes. Den offentlige delen
+/// regnes ut fra den hemmelige: kommentaren `# public key:` kan hvem som helst skrive.
 pub fn legg_tilbake_noekkel(rot: &Path, oppsett: &Oppsett, innhold: &str) -> Result<String, String> {
-    let hoerer_til = sikre::les_mottakere(rot).iter().any(|o| innhold.contains(&format!("# public key: {o}")));
+    let offentlig = mottakere::offentlig_fra_hemmelig(innhold);
+    let hoerer_til = offentlig.is_some_and(|o| mottakere::les(rot).iter().any(|m| m.nokkel == o));
     if !hoerer_til {
         return Err(tr!("Nøkkelen i nøkkelringen hører ikke til dette regnskapet. Ingenting er endret."));
     }
@@ -368,6 +376,16 @@ pub struct Aar {
     pub kan_hentes: bool,
 }
 
+/// Lista over hvem som kan lese kopiene, når eieren ikke har godkjent den slik den står.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Mottakerside {
+    pub tittel: String,
+    pub tekst: String,
+    /// Én linje per nøkkel, hele nøkkelen, med merknaden og om den er ny.
+    pub nokler: Vec<String>,
+    pub knapp: String,
+}
+
 /// Hele «Lagring».
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Side {
@@ -375,6 +393,8 @@ pub struct Side {
     /// Det viktigste først, alltid: hvor trygt det er.
     pub sammendrag: String,
     pub minst: Option<String>,
+    /// Når lista over hvem som kan lese kopiene ikke er godkjent: den, og knappen som godkjenner.
+    pub mottakere: Option<Mottakerside>,
     /// `None` når lagringen er satt opp.
     pub steg: Option<Stegside>,
     pub noekkel_finnes: bool,
@@ -428,6 +448,15 @@ pub fn side(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Side {
         tittel: tr!("Lagring"),
         sammendrag: uten_kommandoer(&lager::sammendrag(rot, oppsett, i_dag)),
         minst: lager::minst_tekst(oppsett),
+        mottakere: match mottakere::status(rot, oppsett) {
+            mottakere::Status::IkkeGodkjent { grunn, .. } => Some(Mottakerside {
+                tittel: tr!("Hvem kan lese kopiene?"),
+                tekst: tr!("{grunn} Ingen kopier lages før du har godkjent lista. Sjekk hver nøkkel: en nøkkel du ikke kjenner, kan noen ha lagt til. Fjern den fra {fil} før du godkjenner.", grunn, fil = mottakere::FIL),
+                nokler: mottakere::beskriv(rot, oppsett),
+                knapp: tr!("Godkjenn lista"),
+            }),
+            _ => None,
+        },
         steg: stegside,
         noekkel_finnes: oppsett.nokkel.exists(),
         steder_tittel: tr!("Lagringssteder"),

@@ -45,6 +45,38 @@ sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
 - **Hjelpeprogrammet krever eierens egen bekreftelse** for låsen (årstallet), produksjon (`produksjon` i stedet for `ja: true`), nøklene og nye steder for kopiene. Uten et `bekreftelse` som stemmer svarer kommandoen med dialogen, og ingenting er gjort. Mac- og Windows-appen viser dem som dialoger der eieren skriver ordet.
 - **`EKORN_TJENESTE` leses bare i en utviklerbygg** av Mac- og Windows-appen, så en miljøvariabel ikke kan bytte ut kjernen i appen som deles ut. Skjermbildene på Windows tas med en kopi av appen der hjelpeprogrammet med falsk transport ligger ved siden av.
 
+### Kopiene og nøklene tåler at lagringsstedet eller mappa er i andres hender
+
+- **Ekorn krypterer bare til nøkler du har godkjent.** `mottakere.txt` er signert med
+  signeringsnøkkelen din (`mottakere.txt.sig`). En nøkkel noen har lagt til i lista, får ingen
+  kopier før du har sett lista og godkjent den: `ekorn lager mottakere` viser den og merker nye
+  nøkler, `ekorn lager mottakere godkjenn` spør ved tastaturet, og GTK-vinduet har knappen
+  «Godkjenn lista» (tjenestekommandoen `lager_godkjenn`). En eldre godkjent liste godtas ikke.
+  `ekorn lager regnskapsforer` viser nøkkelen som legges til. Sammendraget sier hvem som kan lese
+  kopiene. **En mappe fra 1.5.0 må godkjenne lista én gang.**
+- **`ekorn les-kopi` låser bare opp en kopi som står i en liste signert med din nøkkel**, med
+  sjekksummen sin. age viser ikke hvem som laget en kopi. `ekorn sikre` skriver en signert
+  kvittering med sjekksummen til hver kopi. Gjenopprettingsarket har den offentlige
+  signeringsnøkkelen (hex og PEM) og stegene for å sjekke en kopi med `openssl` og `sha256sum`.
+- **Opplåste kopier blir ikke liggende.** «Hent tilbake» pakker ut i en midlertidig mappe bare
+  du kan lese, og sletter den. `ekorn lager hent-tilbake <år> --til <mappe>` lager en ny mappe
+  (0700) og nekter en som finnes.
+- **Filer med fødselsnummer eller nøkler skrives 0600**: `config.yaml`, `selskap.yaml`,
+  aksjonærregisterfilene og pakken til regnskapsføreren. `nokkel.txt`, `lager-signering.txt` og
+  `maskinporten_privat.pem` brukes ikke når andre kan lese dem, og feilen sier hvilken `chmod`
+  som retter det. På Windows settes ingen egen tilgangsliste (dokumentert).
+- **Uten `HOME` stopper Ekorn** i stedet for å legge nøklene i `.config/ekorn` der den startes.
+- **Låsen signeres** når året låses (`<år>/laast.json.sig`). En lås som ikke stemmer med
+  signaturen, et år med taggen `innsendt/<år>` uten lås, og en `__pycache__`-mappe i et låst år
+  er feil som stopper innsendingen. `ekorn laas` nekter et år med `__pycache__`. Låser fra før
+  1.6.0 godtas uten signatur og skrives ikke på nytt. `docs/lagring.md` sier hva låsen viser og
+  ikke viser.
+- **Nøkkelringen:** en nøkkel hentet tilbake fra nøkkelringen sjekkes ut fra den hemmelige
+  delen, ikke kommentaren.
+- **`ekorn doktor`** sier fra om `aksjonaerregister_*.xml`, `*.pem`, `.env` og
+  `regnskapsforer-*/` i git, og når `.gitignore` mangler linjer fra malen. Repoets `.gitignore`
+  har fått de samme linjene.
+
 ## [1.5.0]
 
 ### Lån fra et annet selskap, med renter

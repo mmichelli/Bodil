@@ -444,8 +444,8 @@ pub fn skriv(rot: &Path, s: &Skjema) -> Result<Kontroll, String> {
     }
     std::fs::create_dir_all(rot).map_err(|e| tr!("Kunne ikke lage mappa {mappe}: {e}", mappe = rot.display(), e))?;
     let sti = rot.join("selskap.yaml");
-    let midl = rot.join(".selskap.yaml.ny");
-    std::fs::write(&midl, &tekst).and_then(|()| std::fs::rename(&midl, &sti)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = "selskap.yaml", e))?;
+    // Fødselsnummer: bare eieren kan lese fila.
+    crate::privat::skriv_helt(&sti, tekst.as_bytes()).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = "selskap.yaml", e))?;
     let mut linjer = vec![tr!("{navn} er lagret i selskap.yaml. Fila forklarer hvert felt.", navn = s.navn.trim())];
     let (eiendeler, ek_gjeld) = aapning_sider(s);
     if eiendeler != ek_gjeld {

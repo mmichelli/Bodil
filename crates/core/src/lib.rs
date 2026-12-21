@@ -22,6 +22,8 @@ pub mod lager;
 pub mod lov;
 pub mod logg;
 pub mod mapper;
+pub mod mottakere;
+pub mod privat;
 pub mod regnskap;
 pub mod regnskapsforer;
 pub mod saft;

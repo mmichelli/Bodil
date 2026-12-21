@@ -451,6 +451,9 @@ fn ekte_garage_inviter_bli_med_og_sikre() {
         use age::secrecy::ExposeSecret;
         let id = age::x25519::Identity::generate();
         std::fs::write(&venn.nokkel, format!("# public key: {}\n{}\n", id.to_public(), id.to_string().expose_secret())).unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::PermissionsExt::set_mode(&mut std::fs::metadata(&venn.nokkel).unwrap().permissions(), 0o600);
+        ekorn_core::privat::skriv(&venn.nokkel, std::fs::read(&venn.nokkel).unwrap().as_slice(), false).unwrap();
         std::fs::write(rot.join("mottakere.txt"), format!("{}  # eier\n", id.to_public())).unwrap();
         std::fs::write(rot.join("selskap.yaml"), "selskap:\n  navn: \"Test Holding AS\"\n  org_nummer: \"123456785\"\n").unwrap();
     }

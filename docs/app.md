@@ -82,6 +82,7 @@ ekorn send <år> <dokument>      send aksjonaerregister, aarsregnskap eller skat
 ekorn laas <år>                 lås et innsendt år
 ekorn lager                     lagringsstedene: legg til, lag kopiene, årskontroll
 ekorn sikre <år> --til <mappe>  kryptert kopi av et låst år i én mappe
+ekorn les-kopi <fil>            sjekk en kopi mot den signerte lista, og lås den opp
 ekorn sjekk <år>                kontroller regnskapet, skriv spesifikasjoner og SAF-T
 ekorn kontroller                regn ut alle låser på nytt
 ekorn logg [<år>]               hva som er gjort, kontrollert og skrevet
@@ -95,6 +96,10 @@ Appen har de samme stegene som knapper på årskortet. [Slik går et år](bruk.m
 **For skript og AI-assistenter.** `ekorn foer <år> --neste` skriver veiviserens tilstand som JSON: neste spørsmål med valg, forklaringer og felt, det som er ført så langt, og bilagene året trenger. `ekorn foer <år> --svar <id> <valg> [felt=verdi …]` svarer. Et svar som ikke kan brukes lagres ikke, og kommer tilbake i `avvist`. Er standard inn ikke en terminal, lagres svaret som et forslag (`kilde: assistent`), og `--skriv` skriver ikke regnskapet før eieren har bekreftet forslagene ved tastaturet eller i appen ([assistent.md](assistent.md)). `protokoll --dato`, `config --formuesverdi` og `laas --ja` gjør de andre stegene uten spørsmål.
 
 **Loggen.** Hver kommando som kontrollerer eller skriver noe, hvert svar i veiviseren og hver knapp i appen fører én linje i `logg/ekorn.jsonl`: tidspunkt, Ekorn-versjon, kommando, år, utfall (ok, avvik eller kunne ikke kjøres), meldingene som ble vist, og filene som ble skrevet med størrelse og SHA-256. Linjer legges bare til. Loggen inneholder aldri fødselsnummer, og kan ligge i git sammen med regnskapet.
+
+**Hvem som kan lese kopiene.** `ekorn lager mottakere` viser nøklene kopiene krypteres til, og `ekorn lager mottakere godkjenn` signerer lista etter at du har sett den. En nøkkel du ikke har godkjent, får ingen kopier ([lagring.md](lagring.md#hvem-som-kan-lese-kopiene)). I GTK-vinduet står lista under Lagring med knappen «Godkjenn lista». Mac- og Windows-appen viser feilen, og du godkjenner i terminalen.
+
+**Filer bare du kan lese.** `config.yaml`, `selskap.yaml`, aksjonærregisterfilene, pakken til regnskapsføreren og nøklene skrives med rettighetene 0600 (mapper 0700). Ekorn bruker ikke en nøkkel andre kan lese, og sier hvilken `chmod` som retter det. På Windows settes ingen egen tilgangsliste: filene arver mappas. `ekorn doktor` sier fra når `.gitignore` i mappa mangler linjer fra malen Ekorn lager nå.
 
 **Innsendingsfilene.** `ekorn innsending <år>` skriver årsregnskapet til Brønnøysund (RR-0002) og aksjonærregisteroppgaven til Skatteetaten (RF-1086, ett underskjema per aksjonær) til `<år>/innsending/`, eller til `--til <mappe>`. Skattemeldingen kontrolleres alltid, og beregnet skatt vises ved siden av ført skattekostnad. Filene til skattemeldingen (RF-1028, næringsspesifikasjonen RF-1167 og konvolutten) skrives når `--partsnummer` er oppgitt: det er Skatteetatens nummer for selskapet, og står i den forhåndsutfylte skattemeldingen. Hvert dokument kontrolleres for seg, og et dokument med feil skrives ikke. Aksjonærregisterfilene inneholder fødselsnummer og er unntatt fra git.
 
