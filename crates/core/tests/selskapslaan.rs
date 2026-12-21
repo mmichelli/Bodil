@@ -239,3 +239,25 @@ fn oppgjoer_mot_laanet_uten_bank_stopper_aaret() {
     assert!(vv.neste.is_none() && vv.regnskap_md.is_none());
     assert!(vv.utenfor.as_deref().is_some_and(|u| u.contains("motregning")), "{:?}", vv.utenfor);
 }
+
+/// Penger inn fra långiveren kan være et salg av aksjer til långiveren, betalt over kontoen.
+/// Da er det et vanlig salg: Ekorn spør, og tilbyr salget ved siden av et nytt lån.
+#[test]
+fn penger_inn_fra_laangiveren_kan_vaere_salg_av_aksjer() {
+    let bank = "dato,beskrivelse,belop\n2025-05-15,Långiver Eiendom AS kjøp aksjer,1100000\n";
+    let mut g = Grunnlag { bank: v::les_bankeksport(bank, 2025).unwrap(), ..grunnlag() };
+    let vv = svar(&mut g, FOER_LINJA);
+    let s = vv.neste.unwrap();
+    assert!(vv.ferdige.iter().all(|f| f.linje.is_none()), "linja er ført uten spørsmål");
+    let valg: Vec<&str> = s.valg.iter().filter(|v| v.sperret.is_none()).map(|v| v.id.as_str()).collect();
+    assert!(valg.contains(&"salg") && valg.contains(&"selskapslaan_inn"), "{valg:?}");
+    let mut alle = vec![("linje", "salg", &[("slag", "andre"), ("kostpris", "1000000")][..])];
+    alle.extend_from_slice(&[("kontoer", "nei", &[][..]), ("selskapslaan", "oppgi", &[("renter", "0"), ("saldo", "1000000")]), ("saldo", "oppgi", &[("belop", "1120000")]), ("ubetalte", "ingen", &[]), ("utbytte", "ingen", &[])]);
+    let vv = svar(&mut g, &alle);
+    let md = vv.regnskap_md.unwrap_or_else(|| panic!("{:?} {:?}", vv.neste.map(|s| (s.id, s.feil)), vv.utenfor));
+    let r = ekorn_core::spor::rapportert(&ekorn_core::spor::les_regnskap(&md).unwrap());
+    let f = |k: &str| r.iter().find(|(n, _)| *n == k).map(|(_, v)| *v);
+    assert_eq!(f("gevinst_ved_realisasjon_av_aksjer"), Some(100_000 * KRONE));
+    assert_eq!(f("andre_langsiktige_laan"), Some(1_000_000 * KRONE));
+    assert_eq!(f("andre_aksjer"), Some(0));
+}
