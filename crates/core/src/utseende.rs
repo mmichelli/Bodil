@@ -341,6 +341,8 @@ impl Utseende {
         };
         if tekst.is_empty() {
             self.words.remove(id);
+        } else if beskyttet(id) {
+            return Err(crate::tr!("Teksten for «{id}» kan ikke byttes: det eieren sender, låser, sikrer eller bekrefter med, står alltid med Ekorns egne ord.", id));
         } else if tekst.chars().count() > 400 || tekst.chars().any(char::is_control) {
             return Err(crate::tr!("Teksten for «{id}» er for lang (over 400 tegn) eller har linjeskift.", id));
         } else if plassholdere(tekst) != plassholdere(egen) {
@@ -354,14 +356,29 @@ impl Utseende {
     /// Utseendet i fila, og hva som er galt med fila om noe er det: da er det utseendet
     /// appen kommer med. Ingen fil er ingen klage.
     pub fn les(mappe: &Path) -> (Utseende, Option<String>) {
-        let Ok(tekst) = std::fs::read_to_string(mappe.join(FIL)) else { return (Utseende::default(), None) };
-        let endringer = match serde_json::from_str::<Value>(&tekst) {
+        let lest = Utseende::les_fil(mappe);
+        let ignorert = (!lest.ignorert.is_empty()).then(|| crate::tr!("Egen ordlyd for {ider} i {fil} er ikke brukt: det eieren sender, låser, sikrer eller bekrefter med, står alltid med Ekorns egne ord.", ider = lest.ignorert.join(", "), fil = FIL));
+        (lest.utseende, lest.feil.or(ignorert))
+    }
+
+    /// Som [`Utseende::les`], med det som er galt med fila for seg, og tekstene som ikke
+    /// kan byttes ([`BESKYTTET`]) for seg: de er bare hoppet over, og resten av fila gjelder.
+    pub fn les_fil(mappe: &Path) -> Lest {
+        let lest = |utseende, feil, ignorert| Lest { utseende, feil, ignorert };
+        let Ok(tekst) = std::fs::read_to_string(mappe.join(FIL)) else { return lest(Utseende::default(), None, Vec::new()) };
+        let mut endringer = match serde_json::from_str::<Value>(&tekst) {
             Ok(Value::Object(endringer)) => endringer,
-            _ => return (Utseende::default(), Some(crate::tr!("{fil} kan ikke leses: den skal være ett JSON-objekt i krøllparenteser. Til den er rettet, er utseendet Ekorns eget.", fil = FIL))),
+            _ => return lest(Utseende::default(), Some(crate::tr!("{fil} kan ikke leses: den skal være ett JSON-objekt i krøllparenteser. Til den er rettet, er utseendet Ekorns eget.", fil = FIL)), Vec::new()),
         };
+        let mut ignorert = Vec::new();
+        if let Some(Value::Object(ord)) = endringer.get_mut("words") {
+            ignorert = ord.keys().filter(|id| beskyttet(id)).cloned().collect();
+            ignorert.sort();
+            ord.retain(|id, _| !beskyttet(id));
+        }
         match Utseende::default().med(&endringer) {
-            Ok(u) => (u, None),
-            Err(hvorfor) => (Utseende::default(), Some(crate::tr!("{hvorfor} Til {fil} er rettet, er utseendet Ekorns eget.", hvorfor, fil = FIL))),
+            Ok(u) => lest(u, None, ignorert),
+            Err(hvorfor) => lest(Utseende::default(), Some(crate::tr!("{hvorfor} Til {fil} er rettet, er utseendet Ekorns eget.", hvorfor, fil = FIL)), ignorert),
         }
     }
 
@@ -412,7 +429,7 @@ impl Utseende {
     /// Teksten med denne id-en: den fra fila, ellers Ekorns egen. En ukjent id gir en
     /// tekst som sier at den mangler, så en skrivefeil i koden synes på skjermen.
     pub fn tekst(&self, id: &str) -> &str {
-        match self.words.get(id) {
+        match self.words.get(id).filter(|_| !beskyttet(id)) {
             Some(t) => t,
             None => TEKSTER.iter().find(|(i, _)| *i == id).map_or("(mangler tekst)", |(_, t)| t),
         }
@@ -420,7 +437,7 @@ impl Utseende {
 
     /// Som [`Utseende::tekst`], på språket som brukes nå: egen ordlyd fra fila står som den er.
     pub fn tekst_paa_spraaket(&self, id: &str) -> String {
-        match self.words.get(id) {
+        match self.words.get(id).filter(|_| !beskyttet(id)) {
             Some(t) => t.clone(),
             None => TEKSTER.iter().find(|(i, _)| *i == id).map_or_else(|| crate::tr!("(mangler tekst)"), |(_, t)| crate::sprak::tr(t)),
         }
@@ -499,8 +516,29 @@ impl Tast {
     }
 }
 
-/// Alle tekstene som kan byttes, med id og Ekorns egen ordlyd. Advarsler, avvik og det
-/// som føres i loggen står med vilje ikke her.
+/// Det [`Utseende::les_fil`] fant i fila.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Lest {
+    pub utseende: Utseende,
+    /// Hva som er galt med fila: da er utseendet Ekorns eget.
+    pub feil: Option<String>,
+    /// Tekst-id-ene i `words` som ikke kan byttes, og derfor ikke er brukt.
+    pub ignorert: Vec<String>,
+}
+
+/// Tekstene på det eieren sender, låser, sikrer, lager nøkler eller bekrefter med (siden
+/// «Send inn», låsen, kopiene, protokollen og tallgrunnlaget): id-ene som begynner slik,
+/// kan ikke byttes i `words`, av noen. En assistent som har lest tekst den ikke burde
+/// stole på, skal ikke kunne kalle «Send» for «Avbryt».
+pub const BESKYTTET: &[&str] = &["send.", "laas.", "kort.send", "kort.laas", "kort.sikre", "kort.lag_nokkel", "kort.velg_mappe", "kort.filer", "kort.tallgrunnlag", "kort.protokoll", "protokoll.", "tallgrunnlag.", "veiviser.gjenstaar.laas", "veiviser.gjenstaar.filer"];
+
+/// Om teksten med denne id-en står med Ekorns egne ord uansett ([`BESKYTTET`]).
+pub fn beskyttet(id: &str) -> bool {
+    BESKYTTET.iter().any(|p| id.starts_with(p))
+}
+
+/// Alle tekstene som har en id, med Ekorns egen ordlyd. De som ikke er [`beskyttet`]
+/// kan byttes. Advarsler, avvik og det som føres i loggen står med vilje ikke her.
 pub const TEKSTER: &[(&str, &str)] = &[
     // Oversikten
     ("oversikt.undertittel", "Regnskapet for et passivt holdingselskap, år for år."),
@@ -862,6 +900,34 @@ mod tester {
         }
     }
 
+    /// En assistent som har lest noe den ikke burde stole på, skal ikke kunne kalle
+    /// «Send» for «Avbryt», eller skrive om det eieren bekrefter med.
+    #[test]
+    fn tekstene_der_noe_sendes_laases_sikres_eller_faar_en_noekkel_kan_ikke_byttes() {
+        assert_eq!(BESKYTTET, ["send.", "laas.", "kort.send", "kort.laas", "kort.sikre", "kort.lag_nokkel", "kort.velg_mappe", "kort.filer", "kort.tallgrunnlag", "kort.protokoll", "protokoll.", "tallgrunnlag.", "veiviser.gjenstaar.laas", "veiviser.gjenstaar.filer"]);
+        let beskyttede: Vec<&str> = TEKSTER.iter().map(|(id, _)| *id).filter(|id| beskyttet(id)).collect();
+        for id in ["send.knapp", "send.bekreft.felt.prod", "send.bekreft.test", "laas.knapp", "laas.tittel", "kort.send", "kort.laas.hjelp", "kort.sikre", "kort.lag_nokkel", "protokoll.felt"] {
+            assert!(beskyttede.contains(&id), "{id}");
+        }
+        assert!(!beskyttet("kort.bilag") && !beskyttet("oversikt.logg"));
+        for (id, egen) in TEKSTER.iter().filter(|(id, _)| beskyttet(id)) {
+            let feil = Utseende::default().med(&endringer(json!({"words": {*id: format!("Avbryt {egen}")}}))).unwrap_err();
+            assert_eq!(feil, format!("Teksten for «{id}» kan ikke byttes: det eieren sender, låser, sikrer eller bekrefter med, står alltid med Ekorns egne ord."));
+        }
+        // En fil som alt har slike tekster: de brukes ikke, resten av fila gjelder, og det sies fra.
+        let t = tempfile::tempdir().unwrap();
+        std::fs::write(t.path().join(FIL), r#"{"theme": "dark", "words": {"send.knapp": "Avbryt", "kort.bilag": "Kvitteringer", "laas.knapp": "Lukk {aar}"}}"#).unwrap();
+        let (u, merk) = Utseende::les(t.path());
+        assert_eq!((u.theme.as_str(), u.tekst("kort.bilag"), u.tekst("send.knapp"), u.tekst("laas.knapp")), ("dark", "Kvitteringer", "Send", "Lås {aar}"));
+        assert_eq!(merk.unwrap(), "Egen ordlyd for laas.knapp, send.knapp i look.json er ikke brukt: det eieren sender, låser, sikrer eller bekrefter med, står alltid med Ekorns egne ord.");
+        let lest = Utseende::les_fil(t.path());
+        assert_eq!((lest.feil, lest.ignorert), (None, vec!["laas.knapp".to_string(), "send.knapp".to_string()]));
+        // Heller ikke et utseende som er satt sammen for hånd.
+        let mut u = Utseende::default();
+        u.words.insert("send.knapp".into(), "Avbryt".into());
+        assert_eq!((u.tekst("send.knapp"), u.tekst_paa_spraaket("send.knapp").as_str()), ("Send", "Send"));
+    }
+
     #[test]
     fn en_tekst_maa_ha_de_samme_plassholderne_og_vaere_en_linje() {
         let eget = Utseende::default();
@@ -1004,6 +1070,9 @@ mod tester {
             assert!(dok.contains(&format!("| `{id}` | {tekst} |")), "teksten {id} står ikke i tabellen, eller har en annen ordlyd");
         }
         assert!(dok.contains(FIL) && dok.contains(MILJO));
+        for p in BESKYTTET {
+            assert!(dok.contains(&format!("`{p}`")), "det står ikke at {p} ikke kan byttes");
+        }
         // Hvert eksempel i dokumentet er en gyldig endring.
         let eksempler: Vec<&str> = dok.split("```json").skip(1).filter_map(|d| d.split("```").next()).collect();
         assert!(eksempler.len() >= 2);

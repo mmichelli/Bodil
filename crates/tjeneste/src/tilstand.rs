@@ -188,7 +188,7 @@ impl App {
                 "slag": "ferdig", "skrevet": f.skrevet, "tittel": f.tittel, "tekst": f.tekst,
                 "noekkeltall": f.noekkeltall.iter().map(|(navn, belop)| json!({"navn": navn, "belop": belop})).collect::<Vec<_>>(),
                 "merk": par(&f.merk), "merknader": par(&f.merknader),
-                "skriv": f.skriv.as_ref().map(|s| json!({"knapp": s.knapp, "hjelp": s.hjelp, "erstatt": s.erstatt, "advarsel": s.advarsel})),
+                "skriv": f.skriv.as_ref().map(|s| json!({"knapp": s.knapp, "hjelp": s.hjelp, "erstatt": s.erstatt, "advarsel": s.advarsel, "bekreft": s.bekreft.is_some()})),
                 "gjenstaar": par(&f.gjenstaar),
                 "til_bilag": f.til_bilag.as_ref().map(|(knapp, hjelp)| json!({"knapp": knapp, "hjelp": hjelp})),
                 "angre": angre(&f.angre),
@@ -200,7 +200,7 @@ impl App {
             "kvittering": melding(&self.kvittering),
             "innhold": innhold,
             "ferdige": s.ferdige.as_ref().map(|(tittel, aapen, steg)| json!({"tittel": tittel, "aapen": aapen, "steg": steg.iter().map(|st| json!({
-                "id": st.id, "tittel": st.tittel, "utfall": st.utfall, "grunn": st.grunn, "flagg": st.flagg, "ta_tilbake": st.ta_tilbake.as_ref().map(angre),
+                "id": st.id, "tittel": st.tittel, "utfall": st.utfall, "grunn": st.grunn, "flagg": st.flagg, "assistent": st.assistent, "ta_tilbake": st.ta_tilbake.as_ref().map(angre),
             })).collect::<Vec<_>>()})),
         })
     }

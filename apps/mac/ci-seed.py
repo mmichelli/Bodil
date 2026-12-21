@@ -113,7 +113,7 @@ foer(o, mappe, 2024, 67413)
 o.ok(cmd="protokoll", aar=2024, dato="20.05.2025")
 o.kall(cmd="tallgrunnlag", aar=2024, verdi="50000")
 o.kall(cmd="filer", aar=2024)  # Skattemeldingen for 2024 kan ikke lages lenger: resten blir laget
-o.ok(cmd="laas", aar=2024)
+o.ok(cmd="laas", aar=2024, bekreftelse="2024")
 
 foer(o, mappe, 2025, 89826)
 o.ok(cmd="protokoll", aar=2025, dato="20.05.2026")
@@ -122,7 +122,7 @@ o.ok(cmd="filer", aar=2025)
 
 # Maskinporten i testmiljøet, og aksjonærregisteret sendt dit gjennom den falske transporten.
 o.ok(cmd="vis", skjerm="send", aar=2025)
-o.ok(cmd="send_lag_noekkel")
+o.ok(cmd="send_lag_noekkel", bekreftelse="nøkkel")
 o.ok(cmd="send_lagre_klient", klient_id="eksempel-klient", kid="eksempel-kid")
 if o.ok(cmd="state")["state"]["side"]["miljo"]["id"] != "test":
     sys.exit("Maskinporten skulle stått på testmiljøet")
@@ -131,7 +131,7 @@ o.vent("send")
 
 # Lagring: en mappe på maskinen som lagringssted, og en kryptert kopi av 2024 der.
 o.ok(cmd="vis", skjerm="lagring")
-o.ok(cmd="lager_mappe", path=f"{rot}/kopier", land="NO")
+o.ok(cmd="lager_mappe", path=f"{rot}/kopier", land="NO", bekreftelse="legg til")
 o.vent("lager_proev")
 o.ok(cmd="lager_sikre", aar=2024)
 o.vent("lager_sikre")

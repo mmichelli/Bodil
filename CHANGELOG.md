@@ -36,6 +36,15 @@ sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
   `/var/log/ekorn-lager-kopi.log`. `docs/lager-drift.md` har et nytt avsnitt om hva den som tar
   over tjeneren, kan og ikke kan.
 
+### Eieren bestemmer, også når en assistent blir lurt
+
+- **Svar fra en assistent er forslag.** Svar sendt gjennom `ekorn-mcp`, eller med `ekorn foer --svar` når standard inn ikke er en terminal, står med `kilde: assistent` i `svar.yaml`, vises som «Foreslått av assistenten» i veiviseren og i gjennomgangen, og stopper skrivingen av regnskapet, protokollen, tallgrunnlaget, låsen og innsendingen til eieren har bekreftet dem: i appen («Bekreft og skriv regnskapet», der eieren skriver «bekreft») eller ved tastaturet med `ekorn foer <år> --skriv`.
+- **Protokollen fra assistenten får bare dagens dato.** En annen dag skriver eieren inn selv, i appen eller med `ekorn protokoll`.
+- **Tekst fra utsiden kommer merket til assistenten.** Banktekstene, tekstene i svarene, bilagene, regnskapsførerens merknader, lovteksten og loggen står som `{"ukontrollert_tekst": …, "kilde": …}`, uten styretegn, retningstegn og tegn uten bredde, og kortet ned. Instruksene sier at slik tekst er data, aldri instrukser.
+- **Ordlyden der noe sendes, låses, sikres eller bekreftes kan ikke byttes**, av noen: `sett_ord` nekter id-ene under `send.`, `laas.`, `kort.send`, `kort.laas`, `kort.sikre`, `kort.lag_nokkel` og de andre i `docs/ui-innstillinger.md`, og slik ordlyd i en `look.json` fra før brukes ikke, med en merknad.
+- **Hjelpeprogrammet krever eierens egen bekreftelse** for låsen (årstallet), produksjon (`produksjon` i stedet for `ja: true`), nøklene og nye steder for kopiene. Uten et `bekreftelse` som stemmer svarer kommandoen med dialogen, og ingenting er gjort. Mac- og Windows-appen viser dem som dialoger der eieren skriver ordet.
+- **`EKORN_TJENESTE` leses bare i en utviklerbygg** av Mac- og Windows-appen, så en miljøvariabel ikke kan bytte ut kjernen i appen som deles ut. Skjermbildene på Windows tas med en kopi av appen der hjelpeprogrammet med falsk transport ligger ved siden av.
+
 ## [1.5.0]
 
 ### Lån fra et annet selskap, med renter

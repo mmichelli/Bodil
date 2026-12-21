@@ -17,7 +17,10 @@ struct ArkVisning: View {
             case "brev": Brev(d: ark.j)
             case "bytt_selskap": ByttSelskap(d: ark.j)
             case "kalender": Info(j: ark.j)
-            default: Spoer(d: ark.j)
+            // Låsen, produksjon, nøklene, nye steder for kopiene og assistentens svar: eieren
+            // skriver det `skrives` sier, som før en sending.
+            default:
+                if ark.j["skrives"].finnes { SendDialog(d: ark.j) } else { Spoer(d: ark.j) }
             }
         }
     }
@@ -43,7 +46,7 @@ struct Dialogramme<Innhold: View, Knapper: View>: View {
     }
 }
 
-/// Protokollen, tallgrunnlaget, låsen og produksjon: en tekst, kanskje et felt, og ja eller avbryt.
+/// Protokollen og tallgrunnlaget: en tekst, kanskje et felt, og ja eller avbryt.
 struct Spoer: View {
     @EnvironmentObject var core: Core
     @Environment(\.look) var look
@@ -52,7 +55,6 @@ struct Spoer: View {
     @State private var verdi = ""
 
     var body: some View {
-        let farlig = ["laas", "til_produksjon"].contains(d["hva"].t)
         Dialogramme(tittel: d["tittel"].t) {
             Tekst(d["tekst"].t)
             if let f = d["felt"].ikkeTom {
@@ -60,10 +62,10 @@ struct Spoer: View {
             }
         } knapper: {
             Button(d["avbryt"].t) { dismiss() }
-                .keyboardShortcut(farlig ? .defaultAction : .cancelAction)
+                .keyboardShortcut(.cancelAction)
             Button(d["knapp"].t) { svar() }
-                .keyboardShortcut(farlig ? nil : .defaultAction)
-                .tint(farlig ? look.feil : look.aksent)
+                .keyboardShortcut(.defaultAction)
+                .tint(look.aksent)
                 .buttonStyle(.borderedProminent)
                 .disabled(d["felt"].finnes && verdi.trimmingCharacters(in: .whitespaces).isEmpty)
         }
@@ -73,14 +75,15 @@ struct Spoer: View {
         var args: [String: Any] = [:]
         if let a = d["aar"].i { args["aar"] = a }
         if let felt = d["svarfelt"].ikkeTom { args[felt] = verdi }
-        if d["hva"].t == "til_produksjon" { args["miljo"] = "produksjon"; args["ja"] = true }
         dismiss()
         core.send(d["cmd"].t, args)
     }
 }
 
-/// Bekreftelsen før noe sendes til myndighetene. Knappen er av til feltet har nøyaktig det
-/// `skrives` sier. Appen sender det eieren skrev, og fyller aldri inn noe selv.
+/// Bekreftelsen før noe sendes til myndighetene, og før det andre eieren må skrive selv
+/// (`skrives`): låsen, produksjon, nøklene, nye steder for kopiene og assistentens svar.
+/// Knappen er av til feltet har nøyaktig det `skrives` sier. Appen sender det eieren skrev
+/// med kommandoen i `cmd` og argumentene i `args`, og fyller aldri inn noe selv.
 struct SendDialog: View {
     @EnvironmentObject var core: Core
     @Environment(\.look) var look
@@ -90,7 +93,8 @@ struct SendDialog: View {
 
     var body: some View {
         let ekte = d["ekte"].b
-        let rett = skrevet.replacingOccurrences(of: " ", with: "") == d["skrives"].t.replacingOccurrences(of: " ", with: "") && !skrevet.isEmpty
+        let rent = { (t: String) in t.replacingOccurrences(of: " ", with: "").lowercased() }
+        let rett = rent(skrevet) == rent(d["skrives"].t) && !skrevet.isEmpty
         Dialogramme(tittel: d["tittel"].t, bredde: 520) {
             if ekte {
                 Label { Tekst(d["tekst"].t) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(look.feil) }
@@ -109,7 +113,13 @@ struct SendDialog: View {
 
     private func send() {
         dismiss()
-        core.send("send", ["aar": d["aar"].i ?? core.aar, "hva": d["dokument"].t, "bekreftelse": skrevet])
+        if d["hva"].t == "send" {
+            core.send("send", ["aar": d["aar"].i ?? core.aar, "hva": d["dokument"].t, "bekreftelse": skrevet])
+            return
+        }
+        var args = d["args"].any as? [String: Any] ?? [:]
+        args[d["svarfelt"].ikkeTom ?? "bekreftelse"] = skrevet
+        core.send(d["cmd"].t, args)
     }
 }
 

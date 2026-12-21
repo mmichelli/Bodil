@@ -33,6 +33,9 @@ fn veiviserdel(vv: &veiviser::Veiviser) -> String {
     }
     for f in svar {
         ut += &format!("### {}\n\n", f.tittel);
+        if vv.assistent.contains(&f.id) {
+            ut += "**Foreslått av assistenten, ikke bekreftet av eieren.** Svaret er gitt av en AI-assistent, og eieren har ikke sett over det ennå.\n\n";
+        }
         match &f.spoersmaal {
             Some(s) => {
                 ut += &format!("Spørsmål: {}\n\n", s.tekst);

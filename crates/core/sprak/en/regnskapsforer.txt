@@ -225,9 +225,6 @@ en: Choose the folder for the package
 nb: Regnskapsføreren har ikke svart for {aar}: {aar}/{fil} finnes ikke.
 en: Your accountant hasn't replied for {aar}: {aar}/{fil} doesn't exist.
 
-nb: Les hver merknad for eieren, med regnskapsførerens kommentar og forslag. Eieren avgjør hva som skal gjøres. Vil eieren endre et svar, bruk angre med svar_id, og still spørsmålet på nytt. Mangler et dokument, legger eieren det ved selv. Svar aldri på eierens vegne, og sett aldri en merknad til ok: det gjør regnskapsføreren.
-en: Read each note to the owner, with the accountant's comment and suggestion. The owner decides what to do. If the owner wants to change an answer, use angre with svar_id, and ask the question again. If a document is missing, the owner attaches it. Never answer on the owner's behalf, and never set a note to ok: only the accountant does that.
-
 nb: banklinja {tekst} (ført etter regel)
 en: the bank line {tekst} (booked by rule)
 

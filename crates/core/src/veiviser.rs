@@ -380,11 +380,13 @@ pub struct Svar {
     pub gjelder: String,
     pub valg: String,
     pub felt: BTreeMap<String, String>,
+    /// Gitt av en assistent, ikke bekreftet av eieren: et forslag (`kilde: "assistent"`).
+    pub assistent: bool,
 }
 
 impl Svar {
     pub fn ny(s: &Spoersmaal, valg: &str, felt: &[(&str, &str)]) -> Self {
-        Svar { id: s.id.clone(), gjelder: s.gjelder.clone(), valg: valg.to_string(), felt: felt.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect() }
+        Svar { id: s.id.clone(), gjelder: s.gjelder.clone(), valg: valg.to_string(), felt: felt.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(), assistent: false }
     }
 
     fn belop(&self, felt: &str) -> Option<i64> {
@@ -433,6 +435,9 @@ impl Svarliste {
         let mut ut = format!("# Svarene dine i veiviseren for {aar}. Ekorn skriver denne fila.\n# Den inneholder ikke fødselsnummer, og kan ligge i git sammen med regnskapet.\nsvar:\n");
         for s in &self.0 {
             ut += &format!("  - id: {}\n    gjelder: {}\n    valg: {}\n", sitat(&s.id), sitat(&s.gjelder), sitat(&s.valg));
+            if s.assistent {
+                ut += "    kilde: \"assistent\"\n";
+            }
             if !s.felt.is_empty() {
                 ut += "    felt:\n";
                 for (k, v) in &s.felt {
@@ -461,7 +466,7 @@ impl Svarliste {
                 return Err(tr!("svar.yaml: et svar mangler id eller valg."));
             }
             let felt = s["felt"].as_hash().map(|h| h.iter().map(|(k, v)| (tekst(k), tekst(v))).collect()).unwrap_or_default();
-            ut.push(Svar { id, gjelder: tekst(&s["gjelder"]), valg, felt });
+            ut.push(Svar { id, gjelder: tekst(&s["gjelder"]), valg, felt, assistent: tekst(&s["kilde"]) == "assistent" });
         }
         Ok(Svarliste(ut))
     }
@@ -516,6 +521,8 @@ pub struct Veiviser {
     pub merknader: Vec<String>,
     /// Det som må eller bør dokumenteres med et bilag, utledet av det som er ført.
     pub bilag: Vec<Bilagskrav>,
+    /// Id-ene til svarene en assistent har gitt, og eieren ikke har bekreftet.
+    pub assistent: Vec<String>,
 }
 
 /// Et bilag året trenger. Bankgebyrer og renter er dokumentert av bankens egne
@@ -1124,7 +1131,8 @@ struct Ubetalt {
 pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     let aar = g.aar;
     let fjoraar = aar - 1;
-    let mut vv = Veiviser { aar, steg_i_alt: g.bank.len() + ARSSLUTT_STEG, banklinjer: g.bank.len(), ..Veiviser::default() };
+    let assistent = g.svar.0.iter().filter(|s| s.assistent).map(|s| s.id.clone()).collect();
+    let mut vv = Veiviser { aar, steg_i_alt: g.bank.len() + ARSSLUTT_STEG, banklinjer: g.bank.len(), assistent, ..Veiviser::default() };
     let fjor = g.fjor_md.as_deref().map(spor::les_regnskap).transpose().map_err(|e| format!("{fjoraar}/regnskap.md: {e}"))?;
     if let Some(f) = fjor.as_ref().filter(|f| f.aar != fjoraar) {
         return Err(tr!("{fjoraar}/regnskap.md gjelder {gjelder}, ikke {fjoraar}. Legg riktig års regnskap i mappa {fjoraar}.", fjoraar, gjelder = f.aar));

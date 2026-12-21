@@ -1291,7 +1291,7 @@ fn les_ferdig_aar(rot: &Path, aar: i32) -> Result<(String, String), String> {
         return Err(tr!("{aar} er låst, og får ikke nye filer.", aar));
     }
     let md = std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).map_err(|_| tr!("Fant ikke {aar}/regnskap.md. Før året først (ekorn foer {aar}).", aar))?;
-    if let Some(grunn) = veiviser_avvik(rot, aar, &md) {
+    if let Some(grunn) = veiviser_avvik(rot, aar, &md).or_else(|| ubekreftet_feil(rot, aar)) {
         return Err(grunn);
     }
     let selskap = std::fs::read_to_string(rot.join("selskap.yaml")).map_err(|_| tr!("Fant ikke selskap.yaml i denne mappa. Lag den med ekorn start."))?;
@@ -1554,6 +1554,48 @@ pub fn veiviser_naa(rot: &Path, aar: i32) -> Result<crate::veiviser::Veiviser, S
 /// som ikke er et tall, en saldo som ikke stemmer eller et sperret valg avvises, og
 /// `svar.yaml` står da urørt.
 pub fn veiviser_svar(rot: &Path, aar: i32, s: &crate::veiviser::Spoersmaal, valg: &str, felt: &[(&str, &str)]) -> Result<Svarutfall, String> {
+    svar_fra(rot, aar, s, valg, felt, false)
+}
+
+/// Som [`veiviser_svar`], for et svar en assistent har gitt: det lagres som et forslag
+/// (`kilde: "assistent"`), og året skrives ikke før eieren har bekreftet det ([`bekreft_svar`]).
+pub fn veiviser_svar_fra_assistent(rot: &Path, aar: i32, s: &crate::veiviser::Spoersmaal, valg: &str, felt: &[(&str, &str)]) -> Result<Svarutfall, String> {
+    svar_fra(rot, aar, s, valg, felt, true)
+}
+
+/// Svarene en assistent har gitt for året, og eieren ikke har bekreftet.
+pub fn ubekreftede(rot: &Path, aar: i32) -> Vec<crate::veiviser::Svar> {
+    std::fs::read_to_string(rot.join(aar.to_string()).join(SVARFIL)).ok().and_then(|t| crate::veiviser::Svarliste::fra_yaml(&t).ok()).map(|l| l.0.into_iter().filter(|s| s.assistent).collect()).unwrap_or_default()
+}
+
+/// Eieren har sett over svarene assistenten ga, og gjør dem til sine. Kalles bare fra et
+/// vindu eieren svarer i, eller fra terminalen med eieren ved tastaturet. Gir hvor mange.
+pub fn bekreft_svar(rot: &Path, aar: i32) -> Result<usize, String> {
+    if laas::er_laast(rot, aar) {
+        return Err(tr!("{aar} er låst, og endres ikke.", aar));
+    }
+    let mut g = veiviser_grunnlag(rot, aar)?;
+    let n = g.svar.0.iter().filter(|s| s.assistent).count();
+    if n > 0 {
+        g.svar.0.iter_mut().for_each(|s| s.assistent = false);
+        veiviser_lagre(rot, aar, &g.svar)?;
+    }
+    Ok(n)
+}
+
+/// Hvorfor året ikke kan skrives, låses, få tallgrunnlag eller sendes ennå: svar fra en
+/// assistent som eieren ikke har bekreftet. `None` når det ikke finnes noen.
+pub fn ubekreftet_feil(rot: &Path, aar: i32) -> Option<String> {
+    let ubekreftede = ubekreftede(rot, aar);
+    if ubekreftede.is_empty() {
+        return None;
+    }
+    let vv = veiviser_naa(rot, aar).ok();
+    let titler: Vec<String> = ubekreftede.iter().map(|s| vv.as_ref().and_then(|vv| vv.ferdige.iter().find(|f| f.id == s.id)).map_or_else(|| s.id.clone(), |f| format!("«{}»", f.tittel))).collect();
+    Some(tr!("{n} av svarene for {aar} er gitt av assistenten, og er forslag til du har bekreftet dem: {titler}. Se over og bekreft dem selv: i appen («Bekreft og skriv regnskapet»), eller ved tastaturet med ekorn foer {aar}. Ingenting er gjort.", n = ubekreftede.len(), aar, titler = titler.join(", ")))
+}
+
+fn svar_fra(rot: &Path, aar: i32, s: &crate::veiviser::Spoersmaal, valg: &str, felt: &[(&str, &str)], assistent: bool) -> Result<Svarutfall, String> {
     let mut g = veiviser_grunnlag(rot, aar)?;
     // Valget kan gis med id-en eller med tallet veiviseren viser foran det, fra 1.
     let tallet = valg.parse::<usize>().ok().and_then(|n| n.checked_sub(1)).and_then(|n| s.valg.get(n));
@@ -1601,7 +1643,7 @@ pub fn veiviser_svar(rot: &Path, aar: i32, s: &crate::veiviser::Spoersmaal, valg
             return Ok(Svarutfall::Avvist(tr!("«{navn}» ser ut til å inneholde et fødselsnummer. Det skal ikke stå i svarene, for de havner i loggen og i gjennomgangen. Skriv navnet uten nummeret.", navn)));
         }
     }
-    g.svar.legg_til(crate::veiviser::Svar::ny(s, valg, felt));
+    g.svar.legg_til(crate::veiviser::Svar { assistent, ..crate::veiviser::Svar::ny(s, valg, felt) });
     let etter = crate::veiviser::kjor(&g)?;
     if let Some(feil) = etter.neste.as_ref().filter(|n| n.id == s.id).and_then(|n| n.feil.clone()) {
         return Ok(Svarutfall::Avvist(feil));
@@ -1634,6 +1676,9 @@ pub fn veiviser_skriv(rot: &Path, aar: i32, overskriv: bool, i_dag: &str) -> Res
     let g = veiviser_grunnlag(rot, aar)?;
     let vv = crate::veiviser::kjor(&g)?;
     if let Some(grunn) = vv.utenfor {
+        return Err(grunn);
+    }
+    if let Some(grunn) = ubekreftet_feil(rot, aar) {
         return Err(grunn);
     }
     let Some(md) = vv.regnskap_md else {
@@ -1827,6 +1872,9 @@ pub fn kan_sendes(rot: &Path, aar: i32, hva: Sendes, miljo: crate::sending::Milj
     let innsending = rot.join(aar.to_string()).join("innsending");
     if let Some(p) = crate::sending::tilstand::pagaar(&innsending).filter(|p| !p.foreldet()) {
         return Err(tr!("En innsending for {aar} pågår ({hva}, startet {tid}). Bare én innsending om gangen: vent til den er ferdig. Ingenting er sendt eller endret.", aar, hva = p.hva, tid = p.tid));
+    }
+    if let Some(grunn) = ubekreftet_feil(rot, aar) {
+        return Err(grunn);
     }
     let status = sendestatus(rot, aar, hva);
     if hva == Sendes::Aarsregnskap && status != Sendestatus::IkkeSendt {

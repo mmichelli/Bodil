@@ -50,6 +50,13 @@ public sealed partial class MainWindow
     {
         var hva = d.S("hva");
         var year = d.I("aar");
+        // The lock, production, the keys, new places for the copies and the assistant's
+        // answers: the owner types what `skrives` says, as before a submission.
+        if (hva != "send" && d["skrives"] is not null)
+        {
+            await SendDialog(d);
+            return;
+        }
         switch (hva)
         {
             case "protokoll" or "tallgrunnlag":
@@ -59,18 +66,6 @@ public sealed partial class MainWindow
                 box.KeyDown += (_, e) => { if (e.Key == Windows.System.VirtualKey.Enter) { e.Handled = true; dialog.Hide(); Reply(box.Text); } };
                 if (await ShowAsync(dialog) == ContentDialogResult.Primary) Reply(box.Text);
                 void Reply(string text) => Run(d.S("cmd"), Args(("aar", year), (d.S("svarfelt"), text.Trim())));
-                break;
-            }
-            case "laas" or "til_produksjon":
-            {
-                var dialog = NewDialog(d.S("tittel"), Scrolling(Ui.Para(d.S("tekst"))), d.S("knapp"), d.S("avbryt"));
-                dialog.DefaultButton = ContentDialogButton.Close;   // «Avbryt» is the default answer
-                if (hva == "til_produksjon") dialog.PrimaryButtonStyle = DangerStyle();
-                if (await ShowAsync(dialog) == ContentDialogResult.Primary)
-                {
-                    if (hva == "laas") Run("laas", Args(("aar", year)));
-                    else Run("send_miljo", Args(("miljo", "produksjon"), ("ja", true)));
-                }
                 break;
             }
             case "merknader":
@@ -146,19 +141,27 @@ public sealed partial class MainWindow
         return s;
     }
 
-    /// The last check before something goes to the authorities: the button stays off until
-    /// the owner has typed exactly what `skrives` says, and what the owner typed is sent.
+    /// The last check before something goes to the authorities, or before anything else the
+    /// owner must type (`skrives`): the button stays off until the owner has typed exactly
+    /// that, and what the owner typed is sent with `cmd` and `args`.
     private async Task SendDialog(JsonNode d)
     {
-        var must = d.S("skrives").Replace(" ", "");
+        var must = d.S("skrives").Replace(" ", "").ToLowerInvariant();
         var box = new TextBox { Header = d.S("felt"), PlaceholderText = d.S("felt") };
         var dialog = NewDialog(d.S("tittel"), Ui.Stack(14, Scrolling(Ui.Para(d.S("tekst"))), box), d.S("knapp"), d.S("avbryt"));
         dialog.IsPrimaryButtonEnabled = false;
         dialog.DefaultButton = ContentDialogButton.Close;
         if (d.B("ekte")) dialog.PrimaryButtonStyle = DangerStyle();
-        box.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = box.Text.Replace(" ", "") == must && must.Length > 0;
+        box.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = box.Text.Replace(" ", "").ToLowerInvariant() == must && must.Length > 0;
         if (await ShowAsync(dialog) != ContentDialogResult.Primary) return;
-        Run("send", Args(("aar", d.I("aar")), ("hva", d.S("dokument")), ("bekreftelse", box.Text)));
+        if (d.S("hva") == "send")
+        {
+            Run("send", Args(("aar", d.I("aar")), ("hva", d.S("dokument")), ("bekreftelse", box.Text)));
+            return;
+        }
+        var args = d["args"]?.DeepClone() as JsonObject ?? new JsonObject();
+        args[d.S("svarfelt") is { Length: > 0 } f ? f : "bekreftelse"] = box.Text;
+        Run(d.S("cmd"), args);
     }
 
     private void Calendar()

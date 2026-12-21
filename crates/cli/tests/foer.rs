@@ -276,6 +276,14 @@ fn hele_aaret_kan_foeres_uten_tastatur_og_skrives_til_slutt() {
     assert!(j["slik_svarer_du"].as_str().unwrap().contains("--skriv"), "{ut}");
     // Regnskapet skrives ikke før noen ber om det.
     assert!(!t.path().join("2025/regnskap.md").exists());
+    // Svar uten tastatur er forslag (et skript eller en assistent), og bekreftes ved
+    // tastaturet før regnskapet skrives. Uten tastatur skrives ingenting.
+    assert_eq!(fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap().matches("kilde: \"assistent\"").count(), 10);
+    let (kode, ut) = kjor(t.path(), &["foer", "2025", "--skriv"], "bekreft\n");
+    assert!(kode != 0 && ut.contains("gitt av assistenten") && ut.contains("tastaturet"), "{ut}");
+    assert!(!t.path().join("2025/regnskap.md").exists());
+    // Eieren har bekreftet dem (i appen, eller ved tastaturet).
+    assert_eq!(ekorn_core::kjerne::bekreft_svar(t.path(), 2025).unwrap(), 10);
     assert_eq!(kjor(t.path(), &["foer", "2025", "--skriv"], "").0, 0);
     assert!(t.path().join("2025/regnskap.md").exists());
     // Loggen viser hvert svar.

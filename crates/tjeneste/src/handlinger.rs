@@ -23,6 +23,39 @@ fn tekst(r: Result<String, String>) -> Result<Value, String> {
     r.map(Value::String)
 }
 
+/// Dialogen der eieren skriver det `b.skrives` sier, før `cmd` gjøres med `args` og det
+/// eieren skrev som `bekreftelse`. Appen viser den, og fyller aldri inn noe selv.
+fn bekreftdialog(u: &Utseende, hva: &str, b: &steg::Bekreft, cmd: &str, args: Value) -> Value {
+    json!({"hva": hva, "tittel": b.tittel, "tekst": b.tekst, "felt": b.felt, "skrives": b.skrives, "knapp": b.knapp, "avbryt": ekorn_core::vindu::t(u, "felles.avbryt"),
+           "ekte": true, "cmd": cmd, "args": args, "svarfelt": "bekreftelse"})
+}
+
+/// Det som ikke kan angres, eller som gir andre noe (låsen, produksjon, nøklene og nye steder
+/// for kopiene), gjøres bare med eierens egen bekreftelse fra en dialog i appen: uten den
+/// kommer dialogen tilbake, og ingenting er gjort. En linje på standard inn alene er ikke nok.
+fn krev(u: &Utseende, r: &Req, hva: &str, b: &steg::Bekreft, cmd: &str, args: Value) -> Option<Value> {
+    (!b.godtar(&r.bekreftelse)).then(|| json!({"dialog": bekreftdialog(u, hva, b, cmd, args)}))
+}
+
+fn laasbekreftelse(u: &Utseende, rot: &Path, aar: i32) -> Result<steg::Bekreft, String> {
+    let a = aar.to_string();
+    Ok(steg::Bekreft::ny(ekorn_core::vindu::tf(u, "laas.tittel", &[("aar", &a)]), steg::laas_spoersmaal(rot, aar, &i_dag().to_string())?, a.clone(), ekorn_core::vindu::tf(u, "laas.knapp", &[("aar", &a)])))
+}
+
+fn produksjonsbekreftelse() -> steg::Bekreft {
+    let (tittel, tekst, knapp) = inn::til_produksjon_spoersmaal();
+    steg::Bekreft::ny(tittel, tekst, tr!("produksjon"), knapp)
+}
+
+fn noekkelbekreftelse(tittel: String, tekst: String, knapp: String) -> steg::Bekreft {
+    steg::Bekreft::ny(tittel, tekst, tr!("nøkkel"), knapp)
+}
+
+/// Før et nytt sted får kopiene av regnskapet: hvor, og at eieren har valgt det selv.
+fn stedbekreftelse(hvor: &str) -> steg::Bekreft {
+    steg::Bekreft::ny(tr!("Legge til et sted for kopiene?"), tr!("De krypterte kopiene av regnskapet sendes også hit: {hvor}. Legg det bare til hvis du selv har valgt stedet.", hvor), tr!("legg til"), tr!("Legg til"))
+}
+
 fn mangler(felt: &str) -> String {
     format!("Missing field {felt:?}.")
 }
@@ -167,9 +200,9 @@ impl App {
             }
             "laas" => {
                 let a = aar_()?;
-                let at = a.to_string();
-                let tekst = steg::laas_spoersmaal(&self.rot()?, a, &i_dag().to_string())?;
-                json!({"hva": hva_, "aar": a, "tittel": tf("laas.tittel", &[("aar", &at)]), "tekst": tekst, "knapp": tf("laas.knapp", &[("aar", &at)]), "avbryt": t("felles.avbryt"), "cmd": "laas"})
+                let mut d = bekreftdialog(u, hva_, &laasbekreftelse(u, &self.rot()?, a)?, "laas", json!({"aar": a}));
+                d["aar"] = json!(a);
+                d
             }
             "merknader" => {
                 let a = aar_()?;
@@ -196,10 +229,7 @@ impl App {
                 json!({"hva": hva_, "aar": a, "dokument": h.navn(), "tittel": b.tittel, "tekst": b.tekst, "felt": b.felt, "knapp": b.knapp, "ekte": b.ekte, "avbryt": t("felles.avbryt"),
                        "miljo": miljo.navn(), "skrives": if miljo == Miljo::Prod { org } else { "send".into() }, "cmd": "send", "svarfelt": "bekreftelse"})
             }
-            "til_produksjon" => {
-                let (tittel, tekst, knapp) = inn::til_produksjon_spoersmaal();
-                json!({"hva": hva_, "tittel": tittel, "tekst": tekst, "knapp": knapp, "avbryt": t("felles.avbryt"), "cmd": "send_miljo"})
-            }
+            "til_produksjon" => bekreftdialog(u, hva_, &produksjonsbekreftelse(), "send_miljo", json!({"miljo": "produksjon"})),
             "skjema" => {
                 let rot = self.rot()?;
                 if !ekorn_core::skjema::kan_fylles(&rot) {
@@ -304,6 +334,13 @@ impl App {
             "laas" => {
                 // En lås skrives aldri på nytt: kjernen nekter et år som er låst.
                 let (rot, aar) = self.aapent(&r)?;
+                let b = match laasbekreftelse(&self.u, &rot, aar) {
+                    Ok(b) => b,
+                    Err(e) => return self.meld("laas", aar, Err(e)),
+                };
+                if let Some(d) = krev(&self.u, &r, "laas", &b, "laas", json!({"aar": aar})) {
+                    return Ok(d);
+                }
                 self.meld("laas", aar, steg::laas(&rot, aar, &idag))
             }
             "kontroller_laaste" => {
@@ -313,6 +350,10 @@ impl App {
             }
             "ny_nokkel" => {
                 let (rot, aar) = (self.rot()?, self.aar(&r)?);
+                let b = noekkelbekreftelse(ekorn_core::vindu::t(&self.u, "kort.lag_nokkel"), tr!("Nøkkelen låser opp de krypterte kopiene av regnskapet. Den lages på denne maskinen, og du tar vare på den selv. Lag den bare når du selv har bedt om det."), ekorn_core::vindu::t(&self.u, "kort.lag_nokkel"));
+                if let Some(d) = krev(&self.u, &r, "bekreft", &b, "ny_nokkel", json!({"aar": aar})) {
+                    return Ok(d);
+                }
                 self.meld("ny-nokkel", aar, steg::ny_nokkel(&rot, &idag))
             }
             "sikremappe" => {
@@ -391,7 +432,13 @@ impl App {
             }
             "veiviser_skriv" => {
                 let (rot, aar) = self.aapent(&r)?;
-                self.kvitter("foer", Some(aar), steg::skriv(&rot, aar, r.erstatt, &idag))
+                // Svar fra en assistent: eieren ser dem i dialogen, og skriver det den ber om.
+                if let Some(b) = steg::bekreft_svarene(&rot, aar) {
+                    if let Some(d) = krev(&self.u, &r, "bekreft", &b, "veiviser_skriv", json!({"aar": aar, "erstatt": r.erstatt})) {
+                        return Ok(d);
+                    }
+                }
+                self.kvitter("foer", Some(aar), steg::bekreft_og_skriv(&rot, aar, r.erstatt, &r.bekreftelse, &idag))
             }
 
             // --- bilag og gjennomgang ---------------------------------------------------
@@ -500,6 +547,10 @@ impl App {
 
             // --- «Send inn» -------------------------------------------------------------
             "send_lag_noekkel" => {
+                let b = noekkelbekreftelse(ekorn_core::vindu::t(&self.u, "send.lag_noekkel"), tr!("Nøkkelen lar Ekorn sende inn for selskapet. Den hemmelige delen blir liggende på denne maskinen. Lag den bare når du selv har bedt om det."), ekorn_core::vindu::t(&self.u, "send.lag_noekkel"));
+                if let Some(d) = krev(&self.u, &r, "bekreft", &b, "send_lag_noekkel", json!({})) {
+                    return Ok(d);
+                }
                 let res = inn::lag_noekkel(&mp::mappe());
                 self.oppsett_svar("maskinporten", res)
             }
@@ -513,9 +564,12 @@ impl App {
                     "produksjon" => Miljo::Prod,
                     m => return Err(format!("Unknown \"miljo\" {m:?}. One of: test, produksjon.")),
                 };
-                // Til produksjon spør appen først (dialogen `til_produksjon`), og sier ja.
-                if ny == Miljo::Prod && !r.ja {
-                    return Ok(json!({"dialog": self.dialog("til_produksjon", None, &r)?}));
+                // Til produksjon spør appen først (dialogen `til_produksjon`), og eieren skriver
+                // det dialogen ber om.
+                if ny == Miljo::Prod {
+                    if let Some(d) = krev(&self.u, &r, "til_produksjon", &produksjonsbekreftelse(), "send_miljo", json!({"miljo": "produksjon"})) {
+                        return Ok(d);
+                    }
                 }
                 if self.jobb.is_some() {
                     return Err(tr!("Vent til det som går nå er ferdig, og prøv igjen."));
@@ -647,6 +701,11 @@ impl App {
         match cmd {
             "lager_proev" | "lager_sikre" | "lager_kontroller" | "lager_hent" | "lager_spoer" | "lager_ta_plass" => {
                 let (navn, adresse, aar) = (r.navn.clone(), r.adresse.trim().trim_end_matches('/').to_string(), r.aar);
+                if cmd == "lager_ta_plass" && !adresse.is_empty() {
+                    if let Some(d) = krev(&self.u, r, "bekreft", &stedbekreftelse(&adresse), cmd, json!({"adresse": adresse})) {
+                        return Ok(d);
+                    }
+                }
                 if cmd == "lager_proev" && navn.is_empty() {
                     return Err(mangler("navn"));
                 }
@@ -709,21 +768,36 @@ impl App {
                 Ok(Value::Null)
             }
             "lager_mappe" => {
-                let res = vl::legg_til_mappe(&rot, &oppsett, &sti(r)?, &r.land, &idag).map(|(t, n)| (t, Some(n)));
+                let mappe = sti(r)?;
+                if let Some(d) = krev(&self.u, r, "bekreft", &stedbekreftelse(&mappe.display().to_string()), cmd, json!({"path": mappe, "land": r.land})) {
+                    return Ok(d);
+                }
+                let res = vl::legg_til_mappe(&rot, &oppsett, &mappe, &r.land, &idag).map(|(t, n)| (t, Some(n)));
                 lagt_til(self, res)
             }
             "lager_s3" => {
                 let f = |id: &str| r.felt.get(id).cloned().unwrap_or_default();
                 let s3 = vl::S3 { navn: f("navn"), adresse: f("adresse"), bucket: f("bucket"), region: f("region"), nokkel_id: f("nokkel_id"), hemmelig: f("hemmelig"), land: r.land.clone() };
+                if let Some(d) = krev(&self.u, r, "bekreft", &stedbekreftelse(&format!("{} ({})", s3.adresse, s3.bucket)), cmd, json!({"felt": r.felt, "land": r.land})) {
+                    return Ok(d);
+                }
                 let res = vl::legg_til_s3(&rot, &oppsett, s3, &idag).map(|(t, n)| (t, Some(n)));
                 lagt_til(self, res)
             }
-            "lager_invitasjon" => match vl::invitasjon(&rot, &oppsett, &r.tekst, &idag) {
-                // En adresse er et åpent lagringssted: spør hvem det er, før noe legges til.
-                Ok(vl::Invitasjon::Adresse(a)) => self.handle(Req { cmd: "lager_spoer".into(), adresse: a, ..Req::default() }),
-                Ok(vl::Invitasjon::LagtTil(t, navn)) => lagt_til(self, Ok((t, navn))),
-                Err(e) => vis(self, Err(e)),
-            },
+            "lager_invitasjon" => {
+                // En adresse spør bare hvem stedet er. En invitasjon legger det til med en gang.
+                if !r.tekst.trim().starts_with("http") {
+                    if let Some(d) = krev(&self.u, r, "bekreft", &stedbekreftelse(&tr!("stedet i invitasjonen")), cmd, json!({"tekst": r.tekst})) {
+                        return Ok(d);
+                    }
+                }
+                match vl::invitasjon(&rot, &oppsett, &r.tekst, &idag) {
+                    // En adresse er et åpent lagringssted: spør hvem det er, før noe legges til.
+                    Ok(vl::Invitasjon::Adresse(a)) => self.handle(Req { cmd: "lager_spoer".into(), adresse: a, ..Req::default() }),
+                    Ok(vl::Invitasjon::LagtTil(t, navn)) => lagt_til(self, Ok((t, navn))),
+                    Err(e) => vis(self, Err(e)),
+                }
+            }
             "lager_glem" => {
                 self.lagring.om = None;
                 Ok(Value::Null)

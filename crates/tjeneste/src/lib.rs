@@ -66,7 +66,6 @@ pub(crate) struct Req {
     pub bekreftelse: String,
     pub ligger_der: Option<bool>,
     pub miljo: String,
-    pub ja: bool,
     pub klient_id: String,
     pub kid: String,
     pub endring: Map<String, Value>,
