@@ -11,16 +11,19 @@
 #
 # Ingenting slettes i målet uten at det er borte her i minst to øyeblikksbilder. Går noe galt,
 # skrives ingen dato, og Ekorn hos folk viser den forrige. Kjør skriptet hver natt:
-# ./sett-opp.sh setter det opp når KOPI_TIL er oppgitt.
+# ./sett-opp.sh setter det opp når KOPI_TIL er oppgitt. Cron kjører da en kopi av skriptet i
+# /usr/local/lib/ekorn-lager, som bare root kan endre, med LAGER satt til mappa med tjeneren
+# og LOGG til /var/log/ekorn-lager-kopi.log.
 set -eu
 
 MAAL=${1:?Oppgi hvor sikkerhetskopien skal ligge: en mappe på en annen disk, eller bruker@maskin:mappe}
-cd "$(dirname "$0")"
+cd "${LAGER:-$(dirname "$0")}"
+LOGG=${LOGG:-kopi.log}
 command -v rsync >/dev/null || { echo "Skriptet trenger rsync (apt install rsync). Ingenting er gjort."; exit 1; }
 GARAGE=${GARAGE:-docker compose exec -T garage /garage}
 DATA=${DATA:-data}
 
-# Hver linje får tidspunkt, så kopi.log viser når hver sikkerhetskopi ble tatt, og når en
+# Hver linje får tidspunkt, så loggen viser når hver sikkerhetskopi ble tatt, og når en
 # mislyktes. Loggen holdes kort: de siste 2000 linjene.
 naa() { date '+%Y-%m-%d %H:%M:%S'; }
 ferdig() {
@@ -28,8 +31,10 @@ ferdig() {
 	[ "$kode" -eq 0 ] || echo "$(naa) Sikkerhetskopien til $MAAL mislyktes (kode $kode). Datoen Ekorn viser, er ikke flyttet."
 }
 trap ferdig EXIT
-if [ -f kopi.log ] && [ "$(wc -l < kopi.log)" -gt 2000 ]; then
-	tail -n 2000 kopi.log > kopi.log.ny && cat kopi.log.ny > kopi.log && rm kopi.log.ny
+if [ -f "$LOGG" ] && [ "$(wc -l < "$LOGG")" -gt 2000 ]; then
+	kort=$(mktemp)
+	tail -n 2000 "$LOGG" > "$kort" && cat "$kort" > "$LOGG"
+	rm -f "$kort"
 fi
 echo "$(naa) Sikkerhetskopi til $MAAL begynner."
 
@@ -50,9 +55,12 @@ rsync -a --delete --exclude '/db.sqlite' --exclude '/db.sqlite-*' "$DATA/meta/" 
 rsync -a "$DATA/data/" "$MAAL/data/"
 rsync -a garage.toml "$MAAL/garage.toml"
 
-# Datoen Ekorn hos folk får se. Bare når alt over gikk bra.
+# Datoen Ekorn hos folk får se. Bare når alt over gikk bra. Fila skrives under et navn ingen
+# kan ha lagt der på forhånd (mktemp), og flyttes så på plass.
 if [ -d paamelding ]; then
-	printf '{"dato": "%s"}\n' "$(date +%Y-%m-%d)" > paamelding/kopi.json.ny
-	mv paamelding/kopi.json.ny paamelding/kopi.json
+	ny=$(mktemp paamelding/.kopi.json.XXXXXX)
+	printf '{"dato": "%s"}\n' "$(date +%Y-%m-%d)" > "$ny"
+	chmod 0644 "$ny"
+	mv -f "$ny" paamelding/kopi.json
 fi
 echo "$(naa) Sikkerhetskopien ligger i $MAAL: $(du -sh "$DATA/data" | cut -f1) data, øyeblikksbildet $(ls "$DATA/meta/snapshots" | sort | tail -n 1)."
