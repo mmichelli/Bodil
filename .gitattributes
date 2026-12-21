@@ -1,0 +1,3 @@
+# Samme linjeskift overalt, også i en utsjekking på Windows: malene bygges inn i programmet,
+# og testene sammenligner filer tegn for tegn.
+* text=auto eol=lf

@@ -173,7 +173,10 @@ fn gjenopprettingsarket_legges_i_hjemmemappa_uten_til() {
     assert_eq!(kode, 0, "{ut}");
     let ark: Vec<_> = std::fs::read_dir(&hjem).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
     assert!(ark.iter().any(|n| n.starts_with("ekorn-gjenopprettingsark-")), "{ark:?} {ut}");
-    assert!(ut.contains(hjem.to_str().unwrap()), "{ut}");
+    // Windows skriver den fulle stien, uten kortnavn og uten `\\?\` foran.
+    let full = hjem.canonicalize().unwrap().display().to_string();
+    let vist = full.strip_prefix(r"\\?\").unwrap_or(&full);
+    assert!(ut.contains(hjem.to_str().unwrap()) || ut.contains(vist), "{ut}");
 }
 
 #[test]

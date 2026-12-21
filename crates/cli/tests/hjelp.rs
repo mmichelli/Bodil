@@ -306,7 +306,7 @@ fn oversikten_sier_hvilket_selskap_og_hvilken_mappe() {
     assert_eq!(kode, 0, "{ut}");
     let forste = ut.lines().next().unwrap_or_default();
     assert!(forste.contains("Blåbær Holding AS"), "første linje skal si hvilket selskap: {ut}");
-    assert!(forste.contains(&t.path().canonicalize().unwrap().display().to_string()), "{ut}");
+    assert!(forste.contains(&vist(t.path())), "{ut}");
 }
 
 #[test]
@@ -377,7 +377,7 @@ fn i_en_mappe_uten_selskap_vises_selskapene_du_har_brukt() {
     let ut = kjor(tom.path());
     let (multe, tytte) = (ut.find("Multe Holding AS").expect(&ut), ut.find("Tyttebær Holding AS").expect(&ut));
     assert!(multe < tytte, "den sist brukte først:\n{ut}");
-    assert!(ut.contains(&format!("ekorn --mappe {}", b.path().canonicalize().unwrap().display())), "{ut}");
+    assert!(ut.contains(&format!("ekorn --mappe {}", vist(b.path()))), "{ut}");
     assert!(ut.contains("Start her"), "{ut}");
 }
 
@@ -394,4 +394,10 @@ fn et_aar_som_ikke_er_over_sier_hva_du_gjoer_i_stedet() {
     assert_ne!(kode, 0);
     assert!(ut.contains("er ikke over") && ut.contains("fila fra banken") && ut.contains(&format!("ekorn foer {i_aar} --bank")), "{ut}");
     assert!(!t.path().join(&i_aar).exists());
+}
+
+/// Mappa slik Ekorn skriver den: den fulle stien, uten `\\?\` som Windows setter foran.
+fn vist(p: &Path) -> String {
+    let s = p.canonicalize().unwrap().display().to_string();
+    s.strip_prefix(r"\\?\").map(str::to_string).unwrap_or(s)
 }
