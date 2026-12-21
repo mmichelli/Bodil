@@ -92,7 +92,7 @@ Virker noe feil, kjør `ekorn doktor` (`ekorn doctor` på engelsk). Den går gje
 
 Appen har de samme stegene som knapper på årskortet. [Slik går et år](bruk.md) forklarer hvert steg.
 
-**For skript og AI-assistenter.** `ekorn foer <år> --neste` skriver veiviserens tilstand som JSON: neste spørsmål med valg, forklaringer og felt, det som er ført så langt, og bilagene året trenger. `ekorn foer <år> --svar <id> <valg> [felt=verdi …]` svarer. Et svar som ikke kan brukes lagres ikke, og kommer tilbake i `avvist`. `protokoll --dato`, `config --formuesverdi` og `laas --ja` gjør de andre stegene uten spørsmål.
+**For skript og AI-assistenter.** `ekorn foer <år> --neste` skriver veiviserens tilstand som JSON: neste spørsmål med valg, forklaringer og felt, det som er ført så langt, og bilagene året trenger. `ekorn foer <år> --svar <id> <valg> [felt=verdi …]` svarer. Et svar som ikke kan brukes lagres ikke, og kommer tilbake i `avvist`. Er standard inn ikke en terminal, lagres svaret som et forslag (`kilde: assistent`), og `--skriv` skriver ikke regnskapet før eieren har bekreftet forslagene ved tastaturet eller i appen ([assistent.md](assistent.md)). `protokoll --dato`, `config --formuesverdi` og `laas --ja` gjør de andre stegene uten spørsmål.
 
 **Loggen.** Hver kommando som kontrollerer eller skriver noe, hvert svar i veiviseren og hver knapp i appen fører én linje i `logg/ekorn.jsonl`: tidspunkt, Ekorn-versjon, kommando, år, utfall (ok, avvik eller kunne ikke kjøres), meldingene som ble vist, og filene som ble skrevet med størrelse og SHA-256. Linjer legges bare til. Loggen inneholder aldri fødselsnummer, og kan ligge i git sammen med regnskapet.
 

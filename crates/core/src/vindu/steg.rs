@@ -70,6 +70,57 @@ pub fn skriv(rot: &Path, aar: i32, erstatt: bool, i_dag: &str) -> Result<String,
     kjerne::veiviser_skriv(rot, aar, erstatt, i_dag).and_then(svar_av)
 }
 
+/// Det eieren må skrive selv, i en dialog, før et steg som ikke kan angres, eller som
+/// bygger på det en assistent har foreslått. Knappen virker først når feltet har `skrives`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Bekreft {
+    pub tittel: String,
+    pub tekst: String,
+    /// Ledeteksten i feltet: «Skriv «bekreft»».
+    pub felt: String,
+    pub skrives: String,
+    pub knapp: String,
+}
+
+impl Bekreft {
+    pub fn ny(tittel: String, tekst: String, skrives: String, knapp: String) -> Bekreft {
+        Bekreft { felt: tr!("Skriv «{skrives}»", skrives = skrives.clone()), tittel, tekst, skrives, knapp }
+    }
+
+    /// Om eieren skrev det som skal skrives. Mellomrom og store bokstaver teller ikke.
+    pub fn godtar(&self, skrevet: &str) -> bool {
+        let rent = |t: &str| t.chars().filter(|c| !c.is_whitespace()).flat_map(char::to_lowercase).collect::<String>();
+        !self.skrives.trim().is_empty() && rent(skrevet) == rent(&self.skrives)
+    }
+}
+
+/// Dialogen før regnskapet skrives, når en assistent har svart på noe: hvert svar, og at
+/// eieren gjør dem til sine. `None` når alle svarene er eierens egne.
+pub fn bekreft_svarene(rot: &Path, aar: i32) -> Option<Bekreft> {
+    let vv = kjerne::veiviser_naa(rot, aar).ok().filter(|vv| !vv.assistent.is_empty())?;
+    let svar: Vec<String> = vv.ferdige.iter().filter(|f| !f.automatisk && vv.assistent.contains(&f.id)).map(|f| format!("•  {}: {}", f.tittel, f.utfall)).collect();
+    let tekst = format!(
+        "{}\n\n{}\n\n{}",
+        tr!("Assistenten har svart på {n} av spørsmålene. Svarene er forslag til du har sett over dem:", n = vv.assistent.len()),
+        svar.join("\n"),
+        tr!("Stemmer de, er de dine svar når du bekrefter, og regnskapet skrives fra dem. Stemmer ett ikke, avbryt og ta det tilbake i lista over det som er gjort.")
+    );
+    Some(Bekreft::ny(tr!("Bekreft assistentens svar for {aar}", aar), tekst, tr!("bekreft"), tr!("Bekreft og skriv regnskapet")))
+}
+
+/// Skriver regnskapet når eieren har bekreftet assistentens svar med det [`bekreft_svarene`]
+/// ber om (`skrevet`). Uten svar fra assistenten er det det samme som [`skriv`].
+pub fn bekreft_og_skriv(rot: &Path, aar: i32, erstatt: bool, skrevet: &str, i_dag: &str) -> Result<String, String> {
+    if let Some(b) = bekreft_svarene(rot, aar) {
+        if !b.godtar(skrevet) {
+            return Err(tr!("Skriv «{ord}» for å bekrefte assistentens svar. Ingenting er skrevet.", ord = b.skrives));
+        }
+        let n = kjerne::bekreft_svar(rot, aar)?;
+        let _ = crate::logg::foer_svar(rot, "bekreft", Some(aar), &Ok(tr!("Eieren bekreftet {n} svar fra assistenten.", n)));
+    }
+    skriv(rot, aar, erstatt, i_dag)
+}
+
 /// Kjører årets regnskap gjennom bokføringsmodellen og skriver spesifikasjoner og SAF-T.
 pub fn kontroller(rot: &Path, aar: i32, i_dag: &str) -> Result<String, String> {
     kjerne::kontroller_aar(rot, aar, i_dag).and_then(svar_av)

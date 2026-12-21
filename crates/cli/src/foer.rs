@@ -1,7 +1,7 @@
 //! `ekorn foer <år>`: veiviseren i terminalen. All logikk ligger i kjernen
 //! (`ekorn_core::veiviser`). Her vises ett spørsmål om gangen, og svaret leses.
 
-use std::io::{BufRead, Write};
+use std::io::{BufRead, IsTerminal, Write};
 use std::path::Path;
 
 use ekorn_core::kjerne::{self, Kontroll};
@@ -184,7 +184,29 @@ fn allerede_skrevet(rot: &Path, aar: i32) -> String {
     linje
 }
 
+/// Svar fra en assistent bekreftes av eieren ved tastaturet før regnskapet skrives: med
+/// standard inn fra et skript eller en annen prosess skrives ingenting.
+fn bekreft_ved_tastaturet(rot: &Path, aar: i32) -> Result<(), String> {
+    let Some(b) = ekorn_core::vindu::steg::bekreft_svarene(rot, aar) else { return Ok(()) };
+    let grunn = kjerne::ubekreftet_feil(rot, aar).unwrap_or_default();
+    if !std::io::stdin().is_terminal() {
+        return Err(format!("{grunn}\n{}", tr!("Bekreftelsen skrives av eieren ved tastaturet: standard inn er ikke en terminal, så ingenting er bekreftet.")));
+    }
+    println!("{}\n\n{}\n", b.tittel, brekk(&b.tekst, ""));
+    print!("{}: ", b.felt);
+    std::io::stdout().flush().ok();
+    let mut linje = String::new();
+    std::io::stdin().lock().read_line(&mut linje).map_err(|e| e.to_string())?;
+    if !b.godtar(&linje) {
+        return Err(tr!("Svarene er ikke bekreftet, og regnskapet er ikke skrevet."));
+    }
+    let n = kjerne::bekreft_svar(rot, aar)?;
+    let _ = ekorn_core::logg::foer_svar(rot, "bekreft", Some(aar), &Ok(tr!("Eieren bekreftet {n} svar fra assistenten.", n)));
+    Ok(())
+}
+
 fn skriv(rot: &Path, aar: i32, overskriv: bool, dato: &str) -> Result<Utfall, String> {
+    bekreft_ved_tastaturet(rot, aar)?;
     let vv = kjerne::veiviser_naa(rot, aar)?;
     let Kontroll { linjer, avvik, filer } = kjerne::veiviser_skriv(rot, aar, overskriv, dato)?;
     linjer.iter().for_each(|l| println!("{l}"));
@@ -254,7 +276,10 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
                 None => return avvis(&vv, tr!("«{a}» er ikke på formen felt=verdi.", a)),
             }
         }
-        return match kjerne::veiviser_svar(rot, aar, s, valg, &felt)? {
+        // Uten tastatur kommer svaret fra et skript eller en assistent: det er et forslag
+        // eieren bekrefter før regnskapet skrives.
+        let utfall = if std::io::stdin().is_terminal() { kjerne::veiviser_svar(rot, aar, s, valg, &felt)? } else { kjerne::veiviser_svar_fra_assistent(rot, aar, s, valg, &felt)? };
+        return match utfall {
             kjerne::Svarutfall::Avvist(grunn) => avvis(&vv, grunn),
             kjerne::Svarutfall::Lagret(etter) => {
                 println!("{:#}", veiviser::til_json(&etter, None));

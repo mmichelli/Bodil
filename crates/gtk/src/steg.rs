@@ -29,6 +29,27 @@ fn spoer(ui: &Rc<Ui>, tittel: &str, forklaring: &str, ledetekst: &str, knapp: &s
     dialog.present(Some(&ui.win));
 }
 
+/// Det eieren må skrive selv før et steg: knappen virker først når feltet har det
+/// `b.skrives` sier, og det eieren skrev gis til `ferdig`.
+pub fn bekreft(ui: &Rc<Ui>, b: &vindu::steg::Bekreft, ferdig: impl Fn(String) + 'static) {
+    let felt = gtk::Entry::builder().placeholder_text(b.felt.as_str()).activates_default(true).build();
+    let dialog = adw::AlertDialog::new(Some(&b.tittel), Some(&b.tekst));
+    dialog.set_extra_child(Some(&felt));
+    dialog.add_responses(&[("avbryt", &t("felles.avbryt")), ("ok", &b.knapp)]);
+    dialog.set_response_appearance("ok", adw::ResponseAppearance::Destructive);
+    dialog.set_response_enabled("ok", false);
+    dialog.set_default_response(Some("ok"));
+    dialog.set_close_response("avbryt");
+    let (d, krav) = (dialog.clone(), b.clone());
+    felt.connect_changed(move |f| d.set_response_enabled("ok", krav.godtar(&f.text())));
+    dialog.connect_response(None, move |_, svar| {
+        if svar == "ok" {
+            ferdig(felt.text().to_string());
+        }
+    });
+    dialog.present(Some(&ui.win));
+}
+
 pub fn protokoll(ui: &Rc<Ui>, aar: i32) {
     let u = ui.clone();
     let (aar_tekst, neste) = (aar.to_string(), (aar + 1).to_string());

@@ -147,6 +147,8 @@ fn et_svar_som_strider_mot_teksten_i_banken_staar_oeverst() {
         a.extend(s);
         assert_eq!(kjor(t.path(), &a, "").0, 0);
     }
+    // Svarene kom uten tastatur, og eieren bekrefter dem (som i appen).
+    ekorn_core::kjerne::bekreft_svar(t.path(), 2025).unwrap();
     assert_eq!(kjor(t.path(), &["foer", "2025", "--skriv"], "").0, 0);
     let (_, ut) = kjor(t.path(), &["gjennomgang", "2025"], "");
     let merk = ut.find("## Merk særlig").expect("egen seksjon");

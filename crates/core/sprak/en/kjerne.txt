@@ -1171,3 +1171,9 @@ en: The year can't be closed: the distribution (dividend set aside or decided du
 
 nb: Nedbetalingen er større enn utestående lån fra selskap.
 en: The repayment is larger than the outstanding loan from the company.
+
+nb: {aar} er låst, og endres ikke.
+en: {aar} is locked, and is not changed.
+
+nb: {n} av svarene for {aar} er gitt av assistenten, og er forslag til du har bekreftet dem: {titler}. Se over og bekreft dem selv: i appen («Bekreft og skriv regnskapet»), eller ved tastaturet med ekorn foer {aar}. Ingenting er gjort.
+en: {n} of the answers for {aar} were given by the assistant, and are suggestions until you have confirmed them: {titler}. Look them over and confirm them yourself: in the app ("Confirm and write the accounts"), or at the keyboard with ekorn guide {aar}. Nothing was done.

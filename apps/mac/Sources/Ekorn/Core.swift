@@ -54,7 +54,14 @@ final class Core: ObservableObject {
         signal(SIGPIPE, SIG_IGN)
         let p = Process()
         let env = ProcessInfo.processInfo.environment
-        p.executableURL = env["EKORN_TJENESTE"].map { URL(fileURLWithPath: $0) }
+        // Et annet hjelpeprogram enn det i appen bare i en utviklerbygg: i appen som deles ut
+        // kan ikke en miljøvariabel bytte ut kjernen som låser og sender.
+        #if DEBUG
+        let annen = env["EKORN_TJENESTE"].map { URL(fileURLWithPath: $0) }
+        #else
+        let annen: URL? = nil
+        #endif
+        p.executableURL = annen
             ?? Bundle.main.url(forAuxiliaryExecutable: "ekorn-tjeneste")
             ?? Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/ekorn-tjeneste")
         let stdin = Pipe(), stdout = Pipe()

@@ -566,6 +566,12 @@ en: There is no key "{t}". Write for example "ctrl+l" or "f5"; "-" for no key.
 nb: Det finnes ingen tekst med id «{id}». Advarsler, avvik og det som føres i loggen kan ikke byttes.
 en: There is no text with the id "{id}". Warnings, discrepancies and what is written to the log cannot be replaced.
 
+nb: Teksten for «{id}» kan ikke byttes: det eieren sender, låser, sikrer eller bekrefter med, står alltid med Ekorns egne ord.
+en: The text for "{id}" cannot be replaced: what the owner submits, locks, backs up or confirms with always stands in Ekorn's own words.
+
+nb: Egen ordlyd for {ider} i {fil} er ikke brukt: det eieren sender, låser, sikrer eller bekrefter med, står alltid med Ekorns egne ord.
+en: Your own wording for {ider} in {fil} is not used: what the owner submits, locks, backs up or confirms with always stands in Ekorn's own words.
+
 nb: Det som skjules; stegene året må gjennom, advarsler og avvik kan ikke skjules
 en: What is hidden; the steps the year must go through, warnings and discrepancies cannot be hidden
 
@@ -1325,3 +1331,57 @@ en: Wait until what's running now has finished, then try again.
 
 nb: {aar} er låst: året er sendt inn, og endres aldri. En feil rettes med et bilag i det åpne året.
 en: {aar} is locked: the year has been submitted and is never changed. A mistake is put right with a correcting entry in the open year.
+
+nb: Assistenten har svart på {n} av spørsmålene. Svarene er forslag til du har sett over dem:
+en: The assistant answered {n} of the questions. The answers are proposals until you have looked them over:
+
+nb: Bekreft assistentens svar for {aar}
+en: Confirm the assistant's answers for {aar}
+
+nb: Bekreft og skriv regnskapet
+en: Confirm and write the accounts
+
+nb: Foreslått av assistenten, ikke bekreftet av deg.
+en: Proposed by the assistant, not confirmed by you.
+
+nb: Foreslått av assistenten. Se over svaret før du bekrefter det.
+en: Proposed by the assistant. Look over the answer before you confirm it.
+
+nb: Se over svarene assistenten ga, og gjør dem til dine
+en: Look over the assistant's answers, and make them yours
+
+nb: Skriv «{ord}» for å bekrefte assistentens svar. Ingenting er skrevet.
+en: Type "{ord}" to confirm the assistant's answers. Nothing was written.
+
+nb: Skriv «{skrives}»
+en: Type "{skrives}"
+
+nb: Stemmer de, er de dine svar når du bekrefter, og regnskapet skrives fra dem. Stemmer ett ikke, avbryt og ta det tilbake i lista over det som er gjort.
+en: If they are right, they become your answers when you confirm, and the accounts are written from them. If one is wrong, cancel and take it back in the list of what is done.
+
+nb: bekreft
+en: confirm
+
+nb: {n} av svarene er gitt av assistenten, og er merket «Foreslått av assistenten». Se over dem: du bekrefter dem før regnskapet skrives.
+en: {n} of the answers were given by the assistant, and are marked "Proposed by the assistant". Look them over: you confirm them before the accounts are written.
+
+nb: De krypterte kopiene av regnskapet sendes også hit: {hvor}. Legg det bare til hvis du selv har valgt stedet.
+en: The encrypted copies of the accounts will also be sent here: {hvor}. Only add it if you chose the place yourself.
+
+nb: Legge til et sted for kopiene?
+en: Add a place for the copies?
+
+nb: Nøkkelen lar Ekorn sende inn for selskapet. Den hemmelige delen blir liggende på denne maskinen. Lag den bare når du selv har bedt om det.
+en: The key lets Ekorn submit for the company. The secret part stays on this machine. Only make it when you asked for it yourself.
+
+nb: Nøkkelen låser opp de krypterte kopiene av regnskapet. Den lages på denne maskinen, og du tar vare på den selv. Lag den bare når du selv har bedt om det.
+en: The key unlocks the encrypted copies of the accounts. It is made on this machine, and you keep it safe yourself. Only make it when you asked for it yourself.
+
+nb: legg til
+en: add
+
+nb: nøkkel
+en: key
+
+nb: stedet i invitasjonen
+en: the place in the invitation

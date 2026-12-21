@@ -86,6 +86,9 @@ fn spoersmaal(svar: &Value) -> Value {
     innhold.clone()
 }
 
+/// Miljøet er felles for testene i denne fila: de som setter det, går etter hverandre.
+static MILJOE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 fn sandkasse(rot: &Path) {
     let t = rot.parent().unwrap();
     for (navn, sti) in [("EKORN_UTSEENDE", "utseende"), ("EKORN_OPPSETT", "maskinporten"), ("EKORN_LAGER", "lager"), ("HOME", "hjem"), ("USERPROFILE", "hjem")] {
@@ -102,6 +105,7 @@ fn en_hel_oekt_fra_tom_mappe_til_sendt_i_testmiljoeet() {
     let t = tempfile::tempdir().unwrap();
     let rot = t.path().join("Regnskap");
     fs::create_dir(&rot).unwrap();
+    let _miljoe = MILJOE.lock().unwrap_or_else(|e| e.into_inner());
     sandkasse(&rot);
     let mut o = Okt::ny();
 
@@ -200,7 +204,11 @@ fn en_hel_oekt_fra_tom_mappe_til_sendt_i_testmiljoeet() {
     let s = o.ok(json!({"cmd": "vis", "skjerm": "send", "aar": 2025}));
     assert_eq!(s["state"]["side"]["oppsett_foerst"], true);
     o.feil(json!({"cmd": "send", "aar": 2025, "hva": "aksjonaerregister", "bekreftelse": "send"}));
-    o.ok(json!({"cmd": "send_lag_noekkel"}));
+    // Nøkkelen lages bare når eieren har skrevet det dialogen ber om.
+    let d = o.ok(json!({"cmd": "send_lag_noekkel"}));
+    assert_eq!((d["result"]["dialog"]["cmd"].clone(), d["result"]["dialog"]["skrives"].clone()), (json!("send_lag_noekkel"), json!("nøkkel")), "{}", d["result"]);
+    assert_eq!(o.ok(json!({"cmd": "state"}))["state"]["side"]["maskinporten"]["klar"], false);
+    o.ok(json!({"cmd": "send_lag_noekkel", "bekreftelse": "Nøkkel"}));
     o.ok(json!({"cmd": "send_lagre_klient", "klient_id": "k", "kid": "kid"}));
     let s = o.ok(json!({"cmd": "state"}));
     assert_eq!(s["state"]["side"]["maskinporten"]["klar"], true);
@@ -210,8 +218,11 @@ fn en_hel_oekt_fra_tom_mappe_til_sendt_i_testmiljoeet() {
     let h = o.vent("send_proev");
     assert_eq!(h["ok"], true, "{h}");
 
-    // Produksjon spør først.
+    // Produksjon spør først, og «ja» alene er ikke nok: eieren skriver det dialogen ber om.
     let m = o.ok(json!({"cmd": "send_miljo", "miljo": "produksjon"}));
+    assert_eq!(m["result"]["dialog"]["hva"], "til_produksjon");
+    assert_eq!((m["result"]["dialog"]["skrives"].clone(), m["result"]["dialog"]["args"]["miljo"].clone()), (json!("produksjon"), json!("produksjon")));
+    let m = o.ok(json!({"cmd": "send_miljo", "miljo": "produksjon", "ja": true}));
     assert_eq!(m["result"]["dialog"]["hva"], "til_produksjon");
     assert_eq!(o.ok(json!({"cmd": "state"}))["state"]["side"]["miljo"]["id"], "test");
 
@@ -240,13 +251,20 @@ fn en_hel_oekt_fra_tom_mappe_til_sendt_i_testmiljoeet() {
     let d = o.ok(json!({"cmd": "dialog", "hva": "innstillinger"}));
     assert_eq!(d["result"]["lukk"], "Lukk");
 
+    // Låsen: bare med årstallet eieren skrev i dialogen.
+    let d = o.ok(json!({"cmd": "knapp", "knapp": "laas", "aar": 2025}));
+    assert_eq!((d["result"]["dialog"]["skrives"].clone(), d["result"]["dialog"]["svarfelt"].clone(), d["result"]["dialog"]["args"]["aar"].clone()), (json!("2025"), json!("bekreftelse"), json!(2025)), "{}", d["result"]);
+    for galt in [json!({"cmd": "laas", "aar": 2025}), json!({"cmd": "laas", "aar": 2025, "bekreftelse": "ja"}), json!({"cmd": "laas", "aar": 2025, "bekreftelse": "2024"})] {
+        assert_eq!(o.ok(galt)["result"]["dialog"]["cmd"], "laas");
+    }
+    assert!(!rot.join("2025/laast.json").exists(), "ikke låst uten bekreftelsen");
     // Et låst år endres aldri.
-    o.ok(json!({"cmd": "laas", "aar": 2025}));
+    o.ok(json!({"cmd": "laas", "aar": 2025, "bekreftelse": "2025"}));
     assert!(rot.join("2025/laast.json").exists());
     let laas = fs::read(rot.join("2025/laast.json")).unwrap();
     for galt in [
         json!({"cmd": "veiviser_angre", "aar": 2025}),
-        json!({"cmd": "laas", "aar": 2025}),
+        json!({"cmd": "laas", "aar": 2025, "bekreftelse": "2025"}),
         json!({"cmd": "protokoll", "aar": 2025, "dato": "21.05.2026"}),
         json!({"cmd": "send", "aar": 2025, "hva": "aarsregnskap", "bekreftelse": "send"}),
     ] {
@@ -260,6 +278,54 @@ fn en_hel_oekt_fra_tom_mappe_til_sendt_i_testmiljoeet() {
         assert!(!tekst.contains(FNR), "fødselsnummeret står i tilstanden");
         assert!(!tekst.contains("PRIVATE KEY") && !tekst.contains("AGE-SECRET-KEY"), "en nøkkel står i tilstanden");
     }
+}
+
+/// Svar en assistent har gitt (gjennom ekorn-mcp) vises for seg, og regnskapet skrives
+/// først når eieren har skrevet det dialogen ber om. Nøkler og nye steder for kopiene krever
+/// det samme: en linje på standard inn alene gjør ingenting.
+#[test]
+fn assistentens_svar_noekler_og_nye_steder_for_kopiene_krever_eierens_bekreftelse() {
+    use ekorn_core::kjerne::{self, Svarutfall};
+    let t = tempfile::tempdir().unwrap();
+    let rot = t.path().join("Regnskap");
+    fs::create_dir_all(rot.join("2025")).unwrap();
+    let _miljoe = MILJOE.lock().unwrap_or_else(|e| e.into_inner());
+    sandkasse(&rot);
+    fs::write(rot.join("selskap.yaml"), SELSKAP).unwrap();
+    fs::write(rot.join("2025/bankeksport.csv"), BANK).unwrap();
+    let svar: [(&str, &[(&str, &str)]); 10] = [("ingen", &[]), ("tall", &[("andre_driftskostnader", "100")]), ("stemmer", &[]), ("laan_inn", &[]), ("vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]), ("nei", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "67413")]), ("ingen", &[]), ("ingen", &[])];
+    for (valg, felt) in svar {
+        let s = kjerne::veiviser_naa(&rot, 2025).unwrap().neste.unwrap();
+        assert!(matches!(kjerne::veiviser_svar_fra_assistent(&rot, 2025, &s, valg, felt).unwrap(), Svarutfall::Lagret(_)));
+    }
+    let mut o = Okt::ny();
+    o.ok(json!({"cmd": "open", "path": rot}));
+    let s = o.ok(json!({"cmd": "vis", "skjerm": "veiviser", "aar": 2025}));
+    let steg = s["state"]["side"]["ferdige"]["steg"].as_array().unwrap().clone();
+    assert!(steg.iter().filter(|s| s["assistent"] == true).count() == 10 && steg.iter().filter(|s| s["assistent"] == true).all(|s| s["flagg"].as_str().unwrap().contains("Foreslått av assistenten")), "{steg:?}");
+    assert_eq!(s["state"]["side"]["innhold"]["skriv"]["bekreft"], true);
+    let d = o.ok(json!({"cmd": "veiviser_skriv", "aar": 2025}));
+    let d = &d["result"]["dialog"];
+    assert_eq!((d["skrives"].clone(), d["cmd"].clone(), d["args"]["aar"].clone()), (json!("bekreft"), json!("veiviser_skriv"), json!(2025)), "{d}");
+    assert!(d["tekst"].as_str().unwrap().contains("Assistenten har svart på 10"), "{d}");
+    o.ok(json!({"cmd": "veiviser_skriv", "aar": 2025, "bekreftelse": "ja"}));
+    assert!(!rot.join("2025/regnskap.md").exists(), "ikke skrevet uten bekreftelsen");
+    let s = o.ok(json!({"cmd": "veiviser_skriv", "aar": 2025, "bekreftelse": "Bekreft"}));
+    assert_eq!(s["state"]["side"]["innhold"]["skrevet"], true, "{}", s["state"]["side"]["kvittering"]);
+    assert!(kjerne::ubekreftede(&rot, 2025).is_empty());
+
+    // Nøkkelen til kopiene og et nytt sted for dem: bare med det eieren skrev.
+    let d = o.ok(json!({"cmd": "ny_nokkel", "aar": 2025}));
+    assert_eq!(d["result"]["dialog"]["cmd"], "ny_nokkel");
+    let kopier = t.path().join("kopier");
+    fs::create_dir(&kopier).unwrap();
+    let d = o.ok(json!({"cmd": "lager_mappe", "path": kopier, "land": "NO"}));
+    assert_eq!((d["result"]["dialog"]["cmd"].clone(), d["result"]["dialog"]["skrives"].clone()), (json!("lager_mappe"), json!("legg til")), "{}", d["result"]);
+    assert!(d["result"]["dialog"]["tekst"].as_str().unwrap().contains(&kopier.display().to_string()));
+    let s = o.ok(json!({"cmd": "vis", "skjerm": "lagring"}));
+    assert!(!s.to_string().contains(&kopier.display().to_string().replace('\\', "\\\\")), "ingen mappe er lagt til");
+    let d = o.ok(json!({"cmd": "lager_invitasjon", "tekst": "ekorn-invitasjon-noe"}));
+    assert_eq!(d["result"]["dialog"]["cmd"], "lager_invitasjon");
 }
 
 #[test]

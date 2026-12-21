@@ -112,6 +112,8 @@ Et objekt med tekst-id og ny tekst. Reglene:
 - Står det plassholdere i Ekorns egen tekst, som `{aar}`, må den nye teksten ha nøyaktig de samme.
 - Behold meningen. Teksten skal fortsatt si hva knappen gjør: appen er for en som ikke er regnskapsfører, og skal være klar og udramatisk.
 
+Tekstene der noe sendes, låses, sikres, får en nøkkel eller bekreftes har id, men kan **ikke** byttes, av noen: id-ene som begynner med `send.`, `laas.`, `kort.send`, `kort.laas`, `kort.sikre`, `kort.lag_nokkel`, `kort.velg_mappe`, `kort.filer`, `kort.tallgrunnlag`, `kort.protokoll`, `protokoll.`, `tallgrunnlag.`, `veiviser.gjenstaar.laas` og `veiviser.gjenstaar.filer`. En endring som prøver, avvises. Står de i fila fra før, brukes de ikke, og appen sier fra: en assistent som har lest tekst den ikke burde stole på, skal ikke kunne kalle «Send» for «Avbryt».
+
 Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene og forklaringene i veiviseren, alle advarsler («Kan ikke velges», «Merk særlig», advarselen før et år låses, «Et låst år er endret»), avvik og funn, hvor mange bilag som mangler, setningen om at Ekorn er et hjelpeverktøy og ikke en regnskapsfører, og alt som føres i loggen.
 
 | Id | Ekorns egen tekst |

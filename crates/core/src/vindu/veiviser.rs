@@ -77,6 +77,9 @@ pub struct Skriv {
     /// knappen er en advarsel. Send `erstatt: true` til `veiviser_skriv`.
     pub erstatt: bool,
     pub advarsel: Option<String>,
+    /// En assistent har svart på noe: eieren bekrefter svarene i denne dialogen først, og
+    /// det eieren skrev sendes som `bekreftelse` til `veiviser_skriv`.
+    pub bekreft: Option<Box<super::steg::Bekreft>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -122,6 +125,8 @@ pub struct Steg {
     pub flagg: Option<String>,
     /// Et svar med et flagg kan tas tilbake herfra, ikke bare det siste.
     pub ta_tilbake: Option<Angre>,
+    /// Svaret er gitt av en assistent, og eieren har ikke bekreftet det.
+    pub assistent: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -198,13 +203,21 @@ fn ferdig(rot: &Path, aar: i32, vv: &Veiviser, u: &Utseende) -> Ferdig {
     let skrevet = std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).ok();
     let i_takt = skrevet.as_deref().is_some_and(|md| kjerne::veiviser_avvik(rot, aar, md).is_none());
     // Flagg og merknader er Ekorns egne, og står alltid.
-    let flagg: Vec<String> = vv.ferdige.iter().filter_map(|f| f.flagg.as_deref()).map(uten_kommandoer).collect();
+    let mut flagg: Vec<String> = vv.ferdige.iter().filter_map(|f| f.flagg.as_deref()).map(uten_kommandoer).collect();
+    // Svar fra en assistent er forslag: det står først, og eieren bekrefter dem før noe skrives.
+    let bekreft = super::steg::bekreft_svarene(rot, aar).map(Box::new);
+    if bekreft.is_some() {
+        flagg.insert(0, tr!("{n} av svarene er gitt av assistenten, og er merket «Foreslått av assistenten». Se over dem: du bekrefter dem før regnskapet skrives.", n = vv.assistent.len()));
+    }
+    let i_takt = i_takt && bekreft.is_none();
     let skriv = (!i_takt).then(|| {
         let fremmed = skrevet.as_deref().is_some_and(|md| !md.contains("Ført med Ekorns veiviser"));
         if fremmed {
-            Skriv { knapp: tr!("Erstatt regnskapet som ligger der"), hjelp: String::new(), erstatt: true, advarsel: Some(tr!("Det ligger allerede et regnskap for {aar} som ikke er ført med veiviseren. Det erstattes hvis du skriver regnskapet nå.", aar)) }
+            Skriv { knapp: tr!("Erstatt regnskapet som ligger der"), hjelp: String::new(), erstatt: true, advarsel: Some(tr!("Det ligger allerede et regnskap for {aar} som ikke er ført med veiviseren. Det erstattes hvis du skriver regnskapet nå.", aar)), bekreft: bekreft.clone() }
+        } else if let Some(b) = bekreft.clone() {
+            Skriv { knapp: b.knapp.clone(), hjelp: tr!("Se over svarene assistenten ga, og gjør dem til dine"), erstatt: false, advarsel: None, bekreft: Some(b) }
         } else {
-            Skriv { knapp: t(u, "veiviser.skriv"), hjelp: t(u, "veiviser.skriv.hjelp"), erstatt: false, advarsel: None }
+            Skriv { knapp: t(u, "veiviser.skriv"), hjelp: t(u, "veiviser.skriv.hjelp"), erstatt: false, advarsel: None, bekreft: None }
         }
     });
     let paakrevd = vv.bilag.iter().filter(|b| b.paakrevd).count();
@@ -275,13 +288,19 @@ pub fn side(rot: &Path, aar: i32, u: &Utseende) -> Side {
         let steg = vv
             .ferdige
             .iter()
-            .map(|f| Steg {
-                id: f.id.clone(),
-                tittel: f.tittel.clone(),
-                utfall: f.utfall.clone(),
-                grunn: if f.automatisk { tf(u, "veiviser.regel", &[("grunn", &f.grunn)]) } else { f.grunn.clone() },
-                flagg: f.flagg.as_deref().map(uten_kommandoer),
-                ta_tilbake: (f.flagg.is_some() && !f.automatisk).then(|| Angre { id: Some(f.id.clone()), knapp: t(u, "veiviser.ta_tilbake"), hjelp: t(u, "veiviser.angre.hjelp") }),
+            .map(|f| {
+                // Et svar fra en assistent står for seg, med en merknad som ikke kan skjules.
+                let assistent = !f.automatisk && vv.assistent.contains(&f.id);
+                let flagg = f.flagg.as_deref().map(uten_kommandoer);
+                Steg {
+                    id: f.id.clone(),
+                    tittel: f.tittel.clone(),
+                    utfall: f.utfall.clone(),
+                    grunn: if f.automatisk { tf(u, "veiviser.regel", &[("grunn", &f.grunn)]) } else if assistent { tr!("Foreslått av assistenten, ikke bekreftet av deg.") } else { f.grunn.clone() },
+                    ta_tilbake: ((flagg.is_some() || assistent) && !f.automatisk).then(|| Angre { id: Some(f.id.clone()), knapp: t(u, "veiviser.ta_tilbake"), hjelp: t(u, "veiviser.angre.hjelp") }),
+                    flagg: if assistent { Some(flagg.map_or_else(|| tr!("Foreslått av assistenten. Se over svaret før du bekrefter det."), |f| format!("{} {f}", tr!("Foreslått av assistenten. Se over svaret før du bekrefter det.")))) } else { flagg },
+                    assistent,
+                }
             })
             .collect();
         let aapen = u.done_open || vv.neste.is_none() && vv.utenfor.is_none();

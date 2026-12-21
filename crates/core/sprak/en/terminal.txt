@@ -822,3 +822,12 @@ en: Or set up a new company here:
 
 nb: EKORN_MAPPE er satt, så Ekorn viser {vist}, ikke {staar} i mappa du står i. Vil du ha det her: ekorn --mappe . (eller fjern EKORN_MAPPE).
 en: EKORN_MAPPE is set, so Ekorn is showing {vist}, not {staar} in the folder you're in. To work on the one here: ekorn --mappe . (or unset EKORN_MAPPE).
+
+nb: Bekreftelsen skrives av eieren ved tastaturet: standard inn er ikke en terminal, så ingenting er bekreftet.
+en: The owner types the confirmation at the keyboard: standard input is not a terminal, so nothing was confirmed.
+
+nb: Eieren bekreftet {n} svar fra assistenten.
+en: The owner confirmed {n} answers from the assistant.
+
+nb: Svarene er ikke bekreftet, og regnskapet er ikke skrevet.
+en: The answers were not confirmed, and the accounts were not written.

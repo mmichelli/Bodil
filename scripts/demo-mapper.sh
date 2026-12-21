@@ -76,15 +76,15 @@ svar | kjoer ferdig
   echo '{"cmd":"protokoll","aar":2025,"dato":"20.05.2026"}'
   echo '{"cmd":"tallgrunnlag","aar":2025,"verdi":"50000"}'
   echo '{"cmd":"filer","aar":2025}'
-  echo '{"cmd":"send_lag_noekkel"}'
+  echo '{"cmd":"send_lag_noekkel","bekreftelse":"nøkkel"}'
   echo '{"cmd":"send_lagre_klient","klient_id":"demo-klient","kid":"demo-kid"}'
   echo '{"cmd":"send","aar":2025,"hva":"aksjonaerregister","bekreftelse":"send"}'
 } | kjoer holding
 
 cp -r "$ut/holding/." "$ut/laast/"
 {
-  echo '{"cmd":"laas","aar":2025}'
-  echo '{"cmd":"lager_mappe","path":"'"$U/kopier"'","land":"NO"}'
+  echo '{"cmd":"laas","aar":2025,"bekreftelse":"2025"}'
+  echo '{"cmd":"lager_mappe","path":"'"$U/kopier"'","land":"NO","bekreftelse":"legg til"}'
 } | kjoer laast
 
 # Selskapet fra skjemaet: to aksjonærer, og bare bankinnskuddet i åpningsbalansen.

@@ -287,14 +287,23 @@ fn tegn_ferdig(ui: &Rc<Ui>, f: &vv::Ferdig) {
         } else {
             med_tast(framhev(pille(&sk.knapp, &sk.hjelp)), "svar")
         };
-        let (u, erstatt) = (ui.clone(), sk.erstatt);
+        let (u, erstatt, bekreft) = (ui.clone(), sk.erstatt, sk.bekreft.clone());
         skriv.connect_clicked(move |_| {
             let aar = u.aar.get();
-            let r = steg::skriv(&u.rot, aar, erstatt, &i_dag().to_string());
-            let gikk = r.is_ok();
-            kvitter(&u, r);
-            if gikk {
-                tips_skrevet(&u, aar);
+            let skrevet = move |u: &Rc<Ui>, r: Result<String, String>| {
+                let gikk = r.is_ok();
+                kvitter(u, r);
+                if gikk {
+                    tips_skrevet(u, aar);
+                }
+            };
+            match &bekreft {
+                // Svar fra en assistent: eieren ser dem og skriver det dialogen ber om først.
+                Some(b) => {
+                    let u2 = u.clone();
+                    crate::steg::bekreft(&u, b, move |ord| skrevet(&u2, steg::bekreft_og_skriv(&u2.rot, aar, erstatt, &ord, &i_dag().to_string())));
+                }
+                None => skrevet(&u, steg::skriv(&u.rot, aar, erstatt, &i_dag().to_string())),
             }
         });
         match &sk.advarsel {

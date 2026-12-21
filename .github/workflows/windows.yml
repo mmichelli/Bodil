@@ -52,7 +52,10 @@ jobs:
           bash scripts/demo-mapper.sh target/falsk/release/ekorn-tjeneste.exe C:/ekorn-demo
           Get-Content C:\ekorn-demo\miljo.env | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "env:$k" $v }
           $env:EKORN_SPRAK = "nb"
-          $env:EKORN_TJENESTE = "$PWD\target\falsk\release\ekorn-tjeneste.exe"
+          # Appen leser EKORN_TJENESTE bare i en utviklerbygg: skjermbildene tas med en kopi av
+          # appen der hjelpeprogrammet ved siden av er den med falsk transport. «out» er urørt.
+          Copy-Item out skjerm -Recurse
+          Copy-Item target\falsk\release\ekorn-tjeneste.exe skjerm -Force
           $crash = "$env:LOCALAPPDATA\Ekorn\crash.txt"
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $skjermer = [ordered]@{
@@ -70,7 +73,7 @@ jobs:
             # To aksjonærer, lagret fra skjemaet: rull ned til dem.
             $env:EKORN_SKJEMA_VIS = if ($navn -eq "skjema-aksjonaerer") { "aksjonaerer" } else { "" }
             $env:EKORN_MAPPE = if ($skjermer[$navn]) { "C:\ekorn-demo\$($skjermer[$navn])" } else { "" }
-            $p = Start-Process -FilePath out\ekorn-app.exe -PassThru
+            $p = Start-Process -FilePath skjerm\ekorn-app.exe -PassThru
             Start-Sleep -Seconds 12
             if ($p.HasExited) { Get-Content $crash -ErrorAction SilentlyContinue; throw "ekorn-app avsluttet med kode $($p.ExitCode) på $navn" }
             if (Test-Path $crash) { Get-Content $crash; throw "ekorn-app skrev en feil på $navn" }

@@ -28,7 +28,13 @@ public sealed class Core
     public Core(DispatcherQueue ui)
     {
         this.ui = ui;
+        // Another helper than the one next to the app only in a debug build: in the app that is
+        // handed out, an environment variable cannot swap the core that locks and submits.
+#if DEBUG
         var exe = Environment.GetEnvironmentVariable("EKORN_TJENESTE") is { Length: > 0 } e ? e : Path.Combine(AppContext.BaseDirectory, "ekorn-tjeneste.exe");
+#else
+        var exe = Path.Combine(AppContext.BaseDirectory, "ekorn-tjeneste.exe");
+#endif
         try
         {
             process = Process.Start(new ProcessStartInfo(exe)
