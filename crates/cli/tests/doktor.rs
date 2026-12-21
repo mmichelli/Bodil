@@ -35,6 +35,13 @@ fn mappe() -> Mappe {
     Mappe { _t: t, rot, hjem, bin }
 }
 
+/// Linja om git når mappa ikke er et git-repo. PATH i testene har git bare på Unix,
+/// der den lenkes inn; på Windows finner doktoren ingen git.
+#[cfg(unix)]
+const INGEN_GIT: &str = "✓ Mappa ligger ikke i git";
+#[cfg(not(unix))]
+const INGEN_GIT: &str = "✓ git er ikke installert";
+
 fn ekorn(m: &Mappe, args: &[&str], miljo: &[(&str, &str)]) -> (i32, String) {
     let mut k = Command::new(env!("CARGO_BIN_EXE_ekorn"));
     k.arg("--mappe").arg(&m.rot).args(args).env("HOME", &m.hjem).env("PATH", &m.bin).env("LANG", "nb_NO.UTF-8");
@@ -93,7 +100,7 @@ fn alt_i_orden_gir_kode_0_og_endrer_ingenting() {
     let foer = alt_i(&m.hjem).into_iter().chain(alt_i(&m.rot)).collect::<Vec<_>>();
     let (kode, ut) = doktor(&m);
     assert_eq!(kode, 0, "{ut}");
-    for del in ["Programmene", &format!("Ekorn {}", env!("CARGO_PKG_VERSION")), "Mappa", "valgt med --mappe", "✓ selskap.yaml kan leses: Eksempel Holding AS", "Regnskapsår: 2025 (låst).", "✓ Mappa ligger ikke i git", "✓ De låste årene er uendret siden de ble låst: 2025.", "✓ 2025: bilaget stemmer med sjekksummen.", "Maskinporten er ikke satt opp", "! Ingen lagringssteder er satt opp. Legg til minst tre", "Nøkkelen til de krypterte kopiene finnes ikke", "Ekorn snakker bokmål: følger maskinens språk.", "Ingen problemer,"] {
+    for del in ["Programmene", &format!("Ekorn {}", env!("CARGO_PKG_VERSION")), "Mappa", "valgt med --mappe", "✓ selskap.yaml kan leses: Eksempel Holding AS", "Regnskapsår: 2025 (låst).", INGEN_GIT, "✓ De låste årene er uendret siden de ble låst: 2025.", "✓ 2025: bilaget stemmer med sjekksummen.", "Maskinporten er ikke satt opp", "! Ingen lagringssteder er satt opp. Legg til minst tre", "Nøkkelen til de krypterte kopiene finnes ikke", "Ekorn snakker bokmål: følger maskinens språk.", "Ingen problemer,"] {
         assert!(ut.contains(del), "mangler «{del}»:\n{ut}");
     }
     assert!(!ut.contains('✗'), "{ut}");
