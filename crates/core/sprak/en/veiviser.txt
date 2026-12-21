@@ -1254,3 +1254,6 @@ en: The loan has been settled, in full or in part, without the money going throu
 
 nb: Et oppgjør ved motregning står ikke i bankeksporten, og et salg av aksjer til långiveren som gjøres opp mot lånet, fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
 en: A settlement by set-off isn't in the bank export, and Ekorn doesn't keep books for a sale of shares to the lender that is settled against the loan. The year stops, and an accountant must do the books for it.
+
+nb: Bankeksporten har beløp som til sammen er større enn Ekorn regner med (13 sifre i kroner). Kontroller fila.
+en: The amounts in the bank export add up to more than Ekorn handles (13 digits in kroner). Check the file.

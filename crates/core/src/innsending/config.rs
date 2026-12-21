@@ -3,7 +3,7 @@
 //! `les_aksjonaerregisteroppgave`, og vises aldri i feilsøkingsutskrift.
 
 use chrono::{Datelike, NaiveDate};
-use yaml_rust2::{Yaml, YamlLoader};
+use yaml_rust2::Yaml;
 
 use crate::{n_, tr};
 
@@ -408,7 +408,7 @@ fn maa_finnes<'a>(s: &'a Yaml, nokkel: &str, felt: &str) -> Result<&'a Yaml, Kon
 }
 
 pub fn les_raa(yaml: &str) -> Result<Yaml, KonfigFeil> {
-    let mut dok = YamlLoader::load_from_str(yaml).map_err(|e| KonfigFeil { melding: tr!("config.yaml er ikke gyldig YAML: {feil}", feil = e), felt: String::new() })?;
+    let mut dok = crate::yaml::last(yaml).map_err(|e| KonfigFeil { melding: tr!("config.yaml er ikke gyldig YAML: {feil}", feil = e), felt: String::new() })?;
     let rot = if dok.is_empty() { Yaml::Hash(Default::default()) } else { dok.remove(0) };
     match rot {
         Yaml::Null => Ok(Yaml::Hash(Default::default())),

@@ -262,3 +262,14 @@ fn fil_med_foedselsnummer_i_innholdet_legges_ikke_ved() {
     kjerne::legg_ved_bilag(rot, 2025, "1", &rot.join("a.pdf")).unwrap();
     assert_eq!(kjerne::bilag(rot, 2025).unwrap()[0].filer.len(), 1);
 }
+
+#[test]
+fn beloep_som_ikke_faar_plass_i_regnskapet_avvises() {
+    // Ett beløp med for mange sifre er ikke et beløp, og summen av mange store går aldri rundt.
+    let e = ekorn_core::veiviser::les_bankeksport("dato,beskrivelse,belop\n2025-01-02,x,92233720368547758\n", 2025).unwrap_err();
+    assert!(e.contains("ikke et gyldig beløp"), "{e}");
+    let mange = "dato,beskrivelse,belop\n".to_string() + &"2025-01-02,x,9999999999999\n".repeat(2);
+    let e = ekorn_core::veiviser::les_bankeksport(&mange, 2025).unwrap_err();
+    assert!(e.contains("13 sifre"), "{e}");
+    assert!(ekorn_core::veiviser::les_bankeksport("dato,beskrivelse,belop\n2025-01-02,x,9999999999999\n", 2025).is_ok());
+}

@@ -17,6 +17,7 @@ pub mod spor;
 pub mod sprak;
 pub mod tla;
 pub mod veiviser;
+pub mod yaml;
 pub mod laas;
 pub mod lager;
 pub mod lov;

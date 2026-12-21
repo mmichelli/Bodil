@@ -192,7 +192,8 @@ const VALG: [(&str, &[&str]); 26] = [
     ("status", &[]),
     ("sprak", &[]),
     ("kontroller", &["--streng"]),
-    ("laas", &["--ja"]),
+    // Ingen `--ja`: låsingen bekreftes ved tastaturet (se `ved_tastaturet`).
+    ("laas", &[]),
     ("ny-nokkel", &[]),
     ("sikre", &["--til"]),
     ("sjekk", &[]),
@@ -216,12 +217,14 @@ const VALG: [(&str, &[&str]); 26] = [
 /// Sier fra om et valg kommandoen ikke tar, med det nærmeste den tar.
 fn ukjent_valg(kommando: &str, args: &[String]) -> Option<String> {
     let kjente = VALG.iter().find(|(k, _)| *k == kommando)?.1;
+    // Testene låser uten spørsmål; det godtas bare i en utviklerbygging (`proeve`).
+    let proevevalg = |a: &str| kommando == "laas" && a == "--ja" && proeve();
     // På engelsk heter kommandoen det hjelpen kaller den.
     let kommando = match ENGELSKE_NAVN.iter().find(|(_, nb)| *nb == kommando) {
         Some((en, _)) if sprak::naa() != Sprak::Nb => en,
         _ => kommando,
     };
-    let valg = args.iter().skip(1).find(|a| a.starts_with("--") && !kjente.contains(&a.as_str()))?;
+    let valg = args.iter().skip(1).find(|a| a.starts_with("--") && !kjente.contains(&a.as_str()) && !proevevalg(a))?;
     let naermest = kjente.iter().filter(|k| avstand(k, valg) <= 2 || (valg.len() > 3 && k.starts_with(valg.as_str()))).min_by_key(|k| avstand(k, valg));
     let mut hint = match (naermest, kjente) {
         (Some(k), _) => tr!("Mente du {k}?", k),
@@ -475,6 +478,7 @@ fn main() {
             .and_then(|mangler| {
                 let a = aar(1);
                 mangler.iter().for_each(|m| println!("{}", tr!("Merk: {m}", m)));
+                ved_tastaturet(&tr!("Å låse et år kan ikke angres"))?;
                 if !args.iter().any(|x| x == "--ja") {
                     println!("{}", tr!("Å låse {a} kan ikke angres. Gjør det først når året er sendt inn og bekreftet:\netterpå kan ingen filer i {a}/ endres, og feil rettes med bilag i det åpne året.", a));
                     print!("{} ", tr!("Skriv {a} for å låse, eller noe annet for å la være:", a));
@@ -583,7 +587,7 @@ fn main() {
                     0
                 })
             } else {
-                oppsett::les(&oppsett::mappe()).and_then(|(klient, miljo)| {
+                ved_tastaturet(&tr!("Å sende inn til myndighetene kan ikke angres")).and_then(|()| oppsett::les(&oppsett::mappe())).and_then(|(klient, miljo)| {
                     let v = kjerne::kan_sendes(&rot, aaret_, hva, miljo)?;
                     v.linjer.iter().cloned().for_each(&mut si);
                     if let Some(a) = &v.advarsel {
@@ -1115,6 +1119,23 @@ fn sprak_kommando(valg: Option<&str>) -> Result<i32, String> {
     });
     println!("{}", tr!("Valget er lagret i {fil}.", fil = fil.display()));
     Ok(0)
+}
+
+/// Testene kjører Ekorn uten terminal. Bare en utviklerbygging (`cargo test`) lar dem
+/// late som: en utgave bygget med `--release` ser aldri på `EKORN_PROEVE_TASTATUR`.
+fn proeve() -> bool {
+    cfg!(debug_assertions) && std::env::var_os("EKORN_PROEVE_TASTATUR").is_some_and(|v| v == "1")
+}
+
+/// Å sende og å låse skal bekreftes av eieren selv. Et svar fra et skript, en pipe eller en
+/// AI-assistent med skall er ikke en bekreftelse: Ekorn spør bare når både inndata og utdata
+/// er en terminal.
+fn ved_tastaturet(hva: &str) -> Result<(), String> {
+    use std::io::IsTerminal;
+    if (std::io::stdin().is_terminal() && std::io::stdout().is_terminal()) || proeve() {
+        return Ok(());
+    }
+    Err(tr!("{hva}, og må bekreftes av eieren ved tastaturet: kjør kommandoen selv i en terminal, eller bruk Ekorn-vinduet. Ingenting er endret.", hva))
 }
 
 /// Stiller et spørsmål i terminalen. `None` når det ikke kommer noe svar.

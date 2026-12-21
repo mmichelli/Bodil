@@ -13,3 +13,4 @@ pub mod naering;
 pub mod skatt;
 pub mod skattemelding;
 mod xml;
+pub(crate) use xml::tekst as xml_tekst;

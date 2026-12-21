@@ -164,3 +164,74 @@ fn gjennomgangen_viser_bilagene_uten_innholdet() {
     assert!(g.contains("## Bilag") && g.contains("arsoppgave.pdf") && g.contains("mangler"), "{g}");
     assert!(!g.contains("hemmelig innhold"));
 }
+
+#[test]
+fn et_navn_i_lista_som_peker_ut_av_bilagsmappa_godtas_aldri() {
+    let t = foert();
+    let rot = t.path();
+    fs::write(rot.join("hemmelig.txt"), b"ikke et bilag").unwrap();
+    for fil in ["../../hemmelig.txt", "../selskap.yaml", "/etc/passwd", "a/b.pdf", "a\\\\b.pdf", "C:x.pdf", "..", "."] {
+        fs::write(rot.join("2025/bilag.yaml"), format!("bilag:\n  - id: \"saldo\"\n    gjelder: \"x\"\n    fil: \"{fil}\"\n    sha256: \"0\"\n")).unwrap();
+        let e = kjerne::bilag(rot, 2025).unwrap_err();
+        assert!(e.contains("ikke er et filnavn"), "{fil}: {e}");
+        assert!(kjerne::fjern_bilag(rot, 2025, fil).is_err(), "{fil}");
+        assert!(kjerne::bilag_avvik(rot, 2025).is_err(), "{fil}");
+    }
+    assert!(rot.join("hemmelig.txt").exists() && rot.join("selskap.yaml").exists());
+}
+
+#[test]
+fn ankre_og_alias_i_lista_avvises() {
+    let t = foert();
+    let rot = t.path();
+    fs::write(rot.join("2025/bilag.yaml"), "x: &a [1, 2]\nbilag: *a\n").unwrap();
+    assert!(kjerne::bilag(rot, 2025).unwrap_err().contains("alias"));
+}
+
+#[cfg(unix)]
+#[test]
+fn en_lenke_i_bilagsmappa_leses_slettes_og_pakkes_aldri() {
+    let t = foert();
+    let rot = t.path();
+    let utenfor = rot.join("utenfor.txt");
+    fs::write(&utenfor, b"noe annet").unwrap();
+    let fil = rot.join("a.pdf");
+    fs::write(&fil, b"a").unwrap();
+    kjerne::legg_ved_bilag(rot, 2025, "1", &fil).unwrap();
+    let navn = krav(rot)[0].filer[0].clone();
+    // Kopien byttes mot en lenke til en fil med samme innhold: den teller ikke som bilaget.
+    fs::write(&utenfor, b"a").unwrap();
+    fs::remove_file(rot.join("2025/bilag").join(&navn)).unwrap();
+    std::os::unix::fs::symlink(&utenfor, rot.join("2025/bilag").join(&navn)).unwrap();
+    let rad = &krav(rot)[0];
+    assert!(rad.filer.is_empty() && rad.feil.as_deref().unwrap().contains("ikke en vanlig fil"), "{rad:?}");
+    assert!(kjerne::fjern_bilag(rot, 2025, &navn).unwrap_err().contains("ikke en vanlig fil"));
+    assert!(utenfor.exists());
+    let p = ekorn_core::regnskapsforer::bygg_pakke(rot, 2025, "2026-02-01", false).unwrap();
+    assert!(!p.filer.iter().any(|(sti, _)| sti.starts_with("bilag/")), "{:?}", p.filer.iter().map(|f| &f.0).collect::<Vec<_>>());
+    // En dinglende lenke der et nytt bilag skal skrives, skrives ikke gjennom.
+    fs::remove_file(rot.join("2025/bilag").join(&navn)).unwrap();
+    kjerne::fjern_bilag(rot, 2025, &navn).unwrap();
+    let maal = rot.join("skrevet-gjennom-lenka");
+    std::os::unix::fs::symlink(&maal, rot.join("2025/bilag").join(&navn)).unwrap();
+    kjerne::legg_ved_bilag(rot, 2025, "1", &fil).unwrap();
+    assert!(!maal.exists());
+    assert_ne!(krav(rot)[0].filer[0], navn);
+}
+
+#[cfg(unix)]
+#[test]
+fn en_lenke_til_en_noekkel_legges_ikke_ved() {
+    let t = foert();
+    let rot = t.path();
+    let andre = tempfile::tempdir().unwrap();
+    for hemmelig in ["nokkel.txt", "lager-signering.txt", "maskinporten_privat.pem", ".env"] {
+        let maal = andre.path().join(hemmelig);
+        fs::write(&maal, b"AGE-SECRET-KEY-1").unwrap();
+        let lenke = rot.join(format!("faktura-{hemmelig}.pdf"));
+        std::os::unix::fs::symlink(&maal, &lenke).unwrap();
+        let e = kjerne::legg_ved_bilag(rot, 2025, "1", &lenke).unwrap_err();
+        assert!(e.contains("nøkkel"), "{hemmelig}: {e}");
+    }
+    assert!(!rot.join("2025/bilag").exists() || fs::read_dir(rot.join("2025/bilag")).unwrap().next().is_none());
+}

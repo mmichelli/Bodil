@@ -831,3 +831,12 @@ en: The owner confirmed {n} answers from the assistant.
 
 nb: Svarene er ikke bekreftet, og regnskapet er ikke skrevet.
 en: The answers were not confirmed, and the accounts were not written.
+
+nb: {hva}, og må bekreftes av eieren ved tastaturet: kjør kommandoen selv i en terminal, eller bruk Ekorn-vinduet. Ingenting er endret.
+en: {hva}, and must be confirmed by the owner at the keyboard: run the command yourself in a terminal, or use the Ekorn window. Nothing was changed.
+
+nb: Å låse et år kan ikke angres
+en: Locking a year cannot be undone
+
+nb: Å sende inn til myndighetene kan ikke angres
+en: Submitting to the authorities cannot be undone

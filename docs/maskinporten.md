@@ -72,7 +72,9 @@ ekorn innsending 2025
 ekorn send 2025 aksjonaerregister
 ```
 
-viser hva som sendes, og sender først når du har bekreftet. Hvert kall vises med mottaker,
+viser hva som sendes, og sender først når du har bekreftet. Bekreftelsen må skrives ved
+tastaturet: `ekorn send` (og `ekorn laas`) avviser svar fra et skript, en pipe eller en
+AI-assistent med skall, og sier at du kan kjøre kommandoen selv eller bruke vinduet. Hvert kall vises med mottaker,
 steg og svar, og hvert forsøk havner i loggen (`ekorn logg 2025`), også de som feiler eller
 avbrytes. Tokener, innholdet i filene og fødselsnummer skrives aldri til skjerm eller logg.
 Kvitteringen lagres i `2025/innsending/kvittering_<dokument>.json`, med sjekksummen av det

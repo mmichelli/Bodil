@@ -64,16 +64,20 @@ fn tekst(n: roxmltree::Node, sti: &[&str]) -> Option<String> {
     naa.text().map(str::trim).filter(|t| !t.is_empty()).map(String::from)
 }
 
+/// Et beløp i øre, med punktum som desimaltegn og høyst ett minus foran (som `folio::til_ore`).
+/// Flere enn to desimaler godtas bare når resten er nuller.
 fn ore(s: &str) -> Option<i64> {
     let s = s.trim();
-    let (heltall, des) = s.split_once('.').unwrap_or((s, "0"));
-    let des = format!("{des:0<2}");
-    if des.len() > 2 && des[2..].chars().any(|c| c != '0') {
+    let (negativ, tall) = match s.strip_prefix('-') {
+        Some(r) => (true, r),
+        None => (false, s),
+    };
+    let (kr, des) = tall.split_once('.').unwrap_or((tall, ""));
+    if kr.is_empty() || kr.len() > 13 || !kr.bytes().chain(des.bytes()).all(|b| b.is_ascii_digit()) || des.bytes().skip(2).any(|b| b != b'0') {
         return None;
     }
-    let kr: i64 = heltall.trim_start_matches('-').parse().ok()?;
-    let ore: i64 = des[..2].parse().ok()?;
-    Some(kr * 100 + ore)
+    let ore = kr.parse::<i64>().ok()? * 100 + format!("{:0<2}", &des[..des.len().min(2)]).parse::<i64>().ok()?;
+    Some(if negativ { -ore } else { ore })
 }
 
 /// Leser fakturaen. Feilmeldingen sier hva som mangler, ikke hele fila.
@@ -147,4 +151,26 @@ pub fn foreslaa(f: &Ehf, kandidater: &[Kandidat]) -> Vec<Forslag> {
     };
     let sikkert = passer.len() == 1 && kjent(passer[0]) && f.slag == Slag::Faktura;
     passer.into_iter().map(|k| Forslag { nr: k.nr, styrke: if sikkert { Styrke::Sikkert } else { Styrke::Mulig } }).collect()
+}
+
+#[cfg(test)]
+mod tester {
+    use super::ore;
+
+    #[test]
+    fn beloepet_leses_med_fortegn_og_uten_aa_gaa_i_stykker() {
+        assert_eq!(ore("6250"), Some(625_000));
+        assert_eq!(ore(" 6250.5 "), Some(625_050));
+        assert_eq!(ore("6250.500"), Some(625_050));
+        assert_eq!(ore("-0.50"), Some(-50));
+        assert_eq!(ore("-6250.00"), Some(-625_000));
+        // Et tegn på flere byte i desimalene, to minus, eller for mange sifre er ikke et beløp.
+        assert_eq!(ore("1.5€"), None);
+        assert_eq!(ore("1.€5"), None);
+        assert_eq!(ore("--5"), None);
+        assert_eq!(ore("6250.501"), None);
+        assert_eq!(ore("99999999999999999"), None);
+        assert_eq!(ore(""), None);
+        assert_eq!(ore("-"), None);
+    }
 }

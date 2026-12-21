@@ -16,7 +16,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use yaml_rust2::{Yaml, YamlLoader};
+use yaml_rust2::Yaml;
 
 use crate::kjerne::{self, Kontroll, Sendes};
 use crate::regnskap::kr;
@@ -253,7 +253,7 @@ fn yaml_tekst(y: &Yaml) -> Option<String> {
 /// Leser `regnskapsforer.yaml`. `Err` sier hva som er galt, og hvor.
 pub fn tolk(yaml: &str, aar: i32, innhold: &Innhold) -> Result<Tilbakemelding, String> {
     let fil = format!("{aar}/{MERKNADSFIL}");
-    let dok = YamlLoader::load_from_str(yaml).map_err(|e| tr!("{fil} kan ikke leses: {e}. Be regnskapsføreren rette fila (docs/regnskapsforer.md viser formatet). Ingenting er endret.", fil, e))?;
+    let dok = crate::yaml::last(yaml).map_err(|e| tr!("{fil} kan ikke leses: {e}. Be regnskapsføreren rette fila (docs/regnskapsforer.md viser formatet). Ingenting er endret.", fil, e))?;
     let Some(rot) = dok.into_iter().next() else { return Ok(Tilbakemelding::default()) };
     if rot.as_hash().is_none() {
         return Err(tr!("{fil} har ikke formatet Ekorn venter: øverst skal det stå «merknader:» og eventuelt «gjennomgatt:» (docs/regnskapsforer.md). Ingenting er endret.", fil));
@@ -530,7 +530,7 @@ pub enum Bistand {
 /// Leser `regnskapsforer:` i `selskap.yaml`. `Ok(None)` når den ikke står der.
 pub fn bistand(rot: &Path) -> Result<Option<Bistand>, String> {
     let Ok(tekst) = std::fs::read_to_string(rot.join("selskap.yaml")) else { return Ok(None) };
-    let Some(y) = YamlLoader::load_from_str(&tekst).ok().and_then(|d| d.into_iter().next()) else { return Ok(None) };
+    let Some(y) = crate::yaml::last(&tekst).ok().and_then(|d| d.into_iter().next()) else { return Ok(None) };
     let r = &y["regnskapsforer"];
     if matches!(r, Yaml::BadValue | Yaml::Null) {
         return Ok(None);
@@ -546,7 +546,7 @@ pub fn bistand(rot: &Path) -> Result<Option<Bistand>, String> {
 /// Navnet på regnskapsføreren i `selskap.yaml`, om det står der.
 pub fn regnskapsforer_navn(rot: &Path) -> Option<String> {
     let tekst = std::fs::read_to_string(rot.join("selskap.yaml")).ok()?;
-    let y = YamlLoader::load_from_str(&tekst).ok()?.into_iter().next()?;
+    let y = crate::yaml::last(&tekst).ok()?.into_iter().next()?;
     yaml_tekst(&y["regnskapsforer"]["navn"]).filter(|n| !n.is_empty())
 }
 
@@ -574,9 +574,9 @@ pub struct Pakke {
 /// Filene i årsmappa som er grunnlaget for året, i den rekkefølgen de står i pakken.
 fn grunnlagsfiler(rot: &Path, aar: i32) -> Vec<String> {
     let mappe = rot.join(aar.to_string());
-    let mut ut: Vec<String> = ["regnskap.md", "spesifikasjoner.md", "saf-t.xml", "protokoll.md", "svar.yaml", "bankeksport.csv", kjerne::BILAGSLISTE].iter().filter(|f| mappe.join(f).is_file()).map(|f| f.to_string()).collect();
+    let mut ut: Vec<String> = ["regnskap.md", "spesifikasjoner.md", "saf-t.xml", "protokoll.md", "svar.yaml", "bankeksport.csv", kjerne::BILAGSLISTE].iter().filter(|f| kjerne::er_vanlig_fil(&mappe.join(f))).map(|f| f.to_string()).collect();
     for under in ["bilag", "innsending"] {
-        let mut navn: Vec<String> = std::fs::read_dir(mappe.join(under)).into_iter().flatten().flatten().filter(|e| e.path().is_file()).map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| !n.starts_with('.')).collect();
+        let mut navn: Vec<String> = std::fs::read_dir(mappe.join(under)).into_iter().flatten().flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_file())).map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| !n.starts_with('.')).collect();
         navn.sort();
         for n in navn {
             if under == "innsending" && !n.ends_with(".xml") {
@@ -590,7 +590,7 @@ fn grunnlagsfiler(rot: &Path, aar: i32) -> Vec<String> {
 
 /// Fødselsnumrene i `selskap.yaml`, så de holdes ute av pakken.
 fn foedselsnumre(rot: &Path) -> Vec<String> {
-    let Some(y) = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| YamlLoader::load_from_str(&t).ok()).and_then(|d| d.into_iter().next()) else { return Vec::new() };
+    let Some(y) = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| crate::yaml::last(&t).ok()).and_then(|d| d.into_iter().next()) else { return Vec::new() };
     y["aksjonaerer"].as_vec().map(Vec::as_slice).unwrap_or_default().iter().filter_map(|a| yaml_tekst(&a["fodselsnummer"])).filter(|f| f.len() >= 9).collect()
 }
 
@@ -632,10 +632,16 @@ fn csv_belop(ore: i64) -> String {
 }
 
 fn csv_felt(s: &str) -> String {
+    // En tekst som begynner med = + - @ kan bli en formel i Excel. Beløp («-0,05») er tall og står som de er.
+    let tall = |t: &str| {
+        let (kr, ore) = t.split_once(',').unwrap_or((t, "0"));
+        !kr.is_empty() && !ore.is_empty() && kr.bytes().chain(ore.bytes()).all(|b| b.is_ascii_digit())
+    };
+    let s = if s.starts_with(['=', '+', '-', '@', '\t', '\r']) && !s.strip_prefix('-').is_some_and(tall) { format!("'{s}") } else { s.to_string() };
     if s.contains([';', '"', '\n', '\r']) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {
-        s.to_string()
+        s
     }
 }
 
@@ -769,7 +775,7 @@ fn innsendingsstatus(rot: &Path, aar: i32, i_dag: chrono::NaiveDate) -> String {
 }
 
 fn selskapsfelt(rot: &Path, felt: &str) -> String {
-    std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| YamlLoader::load_from_str(&t).ok()).and_then(|d| d.into_iter().next()).and_then(|y| yaml_tekst(&y["selskap"][felt])).unwrap_or_default()
+    std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| crate::yaml::last(&t).ok()).and_then(|d| d.into_iter().next()).and_then(|y| yaml_tekst(&y["selskap"][felt])).unwrap_or_default()
 }
 
 /// Utkast til uttalelse fra styret (representasjonsbrev), på bokmål.
@@ -974,7 +980,7 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
                 oversikt += &format!("| {} | {} | {} | {krav} | {mangler} | – | {hb_tekst} |\n", r.nr, md_celle(&r.krav.gjelder), md_celle(&r.krav.dokument));
             }
             for f in &r.filer {
-                let sum = laas::sha256(&mappe.join("bilag").join(f)).unwrap_or_default();
+                let sum = kjerne::bilagssum(&mappe.join("bilag"), f).unwrap_or_default();
                 oversikt += &format!("| {} | {} | {} | {krav} | `bilag/{}` | `{sum}` | {hb_tekst} |\n", r.nr, md_celle(&r.krav.gjelder), md_celle(&r.krav.dokument), md_celle(f));
             }
         }
@@ -1185,6 +1191,15 @@ mod tester {
         assert_eq!(csv_belop(12_345_678), "123456,78");
         assert_eq!(csv_belop(-5), "-0,05");
         assert_eq!(csv_felt("a;b"), "\"a;b\"");
+        // Tekst fra banken kan ikke bli en formel i Excel, men beløpene er fortsatt tall.
+        assert_eq!(csv_felt("=HYPERLINK(\"x\")"), "\"'=HYPERLINK(\"\"x\"\")\"");
+        assert_eq!(csv_felt("+47 123"), "'+47 123");
+        assert_eq!(csv_felt("@SUM(A1)"), "'@SUM(A1)");
+        assert_eq!(csv_felt("-2+3"), "'-2+3");
+        assert_eq!(csv_felt("\tx"), "'\tx");
+        assert_eq!(csv_felt("-"), "'-");
+        assert_eq!(csv_felt("-0,05"), "-0,05");
+        assert_eq!(csv_felt("-2500"), "-2500");
         let c = csv(vec![vec!["konto".into(), "navn".into()]]);
         assert!(c.starts_with("\u{feff}".as_bytes()) && c.ends_with(b"konto;navn\r\n"));
     }

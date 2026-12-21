@@ -15,10 +15,7 @@ pub fn heltall(verdi: f64) -> i64 {
     verdi.round_ties_even() as i64
 }
 
-/// Tekst klar for XML: &, < og > escapes.
-fn t(verdi: &str) -> String {
-    verdi.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
-}
+use super::xml::tekst as t;
 
 /// En tilfeldig UUID (versjon 4) til `altinnRowId`.
 pub fn ny_rad_id() -> String {

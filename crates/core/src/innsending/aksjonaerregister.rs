@@ -14,10 +14,7 @@ use crate::tr;
 const HOVEDSKJEMA: &str = include_str!("rf1086_hovedskjema.xml.mal");
 const UNDERSKJEMA: &str = include_str!("rf1086_underskjema.xml.mal");
 
-/// Tekst klar for XML: &, < og > escapes.
-fn t(verdi: &str) -> String {
-    verdi.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
-}
+use super::xml::tekst as t;
 
 /// Setter verdiene inn i malen i ett gjennomløp, så en verdi som selv inneholder
 /// «{navn}» aldri blir tolket som en plassholder.

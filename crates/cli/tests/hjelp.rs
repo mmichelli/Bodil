@@ -10,7 +10,7 @@ const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");
 
 fn kjor(rot: &Path, args: &[&str], inn: &str) -> (i32, String) {
-    let mut barn = Command::new(env!("CARGO_BIN_EXE_ekorn")).arg("--mappe").arg(rot).args(args).env("EKORN_LAGER", rot.join(".konfig")).env("EKORN_UTSEENDE", std::env::temp_dir().join(format!("ekorn-hjelp-{}", std::process::id()))).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let mut barn = Command::new(env!("CARGO_BIN_EXE_ekorn")).env("EKORN_PROEVE_TASTATUR", "1").arg("--mappe").arg(rot).args(args).env("EKORN_LAGER", rot.join(".konfig")).env("EKORN_UTSEENDE", std::env::temp_dir().join(format!("ekorn-hjelp-{}", std::process::id()))).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     // Avslutter programmet før det leser, er det ikke en feil i testen.
     let _ = barn.stdin.take().unwrap().write_all(inn.as_bytes());
     let ut = barn.wait_with_output().unwrap();
@@ -235,7 +235,7 @@ fn et_ukjent_valg_avvises_med_det_naermeste_og_ingenting_skjer() {
         (&["config", "2025", "--formue", "0"][..], "Mente du --formuesverdi?"),
         (&["protokoll", "2025", "--date", "01.06.2026"][..], "Mente du --dato?"),
         (&["frister", "--isc"][..], "Mente du --ics?"),
-        (&["laas", "2025", "--yes"][..], "Valget for ekorn laas er --ja."),
+        (&["laas", "2025", "--yes"][..], "ekorn laas tar ingen valg."),
         (&["lov", "--search", "utbytte"][..], "Valgene for ekorn lov er --liste, --oppdater, --sok."),
     ] {
         let (kode, ut) = kjor(t.path(), args, "");

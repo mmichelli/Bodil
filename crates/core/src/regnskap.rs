@@ -56,12 +56,16 @@ pub fn til_ore(celle: &str) -> Option<i64> {
     if hele.is_empty() || !hele.bytes().all(|b| b.is_ascii_digit()) || !des.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    if des.len() > 2 {
+    if des.len() > 2 || hele.len() > 13 {
         return None;
     }
-    let ore = hele.parse::<i64>().ok()? * 100 + format!("{des:0<2}").parse::<i64>().ok()?;
+    let ore = hele.parse::<i64>().ok()?.checked_mul(100)?.checked_add(format!("{des:0<2}").parse::<i64>().ok()?)?;
     Some(if negativ { -ore } else { ore })
 }
+
+/// Største beløp Ekorn regner med, i øre: 13 sifre i kroner. Også summen av alle beløpene i
+/// en bankeksport holdes under dette, så ingen sum i regnskapet kan gå over.
+pub const MAKS_ORE: i64 = 1_000_000_000_000_000 - 1;
 
 /// «1.234.567»: punktum som tusenskille, uten desimaler.
 /// Mellomrom inne i et tall skal dele det i grupper på tre sifre («50 000»). «50 0000» er
@@ -180,6 +184,10 @@ mod tester {
         assert_eq!(til_ore("12.5"), Some(1250));
         assert_eq!(til_ore("-"), None);
         assert_eq!(til_ore("tekst"), None);
+        // Et beløp med flere enn 13 sifre i kroner er ikke et beløp, og går aldri rundt.
+        assert_eq!(til_ore("9999999999999,99"), Some(999_999_999_999_999));
+        assert_eq!(til_ore("92233720368547758"), None);
+        assert_eq!(til_ore("-92233720368547758,07"), None);
         assert_eq!(kr(6_741_300), "67 413 kr");
         assert_eq!(kr(-123_450), "-1 234,50 kr");
         assert_eq!(kr(0), "0 kr");

@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 const GOLDEN: &str = include_str!("../../../tests/fixtures/config.golden.yaml");
 
 fn kjor(rot: &Path, oppsett: &Path, args: &[&str], inn: &str) -> (i32, String) {
-    let mut barn = Command::new(env!("CARGO_BIN_EXE_ekorn")).args(["--mappe", rot.to_str().unwrap()]).args(args).env("EKORN_OPPSETT", oppsett).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let mut barn = Command::new(env!("CARGO_BIN_EXE_ekorn")).env("EKORN_PROEVE_TASTATUR", "1").args(["--mappe", rot.to_str().unwrap()]).args(args).env("EKORN_OPPSETT", oppsett).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     let _ = barn.stdin.take().unwrap().write_all(inn.as_bytes());
     let ut = barn.wait_with_output().unwrap();
     (ut.status.code().unwrap(), String::from_utf8_lossy(&ut.stdout).into_owned() + &String::from_utf8_lossy(&ut.stderr))

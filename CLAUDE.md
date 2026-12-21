@@ -76,7 +76,7 @@ Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra b
 4. **protokoll** → `<år>/protokoll.md` (godkjenner regnskapet, vedtar utbytte)
 5. `ekorn config <år>` → `<år>/config.yaml` (tallgrunnlaget), og `ekorn innsending <år>` → filene til myndighetene, kontrollert mot skjemaene
 6. Eieren sender inn: `ekorn send <år> <dokument>` eller «Send inn» i vinduet (`docs/maskinporten.md`), eller selv i Altinn. Du kjører aldri `ekorn send`
-7. **Lås året** når innsendingen er bekreftet: `ekorn laas <år>`, commit, tagg `innsendt/<år>` og push. Spør brukeren før du låser: en lås skrives ikke på nytt
+7. **Lås året** når innsendingen er bekreftet: eieren kjører `ekorn laas <år>` selv i sin terminal (eller «Lås» i vinduet), for `laas` og `send` godtar bare en bekreftelse fra tastaturet. Deretter commit, tagg `innsendt/<år>` og push. En lås skrives ikke på nytt
 8. **Sikre året** med `ekorn sikre <år> --til <mappe>` (kryptert kopi av alt, også det som ikke ligger i git). Er brukeren usikker på hvor de står, kjør `ekorn`
 
 ## Innsendingen

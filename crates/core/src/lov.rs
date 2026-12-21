@@ -302,6 +302,15 @@ pub fn liste() -> String {
 /// Pakker ut de lovene Ekorn bruker fra et nedlastet arkiv (`.tar.bz2`) til lageret.
 /// Bare filene i `LOVER` skrives, så et arkiv kan ikke legge filer andre steder.
 pub fn pakk_ut(rot: &Path, datasett: &str, arkiv: &[u8], i_dag: &str) -> Result<usize, String> {
+    pakk_ut_med_grense(rot, datasett, arkiv, i_dag, MAKS_LOV)
+}
+
+/// Største lov Ekorn pakker ut. Den største (skatteloven) er noen få megabyte.
+const MAKS_LOV: u64 = 64 << 20;
+/// Største arkiv Ekorn laster ned. Alle datasettene til sammen er ca. 100 MB.
+const MAKS_ARKIV: u64 = 256 << 20;
+
+fn pakk_ut_med_grense(rot: &Path, datasett: &str, arkiv: &[u8], i_dag: &str, grense: u64) -> Result<usize, String> {
     let mappe = lager(rot).join(datasett);
     let mut tar = tar::Archive::new(bzip2::read::BzDecoder::new(arkiv));
     let mut antall = 0;
@@ -310,7 +319,10 @@ pub fn pakk_ut(rot: &Path, datasett: &str, arkiv: &[u8], i_dag: &str) -> Result<
         let sti = post.path().map_err(|e| e.to_string())?.to_string_lossy().trim_start_matches("./").to_string();
         if let Some(l) = LOVER.iter().find(|l| l.2 == datasett && l.3 == sti) {
             let mut innhold = Vec::new();
-            std::io::Read::read_to_end(&mut post, &mut innhold).map_err(|e| format!("{sti}: {e}"))?;
+            std::io::Read::read_to_end(&mut std::io::Read::take(&mut post, grense + 1), &mut innhold).map_err(|e| format!("{sti}: {e}"))?;
+            if innhold.len() as u64 > grense {
+                return Err(tr!("{datasett}: {sti} i arkivet er større enn {mb} MB, og pakkes ikke ut. Ingenting er oppdatert.", datasett, sti, mb = grense >> 20));
+            }
             let ut = mappe.join(l.3);
             std::fs::create_dir_all(ut.parent().unwrap_or(&mappe)).map_err(|e| e.to_string())?;
             std::fs::write(&ut, innhold).map_err(|e| format!("{}: {e}", ut.display()))?;
@@ -333,8 +345,10 @@ pub fn mangler(rot: &Path, tving: bool) -> Vec<&'static str> {
 /// sendes er forespørselen om de offentlige arkivene: ingenting om selskapet.
 pub fn hent(rot: &Path, tving: bool, i_dag: &str, si_fra: impl FnMut(&str)) -> Result<(), String> {
     hent_med(rot, tving, i_dag, si_fra, |url| {
-        let mut svar = ureq::get(url).call().map_err(|e| e.to_string())?;
-        svar.body_mut().with_config().limit(1 << 30).read_to_vec().map_err(|e| e.to_string())
+        use std::time::Duration;
+        let agent: ureq::Agent = ureq::Agent::config_builder().timeout_connect(Some(Duration::from_secs(30))).timeout_recv_response(Some(Duration::from_secs(60))).timeout_recv_body(Some(Duration::from_secs(15 * 60))).build().into();
+        let mut svar = agent.get(url).call().map_err(|e| e.to_string())?;
+        svar.body_mut().with_config().limit(MAKS_ARKIV).read_to_vec().map_err(|e| e.to_string())
     })
 }
 
@@ -353,4 +367,27 @@ pub fn hent_med(rot: &Path, tving: bool, i_dag: &str, mut si_fra: impl FnMut(&st
         pakk_ut(rot, datasett, &arkiv, i_dag)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tester {
+    #[test]
+    fn en_for_stor_fil_i_arkivet_pakkes_ikke_ut() {
+        let t = tempfile::tempdir().unwrap();
+        let mut tarfil = tar::Builder::new(Vec::new());
+        let innhold = vec![b'x'; 100];
+        let mut h = tar::Header::new_gnu();
+        h.set_size(innhold.len() as u64);
+        h.set_mode(0o644);
+        h.set_path("nl/nl-19970613-044.xml").unwrap();
+        h.set_cksum();
+        tarfil.append(&h, innhold.as_slice()).unwrap();
+        let mut bz = bzip2::write::BzEncoder::new(Vec::new(), bzip2::Compression::fast());
+        std::io::Write::write_all(&mut bz, &tarfil.into_inner().unwrap()).unwrap();
+        let arkiv = bz.finish().unwrap();
+        let e = super::pakk_ut_med_grense(t.path(), "gjeldende-lover", &arkiv, "2026-12-18", 99).unwrap_err();
+        assert!(e.contains("større enn"), "{e}");
+        assert!(!super::lager(t.path()).join("gjeldende-lover/nl/nl-19970613-044.xml").exists());
+        assert_eq!(super::pakk_ut_med_grense(t.path(), "gjeldende-lover", &arkiv, "2026-12-18", 100).unwrap(), 1);
+    }
 }

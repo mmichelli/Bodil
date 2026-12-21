@@ -83,7 +83,7 @@ fn belop(ore: i64) -> String {
 }
 
 fn el(navn: &str, verdi: impl std::fmt::Display) -> String {
-    let v = verdi.to_string().replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    let v = crate::innsending::xml_tekst(&verdi.to_string());
     format!("<{navn}>{v}</{navn}>")
 }
 

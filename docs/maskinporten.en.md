@@ -54,7 +54,7 @@ ekorn innsending 2025
 ekorn send 2025 aksjonaerregister
 ```
 
-shows what will be sent, and sends nothing until you have confirmed. Every call is shown with the recipient, the step and the reply, and every attempt goes in the log (`ekorn logg 2025`), including those that fail or are cancelled. Tokens, the contents of the files and national identity numbers are never written to the screen or the log. The receipt is saved in `2025/innsending/kvittering_<document>.json`, with the checksum of what was sent.
+shows what will be sent, and sends nothing until you have confirmed. The confirmation must be typed at the keyboard: `ekorn send` (and `ekorn laas`) refuse an answer from a script, a pipe or an AI assistant with a shell, and tell you to run the command yourself or use the window. Every call is shown with the recipient, the step and the reply, and every attempt goes in the log (`ekorn logg 2025`), including those that fail or are cancelled. Tokens, the contents of the files and national identity numbers are never written to the screen or the log. The receipt is saved in `2025/innsending/kvittering_<document>.json`, with the checksum of what was sent.
 
 ## The tax return
 
