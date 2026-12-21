@@ -12,18 +12,27 @@ pub const NOEKKELFIL: &str = "maskinporten_privat.pem";
 pub const OFFENTLIGFIL: &str = "maskinporten_offentlig.pem";
 pub const OPPSETTFIL: &str = "maskinporten.yaml";
 
-/// Mappa oppsettet ligger i: `EKORN_OPPSETT`, ellers `~/.config/ekorn`.
+/// Mappa oppsettet ligger i: `EKORN_OPPSETT`, ellers `~/.config/ekorn`. Uten hjemmemappe er
+/// den tom, og funksjonene under stopper med en feil i stedet for å bruke en mappe relativt
+/// til der programmet startes.
 pub fn mappe() -> PathBuf {
     if let Some(s) = std::env::var_os("EKORN_OPPSETT") {
         return PathBuf::from(s);
     }
-    let hjem = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from).unwrap_or_default();
-    hjem.join(".config").join("ekorn")
+    crate::privat::konfigmappe().unwrap_or_default()
+}
+
+fn sjekk_mappe(mappe: &Path) -> Result<(), String> {
+    if mappe.as_os_str().is_empty() {
+        return crate::privat::hjem().map(|_| ());
+    }
+    Ok(())
 }
 
 /// Lager nøkkelparet og en mal for klientopplysningene. En nøkkel overskrives aldri.
 /// Returnerer stien til den offentlige nøkkelen, som er den som lastes opp.
 pub fn ny_noekkel(mappe: &Path) -> Result<PathBuf, String> {
+    sjekk_mappe(mappe)?;
     let privat = mappe.join(NOEKKELFIL);
     if privat.exists() {
         return Err(tr!("{fil} finnes allerede, og ingenting er endret. En nøkkel overskrives aldri: den som er lastet opp hos Digdir ville sluttet å virke.", fil = privat.display()));
@@ -57,6 +66,7 @@ pub fn ny_noekkel(mappe: &Path) -> Result<PathBuf, String> {
 /// linjene byttes: kommentarer, miljøet og alt annet står som før, og nøkkelfila røres
 /// ikke. Finnes ikke fila, lages den for testmiljøet. Returnerer stien til fila.
 pub fn lagre_klient(mappe: &Path, klient_id: &str, kid: &str) -> Result<PathBuf, String> {
+    sjekk_mappe(mappe)?;
     let fil = mappe.join(OPPSETTFIL);
     let gyldig = |navn: &str, v: &str| -> Result<String, String> {
         let v = v.trim();
@@ -95,6 +105,7 @@ pub fn lagre_klient(mappe: &Path, klient_id: &str, kid: &str) -> Result<PathBuf,
 /// Bytter mellom testmiljøet og produksjon i oppsettet. Resten av fila står som den er.
 /// En klient fra testmiljøets selvbetjening virker ikke i produksjon: den lages for seg.
 pub fn sett_miljo(mappe: &Path, miljo: Miljo) -> Result<PathBuf, String> {
+    sjekk_mappe(mappe)?;
     let fil = mappe.join(OPPSETTFIL);
     let foer = std::fs::read_to_string(&fil).map_err(|_| tr!("Fant ikke {fil}. Lagre klient-ID-en og nøkkel-ID-en først.", fil = fil.display()))?;
     let verdi = if miljo == Miljo::Prod { "produksjon" } else { "test" };
@@ -119,6 +130,7 @@ pub fn sett_miljo(mappe: &Path, miljo: Miljo) -> Result<PathBuf, String> {
 
 /// Leser klientopplysningene og nøkkelen. Meldingene sier hva som mangler, uten innhold fra nøkkelfila.
 pub fn les(mappe: &Path) -> Result<(Klientdata, Miljo), String> {
+    sjekk_mappe(mappe)?;
     let oppsett = mappe.join(OPPSETTFIL);
     let tekst = std::fs::read_to_string(&oppsett).map_err(|_| tr!("Fant ikke {fil}. Lag nøkkel og oppsett først (ekorn maskinporten nokkel)", fil = oppsett.display()))?;
     let y = yaml_rust2::YamlLoader::load_from_str(&tekst).ok().and_then(|d| d.into_iter().next()).ok_or_else(|| tr!("{fil} kan ikke leses som YAML. Rett fila, eller slett den og lag oppsettet på nytt (ekorn maskinporten nokkel)", fil = oppsett.display()))?;
@@ -130,6 +142,9 @@ pub fn les(mappe: &Path) -> Result<(Klientdata, Miljo), String> {
         annet => return Err(tr!("{fil}: miljo er «{verdi}». Skriv test eller produksjon.", fil = oppsett.display(), verdi = annet)),
     };
     let privat = mappe.join(NOEKKELFIL);
+    if privat.exists() {
+        crate::privat::sjekk_bare_eier(&privat)?;
+    }
     let privat_pem = std::fs::read_to_string(&privat).map_err(|_| tr!("Fant ikke nøkkelen {fil}. Lag den først (ekorn maskinporten nokkel)", fil = privat.display()))?;
     Ok((Klientdata { klient_id, kid, privat_pem }, miljo))
 }
@@ -144,7 +159,7 @@ mod tester {
         let m = t.path();
         assert!(sett_miljo(m, Miljo::Prod).is_err(), "uten oppsett er det ingenting å bytte");
         lagre_klient(m, "abc", "kid-1").unwrap();
-        std::fs::write(m.join(NOEKKELFIL), "nøkkel").unwrap();
+        crate::privat::skriv(&m.join(NOEKKELFIL), "nøkkel".as_bytes(), true).unwrap();
         sett_miljo(m, Miljo::Prod).unwrap();
         let tekst = std::fs::read_to_string(m.join(OPPSETTFIL)).unwrap();
         assert!(tekst.contains("miljo: produksjon     # test eller produksjon"), "{tekst}");

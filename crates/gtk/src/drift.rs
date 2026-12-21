@@ -41,7 +41,11 @@ pub fn aapne(ui: &Rc<Ui>, over: &adw::Dialog) {
     visning.add_top_bar(&hode);
     visning.set_content(Some(&rull));
     let dialog = adw::Dialog::builder().title(tr!("Lagringssted for venner")).content_width(620).content_height(720).child(&visning).build();
-    let side = Rc::new(Side { rot: ui.rot.clone(), oppsett: Oppsett::fra_miljo(), dialog, innhold, spinner, melding: RefCell::default(), venner: RefCell::default() });
+    let oppsett = match Oppsett::fra_miljo() {
+        Ok(o) => o,
+        Err(e) => return crate::lager::vis_feil(&e, over),
+    };
+    let side = Rc::new(Side { rot: ui.rot.clone(), oppsett, dialog, innhold, spinner, melding: RefCell::default(), venner: RefCell::default() });
     side.tegn();
     side.dialog.present(Some(over));
     if matches!(drift::les(&side.oppsett), Ok(Some(_))) {

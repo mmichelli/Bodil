@@ -71,7 +71,15 @@ fn oppsett_sikring_kontroll_og_invitasjon_uten_at_hemmeligheter_vises() {
     assert!(ut.contains("Årskontrollen fant ingenting galt."), "{ut}");
     let (kode, ut) = k(&["lager", "hent-tilbake", "2025"], &[]);
     assert_eq!(kode, 0, "{ut}");
-    assert!(ut.contains("regnskap.md") && ut.contains("Ingenting i regnskapsmappa er endret"), "{ut}");
+    assert!(ut.contains("regnskap.md") && ut.contains("Den opplåste kopien er slettet igjen, og ingenting i regnskapsmappa er endret"), "{ut}");
+    // Med --til blir filene liggende i en ny mappe bare eieren kan lese.
+    let til = konfig.parent().unwrap().join("hentet");
+    let (kode, ut) = k(&["lager", "hent-tilbake", "2025", "--til", til.to_str().unwrap()], &[]);
+    assert_eq!(kode, 0, "{ut}");
+    assert!(til.join("2025/regnskap.md").exists() && ut.contains("som bare du kan lese"), "{ut}");
+    let (kode, ut) = k(&["lager", "hent-tilbake", "2025", "--til", til.to_str().unwrap()], &[]);
+    assert_ne!(kode, 0, "{ut}");
+    assert!(ut.contains("finnes fra før"), "{ut}");
     let (kode, ut) = k(&["lager", "rydd", "2025"], &[]);
     assert_eq!(kode, 2);
     assert!(ut.contains("Ingenting er slettet"), "{ut}");
@@ -250,4 +258,80 @@ fn status_og_lager_kontakter_ingen_lagringssteder() {
     }
     let (_, ut) = ut.join().unwrap();
     assert!(kontaktet, "ekorn lager test kontaktet ikke lagringsstedet: {ut}");
+}
+
+/// Uten hjemmemappe stopper Ekorn, i stedet for å legge nøklene i `.config/ekorn` der
+/// programmet startes.
+#[test]
+fn uten_hjemmemappe_legges_ingen_noekler_i_mappa_du_staar_i() {
+    let t = tempfile::tempdir().unwrap();
+    let rot = t.path().join("selskap");
+    fs::create_dir_all(&rot).unwrap();
+    for args in [&["ny-nokkel"][..], &["lager"][..], &["maskinporten", "nokkel"][..]] {
+        let mut k = Command::new(env!("CARGO_BIN_EXE_ekorn"));
+        k.current_dir(&rot).arg("--mappe").arg(&rot).args(args).env("LANG", "nb_NO.UTF-8");
+        for n in ["HOME", "USERPROFILE", "EKORN_LAGER", "EKORN_NOKKEL", "EKORN_OPPSETT", "EKORN_SPRAK", "LC_ALL", "LC_MESSAGES"] {
+            k.env_remove(n);
+        }
+        let ut = k.env("EKORN_UTSEENDE", t.path().join("utseende")).stdin(std::process::Stdio::null()).output().unwrap();
+        let tekst = String::from_utf8_lossy(&ut.stdout).into_owned() + &String::from_utf8_lossy(&ut.stderr);
+        assert_ne!(ut.status.code(), Some(0), "{args:?}: {tekst}");
+        assert!(tekst.contains("HOME er ikke satt"), "{args:?}: {tekst}");
+        assert!(!rot.join(".config").exists(), "{args:?}");
+    }
+}
+
+/// En nøkkel lagt til i mottakere.txt får ingen kopier før eieren har sett lista og godkjent
+/// den ved tastaturet.
+#[test]
+fn en_ny_mottaker_maa_godkjennes_ved_tastaturet() {
+    use std::io::Write;
+    let t = tempfile::tempdir().unwrap();
+    let base = t.path().canonicalize().unwrap();
+    let (rot, konfig) = (base.join("selskap"), base.join("konfig"));
+    fs::create_dir_all(rot.join("2025")).unwrap();
+    fs::write(rot.join("selskap.yaml"), "selskap:\n  navn: \"Test Holding AS\"\n  org_nummer: \"123456785\"\n").unwrap();
+    fs::write(rot.join("2025/regnskap.md"), REGNSKAP).unwrap();
+    fs::write(rot.join("2025/bankeksport.csv"), "dato\n").unwrap();
+    let k = |args: &[&str]| kjor(&rot, &konfig, args, &[]);
+    assert_eq!(k(&["laas", "2025", "--ja"]).0, 0);
+    assert_eq!(k(&["ny-nokkel"]).0, 0);
+    let (kode, ut) = k(&["lager", "mottakere"]);
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("Du har godkjent lista") && ut.contains("(din nøkkel)"), "{ut}");
+    let fremmed = "age1qyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqs3290gq";
+    let mut f = fs::OpenOptions::new().append(true).open(rot.join("mottakere.txt")).unwrap();
+    writeln!(f, "{fremmed}  # eier").unwrap();
+    let (kode, ut) = k(&["sikre", "2025", "--til", base.join("kopi").to_str().unwrap()]);
+    assert_ne!(kode, 0, "{ut}");
+    assert!(ut.contains("Ekorn krypterer ikke kopiene før du har godkjent") && ut.contains(fremmed), "{ut}");
+    assert!(!base.join("kopi/2025.tar.gz.age").exists());
+    let (_, ut) = k(&["lager", "mottakere"]);
+    assert!(ut.contains(&format!("{fremmed}  (eier)  NY: ikke godkjent før")), "{ut}");
+
+    let godkjenn = |svar: &str| {
+        let mut barn = Command::new(env!("CARGO_BIN_EXE_ekorn"))
+            .arg("--mappe")
+            .arg(&rot)
+            .args(["lager", "mottakere", "godkjenn"])
+            .env("EKORN_LAGER", &konfig)
+            .env("EKORN_NOKKEL", konfig.join("nokkel.txt"))
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        barn.stdin.take().unwrap().write_all(svar.as_bytes()).unwrap();
+        let ut = barn.wait_with_output().unwrap();
+        (ut.status.code().unwrap(), String::from_utf8_lossy(&ut.stdout).into_owned() + &String::from_utf8_lossy(&ut.stderr))
+    };
+    let (kode, ut) = godkjenn("nei\n");
+    assert_ne!(kode, 0, "{ut}");
+    assert!(ut.contains(fremmed) && ut.contains("Lista er ikke godkjent"), "{ut}");
+    let (kode, ut) = godkjenn("ja\n");
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("Lista er godkjent og signert"), "{ut}");
+    let (kode, ut) = k(&["sikre", "2025", "--til", base.join("kopi").to_str().unwrap()]);
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("kryptert til 2 mottakere"), "{ut}");
 }

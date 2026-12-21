@@ -21,7 +21,6 @@ pub mod s3;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -31,7 +30,7 @@ use serde_json::{json, Value};
 use yaml_rust2::{Yaml, YamlLoader};
 
 use crate::laas::{er_laast, sha256, sti_i_aar, LAASFIL};
-use crate::{sikre, tr};
+use crate::{mottakere, privat, sikre, tr};
 
 pub use s3::Hemmelig;
 
@@ -60,12 +59,14 @@ pub struct Oppsett {
 
 impl Oppsett {
     /// `EKORN_LAGER` for mappa, ellers `~/.config/ekorn`. Nøkkelen er den `ekorn sikre` bruker.
-    pub fn fra_miljo() -> Self {
-        let mappe = std::env::var_os("EKORN_LAGER").map(PathBuf::from).unwrap_or_else(|| {
-            let hjem = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from).unwrap_or_default();
-            hjem.join(".config").join("ekorn")
-        });
-        Oppsett { mappe, nokkel: sikre::nokkelsti() }
+    /// Uten hjemmemappe er det en feil: nøklene skal ikke havne i en mappe relativt til der
+    /// programmet startes.
+    pub fn fra_miljo() -> Result<Self, String> {
+        let mappe = match std::env::var_os("EKORN_LAGER") {
+            Some(m) => PathBuf::from(m),
+            None => privat::konfigmappe()?,
+        };
+        Ok(Oppsett { mappe, nokkel: sikre::nokkelsti()? })
     }
 
     pub fn konfigfil(&self) -> PathBuf {
@@ -100,32 +101,6 @@ impl Oppsett {
         }
         Ok(())
     }
-}
-
-/// Skriver en fil bare eieren kan lese (0600). `ny` betyr at en fil som finnes ikke skrives over.
-fn skriv_privat(sti: &Path, innhold: &[u8], ny: bool) -> Result<(), String> {
-    if let Some(m) = sti.parent() {
-        fs::create_dir_all(m).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = m.display(), e))?;
-    }
-    let mut valg = fs::OpenOptions::new();
-    valg.write(true);
-    if ny {
-        valg.create_new(true);
-    } else {
-        valg.create(true).truncate(true);
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        valg.mode(0o600);
-    }
-    let mut f = valg.open(sti).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = sti.display(), e))?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = fs::set_permissions(sti, fs::Permissions::from_mode(0o600));
-    }
-    f.write_all(innhold).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = sti.display(), e))
 }
 
 // ---------------------------------------------------------------------------------------
@@ -472,18 +447,21 @@ fn kopinavn(aar: i32) -> String {
 // ---------------------------------------------------------------------------------------
 // Signeringsnøkkelen og den signerte lista.
 
-fn hex(b: &[u8]) -> String {
+pub(crate) fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
-fn fra_hex(s: &str) -> Option<Vec<u8>> {
+pub(crate) fn fra_hex(s: &str) -> Option<Vec<u8>> {
     let s = s.trim();
     s.len().is_multiple_of(2).then(|| (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok()).collect::<Option<Vec<u8>>>()).flatten()
 }
 
 /// Eierens signeringsnøkkel. Lages første gang den trengs, når `lag` er sann.
-fn signeringsnokkel(oppsett: &Oppsett, lag: bool) -> Result<Option<SigningKey>, String> {
+pub(crate) fn signeringsnokkel(oppsett: &Oppsett, lag: bool) -> Result<Option<SigningKey>, String> {
     let fil = oppsett.mappe.join(SIGNERINGSFIL);
+    if fil.exists() {
+        privat::sjekk_bare_eier(&fil)?;
+    }
     if let Ok(t) = fs::read_to_string(&fil) {
         let linje = t.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with('#')).unwrap_or("");
         let frø: [u8; 32] = fra_hex(linje).and_then(|b| b.try_into().ok()).ok_or_else(|| tr!("{fil} er ikke en signeringsnøkkel Ekorn kan lese. Flytt den ikke: uten den kan lista over sikrede år ikke signeres.", fil = fil.display()))?;
@@ -499,7 +477,7 @@ fn signeringsnokkel(oppsett: &Oppsett, lag: bool) -> Result<Option<SigningKey>, 
         hex(nokkel.verifying_key().as_bytes()),
         hex(&nokkel.to_bytes())
     );
-    skriv_privat(&fil, innhold.as_bytes(), true)?;
+    privat::skriv(&fil, innhold.as_bytes(), true)?;
     Ok(Some(nokkel))
 }
 
@@ -566,6 +544,11 @@ fn signatur_stemmer(oppsett: &Oppsett, data: &[u8], sig: &str) -> bool {
     let offentlig: VerifyingKey = n.verifying_key();
     let Some(b) = fra_hex(sig).and_then(|b| <[u8; 64]>::try_from(b).ok()) else { return false };
     offentlig.verify(data, &Signature::from_bytes(&b)).is_ok()
+}
+
+/// Lista `data` med signaturen `sig`, når den er eierens.
+pub(crate) fn signert_liste(oppsett: &Oppsett, data: &[u8], sig: &str) -> Option<Liste> {
+    signatur_stemmer(oppsett, data, sig).then(|| Liste::fra_json(&String::from_utf8_lossy(data))).flatten()
 }
 
 /// Lista i regnskapsmappa: `None` når ingen år er sikret til lagrene. Den andre verdien
@@ -806,7 +789,7 @@ pub fn oversikt(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Oversikt {
     let mut alle: BTreeSet<i32> = i_lista.clone();
     alle.extend(laaste.iter().copied());
     let aar = alle.into_iter().map(|a| (a, tilstand(liste.as_ref(), &kontroll, &konfig, a, i_dag))).collect();
-    Oversikt { konfig, sist_kontakt: kontroll.lagre.clone(), sist_kontroll: kontroll.sist.clone(), neste_kontroll, aar, advarsler, mottakere: sikre::les_mottakere(rot).len() }
+    Oversikt { konfig, sist_kontakt: kontroll.lagre.clone(), sist_kontroll: kontroll.sist.clone(), neste_kontroll, aar, advarsler, mottakere: mottakere::les(rot).len() }
 }
 
 /// Én linje til `ekorn`: neste årskontroll, eller at det er for få lagre. `None` når
@@ -887,7 +870,7 @@ pub fn fortegnelse(rot: &Path, konfig: &Konfig, liste: &Liste, kontroll: &Kontro
             }
         }
     }
-    let mottakere = sikre::les_mottakere(rot).len();
+    let mottakere = mottakere::les(rot).len();
     ut += &format!("\n## Hvem kan lese kopiene\n\nKopiene er kryptert til {mottakere} {}: eieren{}. Lagrene ser bare krypterte filer.\n", if mottakere == 1 { "mottaker" } else { "mottakere" }, if mottakere > 1 { " og regnskapsføreren" } else { "" });
     ut
 }
@@ -994,7 +977,7 @@ pub fn legg_til(rot: &Path, oppsett: &Oppsett, plass: Plass, hemmelig: Option<He
     let mut linjer = Vec::new();
     if let Some(h) = hemmelig {
         let fil = hemmelig_fil(oppsett, &plass.navn);
-        skriv_privat(&fil, format!("{}\n", h.avslor()).as_bytes(), false)?;
+        privat::skriv(&fil, format!("{}\n", h.avslor()).as_bytes(), false)?;
         linjer.push(tr!("Nøkkelen til lagringsstedet er lagret i {fil}, som bare du kan lese.", fil = fil.display()));
     }
     konfig.plasser.push(plass.clone());
@@ -1080,11 +1063,8 @@ fn legg_ut_liste(lagre: &[Aapnet], konto: &str, data: &[u8], sig: &str) -> Vec<(
 }
 
 /// Pakker og krypterer det låste året, med fortegnelsen ved siden av.
-fn lag_kopi(rot: &Path, aar: i32, fortegnelse: &str) -> Result<(Vec<u8>, usize), String> {
-    let mottakere = sikre::les_mottakere(rot);
-    if mottakere.is_empty() {
-        return Err(tr!("{fil} har ingen mottakere, så kopien kan ikke krypteres. Lag en nøkkel først (ekorn ny-nokkel).", fil = "mottakere.txt"));
-    }
+fn lag_kopi(rot: &Path, oppsett: &Oppsett, aar: i32, fortegnelse: &str) -> Result<(Vec<u8>, usize), String> {
+    let mottakere = mottakere::godkjente(rot, oppsett)?;
     let mappe = rot.join(aar.to_string());
     let tar = sikre::pakk_med(&mappe, &[(FORTEGNELSE, fortegnelse.as_bytes())])?;
     Ok((sikre::krypter(&tar, &mottakere)?, mottakere.len()))
@@ -1153,7 +1133,7 @@ pub fn sikre_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[Aapnet
     // Fortegnelsen i kopien viser året slik det sikres nå.
     let mut tenkt = liste.clone();
     tenkt.sett(Oppfoering { aar, fil: kopinavn(aar), lagre: lagre.iter().map(|l| l.plass.navn.clone()).collect(), tidspunkt: i_dag.into(), ..Oppfoering::default() });
-    let (kryptert, mottakere) = lag_kopi(rot, aar, &fortegnelse(rot, konfig, &tenkt, &kontroll, i_dag))?;
+    let (kryptert, mottakere) = lag_kopi(rot, oppsett, aar, &fortegnelse(rot, konfig, &tenkt, &kontroll, i_dag))?;
     let mut linjer = Vec::new();
     if oppsett.nokkel.exists() {
         let (_, funn, _) = sikre::les_kopi(&oppsett.nokkel, &kryptert)?;
@@ -1289,7 +1269,7 @@ pub fn kontroller_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[A
             let lokal = rot.join(aar.to_string()).join(LAASFIL);
             let original_hel = lokal.exists() && sha256(&lokal).ok().as_deref() == Some(o.laas_sha256.as_str()) && laas_filer_mangler(rot, aar).map(|m| m.is_empty()).unwrap_or(false) && crate::laas::kontroller(rot, false).0.iter().all(|f| !f.starts_with(&format!("{aar}")));
             if original_hel {
-                let (b, m) = lag_kopi(rot, aar, &fortegnelse(rot, konfig, &liste, &kontroll, i_dag))?;
+                let (b, m) = lag_kopi(rot, oppsett, aar, &fortegnelse(rot, konfig, &liste, &kontroll, i_dag))?;
                 oppf.sha256 = s3::sha256_hex(&b);
                 oppf.mottakere = m;
                 god = Some(b);
@@ -1372,8 +1352,8 @@ pub fn kontroller(rot: &Path, oppsett: &Oppsett, i_dag: &str) -> Result<Rapport,
     Ok(r)
 }
 
-/// Krypterer hvert sikret år på nytt til mottakerne i `mottakere.txt` (når regnskapsføreren
-/// er lagt til eller fjernet), fra en hel kopi i et lager.
+/// Krypterer hvert sikret år på nytt til mottakerne eieren har godkjent i `mottakere.txt`
+/// (når regnskapsføreren er lagt til eller fjernet), fra en hel kopi i et lager.
 pub fn krypter_paa_nytt_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[Aapnet], i_dag: &str) -> Result<Vec<String>, String> {
     oppsett.sjekk(rot)?;
     if !oppsett.nokkel.exists() {
@@ -1384,7 +1364,7 @@ pub fn krypter_paa_nytt_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagr
         Some((_, false)) => return Err(tr!("Lista over sikrede år er ikke signert med din nøkkel. Kjør årskontrollen først (ekorn lager kontroller). Ingenting er endret.")),
         None => return Ok(vec![tr!("Ingen år er sikret til lagringsstedene ennå. Ingenting er endret.")]),
     };
-    let mottakere = sikre::les_mottakere(rot);
+    let mottakere = mottakere::godkjente(rot, oppsett)?;
     let k = konto(rot);
     let mut kontroll = Kontroll::les(rot);
     let mut linjer = Vec::new();
@@ -1463,39 +1443,36 @@ pub fn rydd(rot: &Path, oppsett: &Oppsett, aar: i32, i_dag: &str) -> Result<Vec<
 // ---------------------------------------------------------------------------------------
 // Regnskapsføreren.
 
-/// Legger til eller fjerner regnskapsføreren som mottaker i `mottakere.txt`.
+/// Legger til eller fjerner regnskapsføreren som mottaker i `mottakere.txt`, og signerer
+/// lista med eierens nøkkel. Det er eierens handling, og nøkkelen vises.
 pub fn regnskapsforer(rot: &Path, oppsett: &Oppsett, nokkel: &str, fjern: bool, i_dag: &str) -> Result<Vec<String>, String> {
     let nokkel = nokkel.trim();
     nokkel.parse::<age::x25519::Recipient>().map_err(|_| tr!("«{nokkel}» er ikke en offentlig age-nøkkel. Den begynner med age1. Regnskapsføreren lager den med ekorn ny-nokkel. Ingenting er endret.", nokkel))?;
-    let fil = rot.join("mottakere.txt");
-    let tekst = fs::read_to_string(&fil).unwrap_or_default();
-    let er_med = |l: &str| l.split('#').next().unwrap_or("").trim() == nokkel;
-    let eier = fs::read_to_string(&oppsett.nokkel).ok().and_then(|t| t.lines().find_map(|l| l.strip_prefix("# public key: ").map(|s| s.trim().to_string())));
+    let fil = mottakere::FIL;
+    let er_med = mottakere::les(rot).iter().any(|m| m.nokkel == nokkel);
     if fjern {
-        if eier.as_deref() == Some(nokkel) {
+        if mottakere::eier(oppsett).as_deref() == Some(nokkel) {
             return Err(tr!("Det er din egen nøkkel. Uten den kan du ikke lese kopiene, så den fjernes ikke. Ingenting er endret."));
         }
-        if !tekst.lines().any(er_med) {
-            return Err(tr!("Nøkkelen står ikke i {fil}. Ingenting er endret.", fil = "mottakere.txt"));
+        if !er_med {
+            return Err(tr!("Nøkkelen står ikke i {fil}. Ingenting er endret.", fil));
         }
-        let ny: String = tekst.lines().filter(|l| !er_med(l)).map(|l| format!("{l}\n")).collect();
-        fs::write(&fil, ny).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = fil.display(), e))?;
+        mottakere::fjern(rot, oppsett, nokkel)?;
         return Ok(vec![
-            tr!("Regnskapsføreren er fjernet fra {fil}. Nye kopier krypteres uten regnskapsføreren.", fil = "mottakere.txt"),
+            tr!("Regnskapsføreren er fjernet fra {fil}. Nye kopier krypteres uten regnskapsføreren.", fil),
             tr!("En kopi regnskapsføreren allerede har hentet, kan ikke tas tilbake. Det kan ingen gjøre."),
             tr!("Kopiene som ligger i lagringsstedene nå, kan fortsatt leses med nøkkelen til regnskapsføreren til de er kryptert på nytt (ekorn lager regnskapsforer <nøkkel> --fjern --eldre)."),
         ]);
     }
-    if tekst.lines().any(er_med) {
-        return Ok(vec![tr!("Nøkkelen står allerede i {fil}. Ingenting er endret.", fil = "mottakere.txt")]);
+    if er_med {
+        return Ok(vec![tr!("Nøkkelen står allerede i {fil}. Ingenting er endret.", fil)]);
     }
-    if sikre::les_mottakere(rot).is_empty() {
+    if mottakere::les(rot).is_empty() {
         return Err(tr!("Lag din egen nøkkel først (ekorn ny-nokkel), så du selv kan lese kopiene. Ingenting er endret."));
     }
-    let mut f = fs::OpenOptions::new().append(true).create(true).open(&fil).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = fil.display(), e))?;
-    writeln!(f, "{nokkel}  # regnskapsfører, {i_dag}").map_err(|e| e.to_string())?;
+    mottakere::legg_til(rot, oppsett, nokkel, &tr!("regnskapsfører, {dato}", dato = i_dag))?;
     Ok(vec![
-        tr!("Regnskapsføreren er lagt til i {fil}. Nye kopier kan leses av regnskapsføreren, men ikke endres uten at det oppdages: lista over kopiene er signert med din nøkkel.", fil = "mottakere.txt"),
+        tr!("Regnskapsføreren er lagt til i {fil} med nøkkelen {nokkel}. Sjekk at det er den regnskapsføreren ga deg. Nye kopier kan leses av regnskapsføreren, men ikke endres uten at det oppdages: lista over kopiene og lista over mottakere er signert med din nøkkel.", fil, nokkel),
         tr!("Eldre år kan regnskapsføreren lese når de er kryptert på nytt (ekorn lager regnskapsforer <nøkkel> --eldre)."),
     ])
 }
@@ -1573,7 +1550,8 @@ pub fn proev(rot: &Path, oppsett: &Oppsett, a: &Aapnet, i_dag: &str) -> Result<S
         Slag::S3 { .. } => tr!("Sjekk nettet, adressen og nøkkelen, eller spør den som driver lagringsstedet."),
     };
     let resultat = (|| {
-        let mottakere = sikre::les_mottakere(rot);
+        // Prøvefila krypteres bare til din egen nøkkel: den skal bare vise at stedet virker.
+        let mottakere = vec![mottakere::eier(oppsett).ok_or_else(|| tr!("nøkkelfila {fil} kan ikke leses", fil = oppsett.nokkel.display()))?];
         let innhold = format!("ekorn-test {i_dag} {}", std::process::id()).into_bytes();
         let kryptert = sikre::krypter(&innhold, &mottakere)?;
         let fil = format!("{}/ekorn-test.age", konto(rot));
@@ -1606,7 +1584,7 @@ pub fn proev(rot: &Path, oppsett: &Oppsett, a: &Aapnet, i_dag: &str) -> Result<S
 
 /// Mangler krypteringsnøkkelen (fra `ekorn ny-nokkel`), eller står den ikke i `mottakere.txt`?
 pub fn mangler_noekkel(rot: &Path, oppsett: &Oppsett) -> bool {
-    !oppsett.nokkel.exists() || sikre::les_mottakere(rot).is_empty()
+    !oppsett.nokkel.exists() || mottakere::les(rot).is_empty()
 }
 
 /// Det som vises etter at et lagringssted er lagt til (legg-til og bli-med): resultatet av
@@ -1767,8 +1745,7 @@ pub fn plasstatus(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Vec<Plasst
 pub fn sammendrag(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> String {
     let status = plasstatus(rot, oppsett, i_dag);
     let liste = les_liste(rot, oppsett);
-    let mottakere = sikre::les_mottakere(rot).len();
-    let lese = if mottakere > 1 { tr!("Bare du og regnskapsføreren kan lese dem.") } else { tr!("Ingen kan lese dem uten nøkkelen din.") };
+    let lese = mottakere::hvem_kan_lese(rot, oppsett);
     if status.is_empty() {
         return tr!("Ingen kopier ennå. Velg hvor de skal ligge.");
     }
@@ -1817,9 +1794,12 @@ pub fn sammendrag(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> String {
     format!("{} {lese}", tr!("{ok} av {n} kopier er i orden. Se under hva som trengs.", ok, n))
 }
 
-/// Prøver å hente et år tilbake: henter en hel kopi, låser den opp og pakker den ut i en
-/// midlertidig mappe. Skriver ingenting i regnskapsmappa. Gir (mappa, filene, lagringsstedet).
-pub fn hent_tilbake_med(rot: &Path, oppsett: &Oppsett, lagre: &[Aapnet], aar: i32) -> Result<(PathBuf, Vec<String>, String), Stopp> {
+/// Henter et år tilbake: henter en hel kopi (sjekket mot den signerte lista), låser den opp
+/// og pakker den ut. Uten `til` er det en prøve: kopien pakkes ut i en midlertidig mappe bare
+/// eieren kan lese, og den slettes igjen. Med `til` lages den mappa (bare lesbar for eieren),
+/// og filene blir liggende der; finnes den fra før, stopper Ekorn. Skriver ingenting i
+/// regnskapsmappa. Gir (mappa filene ligger i, når de ble liggende, filene, lagringsstedet).
+pub fn hent_tilbake_med(rot: &Path, oppsett: &Oppsett, lagre: &[Aapnet], aar: i32, til: Option<&Path>) -> Result<(Option<PathBuf>, Vec<String>, String), Stopp> {
     let ingen = || Stopp { tekst: tr!("Fant ingen hel kopi av {aar} å hente. Ingenting er endret, og originalen ligger fortsatt på maskinen din.", aar), handling: Some(Handling::Kontroller) };
     // Er året aldri kopiert, er det ingenting å kontrollere heller: si hvorfor i stedet.
     let aldri = || Stopp {
@@ -1842,28 +1822,52 @@ pub fn hent_tilbake_med(rot: &Path, oppsett: &Oppsett, lagre: &[Aapnet], aar: i3
         if !funn.is_empty() {
             continue;
         }
-        let til = std::env::temp_dir().join(format!("ekorn-hent-tilbake-{aar}-{}", chrono::Utc::now().format("%Y%m%d%H%M%S")));
-        fs::create_dir_all(&til).map_err(|e| Stopp::from(e.to_string()))?;
-        let mappe = sikre::pakk_ut_data(&tar, &til).map_err(|_| ingen())?;
-        let filer = crate::laas::filer_i_aar(&mappe);
-        return Ok((til, filer, l.plass.navn.clone()));
+        let filer = match til {
+            Some(til) => {
+                privat::ny_mappe(til)?;
+                let mappe = sikre::pakk_ut_data(&tar, til).map_err(|_| ingen())?;
+                crate::laas::filer_i_aar(&mappe)
+            }
+            None => {
+                // Prøven: den opplåste kopien blir ikke liggende igjen.
+                let tmp = privat::midlertidig()?;
+                let mappe = sikre::pakk_ut_data(&tar, tmp.path()).map_err(|_| ingen())?;
+                crate::laas::filer_i_aar(&mappe)
+            }
+        };
+        return Ok((til.map(Path::to_path_buf), filer, l.plass.navn.clone()));
     }
     Err(ingen())
 }
 
-pub fn hent_tilbake(rot: &Path, oppsett: &Oppsett, aar: i32) -> Result<(PathBuf, Vec<String>, String), Stopp> {
+pub fn hent_tilbake(rot: &Path, oppsett: &Oppsett, aar: i32, til: Option<&Path>) -> Result<(Option<PathBuf>, Vec<String>, String), Stopp> {
     let konfig = Konfig::les(oppsett)?;
-    hent_tilbake_med(rot, oppsett, &aapne(oppsett, &konfig), aar)
+    hent_tilbake_med(rot, oppsett, &aapne(oppsett, &konfig), aar, til)
 }
 
 /// Mappa gjenopprettingsarket legges i når eieren ikke velger: hjemmemappa, der eieren finner
 /// det igjen. Den midlertidige mappa kan tømmes når som helst.
 pub fn standardmappe_for_ark() -> Option<PathBuf> {
-    std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from).filter(|h| h.is_dir())
+    privat::hjem().ok().filter(|h| h.is_dir())
+}
+
+/// Den offentlige delen av signeringsnøkkelen (hex), regnet ut fra den hemmelige.
+pub fn signering_offentlig(oppsett: &Oppsett) -> Option<String> {
+    signeringsnokkel(oppsett, false).ok().flatten().map(|n| hex(n.verifying_key().as_bytes()))
+}
+
+/// Den offentlige signeringsnøkkelen som PEM, slik `openssl pkeyutl -verify` leser den.
+fn signering_pem(oppsett: &Oppsett) -> Option<String> {
+    use base64::Engine;
+    let n = signeringsnokkel(oppsett, false).ok().flatten()?;
+    // SubjectPublicKeyInfo for Ed25519 (RFC 8410): et fast hode og de 32 bytene.
+    let mut der = vec![0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00];
+    der.extend_from_slice(n.verifying_key().as_bytes());
+    Some(format!("-----BEGIN PUBLIC KEY-----\n{}\n-----END PUBLIC KEY-----", base64::engine::general_purpose::STANDARD.encode(der)))
 }
 
 /// Skriver gjenopprettingsarket: nøkkelen og hvordan et år hentes tilbake uten Ekorn. Det
-/// legges i `til` (appen sender hjemmemappa når eieren ikke velger), ellers i maskinens midlertidige mappe, aldri i regnskapsmappa (den kan
+/// legges i `til` (appen sender hjemmemappa når eieren ikke velger), ellers i hjemmemappa, aldri i regnskapsmappa (den kan
 /// ligge i git), og bare eieren kan lese det. Gir stien. Selve nøkkelen vises aldri på skjermen.
 pub fn gjenopprettingsark(rot: &Path, oppsett: &Oppsett, i_dag: &str, til: Option<&Path>) -> Result<PathBuf, String> {
     let r = rot.canonicalize().unwrap_or_else(|_| rot.to_path_buf());
@@ -1874,15 +1878,16 @@ pub fn gjenopprettingsark(rot: &Path, oppsett: &Oppsett, i_dag: &str, til: Optio
             }
             m.canonicalize().unwrap_or_else(|_| m.to_path_buf())
         }
-        None => std::env::temp_dir(),
+        // Aldri i den delte midlertidige mappa: der kan andre brukere se og lage filer.
+        None => privat::hjem()?,
     };
     if mappe.starts_with(&r) {
         return Err(tr!("Gjenopprettingsarket har den hemmelige nøkkelen din, og skal ikke ligge i regnskapsmappa: den kan havne i git. Velg en mappe utenfor, for eksempel ~/Dokumenter. Ingenting er skrevet."));
     }
     let nokkel = fs::read_to_string(&oppsett.nokkel).map_err(|_| tr!("Nøkkelen din finnes ikke ennå. Lag den først (ekorn ny-nokkel)."))?;
     let hemmelig = nokkel.lines().map(str::trim).find(|l| l.starts_with("AGE-SECRET-KEY-")).ok_or_else(|| tr!("Fant ikke nøkkelen i {fil}.", fil = oppsett.nokkel.display()))?;
-    let offentlig = nokkel.lines().find_map(|l| l.strip_prefix("# public key: ")).unwrap_or("").trim();
-    let signering = fs::read_to_string(oppsett.mappe.join(SIGNERINGSFIL)).ok().and_then(|t| t.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with('#')).map(str::to_string));
+    let offentlig = mottakere::offentlig_fra_hemmelig(&nokkel).unwrap_or_default();
+    let signering = signeringsnokkel(oppsett, false)?.map(|n| hex(&n.to_bytes()));
     let konfig = Konfig::les(oppsett).unwrap_or_default();
     let navn = crate::kjerne::selskapsnavn(rot).unwrap_or_else(|| "Selskapet".into());
     let dato = norsk(dato(i_dag));
@@ -1891,6 +1896,10 @@ pub fn gjenopprettingsark(rot: &Path, oppsett: &Oppsett, i_dag: &str, til: Optio
     ut += &format!("## {}\n\n    {hemmelig}\n\n{}\n\n", tr!("Nøkkelen din"), tr!("Offentlig del (ikke hemmelig): {offentlig}", offentlig));
     if let Some(s) = signering {
         ut += &format!("## {}\n\n{}\n\n    {s}\n\n", tr!("Signeringsnøkkelen"), tr!("Brukes til å signere lista over kopiene. Legg den i lager-signering.txt i konfigurasjonsmappa på en ny maskin."));
+        let (o, pem) = (signering_offentlig(oppsett).unwrap_or_default(), signering_pem(oppsett).unwrap_or_default());
+        ut += &format!("{}\n\n    {o}\n\n{}\n\n", tr!("Offentlig del (ikke hemmelig), som viser at en liste over kopiene er din:"), tr!("Den samme som PEM, til openssl (lagre den som signering.pem):"));
+        ut += &pem.lines().map(|l| format!("    {l}\n")).collect::<String>();
+        ut += "\n";
     }
     ut += &format!("## {}\n\n", tr!("Hvor kopiene ligger"));
     for p in &konfig.plasser {
@@ -1898,14 +1907,18 @@ pub fn gjenopprettingsark(rot: &Path, oppsett: &Oppsett, i_dag: &str, til: Optio
     }
     ut += &format!("\n{}\n\n", tr!("Kopiene ligger i mappa `{mappe}` på hvert lagringssted, en fil per år: `<år>.tar.gz.age`.", mappe = konto(rot)));
     ut += &format!(
-        "## {}\n\n1. {}\n2. {}\n3. {}\n\n{}\n",
+        "## {}\n\n1. {}\n2. {}\n3. {}\n4. {}\n5. {}\n6. {}\n\n{}\n\n{}\n",
         tr!("Hente et år tilbake uten Ekorn"),
         tr!("Skriv nøkkelen over i en fil, `nokkel.txt`."),
-        tr!("Hent `2025.tar.gz.age` (eller året du trenger) fra et lagringssted."),
+        tr!("Hent `2025.tar.gz.age` (eller året du trenger), `lager.json` og `lager.json.sig` fra samme mappe i et lagringssted."),
+        tr!("Sjekk at lista er din: lagre den offentlige signeringsnøkkelen over som `signering.pem`, og kjør `xxd -r -p lager.json.sig > lager.sig.bin` og `openssl pkeyutl -verify -pubin -inkey signering.pem -rawin -in lager.json -sigfile lager.sig.bin`. Det skal stå «Signature Verified Successfully»."),
+        tr!("Sjekk at kopien er den som står i lista: `sha256sum 2025.tar.gz.age` skal gi det samme som `sha256` for 2025 i `lager.json`."),
+        tr!("Stemmer ikke en av dem, er kopien eller lista ikke din: bruk en kopi fra et annet lagringssted."),
         tr!("Kjør `age -d -i nokkel.txt 2025.tar.gz.age | tar xz`. Programmet age finnes på age-encryption.org."),
-        tr!("Med Ekorn: legg nøkkelen i `~/.config/ekorn/nokkel.txt` og kjør `ekorn les-kopi 2025.tar.gz.age`.")
+        tr!("Kopien er kryptert, men age viser ikke hvem som laget den. Det er lista med signaturen din som viser at den er din."),
+        tr!("Med Ekorn: legg nøkkelen i `~/.config/ekorn/nokkel.txt` og signeringsnøkkelen i `~/.config/ekorn/lager-signering.txt`, og kjør `ekorn les-kopi 2025.tar.gz.age`. Ekorn sjekker kopien mot den signerte lista før den låses opp.")
     );
     let fil = mappe.join(format!("ekorn-gjenopprettingsark-{}.md", konto(rot).replace('/', "-")));
-    skriv_privat(&fil, ut.as_bytes(), false)?;
+    privat::skriv(&fil, ut.as_bytes(), false)?;
     Ok(fil)
 }

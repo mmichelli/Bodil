@@ -294,8 +294,11 @@ Når Maskinporten er klar, ligger feltene for klient-ID og kid bak en utvidbar �
            s3_tittel, s3_tekst, s3_felt: [{id, ledetekst, hemmelig}], s3_land, s3_knapp,
            land: [{land, navn}]},
   sted: null | {adresse, linje, forklaring: [tekst], aapent, knapp, fullt},
+  mottakere: null | {tittel, tekst, nokler: [tekst], knapp},
   drift }
 ```
+
+Når `mottakere` ikke er `null`, er lista over hvem som kan lese kopiene ikke godkjent, og ingen kopier lages. Vis `tekst` og hver nøkkel i `nokler` (en nøkkel eieren ikke har godkjent før, er merket), og knappen `knapp`, som sender `lager_godkjenn`. Mac- og Windows-appen viser foreløpig bare `sammendrag` og feilen; eieren godkjenner i terminalen.
 
 `sammendrag` står øverst og størst. Så lenge lagringen settes opp, er `steg` ikke `null`: `overskrift` («Steg 1 av 3»), og for `id` lik `velg_sted` måtene (`maater`), for `proev` knappen `lager_proev` med `navn` = `knapp.verdi`, for `forste_kopi` knappen `lager_sikre` med `aar` = `knapp.verdi`. Når `steg` er `null`, står måtene under `legg_til_tittel`.
 
@@ -450,6 +453,7 @@ Svarene på oppsettet står i `maskinporten.svar`.
 | `lager_ta_plass` | `adresse` | Jobb. Ber om plassen og blir med, og prøver stedet |
 | `lager_glem` | | Glemmer svaret fra et åpent lagringssted («Velg en annen måte») |
 | `lager_fjern` | `navn` | Tar et sted ut av lista. Kopiene der slettes ikke |
+| `lager_godkjenn` | `bekreftelse` | Signerer `mottakere.txt` når eieren har sett lista i `side.mottakere` og skrevet «godkjenn» i dialogen. Uten bekreftelsen kommer dialogen tilbake med nøklene, og ingenting er gjort |
 | `lager_ark` | | Skriver gjenopprettingsarket. `result`: `{fil, tekst}`. Appen åpner fila. Den inneholder nøkkelen |
 | `lager_noekkel` | | `result`: `{innhold, offentlig, navn, kopiert}`: hele nøkkelfila, den offentlige delen og navnet på mappa. Bare til utklippstavla, en passordbehandler eller maskinens nøkkelring. Vises og logges aldri. Legger appen den på utklippstavla, viser den `kopiert`, og tømmer tavla etter ett minutt og når «Lagring» lukkes, hvis det fortsatt er nøkkelen som ligger der |
 | `lager_legg_tilbake` | `tekst` | Legger nøkkelfila tilbake fra en nøkkelring. Bare en nøkkel som hører til mappa, og aldri over en fil som finnes |

@@ -56,6 +56,12 @@ fn stedbekreftelse(hvor: &str) -> steg::Bekreft {
     steg::Bekreft::ny(tr!("Legge til et sted for kopiene?"), tr!("De krypterte kopiene av regnskapet sendes også hit: {hvor}. Legg det bare til hvis du selv har valgt stedet.", hvor), tr!("legg til"), tr!("Legg til"))
 }
 
+/// Før lista over hvem som kan lese kopiene godkjennes: hver nøkkel, og at eieren kjenner dem.
+fn mottakerbekreftelse(rot: &Path, oppsett: &ekorn_core::lager::Oppsett) -> steg::Bekreft {
+    let nokler = ekorn_core::mottakere::beskriv(rot, oppsett).join("; ");
+    steg::Bekreft::ny(tr!("Godkjenne hvem som kan lese kopiene?"), tr!("Nye kopier av regnskapet kan leses med disse nøklene: {nokler}. Godkjenn bare hvis du kjenner hver av dem.", nokler), tr!("godkjenn"), tr!("Godkjenn lista"))
+}
+
 fn mangler(felt: &str) -> String {
     format!("Missing field {felt:?}.")
 }
@@ -363,7 +369,7 @@ impl App {
             "sikre" => {
                 let (rot, aar) = (self.rot()?, self.aar(&r)?);
                 let Some(mappe) = self.sikremappe.clone() else { return Err(mangler("sikremappe")) };
-                self.meld("sikre", aar, ekorn_core::sikre::sikre(&rot, aar, &mappe, &idag))
+                self.meld("sikre", aar, Lageroppsett::fra_miljo().and_then(|o| ekorn_core::sikre::sikre(&rot, &o, aar, &mappe, &idag)))
             }
             "regnskapsforer_pakke" => {
                 let (rot, aar) = (self.rot()?, self.aar(&r)?);
@@ -677,7 +683,7 @@ impl App {
 
     fn lager(&mut self, cmd: &str, r: &Req) -> Result<Value, String> {
         let rot = self.rot()?;
-        let oppsett = Lageroppsett::fra_miljo();
+        let oppsett = Lageroppsett::fra_miljo()?;
         let idag = i_dag().to_string();
         // Svaret står øverst i «Lagring».
         fn vis(app: &mut App, res: Result<String, String>) -> Result<Value, String> {
@@ -804,6 +810,13 @@ impl App {
             }
             "lager_fjern" => {
                 let res = vl::fjern(&rot, &oppsett, &r.navn, &idag);
+                vis(self, res)
+            }
+            "lager_godkjenn" => {
+                if let Some(d) = krev(&self.u, r, "bekreft", &mottakerbekreftelse(&rot, &oppsett), "lager_godkjenn", json!({})) {
+                    return Ok(d);
+                }
+                let res = vl::godkjenn_mottakere(&rot, &oppsett);
                 vis(self, res)
             }
             "lager_ark" => {

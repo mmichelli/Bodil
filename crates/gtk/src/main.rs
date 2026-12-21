@@ -603,7 +603,7 @@ impl Ui {
                 let sikre_knapp = gtk::Button::builder().label(t("kort.sikre")).css_classes(["pill", "suggested-action"]).sensitive(mappe.is_some()).build();
                 if let Some(m) = mappe {
                     let ui = self.clone();
-                    sikre_knapp.connect_clicked(move |_| ui.meld("sikre", aar, ekorn_core::sikre::sikre(&ui.rot, aar, &m, &i_dag().to_string())));
+                    sikre_knapp.connect_clicked(move |_| ui.meld("sikre", aar, ekorn_core::lager::Oppsett::fra_miljo().and_then(|o| ekorn_core::sikre::sikre(&ui.rot, &o, aar, &m, &i_dag().to_string()))));
                 }
                 knapper.legg(&sikre_knapp);
             }

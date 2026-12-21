@@ -35,6 +35,10 @@ tla/states/
 # Kalenderfila fra scripts/frister.py lages på nytt ved behov
 frister.ics
 
+# Pakkene til regnskapsføreren (ekorn regnskapsforer), med bilag og alle transaksjoner
+regnskapsforer-*/
+regnskapsforer-*.zip
+
 # Internt overleveringsnotat, ikke del av repoet
 STATUS.md
 

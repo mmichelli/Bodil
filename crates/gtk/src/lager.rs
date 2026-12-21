@@ -42,7 +42,10 @@ pub fn aapne(ui: &Rc<Ui>) {
     let visning = adw::ToolbarView::new();
     visning.add_top_bar(&hode);
     visning.set_content(Some(&rull));
-    let oppsett = Oppsett::fra_miljo();
+    let oppsett = match Oppsett::fra_miljo() {
+        Ok(o) => o,
+        Err(e) => return vis_feil(&e, &ui.win),
+    };
     let tittel = vl::side(&ui.rot, &oppsett, i_dag()).tittel;
     let dialog = adw::Dialog::builder().title(tittel).content_width(620).content_height(720).child(&visning).build();
     let side = Rc::new(Lagring { ui: ui.clone(), rot: ui.rot.clone(), oppsett, dialog, innhold, spinner, melding: RefCell::default(), skjema: RefCell::default(), standard: RefCell::default(), i_ringen: Cell::new(None) });
@@ -59,6 +62,13 @@ pub fn aapne(ui: &Rc<Ui>) {
             side.spor_standard(adresse);
         }
     }
+}
+
+/// En feil som stopper før siden kan vises, for eksempel uten hjemmemappe.
+pub fn vis_feil(tekst: &str, over: &impl IsA<gtk::Widget>) {
+    let d = adw::AlertDialog::new(Some(tekst), None);
+    d.add_response("ok", &ekorn_core::vindu::lukk());
+    d.present(Some(over));
 }
 
 fn knapp(tekst: &str, framhevet: bool) -> gtk::Button {
@@ -336,6 +346,23 @@ impl Lagring {
         }
         if let Some((tekst, feil)) = &*self.melding.borrow() {
             b.append(&melding(tekst, *feil));
+        }
+        // Lista over hvem som kan lese kopiene, med hver nøkkel, før den godkjennes.
+        if let Some(m) = &side.mottakere {
+            b.append(&overskrift(&m.tittel));
+            b.append(&etikett(&m.tekst, &["warning"]));
+            for n in &m.nokler {
+                let l = etikett(n, &["monospace"]);
+                l.set_selectable(true);
+                b.append(&l);
+            }
+            let k = knapp(&m.knapp, false);
+            let s = self.clone();
+            k.connect_clicked(move |_| {
+                let r = vl::godkjenn_mottakere(&s.rot, &s.oppsett);
+                s.meld_svar(r);
+            });
+            b.append(&k);
         }
 
         let ferdig = side.steg.is_none();

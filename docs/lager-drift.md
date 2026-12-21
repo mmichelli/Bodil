@@ -100,6 +100,8 @@ Koden vises **én gang**, med en knapp som kopierer den. Den føres ikke i logge
 
 **Koden er et passord**: den gir tilgang til bøtta. Den er omkodet, ikke kryptert, så den som har den, kan legge filer i bøtta, hente dem og slette dem (men ikke lese kopiene: de er kryptert med vennens egen nøkkel). Gi den på en trygg måte: i en delt passordbehandler, i en melding som slettes etterpå, eller ansikt til ansikt. Ikke i en vanlig e-post, og ikke i en gruppechat.
 
+**Regn med at tjeneren kan bli brutt seg inn i.** Den som tar over tjeneren, kan lese, endre, slette og legge til filer i alle bøttene. Kopiene er kryptert med vennens nøkkel, og lista over dem er signert med vennens signeringsnøkkel, som aldri ligger på tjeneren. Ekorn hos vennen låser derfor ikke opp en kopi som er byttet ut eller lagt til, og årskontrollen ser at en kopi mangler eller er endret, og legger den på plass igjen fra et annet lagringssted. Det tjeneren ikke kan beskytte, er at kopiene er der: derfor ber Ekorn hver venn ha minst tre lagringssteder. Nøkkelen Ekorn bruker for å styre Garage, skrives bare lesbar for deg i konfigurasjonsmappa.
+
 Vennen limer den inn under **Lagring** («En invitasjon»). Ekorn prøver lagringsstedet med en gang.
 
 ## Vennene

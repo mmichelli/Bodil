@@ -15,7 +15,8 @@ use serde_json::{json, Value};
 
 use super::invitasjon::{self, Invitasjon};
 use super::s3::Http;
-use super::{land_tillatt, skriv_privat, Hemmelig, Oppsett};
+use super::{land_tillatt, Hemmelig, Oppsett};
+use crate::privat::skriv as skriv_privat;
 use crate::tr;
 
 pub const DRIFTFIL: &str = "drift.yaml";

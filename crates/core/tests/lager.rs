@@ -50,9 +50,12 @@ fn miljo() -> Miljo {
     fs::create_dir_all(&konfig).unwrap();
     let id = age::x25519::Identity::generate();
     let eier_hemmelig = id.to_string().expose_secret().to_string();
-    fs::write(konfig.join("nokkel.txt"), format!("# public key: {}\n{eier_hemmelig}\n", id.to_public())).unwrap();
+    // Nøkkelfila er bare eierens, som `ekorn ny-nokkel` lager den.
+    ekorn_core::privat::skriv(&konfig.join("nokkel.txt"), format!("# public key: {}\n{eier_hemmelig}\n", id.to_public()).as_bytes(), true).unwrap();
     fs::write(rot.join("mottakere.txt"), format!("{}  # eier\n", id.to_public())).unwrap();
     let oppsett = Oppsett { mappe: konfig.clone(), nokkel: konfig.join("nokkel.txt") };
+    // Eieren har godkjent lista.
+    ekorn_core::mottakere::godkjenn(&rot, &oppsett).unwrap();
     Miljo { _t: t, rot, oppsett, base, eier_hemmelig }
 }
 
@@ -749,7 +752,8 @@ fn sammendraget_og_fargene_sier_hvor_trygt_det_er() {
     // Med regnskapsføreren.
     let rf = age::x25519::Identity::generate().to_public().to_string();
     lager::regnskapsforer(&m.rot, &m.oppsett, &rf, false, I_DAG).unwrap();
-    assert!(sammendrag(I_DAG).ends_with("Bare du og regnskapsføreren kan lese dem."));
+    let linje = sammendrag(I_DAG);
+    assert!(linje.ends_with(&format!("De kan leses med nøkkelen din og med: regnskapsfører, {I_DAG} ({}).", ekorn_core::mottakere::kort(&rf))), "{linje}");
 }
 
 #[test]
@@ -760,14 +764,24 @@ fn hent_tilbake_pakker_ut_i_en_egen_mappe_og_endrer_ingenting() {
     let foer = fs::read(m.rot.join("2025/regnskap.md")).unwrap();
     fs::remove_file(kopi(&m, "usb", 2025)).unwrap();
     let lagre = lager::aapne(&m.oppsett, &konfig);
-    let (mappe, filer, fra) = lager::hent_tilbake_med(&m.rot, &m.oppsett, &lagre, 2025).unwrap();
-    assert_eq!(fra, "nas");
-    assert!(!mappe.starts_with(&m.rot));
+    // En prøve: ingenting opplåst blir liggende igjen.
+    let (mappe, filer, fra) = lager::hent_tilbake_med(&m.rot, &m.oppsett, &lagre, 2025, None).unwrap();
+    assert_eq!((fra.as_str(), mappe), ("nas", None));
     assert!(filer.contains(&"regnskap.md".to_string()) && filer.contains(&"bilag/faktura.pdf".to_string()), "{filer:?}");
-    assert_eq!(fs::read(mappe.join("2025/regnskap.md")).unwrap(), foer);
+    // Til en mappe eieren ber om: den lages, bare eieren kan lese den, og den finnes ikke fra før.
+    let til = m.base.join("hentet");
+    let (mappe, _, _) = lager::hent_tilbake_med(&m.rot, &m.oppsett, &lagre, 2025, Some(&til)).unwrap();
+    assert_eq!(mappe.as_deref(), Some(til.as_path()));
+    assert_eq!(fs::read(til.join("2025/regnskap.md")).unwrap(), foer);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(fs::metadata(&til).unwrap().permissions().mode() & 0o777, 0o700);
+    }
+    let feil = lager::hent_tilbake_med(&m.rot, &m.oppsett, &lagre, 2025, Some(&til)).unwrap_err();
+    assert!(feil.terminal().contains("finnes fra før"), "{feil:?}");
     assert_eq!(fs::read(m.rot.join("2025/regnskap.md")).unwrap(), foer);
-    fs::remove_dir_all(mappe).unwrap();
-    let feil = lager::hent_tilbake_med(&m.rot, &m.oppsett, &lagre, 2019).unwrap_err();
+    let feil = lager::hent_tilbake_med(&m.rot, &m.oppsett, &lagre, 2019, None).unwrap_err();
     assert!(feil.terminal().contains("2019 er ikke kopiert ennå") && feil.terminal().contains("Originalen ligger"), "{feil:?}");
 }
 
@@ -776,7 +790,7 @@ fn gjenopprettingsarket_har_noekkelen_men_ligger_ikke_i_regnskapsmappa() {
     let m = miljo();
     med_mapper(&m, &["usb", "nas", "jotta"]);
     sikre(&m, 2025);
-    let fil = lager::gjenopprettingsark(&m.rot, &m.oppsett, I_DAG, None).unwrap();
+    let fil = lager::gjenopprettingsark(&m.rot, &m.oppsett, I_DAG, Some(&m.base)).unwrap();
     assert!(!fil.starts_with(&m.rot));
     let ark = fs::read_to_string(&fil).unwrap();
     assert!(ark.contains(&m.eier_hemmelig) && ark.contains("age -d -i nokkel.txt") && ark.contains("- usb:"), "{ark}");
@@ -905,7 +919,7 @@ fn hva_du_gjoer_sies_med_knappen_i_vinduet_og_kommandoen_i_terminalen() {
     for sted in ["usb", "nas", "jotta"] {
         fs::remove_file(kopi(&m, sted, 2025)).unwrap();
     }
-    let stopp = lager::hent_tilbake_med(&m.rot, &m.oppsett, &lagre, 2025).unwrap_err();
+    let stopp = lager::hent_tilbake_med(&m.rot, &m.oppsett, &lagre, 2025, None).unwrap_err();
     assert!(stopp.vindu().contains("Trykk Kontroller nå"), "{}", stopp.vindu());
     assert!(stopp.terminal().contains("ekorn lager kontroller") && !stopp.terminal().contains("Trykk"), "{}", stopp.terminal());
     let s = lager::plasstatus(&m.rot, &m.oppsett, dag("2027-07-01"));

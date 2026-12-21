@@ -326,6 +326,19 @@ fn assistentens_svar_noekler_og_nye_steder_for_kopiene_krever_eierens_bekreftels
     assert!(!s.to_string().contains(&kopier.display().to_string().replace('\\', "\\\\")), "ingen mappe er lagt til");
     let d = o.ok(json!({"cmd": "lager_invitasjon", "tekst": "ekorn-invitasjon-noe"}));
     assert_eq!(d["result"]["dialog"]["cmd"], "lager_invitasjon");
+
+    // Lista over hvem som kan lese kopiene: godkjennes bare med det eieren skrev, og dialogen
+    // viser nøklene.
+    let fremmed = "age1qyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqs3290gq";
+    fs::write(rot.join("mottakere.txt"), format!("{fremmed}  # eier\n")).unwrap();
+    let d = o.ok(json!({"cmd": "lager_godkjenn"}));
+    let d = &d["result"]["dialog"];
+    assert_eq!((d["cmd"].clone(), d["skrives"].clone()), (json!("lager_godkjenn"), json!("godkjenn")), "{d}");
+    assert!(d["tekst"].as_str().unwrap().contains(fremmed), "{d}");
+    o.ok(json!({"cmd": "lager_godkjenn", "bekreftelse": "ja"}));
+    assert!(!rot.join("mottakere.txt.sig").exists(), "ikke godkjent uten bekreftelsen");
+    o.ok(json!({"cmd": "lager_godkjenn", "bekreftelse": "godkjenn"}));
+    assert!(rot.join("mottakere.txt.sig").exists());
 }
 
 #[test]

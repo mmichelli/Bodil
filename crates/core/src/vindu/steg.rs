@@ -174,11 +174,14 @@ pub fn laas_spoersmaal(rot: &Path, aar: i32, i_dag: &str) -> Result<String, Stri
     Ok(super::tekst::uten_fnr(&tekst))
 }
 
-/// Låser året. En lås skrives aldri på nytt.
+/// Låser året, og signerer låsen med eierens nøkkel. En lås skrives aldri på nytt.
 pub fn laas(rot: &Path, aar: i32, i_dag: &str) -> Result<String, String> {
     laas::laas(rot, aar, i_dag).map(|merknader| {
         let mut linjer = vec![tr!("Låst: {fil}", fil = format!("{aar}/{}", laas::LAASFIL))];
         linjer.extend(merknader.iter().map(|m| tr!("Merk: {m}", m)));
+        if let Err(e) = crate::lager::Oppsett::fra_miljo().and_then(|o| laas::signer(rot, aar, &o)) {
+            linjer.push(tr!("Merk: låsen er ikke signert: {e}", e));
+        }
         linjer.push(tr!("Bruker du git: commit, tagg innsendt/{aar} og push, så er låsen varig der også.", aar));
         linjer.join("\n")
     })
@@ -242,7 +245,7 @@ pub fn forslagsknapp(f: &kjerne::Bilagsforslag) -> (String, bool) {
 
 /// Lager nøkkelen til de krypterte kopiene.
 pub fn ny_nokkel(rot: &Path, i_dag: &str) -> Result<String, String> {
-    sikre::ny_nokkel(rot, i_dag).map(|(sti, offentlig)| {
+    sikre::ny_nokkel(rot, &crate::lager::Oppsett::fra_miljo()?, i_dag).map(|(sti, offentlig)| {
         format!("{}\n\n{}", tr!("Nøkkelen er laget: {sti}\nOffentlig del: {offentlig}", sti = sti.display(), offentlig), tr!("VIKTIG: Mister du nøkkelfila, kan ingen sikrede år leses igjen.\nSkriv den ut, og lagre den i en passordbehandler.\nLegg den aldri i git eller sammen med kopiene."))
     })
 }
