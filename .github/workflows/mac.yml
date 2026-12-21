@@ -39,6 +39,9 @@ jobs:
       # Ikke ved en utgivelse: den bygges fra bunnen, uten noe en annen kjøring har lagt i hurtiglageret.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: github.event_name != 'release'
+      # De samme testene som nedlasting.yml kjører ved en utgivelse, så en feil på Mac vises før taggen.
+      - name: Testene for terminalprogrammet
+        run: cargo test --locked --no-fail-fast -p ekorn -p ekorn-mcp
       - name: Swift kompilerer
         run: swift build --package-path apps/mac
       - name: Bygg Ekorn.app og Ekorn.dmg
