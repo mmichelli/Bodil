@@ -1,7 +1,7 @@
 //! Fra `<år>/regnskap.md` til hendelser, gjennom modellen, og sammenligning av
 //! tallene modellen gir med tallene regnskapet oppgir.
 
-use yaml_rust2::{Yaml, YamlLoader};
+use yaml_rust2::Yaml;
 
 use crate::modell::{Aapning, Bilag, Hendelse, Kategori, Tilstand};
 use crate::regnskap::{finn_seksjon, kr, les_tabeller, norm, tall, til_ore, Rader, BALANSELINJER};
@@ -164,7 +164,7 @@ fn tekst(y: &Yaml) -> String {
 
 impl Selskap {
     pub fn les(yaml: &str) -> Result<Self, String> {
-        let dok = YamlLoader::load_from_str(yaml).map_err(|e| tr!("selskap.yaml kan ikke leses: {e}", e))?;
+        let dok = crate::yaml::last(yaml).map_err(|e| tr!("selskap.yaml kan ikke leses: {e}", e))?;
         let Some(rot) = dok.first() else { return Ok(Self::default()) };
         let (s, a) = (&rot["selskap"], &rot["aapningsbalanse"]);
         let kr = |y: &Yaml| hundredeler(y).unwrap_or(0);

@@ -44,6 +44,7 @@ const INGEN_GIT: &str = "✓ git er ikke installert";
 
 fn ekorn(m: &Mappe, args: &[&str], miljo: &[(&str, &str)]) -> (i32, String) {
     let mut k = Command::new(env!("CARGO_BIN_EXE_ekorn"));
+    k.env("EKORN_PROEVE_TASTATUR", "1");
     k.arg("--mappe").arg(&m.rot).args(args).env("HOME", &m.hjem).env("PATH", &m.bin).env("LANG", "nb_NO.UTF-8");
     for n in ["EKORN_MAPPE", "EKORN_OPPSETT", "EKORN_LAGER", "EKORN_NOKKEL", "EKORN_UTSEENDE", "EKORN_SPRAK", "XDG_DATA_HOME", "LC_ALL", "LC_MESSAGES", "USERPROFILE"] {
         k.env_remove(n);

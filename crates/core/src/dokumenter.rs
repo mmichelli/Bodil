@@ -5,7 +5,7 @@
 //!
 //! `config.yaml` er den eneste fila Ekorn skriver fødselsnummer i. Den er unntatt fra git.
 
-use yaml_rust2::{Yaml, YamlLoader};
+use yaml_rust2::Yaml;
 
 use crate::modell::Hendelse;
 use crate::regnskap::{kr, tall, BALANSELINJER};
@@ -70,7 +70,7 @@ impl Grunnlag {
         if !sjekk.avvik.is_empty() || sjekk.beregnet.is_empty() {
             return Err(tr!("Regnskapet for {aar} har avvik, og Ekorn lager ikke dokumenter fra et regnskap som ikke stemmer. Ingenting er skrevet. Se avvikene med ekorn sjekk {aar}, og rett dem først.", aar = sjekk.aar));
         }
-        let yaml = YamlLoader::load_from_str(selskap_yaml).map_err(|e| tr!("selskap.yaml kan ikke leses: {e}", e))?.into_iter().next().unwrap_or(Yaml::Null);
+        let yaml = crate::yaml::last(selskap_yaml).map_err(|e| tr!("selskap.yaml kan ikke leses: {e}", e))?.into_iter().next().unwrap_or(Yaml::Null);
         Ok(Self { aar: sjekk.aar, regnskap: spor::les_regnskap(md)?, sjekk, selskap, yaml })
     }
 

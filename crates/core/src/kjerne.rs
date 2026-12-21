@@ -577,7 +577,7 @@ pub fn veiviser_grunnlag(rot: &Path, aar: i32) -> Result<crate::veiviser::Grunnl
 /// Feil i aksjonærlista som ellers først ville stoppet innsendingen. Fødselsnummeret selv
 /// skrives aldri ut: meldingen navngir aksjonæren.
 fn selskapsfeil(yaml: &str, aksjekapital: i64) -> Vec<String> {
-    let Some(rot) = yaml_rust2::YamlLoader::load_from_str(yaml).ok().and_then(|d| d.into_iter().next()) else { return Vec::new() };
+    let Some(rot) = crate::yaml::last(yaml).ok().and_then(|d| d.into_iter().next()) else { return Vec::new() };
     let tekst = |y: &yaml_rust2::Yaml| match y {
         yaml_rust2::Yaml::String(s) | yaml_rust2::Yaml::Real(s) => s.trim().to_string(),
         yaml_rust2::Yaml::Integer(i) => i.to_string(),
@@ -1083,18 +1083,41 @@ pub struct Bilagsrad {
 
 fn les_bilagsliste(rot: &Path, aar: i32) -> Result<Vec<(String, String, String, String)>, String> {
     let Ok(tekst) = std::fs::read_to_string(rot.join(aar.to_string()).join(BILAGSLISTE)) else { return Ok(Vec::new()) };
-    let dok = yaml_rust2::YamlLoader::load_from_str(&tekst).map_err(|e| tr!("{aar}/{fil} kan ikke leses: {e}", aar, fil = BILAGSLISTE, e))?;
+    let dok = crate::yaml::last(&tekst).map_err(|e| tr!("{aar}/{fil} kan ikke leses: {e}", aar, fil = BILAGSLISTE, e))?;
     let Some(rot_y) = dok.first() else { return Ok(Vec::new()) };
     let t = |y: &yaml_rust2::Yaml| y.as_str().unwrap_or_default().to_string();
-    Ok(rot_y["bilag"].as_vec().map(Vec::as_slice).unwrap_or_default().iter().map(|b| (t(&b["id"]), t(&b["gjelder"]), t(&b["fil"]), t(&b["sha256"]))).collect())
+    let liste: Vec<_> = rot_y["bilag"].as_vec().map(Vec::as_slice).unwrap_or_default().iter().map(|b| (t(&b["id"]), t(&b["gjelder"]), t(&b["fil"]), t(&b["sha256"]))).collect();
+    // Lista kan komme fra andre (git, en delt mappe): et navn som peker ut av bilag/ godtas aldri.
+    if let Some((_, _, fil, _)) = liste.iter().find(|(_, _, fil, _)| !er_rent_filnavn(fil)) {
+        return Err(tr!("{aar}/{liste} har et bilag med navnet «{fil}», som ikke er et filnavn i {aar}/bilag/. Ingenting er endret. Rett lista, eller hent den fra git.", aar, liste = BILAGSLISTE, fil = fil.escape_debug()));
+    }
+    Ok(liste)
+}
+
+/// Et filnavn uten mappe: ingen skilletegn, ingen «..», ingen stasjonsbokstav og ingen kontrolltegn.
+fn er_rent_filnavn(fil: &str) -> bool {
+    // `file_name` er `None` for "", "." og "..".
+    !fil.contains(['/', '\\', ':']) && !fil.chars().any(char::is_control) && Path::new(fil).file_name().is_some_and(|n| n == fil)
+}
+
+/// En vanlig fil, uten å følge lenker: en lenke er aldri et bilag eller en del av grunnlaget.
+pub(crate) fn er_vanlig_fil(sti: &Path) -> bool {
+    std::fs::symlink_metadata(sti).is_ok_and(|m| m.is_file())
+}
+
+/// Sjekksummen av et bilag i `<år>/bilag/`. En lenke der leses ikke.
+pub(crate) fn bilagssum(mappe: &Path, fil: &str) -> Option<String> {
+    let sti = mappe.join(fil);
+    if er_vanlig_fil(&sti) { laas::sha256(&sti).ok() } else { None }
 }
 
 /// Hvorfor et bilag i lista ikke stemmer: fila er borte, eller sjekksummen er en annen.
 fn bilagsfeil(mappe: &Path, aar: i32, fil: &str, sum: &str) -> Option<String> {
-    match laas::sha256(&mappe.join(fil)) {
-        Err(_) => Some(tr!("{aar}/bilag/{fil} finnes ikke lenger", aar, fil)),
-        Ok(naa) if naa != sum => Some(tr!("{aar}/bilag/{fil} er endret etter at det ble lagt ved", aar, fil)),
-        Ok(_) => None,
+    match bilagssum(mappe, fil) {
+        None if std::fs::symlink_metadata(mappe.join(fil)).is_ok() => Some(tr!("{aar}/bilag/{fil} er ikke en vanlig fil (en lenke eller en mappe)", aar, fil)),
+        None => Some(tr!("{aar}/bilag/{fil} finnes ikke lenger", aar, fil)),
+        Some(naa) if naa != sum => Some(tr!("{aar}/bilag/{fil} er endret etter at det ble lagt ved", aar, fil)),
+        Some(_) => None,
     }
 }
 
@@ -1124,7 +1147,7 @@ pub fn bilag(rot: &Path, aar: i32) -> Result<Vec<Bilagsrad>, String> {
             Bilagsrad {
                 nr: i + 1,
                 // Bare filer som faktisk ligger der, uendret, teller som lagt ved.
-                filer: mine.iter().filter(|(_, _, fil, sum)| laas::sha256(&mappe.join(fil)).is_ok_and(|naa| naa == *sum)).map(|(_, _, fil, _)| fil.clone()).collect(),
+                filer: mine.iter().filter(|(_, _, fil, sum)| bilagssum(&mappe, fil).is_some_and(|naa| naa == *sum)).map(|(_, _, fil, _)| fil.clone()).collect(),
                 feil: (!feil.is_empty()).then(|| tr!("Et bilag stemmer ikke med lista i {aar}/{fil}: {feil}. Dokumentasjonen skal ikke endres (bokføringsloven § 10). Legg tilbake originalen, eller ta bilaget ut av lista og legg det ved på nytt (ekorn bilag {aar} --fjern <navnet i lista>).", aar, fil = BILAGSLISTE, feil = feil.join(", "))),
                 krav,
             }
@@ -1151,7 +1174,11 @@ pub fn fjern_bilag(rot: &Path, aar: i32, filnavn: &str) -> Result<Kontroll, Stri
     }
     let igjen: Vec<_> = liste.into_iter().filter(|(_, _, fil, _)| fil != filnavn).collect();
     let sti = rot.join(aar.to_string()).join("bilag").join(filnavn);
-    if sti.exists() {
+    let finnes = std::fs::symlink_metadata(&sti).ok();
+    if finnes.as_ref().is_some_and(|m| !m.is_file()) {
+        return Err(tr!("{fil} er ikke en vanlig fil (en lenke eller en mappe), og Ekorn sletter den ikke. Ingenting er tatt ut.", fil = format!("{aar}/bilag/{filnavn}")));
+    }
+    if finnes.is_some() {
         std::fs::remove_file(&sti).map_err(|e| tr!("Kunne ikke slette {fil}: {e}", fil = format!("{aar}/bilag/{filnavn}"), e))?;
     }
     let listesti = rot.join(aar.to_string()).join(BILAGSLISTE);
@@ -1185,42 +1212,54 @@ pub fn legg_ved_bilag(rot: &Path, aar: i32, nr: &str, fil: &Path) -> Result<Kont
     if fil.is_dir() {
         return Err(tr!("{fil} er en mappe. Oppgi fila som er bilaget.", fil = vist));
     }
-    let innhold = std::fs::read(fil).map_err(|_| tr!("Fant ikke fila {fil}. Ingenting er lagt ved.", fil = vist))?;
+    // Kontrollene gjelder fila en lenke peker på, ikke navnet på lenka.
+    let ekte = fil.canonicalize().map_err(|_| tr!("Fant ikke fila {fil}. Ingenting er lagt ved.", fil = vist))?;
+    // Filer som holder fødselsnummer eller nøkler er aldri bilag.
+    let er_egen = |f: &Path| {
+        let navn = f.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+        ["selskap.yaml", "config.yaml", ".env", laas::LAASFIL, BILAGSLISTE, "lager-signering.txt"].contains(&navn.as_str()) || navn.ends_with(".pem") || navn.ends_with(".key") || navn.starts_with("aksjonaerregister_") || navn.contains("nokkel")
+    };
+    let hemmelige = [Some(crate::sending::oppsett::mappe()), crate::lager::Oppsett::fra_miljo().ok().map(|o| o.mappe), crate::privat::konfigmappe().ok(), crate::sikre::nokkelsti().ok()];
+    if er_egen(fil) || er_egen(&ekte) || hemmelige.iter().flatten().filter_map(|m| m.canonicalize().ok()).any(|m| ekte.starts_with(m)) {
+        return Err(tr!("{fil} er en av Ekorns egne filer eller en nøkkel, og kan inneholde fødselsnummer. Den legges ikke ved som bilag.", fil = vist));
+    }
+    let filnavn = ekte.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+    if filnavn.ends_with(".jsonl") || rot.join("logg").canonicalize().is_ok_and(|l| ekte.starts_with(l)) {
+        return Err(tr!("{fil} er Ekorns logg, ikke et bilag. Ingenting er lagt ved.", fil = vist));
+    }
+    let innhold = std::fs::read(&ekte).map_err(|_| tr!("Fant ikke fila {fil}. Ingenting er lagt ved.", fil = vist))?;
     if innhold.is_empty() {
         return Err(tr!("{fil} er tom, og kan ikke være et bilag. Ingenting er lagt ved.", fil = vist));
     }
-    let sum = laas::sha256(fil)?;
+    let sum = crate::sending::tilstand::sha256_av(&innhold);
     let mappe = rot.join(aar.to_string()).join("bilag");
     std::fs::create_dir_all(&mappe).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = format!("{aar}/bilag"), e))?;
+    if std::fs::symlink_metadata(&mappe).is_ok_and(|m| !m.is_dir()) {
+        return Err(tr!("{fil} er en lenke, ikke en mappe. Ekorn legger ikke bilag i den. Ingenting er lagt ved.", fil = format!("{aar}/bilag")));
+    }
     let mut liste = les_bilagsliste(rot, aar)?;
-    // Filer som holder fødselsnummer eller nøkler er aldri bilag.
-    let filnavn = fil.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
-    if ["selskap.yaml", "config.yaml", ".env", laas::LAASFIL, BILAGSLISTE].contains(&filnavn.as_str()) || filnavn.ends_with(".pem") || filnavn.starts_with("aksjonaerregister_") || filnavn.contains("nokkel") {
-        return Err(tr!("{fil} er en av Ekorns egne filer eller en nøkkel, og kan inneholde fødselsnummer. Den legges ikke ved som bilag.", fil = vist));
-    }
-    if filnavn.ends_with(".jsonl") || fil.canonicalize().ok().zip(rot.join("logg").canonicalize().ok()).is_some_and(|(f, l)| f.starts_with(l)) {
-        return Err(tr!("{fil} er Ekorns logg, ikke et bilag. Ingenting er lagt ved.", fil = vist));
-    }
     let tekst = String::from_utf8_lossy(&innhold);
     if foedselsnumre(rot).iter().any(|f| tekst.contains(f.as_str())) {
         return Err(tr!("{fil} inneholder et fødselsnummer fra selskap.yaml, og legges ikke ved som bilag. Bilagene følger med til regnskapsfører og i sikkerhetskopien.", fil = vist));
     }
     // En oppføring der kopien er borte, erstattes av den nye.
-    liste.retain(|(_, _, f, _)| mappe.join(f).exists());
-    if let Some((_, _, navn, _)) = liste.iter().find(|(id, gjelder, fil, s)| *id == rad.krav.id && *gjelder == rad.krav.gjelder && *s == sum && mappe.join(fil).exists()) {
+    let finnes = |navn: &str| std::fs::symlink_metadata(mappe.join(navn)).is_ok();
+    liste.retain(|(_, _, f, _)| finnes(f));
+    if let Some((_, _, navn, _)) = liste.iter().find(|(id, gjelder, fil, s)| *id == rad.krav.id && *gjelder == rad.krav.gjelder && *s == sum && finnes(fil)) {
         return Ok(Kontroll { linjer: vec![tr!("Dette bilaget er lagt ved fra før: {aar}/bilag/{navn}. Ingenting er endret.", aar, navn)], avvik: Vec::new(), filer: Vec::new() });
     }
     // Navnet: nummeret først, så originalnavnet uten tegn som ikke hører hjemme i et filnavn.
     let original: String = fil.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "bilag".into()).chars().map(|c| if c.is_control() || "/\\:\"'|<>?*".contains(c) { '_' } else { c }).collect();
     let mut navn = format!("{:02} {original}", rad.nr);
     let mut n = 2;
-    while mappe.join(&navn).exists() {
+    while finnes(&navn) {
         let (stamme, ende) = original.rsplit_once('.').map(|(a, b)| (a.to_string(), format!(".{b}"))).unwrap_or((original.clone(), String::new()));
         navn = format!("{:02} {stamme} ({n}){ende}", rad.nr);
         n += 1;
     }
     let ogsaa = liste.iter().find(|(id, _, _, s)| *id != rad.krav.id && *s == sum).map(|(_, gjelder, _, _)| tr!("Merk: nøyaktig samme fil er også lagt ved «{gjelder}». Er det riktig at ett dokument dekker begge?", gjelder));
-    std::fs::write(mappe.join(&navn), &innhold).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/bilag/{navn}"), e))?;
+    // create_new: finnes navnet likevel (også som en lenke), skrives ingenting.
+    std::fs::OpenOptions::new().write(true).create_new(true).open(mappe.join(&navn)).and_then(|mut f| std::io::Write::write_all(&mut f, &innhold)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/bilag/{navn}"), e))?;
     liste.push((rad.krav.id.clone(), rad.krav.gjelder.clone(), navn.clone(), sum));
     let listesti = rot.join(aar.to_string()).join(BILAGSLISTE);
     std::fs::write(&listesti, bilagsliste_yaml(aar, &liste)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/{BILAGSLISTE}"), e))?;
@@ -1230,7 +1269,7 @@ pub fn legg_ved_bilag(rot: &Path, aar: i32, nr: &str, fil: &Path) -> Result<Kont
 
 /// Fødselsnumrene i `selskap.yaml`. Brukes bare til å holde dem ute av det Ekorn skriver.
 fn foedselsnumre(rot: &Path) -> Vec<String> {
-    let Some(y) = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| yaml_rust2::YamlLoader::load_from_str(&t).ok()).and_then(|d| d.into_iter().next()) else { return Vec::new() };
+    let Some(y) = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| crate::yaml::last(&t).ok()).and_then(|d| d.into_iter().next()) else { return Vec::new() };
     y["aksjonaerer"]
         .as_vec()
         .map(Vec::as_slice)
@@ -1363,7 +1402,7 @@ pub fn config_avvik(rot: &Path, aar: i32) -> Option<String> {
         _ => None,
     };
     let uten_kommentarer = |t: &str| t.lines().filter(|l| !l.trim_start().starts_with('#')).collect::<Vec<_>>().join("\n");
-    let samme = yaml_rust2::YamlLoader::load_from_str(&gammel).ok().and_then(|d| d.into_iter().next()).is_some_and(|y| {
+    let samme = crate::yaml::last(&gammel).ok().and_then(|d| d.into_iter().next()).is_some_and(|y| {
         let inn = crate::dokumenter::ConfigInn { formuesverdi_aksjer: tekst(&y["skattemelding"]["formuesverdi_aksjer"]).and_then(|v| crate::regnskap::til_ore(&v)), utbytte_vedtaksdato: tekst(&y["utbytte_vedtaksdato"]) };
         crate::dokumenter::config(&md, &selskap, &inn).is_ok_and(|ny| uten_kommentarer(&ny) == uten_kommentarer(&gammel))
     });

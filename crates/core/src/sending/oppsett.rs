@@ -133,7 +133,7 @@ pub fn les(mappe: &Path) -> Result<(Klientdata, Miljo), String> {
     sjekk_mappe(mappe)?;
     let oppsett = mappe.join(OPPSETTFIL);
     let tekst = std::fs::read_to_string(&oppsett).map_err(|_| tr!("Fant ikke {fil}. Lag nøkkel og oppsett først (ekorn maskinporten nokkel)", fil = oppsett.display()))?;
-    let y = yaml_rust2::YamlLoader::load_from_str(&tekst).ok().and_then(|d| d.into_iter().next()).ok_or_else(|| tr!("{fil} kan ikke leses som YAML. Rett fila, eller slett den og lag oppsettet på nytt (ekorn maskinporten nokkel)", fil = oppsett.display()))?;
+    let y = crate::yaml::last(&tekst).ok().and_then(|d| d.into_iter().next()).ok_or_else(|| tr!("{fil} kan ikke leses som YAML. Rett fila, eller slett den og lag oppsettet på nytt (ekorn maskinporten nokkel)", fil = oppsett.display()))?;
     let felt = |navn: &str| y[navn].as_str().map(str::trim).filter(|v| !v.is_empty()).map(str::to_string).ok_or_else(|| tr!("{fil} mangler {felt}. Verdien står i Digdirs selvbetjening, på klienten du har laget.", fil = oppsett.display(), felt = navn));
     let (klient_id, kid) = (felt("klient_id")?, felt("kid")?);
     let miljo = match y["miljo"].as_str().unwrap_or("test").trim() {

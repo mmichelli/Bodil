@@ -11,6 +11,7 @@ const HEMMELIG: &str = "SuperHemmeligS3NokkelSomAldriSkalVises42";
 
 fn kjor(rot: &Path, konfig: &Path, args: &[&str], miljo: &[(&str, &str)]) -> (i32, String) {
     let mut k = Command::new(env!("CARGO_BIN_EXE_ekorn"));
+    k.env("EKORN_PROEVE_TASTATUR", "1");
     k.arg("--mappe").arg(rot).args(args).env("EKORN_LAGER", konfig).env("EKORN_NOKKEL", konfig.join("nokkel.txt")).env_remove("EKORN_S3_HEMMELIG").env_remove("EKORN_LAGER_KODE");
     for (n, v) in miljo {
         k.env(n, v);

@@ -16,7 +16,7 @@
 
 use std::collections::BTreeMap;
 
-use yaml_rust2::{Yaml, YamlLoader};
+use yaml_rust2::Yaml;
 
 use crate::modell::{Hendelse, Kategori, Tilstand};
 use crate::regnskap::{kr, norm, til_ore};
@@ -157,7 +157,7 @@ pub fn camt053_til_csv(xml: &str, aar: i32) -> Result<(String, Vec<String>), Str
             annet => return Err(tr!("{hvor} sier ikke om pengene gikk inn eller ut (CdtDbtInd er «{annet}»).", hvor, annet)),
         };
         let med_fortegn = if inn { oere } else { -oere };
-        sum_alle += med_fortegn;
+        sum_alle = sum_alle.checked_add(med_fortegn).ok_or_else(|| tr!("Bankeksporten har beløp som til sammen er større enn Ekorn regner med (13 sifre i kroner). Kontroller fila."))?;
         if oere == 0 {
             return Err(tr!("{hvor} har beløpet 0. Det er ikke en transaksjon: be banken om en utskrift uten slike poster, eller last ned transaksjonene som CSV.", hvor));
         }
@@ -187,7 +187,7 @@ pub fn camt053_til_csv(xml: &str, aar: i32) -> Result<(String, Vec<String>), Str
             Some(if barn(b, "CdtDbtInd").and_then(|c| c.text()).map(str::trim) == Some("DBIT") { -belop } else { belop })
         };
         if let (Some(inn), Some(ut)) = (saldo("OPBD"), saldo("CLBD")) {
-            if inn + sum_alle != ut {
+            if inn.checked_add(sum_alle) != Some(ut) {
                 return Err(tr!("Utskriften henger ikke sammen: inngående saldo pluss de bokførte postene gir ikke utgående saldo. Det mangler poster i fila. Hent utskriften på nytt fra banken."));
             }
             merknader.push(tr!("Utskriften henger sammen: inngående saldo pluss postene gir utgående saldo."));
@@ -272,6 +272,9 @@ pub fn les_bankeksport(csv: &str, aar: i32) -> Result<Vec<Banklinje>, String> {
             return Err(tr!("{hvor}: mangler beskrivelse.", hvor));
         }
         ut.push(Banklinje { nr: ut.len() + 1, dato, beskrivelse, belop });
+    }
+    if ut.iter().try_fold(0i64, |sum, l| sum.checked_add(l.belop.abs())).is_none_or(|sum| sum > crate::regnskap::MAKS_ORE) {
+        return Err(tr!("Bankeksporten har beløp som til sammen er større enn Ekorn regner med (13 sifre i kroner). Kontroller fila."));
     }
     Ok(ut)
 }
@@ -452,7 +455,7 @@ impl Svarliste {
     }
 
     pub fn fra_yaml(yaml: &str) -> Result<Self, String> {
-        let dok = YamlLoader::load_from_str(yaml).map_err(|e| tr!("svar.yaml kan ikke leses: {feil}", feil = e))?;
+        let dok = crate::yaml::last(yaml).map_err(|e| tr!("svar.yaml kan ikke leses: {feil}", feil = e))?;
         let Some(rot) = dok.first() else { return Ok(Self::default()) };
         let tekst = |y: &Yaml| match y {
             Yaml::String(s) | Yaml::Real(s) => s.clone(),

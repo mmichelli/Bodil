@@ -94,7 +94,7 @@ pub fn les_fil(rot: &Path) -> Option<Skjema> {
     if !fra_skjemaet(&tekst) {
         return None;
     }
-    let dok = yaml_rust2::YamlLoader::load_from_str(&tekst).ok()?.into_iter().next()?;
+    let dok = crate::yaml::last(&tekst).ok()?.into_iter().next()?;
     let t = |y: &yaml_rust2::Yaml| match y {
         yaml_rust2::Yaml::String(s) | yaml_rust2::Yaml::Real(s) => s.trim().to_string(),
         yaml_rust2::Yaml::Integer(i) => i.to_string(),
@@ -136,7 +136,7 @@ pub fn fyll_lagrede_fnr(rot: &Path, s: &mut Skjema) {
     if !fra_skjemaet(&tekst) {
         return;
     }
-    let Some(dok) = yaml_rust2::YamlLoader::load_from_str(&tekst).ok().and_then(|d| d.into_iter().next()) else { return };
+    let Some(dok) = crate::yaml::last(&tekst).ok().and_then(|d| d.into_iter().next()) else { return };
     let lagret: Vec<(String, String)> = dok["aksjonaerer"].as_vec().map(|v| v.iter().filter_map(|a| Some((a["navn"].as_str()?.trim().to_string(), a["fodselsnummer"].as_str()?.trim().to_string()))).collect()).unwrap_or_default();
     for a in s.aksjonaerer.iter_mut().filter(|a| a.fodselsnummer.trim().is_empty()) {
         if let Some((_, fnr)) = lagret.iter().find(|(n, _)| n == a.navn.trim()) {

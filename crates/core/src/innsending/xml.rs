@@ -45,7 +45,7 @@ impl El {
         }
         ut.push('>');
         if let Some(t) = &self.tekst {
-            ut.push_str(&t.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;"));
+            ut.push_str(&tekst(t));
         }
         for b in &self.barn {
             b.skriv_til(ut);
@@ -54,6 +54,12 @@ impl El {
         ut.push_str(&self.tag);
         ut.push('>');
     }
+}
+
+/// Tekst klar for XML: &, < og > escapes, og kontrolltegn som XML 1.0 ikke tillater tas bort
+/// (alt under 0x20 unntatt tab, linjeskift og vognretur). Teksten kan komme fra banken.
+pub(crate) fn tekst(verdi: &str) -> String {
+    verdi.chars().filter(|c| *c >= ' ' || matches!(c, '\t' | '\n' | '\r')).collect::<String>().replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
 #[cfg(test)]

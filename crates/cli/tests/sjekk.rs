@@ -49,7 +49,7 @@ fn mappe(regnskap: &str, selskap: bool) -> tempfile::TempDir {
 }
 
 fn ekorn(t: &tempfile::TempDir, args: &[&str]) -> (i32, String) {
-    let ut = Command::new(env!("CARGO_BIN_EXE_ekorn")).args(["--mappe", t.path().to_str().unwrap()]).args(args).env("EKORN_LAGER", t.path().join(".konfig")).output().unwrap();
+    let ut = Command::new(env!("CARGO_BIN_EXE_ekorn")).env("EKORN_PROEVE_TASTATUR", "1").args(["--mappe", t.path().to_str().unwrap()]).args(args).env("EKORN_LAGER", t.path().join(".konfig")).output().unwrap();
     (ut.status.code().unwrap(), String::from_utf8_lossy(&ut.stdout).into_owned() + &String::from_utf8_lossy(&ut.stderr))
 }
 

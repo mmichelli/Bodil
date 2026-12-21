@@ -10,7 +10,6 @@
 
 use std::fs;
 
-use yaml_rust2::YamlLoader;
 use serde_json::{json, Value};
 
 use super::invitasjon::{self, Invitasjon};
@@ -57,7 +56,7 @@ impl Drift {
     }
 
     fn fra_yaml(tekst: &str) -> Option<Drift> {
-        let y = YamlLoader::load_from_str(tekst).ok()?.into_iter().next()?;
+        let y = crate::yaml::last(tekst).ok()?.into_iter().next()?;
         let s = |n: &str| y[n].as_str().map(|v| v.trim().to_string());
         Some(Drift {
             navn: s("navn")?,

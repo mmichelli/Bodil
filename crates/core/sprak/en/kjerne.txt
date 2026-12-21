@@ -1177,3 +1177,24 @@ en: {aar} is locked, and is not changed.
 
 nb: {n} av svarene for {aar} er gitt av assistenten, og er forslag til du har bekreftet dem: {titler}. Se over og bekreft dem selv: i appen («Bekreft og skriv regnskapet»), eller ved tastaturet med ekorn foer {aar}. Ingenting er gjort.
 en: {n} of the answers for {aar} were given by the assistant, and are suggestions until you have confirmed them: {titler}. Look them over and confirm them yourself: in the app ("Confirm and write the accounts"), or at the keyboard with ekorn guide {aar}. Nothing was done.
+
+nb: fila bruker YAML-ankre eller alias (& og *), som Ekorn ikke godtar
+en: the file uses YAML anchors or aliases (& and *), which Ekorn does not accept
+
+nb: fila er større enn {mb} MB, og leses ikke
+en: the file is larger than {mb} MB, and is not read
+
+nb: {aar}/bilag/{fil} er ikke en vanlig fil (en lenke eller en mappe)
+en: {aar}/bilag/{fil} is not a regular file (a link or a folder)
+
+nb: {aar}/{liste} har et bilag med navnet «{fil}», som ikke er et filnavn i {aar}/bilag/. Ingenting er endret. Rett lista, eller hent den fra git.
+en: {aar}/{liste} has a supporting document named "{fil}", which is not a file name in {aar}/bilag/. Nothing was changed. Correct the list, or restore it from git.
+
+nb: {datasett}: {sti} i arkivet er større enn {mb} MB, og pakkes ikke ut. Ingenting er oppdatert.
+en: {datasett}: {sti} in the archive is larger than {mb} MB, and is not unpacked. Nothing was updated.
+
+nb: {fil} er en lenke, ikke en mappe. Ekorn legger ikke bilag i den. Ingenting er lagt ved.
+en: {fil} is a link, not a folder. Ekorn does not put supporting documents in it. Nothing was attached.
+
+nb: {fil} er ikke en vanlig fil (en lenke eller en mappe), og Ekorn sletter den ikke. Ingenting er tatt ut.
+en: {fil} is not a regular file (a link or a folder), and Ekorn does not delete it. Nothing was removed.

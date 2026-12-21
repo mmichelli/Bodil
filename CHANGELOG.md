@@ -77,6 +77,28 @@ sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
   `regnskapsforer-*/` i git, og når `.gitignore` mangler linjer fra malen. Repoets `.gitignore`
   har fått de samme linjene.
 
+### Sikkerhet
+
+- **`ekorn send` og `ekorn laas` godtar bare en bekreftelse fra tastaturet.** Er ikke både inndata
+  og utdata en terminal (et skript, en pipe, en AI-assistent med skall), avvises kommandoen før
+  noe spørres eller sendes. `laas --ja` er fjernet; testene bruker `EKORN_PROEVE_TASTATUR=1`, som
+  bare en utviklerbygging ser på.
+- **Bilagslista kan ikke peke ut av `<år>/bilag/`.** Et navn i `bilag.yaml` med mappe, `..`,
+  stasjonsbokstav eller kontrolltegn avvises. Lenker i `bilag/` leses, slettes og pakkes aldri
+  (heller ikke i pakken til regnskapsfører), og et nytt bilag skrives aldri gjennom en lenke.
+- **Kontrollen av fila som legges ved, gjelder fila en lenke peker på.** En fil i
+  `~/.config/ekorn` (eller `EKORN_OPPSETT`/`EKORN_LAGER`), eierens nøkkel og filer som `*.pem`,
+  `*.key`, `nokkel.txt`, `lager-signering.txt` og `.env` legges aldri ved.
+- **CSV-filene til regnskapsfører kan ikke få formler.** En tekst som begynner med `=`, `+`, `-`,
+  `@`, tab eller vognretur får `'` foran; beløpene står fortsatt som tall.
+- **Beløp går aldri rundt.** Et beløp i en tabell eller bankeksport har høyst 13 sifre i kroner,
+  og summen av alle beløpene i en bankeksport holdes under det samme. Beløpet i en EHF-faktura
+  leses med fortegn og uten å krasje på tegn med flere byte.
+- **YAML med ankre eller alias avvises, og filer over 1 MB leses ikke.** All YAML Ekorn leser
+  (`selskap.yaml`, `svar.yaml`, `bilag.yaml`, `regnskapsforer.yaml`, oppsettet) går gjennom én leser.
+- **Kontrolltegn tas ut av XML-en** til myndighetene og SAF-T-fila.
+- **Nedlastingen av lovtekst har tidsavbrudd**, og hver lov i arkivet er høyst 64 MB.
+
 ## [1.5.0]
 
 ### Lån fra et annet selskap, med renter

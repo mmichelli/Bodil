@@ -27,7 +27,7 @@ use std::sync::Arc;
 use chrono::NaiveDate;
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
 use serde_json::{json, Value};
-use yaml_rust2::{Yaml, YamlLoader};
+use yaml_rust2::Yaml;
 
 use crate::laas::{er_laast, sha256, sti_i_aar, LAASFIL};
 use crate::{mottakere, privat, sikre, tr};
@@ -190,7 +190,7 @@ impl Konfig {
         let Ok(tekst) = fs::read_to_string(&fil) else {
             return Ok(Konfig { plasser: Vec::new(), original_land: "NO".into(), standard: None });
         };
-        let y = YamlLoader::load_from_str(&tekst).ok().and_then(|d| d.into_iter().next()).ok_or_else(|| tr!("{fil} kan ikke leses som YAML. Rett fila, eller flytt den bort og legg til lagringsstedene på nytt.", fil = fil.display()))?;
+        let y = crate::yaml::last(&tekst).ok().and_then(|d| d.into_iter().next()).ok_or_else(|| tr!("{fil} kan ikke leses som YAML. Rett fila, eller flytt den bort og legg til lagringsstedene på nytt.", fil = fil.display()))?;
         let felt = |p: &Yaml, n: &str| p[n].as_str().map(str::to_string).unwrap_or_default();
         let mut plasser = Vec::new();
         for p in y["lagre"].as_vec().cloned().unwrap_or_default() {
