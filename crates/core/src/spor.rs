@@ -135,9 +135,11 @@ impl Selskap {
 }
 
 /// Et tall i YAML som hundredeler (kroner -> øre, prosent -> hundredels prosent). Avkortes som i Python-utgaven.
+/// Et tall som er for stort til å regnes med, blir `i64::MAX`, og [`Selskap::les`] sier fra.
 fn hundredeler(y: &Yaml) -> Option<i64> {
+    let ganger_hundre = |hele: i128, des: i128| i64::try_from(hele.saturating_mul(100).saturating_add(des)).unwrap_or(i64::MAX);
     let tekst = match y {
-        Yaml::Integer(i) => return Some(i * 100),
+        Yaml::Integer(i) => return Some(ganger_hundre(i128::from(*i), 0)),
         Yaml::Real(s) | Yaml::String(s) => s.trim().to_string(),
         _ => return None,
     };
@@ -150,7 +152,7 @@ fn hundredeler(y: &Yaml) -> Option<i64> {
         return None;
     }
     let des: String = des.chars().chain("00".chars()).take(2).collect();
-    let v = hele.parse::<i64>().unwrap_or(0) * 100 + des.parse::<i64>().ok()?;
+    let v = ganger_hundre(if hele.is_empty() { 0 } else { hele.parse().unwrap_or(i128::MAX) }, des.parse().ok()?);
     Some(if negativ { -v } else { v })
 }
 
@@ -162,16 +164,29 @@ fn tekst(y: &Yaml) -> String {
     }
 }
 
+fn for_stort_beloep() -> String {
+    tr!("selskap.yaml har et beløp som er større enn Ekorn regner med (13 sifre i kroner). Kontroller fila.")
+}
+
 impl Selskap {
     pub fn les(yaml: &str) -> Result<Self, String> {
         let dok = crate::yaml::last(yaml).map_err(|e| tr!("selskap.yaml kan ikke leses: {e}", e))?;
         let Some(rot) = dok.first() else { return Ok(Self::default()) };
         let (s, a) = (&rot["selskap"], &rot["aapningsbalanse"]);
-        let kr = |y: &Yaml| hundredeler(y).unwrap_or(0);
+        let for_stort = std::cell::Cell::new(false);
+        let tall = |y: &Yaml| {
+            let v = hundredeler(y);
+            for_stort.set(for_stort.get() || v.is_some_and(|v| v.unsigned_abs() > crate::regnskap::MAKS_ORE.unsigned_abs()));
+            v
+        };
+        let kr = |y: &Yaml| tall(y).unwrap_or(0);
         let eierposter: Vec<Eierpost> = rot["eierposter"]
             .as_vec()
-            .map(|v| v.iter().map(|p| Eierpost { selskap: tekst(&p["selskap"]), eierandel: hundredeler(&p["eierandel_prosent"]), kostpris: kr(&p["kostpris"]), datterselskap: p["datterselskap"].as_bool(), kjopt_aar: p["kjopt_aar"].as_i64().and_then(|a| i32::try_from(a).ok()) }).collect())
+            .map(|v| v.iter().map(|p| Eierpost { selskap: tekst(&p["selskap"]), eierandel: tall(&p["eierandel_prosent"]), kostpris: kr(&p["kostpris"]), datterselskap: p["datterselskap"].as_bool(), kjopt_aar: p["kjopt_aar"].as_i64().and_then(|a| i32::try_from(a).ok()) }).collect())
             .unwrap_or_default();
+        if for_stort.get() {
+            return Err(for_stort_beloep());
+        }
         let mut aapning = Aapning::default();
         for p in eierposter.iter().filter(|p| p.kjopt_aar.is_none()) {
             // Uavklart kategori stopper først når åpningsbalansen faktisk må bygges herfra.
@@ -181,7 +196,7 @@ impl Selskap {
         }
         let (datter, tilknyttet, andre) = (aapning.datter, aapning.tilknyttet, aapning.andre);
         let aksjekapital = kr(&s["aksjekapital"]);
-        Ok(Self {
+        let selskap = Self {
             navn: tekst(&s["navn"]),
             org_nummer: tekst(&s["org_nummer"]),
             aksjekapital,
@@ -192,7 +207,8 @@ impl Selskap {
             aapning: Aapning { bank: kr(&a["bankinnskudd"]), datter, tilknyttet, andre, aksjekapital, overkurs: kr(&a["overkursfond"]), annen_ek: kr(&a["annen_egenkapital"]), laan: kr(&a["laan_fra_aksjonaer"]), andre_laan: kr(&a["andre_langsiktige_laan"]), lev: kr(&a["leverandoergjeld"]), skatt: kr(&a["betalbar_skatt"]), avsatt: kr(&a["avsatt_utbytte"]), fremfoert: 0 },
             eierposter,
             laangivere: rot["laangivere"].as_vec().map(|v| v.iter().map(|l| (tekst(&l["selskap"]), tekst(&l["org_nummer"]))).filter(|(n, _)| !n.trim().is_empty()).collect()).unwrap_or_default(),
-        })
+        };
+        if for_stort.get() { Err(for_stort_beloep()) } else { Ok(selskap) }
     }
 }
 

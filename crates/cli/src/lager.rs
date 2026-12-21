@@ -51,8 +51,8 @@ fn les_skjult(miljo: &str, ledetekst: &str) -> Option<String> {
     eprint!("{ledetekst}");
     std::io::stderr().flush().ok();
     let stty = |arg: &str| {
-        if terminal {
-            let _ = std::process::Command::new("stty").arg(arg).stdin(std::process::Stdio::inherit()).status();
+        if let Some(stty) = ekorn_core::trygt::program("stty").filter(|_| terminal) {
+            let _ = std::process::Command::new(stty).arg(arg).stdin(std::process::Stdio::inherit()).status();
         }
     };
     stty("-echo");

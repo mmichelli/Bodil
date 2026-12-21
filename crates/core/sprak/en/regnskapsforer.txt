@@ -254,3 +254,9 @@ en: This suggestion stops the year: with that answer, {aar} is outside what Ekor
 
 nb: Pakken til regnskapsføreren ble laget {dato}, og svaret er ikke lagt inn ennå. Når det kommer, legg det inn (ekorn regnskapsforer {aar} --legg-inn <fil>).
 en: The package for your accountant was made on {dato}, and their reply has not been added yet. When it arrives, add it (ekorn accountant {aar} --legg-inn <file>).
+
+nb: {e} Ingenting er skrevet.
+en: {e} Nothing was written.
+
+nb: {grunn} Ingenting er skrevet.
+en: {grunn} Nothing was written.

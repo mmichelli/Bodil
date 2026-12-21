@@ -18,7 +18,7 @@ use ed25519_dalek::Signer;
 use serde_json::{json, Value};
 
 use crate::lager::{self, Oppsett};
-use crate::{privat, signering, tr};
+use crate::{privat, signering, tr, trygt};
 
 pub const FIL: &str = "mottakere.txt";
 pub const SIGNATUR: &str = "mottakere.txt.sig";
@@ -34,7 +34,7 @@ pub struct Mottaker {
 
 /// Lista slik den står i fila, uten å si om den er godkjent.
 pub fn les(rot: &Path) -> Vec<Mottaker> {
-    fs::read_to_string(rot.join(FIL))
+    trygt::les(rot, FIL)
         .unwrap_or_default()
         .lines()
         .filter_map(|l| {
@@ -114,8 +114,8 @@ pub fn status(rot: &Path, oppsett: &Oppsett) -> Status {
         Ok(None) => return ikke(tr!("Signeringsnøkkelen din finnes ikke på denne maskinen, så Ekorn kan ikke se at du har godkjent lista.")),
         Err(e) => return ikke(e),
     };
-    let data = fs::read(rot.join(FIL)).unwrap_or_default();
-    let sig = fs::read_to_string(rot.join(SIGNATUR)).unwrap_or_default();
+    let data = trygt::les_byte(rot, FIL).unwrap_or_default();
+    let sig = trygt::les(rot, SIGNATUR).unwrap_or_default();
     let Some((tidspunkt, hex)) = sig.trim().split_once(' ') else {
         return ikke(tr!("Du har ikke godkjent lista ennå."));
     };
@@ -141,7 +141,7 @@ pub fn godkjente(rot: &Path, oppsett: &Oppsett) -> Result<Vec<String>, String> {
             let nokler: Vec<String> = m.into_iter().map(|m| m.nokkel).collect();
             // Den nyeste godkjente lista huskes, også når den ble godkjent på en annen maskin.
             let konto = lager::konto(rot);
-            let tidspunkt = fs::read_to_string(rot.join(SIGNATUR)).unwrap_or_default().split_whitespace().next().unwrap_or_default().to_string();
+            let tidspunkt = trygt::les(rot, SIGNATUR).unwrap_or_default().split_whitespace().next().unwrap_or_default().to_string();
             if sist_godkjent(oppsett, &konto).is_none_or(|(t, _)| t < tidspunkt) {
                 husk(oppsett, &konto, &tidspunkt, &nokler)?;
             }
@@ -167,11 +167,11 @@ pub fn godkjenn(rot: &Path, oppsett: &Oppsett) -> Result<Vec<String>, String> {
 fn signer(rot: &Path, oppsett: &Oppsett) -> Result<(), String> {
     let nokkel = signering::nokkel_eller_ny(rot, oppsett)?;
     let konto = lager::konto(rot);
-    let data = fs::read(rot.join(FIL)).map_err(|e| tr!("Kunne ikke lese {fil}: {e}", fil = FIL, e))?;
+    let data = trygt::les_byte(rot, FIL).map_err(|e| tr!("Kunne ikke lese {fil}: {e}", fil = FIL, e))?;
     // Tidspunktet med nanosekunder: to godkjenninger samme sekund skal kunne skilles.
     let tidspunkt = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.9fZ").to_string();
     let sig = lager::hex(&nokkel.sign(&melding(&konto, &tidspunkt, &data)).to_bytes());
-    fs::write(rot.join(SIGNATUR), format!("{tidspunkt} {sig}\n")).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = SIGNATUR, e))?;
+    trygt::skriv(rot, SIGNATUR, format!("{tidspunkt} {sig}\n")).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = SIGNATUR, e))?;
     husk(oppsett, &konto, &tidspunkt, &les(rot).into_iter().map(|m| m.nokkel).collect::<Vec<_>>())
 }
 
@@ -181,14 +181,14 @@ fn skriv_og_signer(rot: &Path, oppsett: &Oppsett, linjer: &str) -> Result<(), St
     if let Status::IkkeGodkjent { .. } = status(rot, oppsett) {
         godkjente(rot, oppsett)?;
     }
-    fs::write(rot.join(FIL), linjer).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = FIL, e))?;
+    trygt::skriv(rot, FIL, linjer).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = FIL, e))?;
     signer(rot, oppsett)
 }
 
 /// Legger til en mottaker og signerer lista. Eierens handling: `ekorn ny-nokkel` og
 /// `ekorn lager regnskapsforer <nøkkel>`.
 pub fn legg_til(rot: &Path, oppsett: &Oppsett, nokkel: &str, merknad: &str) -> Result<(), String> {
-    let mut tekst = fs::read_to_string(rot.join(FIL)).unwrap_or_default();
+    let mut tekst = trygt::les(rot, FIL).unwrap_or_default();
     if !tekst.is_empty() && !tekst.ends_with('\n') {
         tekst.push('\n');
     }
@@ -198,7 +198,7 @@ pub fn legg_til(rot: &Path, oppsett: &Oppsett, nokkel: &str, merknad: &str) -> R
 
 /// Tar en mottaker ut av lista og signerer den på nytt.
 pub fn fjern(rot: &Path, oppsett: &Oppsett, nokkel: &str) -> Result<(), String> {
-    let tekst = fs::read_to_string(rot.join(FIL)).unwrap_or_default();
+    let tekst = trygt::les(rot, FIL).unwrap_or_default();
     let ny: String = tekst.lines().filter(|l| l.split('#').next().unwrap_or("").trim() != nokkel).map(|l| format!("{l}\n")).collect();
     skriv_og_signer(rot, oppsett, &ny)
 }

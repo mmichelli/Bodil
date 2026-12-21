@@ -30,7 +30,7 @@ use serde_json::{json, Value};
 use yaml_rust2::Yaml;
 
 use crate::laas::{self, er_laast, sha256, sti_i_aar, LAASFIL};
-use crate::{mottakere, paa_en_linje, privat, signering, sikre, tr};
+use crate::{mottakere, paa_en_linje, privat, signering, sikre, tr, trygt};
 
 pub use s3::Hemmelig;
 
@@ -425,7 +425,7 @@ pub fn land_tillatt(kode: &str) -> Result<bool, String> {
 // Selskapet og kontoen i lagrene.
 
 fn fra_selskap(rot: &Path, felt: &str) -> Option<String> {
-    let tekst = fs::read_to_string(rot.join("selskap.yaml")).ok()?;
+    let tekst = trygt::les(rot, "selskap.yaml").ok()?;
     tekst.lines().find_map(|l| {
         let v = l.trim().strip_prefix(felt)?.strip_prefix(':')?.split('#').next()?.trim().trim_matches(['"', '\'']).to_string();
         (!v.is_empty()).then_some(v)
@@ -529,8 +529,8 @@ pub(crate) fn signert_liste(nokkel: &VerifyingKey, data: &[u8], sig: &str) -> Op
 
 /// Lista i regnskapsmappa slik den står: innholdet, og om signaturen er eierens.
 fn les_lokal(rot: &Path, oppsett: &Oppsett) -> Option<(Liste, bool)> {
-    let data = fs::read(rot.join(SIKRING).join(LISTE)).ok()?;
-    let sig = fs::read_to_string(rot.join(SIKRING).join(format!("{LISTE}.sig"))).unwrap_or_default();
+    let data = trygt::les_byte(rot, rot.join(SIKRING).join(LISTE)).ok()?;
+    let sig = trygt::les(rot, rot.join(SIKRING).join(format!("{LISTE}.sig"))).unwrap_or_default();
     Some((Liste::fra_json(&String::from_utf8_lossy(&data)).unwrap_or_default(), signatur_stemmer(oppsett, &data, &sig)))
 }
 
@@ -568,9 +568,9 @@ fn skriv_liste(rot: &Path, oppsett: &Oppsett, liste: &mut Liste) -> Result<(Vec<
     let data = liste.til_json().into_bytes();
     let sig = hex(&nokkel.sign(&data).to_bytes());
     let mappe = rot.join(SIKRING);
-    fs::create_dir_all(&mappe).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = mappe.display(), e))?;
-    fs::write(mappe.join(LISTE), &data).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = LISTE, e))?;
-    fs::write(mappe.join(format!("{LISTE}.sig")), format!("{sig}\n")).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = LISTE, e))?;
+    trygt::lag_mappe(rot, &mappe).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = mappe.display(), e))?;
+    trygt::skriv(rot, mappe.join(LISTE), &data).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = LISTE, e))?;
+    trygt::skriv(rot, mappe.join(format!("{LISTE}.sig")), format!("{sig}\n")).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = LISTE, e))?;
     signering::husk_liste(rot, oppsett, &liste.signert)?;
     Ok((data, sig))
 }
@@ -729,7 +729,7 @@ pub fn godta_liste(rot: &Path, oppsett: &Oppsett, forslag: &Listeforslag) -> Res
     oppsett.sjekk(rot)?;
     let fil = rot.join(SIKRING).join(LISTE);
     if fil.exists() {
-        fs::copy(&fil, rot.join(SIKRING).join(format!("{LISTE}.gammel"))).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = LISTE, e))?;
+        trygt::les_byte(rot, &fil).and_then(|gammel| trygt::skriv(rot, rot.join(SIKRING).join(format!("{LISTE}.gammel")), gammel)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = LISTE, e))?;
     }
     skriv_liste(rot, oppsett, &mut forslag.liste.clone()).map(|_| ())
 }
@@ -767,7 +767,7 @@ pub struct Kontroll {
 
 impl Kontroll {
     pub fn les(rot: &Path) -> Kontroll {
-        let Some(v) = fs::read_to_string(rot.join(SIKRING).join(KONTROLL)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) else {
+        let Some(v) = trygt::les(rot, rot.join(SIKRING).join(KONTROLL)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) else {
             return Kontroll::default();
         };
         let s = |v: &Value| v.as_str().unwrap_or_default().to_string();
@@ -787,8 +787,8 @@ impl Kontroll {
         let svikt: Vec<Value> = self.svikt.iter().map(|s| json!({"lager": s.lager, "dato": s.dato, "hva": s.hva})).collect();
         let v = json!({"sist": self.sist, "funn": self.funn, "aar": aar, "svikt": svikt, "lagre": lagre});
         let mappe = rot.join(SIKRING);
-        fs::create_dir_all(&mappe).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = mappe.display(), e))?;
-        fs::write(mappe.join(KONTROLL), serde_json::to_string_pretty(&v).unwrap() + "\n").map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = KONTROLL, e))
+        trygt::lag_mappe(rot, &mappe).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = mappe.display(), e))?;
+        trygt::skriv(rot, mappe.join(KONTROLL), serde_json::to_string_pretty(&v).unwrap() + "\n").map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = KONTROLL, e))
     }
 
     /// Gikk siste kontakt med lagringsstedet bra, og har det ikke sviktet siden?
@@ -1045,7 +1045,7 @@ pub fn fortegnelse(rot: &Path, konfig: &Konfig, liste: &Liste, kontroll: &Kontro
 
 fn skriv_fortegnelse(rot: &Path, konfig: &Konfig, liste: &Liste, kontroll: &Kontroll, i_dag: &str) -> Result<String, String> {
     let tekst = fortegnelse(rot, konfig, liste, kontroll, i_dag);
-    fs::write(rot.join(FORTEGNELSE), &tekst).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = FORTEGNELSE, e))?;
+    trygt::skriv(rot, FORTEGNELSE, &tekst).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = FORTEGNELSE, e))?;
     Ok(tekst)
 }
 
@@ -1154,7 +1154,7 @@ pub fn legg_til(rot: &Path, oppsett: &Oppsett, plass: Plass, hemmelig: Option<He
     linjer.insert(0, tr!("La til lagringsstedet {navn}: {hvor}, i {land}. Skrevet i {fil}.", navn, hvor, land, fil = oppsett.konfigfil().display()));
     if !norge {
         let fil = rot.join(brevfil(&plass));
-        fs::write(&fil, brev(rot, &plass, i_dag)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = fil.display(), e))?;
+        trygt::skriv(rot, &fil, brev(rot, &plass, i_dag)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = fil.display(), e))?;
         linjer.push(tr!("MERK: {navn} ligger i {land}, ikke i Norge. Da skal du skriftlig informere skattekontoret om hva som oppbevares der, hvor, og hvordan kontrollmyndighetene får tilgang (bokføringsforskriften § 7-5, se ekorn lov bokff 7-5). Skattekontoret kan kreve at regnskapet flyttes til Norge.", navn, land));
         linjer.push(tr!("Ekorn har skrevet brevet: {fil}. Les det, fyll inn det som står i klammer, og send det selv.", fil = fil.display()));
     }
@@ -1162,7 +1162,7 @@ pub fn legg_til(rot: &Path, oppsett: &Oppsett, plass: Plass, hemmelig: Option<He
     if konfig.teller() < MINST {
         linjer.push(tr!("Dette er {n} av minst {minst} lagringssteder. Legg til {mangler} til: med tre kan ett forsvinne uten at du mister noe.", n, minst = MINST, mangler = MINST - n));
     }
-    if let Ok(liste) = Liste::fra_json(&fs::read_to_string(rot.join(SIKRING).join(LISTE)).unwrap_or_default()).ok_or(()) {
+    if let Ok(liste) = Liste::fra_json(&trygt::les(rot, rot.join(SIKRING).join(LISTE)).unwrap_or_default()).ok_or(()) {
         if !liste.aar.is_empty() {
             linjer.push(tr!("Det nye lagringsstedet får kopier av de sikrede årene ved neste årskontroll (ekorn lager kontroller)."));
         }
@@ -2028,13 +2028,13 @@ pub fn hent_tilbake_med(rot: &Path, oppsett: &Oppsett, lagre: &[Aapnet], aar: i3
             Some(til) => {
                 privat::ny_mappe(til)?;
                 let mappe = sikre::pakk_ut_data(&tar, til)?;
-                laas::filer_i_aar(&mappe)
+                laas::filer_i_aar(&mappe)?
             }
             None => {
                 // Prøven: den opplåste kopien blir ikke liggende igjen.
                 let tmp = privat::midlertidig()?;
                 let mappe = sikre::pakk_ut_data(&tar, tmp.path())?;
-                laas::filer_i_aar(&mappe)
+                laas::filer_i_aar(&mappe)?
             }
         };
         return Ok((til.map(Path::to_path_buf), filer, navn.clone()));

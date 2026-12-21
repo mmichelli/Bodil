@@ -65,6 +65,8 @@ impl App {
             "tekster": tekster(u),
             "taster": HANDLINGER.iter().map(|(id, navn, _)| json!({"handling": id, "navn": ekorn_core::sprak::tr(navn), "tast": u.tast(id).map(|t| t.vist())})).collect::<Vec<_>>(),
             "jobb": self.jobb,
+            // Hjelpeprogrammet til skjermbildene: bare da gjør appen det en miljøvariabel ber om.
+            "proeve": cfg!(feature = "falsk-transport"),
             "farger": farger(u),
         });
         let Some(rot) = &self.rot else {

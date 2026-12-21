@@ -237,7 +237,9 @@ struct Skjema: View {
         } else {
             aksjonaerer = [Listerad()]
         }
-        // Skjermbildekrokene, som i GTK-appen: søk, hent årsregnskapet eller trykk «Lagre» med en gang.
+        // Skjermbildekrokene, som i GTK-appen: søk, hent årsregnskapet eller trykk «Lagre» med en
+        // gang. Bare med hjelpeprogrammet til skjermbildene, aldri i appen som deles ut.
+        guard core.state["proeve"].b else { return }
         let env = ProcessInfo.processInfo.environment
         if let s = env["EKORN_SOK"], !s.isEmpty { sok = s; soek() }
         if env["EKORN_SKJEMA_REGNSKAP"] != nil { hentRegnskap() }

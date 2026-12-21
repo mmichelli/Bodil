@@ -300,8 +300,8 @@ fn tegn_ferdig(ui: &Rc<Ui>, f: &vv::Ferdig) {
             match &bekreft {
                 // Svar fra en assistent: eieren ser dem og skriver det dialogen ber om først.
                 Some(b) => {
-                    let u2 = u.clone();
-                    crate::steg::bekreft(&u, b, move |ord| skrevet(&u2, steg::bekreft_og_skriv(&u2.rot, aar, erstatt, &ord, &i_dag().to_string())));
+                    let (u2, sett) = (u.clone(), b.avtrykk.clone());
+                    crate::steg::bekreft(&u, b, move |ord| skrevet(&u2, steg::bekreft_og_skriv(&u2.rot, aar, erstatt, &ord, &sett, &i_dag().to_string())));
                 }
                 None => skrevet(&u, steg::skriv(&u.rot, aar, erstatt, &i_dag().to_string())),
             }

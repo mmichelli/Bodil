@@ -12,6 +12,11 @@ const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");
 const FNR: &str = "24847799354";
 
+/// Avtrykket eieren fikk da det ble vist hva som sendes.
+fn sett(rot: &Path, hva: Sendes, miljo: Miljo) -> String {
+    kjerne::kan_sendes(rot, 2025, hva, miljo).map(|f| f.avtrykk).unwrap_or_default()
+}
+
 fn svar(rot: &Path, valg: &str, felt: &[(&str, &str)]) {
     let s = kjerne::veiviser_naa(rot, 2025).unwrap().neste.expect("et spørsmål venter");
     if let Svarutfall::Avvist(f) = kjerne::veiviser_svar(rot, 2025, &s, valg, felt).unwrap() {
@@ -296,7 +301,7 @@ fn aapne_merknader_stopper_innsending_og_sending_til_de_er_ok() {
     for hva in [Sendes::Aksjonaerregister, Sendes::Aarsregnskap, Sendes::Skattemelding] {
         let e = kjerne::kan_sendes(&rot, 2025, hva, Miljo::Test).unwrap_err();
         assert!(e.contains("åpen merknad") && e.contains("Ingenting er sendt"), "{e}");
-        let e = kjerne::send(&rot, 2025, hva, "send", &klient, Miljo::Test, &mut IngenNett).unwrap_err();
+        let e = kjerne::send(&rot, 2025, hva, "send", &sett(&rot, hva, Miljo::Test), &klient, Miljo::Test, &mut IngenNett).unwrap_err();
         assert!(e.contains("åpen merknad"), "{e}");
     }
     let e = sprak::med(Sprak::En, || kjerne::skriv_innsending(&rot, 2025, None, None, "2026-12-19").unwrap_err());

@@ -26,6 +26,7 @@ På engelsk heter kommandoen også `ekorn accountant`. I vinduet er det knappen 
 | `uttalelse-fra-styret.md` | Utkast til uttalelse fra styret (representasjonsbrev), til gjennomlesing og signering |
 | `innsending/` | Filene til myndighetene, uten aksjonærregisterets underskjema |
 | `svar.yaml`, `bankeksport.csv`, `bilag.yaml` | Grunnlaget slik Ekorn har det |
+| `bankeksport-regneark.csv` | Den samme bankfila, trygg å åpne i et regneark: en celle som begynner med `=`, `+`, `-` eller `@` har fått `'` foran, så en tekst fra banken ikke blir en formel. Bilaget er `bankeksport.csv` |
 | `regnskapsforer.yaml` | Her svarer regnskapsføreren. En tom mal, med lista over svarene og bilagene det kan vises til |
 | `grunnlag.sha256` | Sjekksummen av hver fil i grunnlaget. Sjekksummen av denne fila er pakkens **versjon** |
 | `sjekksummer.sha256` | Sjekksummen av hver fil i pakken (`sha256sum -c sjekksummer.sha256`) |

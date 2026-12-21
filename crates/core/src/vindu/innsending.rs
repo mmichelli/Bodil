@@ -63,8 +63,9 @@ impl Hva {
 /// Om en ting kan sendes nå.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Klar {
-    /// Organisasjonsnummeret og filene som sendes, hovedskjemaet først.
-    Ja { org: String, filer: Vec<String> },
+    /// Organisasjonsnummeret og filene som sendes, hovedskjemaet først, og avtrykket av dem,
+    /// som følger med til [`send`].
+    Ja { org: String, filer: Vec<String>, avtrykk: String },
     /// Grunnen, med kjernens ord. Ingenting er sendt.
     Sperret(String),
     /// Kjernen kan ikke sende dette ennå.
@@ -81,7 +82,7 @@ pub fn klar(rot: &Path, aar: i32, hva: Hva, miljo: Miljo, u: &Utseende) -> Klar 
         return Klar::Sperret(t(u, "send.annet_sted"));
     }
     match kjerne::kan_sendes(rot, aar, sendes, miljo) {
-        Ok(f) => Klar::Ja { org: f.org_nummer, filer: filer(rot, aar, hva) },
+        Ok(f) => Klar::Ja { org: f.org_nummer, filer: filer(rot, aar, hva), avtrykk: f.avtrykk },
         Err(grunn) => Klar::Sperret(grunn),
     }
 }
@@ -100,16 +101,17 @@ pub struct Utfall {
 }
 
 /// Sender én ting. `si` får en linje for hvert kall så snart svaret er kommet.
-/// `bekreftelse` er det eieren skrev, og kjernen avgjør om det holder.
+/// `bekreftelse` er det eieren skrev, og kjernen avgjør om det holder. `sett` er avtrykket
+/// fra [`klar`] da eieren ble spurt.
 /// `Err`: ingenting er sendt.
 #[allow(clippy::too_many_arguments)]
-pub fn send(rot: &Path, aar: i32, hva: Hva, bekreftelse: &str, klient: &Klientdata, miljo: Miljo, transport: &mut dyn Transport, si: &dyn Fn(String), u: &Utseende) -> Result<Utfall, String> {
+pub fn send(rot: &Path, aar: i32, hva: Hva, bekreftelse: &str, sett: &str, klient: &Klientdata, miljo: Miljo, transport: &mut dyn Transport, si: &dyn Fn(String), u: &Utseende) -> Result<Utfall, String> {
     let Some(sendes) = hva.i_kjernen() else { return Err(tr!("Skattemeldingen kan ikke sendes fra Ekorn ennå. Ingenting er sendt.")) };
     if sendes_annet_sted(rot, aar) {
         return Err(t(u, "send.annet_sted"));
     }
     let mut meldende = Meldende { indre: transport, si };
-    let k = kjerne::send(rot, aar, sendes, bekreftelse, klient, miljo, &mut meldende)?;
+    let k = kjerne::send(rot, aar, sendes, bekreftelse, sett, klient, miljo, &mut meldende)?;
     let innboks = (hva == Hva::Aarsregnskap && k.avvik.is_empty()).then(|| miljo.altinn_innboks().to_string());
     let usikker = kjerne::sendestatus(rot, aar, sendes) == kjerne::Sendestatus::Usikker;
     Ok(Utfall { linjer: k.linjer, avvik: k.avvik, innboks, usikker })
@@ -287,7 +289,7 @@ pub struct Kvittering {
 /// Kvitteringen for forrige sending, hvis det finnes en.
 pub fn kvittering(rot: &Path, aar: i32, hva: Hva) -> Option<Kvittering> {
     let mappe = rot.join(aar.to_string()).join("innsending");
-    let j: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(mappe.join(format!("kvittering_{}.json", hva.navn()))).ok()?).ok()?;
+    let j: serde_json::Value = serde_json::from_str(&crate::trygt::les(rot, mappe.join(format!("kvittering_{}.json", hva.navn()))).ok()?).ok()?;
     let miljo = if j["miljo"] == "produksjon" { Miljo::Prod } else { Miljo::Test };
     let tid = j["tid"].as_str().map(vis_tid).unwrap_or_default();
     // Et eget felt hvis kjernen skriver det, ellers id-en i svaret.
@@ -525,6 +527,13 @@ mod tester {
         Klientdata { klient_id: "k".into(), kid: "kid".into(), privat_pem: crate::sending::maskinporten::ny_noekkel(2048).unwrap().privat_pem }
     }
 
+    fn sett(rot: &Path, hva: Hva) -> String {
+        match klar(rot, 2025, hva, Miljo::Test, &u()) {
+            Klar::Ja { avtrykk, .. } => avtrykk,
+            _ => String::new(),
+        }
+    }
+
     #[test]
     fn bekreftelsen_krever_send_i_test_og_org_nummeret_i_produksjon() {
         assert!(bekreftet(Miljo::Test, "123456789", "send"));
@@ -548,13 +557,13 @@ mod tester {
             assert_eq!(kvittering(rot, 2025, Hva::Aksjonaerregister), None);
             assert!(har_filer(rot, 2025));
             assert_eq!(filer(rot, 2025, Hva::Aksjonaerregister), ["aksjonaerregister_2025_123456789_hovedskjema.xml", "aksjonaerregister_2025_123456789_underskjema_1.xml"]);
-            let Klar::Ja { org, filer: sendes } = klar(rot, 2025, Hva::Aksjonaerregister, Miljo::Test, &u()) else { panic!("skal være klar") };
+            let Klar::Ja { org, filer: sendes, .. } = klar(rot, 2025, Hva::Aksjonaerregister, Miljo::Test, &u()) else { panic!("skal være klar") };
             assert_eq!((org.as_str(), sendes.len()), ("123456789", 2));
             // Med den falske transporten: hvert kall meldes mens det skjer, og kvitteringen skrives.
             let mut falsk = Falsk::default();
             let underveis = RefCell::new(Vec::new());
             let si = |l: String| underveis.borrow_mut().push(l);
-            let ut = send(rot, 2025, Hva::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut falsk, &si, &u()).unwrap();
+            let ut = send(rot, 2025, Hva::Aksjonaerregister, "send", &sett(rot, Hva::Aksjonaerregister), &klient(), Miljo::Test, &mut falsk, &si, &u()).unwrap();
             assert!(ut.avvik.is_empty() && ut.innboks.is_none(), "{:?}", ut.avvik);
             assert_eq!(underveis.borrow().len(), falsk.kall.len());
             assert_eq!(underveis.borrow()[0], "Maskinporten: POST https://test.maskinporten.no/token: HTTP 200");
@@ -563,11 +572,11 @@ mod tester {
             let k = kvittering(rot, 2025, Hva::Aksjonaerregister).expect("kvittering");
             assert_eq!((k.miljo, k.referanse.as_deref(), k.endret), (Miljo::Test, Some("f-2025-1"), false));
             assert!(k.tid.contains(" kl. ") && k.tid.len() >= 16, "{}", k.tid);
+            // Produksjon er sperret av kjernen.
+            assert!(matches!(klar(rot, 2025, Hva::Aksjonaerregister, Miljo::Prod, &u()), Klar::Sperret(g) if g.contains("produksjon")));
             // En fil som endres etterpå, gjør kvitteringen gammel.
             fs::write(rot.join("2025/innsending/aksjonaerregister_2025_123456789_underskjema_1.xml"), "<endret/>").unwrap();
             assert!(kvittering(rot, 2025, Hva::Aksjonaerregister).unwrap().endret);
-            // Produksjon er sperret av kjernen.
-            assert!(matches!(klar(rot, 2025, Hva::Aksjonaerregister, Miljo::Prod, &u()), Klar::Sperret(g) if g.contains("produksjon")));
             assert_ne!(klar(rot, 2025, Hva::Skattemelding, Miljo::Test, &u()), Klar::Kommer, "skattemeldingen sendes fra kjernen");
         });
     }
@@ -585,7 +594,7 @@ mod tester {
 
         // Bekreftelsen fikk ikke svar: det kan ha kommet fram, og eieren ser etter i Altinn.
         let mut falsk = Falsk { uten_svar: Some("/bekreft"), ..Falsk::default() };
-        let ut = send(rot, 2025, Hva::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut falsk, &|_| {}, &u()).unwrap();
+        let ut = send(rot, 2025, Hva::Aksjonaerregister, "send", &sett(rot, Hva::Aksjonaerregister), &klient(), Miljo::Test, &mut falsk, &|_| {}, &u()).unwrap();
         assert!(ut.usikker && !ut.avvik.is_empty(), "{ut:?}");
         let s = status(rot, 2025, Hva::Aksjonaerregister, &lokalt);
         assert_eq!(s, Status::Usikker);
@@ -593,16 +602,16 @@ mod tester {
         avklar_usikker(rot, 2025, Hva::Aksjonaerregister, false).unwrap();
         assert_eq!(status(rot, 2025, Hva::Aksjonaerregister, &lokalt), Status::IkkeSendt, "svaret huskes av kjernen");
         let mut falsk = Falsk { uten_svar: Some("/bekreft"), ..Falsk::default() };
-        send(rot, 2025, Hva::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut falsk, &|_| {}, &u()).unwrap();
+        send(rot, 2025, Hva::Aksjonaerregister, "send", &sett(rot, Hva::Aksjonaerregister), &klient(), Miljo::Test, &mut falsk, &|_| {}, &u()).unwrap();
         avklar_usikker(rot, 2025, Hva::Aksjonaerregister, true).unwrap();
         assert!(matches!(status(rot, 2025, Hva::Aksjonaerregister, &lokalt), Status::Sendt(_)));
 
         // Innloggingen uten svar er ikke usikker: ingenting av innholdet er sendt.
         let mut falsk = Falsk { uten_svar: Some("/token"), ..Falsk::default() };
-        assert!(!send(rot, 2025, Hva::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut falsk, &|_| {}, &u()).unwrap().usikker);
+        assert!(!send(rot, 2025, Hva::Aksjonaerregister, "send", &sett(rot, Hva::Aksjonaerregister), &klient(), Miljo::Test, &mut falsk, &|_| {}, &u()).unwrap().usikker);
 
         // Sendt, og så endret.
-        send(rot, 2025, Hva::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut Falsk::default(), &|_| {}, &u()).unwrap();
+        send(rot, 2025, Hva::Aksjonaerregister, "send", &sett(rot, Hva::Aksjonaerregister), &klient(), Miljo::Test, &mut Falsk::default(), &|_| {}, &u()).unwrap();
         let s = status(rot, 2025, Hva::Aksjonaerregister, &lokalt);
         assert!(matches!(&s, Status::Sendt(k) if k.miljo == Miljo::Test));
         assert!(kan_sendes_igjen(Hva::Aksjonaerregister, &s));
@@ -626,7 +635,7 @@ mod tester {
             fs::write(rot.join("2025").join(laas::LAASFIL), "{}").unwrap();
             assert!(matches!(klar(rot, 2025, Hva::Aksjonaerregister, Miljo::Test, &u()), Klar::Sperret(g) if g.contains("låst")));
             let mut falsk = Falsk::default();
-            assert!(send(rot, 2025, Hva::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut falsk, &|_| {}, &u()).is_err());
+            assert!(send(rot, 2025, Hva::Aksjonaerregister, "send", &sett(rot, Hva::Aksjonaerregister), &klient(), Miljo::Test, &mut falsk, &|_| {}, &u()).is_err());
             assert!(falsk.kall.is_empty());
         });
     }
@@ -641,7 +650,7 @@ mod tester {
             let Klar::Sperret(grunn) = klar(rot, 2025, Hva::Aarsregnskap, Miljo::Test, &u()) else { panic!("skal være sperret") };
             assert!(grunn.contains("Ingenting er sendt"), "{grunn}");
             let mut falsk = Falsk::default();
-            assert!(send(rot, 2025, Hva::Aarsregnskap, "send", &klient(), Miljo::Test, &mut falsk, &|_| {}, &u()).is_err());
+            assert!(send(rot, 2025, Hva::Aarsregnskap, "send", &sett(rot, Hva::Aarsregnskap), &klient(), Miljo::Test, &mut falsk, &|_| {}, &u()).is_err());
             assert!(falsk.kall.is_empty());
             assert_eq!(kvittering(rot, 2025, Hva::Aarsregnskap), None);
         });

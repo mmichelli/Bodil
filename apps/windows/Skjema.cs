@@ -333,8 +333,10 @@ public sealed partial class MainWindow
         };
         // Screenshot hooks: EKORN_SKJEMA_VIS=<group> scrolls to a group, EKORN_SKJEMA_LAGRE
         // presses Save once the form is open, and EKORN_SKJEMA_REGNSKAP fetches the annual accounts.
+        // Only with the helper built for screenshots, never in the app that is handed out.
         dialog.Opened += async (_, _) =>
         {
+            if (!State.B("proeve")) return;
             if (Environment.GetEnvironmentVariable("EKORN_SKJEMA_REGNSKAP") is { Length: > 0 }) FetchAccounts();
             if (Environment.GetEnvironmentVariable("EKORN_SKJEMA_LAGRE") is { Length: > 0 } && await Save()) { dialog.Hide(); return; }
             if (Environment.GetEnvironmentVariable("EKORN_SKJEMA_VIS") is { Length: > 0 } gid && groups.TryGetValue(gid, out var to))

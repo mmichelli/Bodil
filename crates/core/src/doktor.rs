@@ -3,14 +3,13 @@
 //! om de finnes. Kontrollene er de samme som resten av Ekorn bruker: låsene, bilagslista,
 //! veiviseren, oppsettet for innsending og lagringsstedene.
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::Path;
 
 use chrono::NaiveDate;
 
 use crate::lager::{self, Konfig, Oppsett, Tilstand};
 use crate::sending::oppsett;
-use crate::{kjerne, laas, tr};
+use crate::{kjerne, laas, tr, trygt};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Merke {
@@ -53,12 +52,6 @@ impl Linje {
 pub struct Del {
     pub tittel: String,
     pub linjer: Vec<Linje>,
-}
-
-/// Programmet `navn` i en av mappene i `PATH`.
-pub fn paa_path(navn: &str) -> Option<PathBuf> {
-    let fil = format!("{navn}{}", std::env::consts::EXE_SUFFIX);
-    std::env::split_paths(&std::env::var_os("PATH")?).map(|m| m.join(&fil)).find(|p| p.is_file())
 }
 
 /// Delene som handler om regnskapsmappa og oppsettet. `kilde` sier hvorfor det er denne mappa.
@@ -156,13 +149,13 @@ fn private_filer(rot: &Path) -> Vec<Privat> {
 
 /// Mønstrene i malen for .gitignore (`ekorn start`) som mangler i mappas .gitignore.
 pub fn mangler_i_gitignore(rot: &Path) -> Vec<&'static str> {
-    let har = std::fs::read_to_string(rot.join(".gitignore")).unwrap_or_default();
+    let har = trygt::les(rot, ".gitignore").unwrap_or_default();
     let har: Vec<&str> = har.lines().map(str::trim).collect();
     kjerne::MAL_GITIGNORE[0].1.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#') && !har.contains(l)).collect()
 }
 
 fn git(rot: &Path) -> Vec<Linje> {
-    if Command::new("git").arg("--version").output().is_err() {
+    if trygt::program("git").is_none() {
         return vec![Linje::ok(tr!("git er ikke installert, så det er ingen git å holde de private filene utenfor."))];
     }
     if laas::git(rot, &["rev-parse", "--is-inside-work-tree"]).is_none() {
@@ -226,7 +219,7 @@ fn aarene(rot: &Path) -> Vec<Linje> {
         if laast {
             continue;
         }
-        let Ok(md) = std::fs::read_to_string(rot.join(a.to_string()).join("regnskap.md")) else {
+        let Ok(md) = trygt::les(rot, rot.join(a.to_string()).join("regnskap.md")) else {
             ut.push(Linje::ok(tr!("{aar}: åpent, ikke ført ennå.", aar = a)));
             continue;
         };

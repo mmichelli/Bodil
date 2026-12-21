@@ -35,6 +35,11 @@ impl Transport for Opptak {
     }
 }
 
+/// Avtrykket eieren fikk da det ble vist hva som sendes.
+fn sett(rot: &Path, hva: Sendes, miljo: Miljo) -> String {
+    kjerne::kan_sendes(rot, 2025, hva, miljo).map(|f| f.avtrykk).unwrap_or_default()
+}
+
 fn ok(s: &str) -> Option<(u16, String)> {
     Some((200, s.to_string()))
 }
@@ -166,7 +171,7 @@ fn skattemeldingen_hentes_valideres_og_lastes_opp_slik_wenche_gjoer() {
     assert!(vist.contains("testmiljøet til Skatteetaten") && vist.contains("BankID") && vist.contains("Beregnet skatt"), "{vist}");
 
     let mut o = Opptak::ny(flyt(ok("{}")));
-    let k = kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &klient(), Miljo::Test, &mut o).unwrap();
+    let k = kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &sett(rot, Sendes::Skattemelding, Miljo::Test), &klient(), Miljo::Test, &mut o).unwrap();
     assert!(k.avvik.is_empty(), "{:?}", k.avvik);
     let r = &o.1;
     let urler: Vec<(&str, &str)> = r.iter().map(|f| (f.metode.as_str(), f.url.as_str())).collect();
@@ -219,7 +224,7 @@ fn avvist_ved_validering_sender_ingenting_til_altinn() {
     let t = klart_aar();
     let rot = t.path();
     let mut o = Opptak::ny(vec![ok(TOKEN), ok(&forhaandsutfylt("3001212933", false)), ok(VALIDERT_MED_FEIL)]);
-    let k = kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &klient(), Miljo::Test, &mut o).unwrap();
+    let k = kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &sett(rot, Sendes::Skattemelding, Miljo::Test), &klient(), Miljo::Test, &mut o).unwrap();
     assert_eq!(o.1.len(), 3, "ingen kall mot Altinn");
     let a = k.avvik.join("\n");
     assert!(a.contains("verdiAvvikerFraKodeliste") && a.contains("Ingenting er sendt inn"), "{a}");
@@ -253,7 +258,7 @@ fn hver_feil_sier_hva_som_er_og_ikke_er_levert() {
         let rot = t.path();
         let antall = svar.len();
         let mut o = Opptak::ny(svar);
-        let k = kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &klient(), Miljo::Test, &mut o).unwrap();
+        let k = kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &sett(rot, Sendes::Skattemelding, Miljo::Test), &klient(), Miljo::Test, &mut o).unwrap();
         assert_eq!(o.1.len(), antall);
         let a = k.avvik.join("\n");
         for m in maa_ha {
@@ -271,7 +276,7 @@ fn skjoennsfastsatt_skattemelding_sendes_ikke_som_klage_herfra() {
     let t = klart_aar();
     let rot = t.path();
     let mut o = Opptak::ny(vec![ok(TOKEN), ok(&forhaandsutfylt("3001212933", true))]);
-    let k = kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &klient(), Miljo::Test, &mut o).unwrap();
+    let k = kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &sett(rot, Sendes::Skattemelding, Miljo::Test), &klient(), Miljo::Test, &mut o).unwrap();
     assert_eq!(o.1.len(), 2, "ingen validering eller opplasting");
     assert!(k.avvik.join(" ").contains("skjønnsfastsatt") && k.avvik.join(" ").contains("Ingenting er sendt inn"), "{:?}", k.avvik);
 }
@@ -283,7 +288,7 @@ fn mistet_svar_paa_siste_kall_er_usikkert_og_eieren_avklarer() {
     let t = klart_aar();
     let rot = t.path();
     let mut o = Opptak::ny(flyt(None));
-    let k = kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &klient(), Miljo::Test, &mut o).unwrap();
+    let k = kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &sett(rot, Sendes::Skattemelding, Miljo::Test), &klient(), Miljo::Test, &mut o).unwrap();
     let a = k.avvik.join("\n");
     assert!(a.contains("kan ha kommet fram") && a.contains("https://af.tt02.altinn.no/inbox") && a.contains("--funnet"), "{a}");
     assert!(!a.contains("ikke levert"), "sier aldri «ikke levert» når det kan ha kommet fram: {a}");
@@ -302,7 +307,7 @@ fn mistet_svar_paa_bekreftelsen_av_rf1086_er_usikkert_og_ikke_funnet_fjerner_mer
     let t = klart_aar();
     let rot = t.path();
     let mut o = Opptak::ny(vec![ok(TOKEN), ok(r#"{"hovedskjemaid":"h1"}"#), ok(""), None]);
-    let k = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut o).unwrap();
+    let k = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &sett(rot, Sendes::Aksjonaerregister, Miljo::Test), &klient(), Miljo::Test, &mut o).unwrap();
     assert!(k.avvik.join(" ").contains("kan ha kommet fram") && !k.avvik.join(" ").contains("ikke bekreftet og regnes ikke som levert"), "{:?}", k.avvik);
     assert_eq!(kjerne::sendestatus(rot, 2025, Sendes::Aksjonaerregister), Sendestatus::Usikker);
     let k = kjerne::avklar_usikker(rot, 2025, Sendes::Aksjonaerregister, false).unwrap();
@@ -310,7 +315,7 @@ fn mistet_svar_paa_bekreftelsen_av_rf1086_er_usikkert_og_ikke_funnet_fjerner_mer
     assert_eq!(kjerne::sendestatus(rot, 2025, Sendes::Aksjonaerregister), Sendestatus::IkkeSendt);
     // Mistet svar på et tidligere kall: ingenting er levert, og det står.
     let mut o = Opptak::ny(vec![ok(TOKEN), None]);
-    let k = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut o).unwrap();
+    let k = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &sett(rot, Sendes::Aksjonaerregister, Miljo::Test), &klient(), Miljo::Test, &mut o).unwrap();
     assert!(k.avvik.join(" ").contains("Ingenting er levert"), "{:?}", k.avvik);
     assert_eq!(kjerne::sendestatus(rot, 2025, Sendes::Aksjonaerregister), Sendestatus::IkkeSendt);
 }
@@ -326,7 +331,7 @@ fn en_innsending_om_gangen_og_laas_venter() {
     fs::write(&laas, format!(r#"{{"hva":"aksjonaerregister","miljo":"test","tid":"2026-12-19T08:00:00Z","startet":{naa},"grunnlag":{{}}}}"#)).unwrap();
     assert_eq!(kjerne::sendestatus(rot, 2025, Sendes::Aksjonaerregister), Sendestatus::Sender);
     let mut o = Opptak::ny(Vec::new());
-    let e = kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &klient(), Miljo::Test, &mut o).unwrap_err();
+    let e = kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &sett(rot, Sendes::Skattemelding, Miljo::Test), &klient(), Miljo::Test, &mut o).unwrap_err();
     assert!(e.contains("pågår") && e.contains("aksjonaerregister"), "{e}");
     assert!(kjerne::kan_sendes(rot, 2025, Sendes::Aksjonaerregister, Miljo::Test).is_err());
     assert!(o.1.is_empty());
@@ -345,7 +350,7 @@ fn en_laas_etter_et_avbrutt_forsoek_blir_usikker() {
     fs::write(&laas, r#"{"hva":"skattemelding","miljo":"test","tid":"2026-12-18T08:00:00Z","startet":1,"grunnlag":{"config.yaml":"abc"}}"#).unwrap();
     assert_eq!(kjerne::sendestatus(rot, 2025, Sendes::Skattemelding), Sendestatus::Usikker);
     let mut o = Opptak::ny(Vec::new());
-    let e = kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &klient(), Miljo::Test, &mut o).unwrap_err();
+    let e = kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &sett(rot, Sendes::Skattemelding, Miljo::Test), &klient(), Miljo::Test, &mut o).unwrap_err();
     assert!(e.contains("avbrutt") && e.contains("--funnet"), "{e}");
     assert!(o.1.is_empty() && !laas.exists());
     assert_eq!(kjerne::sendestatus(rot, 2025, Sendes::Skattemelding), Sendestatus::Usikker);
@@ -356,15 +361,15 @@ fn et_laast_aar_sendes_ikke_og_faar_ingen_nye_filer() {
     let t = klart_aar();
     let rot = t.path();
     ekorn_core::laas::laas(rot, 2025, "2026-12-19").expect("året kan låses");
-    let foer = ekorn_core::laas::filer_i_aar(&rot.join("2025"));
+    let foer = ekorn_core::laas::filer_i_aar(&rot.join("2025")).unwrap();
     for hva in [Sendes::Skattemelding, Sendes::Aksjonaerregister] {
         let mut o = Opptak::ny(Vec::new());
-        let e = kjerne::send(rot, 2025, hva, "send", &klient(), Miljo::Test, &mut o).unwrap_err();
+        let e = kjerne::send(rot, 2025, hva, "send", &sett(rot, hva, Miljo::Test), &klient(), Miljo::Test, &mut o).unwrap_err();
         assert!(e.contains("låst"), "{e}");
         assert!(o.1.is_empty());
     }
     assert!(kjerne::avklar_usikker(rot, 2025, Sendes::Skattemelding, true).is_err());
-    assert_eq!(ekorn_core::laas::filer_i_aar(&rot.join("2025")), foer);
+    assert_eq!(ekorn_core::laas::filer_i_aar(&rot.join("2025")).unwrap(), foer);
     assert!(ekorn_core::laas::kontroller(rot, false).0.is_empty());
 }
 
@@ -375,13 +380,13 @@ fn et_nytt_forsoek_som_feiler_roerer_ikke_kvitteringen_og_endrede_filer_vises() 
     let t = klart_aar();
     let rot = t.path();
     let mut o = Opptak::ny(vec![ok(TOKEN), ok(r#"{"hovedskjemaid":"h1"}"#), ok(""), ok(r#"{"forsendelseId":"f-1"}"#)]);
-    assert!(kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut o).unwrap().avvik.is_empty());
+    assert!(kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &sett(rot, Sendes::Aksjonaerregister, Miljo::Test), &klient(), Miljo::Test, &mut o).unwrap().avvik.is_empty());
     let fil = innsending(rot).join("kvittering_aksjonaerregister.json");
     let kvittering = fs::read(&fil).unwrap();
     assert_eq!(kjerne::sendestatus(rot, 2025, Sendes::Aksjonaerregister), Sendestatus::Sendt);
     for svar in [vec![ok(TOKEN), status(400, r#"{"kode":"AKSJ-012"}"#)], vec![ok(TOKEN), ok(r#"{"hovedskjemaid":"h1"}"#), None], vec![ok(TOKEN), ok(r#"{"hovedskjemaid":"h1"}"#), ok(""), None]] {
         let mut o = Opptak::ny(svar);
-        let k = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &klient(), Miljo::Test, &mut o).unwrap();
+        let k = kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &sett(rot, Sendes::Aksjonaerregister, Miljo::Test), &klient(), Miljo::Test, &mut o).unwrap();
         assert!(!k.avvik.is_empty());
         assert_eq!(fs::read(&fil).unwrap(), kvittering, "kvitteringen står");
     }
@@ -403,7 +408,7 @@ fn aarsregnskapet_sendes_ikke_paa_nytt_naar_det_kan_ligge_til_signering() {
         let rot = t.path();
         fs::write(innsending(rot).join(fil), r#"{"hva":"aarsregnskap","miljo":"test","tid":"2026-12-18T08:00:00Z","grunnlag":{}}"#).unwrap();
         let mut o = Opptak::ny(Vec::new());
-        let e = kjerne::send(rot, 2025, Sendes::Aarsregnskap, "send", &klient(), Miljo::Test, &mut o).unwrap_err();
+        let e = kjerne::send(rot, 2025, Sendes::Aarsregnskap, "send", &sett(rot, Sendes::Aarsregnskap, Miljo::Test), &klient(), Miljo::Test, &mut o).unwrap_err();
         assert!(e.contains("to til signering") && e.contains("Ingenting er sendt"), "{e}");
         assert!(o.1.is_empty());
     }
@@ -426,7 +431,7 @@ fn produksjon_krever_et_aar_uten_avvik_og_selskapets_egne_opplysninger() {
     let e = kjerne::kan_sendes(t.path(), 2025, Sendes::Skattemelding, Miljo::Prod).unwrap_err();
     assert!(e.contains("produksjon") && e.contains("eksempeldata") && e.contains("Ingenting er sendt"), "{e}");
     let mut o = Opptak::ny(Vec::new());
-    assert!(kjerne::send(t.path(), 2025, Sendes::Aksjonaerregister, ORG, &klient(), Miljo::Prod, &mut o).is_err());
+    assert!(kjerne::send(t.path(), 2025, Sendes::Aksjonaerregister, ORG, &sett(t.path(), Sendes::Aksjonaerregister, Miljo::Prod), &klient(), Miljo::Prod, &mut o).is_err());
     assert!(o.1.is_empty());
     // Påkrevde bilag som mangler stenger også, selv med ekte selskap. Testmiljøet slipper.
     let t = aar_med(&ekte_selskap());
@@ -452,13 +457,13 @@ fn produksjon_bekreftes_med_org_nummeret_etter_en_tydelig_advarsel() {
     assert!(v.spoersmaal.contains(EKTE_ORG) && v.linjer[0].contains("på ordentlig"), "{v:?}");
     // «send» er ikke nok i produksjon.
     let mut o = Opptak::ny(Vec::new());
-    let k = kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &klient(), Miljo::Prod, &mut o).unwrap();
+    let k = kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &sett(rot, Sendes::Skattemelding, Miljo::Prod), &klient(), Miljo::Prod, &mut o).unwrap();
     assert!(o.1.is_empty() && k.linjer.join(" ").contains("ikke selskapets organisasjonsnummer") && k.linjer.join(" ").contains("Ingenting er sendt"), "{:?}", k.linjer);
     // Org.nr. skrevet med mellomrom godtas.
     let mut svar = flyt(ok("{}"));
     svar[1] = ok(&forhaandsutfylt("3001212933", false));
     let mut o = Opptak::ny(svar);
-    let k = kjerne::send(rot, 2025, Sendes::Skattemelding, "312 345 676", &klient(), Miljo::Prod, &mut o).unwrap();
+    let k = kjerne::send(rot, 2025, Sendes::Skattemelding, "312 345 676", &sett(rot, Sendes::Skattemelding, Miljo::Prod), &klient(), Miljo::Prod, &mut o).unwrap();
     assert!(k.avvik.is_empty(), "{:?}", k.avvik);
     assert!(o.1[0].url == "https://maskinporten.no/token" && o.1[1].url.starts_with("https://api.skatteetaten.no/api/skattemelding/v2/2025/312345676") && o.1[4].url.starts_with("https://skd.apps.altinn.no/skd/formueinntekt-skattemelding-v2/"), "{}", o.1[4].url);
     assert!(k.linjer.join("\n").contains("PRODUKSJON") && !k.linjer.join("\n").contains("TESTMILJØ"));
@@ -474,7 +479,7 @@ fn paa_engelsk_er_flyten_den_samme() {
     let t = klart_aar();
     let rot = t.path();
     let mut o = Opptak::ny(flyt(ok("{}")));
-    let k = sprak::med(Sprak::En, || kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &klient(), Miljo::Test, &mut o).unwrap());
+    let k = sprak::med(Sprak::En, || kjerne::send(rot, 2025, Sendes::Skattemelding, "send", &sett(rot, Sendes::Skattemelding, Miljo::Test), &klient(), Miljo::Test, &mut o).unwrap());
     assert!(k.avvik.is_empty(), "{:?}", k.avvik);
     assert!(k.linjer.join("\n").contains("BankID"), "{:?}", k.linjer);
     let kv: serde_json::Value = serde_json::from_str(&fs::read_to_string(innsending(rot).join("kvittering_skattemelding.json")).unwrap()).unwrap();

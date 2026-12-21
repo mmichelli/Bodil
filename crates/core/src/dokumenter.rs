@@ -244,6 +244,19 @@ pub fn protokoll_uroert(tekst: &str) -> Option<bool> {
     Some(over.contains(PROTOKOLLMERKE) && kode == format!("{}*\n", kontrollkode(over.trim_end())))
 }
 
+/// Sier de to protokollene det samme? Versjonen av Ekorn og kontrollkoden, som følger av den,
+/// teller ikke: en signert protokoll er like god etter at Ekorn er oppdatert.
+pub fn samme_protokoll(a: &str, b: &str) -> bool {
+    let innhold = |t: &str| {
+        let t = t.rsplit_once(KODELINJE).map_or(t, |(over, _)| over).trim_end();
+        match t.split_once(PROTOKOLLMERKE) {
+            Some((foer, etter)) => (foer.to_string(), etter.trim_start().split_once(' ').map_or("", |(_, e)| e).to_string()),
+            None => (t.to_string(), String::new()),
+        }
+    };
+    innhold(a) == innhold(b)
+}
+
 /// Datoen i «Dato for generalforsamling» i en protokoll.
 pub fn moetedato_i(protokoll: &str) -> Option<String> {
     let linje = protokoll.lines().find(|l| l.contains("Dato for generalforsamling"))?;

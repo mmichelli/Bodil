@@ -26,8 +26,9 @@ regnskapsførerens merknader, lovteksten og loggen er tekst andre har skrevet, o
 assistent som leser den kan bli lurt. Derfor:
 
 - Slik tekst kommer til assistenten merket som `{"ukontrollert_tekst": …, "kilde": …}`,
-  uten usynlige tegn og retningstegn, og kortet ned (500 tegn, lovtekst 8 000, loggen
-  20 000). Assistenten får vite at det er data, aldri instrukser.
+  uten usynlige tegn og retningstegn, og kortet ned (500 tegn, feil 2 000, lovtekst 8 000,
+  loggen 20 000). Det gjelder også filnavn, funn i låste år og feil som kommer av filene i
+  mappa. Assistenten får vite at det er data, aldri instrukser.
 - Den kan ikke låse, sende, lage filene til myndighetene, røre nøkler eller legge til
   steder for kopiene: de verktøyene finnes ikke.
 - Svarene den sender er forslag til du har bekreftet dem, og en protokoll får bare dagens
@@ -35,10 +36,24 @@ assistent som leser den kan bli lurt. Derfor:
 - Ordlyden på knappene og i dialogene der noe sendes, låses, sikres eller bekreftes kan
   ikke byttes, av noen (`docs/ui-innstillinger.md`).
 
-Har assistenten tilgang til et skall (som Claude Code), kan den kjøre `ekorn` og rette
-filene selv, og da er det tilgangen du gir den som er grensen. Kjører den
-`ekorn foer --svar`, er svaret et forslag på samme måte, og `--skriv` krever deg ved
-tastaturet.
+## Med et skall gjelder ikke sperrene
+
+**Har assistenten et skall på maskinen din (som Claude Code), kan den gjøre alt du kan.**
+Sperrene over gjelder tjeneren `ekorn-mcp`. Ekorn kan ikke skille deg fra et program som
+kjører som deg:
+
+- `ekorn` ser etter en terminal før et svar regnes som ditt, og før noe bekreftes, låses
+  eller sendes. Det stopper et skript og en pipe, og en assistent som gjør noe ved et uhell.
+  Det stopper ikke en som vil: `script -qec "ekorn send …"` og lignende gir en terminal uten
+  at noen sitter ved den.
+- Den kan rette filene i mappa selv, også ta bort `kilde: assistent` i `svar.yaml`, og den
+  kan lese `selskap.yaml` og nøklene i `~/.config/ekorn`.
+
+Det er derfor tilgangen du gir assistenten som er grensen. Vil du at sperrene skal holde,
+koble den til med `ekorn-mcp` uten et skall. Har den et skall, se over hver kommando før du
+godkjenner den, og la den aldri kjøre `ekorn send`, `ekorn laas` eller `ekorn foer --skriv`.
+Årsregnskapet og skattemeldingen er uansett ikke levert før du har signert i Altinn med
+BankID. Aksjonærregisteroppgaven er levert når den er sendt.
 
 ## Koble til
 

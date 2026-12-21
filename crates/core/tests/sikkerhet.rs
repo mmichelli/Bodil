@@ -175,7 +175,7 @@ fn private_filer_skrives_bare_lesbare_for_eieren_ogsaa_naar_de_fantes_fra_foer()
     privat::skriv(&f, b"fodselsnummer: 01010112345", false).unwrap();
     assert_eq!(modus(&f), 0o600);
     let g = t.path().join("selskap.yaml");
-    privat::skriv_helt(&g, b"x").unwrap();
+    privat::skriv(&g, b"x", false).unwrap();
     assert_eq!(modus(&g), 0o600);
     let ny = t.path().join("hentet");
     privat::ny_mappe(&ny).unwrap();

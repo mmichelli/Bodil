@@ -116,7 +116,7 @@ fn husk(rot: &Path, oppsett: &Oppsett, felt: &str, verdi: Value) -> Result<(), S
         return Ok(());
     }
     selskap[felt] = verdi;
-    privat::skriv_helt(&oppsett.mappe.join(HUSKET), (serde_json::to_string_pretty(&v).unwrap_or_default() + "\n").as_bytes())
+    privat::skriv(&oppsett.mappe.join(HUSKET), (serde_json::to_string_pretty(&v).unwrap_or_default() + "\n").as_bytes(), false)
 }
 
 /// Tidspunktet lista over kopiene sist ble signert på denne maskinen.

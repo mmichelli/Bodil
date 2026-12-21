@@ -21,7 +21,7 @@ use sha2::{Digest, Sha256};
 use crate::lager::{hex, Oppsett};
 use crate::regnskap::{self, kr, BALANSELINJER};
 use crate::signering::{self, HusketLaas};
-use crate::tr;
+use crate::{tr, trygt};
 
 pub const LAASFIL: &str = "laast.json";
 pub const LAASSIGNATUR: &str = "laast.json.sig";
@@ -47,32 +47,53 @@ pub fn sha256(sti: &Path) -> Result<String, String> {
     Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
-/// Alle filer i årets mappe, som stier relativt til mappa med `/` som skille.
-pub fn filer_i_aar(mappe: &Path) -> Vec<String> {
-    fn gaa(m: &Path, rot: &Path, ut: &mut Vec<String>) {
-        let Ok(les) = fs::read_dir(m) else { return };
-        for e in les.flatten() {
-            let sti = e.path();
+/// Alle filer i årets mappe, som stier relativt til mappa med `/` som skille. En lenke er
+/// ikke en fil i året, og verken låses eller kopieres: finnes det en, er svaret en feil.
+pub fn filer_i_aar(mappe: &Path) -> Result<Vec<String>, String> {
+    fn gaa(m: &Path, over: &str, ut: &mut Vec<String>) -> Result<(), String> {
+        let uleselig = |e: std::io::Error| tr!("Kunne ikke lese {fil}: {e}", fil = m.display(), e);
+        for e in fs::read_dir(m).map_err(uleselig)? {
+            let e = e.map_err(uleselig)?;
             let navn = e.file_name().to_string_lossy().into_owned();
-            if sti.is_dir() {
+            let (slag, rel) = (e.file_type().map_err(uleselig)?, format!("{over}{navn}"));
+            if slag.is_symlink() {
+                return Err(trygt::melding(&e.path().display().to_string()));
+            } else if slag.is_dir() {
                 if !UTELATTE_MAPPER.contains(&navn.as_str()) {
-                    gaa(&sti, rot, ut);
+                    gaa(&e.path(), &format!("{rel}/"), ut)?;
                 }
             } else if !UTELATT.contains(&navn.as_str()) {
-                let rel: Vec<String> = sti.strip_prefix(rot).unwrap().components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect();
-                ut.push(rel.join("/"));
+                ut.push(rel);
             }
         }
+        Ok(())
     }
     let mut ut = Vec::new();
-    gaa(mappe, mappe, &mut ut);
+    gaa(mappe, "", &mut ut)?;
     ut.sort();
-    ut
+    Ok(ut)
 }
 
 /// Kjører git i mappa. `None` når git ikke finnes eller svarer med en feil.
+///
+/// `.git/config` følger med en mappe man får fra andre, og kan be git starte programmer. Alt
+/// Ekorn kjører er oppslag i det som ligger der, så det som kunne startet noe er slått av:
+/// overvåkeren av filene (`core.fsmonitor`), krokene, sideviseren, git i undermoduler, og
+/// henting av objekter som mangler (`uploadpack`, `ssh` og andre hjelpere). Bruk bare
+/// kommandoer som ikke kjører filtre, `textconv` eller `gpg` (`cat-file`, ikke `show`).
 pub(crate) fn git(rot: &Path, arg: &[&str]) -> Option<String> {
-    let ut = Command::new("git").arg("-C").arg(rot).args(arg).output().ok()?;
+    let ut = Command::new(trygt::program("git")?)
+        .args(["--no-pager", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "submodule.recurse=false"])
+        .env("GIT_NO_LAZY_FETCH", "1")
+        // Eldre git kjenner ikke variabelen over. Uten en tillatt protokoll hentes heller ingenting.
+        .env("GIT_ALLOW_PROTOCOL", "")
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .env("GIT_OPTIONAL_LOCKS", "0")
+        .arg("-C")
+        .arg(rot)
+        .args(arg)
+        .output()
+        .ok()?;
     ut.status.success().then(|| String::from_utf8_lossy(&ut.stdout).into_owned())
 }
 
@@ -238,7 +259,7 @@ pub fn laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, String> {
     if !mappe.join("regnskap.md").exists() {
         return Err(tr!("Fant ikke {aar}/regnskap.md. Året er ikke ført ferdig, og er ikke låst.", aar));
     }
-    if let Some(grunn) = crate::kjerne::ubekreftet_feil(rot, aar) {
+    if let Some(grunn) = trygt::lenkefeil(rot, aar).or_else(|| crate::kjerne::ubekreftet_feil(rot, aar)) {
         return Err(grunn);
     }
     if mappe.join("innsending").join(crate::sending::tilstand::SENDELAAS).exists() {
@@ -267,7 +288,7 @@ pub fn laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, String> {
         .collect();
     let mut filer = Map::new();
     let mut utenfor = Vec::new();
-    for navn in filer_i_aar(&mappe) {
+    for navn in filer_i_aar(&mappe)? {
         let i_git = git(rot, &["ls-files", "--error-unmatch", &format!("{aar}/{navn}")]).is_some();
         if !i_git {
             utenfor.push(navn.clone());
@@ -288,8 +309,28 @@ pub fn laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, String> {
     data.insert("utgaaende_balanse".into(), Value::Object(balanse));
     data.insert("filer".into(), Value::Object(filer));
     let tekst = serde_json::to_string_pretty(&Value::Object(data)).map_err(|e| e.to_string())? + "\n";
-    fs::write(&laasfil, tekst).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}. {aar} er ikke låst.", fil = format!("{aar}/{LAASFIL}"), e, aar))?;
+    crate::privat::skriv_ny(&laasfil, tekst.as_bytes(), false).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}. {aar} er ikke låst.", fil = format!("{aar}/{LAASFIL}"), e, aar))?;
     Ok(merknader)
+}
+
+/// Avtrykket av filene i året slik de er nå. Vises et spørsmål om å låse, følger avtrykket
+/// med bekreftelsen, så det som låses er det eieren ble spurt om.
+pub fn avtrykk(rot: &Path, aar: i32) -> Result<String, String> {
+    let mappe = rot.join(aar.to_string());
+    let mut liste = String::new();
+    for navn in filer_i_aar(&mappe)? {
+        liste += &format!("{}  {navn}\n", sha256(&mappe.join(&navn))?);
+    }
+    Ok(crate::sending::tilstand::sha256_av(liste.as_bytes()))
+}
+
+/// Som [`laas`], når eieren har svart ja på et spørsmål med dette avtrykket. Er noe i året
+/// endret siden da, låses ingenting.
+pub fn laas_bekreftet(rot: &Path, aar: i32, i_dag: &str, sett: &str) -> Result<Vec<String>, String> {
+    if avtrykk(rot, aar)? != sett {
+        return Err(tr!("Filene for {aar} er endret etter at du ble spurt om å låse. {aar} er ikke låst. Se over året, og prøv på nytt.", aar));
+    }
+    laas(rot, aar, i_dag)
 }
 
 /// Regner ut alle låser på nytt. Returnerer (funn, merknader). Endrer ingenting.
@@ -311,6 +352,12 @@ pub fn kontroller_med(rot: &Path, streng: bool, oppsett: Option<&Oppsett>) -> (V
     }
     for aar in laaste(rot) {
         let mappe = rot.join(aar.to_string());
+        // Bak en lenke ligger ikke fila som ble låst, uansett hva den inneholder.
+        let lenker = trygt::lenker_i_aar(rot, aar);
+        if !lenker.is_empty() {
+            funn.extend(lenker.iter().map(|l| trygt::melding(l)));
+            continue;
+        }
         let data = match les_laas(rot, aar) {
             Ok(d) => d,
             Err(e) => {
@@ -324,7 +371,13 @@ pub fn kontroller_med(rot: &Path, streng: bool, oppsett: Option<&Oppsett>) -> (V
         // Utenfor git er mappa den eneste kopien: da er en fil som mangler slettet, ikke
         // «ikke med i denne klonen».
         let streng = streng || git(rot, &["rev-parse", "--is-inside-work-tree"]).is_none();
-        let naa: BTreeSet<String> = filer_i_aar(&mappe).into_iter().collect();
+        let naa: BTreeSet<String> = match filer_i_aar(&mappe) {
+            Ok(f) => f.into_iter().collect(),
+            Err(e) => {
+                funn.push(e);
+                continue;
+            }
+        };
         let mut navn: Vec<&String> = filer.keys().collect();
         navn.sort();
         for n in navn {
@@ -363,7 +416,7 @@ pub fn kontroller_med(rot: &Path, streng: bool, oppsett: Option<&Oppsett>) -> (V
 
         // Taggen: låsen skal være den som ble tagget ved innsending.
         let tagg = format!("innsendt/{aar}");
-        match git(rot, &["show", &format!("refs/tags/{tagg}:./{aar}/{LAASFIL}")]) {
+        match git(rot, &["cat-file", "blob", &format!("refs/tags/{tagg}:./{aar}/{LAASFIL}")]) {
             // Bare for den som har mappa i git. Uten git er den sikrede kopien vernet mot endringer.
             None if i_git && git(rot, &["rev-parse", "-q", "--verify", &format!("refs/tags/{tagg}")]).is_some() => merknader.push(tr!("{aar} er låst, men git-taggen {tagg} har ikke låsen fra denne mappa: den gjelder noe annet i det samme repoet, eller ble laget før året var låst. Låsen er bare lokal.", aar, tagg)),
             None if i_git => merknader.push(tr!("{aar} er låst, men git-taggen {tagg} finnes ikke. Lag den med: git tag {tagg} && git push --tags. Uten en pushet tagg er låsen bare lokal.", aar, tagg)),

@@ -424,8 +424,8 @@ pub fn aapne(ui: &Rc<Ui>) {
         sok.connect_clicked(move |_| k());
         let k = kjor.clone();
         sokefelt.connect_entry_activated(move |_| k());
-        // Skjermbildekroken: EKORN_SOK=<tekst> søker med en gang skjemaet åpnes.
-        if let Ok(tekst) = std::env::var("EKORN_SOK") {
+        // Skjermbildekroken, bare i en utviklerbygg: EKORN_SOK=<tekst> søker med en gang skjemaet åpnes.
+        if let Some(tekst) = std::env::var("EKORN_SOK").ok().filter(|_| cfg!(debug_assertions)) {
             sokefelt.set_text(&tekst);
             kjor();
         }
@@ -521,11 +521,11 @@ pub fn aapne(ui: &Rc<Ui>) {
     }
     dialog.present(Some(&ui.win));
     // Skjermbildekrokene: EKORN_SKJEMA_REGNSKAP henter årsregnskapet, EKORN_SKJEMA_LAGRE
-    // trykker «Lagre», med en gang skjemaet åpnes.
-    if std::env::var_os("EKORN_SKJEMA_REGNSKAP").is_some() {
+    // trykker «Lagre», med en gang skjemaet åpnes. Bare i en utviklerbygg.
+    if cfg!(debug_assertions) && std::env::var_os("EKORN_SKJEMA_REGNSKAP").is_some() {
         hent_regnskap();
     }
-    if std::env::var_os("EKORN_SKJEMA_LAGRE").is_some() {
+    if cfg!(debug_assertions) && std::env::var_os("EKORN_SKJEMA_LAGRE").is_some() {
         lagre_na();
     }
 }

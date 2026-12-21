@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use crate::tr;
+use crate::{tr, trygt};
 
 pub const API: &str = "https://api.lovdata.no/v1/publicData/get/";
 pub const DATASETT: [&str; 2] = ["gjeldende-lover", "gjeldende-sentrale-forskrifter"];
@@ -243,12 +243,12 @@ pub fn les(raa: &str) -> Lov {
 }
 
 fn les_fil(rot: &Path, sti: &Path) -> Result<Lov, String> {
-    let raa = std::fs::read_to_string(sti).map_err(|_| tr!("Fant ikke {fil}. Hent lovteksten med: ekorn lov --oppdater", fil = sti.strip_prefix(rot).unwrap_or(sti).display()))?;
+    let raa = trygt::les(rot, sti).map_err(|_| tr!("Fant ikke {fil}. Hent lovteksten med: ekorn lov --oppdater", fil = sti.strip_prefix(rot).unwrap_or(sti).display()))?;
     Ok(les(&raa))
 }
 
-fn hentet_dato(sti: &Path) -> String {
-    sti.parent().and_then(Path::parent).map(|m| m.join("HENTET")).and_then(|m| std::fs::read_to_string(m).ok()).map(|t| t.trim().to_string()).unwrap_or_else(|| tr!("ukjent dato"))
+fn hentet_dato(rot: &Path, sti: &Path) -> String {
+    sti.parent().and_then(Path::parent).map(|m| m.join("HENTET")).and_then(|m| trygt::les(rot, m).ok()).map(|t| t.trim().to_string()).unwrap_or_else(|| tr!("ukjent dato"))
 }
 
 /// Teksten til én paragraf, med hvor den er hentet fra og når.
@@ -262,7 +262,7 @@ pub fn vis(rot: &Path, lov: &str, paragraf: &str) -> Result<String, String> {
     };
     let m = |k: &str| l.meta.get(k).cloned();
     // Lovteksten selv er alltid bokmål fra Lovdata. Bare linja om hvor den er hentet fra oversettes.
-    let kilde = tr!("{id}, siste endring i kraft {endret}. Hentet fra Lovdata {hentet}.", id = m("legacyID").unwrap_or_default(), endret = m("lastChangeInForce").unwrap_or_else(|| tr!("ukjent")), hentet = hentet_dato(&sti));
+    let kilde = tr!("{id}, siste endring i kraft {endret}. Hentet fra Lovdata {hentet}.", id = m("legacyID").unwrap_or_default(), endret = m("lastChangeInForce").unwrap_or_else(|| tr!("ukjent")), hentet = hentet_dato(rot, &sti));
     Ok(format!("{}\n{kilde}\nhttps://lovdata.no/{}/{nokkel}\n\n{tekst}\n", l.tittel, m("refid").unwrap_or_default()))
 }
 
@@ -324,15 +324,15 @@ fn pakk_ut_med_grense(rot: &Path, datasett: &str, arkiv: &[u8], i_dag: &str, gre
                 return Err(tr!("{datasett}: {sti} i arkivet er større enn {mb} MB, og pakkes ikke ut. Ingenting er oppdatert.", datasett, sti, mb = grense >> 20));
             }
             let ut = mappe.join(l.3);
-            std::fs::create_dir_all(ut.parent().unwrap_or(&mappe)).map_err(|e| e.to_string())?;
-            std::fs::write(&ut, innhold).map_err(|e| format!("{}: {e}", ut.display()))?;
+            trygt::lag_mappe(rot, ut.parent().unwrap_or(&mappe)).map_err(|e| e.to_string())?;
+            trygt::skriv(rot, &ut, innhold).map_err(|e| format!("{}: {e}", ut.display()))?;
             antall += 1;
         }
     }
     if antall == 0 {
         return Err(tr!("{datasett}: fant ingen av lovene i arkivet. Ingenting er oppdatert.", datasett));
     }
-    std::fs::write(mappe.join("HENTET"), i_dag).map_err(|e| e.to_string())?;
+    trygt::skriv(rot, mappe.join("HENTET"), i_dag).map_err(|e| e.to_string())?;
     Ok(antall)
 }
 

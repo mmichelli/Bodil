@@ -558,8 +558,8 @@ en: selskap.yaml does not exist or cannot be read (ekorn start).
 nb: {aar}/regnskap.md finnes ikke. Før regnskapet først.
 en: {aar}/regnskap.md does not exist. Do the books first.
 
-nb: {aar}/protokoll.md finnes ikke (ekorn protokoll {aar}).
-en: {aar}/protokoll.md does not exist (ekorn minutes {aar}).
+nb: {aar}/protokoll.md finnes ikke, eller har ingen møtedato (ekorn protokoll {aar}).
+en: {aar}/protokoll.md does not exist, or has no meeting date (ekorn minutes {aar}).
 
 nb: {mangler} (ekorn bilag {aar}): {liste}
 en: {mangler} (ekorn receipts {aar}): {liste}
@@ -665,3 +665,14 @@ en: Submits to:
 
 nb: Testmiljøet
 en: The test environment
+
+nb: Det som skulle sendes for {aar}, er endret etter at du så det. Ingenting er sendt. Se over det på nytt, og bekreft da.
+en: What was to be submitted for {aar} changed after you saw it. Nothing was sent. Look over it again, and confirm then.
+
+nb: Filene i {aar}/innsending kan ikke lages fra {aar}/config.yaml:
+    - {feil}
+en: The files in {aar}/innsending cannot be made from {aar}/config.yaml:
+    - {feil}
+
+nb: {aar}/innsending/{fil} er ikke det tallgrunnlaget i {aar}/config.yaml gir: fila er endret eller lagt til etter at Ekorn laget den. Lag filene på nytt: ekorn innsending {aar}
+en: {aar}/innsending/{fil} is not what the figures in {aar}/config.yaml give: the file was changed or added after Ekorn made the files. Make them again: ekorn innsending {aar}

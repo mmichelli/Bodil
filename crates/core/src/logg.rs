@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-use crate::tr;
+use crate::{tr, trygt};
 
 pub const LOGGFIL: &str = "logg/ekorn.jsonl";
 
@@ -25,7 +25,7 @@ pub enum Utfall<'a> {
 
 fn fil(rot: &Path, sti: &Path) -> Value {
     let vist = sti.strip_prefix(rot).unwrap_or(sti).to_string_lossy().replace('\\', "/");
-    match std::fs::read(sti) {
+    match trygt::les_byte(rot, sti) {
         Ok(innhold) => json!({"sti": vist, "bytes": innhold.len(), "sha256": format!("{:x}", Sha256::digest(&innhold))}),
         Err(_) => json!({"sti": vist}),
     }
@@ -57,8 +57,8 @@ pub fn foer(rot: &Path, kommando: &str, aar: Option<i32>, utfall: &Utfall, linje
     linje["filer"] = Value::Array(filer.iter().map(|f| fil(rot, f)).collect());
     let sti = rot.join(LOGGFIL);
     let skriv = || -> std::io::Result<()> {
-        std::fs::create_dir_all(sti.parent().expect("loggfila ligger i en mappe"))?;
-        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&sti)?;
+        trygt::lag_mappe(rot, "logg")?;
+        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(trygt::uten_lenker(rot, &sti)?)?;
         writeln!(f, "{linje}")
     };
     skriv().map_err(|e| tr!("Loggen kunne ikke skrives ({fil}): {e}. Det som ble gjort, er gjort, men står ikke i loggen.", fil = LOGGFIL, e))
@@ -81,7 +81,7 @@ fn tekster(v: &Value) -> Vec<&str> {
 /// Loggen som tekst, nyeste først. `aar` avgrenser til ett regnskapsår, `antall` til de
 /// siste oppføringene.
 pub fn vis(rot: &Path, aar: Option<i32>, antall: usize) -> String {
-    let innhold = std::fs::read_to_string(rot.join(LOGGFIL)).unwrap_or_default();
+    let innhold = trygt::les(rot, LOGGFIL).unwrap_or_default();
     let (mut oppfoeringer, mut uleselige) = (Vec::new(), 0);
     for linje in innhold.lines().filter(|l| !l.trim().is_empty()) {
         match serde_json::from_str::<Value>(linje) {
@@ -133,7 +133,7 @@ pub fn vis(rot: &Path, aar: Option<i32>, antall: usize) -> String {
 /// stier fra eierens maskin, så de tas ikke med. Forsøk som ikke kunne kjøres, telles.
 /// Alltid bokmål.
 pub fn vis_for_gjennomgang(rot: &Path, aar: i32, antall: usize) -> String {
-    let innhold = std::fs::read_to_string(rot.join(LOGGFIL)).unwrap_or_default();
+    let innhold = trygt::les(rot, LOGGFIL).unwrap_or_default();
     let aarets: Vec<Value> = innhold.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).filter(|v| v["aar"].as_i64() == Some(i64::from(aar))).collect();
     let (feilet, kjoert): (Vec<&Value>, Vec<&Value>) = aarets.iter().partition(|v| !matches!(v["utfall"].as_str(), Some("ok" | "avvik")));
     let mut ut = String::new();

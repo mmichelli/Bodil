@@ -356,8 +356,8 @@ en: {aar}/protokoll.md was made before the accounts or selskap.yaml changed, and
 nb: Filene i {aar}/innsending er laget før tallgrunnlaget eller protokollen ble endret, og stemmer ikke lenger. Lag dem på nytt: ekorn innsending {aar}
 en: The files in {aar}/innsending were made before the figures or the minutes changed, and no longer match. Make them again: ekorn innsending {aar}
 
-nb: {aar}/config.yaml stemmer ikke lenger med regnskapet og selskap.yaml: et tall er rettet for hånd, eller grunnlaget er endret etter at fila ble laget. Lag den på nytt: ekorn config {aar}
-en: {aar}/config.yaml no longer matches the accounts and selskap.yaml: a figure was edited by hand, or what it is built from changed after the file was made. Make it again: ekorn config {aar}
+nb: {aar}/config.yaml stemmer ikke lenger med regnskapet og selskap.yaml: et tall er rettet for hånd, grunnlaget er endret etter at fila ble laget, eller Ekorn har ikke laget den. Lag den på nytt: ekorn config {aar}
+en: {aar}/config.yaml no longer matches the accounts and selskap.yaml: a figure was edited by hand, what it is built from changed after the file was made, or Ekorn did not make it. Make it again: ekorn config {aar}
 
 nb: malen for selskapets opplysninger. Åpne den i et tekstprogram og bytt ut eksempeldataene med ditt eget selskap. Fila forklarer hvert felt
 en: the template for the company's details. Open it in a text editor and replace the example data with your own company. The file explains each field
@@ -488,12 +488,6 @@ en: {aar}/config.yaml cannot be read: {e}. Nothing was sent.
 
 nb: Fant ikke {aar}/innsending/{fil}. {lag}
 en: Could not find {aar}/innsending/{fil}. {lag}
-
-nb: Fant ingen underskjema for aksjonærene i {aar}/innsending. {lag}
-en: Found no sub-forms for the shareholders in {aar}/innsending. {lag}
-
-nb: Kunne ikke lese {fil}: {e}. Ingenting er sendt.
-en: Could not read {fil}: {e}. Nothing was sent.
 
 nb: Skatteetaten kvitterte med forsendelses-id {id}.
 en: The Norwegian Tax Administration (Skatteetaten) confirmed receipt with shipment ID {id}.
@@ -1172,9 +1166,6 @@ en: The year can't be closed: the distribution (dividend set aside or decided du
 nb: Nedbetalingen er større enn utestående lån fra selskap.
 en: The repayment is larger than the outstanding loan from the company.
 
-nb: {aar} er låst, og endres ikke.
-en: {aar} is locked, and is not changed.
-
 nb: {n} av svarene for {aar} er gitt av assistenten, og er forslag til du har bekreftet dem: {titler}. Se over og bekreft dem selv: i appen («Bekreft og skriv regnskapet»), eller ved tastaturet med ekorn foer {aar}. Ingenting er gjort.
 en: {n} of the answers for {aar} were given by the assistant, and are suggestions until you have confirmed them: {titler}. Look them over and confirm them yourself: in the app ("Confirm and write the accounts"), or at the keyboard with ekorn guide {aar}. Nothing was done.
 
@@ -1193,8 +1184,20 @@ en: {aar}/{liste} has a supporting document named "{fil}", which is not a file n
 nb: {datasett}: {sti} i arkivet er større enn {mb} MB, og pakkes ikke ut. Ingenting er oppdatert.
 en: {datasett}: {sti} in the archive is larger than {mb} MB, and is not unpacked. Nothing was updated.
 
-nb: {fil} er en lenke, ikke en mappe. Ekorn legger ikke bilag i den. Ingenting er lagt ved.
-en: {fil} is a link, not a folder. Ekorn does not put supporting documents in it. Nothing was attached.
-
 nb: {fil} er ikke en vanlig fil (en lenke eller en mappe), og Ekorn sletter den ikke. Ingenting er tatt ut.
 en: {fil} is not a regular file (a link or a folder), and Ekorn does not delete it. Nothing was removed.
+
+nb: {fil} er en lenke, og Ekorn følger ikke lenker i regnskapsmappa. Bytt den ut med en vanlig fil eller mappe.
+en: {fil} is a link, and Ekorn does not follow links in the accounts folder. Replace it with an ordinary file or folder.
+
+nb: {e} Ingenting er tatt ut.
+en: {e} Nothing was removed.
+
+nb: Filene for {aar} er endret etter at du ble spurt om å låse. {aar} er ikke låst. Se over året, og prøv på nytt.
+en: The files for {aar} changed after you were asked about locking. {aar} is not locked. Look over the year, and try again.
+
+nb: Svarene for {aar} er endret etter at du så dem. Ingenting er bekreftet eller skrevet. Se over svarene på nytt, og bekreft dem da.
+en: The answers for {aar} changed after you saw them. Nothing was confirmed or written. Look over the answers again, and confirm them then.
+
+nb: selskap.yaml har et beløp som er større enn Ekorn regner med (13 sifre i kroner). Kontroller fila.
+en: selskap.yaml has an amount larger than Ekorn can handle (13 digits in kroner). Check the file.

@@ -14,7 +14,9 @@ Ekorn har en app som viser hvor hvert regnskapsår står, hva som er neste steg,
 | `crates/tjeneste` | Hjelpeprogrammet `ekorn-tjeneste`, som appene for Mac og Windows starter og snakker med over standard inn og ut (`docs/tjeneste.md`) |
 | `apps/mac` | Mac-appen, i SwiftUI. Den har ingen logikk selv: den starter `ekorn-tjeneste` og tegner tilstanden den får |
 
-Kjernen skriver de samme filene som Python-skriptene: `laast.json` fra appen godtas av `scripts/laas.py --kontroller`, og en kopi kryptert av appen kan leses med `scripts/sikre.py` eller `age`, og omvendt.
+Kjernen skriver de samme filene som Python-skriptene i de første utgavene gjorde (de er fjernet): en `laast.json` derfra kontrolleres fortsatt, og en kopi kryptert av appen kan leses med `age`.
+
+**Lenker.** Ekorn følger ikke symbolske lenker i regnskapsmappa: en mappe fra noen andre kunne ellers fått Ekorn til å skrive over eller sende videre filer utenfor den. Er årsmappa, `selskap.yaml` eller noe annet i mappa en lenke, sier Ekorn hvilken, og gjør ikke noe med året før den er byttet ut med en vanlig fil eller mappe. Regnskapsmappa selv kan være en lenke.
 
 Hver plattform har sitt eget grensesnitt oppå den samme kjernen: GTK på Linux, SwiftUI på Mac (`apps/mac`) og WinUI 3 på Windows. Det vinduene viser, bygges i `crates/core/src/vindu`, og Mac og Windows får det fra hjelpeprogrammet `ekorn-tjeneste` (`docs/tjeneste.md`).
 
@@ -66,7 +68,7 @@ En endring som ikke kan brukes, avvises i sin helhet med en forklaring. Innstill
 
 ![Samme skjerm med mørkt utseende, egen farge og større skrift](app-eget-utseende.png)
 
-For skjermbilder og testing: `EKORN_VEIVISER=<år>` og `EKORN_BILAG=<år>` åpner rett på den skjermen, `EKORN_SKJERM` åpner `logg`, `gjennomgang:<år>`, `send:<år>`, `innstillinger`, `selskap` (skjemaet, og med `EKORN_SOK=<tekst>` søkes det med en gang, med `EKORN_SKJEMA_REGNSKAP=1` hentes årsregnskapet og med `EKORN_SKJEMA_LAGRE=1` trykkes «Lagre»), `kommandoer`, `protokoll:<år>`, `tallgrunnlag:<år>`, `laas:<år>`, `tips:<år>` eller `finn-bilag:<år>` (med `EKORN_BILAGSMAPPE`), og `EKORN_UTSEENDE=<mappe>` leser `look.json` fra en annen mappe.
+For skjermbilder og testing: `EKORN_VEIVISER=<år>` og `EKORN_BILAG=<år>` åpner rett på den skjermen, `EKORN_SKJERM` åpner `logg`, `gjennomgang:<år>`, `send:<år>`, `innstillinger`, `selskap` (skjemaet, og med `EKORN_SOK=<tekst>` søkes det med en gang, med `EKORN_SKJEMA_REGNSKAP=1` hentes årsregnskapet og med `EKORN_SKJEMA_LAGRE=1` trykkes «Lagre»; de tre, og `tallgrunnlag`, bare i en utviklerbygg), `kommandoer`, `protokoll:<år>`, `tallgrunnlag:<år>`, `laas:<år>`, `tips:<år>` eller `finn-bilag:<år>` (med `EKORN_BILAGSMAPPE`), og `EKORN_UTSEENDE=<mappe>` leser `look.json` fra en annen mappe.
 
 ## Terminalen
 

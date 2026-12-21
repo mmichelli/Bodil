@@ -68,7 +68,7 @@ fn et_svar_fra_assistenten_er_et_forslag_til_eieren_har_bekreftet_det() {
     assert_eq!(kjerne::ubekreftede(rot, 2025).len(), 6);
 
     // Eieren bekrefter resten: da er de eierens, og året skrives.
-    assert_eq!(kjerne::bekreft_svar(rot, 2025).unwrap(), 6);
+    assert_eq!(kjerne::bekreft_svar(rot, 2025, &kjerne::svaravtrykk(rot, 2025).unwrap()).unwrap(), 6);
     assert!(kjerne::ubekreftede(rot, 2025).is_empty());
     assert!(!fs::read_to_string(rot.join("2025/svar.yaml")).unwrap().contains("kilde"));
     assert!(kjerne::veiviser_skriv(rot, 2025, false, "2026-02-01").unwrap().avvik.is_empty());
@@ -90,7 +90,39 @@ fn et_svar_fra_assistenten_er_et_forslag_til_eieren_har_bekreftet_det() {
         assert!(feil.contains("gitt av assistenten"), "{feil}");
     }
     assert!(!rot.join("2025/laast.json").exists() && !rot.join("2025/config.yaml").exists());
-    kjerne::bekreft_svar(rot, 2025).unwrap();
+    kjerne::bekreft_svar(rot, 2025, &kjerne::svaravtrykk(rot, 2025).unwrap()).unwrap();
     kjerne::veiviser_skriv(rot, 2025, false, "2026-02-01").unwrap();
     kjerne::skriv_config(rot, 2025, Some(0), None).unwrap();
+}
+
+/// Eieren har sett svarene i en dialog. Det assistenten endrer mens den står åpen, er ikke det
+/// eieren bekrefter.
+#[test]
+fn svar_som_er_endret_etter_at_eieren_saa_dem_bekreftes_ikke() {
+    use ekorn_core::vindu::steg;
+    let t = mappe();
+    let rot = t.path();
+    for (valg, felt) in SVAR.iter() {
+        svar(rot, valg, felt, true);
+    }
+    let sett = steg::bekreft_svarene(rot, 2025).unwrap();
+    // Assistenten tar tilbake et svar og svarer noe annet.
+    let siste = kjerne::ubekreftede(rot, 2025).last().unwrap().id.clone();
+    kjerne::veiviser_angre(rot, 2025, Some(&siste)).unwrap();
+    svar(rot, "belop", &[("belop", "10")], true);
+    for avtrykk in [sett.avtrykk.as_str(), ""] {
+        let feil = steg::bekreft_og_skriv(rot, 2025, false, "bekreft", avtrykk, "2026-02-01").unwrap_err();
+        assert!(feil.contains("endret etter at du så dem"), "{feil}");
+    }
+    assert!(!kjerne::ubekreftede(rot, 2025).is_empty() && !rot.join("2025/regnskap.md").exists());
+    let naa = steg::bekreft_svarene(rot, 2025).unwrap();
+    assert_ne!(naa.avtrykk, sett.avtrykk);
+    steg::bekreft_og_skriv(rot, 2025, false, "bekreft", &naa.avtrykk, "2026-02-01").unwrap();
+    assert!(rot.join("2025/regnskap.md").exists());
+
+    // Det samme gjelder låsen: en fil som er endret mens spørsmålet står, låses ikke.
+    let (_, sett) = steg::laas_spoersmaal(rot, 2025, "2026-07-01").unwrap();
+    fs::write(rot.join("2025/notat.md"), "lagt til").unwrap();
+    let feil = steg::laas(rot, 2025, &sett, "2026-07-01").unwrap_err();
+    assert!(feil.contains("endret etter at du ble spurt") && !rot.join("2025/laast.json").exists(), "{feil}");
 }

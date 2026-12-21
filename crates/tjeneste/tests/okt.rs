@@ -53,6 +53,14 @@ impl Okt {
         }
     }
 
+    /// Kommandoen dialogen `d` ber om, med det eieren skrev i feltet.
+    fn svar(d: &Value, skrevet: &str) -> Value {
+        let mut v = d["args"].clone();
+        v["cmd"] = d["cmd"].clone();
+        v[d["svarfelt"].as_str().unwrap()] = json!(skrevet);
+        v
+    }
+
     fn ok(&mut self, v: Value) -> Value {
         let svar = self.kall(v.clone());
         assert_eq!(svar["ok"], true, "{v} ga {}", svar["error"]);
@@ -233,7 +241,9 @@ fn en_hel_oekt_fra_tom_mappe_til_sendt_i_testmiljoeet() {
         o.feil(json!({"cmd": "send", "aar": 2025, "hva": "aksjonaerregister", "bekreftelse": galt}));
     }
     assert!(!rot.join("2025/innsending/kvittering_aksjonaerregister.json").exists(), "ingenting er sendt");
-    o.ok(json!({"cmd": "send", "aar": 2025, "hva": "aksjonaerregister", "bekreftelse": "send"}));
+    // Uten avtrykket fra dialogen, eller med et gammelt, sendes ingenting.
+    assert!(o.feil(json!({"cmd": "send", "aar": 2025, "hva": "aksjonaerregister", "bekreftelse": "send"})).contains("endret etter at du så det"));
+    o.ok(Okt::svar(&d["result"], "send"));
     let h = o.vent("send");
     assert_eq!(h["ok"], true, "{h}");
     assert!(o.hendelser.iter().any(|h| h["event"] == "linje"), "hvert kall meldes mens det skjer");
@@ -258,8 +268,12 @@ fn en_hel_oekt_fra_tom_mappe_til_sendt_i_testmiljoeet() {
         assert_eq!(o.ok(galt)["result"]["dialog"]["cmd"], "laas");
     }
     assert!(!rot.join("2025/laast.json").exists(), "ikke låst uten bekreftelsen");
+    // Noe er lagt til i året mens dialogen sto åpen: da er det ikke det eieren svarte på.
+    fs::write(rot.join("2025/notat.md"), "x").unwrap();
+    assert!(o.feil(Okt::svar(&d["result"]["dialog"], "2025")).contains("endret etter at du ble spurt"));
+    fs::remove_file(rot.join("2025/notat.md")).unwrap();
     // Et låst år endres aldri.
-    o.ok(json!({"cmd": "laas", "aar": 2025, "bekreftelse": "2025"}));
+    o.ok(Okt::svar(&d["result"]["dialog"], "2025"));
     assert!(rot.join("2025/laast.json").exists());
     let laas = fs::read(rot.join("2025/laast.json")).unwrap();
     for galt in [
@@ -310,7 +324,15 @@ fn assistentens_svar_noekler_og_nye_steder_for_kopiene_krever_eierens_bekreftels
     assert!(d["tekst"].as_str().unwrap().contains("Assistenten har svart på 10"), "{d}");
     o.ok(json!({"cmd": "veiviser_skriv", "aar": 2025, "bekreftelse": "ja"}));
     assert!(!rot.join("2025/regnskap.md").exists(), "ikke skrevet uten bekreftelsen");
-    let s = o.ok(json!({"cmd": "veiviser_skriv", "aar": 2025, "bekreftelse": "Bekreft"}));
+    // Assistenten endrer et svar mens dialogen står åpen: svarene er ikke de eieren så.
+    let siste = kjerne::ubekreftede(&rot, 2025).last().unwrap().id.clone();
+    kjerne::veiviser_angre(&rot, 2025, Some(&siste)).unwrap();
+    let s = kjerne::veiviser_naa(&rot, 2025).unwrap().neste.unwrap();
+    kjerne::veiviser_svar_fra_assistent(&rot, 2025, &s, "belop", &[("belop", "10")]).unwrap();
+    assert!(o.feil(Okt::svar(d, "bekreft")).contains("endret etter at du så dem"));
+    assert!(!rot.join("2025/regnskap.md").exists());
+    let d = o.ok(json!({"cmd": "veiviser_skriv", "aar": 2025}));
+    let s = o.ok(Okt::svar(&d["result"]["dialog"], "Bekreft"));
     assert_eq!(s["state"]["side"]["innhold"]["skrevet"], true, "{}", s["state"]["side"]["kvittering"]);
     assert!(kjerne::ubekreftede(&rot, 2025).is_empty());
 

@@ -73,12 +73,12 @@ fn fra_skjemaet(tekst: &str) -> bool {
 
 /// Om `selskap.yaml` fortsatt har eksempelets navn eller org.nr.
 pub fn har_eksempeldata(rot: &Path) -> bool {
-    std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| crate::spor::Selskap::les(&t).ok()).is_some_and(|s| s.navn == "Eksempel Holding AS" || s.org_nummer == EKSEMPEL_ORGNR)
+    crate::trygt::les(rot, "selskap.yaml").ok().and_then(|t| crate::spor::Selskap::les(&t).ok()).is_some_and(|s| s.navn == "Eksempel Holding AS" || s.org_nummer == EKSEMPEL_ORGNR)
 }
 
 /// Om fila er skrevet av skjemaet og åpningsbalansen ikke er ferdig: da åpnes skjemaet igjen.
 fn aapning_aapen(rot: &Path) -> bool {
-    std::fs::read_to_string(rot.join("selskap.yaml")).is_ok_and(|t| fra_skjemaet(&t)) && kjerne::aapning_ulik(rot, kjerne::aapningsaar(rot)).is_some()
+    crate::trygt::les(rot, "selskap.yaml").is_ok_and(|t| fra_skjemaet(&t)) && kjerne::aapning_ulik(rot, kjerne::aapningsaar(rot)).is_some()
 }
 
 /// Om skjemaet kan skrive `selskap.yaml`: fila finnes ikke, har fortsatt eksempelets navn
@@ -90,7 +90,7 @@ pub fn kan_fylles(rot: &Path) -> bool {
 /// Det som står i en `selskap.yaml` skjemaet har skrevet, til å åpne skjemaet igjen.
 /// Fødselsnumrene leses ikke inn: de står igjen i fila (se [`fyll_lagrede_fnr`]).
 pub fn les_fil(rot: &Path) -> Option<Skjema> {
-    let tekst = std::fs::read_to_string(rot.join("selskap.yaml")).ok()?;
+    let tekst = crate::trygt::les(rot, "selskap.yaml").ok()?;
     if !fra_skjemaet(&tekst) {
         return None;
     }
@@ -132,7 +132,7 @@ pub fn les_fil(rot: &Path) -> Option<Skjema> {
 /// En aksjonær som er lagret fra før og har fødselsnummeret tomt i skjemaet, beholder det som
 /// står i fila. Gjelder bare en fil skjemaet har skrevet, og aksjonæren med samme navn.
 pub fn fyll_lagrede_fnr(rot: &Path, s: &mut Skjema) {
-    let Ok(tekst) = std::fs::read_to_string(rot.join("selskap.yaml")) else { return };
+    let Ok(tekst) = crate::trygt::les(rot, "selskap.yaml") else { return };
     if !fra_skjemaet(&tekst) {
         return;
     }
@@ -434,7 +434,7 @@ pub fn skriv(rot: &Path, s: &Skjema) -> Result<Kontroll, String> {
         return Err(format!("{}\n{}", tr!("selskap.yaml er ikke skrevet. Rett dette først:"), feil.iter().map(|(_, m)| format!("  - {m}")).collect::<Vec<_>>().join("\n")));
     }
     // En fil skjemaet har skrevet før, fylles på nytt: det eieren har lagt til selv, står igjen.
-    let forrige = std::fs::read_to_string(rot.join("selskap.yaml")).ok().filter(|t| fra_skjemaet(t));
+    let forrige = crate::trygt::les(rot, "selskap.yaml").ok().filter(|t| fra_skjemaet(t));
     let mal = forrige.as_deref().unwrap_or_else(|| kjerne::MAL_SELSKAP.iter().find(|(sp, _)| *sp == sprak::naa()).map_or(kjerne::MAL_SELSKAP[0].1, |(_, m)| *m));
     let tekst = yaml(mal, s);
     // Det som skrives, skal leses likt tilbake.
@@ -445,7 +445,7 @@ pub fn skriv(rot: &Path, s: &Skjema) -> Result<Kontroll, String> {
     std::fs::create_dir_all(rot).map_err(|e| tr!("Kunne ikke lage mappa {mappe}: {e}", mappe = rot.display(), e))?;
     let sti = rot.join("selskap.yaml");
     // Fødselsnummer: bare eieren kan lese fila.
-    crate::privat::skriv_helt(&sti, tekst.as_bytes()).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = "selskap.yaml", e))?;
+    crate::trygt::skriv_privat(rot, &sti, tekst.as_bytes()).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = "selskap.yaml", e))?;
     let mut linjer = vec![tr!("{navn} er lagret i selskap.yaml. Fila forklarer hvert felt.", navn = s.navn.trim())];
     let (eiendeler, ek_gjeld) = aapning_sider(s);
     if eiendeler != ek_gjeld {

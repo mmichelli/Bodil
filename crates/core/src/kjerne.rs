@@ -4,7 +4,7 @@ use std::path::Path;
 
 use chrono::{Datelike, NaiveDate};
 
-use crate::{laas, saft, sikre, spes, spor, tr};
+use crate::{laas, saft, sikre, spes, spor, tr, trygt};
 
 pub struct Steg {
     pub navn: &'static str,
@@ -56,7 +56,7 @@ pub fn status(rot: &Path, aar: i32) -> Aar {
         .map(|(navn, fil, _)| Steg { navn: statisk(navn), ferdig: mappe.join(fil).exists() || (laast && *fil == "bankeksport.csv") })
         .collect();
     // Et regnskap som ikke lenger følger av grunnlaget er verken ført eller kontrollert.
-    let ute_av_takt = if laast { None } else { std::fs::read_to_string(mappe.join("regnskap.md")).ok().and_then(|md| veiviser_avvik(rot, aar, &md)) };
+    let ute_av_takt = if laast { None } else { trygt::les(rot, mappe.join("regnskap.md")).ok().and_then(|md| veiviser_avvik(rot, aar, &md)) };
     // Det som bygger på regnskapet er ikke gjort før regnskapet er skrevet på nytt.
     if ute_av_takt.is_some() {
         for s in &mut steg[2..] {
@@ -72,9 +72,12 @@ pub fn status(rot: &Path, aar: i32) -> Aar {
         steg[4].ferdig = false;
     }
     let mut utdatert = protokoll_ut.into_iter().chain(config_ut);
+    let lenke = if laast { None } else { trygt::lenkefeil(rot, aar) };
     let foer_stiftet = if laast { None } else { foer_stiftelse(rot, aar) };
     let neste = if laast {
         (!sikret).then(|| tr!("Sikre en kryptert kopi i en mappe utenfor denne maskinen (ekorn sikre {aar} --til <mappe>).", aar))
+    } else if lenke.is_some() {
+        lenke
     } else if foer_stiftet.is_some() {
         foer_stiftet
     } else if let Some(m) = aapning_uferdig(rot, aar).filter(|_| !mappe.join("regnskap.md").exists()) {
@@ -100,7 +103,7 @@ pub fn status(rot: &Path, aar: i32) -> Aar {
             },
             Some(i) => steg_hint(i, aar),
             None => {
-                let filer = laas::filer_i_aar(&mappe);
+                let filer = laas::filer_i_aar(&mappe).unwrap_or_default();
                 if !filer.iter().any(|f| f.starts_with("innsending/")) {
                     tr!("Lag filene til myndighetene (ekorn innsending {aar}).", aar)
                 } else if !filer.iter().any(|f| f.starts_with("innsending/") && f.contains("skattemelding")) {
@@ -273,7 +276,8 @@ fn fristdato(aar: i32, mnd: u32, dag: u32) -> NaiveDate {
 /// den legges inn. Fila skrives ikke over hvis den finnes og ikke er en kalenderfil.
 pub fn skriv_kalender(rot: &Path, fil: &Path, i_dag: NaiveDate) -> Result<Vec<String>, String> {
     let vis = fil.display().to_string();
-    if fil.exists() && !std::fs::read_to_string(fil).is_ok_and(|t| t.starts_with("BEGIN:VCALENDAR")) {
+    let fil = &trygt::oppgitt(fil);
+    if fil.exists() && !trygt::les(rot, fil).is_ok_and(|t| t.starts_with("BEGIN:VCALENDAR")) {
         return Err(tr!("{fil} finnes fra før og er ikke en kalenderfil. Velg et annet filnavn. Ingenting er endret.", fil = vis));
     }
     let navn = selskapsnavn(rot).unwrap_or_default();
@@ -282,7 +286,7 @@ pub fn skriv_kalender(rot: &Path, fil: &Path, i_dag: NaiveDate) -> Result<Vec<St
     let siste = AARSHJUL.iter().map(|(m, d, _)| fristdato(i_dag.year(), *m, *d)).max().unwrap_or(i_dag);
     let fra = if siste < i_dag { i_dag.year() + 1 } else { i_dag.year() };
     let til = fra + AAR_I_KALENDEREN as i32 - 1;
-    std::fs::write(fil, frister_ics(fra, &navn, &org_nummer(rot).unwrap_or_default(), &tidsstempel_utc())).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = vis, e))?;
+    trygt::skriv(rot, fil, frister_ics(fra, &navn, &org_nummer(rot).unwrap_or_default(), &tidsstempel_utc())).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = vis, e))?;
     let mut linjer = vec![if navn.is_empty() {
         tr!("Skrev {fil}, med fristene fra {fra} til {til} og varsel 21, 7 og 1 dag før.", fil = vis, fra, til)
     } else {
@@ -339,7 +343,7 @@ pub fn frister(i_dag: NaiveDate) -> Vec<Frist> {
 
 /// Selskapsnavnet fra `selskap.yaml`, uten å lese resten (fila har fødselsnummer).
 pub fn selskapsnavn(rot: &Path) -> Option<String> {
-    let tekst = std::fs::read_to_string(rot.join("selskap.yaml")).ok()?;
+    let tekst = trygt::les(rot, "selskap.yaml").ok()?;
     tekst.lines().find_map(|l| {
         let l = l.trim();
         let v = l.strip_prefix("navn:")?.split('#').next()?.trim().trim_matches(['"', '\'']).to_string();
@@ -350,7 +354,7 @@ pub fn selskapsnavn(rot: &Path) -> Option<String> {
 /// Selskapets organisasjonsnummer fra `selskap.yaml`: det første `org_nummer`, som står
 /// under `selskap:` før eierpostene.
 pub fn org_nummer(rot: &Path) -> Option<String> {
-    let tekst = std::fs::read_to_string(rot.join("selskap.yaml")).ok()?;
+    let tekst = trygt::les(rot, "selskap.yaml").ok()?;
     tekst.lines().find_map(|l| {
         let v = l.trim().strip_prefix("org_nummer:")?.split('#').next()?.trim().trim_matches(['"', '\'']).to_string();
         (!v.is_empty()).then_some(v)
@@ -373,6 +377,7 @@ pub struct Kontroll {
 fn tilleggsavvik(rot: &Path, aar: i32, regnskap: &str) -> Vec<String> {
     let mut avvik: Vec<String> = laas::kontroller(rot, false).0.into_iter().map(|f| tr!("Et låst år er endret: {f}", f)).collect();
     if !laas::er_laast(rot, aar) {
+        avvik.extend(trygt::lenkefeil(rot, aar));
         avvik.extend(veiviser_avvik(rot, aar, regnskap));
         avvik.extend(bilag(rot, aar).unwrap_or_default().into_iter().filter_map(|r| r.feil));
         avvik.extend(protokoll_avvik(rot, aar));
@@ -390,8 +395,8 @@ fn tilleggsavvik(rot: &Path, aar: i32, regnskap: &str) -> Vec<String> {
 /// `Err` betyr at kontrollen ikke kunne kjøres.
 pub fn kontroller_aar(rot: &Path, aar: i32, i_dag: &str) -> Result<Kontroll, String> {
     let mappe = rot.join(aar.to_string());
-    let regnskap = std::fs::read_to_string(mappe.join("regnskap.md")).map_err(|_| tr!("Fant ikke {aar}/regnskap.md. Før regnskapet først.", aar))?;
-    let selskap = match std::fs::read_to_string(rot.join("selskap.yaml")) {
+    let regnskap = trygt::les(rot, mappe.join("regnskap.md")).map_err(|e| trygt::lesefeil(&e, || tr!("Fant ikke {aar}/regnskap.md. Før regnskapet først.", aar)))?;
+    let selskap = match trygt::les(rot, "selskap.yaml") {
         Ok(t) => Some(spor::Selskap::les(&t)?),
         Err(_) => None,
     };
@@ -408,7 +413,7 @@ pub fn kontroller_aar(rot: &Path, aar: i32, i_dag: &str) -> Result<Kontroll, Str
     } else if avvik.is_empty() {
         let mut skriv = |navn: &str, innhold: String| {
             filer.push(mappe.join(navn));
-            std::fs::write(mappe.join(navn), innhold).map_err(|e| format!("{aar}/{navn}: {e}"))
+            trygt::skriv(rot, mappe.join(navn), innhold).map_err(|e| format!("{aar}/{navn}: {e}"))
         };
         skriv("spesifikasjoner.md", spes::bygg(&s)?)?;
         linjer.push(tr!("Spesifikasjoner: skrevet til {aar}/spesifikasjoner.md.", aar));
@@ -436,7 +441,10 @@ pub fn kontroller_aar(rot: &Path, aar: i32, i_dag: &str) -> Result<Kontroll, Str
 /// oppgitt: det er Skatteetatens nummer for selskapet, og står i den forhåndsutfylte
 /// skattemeldingen.
 pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: Option<u64>, i_dag: &str) -> Result<Kontroll, String> {
-    use crate::innsending::{aarsregnskap, aksjonaerregister, config, skattemelding};
+    use crate::innsending::{config, skattemelding};
+    if let Some(grunn) = trygt::lenkefeil(rot, aar) {
+        return Err(tr!("{grunn}\nIngen filer er skrevet.", grunn));
+    }
     // Det regnskapsføreren venter svar på kommer først: ellers ber Ekorn om et tallgrunnlag
     // som ikke kan brukes før merknadene er avklart.
     if !laas::er_laast(rot, aar) {
@@ -444,13 +452,13 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
             return Err(tr!("{grunn}\nIngen filer er skrevet.", grunn));
         }
     }
-    let yaml = std::fs::read_to_string(rot.join(aar.to_string()).join("config.yaml")).map_err(|_| tr!("Fant ikke {aar}/config.yaml, tallgrunnlaget for innsendingen. Lag det fra det ferdige regnskapet (ekorn config {aar}). Ingen filer er skrevet.", aar))?;
+    let yaml = trygt::les(rot, rot.join(aar.to_string()).join("config.yaml")).map_err(|e| trygt::lesefeil(&e, || tr!("Fant ikke {aar}/config.yaml, tallgrunnlaget for innsendingen. Lag det fra det ferdige regnskapet (ekorn config {aar}). Ingen filer er skrevet.", aar)))?;
     if !laas::er_laast(rot, aar) {
-        if let Some(grunn) = std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).ok().and_then(|md| veiviser_avvik(rot, aar, &md)) {
+        if let Some(grunn) = trygt::les(rot, rot.join(aar.to_string()).join("regnskap.md")).ok().and_then(|md| veiviser_avvik(rot, aar, &md)) {
             return Err(tr!("Regnskapet stemmer ikke lenger med grunnlaget, så ingen filer er skrevet. {grunn}", grunn));
         }
     }
-    if let Some(d) = std::fs::read_to_string(rot.join(aar.to_string()).join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p)).and_then(|d| NaiveDate::parse_from_str(&d, "%Y-%m-%d").ok()) {
+    if let Some(d) = trygt::les(rot, rot.join(aar.to_string()).join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p)).and_then(|d| NaiveDate::parse_from_str(&d, "%Y-%m-%d").ok()) {
         let vist = d.format("%d.%m.%Y");
         if d.year() <= aar {
             return Err(tr!("{aar}/protokoll.md har møtedato {vist}, men generalforsamlingen som fastsetter årsregnskapet for {aar} holdes etter at året er slutt. Rett datoen i protokollen. Ingen filer er skrevet.", aar, vist));
@@ -468,15 +476,16 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
             return Err(tr!("{grunn}\nIngen filer er skrevet.", grunn));
         }
     }
-    let bistand = crate::regnskapsforer::bistand_i_aarsregnskap(crate::regnskapsforer::bistand(rot)?);
+    // Et svar om regnskapsføreren Ekorn ikke forstår, stopper før noe skrives.
+    crate::regnskapsforer::bistand(rot)?;
     if til.is_none() && laas::er_laast(rot, aar) {
         return Err(tr!("{aar} er låst, så Ekorn skriver ingen nye filer i årsmappa. Skal du ha filene, oppgi en annen mappe med --til <mappe>.", aar));
     }
     let (mappe, vist) = match til {
-        Some(m) => (m.to_path_buf(), m.display().to_string()),
+        Some(m) => (trygt::oppgitt(m), m.display().to_string()),
         None => (rot.join(aar.to_string()).join("innsending"), format!("{aar}/innsending")),
     };
-    std::fs::create_dir_all(&mappe).map_err(|e| format!("{vist}: {e}"))?;
+    trygt::lag_mappe(rot, &mappe).map_err(|e| format!("{vist}: {e}"))?;
     let (mut linjer, mut avvik, mut skrevet) = (Vec::new(), Vec::new(), Vec::new());
 
     let mut merknader = Vec::new();
@@ -485,7 +494,7 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
         let (foert, beregnet) = (config::les_aarsregnskap(&yaml).map(|r| r.resultat.skattekostnad).unwrap_or(0.0), b.beregning.beregnet_skatt);
         // Fjorårets skatt under 100 kr som ikke kreves inn, er trukket fra skattekostnaden i
         // regnskapet, men er ikke en del av årets skatt (skattebetalingsforskriften § 10-4-1).
-        let ikke_krevd = std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).ok().and_then(|md| spor::les_regnskap(&md).ok()).and_then(|r| spor::skatt_ikke_krevd(&r)).unwrap_or(0);
+        let ikke_krevd = trygt::les(rot, rot.join(aar.to_string()).join("regnskap.md")).ok().and_then(|md| spor::les_regnskap(&md).ok()).and_then(|r| spor::skatt_ikke_krevd(&r)).unwrap_or(0);
         let foert_aarets = foert + ikke_krevd as f64 / 100.0;
         let (beregnet, foert, foert_aarets) = (kr(beregnet), kr(foert), kr(foert_aarets));
         if ikke_krevd != 0 {
@@ -496,8 +505,6 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
         if foert_aarets != beregnet {
             merknader.push(tr!("Merk: ført skattekostnad er {foert}, mens beregningen gir {beregnet}. Kontroller tallet med regnskapsfører. Beregningen dekker ikke utsatt skatt.", foert, beregnet));
         }
-        let base = format!("skattemelding_{aar}_{}", config::les_aarsregnskap(&yaml).map(|r| r.selskap.org_nummer).unwrap_or_default());
-        vec![(format!("{base}_skattemelding.xml"), b.skattemelding), (format!("{base}_naeringsspesifikasjon.xml"), b.naeringsspesifikasjon), (format!("{base}_konvolutt.xml"), b.konvolutt)]
     });
 
     let mut dokument = |navn: &str, prefiks: &str, resultat: Result<Vec<(String, String)>, Vec<String>>| -> Result<(), String> {
@@ -512,7 +519,7 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
             Ok(filer) => {
                 for (filnavn, innhold) in &filer {
                     // Aksjonærregisteroppgaven har fødselsnummer: filene er bare eierens.
-                    crate::privat::skriv(&mappe.join(filnavn), innhold.as_bytes(), false).map_err(|e| format!("{vist}/{filnavn}: {e}"))?;
+                    trygt::skriv_privat(rot, mappe.join(filnavn), innhold.as_bytes()).map_err(|e| format!("{vist}/{filnavn}: {e}"))?;
                     skrevet.push(mappe.join(filnavn));
                 }
                 linjer.push(if filer.len() == 1 { tr!("{navn}: 1 fil skrevet til {vist}.", navn, vist) } else { tr!("{navn}: {n} filer skrevet til {vist}.", navn, n = filer.len(), vist) });
@@ -527,25 +534,18 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
     };
 
     // Årsregnskapet fastsettes av generalforsamlingen, så datoen er møtedatoen i protokollen.
-    let fastsatt = std::fs::read_to_string(rot.join(aar.to_string()).join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p));
+    let fastsatt = trygt::les(rot, rot.join(aar.to_string()).join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p));
     if fastsatt.is_none() {
         merknader.push(tr!("Merk: {aar}/protokoll.md finnes ikke eller mangler møtedato, så fastsettelsesdatoen i årsregnskapet er satt til i dag ({i_dag}). Lag protokollen først (ekorn protokoll {aar}), og lag filene på nytt, så datoen blir riktig.", aar, i_dag));
     }
     let fastsatt = fastsatt.unwrap_or_else(|| i_dag.to_string());
-    let uleselig = |e: config::KonfigFeil| vec![tr!("config.yaml kan ikke leses: {e}", e)];
-    dokument(
-        &tr!("Årsregnskap"),
-        "aarsregnskap_",
-        config::les_aarsregnskap(&yaml).map_err(uleselig).and_then(|r| {
-            let feil = aarsregnskap::valider(&r);
-            if feil.is_empty() { Ok(aarsregnskap::med_regnskapsforer(aarsregnskap::bygg_filer(&r, &fastsatt, &mut aarsregnskap::ny_rad_id), bistand)) } else { Err(feil) }
-        }),
-    )?;
-    dokument(&tr!("Aksjonærregisteroppgave"), "aksjonaerregister_", config::les_aksjonaerregisteroppgave(&yaml).map_err(uleselig).and_then(|o| aksjonaerregister::bygg_filer(&o)))?;
-    dokument(&tr!("Skattemelding"), "skattemelding_", skatt.map(|filer| if partsnummer.is_some() { filer } else { Vec::new() }))?;
+    let bygg = |hva: Sendes| bygg_dokument(rot, aar, hva, &yaml, &fastsatt, partsnummer.unwrap_or(0), &mut crate::innsending::aarsregnskap::ny_rad_id);
+    dokument(&tr!("Årsregnskap"), "aarsregnskap_", bygg(Sendes::Aarsregnskap))?;
+    dokument(&tr!("Aksjonærregisteroppgave"), "aksjonaerregister_", bygg(Sendes::Aksjonaerregister))?;
+    dokument(&tr!("Skattemelding"), "skattemelding_", skatt.and_then(|()| if partsnummer.is_some() { bygg(Sendes::Skattemelding) } else { Ok(Vec::new()) }))?;
     if til.is_none() && !skrevet.is_empty() {
         if let Some(g) = innsendingsgrunnlag(rot, aar) {
-            std::fs::write(mappe.join(INNSENDINGSGRUNNLAG), g).map_err(|e| format!("{vist}/{INNSENDINGSGRUNNLAG}: {e}"))?;
+            trygt::skriv(rot, mappe.join(INNSENDINGSGRUNNLAG), g).map_err(|e| format!("{vist}/{INNSENDINGSGRUNNLAG}: {e}"))?;
         }
     }
     linjer.extend(merknader);
@@ -555,7 +555,7 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
     if !avvik.is_empty() {
         linjer.push(tr!("Er feilen i selskap.yaml eller regnskapet, rett den der. Lag så tallgrunnlaget på nytt (ekorn config {aar}) og filene igjen (ekorn innsending {aar}). config.yaml oppdateres ikke av seg selv.", aar));
     }
-    linjer.extend(std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
+    linjer.extend(trygt::les(rot, "selskap.yaml").ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
     linjer.push(tr!("Ingenting er sendt. Send inn fra Ekorn (ekorn send {aar} <dokument>, docs/maskinporten.md). Skattemeldingen og årsregnskapet kan også leveres i Altinn. Aksjonærregisteroppgaven kan ikke: siden juni 2026 sendes den bare fra et regnskapsprogram.", aar));
     Ok(Kontroll { linjer, avvik, filer: skrevet })
 }
@@ -584,7 +584,7 @@ fn selskapsfeil(yaml: &str, aksjekapital: i64) -> Vec<String> {
         _ => String::new(),
     };
     let mut feil = Vec::new();
-    let mut innbetalt: i64 = 0;
+    let mut innbetalt: i128 = 0;
     let mut alle_har_tall = true;
     for (n, a) in rot["aksjonaerer"].as_vec().map(Vec::as_slice).unwrap_or_default().iter().enumerate() {
         let navn = Some(tekst(&a["navn"])).filter(|t| !t.is_empty()).unwrap_or_else(|| tr!("aksjonær {nr}", nr = n + 1));
@@ -593,12 +593,12 @@ fn selskapsfeil(yaml: &str, aksjekapital: i64) -> Vec<String> {
             feil.push(tr!("{navn}: fødselsnummeret er ikke gyldig. Det har 11 siffer, og kontrollsifrene må stemme. Se etter en skrivefeil.", navn));
         }
         match (crate::regnskap::til_ore(&tekst(&a["antall_aksjer"])), crate::regnskap::til_ore(&tekst(&a["innbetalt_kapital_per_aksje"]))) {
-            (Some(antall), Some(per)) => innbetalt += antall / 100 * per,
+            (Some(antall), Some(per)) => innbetalt += i128::from(antall / 100) * i128::from(per),
             _ => alle_har_tall = false,
         }
     }
-    if alle_har_tall && innbetalt < aksjekapital {
-        let (innbetalt, aksjekapital) = (crate::regnskap::kr(innbetalt), crate::regnskap::kr(aksjekapital));
+    if alle_har_tall && innbetalt < i128::from(aksjekapital) {
+        let (innbetalt, aksjekapital) = (crate::regnskap::kr(i64::try_from(innbetalt).unwrap_or(i64::MIN)), crate::regnskap::kr(aksjekapital));
         feil.push(tr!("Aksjene summerer ikke til aksjekapitalen: antall_aksjer × innbetalt_kapital_per_aksje gir {innbetalt} for alle aksjonærene, men aksjekapitalen er {aksjekapital}. Rett antall_aksjer eller innbetalt_kapital_per_aksje.", innbetalt, aksjekapital));
     }
     feil
@@ -607,12 +607,14 @@ fn selskapsfeil(yaml: &str, aksjekapital: i64) -> Vec<String> {
 /// Leser `selskap.yaml` og stopper på det som må fylles ut eller rettes før et år kan føres.
 /// Oversikten bruker den samme kontrollen, så feilen vises før veiviseren startes.
 pub fn selskap_klart(rot: &Path) -> Result<spor::Selskap, String> {
-    let selskap = std::fs::read_to_string(rot.join("selskap.yaml")).map_err(|_| {
-        if rot.join("selskap.example.yaml").exists() {
-            tr!("Fant ikke selskap.yaml. Kopier selskap.example.yaml til selskap.yaml og fyll inn selskapets opplysninger først.")
-        } else {
-            tr!("Fant ikke selskap.yaml i denne mappa. Lag den med ekorn start.")
-        }
+    let selskap = trygt::les(rot, "selskap.yaml").map_err(|e| {
+        trygt::lesefeil(&e, || {
+            if rot.join("selskap.example.yaml").exists() {
+                tr!("Fant ikke selskap.yaml. Kopier selskap.example.yaml til selskap.yaml og fyll inn selskapets opplysninger først.")
+            } else {
+                tr!("Fant ikke selskap.yaml i denne mappa. Lag den med ekorn start.")
+            }
+        })
     })?;
     let raa = selskap;
     let selskap = spor::Selskap::les(&raa)?;
@@ -648,7 +650,7 @@ pub fn veiviser_les(rot: &Path, aar: i32) -> Result<crate::veiviser::Grunnlag, S
         return Err(stiftet_senere(stiftet, aar));
     }
     let mappe = rot.join(aar.to_string());
-    let bank = std::fs::read_to_string(mappe.join("bankeksport.csv")).map_err(|_| {
+    let bank = trygt::les(rot, mappe.join("bankeksport.csv")).map_err(|e| trygt::lesefeil(&e, || {
         // Ligger det en CSV-fil i mappa, er det trolig den brukeren har lastet ned.
         let mut funnet: Vec<String> = [rot.to_path_buf(), mappe.clone()]
             .iter()
@@ -664,12 +666,12 @@ pub fn veiviser_les(rot: &Path, aar: i32) -> Result<crate::veiviser::Grunnlag, S
             None => String::new(),
         };
         tr!("Fant ikke {aar}/bankeksport.csv. Last ned årets transaksjoner fra nettbanken, som CSV med kolonnene dato, beskrivelse og belop eller i bankens eget oppsett, og legg dem inn med ekorn foer {aar} --bank <fil>.{hint}", aar, hint)
-    })?;
+    }))?;
     let bank = les_bankeksport(&bank, aar)?;
-    let fjor_md = std::fs::read_to_string(rot.join((aar - 1).to_string()).join("regnskap.md")).ok();
-    let svar = match std::fs::read_to_string(mappe.join(SVARFIL)) {
-        Ok(t) => Svarliste::fra_yaml(&t).map_err(|e| tr!("{aar}/{fil} kan ikke leses: {e}", aar, fil = SVARFIL, e))?,
-        Err(_) => Svarliste::default(),
+    let fjor_md = trygt::les_om_finnes(rot, format!("{}/regnskap.md", aar - 1))?;
+    let svar = match trygt::les_om_finnes(rot, format!("{aar}/{SVARFIL}"))? {
+        Some(t) => Svarliste::fra_yaml(&t).map_err(|e| tr!("{aar}/{fil} kan ikke leses: {e}", aar, fil = SVARFIL, e))?,
+        None => Svarliste::default(),
     };
     Ok(Grunnlag { aar, selskap, bank, fjor_md, svar })
 }
@@ -679,7 +681,7 @@ pub fn veiviser_lagre(rot: &Path, aar: i32, svar: &crate::veiviser::Svarliste) -
     if laas::er_laast(rot, aar) {
         return Err(tr!("{aar} er låst, og svarene endres ikke.", aar));
     }
-    std::fs::write(rot.join(aar.to_string()).join(SVARFIL), svar.til_yaml(aar)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/{SVARFIL}"), e))
+    trygt::skriv(rot, rot.join(aar.to_string()).join(SVARFIL), svar.til_yaml(aar)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/{SVARFIL}"), e))
 }
 
 /// For et regnskap ført med veiviseren: hvorfor `regnskap.md` ikke lenger er det
@@ -754,7 +756,7 @@ pub fn aapning_ulik(rot: &Path, aar: i32) -> Option<(i64, i64)> {
     if laas::er_laast(rot, aar) || rot.join((aar - 1).to_string()).join("regnskap.md").exists() {
         return None;
     }
-    let s = spor::Selskap::les(&std::fs::read_to_string(rot.join("selskap.yaml")).ok()?).ok()?;
+    let s = spor::Selskap::les(&trygt::les(rot, "selskap.yaml").ok()?).ok()?;
     if s.stiftelsesaar.is_some_and(|st| aar < st) {
         return None;
     }
@@ -772,7 +774,7 @@ pub fn aapning_uferdig(rot: &Path, aar: i32) -> Option<String> {
 
 /// Sier fra når året er før selskapet ble stiftet.
 pub fn foer_stiftelse(rot: &Path, aar: i32) -> Option<String> {
-    let tekst = std::fs::read_to_string(rot.join("selskap.yaml")).ok()?;
+    let tekst = trygt::les(rot, "selskap.yaml").ok()?;
     let stiftet = spor::Selskap::les(&tekst).ok()?.stiftelsesaar?;
     (aar < stiftet).then(|| stiftet_senere(stiftet, aar))
 }
@@ -834,7 +836,7 @@ pub fn veiviser_hent_bankfil(rot: &Path, aar: i32, fil: &Path) -> Result<Hentet,
     // En sti som finnes der kommandoen kjøres brukes som den er. Ellers leses den fra regnskapsmappa.
     let fil = if fil.is_absolute() || fil.exists() { fil.to_path_buf() } else { rot.join(fil) };
     let vist = fil.display().to_string();
-    let raa = std::fs::read(&fil).map_err(|e| if e.kind() == std::io::ErrorKind::NotFound { tr!("Fant ikke fila {fil}. Ingenting er lagt inn.", fil = vist) } else { tr!("Kunne ikke lese {fil}. Ingenting er lagt inn.", fil = vist) })?;
+    let raa = trygt::les_byte(rot, trygt::oppgitt(&fil)).map_err(|e| trygt::lesefeil(&e, || if e.kind() == std::io::ErrorKind::NotFound { tr!("Fant ikke fila {fil}. Ingenting er lagt inn.", fil = vist) } else { tr!("Kunne ikke lese {fil}. Ingenting er lagt inn.", fil = vist) }))?;
     // UTF-16 med merke først, så UTF-8. Norske banker eksporterer ofte i Windows-1252: det
     // leses som Latin-1 når det ikke er UTF-8.
     let utf16 = |stor: bool| String::from_utf16_lossy(&raa[2..].as_chunks::<2>().0.iter().map(|b| if stor { u16::from_be_bytes([b[0], b[1]]) } else { u16::from_le_bytes([b[0], b[1]]) }).collect::<Vec<u16>>());
@@ -862,8 +864,8 @@ pub fn veiviser_hent_bankfil(rot: &Path, aar: i32, fil: &Path) -> Result<Hentet,
     if linjer.is_empty() {
         return Err(tr!("{fil} har ingen transaksjoner for {aar}. Ingenting er lagt inn.", fil = vist, aar));
     }
-    std::fs::create_dir_all(rot.join(aar.to_string())).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = aar, e))?;
-    std::fs::write(&maal, tekst).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/bankeksport.csv"), e))?;
+    trygt::lag_mappe(rot, aar.to_string()).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = aar, e))?;
+    trygt::skriv(rot, &maal, tekst).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/bankeksport.csv"), e))?;
     Ok(Hentet { antall: linjer.len(), merknader })
 }
 
@@ -916,13 +918,13 @@ pub struct Forfalt {
 /// Året som føres først når mappa ikke har noen år ennå: fjoråret, eller stiftelsesåret
 /// hvis selskapet er stiftet i år.
 pub fn forste_aar_aa_foere(rot: &Path, i_dag: NaiveDate) -> i32 {
-    let stiftet = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| s.stiftelsesaar);
+    let stiftet = trygt::les(rot, "selskap.yaml").ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| s.stiftelsesaar);
     (i_dag.year() - 1).max(stiftet.unwrap_or(i32::MIN))
 }
 
 pub fn forfalte(rot: &Path, i_dag: NaiveDate) -> Vec<Forfalt> {
     // Uten selskap.yaml er dette ikke en regnskapsmappe ennå.
-    let Ok(tekst) = std::fs::read_to_string(rot.join("selskap.yaml")) else { return Vec::new() };
+    let Ok(tekst) = trygt::les(rot, "selskap.yaml") else { return Vec::new() };
     let stiftet = spor::Selskap::les(&tekst).ok().and_then(|s| s.stiftelsesaar);
     let mapper = laas::aarsmapper(rot);
     let siste_avsluttet = i_dag.year() - 1;
@@ -1046,13 +1048,13 @@ pub fn foer_laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, Strin
     }
     let mappe = rot.join(aar.to_string());
     let mut ut: Vec<String> = ["protokoll.md", "config.yaml"].iter().filter(|n| !mappe.join(n).exists()).map(|n| tr!("{aar}/{n} finnes ikke og blir ikke med i låsen.", aar, n)).collect();
-    let innsending = crate::laas::filer_i_aar(&mappe).into_iter().filter(|f| f.starts_with("innsending/")).collect::<Vec<_>>();
+    let innsending = laas::filer_i_aar(&mappe)?.into_iter().filter(|f| f.starts_with("innsending/")).collect::<Vec<_>>();
     if innsending.is_empty() {
         ut.push(tr!("Filene til myndighetene er ikke laget for {aar} (ekorn innsending {aar}).", aar));
     } else if !innsending.iter().any(|f| f.contains("skattemelding")) {
         ut.push(tr!("Filene til skattemeldingen er ikke laget for {aar} (ekorn innsending {aar} --partsnummer <nummer>). Er skattemeldingen levert på annen måte, er det i orden.", aar));
     }
-    ut.extend(std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
+    ut.extend(trygt::les(rot, "selskap.yaml").ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
     let uten: Vec<String> = bilag(rot, aar).unwrap_or_default().into_iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).map(|r| format!("{} ({})", r.krav.dokument, crate::veiviser::vis_gjelder(&r.krav.gjelder))).collect();
     if !uten.is_empty() {
         ut.push(tr!("{mangler}, og kan ikke legges ved etter at året er låst (ekorn bilag {aar}):\n      - {liste}", mangler = bilag_mangler(uten.len()), aar, liste = uten.join("\n      - ")));
@@ -1082,7 +1084,7 @@ pub struct Bilagsrad {
 }
 
 fn les_bilagsliste(rot: &Path, aar: i32) -> Result<Vec<(String, String, String, String)>, String> {
-    let Ok(tekst) = std::fs::read_to_string(rot.join(aar.to_string()).join(BILAGSLISTE)) else { return Ok(Vec::new()) };
+    let Some(tekst) = trygt::les_om_finnes(rot, format!("{aar}/{BILAGSLISTE}"))? else { return Ok(Vec::new()) };
     let dok = crate::yaml::last(&tekst).map_err(|e| tr!("{aar}/{fil} kan ikke leses: {e}", aar, fil = BILAGSLISTE, e))?;
     let Some(rot_y) = dok.first() else { return Ok(Vec::new()) };
     let t = |y: &yaml_rust2::Yaml| y.as_str().unwrap_or_default().to_string();
@@ -1174,6 +1176,8 @@ pub fn fjern_bilag(rot: &Path, aar: i32, filnavn: &str) -> Result<Kontroll, Stri
     }
     let igjen: Vec<_> = liste.into_iter().filter(|(_, _, fil, _)| fil != filnavn).collect();
     let sti = rot.join(aar.to_string()).join("bilag").join(filnavn);
+    // Er `bilag/` en lenke, ligger fila et annet sted, og Ekorn sletter den ikke.
+    trygt::uten_lenker(rot, &rot.join(aar.to_string()).join("bilag")).map_err(|e| tr!("{e} Ingenting er tatt ut.", e))?;
     let finnes = std::fs::symlink_metadata(&sti).ok();
     if finnes.as_ref().is_some_and(|m| !m.is_file()) {
         return Err(tr!("{fil} er ikke en vanlig fil (en lenke eller en mappe), og Ekorn sletter den ikke. Ingenting er tatt ut.", fil = format!("{aar}/bilag/{filnavn}")));
@@ -1182,7 +1186,7 @@ pub fn fjern_bilag(rot: &Path, aar: i32, filnavn: &str) -> Result<Kontroll, Stri
         std::fs::remove_file(&sti).map_err(|e| tr!("Kunne ikke slette {fil}: {e}", fil = format!("{aar}/bilag/{filnavn}"), e))?;
     }
     let listesti = rot.join(aar.to_string()).join(BILAGSLISTE);
-    std::fs::write(&listesti, bilagsliste_yaml(aar, &igjen)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/{BILAGSLISTE}"), e))?;
+    trygt::skriv(rot, &listesti, bilagsliste_yaml(aar, &igjen)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/{BILAGSLISTE}"), e))?;
     Ok(Kontroll { linjer: vec![tr!("Tatt ut: {aar}/bilag/{filnavn}. Kopien er slettet. Originalen du la ved ligger der den lå.", aar, filnavn)], avvik: Vec::new(), filer: vec![listesti] })
 }
 
@@ -1233,10 +1237,7 @@ pub fn legg_ved_bilag(rot: &Path, aar: i32, nr: &str, fil: &Path) -> Result<Kont
     }
     let sum = crate::sending::tilstand::sha256_av(&innhold);
     let mappe = rot.join(aar.to_string()).join("bilag");
-    std::fs::create_dir_all(&mappe).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = format!("{aar}/bilag"), e))?;
-    if std::fs::symlink_metadata(&mappe).is_ok_and(|m| !m.is_dir()) {
-        return Err(tr!("{fil} er en lenke, ikke en mappe. Ekorn legger ikke bilag i den. Ingenting er lagt ved.", fil = format!("{aar}/bilag")));
-    }
+    trygt::lag_mappe(rot, &mappe).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = format!("{aar}/bilag"), e))?;
     let mut liste = les_bilagsliste(rot, aar)?;
     let tekst = String::from_utf8_lossy(&innhold);
     if foedselsnumre(rot).iter().any(|f| tekst.contains(f.as_str())) {
@@ -1258,18 +1259,17 @@ pub fn legg_ved_bilag(rot: &Path, aar: i32, nr: &str, fil: &Path) -> Result<Kont
         n += 1;
     }
     let ogsaa = liste.iter().find(|(id, _, _, s)| *id != rad.krav.id && *s == sum).map(|(_, gjelder, _, _)| tr!("Merk: nøyaktig samme fil er også lagt ved «{gjelder}». Er det riktig at ett dokument dekker begge?", gjelder));
-    // create_new: finnes navnet likevel (også som en lenke), skrives ingenting.
-    std::fs::OpenOptions::new().write(true).create_new(true).open(mappe.join(&navn)).and_then(|mut f| std::io::Write::write_all(&mut f, &innhold)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/bilag/{navn}"), e))?;
+    crate::privat::skriv_ny(&mappe.join(&navn), &innhold, false).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/bilag/{navn}"), e))?;
     liste.push((rad.krav.id.clone(), rad.krav.gjelder.clone(), navn.clone(), sum));
     let listesti = rot.join(aar.to_string()).join(BILAGSLISTE);
-    std::fs::write(&listesti, bilagsliste_yaml(aar, &liste)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/{BILAGSLISTE}"), e))?;
+    trygt::skriv(rot, &listesti, bilagsliste_yaml(aar, &liste)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/{BILAGSLISTE}"), e))?;
     let original = fil.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     Ok(Kontroll { linjer: std::iter::once(tr!("Lagt ved: {original} → {aar}/bilag/{navn} ({dokument}). Originalen ligger der den lå.", original, aar, navn, dokument = rad.krav.dokument)).chain(ogsaa).collect(), avvik: Vec::new(), filer: vec![mappe.join(&navn), listesti] })
 }
 
 /// Fødselsnumrene i `selskap.yaml`. Brukes bare til å holde dem ute av det Ekorn skriver.
 fn foedselsnumre(rot: &Path) -> Vec<String> {
-    let Some(y) = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| crate::yaml::last(&t).ok()).and_then(|d| d.into_iter().next()) else { return Vec::new() };
+    let Some(y) = trygt::les(rot, "selskap.yaml").ok().and_then(|t| crate::yaml::last(&t).ok()).and_then(|d| d.into_iter().next()) else { return Vec::new() };
     y["aksjonaerer"]
         .as_vec()
         .map(Vec::as_slice)
@@ -1291,16 +1291,17 @@ pub fn skriv_gjennomgang(rot: &Path, aar: i32, til: &Path, i_dag: &str) -> Resul
     if til.is_dir() {
         return Err(tr!("{fil} er en mappe. Oppgi et filnavn, for eksempel gjennomgang-{aar}.md.", fil = til.display(), aar));
     }
-    if til.exists() && !std::fs::read_to_string(til).is_ok_and(|t| t.starts_with("# Gjennomgang ")) {
+    let sti = trygt::oppgitt(til);
+    if til.exists() && !trygt::les(rot, &sti).is_ok_and(|t| t.starts_with("# Gjennomgang ")) {
         return Err(tr!("{fil} finnes fra før og er ikke en gjennomgang. Ekorn skriver ikke over den: velg et annet filnavn.", fil = til.display()));
     }
-    std::fs::write(til, &g.tekst).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = til.display(), e))?;
+    trygt::skriv(rot, &sti, &g.tekst).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = til.display(), e))?;
     Ok(g)
 }
 
 /// Datoene eieren har oppgitt for utbytte vedtatt i løpet av året, fra svarene i veiviseren.
 fn vedtaksdatoer(rot: &Path, aar: i32) -> Vec<String> {
-    let Ok(tekst) = std::fs::read_to_string(rot.join(aar.to_string()).join(SVARFIL)) else { return Vec::new() };
+    let Ok(tekst) = trygt::les(rot, rot.join(aar.to_string()).join(SVARFIL)) else { return Vec::new() };
     let mut datoer: Vec<String> = crate::veiviser::Svarliste::fra_yaml(&tekst)
         .map(|s| s.0.iter().filter(|s| s.valg == "vedtatt").filter_map(|s| s.felt.get("vedtaksdato")).filter_map(|d| chrono::NaiveDate::parse_from_str(d.trim(), "%Y-%m-%d").or_else(|_| chrono::NaiveDate::parse_from_str(d.trim(), "%d.%m.%Y")).ok()).map(|d| d.format("%Y-%m-%d").to_string()).collect())
         .unwrap_or_default();
@@ -1312,7 +1313,7 @@ fn vedtaksdatoer(rot: &Path, aar: i32) -> Vec<String> {
 /// Utbyttevedtakene i året slik eieren svarte i veiviseren: dato, og hva slags utbytte
 /// det var når eieren er spurt om det.
 fn vedtak_i_aaret(rot: &Path, aar: i32) -> Vec<crate::dokumenter::Vedtak> {
-    let Ok(tekst) = std::fs::read_to_string(rot.join(aar.to_string()).join(SVARFIL)) else { return Vec::new() };
+    let Ok(tekst) = trygt::les(rot, rot.join(aar.to_string()).join(SVARFIL)) else { return Vec::new() };
     let mut ut: Vec<crate::dokumenter::Vedtak> = crate::veiviser::Svarliste::fra_yaml(&tekst)
         .map(|s| {
             s.0.iter()
@@ -1330,33 +1331,29 @@ fn les_ferdig_aar(rot: &Path, aar: i32) -> Result<(String, String), String> {
     if laas::er_laast(rot, aar) {
         return Err(tr!("{aar} er låst, og får ikke nye filer.", aar));
     }
-    let md = std::fs::read_to_string(rot.join(aar.to_string()).join("regnskap.md")).map_err(|_| tr!("Fant ikke {aar}/regnskap.md. Før året først (ekorn foer {aar}).", aar))?;
+    let md = trygt::les(rot, rot.join(aar.to_string()).join("regnskap.md")).map_err(|e| trygt::lesefeil(&e, || tr!("Fant ikke {aar}/regnskap.md. Før året først (ekorn foer {aar}).", aar)))?;
     if let Some(grunn) = veiviser_avvik(rot, aar, &md).or_else(|| ubekreftet_feil(rot, aar)) {
         return Err(grunn);
     }
-    let selskap = std::fs::read_to_string(rot.join("selskap.yaml")).map_err(|_| tr!("Fant ikke selskap.yaml i denne mappa. Lag den med ekorn start."))?;
+    let selskap = trygt::les(rot, "selskap.yaml").map_err(|e| trygt::lesefeil(&e, || tr!("Fant ikke selskap.yaml i denne mappa. Lag den med ekorn start.")))?;
     Ok((md, selskap))
-}
-
-fn uten_kode(protokoll: &str) -> &str {
-    protokoll.rsplit_once("\n*Kontrollkode ").map(|(o, _)| o).unwrap_or(protokoll).trim_end()
 }
 
 /// Sier fra når en urørt protokoll fra Ekorn ikke lenger er den Ekorn ville laget: regnskapet
 /// eller `selskap.yaml` er endret etterpå. En protokoll eieren har rettet er eierens.
 pub fn protokoll_avvik(rot: &Path, aar: i32) -> Option<String> {
     let mappe = rot.join(aar.to_string());
-    let gammel = std::fs::read_to_string(mappe.join("protokoll.md")).ok()?;
+    let gammel = trygt::les(rot, mappe.join("protokoll.md")).ok()?;
     if crate::dokumenter::protokoll_uroert(&gammel) != Some(true) {
         return None;
     }
-    let md = std::fs::read_to_string(mappe.join("regnskap.md")).ok()?;
-    let selskap = std::fs::read_to_string(rot.join("selskap.yaml")).ok()?;
+    let md = trygt::les(rot, mappe.join("regnskap.md")).ok()?;
+    let selskap = trygt::les(rot, "selskap.yaml").ok()?;
     let dato = crate::dokumenter::moetedato_i(&gammel)?;
     let vedtak = vedtak_i_aaret(rot, aar);
     let ny = crate::dokumenter::protokoll(&md, &selskap, &dato, &vedtak).ok()?;
     let dato = chrono::NaiveDate::parse_from_str(&dato, "%Y-%m-%d").map(|d| d.format("%d.%m.%Y").to_string()).unwrap_or(dato.clone());
-    (ny != gammel).then(|| tr!("{aar}/protokoll.md er laget før regnskapet eller selskap.yaml ble endret, og stemmer ikke lenger. Lag den på nytt: ekorn protokoll {aar} --dato {dato}", aar, dato))
+    (!crate::dokumenter::samme_protokoll(&ny, &gammel)).then(|| tr!("{aar}/protokoll.md er laget før regnskapet eller selskap.yaml ble endret, og stemmer ikke lenger. Lag den på nytt: ekorn protokoll {aar} --dato {dato}", aar, dato))
 }
 
 pub const INNSENDINGSGRUNNLAG: &str = "grunnlag.txt";
@@ -1364,7 +1361,7 @@ pub const INNSENDINGSGRUNNLAG: &str = "grunnlag.txt";
 fn innsendingsgrunnlag(rot: &Path, aar: i32) -> Option<String> {
     let mappe = rot.join(aar.to_string());
     let config = laas::sha256(&mappe.join("config.yaml")).ok()?;
-    let moete = std::fs::read_to_string(mappe.join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p)).unwrap_or_else(|| "ikke oppgitt".into());
+    let moete = trygt::les(rot, mappe.join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p)).unwrap_or_else(|| "ikke oppgitt".into());
     let bistand = match crate::regnskapsforer::bistand(rot) {
         Ok(Some(crate::regnskapsforer::Bistand::Utarbeidet)) => "\nregnskapsfører: utarbeidet",
         Ok(Some(crate::regnskapsforer::Bistand::Bistand)) => "\nregnskapsfører: bistand",
@@ -1373,40 +1370,123 @@ fn innsendingsgrunnlag(rot: &Path, aar: i32) -> Option<String> {
     Some(format!("# Ekorn skriver denne fila. Den viser hva filene i denne mappa er laget fra.\nconfig.yaml sha256: {config}\ngeneralforsamling: {moete}{bistand}\n"))
 }
 
+/// Filene for ett dokument, med navn, slik tallgrunnlaget `yaml` gir dem. Skriver ingenting.
+fn bygg_dokument(rot: &Path, aar: i32, hva: Sendes, yaml: &str, fastsatt: &str, partsnummer: u64, rad_id: &mut dyn FnMut() -> String) -> Result<Vec<(String, String)>, Vec<String>> {
+    use crate::innsending::{aarsregnskap, aksjonaerregister, config, skattemelding};
+    let uleselig = |e: config::KonfigFeil| vec![tr!("config.yaml kan ikke leses: {e}", e)];
+    match hva {
+        Sendes::Aarsregnskap => {
+            let r = config::les_aarsregnskap(yaml).map_err(uleselig)?;
+            let feil = aarsregnskap::valider(&r);
+            if !feil.is_empty() {
+                return Err(feil);
+            }
+            let bistand = crate::regnskapsforer::bistand_i_aarsregnskap(crate::regnskapsforer::bistand(rot).map_err(|e| vec![e])?);
+            Ok(aarsregnskap::med_regnskapsforer(aarsregnskap::bygg_filer(&r, fastsatt, rad_id), bistand))
+        }
+        Sendes::Aksjonaerregister => aksjonaerregister::bygg_filer(&config::les_aksjonaerregisteroppgave(yaml).map_err(uleselig)?),
+        Sendes::Skattemelding => {
+            let b = skattemelding::bygg(yaml, partsnummer, None, false)?;
+            let base = format!("skattemelding_{aar}_{}", config::les_aarsregnskap(yaml).map_err(uleselig)?.selskap.org_nummer);
+            Ok(vec![(format!("{base}_skattemelding.xml"), b.skattemelding), (format!("{base}_naeringsspesifikasjon.xml"), b.naeringsspesifikasjon), (format!("{base}_konvolutt.xml"), b.konvolutt)])
+        }
+    }
+}
+
+/// Hvorfor filene for et dokument i `<år>/innsending/` ikke kan brukes.
+enum Filfeil {
+    /// Fila finnes ikke.
+    Mangler(String),
+    /// Fila er ikke det tallgrunnlaget gir. Meldingen til eieren.
+    Endret(String),
+}
+
+/// Filene for et dokument i `<år>/innsending/`, når hver av dem er nøyaktig det tallgrunnlaget
+/// `yaml` gir: de bygges på nytt i minnet og sammenlignes. En fil kan være endret etter at den
+/// ble laget, uten at `config.yaml` er det, og eieren har bare sett over tallgrunnlaget.
+///
+/// Tre verdier står ikke i tallgrunnlaget og leses fra fila: de tilfeldige rad-ID-ene i
+/// årsregnskapet, partsnummeret i skattemeldingen (Skatteetatens nummer for selskapet, som
+/// eieren oppga), og fastsettelsesdatoen når protokollen ikke har en møtedato.
+fn kontrollerte_filer(rot: &Path, aar: i32, hva: Sendes, yaml: &str) -> Result<Vec<(String, String)>, Filfeil> {
+    let endret = |fil: &str| Filfeil::Endret(tr!("{aar}/innsending/{fil} er ikke det tallgrunnlaget i {aar}/config.yaml gir: fila er endret eller lagt til etter at Ekorn laget den. Lag filene på nytt: ekorn innsending {aar}", aar, fil));
+    let mappe = rot.join(aar.to_string()).join("innsending");
+    let paa_disk: std::collections::BTreeMap<String, String> = std::fs::read_dir(&mappe)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| n.starts_with(&format!("{}_", hva.navn())) && (n.ends_with(".xml") || n.ends_with(crate::innsending::aarsregnskap::AKSJENOTE)))
+        // En fil som ikke kan leses som tekst, er ikke lik noe Ekorn har laget.
+        .map(|n| (n.clone(), trygt::les(rot, mappe.join(&n)).unwrap_or_default()))
+        .collect();
+    let etter = |slutt: &str, foran: &str| -> Vec<&str> {
+        let tekst = paa_disk.iter().find(|(n, _)| n.ends_with(slutt)).map_or("", |(_, t)| t);
+        tekst.split(foran).skip(1).filter_map(|t| t.split(['"', '<']).next()).collect()
+    };
+    let moete = trygt::les(rot, format!("{aar}/protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p));
+    let i_fila = etter("_hovedskjema.xml", r#"<fastsettelsedato orid="17105">"#).first().filter(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").is_ok()).map(|d| d.to_string());
+    let fastsatt = moete.or(i_fila).unwrap_or_default();
+    let partsnummer = etter("_skattemelding.xml", "<partsnummer>").first().and_then(|n| n.parse().ok()).unwrap_or(0);
+    let mut rad_ider = etter("_underskjema.xml", "altinnRowId=\"").into_iter().filter_map(|id| uuid::Uuid::parse_str(id).ok());
+    let mut rad_id = || rad_ider.next().unwrap_or_default().to_string();
+    let filer = bygg_dokument(rot, aar, hva, yaml, &fastsatt, partsnummer, &mut rad_id).map_err(|feil| if paa_disk.is_empty() {
+        Filfeil::Mangler(format!("{}_{aar}", hva.navn()))
+    } else {
+        Filfeil::Endret(tr!("Filene i {aar}/innsending kan ikke lages fra {aar}/config.yaml:\n  - {feil}", aar, feil = feil.join("\n  - ")))
+    })?;
+    if let Some((navn, _)) = filer.iter().find(|(n, _)| !paa_disk.contains_key(n)) {
+        return Err(Filfeil::Mangler(navn.clone()));
+    }
+    if let Some((navn, _)) = filer.iter().find(|(n, innhold)| paa_disk.get(n) != Some(innhold)) {
+        return Err(endret(navn));
+    }
+    // En aksjenote som ligger igjen fra før selskapet solgte aksjene, sendes ikke.
+    if let Some(navn) = paa_disk.keys().find(|n| n.ends_with(".xml") && !filer.iter().any(|(f, _)| f == *n)) {
+        return Err(endret(navn));
+    }
+    Ok(filer)
+}
+
 /// Sier fra når filene til myndighetene er laget fra en annen `config.yaml` eller en annen
-/// møtedato enn den som gjelder nå.
+/// møtedato enn den som gjelder nå, eller når en av dem er endret etterpå.
 pub fn innsending_avvik(rot: &Path, aar: i32) -> Option<String> {
     let mappe = rot.join(aar.to_string()).join("innsending");
     if !std::fs::read_dir(&mappe).ok()?.flatten().any(|f| f.file_name().to_string_lossy().ends_with(".xml")) {
         return None;
     }
     let naa = innsendingsgrunnlag(rot, aar)?;
-    let da = std::fs::read_to_string(mappe.join(INNSENDINGSGRUNNLAG)).unwrap_or_default();
-    (da != naa).then(|| tr!("Filene i {aar}/innsending er laget før tallgrunnlaget eller protokollen ble endret, og stemmer ikke lenger. Lag dem på nytt: ekorn innsending {aar}", aar))
+    let da = trygt::les(rot, mappe.join(INNSENDINGSGRUNNLAG)).unwrap_or_default();
+    if da == naa {
+        let yaml = trygt::les(rot, format!("{aar}/config.yaml")).ok()?;
+        return [Sendes::Aarsregnskap, Sendes::Aksjonaerregister, Sendes::Skattemelding].into_iter().find_map(|h| match kontrollerte_filer(rot, aar, h, &yaml) {
+            Err(Filfeil::Endret(grunn)) => Some(grunn),
+            _ => None,
+        });
+    }
+    Some(tr!("Filene i {aar}/innsending er laget før tallgrunnlaget eller protokollen ble endret, og stemmer ikke lenger. Lag dem på nytt: ekorn innsending {aar}", aar))
 }
 
 /// Sier fra når `<år>/config.yaml` ikke lenger er det Ekorn ville laget av regnskapet og
 /// `selskap.yaml`: fordi et tall er rettet for hånd, eller fordi grunnlaget er endret
-/// etterpå. En config som ikke er laget av Ekorn vurderes ikke.
+/// etterpå. Merket fra Ekorn øverst i fila skal også være der: uten det er fila ikke den
+/// `ekorn config` skrev, enten regnskapet er ført med veiviseren eller for hånd.
 pub fn config_avvik(rot: &Path, aar: i32) -> Option<String> {
     let mappe = rot.join(aar.to_string());
-    let gammel = std::fs::read_to_string(mappe.join("config.yaml")).ok()?;
-    if !gammel.contains("laget av Ekorn") {
-        return None;
-    }
-    let md = std::fs::read_to_string(mappe.join("regnskap.md")).ok()?;
-    let selskap = std::fs::read_to_string(rot.join("selskap.yaml")).ok()?;
+    let gammel = trygt::les(rot, mappe.join("config.yaml")).ok()?;
+    let md = trygt::les(rot, mappe.join("regnskap.md")).ok()?;
+    let selskap = trygt::les(rot, "selskap.yaml").ok()?;
     let tekst = |y: &yaml_rust2::Yaml| match y {
         yaml_rust2::Yaml::String(s) | yaml_rust2::Yaml::Real(s) => Some(s.clone()),
         yaml_rust2::Yaml::Integer(i) => Some(i.to_string()),
         _ => None,
     };
     let uten_kommentarer = |t: &str| t.lines().filter(|l| !l.trim_start().starts_with('#')).collect::<Vec<_>>().join("\n");
-    let samme = crate::yaml::last(&gammel).ok().and_then(|d| d.into_iter().next()).is_some_and(|y| {
+    let samme = gammel.contains("laget av Ekorn") && crate::yaml::last(&gammel).ok().and_then(|d| d.into_iter().next()).is_some_and(|y| {
         let inn = crate::dokumenter::ConfigInn { formuesverdi_aksjer: tekst(&y["skattemelding"]["formuesverdi_aksjer"]).and_then(|v| crate::regnskap::til_ore(&v)), utbytte_vedtaksdato: tekst(&y["utbytte_vedtaksdato"]) };
         crate::dokumenter::config(&md, &selskap, &inn).is_ok_and(|ny| uten_kommentarer(&ny) == uten_kommentarer(&gammel))
     });
-    (!samme).then(|| tr!("{aar}/config.yaml stemmer ikke lenger med regnskapet og selskap.yaml: et tall er rettet for hånd, eller grunnlaget er endret etter at fila ble laget. Lag den på nytt: ekorn config {aar}", aar))
+    (!samme).then(|| tr!("{aar}/config.yaml stemmer ikke lenger med regnskapet og selskap.yaml: et tall er rettet for hånd, grunnlaget er endret etter at fila ble laget, eller Ekorn har ikke laget den. Lag den på nytt: ekorn config {aar}", aar))
 }
 
 /// Kan protokoll og tallgrunnlag lages for året? Spørres før brukeren bes om noe.
@@ -1446,7 +1526,7 @@ pub fn start(rot: &Path) -> Result<Kontroll, String> {
 pub fn skriv_protokoll(rot: &Path, aar: i32, moetedato: &str) -> Result<Kontroll, String> {
     let (md, selskap) = les_ferdig_aar(rot, aar)?;
     let sti = rot.join(aar.to_string()).join("protokoll.md");
-    if std::fs::read_to_string(&sti).is_ok_and(|gammel| !gammel.contains(crate::dokumenter::PROTOKOLLMERKE)) {
+    if trygt::les(rot, &sti).is_ok_and(|gammel| !gammel.contains(crate::dokumenter::PROTOKOLLMERKE)) {
         return Err(tr!("{aar}/protokoll.md finnes fra før og er ikke laget av Ekorn. Ekorn skriver ikke over den: flytt eller slett den hvis Ekorn skal lage en ny.", aar));
     }
     if let Some(d) = crate::dokumenter::les_dato(moetedato).filter(|d| *d > crate::i_dag()) {
@@ -1455,18 +1535,18 @@ pub fn skriv_protokoll(rot: &Path, aar: i32, moetedato: &str) -> Result<Kontroll
     let erstatter = sti.exists();
     let vedtak = vedtak_i_aaret(rot, aar);
     // En protokoll som er rettet for hånd etter at Ekorn laget den, skrives ikke over.
-    if let Ok(gammel) = std::fs::read_to_string(&sti) {
+    if let Ok(gammel) = trygt::les(rot, &sti) {
         let urørt = match crate::dokumenter::protokoll_uroert(&gammel) {
             Some(u) => u,
             // Uten kontrollkode (eldre Ekorn): urørt hvis den er lik det Ekorn ville laget nå.
-            None => crate::dokumenter::moetedato_i(&gammel).and_then(|d| crate::dokumenter::protokoll(&md, &selskap, &d, &vedtak).ok()).is_some_and(|ny| uten_kode(&ny) == uten_kode(&gammel)),
+            None => crate::dokumenter::moetedato_i(&gammel).and_then(|d| crate::dokumenter::protokoll(&md, &selskap, &d, &vedtak).ok()).is_some_and(|ny| crate::dokumenter::samme_protokoll(&ny, &gammel)),
         };
         if !urørt {
             return Err(tr!("{aar}/protokoll.md er rettet for hånd etter at Ekorn laget den, og Ekorn skriver ikke over den. Skal Ekorn lage en ny, flytt eller slett fila først.", aar));
         }
     }
     let tekst = crate::dokumenter::protokoll(&md, &selskap, moetedato, &vedtak)?;
-    std::fs::write(&sti, tekst).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/protokoll.md"), e))?;
+    trygt::skriv(rot, &sti, tekst).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/protokoll.md"), e))?;
     let skrevet = if erstatter { tr!("Protokollen er skrevet til {aar}/protokoll.md, med møtedato {moetedato}. Den erstatter protokollen Ekorn laget tidligere.", aar, moetedato) } else { tr!("Protokollen er skrevet til {aar}/protokoll.md, med møtedato {moetedato}.", aar, moetedato) };
     let mut linjer = vec![skrevet, tr!("Les gjennom, rett det som ikke stemmer med møtet, og signer den.")];
     linjer.extend(crate::dokumenter::les_dato(moetedato).and_then(|d| sen_generalforsamling(aar, d)));
@@ -1531,7 +1611,7 @@ pub fn skriv_config(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato
         None if mot_avsetning + vedtatt == 0 => None,
         None => {
             let i_aaret = vedtaksdatoer(rot, aar);
-            let fjor = std::fs::read_to_string(rot.join((aar - 1).to_string()).join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p));
+            let fjor = trygt::les(rot, rot.join((aar - 1).to_string()).join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p));
             let mut kandidater: Vec<String> = Vec::new();
             if vedtatt > 0 {
                 if i_aaret.len() != 1 {
@@ -1563,9 +1643,9 @@ pub fn skriv_config(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato
     let sti = rot.join(aar.to_string()).join("config.yaml");
     let erstatter = sti.exists();
     // Fødselsnummer: bare eieren kan lese fila.
-    crate::privat::skriv(&sti, tekst.as_bytes(), false).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/config.yaml"), e))?;
+    trygt::skriv_privat(rot, &sti, tekst.as_bytes()).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/config.yaml"), e))?;
     let mut linjer = vec![if erstatter { tr!("Tallgrunnlaget er skrevet til {aar}/config.yaml, og erstatter det som lå der. Fila inneholder fødselsnummer og skal ikke i git.", aar) } else { tr!("Tallgrunnlaget er skrevet til {aar}/config.yaml. Fila inneholder fødselsnummer og skal ikke i git.", aar) }];
-    linjer.extend(std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
+    linjer.extend(trygt::les(rot, "selskap.yaml").ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
     if poster.is_empty() {
         linjer.push(tr!("Selskapet eier ingen aksjer per 31.12.{aar}, så formuesverdien av aksjer er 0.", aar));
     }
@@ -1607,16 +1687,29 @@ pub fn veiviser_svar_fra_assistent(rot: &Path, aar: i32, s: &crate::veiviser::Sp
 
 /// Svarene en assistent har gitt for året, og eieren ikke har bekreftet.
 pub fn ubekreftede(rot: &Path, aar: i32) -> Vec<crate::veiviser::Svar> {
-    std::fs::read_to_string(rot.join(aar.to_string()).join(SVARFIL)).ok().and_then(|t| crate::veiviser::Svarliste::fra_yaml(&t).ok()).map(|l| l.0.into_iter().filter(|s| s.assistent).collect()).unwrap_or_default()
+    trygt::les(rot, rot.join(aar.to_string()).join(SVARFIL)).ok().and_then(|t| crate::veiviser::Svarliste::fra_yaml(&t).ok()).map(|l| l.0.into_iter().filter(|s| s.assistent).collect()).unwrap_or_default()
+}
+
+/// Avtrykket av svarene for året og regnskapet de gir. Det følger med når svarene vises for
+/// eieren, og tilbake med bekreftelsen, så det som bekreftes er det eieren så.
+pub fn svaravtrykk(rot: &Path, aar: i32) -> Result<String, String> {
+    let g = veiviser_grunnlag(rot, aar)?;
+    Ok(avtrykk_av(&g, &crate::veiviser::kjor(&g)?))
+}
+
+pub(crate) fn avtrykk_av(g: &crate::veiviser::Grunnlag, vv: &crate::veiviser::Veiviser) -> String {
+    crate::sending::tilstand::sha256_av(serde_json::json!([g.svar.til_yaml(g.aar), vv.regnskap_md]).to_string().as_bytes())
 }
 
 /// Eieren har sett over svarene assistenten ga, og gjør dem til sine. Kalles bare fra et
-/// vindu eieren svarer i, eller fra terminalen med eieren ved tastaturet. Gir hvor mange.
-pub fn bekreft_svar(rot: &Path, aar: i32) -> Result<usize, String> {
-    if laas::er_laast(rot, aar) {
-        return Err(tr!("{aar} er låst, og endres ikke.", aar));
-    }
+/// vindu eieren svarer i, eller fra terminalen med eieren ved tastaturet. `sett` er
+/// [`svaravtrykk`] fra da svarene ble vist: er noe endret siden, bekreftes ingenting. Gir
+/// hvor mange.
+pub fn bekreft_svar(rot: &Path, aar: i32, sett: &str) -> Result<usize, String> {
     let mut g = veiviser_grunnlag(rot, aar)?;
+    if avtrykk_av(&g, &crate::veiviser::kjor(&g)?) != sett {
+        return Err(tr!("Svarene for {aar} er endret etter at du så dem. Ingenting er bekreftet eller skrevet. Se over svarene på nytt, og bekreft dem da.", aar));
+    }
     let n = g.svar.0.iter().filter(|s| s.assistent).count();
     if n > 0 {
         g.svar.0.iter_mut().for_each(|s| s.assistent = false);
@@ -1627,7 +1720,11 @@ pub fn bekreft_svar(rot: &Path, aar: i32) -> Result<usize, String> {
 
 /// Hvorfor året ikke kan skrives, låses, få tallgrunnlag eller sendes ennå: svar fra en
 /// assistent som eieren ikke har bekreftet. `None` når det ikke finnes noen.
+/// En lenke i mappa stopper det samme: bak den kan det ligge svar Ekorn ikke leser.
 pub fn ubekreftet_feil(rot: &Path, aar: i32) -> Option<String> {
+    if let Some(grunn) = trygt::lenkefeil(rot, aar) {
+        return Some(grunn);
+    }
     let ubekreftede = ubekreftede(rot, aar);
     if ubekreftede.is_empty() {
         return None;
@@ -1730,12 +1827,12 @@ pub fn veiviser_skriv(rot: &Path, aar: i32, overskriv: bool, i_dag: &str) -> Res
         });
     };
     let sti = rot.join(aar.to_string()).join("regnskap.md");
-    if let Ok(gammel) = std::fs::read_to_string(&sti) {
+    if let Ok(gammel) = trygt::les(rot, &sti) {
         if !gammel.contains(VEIVISERMERKE) && !overskriv {
             return Err(tr!("{aar}/regnskap.md finnes fra før og er ikke ført med veiviseren. Ingenting er skrevet. Skal den erstattes, bruk --overskriv.", aar));
         }
     }
-    std::fs::write(&sti, md).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/regnskap.md"), e))?;
+    trygt::skriv(rot, &sti, md).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/regnskap.md"), e))?;
     let mut k = kontroller_aar(rot, aar, i_dag)?;
     k.linjer.insert(0, tr!("Regnskapet er skrevet til {aar}/regnskap.md.", aar));
     k.linjer.extend(vv.merknader.iter().map(|m| tr!("Merk: {m}", m)));
@@ -1796,57 +1893,50 @@ impl Sendes {
     }
 }
 
-/// Kontrollen før noe sendes: låsen, at filene er ferske, og at alt som skal med finnes.
-/// Returnerer organisasjonsnummeret og navnene på filene som sendes, hovedskjemaet først.
-/// Skattemeldingen bygges fra `config.yaml` når den sendes, og har ingen filer her.
-/// Sperren for produksjon ligger i [`kan_sendes`].
-pub fn send_klar(rot: &Path, aar: i32, hva: Sendes, _miljo: crate::sending::Miljo) -> Result<(String, Vec<String>), String> {
+/// Det som sendes, lest og kontrollert én gang: innholdet her er det som går ut.
+struct Klargjort {
+    org_nummer: String,
+    /// (navn, innhold), hovedskjemaet først. Tom for skattemeldingen, som bygges fra `yaml`.
+    filer: Vec<(String, String)>,
+    /// Tallgrunnlaget.
+    yaml: String,
+}
+
+impl Klargjort {
+    /// Avtrykket av det som sendes, og hvor. Følger med det eieren ser, og tilbake med bekreftelsen.
+    fn avtrykk(&self, hva: Sendes, miljo: crate::sending::Miljo) -> String {
+        crate::sending::tilstand::sha256_av(serde_json::json!([hva.navn(), miljo.navn(), self.org_nummer, self.filer, self.yaml]).to_string().as_bytes())
+    }
+}
+
+/// Kontrollen før noe sendes: låsen, at filene er nøyaktig det tallgrunnlaget gir, og at alt
+/// som skal med finnes. Sperren for produksjon ligger i [`kan_sendes`].
+fn send_klar(rot: &Path, aar: i32, hva: Sendes) -> Result<Klargjort, String> {
     if laas::er_laast(rot, aar) {
         return Err(tr!("{aar} er låst: året er allerede sendt inn og bekreftet. Ingenting er sendt.", aar));
     }
     let aarsmappe = rot.join(aar.to_string());
-    let mappe = aarsmappe.join("innsending");
     let lag = tr!("Ingenting er sendt. Lag filene først: ekorn innsending {aar}", aar);
     if let Some(grunn) = crate::regnskapsforer::sperre(rot, aar) {
         return Err(tr!("{grunn} Ingenting er sendt.", grunn));
     }
-    if let Some(grunn) = std::fs::read_to_string(aarsmappe.join("regnskap.md")).ok().and_then(|md| veiviser_avvik(rot, aar, &md)).or_else(|| protokoll_avvik(rot, aar)).or_else(|| config_avvik(rot, aar)).or_else(|| innsending_avvik(rot, aar)) {
+    if let Some(grunn) = trygt::les(rot, aarsmappe.join("regnskap.md")).ok().and_then(|md| veiviser_avvik(rot, aar, &md)).or_else(|| protokoll_avvik(rot, aar)).or_else(|| config_avvik(rot, aar)).or_else(|| innsending_avvik(rot, aar)) {
         return Err(tr!("{grunn} Ingenting er sendt.", grunn));
     }
-    let yaml = std::fs::read_to_string(aarsmappe.join("config.yaml")).map_err(|_| tr!("Tallgrunnlaget for {aar} er ikke laget ennå. Ingenting er sendt. Lag tallgrunnlaget først (ekorn config {aar}), og så filene (ekorn innsending {aar}).", aar))?;
+    let yaml = trygt::les(rot, aarsmappe.join("config.yaml")).map_err(|e| trygt::lesefeil(&e, || tr!("Tallgrunnlaget for {aar} er ikke laget ennå. Ingenting er sendt. Lag tallgrunnlaget først (ekorn config {aar}), og så filene (ekorn innsending {aar}).", aar)))?;
     let regnskap = crate::innsending::config::les_aarsregnskap(&yaml).map_err(|e| tr!("{aar}/config.yaml kan ikke leses: {e}. Ingenting er sendt.", aar, e))?;
-    let org = regnskap.selskap.org_nummer.clone();
+    let org_nummer = regnskap.selskap.org_nummer;
     if hva == Sendes::Skattemelding {
         crate::innsending::skattemelding::bygg(&yaml, 0, None, false).map_err(|feil| tr!("Skattemeldingen kan ikke bygges fra {aar}/config.yaml, så ingenting er sendt:\n  - {feil}", aar, feil = feil.join("\n  - ")))?;
-        return Ok((org, Vec::new()));
+        return Ok(Klargjort { org_nummer, filer: Vec::new(), yaml });
     }
-    let finnes = |navn: &str| mappe.join(navn).is_file();
-    let hoved = format!("{}_{aar}_{org}_hovedskjema.xml", hva.navn());
-    if !finnes(&hoved) {
-        return Err(tr!("Fant ikke {aar}/innsending/{fil}. {lag}", aar, fil = hoved, lag));
-    }
-    let mut filer = vec![hoved];
-    if hva == Sendes::Aarsregnskap {
-        let navn = format!("aarsregnskap_{aar}_{org}_underskjema.xml");
-        if !finnes(&navn) {
-            return Err(tr!("Fant ikke {aar}/innsending/{fil}. {lag}", aar, fil = navn, lag));
-        }
-        filer.push(navn);
+    let filer = kontrollerte_filer(rot, aar, hva, &yaml).map_err(|f| match f {
+        Filfeil::Endret(grunn) => tr!("{grunn} Ingenting er sendt.", grunn),
         // Med andre aksjer krever Regnskapsregisteret aksjenoten som vedlegg.
-        if regnskap.balanse.andre_aksjer > 0.0 {
-            let note = format!("aarsregnskap_{aar}_{org}{}", crate::innsending::aarsregnskap::AKSJENOTE);
-            if !finnes(&note) {
-                return Err(tr!("Fant ikke {aar}/innsending/{fil}. Selskapet eier andre aksjer, og da sendes aksjenoten med årsregnskapet. {lag}", aar, fil = note, lag));
-            }
-            filer.push(note);
-        }
-    } else {
-        filer.extend((1..).map(|n| format!("aksjonaerregister_{aar}_{org}_underskjema_{n}.xml")).take_while(|n| finnes(n)));
-        if filer.len() == 1 {
-            return Err(tr!("Fant ingen underskjema for aksjonærene i {aar}/innsending. {lag}", aar, lag));
-        }
-    }
-    Ok((org, filer))
+        Filfeil::Mangler(fil) if fil.ends_with(crate::innsending::aarsregnskap::AKSJENOTE) => tr!("Fant ikke {aar}/innsending/{fil}. Selskapet eier andre aksjer, og da sendes aksjenoten med årsregnskapet. {lag}", aar, fil, lag),
+        Filfeil::Mangler(fil) => tr!("Fant ikke {aar}/innsending/{fil}. {lag}", aar, fil, lag),
+    })?;
+    Ok(Klargjort { org_nummer, filer, yaml })
 }
 
 /// Det eieren ser før noe sendes, og det som må skrives for å sende.
@@ -1864,6 +1954,8 @@ pub struct Forhaandsvisning {
     pub spoersmaal: String,
     /// Det eieren må skrive: `send` i testmiljøet, selskapets org.nr. i produksjon.
     pub bekreftelse: String,
+    /// Avtrykket av det som sendes. Gis tilbake til [`send`] med bekreftelsen.
+    pub avtrykk: String,
 }
 
 /// Kravene for produksjon ut over [`send_klar`]: året er uten avvik, og alt som er
@@ -1871,13 +1963,13 @@ pub struct Forhaandsvisning {
 fn produksjon_klar(rot: &Path, aar: i32) -> Result<(), String> {
     let mappe = rot.join(aar.to_string());
     let mut mangler = Vec::new();
-    let selskap = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| spor::Selskap::les(&t).ok());
+    let selskap = trygt::les(rot, "selskap.yaml").ok().and_then(|t| spor::Selskap::les(&t).ok());
     match &selskap {
         None => mangler.push(tr!("selskap.yaml finnes ikke eller kan ikke leses (ekorn start).")),
         Some(s) if s.navn == "Eksempel Holding AS" || s.org_nummer == EKSEMPEL_ORGNR => mangler.extend(eksempeldata(s)),
         Some(_) => {}
     }
-    match std::fs::read_to_string(mappe.join("regnskap.md")) {
+    match trygt::les(rot, mappe.join("regnskap.md")) {
         Err(_) => mangler.push(tr!("{aar}/regnskap.md finnes ikke. Før regnskapet først.", aar)),
         Ok(md) => match spor::sjekk(&md, selskap.as_ref()) {
             Err(e) => mangler.push(e),
@@ -1887,8 +1979,8 @@ fn produksjon_klar(rot: &Path, aar: i32) -> Result<(), String> {
             }
         },
     }
-    if !mappe.join("protokoll.md").exists() {
-        mangler.push(tr!("{aar}/protokoll.md finnes ikke (ekorn protokoll {aar}).", aar));
+    if trygt::les(rot, mappe.join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p)).is_none() {
+        mangler.push(tr!("{aar}/protokoll.md finnes ikke, eller har ingen møtedato (ekorn protokoll {aar}).", aar));
     }
     let uten: Vec<String> = bilag(rot, aar).unwrap_or_default().into_iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()).map(|r| format!("{} ({})", r.krav.dokument, crate::veiviser::vis_gjelder(&r.krav.gjelder))).collect();
     if !uten.is_empty() {
@@ -1926,7 +2018,8 @@ pub fn kan_sendes(rot: &Path, aar: i32, hva: Sendes, miljo: crate::sending::Milj
             tr!("Årsregnskapet for {aar} er allerede sendt og ligger til signering i Altinn (kvittering_aarsregnskap.json). Ekorn sender det ikke på nytt, så du ikke får to til signering. Ingenting er sendt. Skal det sendes på nytt, slett det i Altinn og flytt kvitteringen ut av {aar}/innsending.", aar)
         });
     }
-    let (org, filer) = send_klar(rot, aar, hva, miljo)?;
+    let klar = send_klar(rot, aar, hva)?;
+    let (avtrykk, org) = (klar.avtrykk(hva, miljo), klar.org_nummer);
     if prod {
         produksjon_klar(rot, aar)?;
     }
@@ -1938,14 +2031,13 @@ pub fn kan_sendes(rot: &Path, aar: i32, hva: Sendes, miljo: crate::sending::Milj
         (Sendes::Aarsregnskap, true) => tr!("Dette sendes til Regnskapsregisteret (Altinn) på ordentlig, fra {aar}/innsending/:", aar),
         (Sendes::Skattemelding, true) => tr!("Dette sendes til Skatteetaten på ordentlig: skattemeldingen og næringsspesifikasjonen for {aar}, bygget fra {aar}/config.yaml.", aar),
     }];
-    linjer.extend(filer.iter().map(|f| format!("  {f}")));
+    linjer.extend(klar.filer.iter().map(|(f, _)| format!("  {f}")));
     match hva {
         Sendes::Aksjonaerregister if !prod => linjer.push(tr!("Merk: filene inneholder fødselsnumrene fra selskap.yaml. Testmiljøet skal bare ha syntetiske personer og selskaper (fra Tenor). Avbryt hvis dette er selskapets ekte opplysninger.")),
         Sendes::Aksjonaerregister => {}
         Sendes::Aarsregnskap => linjer.push(tr!("Årsregnskapet er ikke levert før du har signert det i Altinn med BankID.")),
         Sendes::Skattemelding => {
-            let yaml = std::fs::read_to_string(rot.join(aar.to_string()).join("config.yaml")).unwrap_or_default();
-            if let Ok(b) = crate::innsending::skattemelding::bygg(&yaml, 0, None, false) {
+            if let Ok(b) = crate::innsending::skattemelding::bygg(&klar.yaml, 0, None, false) {
                 let beregnet = crate::regnskap::kr((b.beregning.beregnet_skatt.round_ties_even() as i64) * 100);
                 linjer.push(tr!("Beregnet skatt: {beregnet}.", beregnet));
             }
@@ -1961,16 +2053,23 @@ pub fn kan_sendes(rot: &Path, aar: i32, hva: Sendes, miljo: crate::sending::Milj
     } else {
         (None, tr!("Skriv send for å sende, eller noe annet for å avbryte:"), "send".to_string())
     };
-    Ok(Forhaandsvisning { hva, miljo, org_nummer: org, linjer, advarsel, spoersmaal, bekreftelse })
+    Ok(Forhaandsvisning { hva, miljo, org_nummer: org, linjer, advarsel, spoersmaal, bekreftelse, avtrykk })
+}
+
+/// Når det som sendes ikke lenger er det eieren så.
+pub fn endret_foer_sending(aar: i32) -> String {
+    tr!("Det som skulle sendes for {aar}, er endret etter at du så det. Ingenting er sendt. Se over det på nytt, og bekreft da.", aar)
 }
 
 /// Sender, når `bekreftelse` er det [`kan_sendes`] ber eieren skrive. Kontrollene i
-/// `kan_sendes` kjøres på nytt først: `Err` betyr at ingenting er sendt. Feil bekreftelse
+/// `kan_sendes` kjøres på nytt først, og `sett` er avtrykket derfra: er noe endret siden eieren
+/// så det, sendes ingenting. `Err` betyr at ingenting er sendt. Feil bekreftelse
 /// gir en `Kontroll` som sier at ingenting er sendt, uten kall. Etter første kall er svaret
 /// alltid en `Kontroll` med journalen, og en feil står som avvik med hva som er og ikke er
 /// levert. Hvert forsøk føres i loggen, uten token, nøkler, fødselsnummer eller innhold.
-pub fn send(rot: &Path, aar: i32, hva: Sendes, bekreftelse: &str, klient: &crate::sending::maskinporten::Klientdata, miljo: crate::sending::Miljo, transport: &mut dyn crate::sending::Transport) -> Result<Kontroll, String> {
-    let mut utfall = send_uten_logg(rot, aar, hva, bekreftelse, klient, miljo, transport);
+#[allow(clippy::too_many_arguments)]
+pub fn send(rot: &Path, aar: i32, hva: Sendes, bekreftelse: &str, sett: &str, klient: &crate::sending::maskinporten::Klientdata, miljo: crate::sending::Miljo, transport: &mut dyn crate::sending::Transport) -> Result<Kontroll, String> {
+    let mut utfall = send_uten_logg(rot, aar, hva, bekreftelse, sett, klient, miljo, transport);
     let forsoek = tr!("Innsending av {hva} ({miljo}).", hva = hva.navn(), miljo = miljo.vist());
     let skrevet = match &utfall {
         Err(e) => crate::logg::foer(rot, "send", Some(aar), &crate::logg::Utfall::Feil(e), &[forsoek], &[]),
@@ -1986,7 +2085,8 @@ pub fn send(rot: &Path, aar: i32, hva: Sendes, bekreftelse: &str, klient: &crate
     utfall
 }
 
-fn send_uten_logg(rot: &Path, aar: i32, hva: Sendes, bekreftelse: &str, klient: &crate::sending::maskinporten::Klientdata, miljo: crate::sending::Miljo, transport: &mut dyn crate::sending::Transport) -> Result<Kontroll, String> {
+#[allow(clippy::too_many_arguments)]
+fn send_uten_logg(rot: &Path, aar: i32, hva: Sendes, bekreftelse: &str, sett: &str, klient: &crate::sending::maskinporten::Klientdata, miljo: crate::sending::Miljo, transport: &mut dyn crate::sending::Transport) -> Result<Kontroll, String> {
     use crate::sending::{altinn, maskinporten, skattemelding, skd, tilstand, Klient, Miljo};
     let visning = kan_sendes(rot, aar, hva, miljo)?;
     let skrevet = bekreftelse.trim();
@@ -2008,12 +2108,11 @@ fn send_uten_logg(rot: &Path, aar: i32, hva: Sendes, bekreftelse: &str, klient: 
     if laas::er_laast(rot, aar) {
         return Err(tr!("{aar} er låst: året er allerede sendt inn og bekreftet. Ingenting er sendt.", aar));
     }
-    let (_, sendt_filer) = send_klar(rot, aar, hva, miljo)?;
-    let mut tekster = Vec::new();
-    for navn in &sendt_filer {
-        tekster.push(std::fs::read_to_string(mappe.join(navn)).map_err(|e| tr!("Kunne ikke lese {fil}: {e}. Ingenting er sendt.", fil = format!("{aar}/innsending/{navn}"), e))?);
+    let klar = send_klar(rot, aar, hva)?;
+    if klar.avtrykk(hva, miljo) != sett {
+        return Err(endret_foer_sending(aar));
     }
-    let yaml = if hva == Sendes::Skattemelding { std::fs::read_to_string(rot.join(aar.to_string()).join("config.yaml")).map_err(|e| tr!("Kunne ikke lese {fil}: {e}. Ingenting er sendt.", fil = format!("{aar}/config.yaml"), e))? } else { String::new() };
+    let Klargjort { filer: sendt_filer, yaml, .. } = klar;
 
     let mut k = Klient::ny(transport, miljo);
     let mut konvolutt_sha = None;
@@ -2023,7 +2122,7 @@ fn send_uten_logg(rot: &Path, aar: i32, hva: Sendes, bekreftelse: &str, klient: 
         match hva {
             Sendes::Aksjonaerregister => {
                 let token = maskinporten::hent_token(&mut k, klient, maskinporten::SCOPE_AKSJONAER, None).map_err(|f| vec![f.melding()])?;
-                let kv = skd::send_aksjonaerregister(&mut k, &token, aar, &tekster[0], &tekster[1..]).map_err(|f| vec![f.melding()])?;
+                let kv = skd::send_aksjonaerregister(&mut k, &token, aar, &sendt_filer[0].1, &sendt_filer[1..].iter().map(|(_, t)| t.clone()).collect::<Vec<_>>()).map_err(|f| vec![f.melding()])?;
                 let mut l = vec![begge(&|| tr!("Skatteetaten kvitterte med forsendelses-id {id}.", id = kv.forsendelse_id))];
                 l.extend(kv.dialog_id.map(|d| begge(&|| tr!("Dialog-id i Altinn: {d}.", d))));
                 Ok(l)
@@ -2031,7 +2130,7 @@ fn send_uten_logg(rot: &Path, aar: i32, hva: Sendes, bekreftelse: &str, klient: 
             Sendes::Aarsregnskap => {
                 let token = maskinporten::hent_token(&mut k, klient, maskinporten::SCOPE_ALTINN, None).map_err(|f| vec![f.melding()])?;
                 let altinn_token = maskinporten::veksle_til_altinn(&mut k, &token).map_err(|f| vec![f.melding()])?;
-                let innboks = altinn::send_aarsregnskap(&mut k, &altinn_token, &org, &tekster[0], &tekster[1], sendt_filer.get(2).zip(tekster.get(2)).map(|(n, t)| (n.as_str(), t.as_str()))).map_err(|f| vec![f.melding()])?;
+                let innboks = altinn::send_aarsregnskap(&mut k, &altinn_token, &org, &sendt_filer[0].1, &sendt_filer[1].1, sendt_filer.get(2).map(|(n, t)| (n.as_str(), t.as_str()))).map_err(|f| vec![f.melding()])?;
                 Ok(vec![begge(&|| tr!("Årsregnskapet er lastet opp og venter på signering. Det er ikke levert før du har signert i Altinn: {innboks}", innboks))])
             }
             Sendes::Skattemelding => {
@@ -2060,7 +2159,7 @@ fn send_uten_logg(rot: &Path, aar: i32, hva: Sendes, bekreftelse: &str, klient: 
         Err(meldinger) => avvik.extend(meldinger),
         Ok(resultat) => {
             let (paa_bokmaal, resultat): (Vec<String>, Vec<String>) = resultat.into_iter().unzip();
-            let sjekksummer: serde_json::Map<String, serde_json::Value> = sendt_filer.iter().filter_map(|n| laas::sha256(&mappe.join(n)).ok().map(|s| (n.clone(), s.into()))).collect();
+            let sjekksummer: serde_json::Map<String, serde_json::Value> = sendt_filer.iter().map(|(n, t)| (n.clone(), tilstand::sha256_av(t.as_bytes()).into())).collect();
             let mut kvittering = serde_json::json!({ "hva": hva.navn(), "aar": aar, "miljo": miljo.navn(), "tid": tidsstempel_utc(), "svar": paa_bokmaal, "filer": sjekksummer, "grunnlag": tilstand::grunnlag_json(&grunnlag) });
             if let Some(sha) = &konvolutt_sha {
                 kvittering["konvolutt_sha256"] = sha.clone().into();
@@ -2068,7 +2167,7 @@ fn send_uten_logg(rot: &Path, aar: i32, hva: Sendes, bekreftelse: &str, klient: 
             let fil = mappe.join(format!("kvittering_{}.json", hva.navn()));
             let tekst = serde_json::to_string_pretty(&kvittering).map_err(|e| e.to_string())?;
             linjer.extend(resultat);
-            match std::fs::create_dir_all(&mappe).and_then(|_| std::fs::write(&fil, tekst + "\n")) {
+            match trygt::skriv(rot, &fil, tekst + "\n") {
                 Ok(()) => {
                     filer.push(fil);
                     let _ = std::fs::remove_file(tilstand::usikker_fil(&mappe, hva.navn()));
@@ -2112,6 +2211,9 @@ pub fn avklar_usikker(rot: &Path, aar: i32, hva: Sendes, funnet: bool) -> Result
         if laas::er_laast(rot, aar) {
             return Err(tr!("{aar} er låst, og ingenting skrives i årsmappa. Ingenting er endret.", aar));
         }
+        if let Some(grunn) = trygt::lenkefeil(rot, aar) {
+            return Err(grunn);
+        }
         let mappe = rot.join(aar.to_string()).join("innsending");
         tilstand::ledig(&mappe, aar)?;
         let fil = tilstand::usikker_fil(&mappe, hva.navn());
@@ -2123,7 +2225,7 @@ pub fn avklar_usikker(rot: &Path, aar: i32, hva: Sendes, funnet: bool) -> Result
             let svar = crate::sprak::med(crate::sprak::Sprak::Nb, || tr!("Eieren fant innsendingen i Altinn-innboksen."));
             let kvittering = serde_json::json!({ "hva": hva.navn(), "aar": aar, "miljo": usikker["miljo"], "tid": usikker["tid"], "avklart": tidsstempel_utc(), "svar": [svar], "grunnlag": usikker["grunnlag"] });
             let ut = tilstand::kvittering_fil(&mappe, hva.navn());
-            std::fs::write(&ut, serde_json::to_string_pretty(&kvittering).map_err(|e| e.to_string())? + "\n").map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = ut.display(), e))?;
+            trygt::skriv(rot, &ut, serde_json::to_string_pretty(&kvittering).map_err(|e| e.to_string())? + "\n").map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = ut.display(), e))?;
             filer.push(ut);
             tr!("Kvitteringen er skrevet til {aar}/innsending/kvittering_{hva}.json, fordi du fant innsendingen i Altinn.", aar, hva = hva.navn())
         } else {
@@ -2284,8 +2386,8 @@ pub fn folio_hent(rot: &Path, aar: i32, konto: Option<&str>, vis: bool, noekkel:
         linjer.push(tr!("Ingenting er skrevet. Dette ville blitt lagt inn:"));
         linjer.extend(f.csv.lines().map(|l| format!("  {l}")));
     } else {
-        std::fs::create_dir_all(rot.join(aar.to_string())).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = aar, e))?;
-        std::fs::write(&maal, &f.csv).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/bankeksport.csv"), e))?;
+        trygt::lag_mappe(rot, aar.to_string()).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = aar, e))?;
+        trygt::skriv(rot, &maal, &f.csv).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/bankeksport.csv"), e))?;
         linjer.push(tr!("Lagt i {aar}/bankeksport.csv. Neste steg: før året (ekorn foer {aar}).", aar));
         filer.push(maal);
     }

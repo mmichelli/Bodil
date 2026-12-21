@@ -84,6 +84,7 @@ Det som tar tid, går i en egen tråd: `finn_bilag`, `skjema_sok`, `skjema_hent`
 | `tekster` | Hver tekst-id i `look.json` (`felles.avbryt`, `felles.kopier`, `oppsett.tittel`, …) med teksten på språket som gjelder, og eierens egen ordlyd. Til knapper og overskrifter rundt det tilstanden ellers har ferdig. `{navn}` i teksten fyller appen inn selv |
 | `taster` | `[{handling, navn, tast}]`: hver handling som kan ha en tast, navnet, og tasten slik den vises (`Ctrl+N`), eller `null`. På Mac viser appen Cmd for Ctrl |
 | `jobb` | Jobben som går, eller `null` |
+| `proeve` | `true` bare i hjelpeprogrammet til skjermbildene (`falsk-transport`). Appen gjør bare da det krokene i `docs/app.md` ber om (`EKORN_SKJEMA_LAGRE` og de andre for skjemaet) |
 | `farger` | `null` når eieren har valgt maskinens farger (`colours: "computer"`). Ellers `{lys, mork}`, hver `{grunn, side, hevet, blekk, aksent, paa_aksent}` som `#rrggbb`: Ekorns egne, med eierens `accent`. `grunn` er vinduet, `side` der det leses, `hevet` kort og dialoger, `blekk` teksten, og `paa_aksent` teksten oppå aksenten. `utseende.theme` sier om det er lyst, mørkt eller som maskinen |
 | `mappe` | `null` uten mappe, ellers `{path, vist, selskap}`: hele stien, stien kort (`~/Regnskap`) og selskapets navn |
 
@@ -312,18 +313,20 @@ Hvert sted har en prikk med `farge` (`success`, `warning` eller `error`), knappe
 
 `dialog` gir det eieren skal se før et steg. Den endrer ingenting.
 
-Det som ikke kan angres, eller som gir noen andre noe, gjøres bare med det eieren selv skrev i en dialog: låsen, produksjon, nøklene, nye steder for kopiene, og et regnskap der en assistent har svart på noe av veiviseren (`ekorn-mcp`, se `docs/app.md`). Uten et `bekreftelse` som stemmer svarer kommandoen med dialogen igjen, og ingenting er gjort. En linje på standard inn alene er altså ikke nok, og appen skal aldri fylle inn feltet selv. Det gjelder ikke `lager_noekkel`, som appen bruker til å holde nøkkelringen i takt og som ikke endrer noe. Hver har `hva`, og de fleste `cmd`: kommandoen som sendes når eieren svarer ja, og `svarfelt`: feltet i den kommandoen svaret fra tekstfeltet går i.
+Det som ikke kan angres, eller som gir noen andre noe, gjøres bare med det eieren selv skrev i en dialog: låsen, produksjon, nøklene, nye steder for kopiene, og et regnskap der en assistent har svart på noe av veiviseren (`ekorn-mcp`, se `docs/app.md`). Uten et `bekreftelse` som stemmer svarer kommandoen med dialogen igjen, og ingenting er gjort. En linje på standard inn alene er altså ikke nok, og appen skal aldri fylle inn feltet selv. Det gjelder ikke `lager_noekkel`, som appen bruker til å holde nøkkelringen i takt og som ikke endrer noe. Eieren svarer på det dialogen viser. For låsen, sendingen og assistentens svar har dialogen derfor `args.avtrykk`, et avtrykk av det den viser: filene i året, det som sendes, eller svarene. Appen sender `args` tilbake som de er. Er noe endret mens dialogen sto åpen, eller mangler avtrykket, svarer kommandoen `ok: false` med grunnen, og ingenting er gjort: åpne dialogen på nytt.
+
+Hver har `hva`, og de fleste `cmd`: kommandoen som sendes når eieren svarer ja, og `svarfelt`: feltet i den kommandoen svaret fra tekstfeltet går i.
 
 | `hva` | Felt | Når eieren svarer |
 |---|---|---|
 | `protokoll` (`aar`) | `tittel`, `tekst`, `felt`, `knapp`, `avbryt` | `protokoll` med `dato` |
 | `tallgrunnlag` (`aar`) | `tittel`, `tekst`, `felt`, `knapp`, `avbryt` | `tallgrunnlag` med `verdi` |
-| `laas` (`aar`) | som `bekreft` | `laas` med `aar` og `bekreftelse` (årstallet eieren skrev) |
+| `laas` (`aar`) | som `bekreft` | `laas` med `args` (`aar`, `avtrykk`) og `bekreftelse` (årstallet eieren skrev) |
 | `bekreft` | `tittel`, `tekst`, `felt`, `skrives`, `knapp`, `avbryt`, `ekte`, `cmd`, `args`, `svarfelt` | `cmd` med `args` og det eieren skrev i `svarfelt` (`bekreftelse`). Knappen er av til feltet har det `skrives` sier (mellomrom og store bokstaver teller ikke). Gjelder svar fra en assistent (`veiviser_skriv`), nøklene (`ny_nokkel`, `send_lag_noekkel`) og nye steder for kopiene (`lager_mappe`, `lager_s3`, `lager_invitasjon` med en kode, `lager_ta_plass`) |
 | `merknader` (`aar`) | `tittel`, `lukk`, `merknader: [{nr, overskrift, tekst, ta_tilbake: null \| {svar, knapp, hjelp}}]` | `merknad_ta_tilbake` med `svar` |
 | `brev` | `tittel`, `tekst`, `valg: [{hva, knapp}]`, `avbryt` | `brev` med `hva` |
 | `bytt_selskap` | `tittel`, `tekst`, `mapper: [{path, navn}]`, `velg`, `velg_dialog`, `avbryt` | `open` med `path` (en av mappene, eller fra en mappevelger med tittelen `velg_dialog`) |
-| `send` (`aar`, `dokument`) | `tittel`, `tekst`, `felt`, `knapp`, `ekte`, `avbryt`, `miljo`, `skrives` | `send` med `hva` = `dokument` og `bekreftelse` |
+| `send` (`aar`, `dokument`) | som `bekreft`, og `miljo` | `send` med `args` (`aar`, `hva`, `avtrykk`) og `bekreftelse` |
 | `til_produksjon` | som `bekreft` | `send_miljo` med `miljo: "produksjon"` og `bekreftelse` |
 | `skjema` | under | `skjema_lagre` |
 | `innstillinger` | under | `innstillinger` |
@@ -382,7 +385,7 @@ En endring sendes med en gang den gjøres: `innstillinger` med `endring: {<felt>
 | `tallgrunnlag` | `aar`, `verdi`? | Tallgrunnlaget. Uten `verdi` når året har aksjer: gir dialogen. `verdi` er formuesverdien i kroner |
 | `filer` | `aar` | Filene til myndighetene. Ingenting sendes |
 | `kontroller` | `aar` | Kjører regnskapet gjennom bokføringsmodellen |
-| `laas` | `aar`, `bekreftelse` | Låser året når `bekreftelse` er årstallet. Uten det: dialogen `laas`. En lås kan ikke angres |
+| `laas` | `aar`, `bekreftelse`, `avtrykk` | Låser året når `bekreftelse` er årstallet, og filene i året er de samme som da dialogen ble vist. Uten det: dialogen `laas`. En lås kan ikke angres |
 | `kontroller_laaste` | | Kontrollerer de låste årene. Svaret står i `sidefelt.laasmelding` |
 | `ny_nokkel` | `aar`, `bekreftelse` | Lager nøkkelen til de krypterte kopiene. Uten bekreftelsen: dialogen `bekreft` |
 | `sikremappe` | `path` | Mappa den krypterte kopien skal i |
@@ -404,7 +407,7 @@ Svarene fra stegene på årskortet står i `kort.melding` for året, og føres i
 | `veiviser_bank` | `aar`, `path` | Henter fila fra banken inn i året |
 | `veiviser_svar` | `aar`, `svar`, `valg`, `felt` | Svarer på spørsmålet `svar` (id-en) med `valg` og `felt: {id: tekst}`. Gir `ok: false` med grunnen når et felt er feil eller svaret ikke kan brukes: da er ingenting lagret, og skjemaet skal stå som det var med grunnen ved feltene |
 | `veiviser_angre` | `aar`, `svar`? | Tar tilbake svaret `svar`, eller det siste |
-| `veiviser_skriv` | `aar`, `erstatt`, `bekreftelse` | Skriver regnskapet og kontrollerer det. Har en assistent svart på noe, kommer dialogen `bekreft` først, og svarene bekreftes og regnskapet skrives når eieren har skrevet ordet |
+| `veiviser_skriv` | `aar`, `erstatt`, `bekreftelse`, `avtrykk` | Skriver regnskapet og kontrollerer det. Har en assistent svart på noe, kommer dialogen `bekreft` først, og svarene bekreftes og regnskapet skrives når eieren har skrevet ordet, og svarene er de dialogen viste |
 | `legg_ved` | `aar`, `nr`, `path` | Legger en fil ved bilaget `nr` |
 | `finn_bilag` | `aar`, `path` | Jobb. Leser PDF-ene og EHF-ene i mappa og foreslår hvilket bilag hver hører til. `result`: `{aar, tittel, innledning, filer: [{path, navn, merknad, forslag: [{nr, knapp, framhevet}]}]}`. Ingenting legges ved: et forslag sender `legg_ved` |
 | `gjennomgang_lagre` | `aar`, `path` | Skriver gjennomgangen til fila eieren valgte |
@@ -431,12 +434,12 @@ Svarene står i `side.kvittering`.
 | `send_lagre_klient` | `klient_id`, `kid` | Lagrer klient-ID og nøkkel-ID fra Digdir |
 | `send_miljo` | `miljo`, `bekreftelse` | `test` eller `produksjon`. Til produksjon uten `bekreftelse` lik `produksjon` gir dialogen `til_produksjon`, og ingenting endres |
 | `send_proev` | | Jobb, går på nett. Logger inn i Maskinporten uten å sende noe til myndighetene |
-| `send` | `aar`, `hva`, `bekreftelse` | Jobb, går på nett. Sender ett dokument. Se under |
+| `send` | `aar`, `hva`, `bekreftelse`, `avtrykk` | Jobb, går på nett. Sender ett dokument. Se under |
 | `send_avklar` | `aar`, `hva`, `ligger_der` | Eieren har sett etter i Altinn etter en usikker sending |
 
 Svarene på oppsettet står i `maskinporten.svar`.
 
-**`send`** sendes bare når eieren har trykket på knappen i dialogen `send`. Før noe sendes, sjekkes: at året ikke er låst, at Maskinporten er satt opp, at dokumentet kan sendes nå (kjernens kontroll), og at `bekreftelse` er det som kreves. Mangler noe, gir kommandoen `ok: false` og ingenting er sendt. Ellers starter jobben: `state.side.logg` fylles linje for linje (hendelsen `linje`), og `ferdig` har utfallet. Svaret står også på årskortet og i loggen.
+**`send`** sendes bare når eieren har trykket på knappen i dialogen `send`. Før noe sendes, sjekkes: at året ikke er låst, at Maskinporten er satt opp, at dokumentet kan sendes nå (kjernens kontroll), at `bekreftelse` er det som kreves, og at det som sendes er det dialogen viste (`avtrykk`). Filene i `<år>/innsending/` bygges på nytt fra `config.yaml` og sammenlignes: er en av dem endret, sendes ingenting. Mangler noe, gir kommandoen `ok: false` og ingenting er sendt. Ellers starter jobben: `state.side.logg` fylles linje for linje (hendelsen `linje`), og `ferdig` har utfallet. Svaret står også på årskortet og i loggen.
 
 ### «Lagring»
 

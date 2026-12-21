@@ -113,10 +113,6 @@ struct SendDialog: View {
 
     private func send() {
         dismiss()
-        if d["hva"].t == "send" {
-            core.send("send", ["aar": d["aar"].i ?? core.aar, "hva": d["dokument"].t, "bekreftelse": skrevet])
-            return
-        }
         var args = d["args"].any as? [String: Any] ?? [:]
         args[d["svarfelt"].ikkeTom ?? "bekreftelse"] = skrevet
         core.send(d["cmd"].t, args)
