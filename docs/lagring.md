@@ -25,19 +25,24 @@ Ekorn kontakter et lagringssted bare når du ber om det: når du legger det til,
 Kopiene krypteres til nøklene i `mottakere.txt` i regnskapsmappa. Mappa kan ligge i git eller i en delt mappe, og den som kan skrive der, kunne lagt til sin egen nøkkel. Derfor er lista signert med signeringsnøkkelen din (`mottakere.txt.sig`), og Ekorn krypterer ikke til en nøkkel du ikke har godkjent: står det en nøkkel i lista som ikke er signert av deg, lages ingen kopi før du har sett lista og godkjent den.
 
 - `ekorn lager mottakere` viser hver nøkkel med merknaden, og merker en nøkkel du ikke har godkjent før med «NY».
-- `ekorn lager mottakere godkjenn` viser lista og spør. Du skriver `ja` ved tastaturet. `ekorn lager sikre` og `ekorn sikre` spør det samme når lista ikke er godkjent og du sitter ved en terminal. I vinduet står lista under Lagring, med knappen «Godkjenn lista».
-- `ekorn ny-nokkel` og `ekorn lager regnskapsforer` signerer lista selv, men bare når lista allerede er godkjent. Regnskapsførerens nøkkel vises, så du kan sjekke at det er den du fikk.
+- `ekorn lager mottakere godkjenn` viser lista og spør. Du skriver `ja` ved tastaturet: et svar fra et skript eller en pipe godtas ikke. `ekorn lager sikre` og `ekorn sikre` spør det samme når lista ikke er godkjent og du sitter ved en terminal. I vinduet står lista under Lagring, med knappen «Godkjenn lista», på Linux, Mac og Windows.
+- `ekorn ny-nokkel` og `ekorn lager regnskapsforer` signerer lista selv, men bare når lista allerede er godkjent. `ekorn lager regnskapsforer` må kjøres i en terminal. Regnskapsførerens nøkkel vises, så du kan sjekke at det er den du fikk.
 - Ekorn husker på maskinen hvilken liste du sist godkjente (`~/.config/ekorn/mottakere-godkjent.json`), så en eldre godkjent liste lagt tilbake (for eksempel med regnskapsføreren du har tatt ut) godtas ikke.
 
 Linja øverst sier hvem som kan lese kopiene: «Ingen kan lese dem uten nøkkelen din», eller nøkkelen din og hver av de andre med merknad.
 
-**Fra 1.5.0:** mappa har en `mottakere.txt` uten signatur. Første gang du lager en kopi, sier Ekorn at lista ikke er godkjent. Se over den, fjern linjer du ikke kjenner, og kjør `ekorn lager mottakere godkjenn` (eller trykk «Godkjenn lista»). På Mac og Windows viser appen feilen; godkjenn i terminalen.
+**Fra 1.5.0:** mappa har en `mottakere.txt` uten signatur. Første gang du lager en kopi, sier Ekorn at lista ikke er godkjent. Se over den, fjern linjer du ikke kjenner, og kjør `ekorn lager mottakere godkjenn` (eller trykk «Godkjenn lista»).
 
-## Ta vare på nøkkelen
+## Ta vare på nøklene
 
-Kopiene låses opp med nøkkelen fra `ekorn ny-nokkel` (`~/.config/ekorn/nokkel.txt`). Mister du både maskinen og nøkkelen, kan ingen lese kopiene: heller ikke Ekorn.
+`ekorn ny-nokkel` lager to filer i `~/.config/ekorn`, og begge må tas vare på:
 
-`ekorn lager gjenopprettingsark [--til <mappe>]`, eller «Skriv ut gjenopprettingsark», lager en side med nøkkelen, signeringsnøkkelen, hvor kopiene ligger, og hvordan et år hentes tilbake uten Ekorn. Fila legges i mappa du velger med `--til`, ellers i hjemmemappa di, og bare du kan lese den. Ekorn skriver den aldri i regnskapsmappa, og nekter en mappe der: den kan havne i git. Ekorn viser hvor fila ligger. Skriv den ut, legg arket et trygt sted, og slett fila.
+- `nokkel.txt` låser opp kopiene. Mister du både maskinen og denne, kan ingen lese kopiene: heller ikke Ekorn.
+- `lager-signering.txt` viser at kopiene, lista over dem og låsene er dine. Mister du den, kan du fortsatt åpne alt, men Ekorn kan ikke se hvem som har laget det, og spør deg.
+
+`ekorn lager gjenopprettingsark [--til <mappe>]`, eller «Skriv ut gjenopprettingsark», lager en side med nøkkelen, signeringsnøkkelen, hvor kopiene ligger, tilgangen til S3-stedene (en kode for `ekorn lager bli-med`), og hvordan alt hentes tilbake, med og uten Ekorn. Fila legges i mappa du velger med `--til`, ellers i hjemmemappa di, og bare du kan lese den. Ekorn skriver den aldri i regnskapsmappa, og nekter en mappe der: den kan havne i git. Ekorn viser hvor fila ligger. Skriv den ut, legg arket et trygt sted, og slett fila.
+
+**Skriv ut et nytt ark etter oppgraderingen til 1.6.1.** Et ark fra 1.5.0 kan mangle signeringsnøkkelen, og ingen ark før 1.6.1 har tilgangen til S3-stedene. Lagring og `ekorn doktor` sier fra til du har gjort det, og igjen når du legger til et nytt sted på nett.
 
 I vinduet kan du også trykke **Kopier nøkkelen** og lime den inn i passordbehandleren din som et sikkert notat. Utklippstavla tømmes etter ett minutt, og når du lukker Lagring. På Linux legger vinduet dessuten en kopi i maskinens nøkkelring (GNOME Keyring, KWallet), og tilbyr å hente den tilbake hvis nøkkelfila blir borte. Den kopien ligger på samme maskin, så den erstatter ikke arket eller passordbehandleren. Legg aldri nøkkelen sammen med kopiene.
 
@@ -50,21 +55,41 @@ I vinduet kan du også trykke **Kopier nøkkelen** og lime den inn i passordbeha
 
 ## Årskontrollen
 
-`ekorn lager kontroller`, eller «Kontroller nå». Ekorn henter hver kopi fra hvert lagringssted, låser den opp, og sjekker den mot den signerte lista og mot låsen. Mangler en kopi, eller er den endret, legges en hel kopi der på nytt. Finnes ingen hel kopi noe sted, lages en ny fra originalen når den er uendret. Resultatet står i `fortegnelse.md`. Ekorn minner deg på kontrollen når det er gått et år.
+`ekorn lager kontroller`, eller «Kontroller nå». Ekorn henter hver kopi fra hvert lagringssted, låser den opp, og sjekker den mot den signerte lista og mot låsen. Mangler en kopi, eller er den endret, legges en hel kopi der på nytt. Finnes ingen hel kopi noe sted, lages en ny fra originalen når den er uendret, og et sted tar imot den. Svarer ingen steder, eller passer ikke nøkkelen til kopiene, endres verken lista eller kopiene, og det teller ikke som en årskontroll. Resultatet står i `fortegnelse.md`. Ekorn minner deg på kontrollen når det er gått et år.
 
 **Prøv å hente tilbake** (`ekorn lager hent-tilbake <år>`) gjør en full gjenoppretting til en midlertidig mappe bare du kan lese, viser filene og sletter den igjen. Med `--til <mappe>` lages mappa (den må ikke finnes fra før), bare du kan lese den, og filene blir liggende der. Ingenting i regnskapsmappa endres.
 
+## På en ny maskin
+
+1. Legg nøklene fra arket i `~/.config/ekorn/nokkel.txt` og `lager-signering.txt`, og kjør `chmod 600` på dem.
+2. Lag regnskapsmappa (`ekorn start <mappe>`), og skriv organisasjonsnummeret i `selskap.yaml`: det sier hvilke kopier som er dine.
+3. Legg til lagringsstedene: `ekorn lager bli-med` med koden fra arket, eller `ekorn lager legg-til mappe …`.
+4. Kjør `ekorn ny-nokkel`. Den skriver ikke over nøkkelen du la inn, men tar den i bruk i den nye mappa.
+5. `ekorn lager hent-tilbake <år> --til <ny mappe>`, eller «Kontroller nå» i vinduet. Ekorn viser lista den fant, med selskapet, datoen og årene, og bruker den først når du sier ja.
+
+Finner ikke Ekorn noen liste, sier den hva hvert sted svarte. Ekorn husker på maskinen når lista sist ble signert, og tar aldri i bruk en eldre liste eller en fra et annet selskap uten at du har sett det. En liste som ikke er signert med nøkkelen din, kan du bare godta i en terminal.
+
 ## En kopi noen andre har laget
 
-age viser ikke hvem som laget en kopi: alle med den offentlige nøkkelen din kan lage en som ser riktig ut. `ekorn les-kopi` låser derfor bare opp en kopi som står, med sjekksummen sin, i en liste signert med din nøkkel: `sikring/lager.json`, `lager.json` og `lager.json.sig` ved siden av kopien, eller kvitteringen fra `ekorn sikre` (`sikring/<år>.json` og `.sig`). Årskontrollen og «hent tilbake» sjekker mot den samme signerte lista. Gjenopprettingsarket har den offentlige signeringsnøkkelen og stegene for å sjekke en kopi med `openssl` og `sha256sum` uten Ekorn.
+age viser ikke hvem som laget en kopi: alle med den offentlige nøkkelen din kan lage en som ser riktig ut. `ekorn les-kopi` ser derfor etter kopien, med sjekksummen sin, i en liste signert med din nøkkel: `lager.json` og kvitteringene fra `ekorn sikre`, i `sikring/` og ved siden av kopien. Den sier hvilket år og selskap kopien gjelder, og pakker ut filene med `--til <ny mappe>`.
+
+Står kopien ikke i noen slik liste, sier Ekorn hvorfor, og spør i terminalen om du vil åpne den likevel. Det gjelder kopier fra Ekorn 1.5.0 (kvitteringen var ikke signert), kopier fra `ekorn sikre` i 1.6.0 på en ny maskin (kvitteringen lå bare i regnskapsmappa), og alle kopier når signeringsnøkkelen er borte. Du blir aldri stengt ute fra ditt eget regnskap, men sammenlign tallene med det du sendte inn.
+
+ Årskontrollen og «hent tilbake» sjekker mot den samme signerte lista. Gjenopprettingsarket har den offentlige signeringsnøkkelen og stegene for å sjekke en kopi med `openssl` og `sha256sum` uten Ekorn.
 
 ## Låsen
 
 `<år>/laast.json` har sjekksummen til hver fil i året, og oppdager at en fil er endret, lagt til eller slettet. Men den som kan skrive i mappa, kan også skrive låsen på nytt, eller slette den. Låsen viser altså en endring, men beviser ikke hva som ble sendt inn. Det gjør en tagg (`innsendt/<år>`) som er pushet til et annet sted, og signaturen:
 
-- Fra 1.6.0 signeres låsen med signeringsnøkkelen din når året låses (`<år>/laast.json.sig`). En lås som ikke stemmer med signaturen, er en feil, og stopper innsendingen. En lås fra før 1.6.0 har ingen signatur, godtas som før, og skrives ikke på nytt.
-- Har et år taggen `innsendt/<år>` men ingen lås, eller viser låsen for året etter til en lås som mangler, er det en feil.
+- Fra 1.6.0 signeres låsen med signeringsnøkkelen din når året låses (`<år>/laast.json.sig`). En lås som ikke stemmer med signaturen, er en feil, og stopper innsendingen. En lås fra før 1.6.0 har ingen signatur, godtas med en merknad, og skrives ikke på nytt.
+- Fra 1.6.1 står den offentlige delen av nøkkelen ved siden av signaturen. En lås signert med en annen nøkkel enn den du har nå, er en merknad, ikke en feil. Ekorn 1.6.0 kan ikke lese en slik signatur: oppgrader Ekorn på alle maskinene du bruker.
+- Ekorn husker på maskinen hvilke låser som var signert. Blir en signatur borte, er det en feil. Vet du at låsen er riktig, godtar du den slik den står i en terminal med `ekorn lager signering godkjenn`.
+- Har et år taggen `innsendt/<år>` med låsen fra denne mappa, men ingen lås nå, eller viser låsen for året etter til en lås som mangler, er det en feil.
 - Låsen tar ikke med `__pycache__`. Finnes en slik mappe i et år, låses ikke året, og i et låst år er den en feil.
+
+## Er signeringsnøkkelen borte
+
+Ekorn lager ikke en ny i det stille når noe alt er signert. Legg den tilbake fra arket. Har du den ikke lenger, lag en ny i en terminal: `ekorn lager signering ny`. Godkjenn så hvem som kan lese kopiene på nytt, kjør årskontrollen (Ekorn viser lista og spør), og skriv ut et nytt ark.
 
 ## Fortegnelsen
 
@@ -76,7 +101,7 @@ Ekorn spør hvilket land hvert lagringssted ligger i. Ligger det i et annet EØS
 
 ## Regnskapsføreren
 
-`ekorn lager regnskapsforer <offentlig nøkkel>` legger regnskapsføreren til, så nye kopier kan leses av regnskapsføreren. Lista over kopiene er signert med din nøkkel, så en endring oppdages. Med `--eldre` krypteres eldre år på nytt. `--fjern` tar regnskapsføreren ut igjen; en kopi regnskapsføreren allerede har hentet, kan ikke tas tilbake.
+`ekorn lager regnskapsforer <offentlig nøkkel>` legger regnskapsføreren til, så nye kopier kan leses av regnskapsføreren. Lista over kopiene er signert med din nøkkel, så en endring oppdages. Gi regnskapsføreren den offentlige signeringsnøkkelen din (`ekorn lager signering` viser den, og den er ikke hemmelig). Regnskapsføreren sjekker da kopien med `ekorn les-kopi <fil> --signert-av <nøkkel>`. Lista (`lager.json` og `.sig`) eller kvitteringen må ligge ved siden av fila. Med `--eldre` krypteres eldre år på nytt. `--fjern` tar regnskapsføreren ut igjen; en kopi regnskapsføreren allerede har hentet, kan ikke tas tilbake.
 
 ## Sletting
 
@@ -88,10 +113,11 @@ Ekorn sletter aldri en kopi før fem år etter regnskapsårets slutt. Etter det:
 |---|---|
 | Lagringsstedene (`lager.yaml`) | `~/.config/ekorn/`, aldri i regnskapsmappa: der kan nøklene havne ved siden av regnskapet og i git. `EKORN_LAGER` flytter mappa, og er bare til testing |
 | Hemmelige nøkler til S3 | `~/.config/ekorn/s3-<navn>.hemmelig`, rettigheter 0600, eller `EKORN_S3_HEMMELIG_<NAVN>` |
-| Signeringsnøkkelen | `~/.config/ekorn/lager-signering.txt`, 0600, lages første gang. Ekorn bruker den ikke hvis andre kan lese den, og det samme gjelder `nokkel.txt` og `maskinporten_privat.pem` |
+| Signeringsnøkkelen | `~/.config/ekorn/lager-signering.txt`, 0600, lages av `ekorn ny-nokkel`. Ekorn bruker den ikke hvis andre kan lese den, og det samme gjelder `nokkel.txt` og `maskinporten_privat.pem` |
 | Hvem som kan lese kopiene | `mottakere.txt` og `mottakere.txt.sig` i regnskapsmappa, og den sist godkjente lista i `~/.config/ekorn/mottakere-godkjent.json` |
 | Låsens signatur | `<år>/laast.json.sig` |
-| Kvitteringen fra `ekorn sikre --til` | `sikring/<år>.json` og `.sig` |
+| Det maskinen husker å ha signert | `~/.config/ekorn/signert.json` |
+| Kvitteringen fra `ekorn sikre --til` | `sikring/<år>.json` og `.sig`, og `<år>.tar.gz.age.json` og `.sig` ved siden av kopien |
 | Lista over kopiene, signert | `sikring/lager.json` og `.sig` i regnskapsmappa, og i hvert lagringssted |
 | Siste kontroll | `sikring/kontroll.json` |
 | Kopiene | `ekorn/<org.nr.>/<år>.tar.gz.age` i hvert lagringssted |

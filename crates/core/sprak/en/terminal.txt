@@ -101,9 +101,6 @@ en: Make an encrypted copy of the locked year. Needs the key from ekorn ny-nokke
 nb: Lag nøkkelen (én gang). Mister du den, kan ingen kopier leses.
 en: Create the key (once). If you lose it, no copies can be read.
 
-nb: Kontroller at en kryptert kopi kan leses.
-en: Check that an encrypted copy can be read.
-
 nb: Kontroller at ingen låste år er endret.
 en: Check that no locked year has been changed.
 
@@ -291,9 +288,6 @@ en: The key has been created: {sti}
 
 nb: Offentlig del: {offentlig}
 en: Public part: {offentlig}
-
-nb: Skriv ut nøkkelfila og lagre den i en passordbehandler. Mister du den, kan ingen sikrede år leses.
-en: Print the key file, and keep a copy in a password manager. If you lose it, no backed-up year can be read.
 
 nb: Oppgi mappa kopien skal til: ekorn sikre <år> --til <mappe>. Ingenting er kopiert.
 en: Give the folder for the copy: ekorn sikre <year> --til <folder>. Nothing was copied.
@@ -840,3 +834,42 @@ en: Locking a year cannot be undone
 
 nb: Å sende inn til myndighetene kan ikke angres
 en: Submitting to the authorities cannot be undone
+
+nb: --signert-av trenger den offentlige signeringsnøkkelen til den som laget kopien. Ingenting er låst opp.
+en: --signert-av needs the public signing key of whoever made the copy. Nothing was unlocked.
+
+nb: --til trenger en mappe som ikke finnes fra før. Ingenting er låst opp.
+en: --til needs a folder that does not exist yet. Nothing was unlocked.
+
+nb: <nøkkel>
+en: <key>
+
+nb: Filene er pakket ut i {mappe}, som bare du kan lese.
+en: The files were unpacked in {mappe}, which only you can read.
+
+nb: Innholdet kan være laget av noen andre. Åpne kopien bare hvis du vet hvor den kommer fra, og sammenlign tallene med det du sendte inn.
+en: Somebody else may have made the contents. Open the copy only if you know where it came from, and compare the figures with what you submitted.
+
+nb: Kontroller at en kryptert kopi kan leses, og at det er du som har laget den.
+en: Check that an encrypted copy can be read, and that you made it.
+
+nb: Kopi av {aar} for {selskap}.
+en: Copy of {aar} for {selskap}.
+
+nb: Kopi av {aar}.
+en: Copy of {aar}.
+
+nb: Kopien er laget av en annen: den offentlige signeringsnøkkelen til eieren (ekorn lager signering).
+en: Someone else made the copy: the owner's public signing key (ekorn lager signering).
+
+nb: Merk: Ekorn kunne ikke se hvem som har laget kopien.
+en: Note: Ekorn could not tell who made the copy.
+
+nb: Pakk ut filene i en ny mappe.
+en: Unpack the files in a new folder.
+
+nb: Skriv ja for å åpne kopien likevel, eller noe annet for å la være:
+en: Type yes to open the copy anyway, or anything else to leave it:
+
+nb: Ta vare på begge nøkkelfilene: den over låser opp kopiene, og {signering} viser at de er dine. Skriv ut arket med begge (ekorn lager gjenopprettingsark), og legg det et trygt sted. Mister du den første, kan ingen sikrede år leses.
+en: Keep both key files: the one above unlocks the copies, and {signering} shows that they are yours. Print the sheet with both (ekorn lager gjenopprettingsark), and put it somewhere safe. If you lose the first, no backed-up years can be read.

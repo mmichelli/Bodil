@@ -190,6 +190,9 @@ pub fn laas(rot: &Path, aar: i32, i_dag: &str) -> Result<String, String> {
 /// Kontrollen av de låste årene: (teksten, om noe er endret).
 pub fn kontroller_laaste(rot: &Path) -> (String, bool) {
     let (funn, merknader) = laas::kontroller(rot, false);
+    if let Ok(o) = crate::lager::Oppsett::fra_miljo() {
+        laas::husk_signerte(rot, &o);
+    }
     let mut linjer: Vec<String> = merknader.iter().map(|m| tr!("Merk: {m}", m)).collect();
     let feil = !funn.is_empty();
     if feil {
@@ -245,8 +248,11 @@ pub fn forslagsknapp(f: &kjerne::Bilagsforslag) -> (String, bool) {
 
 /// Lager nøkkelen til de krypterte kopiene.
 pub fn ny_nokkel(rot: &Path, i_dag: &str) -> Result<String, String> {
-    sikre::ny_nokkel(rot, &crate::lager::Oppsett::fra_miljo()?, i_dag).map(|(sti, offentlig)| {
-        format!("{}\n\n{}", tr!("Nøkkelen er laget: {sti}\nOffentlig del: {offentlig}", sti = sti.display(), offentlig), tr!("VIKTIG: Mister du nøkkelfila, kan ingen sikrede år leses igjen.\nSkriv den ut, og lagre den i en passordbehandler.\nLegg den aldri i git eller sammen med kopiene."))
+    sikre::klargjor_nokkel(rot, &crate::lager::Oppsett::fra_miljo()?, i_dag).map(|(sti, offentlig, laget)| {
+        if !laget {
+            return tr!("Nøkkelen din finnes fra før ({sti}), og brukes nå også for denne regnskapsmappa.", sti = sti.display());
+        }
+        format!("{}\n\n{}", tr!("Nøkkelen er laget: {sti}\nOffentlig del: {offentlig}", sti = sti.display(), offentlig), tr!("VIKTIG: Mister du nøkkelfila, kan ingen sikrede år leses igjen.\nTa vare på den og på lager-signering.txt i samme mappe, som viser at kopiene er dine.\nSkriv ut gjenopprettingsarket under Lagring: det har begge.\nLegg dem aldri i git eller sammen med kopiene."))
     })
 }
 

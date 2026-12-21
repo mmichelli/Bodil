@@ -142,7 +142,9 @@ final class Core: ObservableObject {
         if let h = jobbSvar.removeValue(forKey: jobb) { h(r); return }
         if r["ok"].b {
             let res = r["result"]
-            if jobb == "finn_bilag" { ark = Ark(slag: .funn, j: res) }
+            // På en ny maskin spør årskontrollen om lista den fant, skal brukes.
+            if res["dialog"].finnes { ark = Ark(slag: .dialog, j: res["dialog"]) }
+            else if jobb == "finn_bilag" { ark = Ark(slag: .funn, j: res) }
             else if res["tittel"].finnes && res["tekst"].finnes { ark = Ark(slag: .info, j: res) }
         } else {
             visFeil(r, raa)

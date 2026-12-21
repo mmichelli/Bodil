@@ -26,6 +26,10 @@ pub const TOKENMILJO: &str = "EKORN_DRIFT_TOKEN";
 pub const PREFIKS: &str = "ekorn-";
 /// Kvoten når ingen er valgt: mye for et holdingselskap.
 pub const KVOTE_MB: u64 = 1024;
+/// Så mange filer en bøtte kan ha. En eier har én fil per år per selskap og tre til (lista,
+/// signaturen og prøvefila): ti selskaper med ti år hver er 130. Uten en grense kunne en bøtte
+/// fylles med tomme filer og sprenge databasen til Garage. `sett-opp.sh` har det samme tallet.
+pub const MAKS_FILER: u64 = 200;
 
 /// Lagringsstedet du driver, slik vennene ser det.
 #[derive(Clone, Debug, PartialEq)]
@@ -170,7 +174,8 @@ impl Garage<'_> {
             401 | 403 => Err((Some(svar.status), tr!("Tjeneren godtar ikke admin-tokenet (HTTP {status}). Sjekk admin_token i oppsettet til tjeneren, og koble til på nytt.", status = svar.status))),
             status => {
                 // Garage sier hva som er galt i «message». Den har aldri tokenet i seg.
-                let hva = v["message"].as_str().or(v["code"].as_str()).unwrap_or("").chars().take(200).collect::<String>();
+                let hva = v["message"].as_str().or(v["code"].as_str()).unwrap_or("");
+                let hva = crate::paa_en_linje(hva, 200);
                 Err((Some(status), tr!("Tjeneren svarte HTTP {status} under {steg}: {hva}", status, steg, hva)))
             }
         }
@@ -293,7 +298,7 @@ pub fn inviter(oppsett: &Oppsett, venn: &str, http: &dyn Http) -> Result<String,
             return Err(format!("{e} {ingen}"));
         }
     };
-    let kvote = json!({"quotas": {"maxSize": d.kvote_mb * 1024 * 1024, "maxObjects": null}});
+    let kvote = json!({"quotas": {"maxSize": d.kvote_mb * 1024 * 1024, "maxObjects": MAKS_FILER}});
     if let Err((_, e)) = g.kall("POST", &format!("UpdateBucket?id={id}"), Some(kvote), &tr!("kvoten")) {
         rydd(Some(&nid));
         return Err(format!("{e} {ingen}"));

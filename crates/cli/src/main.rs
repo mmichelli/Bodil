@@ -76,9 +76,11 @@ const HJELP: &[Rad] = &[
     Rad::Kommando("ekorn laas <år>", n_!("Lås året når alt er sendt inn. Spør først: en lås kan ikke angres.")),
     Rad::Kommando("ekorn sikre <år> --til <mappe>", n_!("Lag en kryptert kopi av det låste året. Krever nøkkelen fra ekorn ny-nokkel.")),
     Rad::Kommando("ekorn ny-nokkel", n_!("Lag nøkkelen (én gang). Mister du den, kan ingen kopier leses.")),
-    Rad::Kommando("ekorn les-kopi <fil>", n_!("Kontroller at en kryptert kopi kan leses.")),
+    Rad::Kommando("ekorn les-kopi <fil>", n_!("Kontroller at en kryptert kopi kan leses, og at det er du som har laget den.")),
+    Rad::Valg("--til <mappe>", n_!("Pakk ut filene i en ny mappe.")),
+    Rad::Valg("--signert-av <nøkkel>", n_!("Kopien er laget av en annen: den offentlige signeringsnøkkelen til eieren (ekorn lager signering).")),
     Rad::Kommando("ekorn kontroller", n_!("Kontroller at ingen låste år er endret.")),
-    Rad::Kommando("ekorn lager", n_!("Lagringsstedene kopiene ligger i: vis, legg-til, bli-med, test, sikre <år>, kontroller (årskontrollen), hent-tilbake <år>, gjenopprettingsark, regnskapsforer, inviter. Se docs/lagring.md.")),
+    Rad::Kommando("ekorn lager", n_!("Lagringsstedene kopiene ligger i: vis, legg-til, bli-med, test, sikre <år>, kontroller (årskontrollen), hent-tilbake <år>, gjenopprettingsark, regnskapsforer, mottakere, signering, inviter. Se docs/lagring.md.")),
     Rad::Kommando("ekorn logg [<år>]", n_!("Vis hva som er gjort, kontrollert og skrevet.")),
     Rad::Kommando("ekorn frister [--ics <fil>]", n_!("Vis fristene. --ics lager en kalenderfil med varsler, til kalenderen din.")),
     Rad::Kommando("ekorn brev [gebyr|tvangsmulkt]", n_!("Fått brev om forsinkelsesgebyr eller tvangsmulkt? Se hva det betyr, og hva du gjør i dag.")),
@@ -92,7 +94,7 @@ const HJELP: &[Rad] = &[
 ];
 
 /// Plassholderne i kommandoene, som vises på språket som brukes.
-const PLASSHOLDERE: [&str; 13] = [n_!("<år>"), n_!("<fil>"), n_!("<mappe>"), n_!("<sti>"), n_!("<navn>"), n_!("<dato>"), n_!("<kr>"), n_!("<dokument>"), n_!("<lov>"), n_!("<paragraf>"), n_!("<nr eller navn>"), n_!("<valg>"), n_!("[felt=verdi ...]")];
+const PLASSHOLDERE: [&str; 14] = [n_!("<nøkkel>"), n_!("<år>"), n_!("<fil>"), n_!("<mappe>"), n_!("<sti>"), n_!("<navn>"), n_!("<dato>"), n_!("<kr>"), n_!("<dokument>"), n_!("<lov>"), n_!("<paragraf>"), n_!("<nr eller navn>"), n_!("<valg>"), n_!("[felt=verdi ...]")];
 
 /// Engelske navn på kommandoene: (engelsk, norsk).
 const ENGELSKE_NAVN: [(&str, &str); 13] = [
@@ -201,7 +203,7 @@ const VALG: [(&str, &[&str]); 26] = [
     ("maskinporten", &[]),
     ("folio", &["--vis", "--konto"]),
     ("send", &["--funnet", "--ikke-funnet"]),
-    ("les-kopi", &[]),
+    ("les-kopi", &["--signert-av", "--til"]),
     ("start", &[]),
     ("bilag", &["--finn", "--fjern"]),
     ("protokoll", &["--dato"]),
@@ -395,6 +397,7 @@ fn main() {
             }
             // Et låst år som er endret skal ikke kunne overses.
             let (funn, _) = laas::kontroller(&rot, false);
+            husk_signerte(&rot);
             if !funn.is_empty() {
                 println!("{}", tr!("ET LÅST ÅR ER ENDRET:"));
                 funn.iter().for_each(|f| println!("  - {f}"));
@@ -459,6 +462,7 @@ fn main() {
         }),
         "kontroller" => {
             let (funn, merknader) = laas::kontroller(&rot, args.iter().any(|a| a == "--streng"));
+            husk_signerte(&rot);
             merknader.iter().for_each(|m| si(tr!("Merk: {m}", m)));
             let ingen_laast = !laas::aarsmapper(&rot).iter().any(|a| laas::er_laast(&rot, *a));
             if funn.is_empty() && ingen_laast {
@@ -501,10 +505,10 @@ fn main() {
                 filer.push(rot.join(aar(1).to_string()).join(laas::LAASFIL));
                 0
             }),
-        "ny-nokkel" => ekorn_core::lager::Oppsett::fra_miljo().and_then(|o| sikre::ny_nokkel(&rot, &o, &dato)).map(|(sti, offentlig)| {
-            si(tr!("Nøkkelen er laget: {sti}", sti = sti.display()));
+        "ny-nokkel" => ekorn_core::lager::Oppsett::fra_miljo().and_then(|o| Ok((sikre::klargjor_nokkel(&rot, &o, &dato)?, o))).map(|((sti, offentlig, laget), o)| {
+            si(if laget { tr!("Nøkkelen er laget: {sti}", sti = sti.display()) } else { tr!("Nøkkelen din finnes fra før ({sti}), og brukes nå også for denne regnskapsmappa.", sti = sti.display()) });
             si(tr!("Offentlig del: {offentlig}", offentlig));
-            si(tr!("Skriv ut nøkkelfila og lagre den i en passordbehandler. Mister du den, kan ingen sikrede år leses."));
+            si(tr!("Ta vare på begge nøkkelfilene: den over låser opp kopiene, og {signering} viser at de er dine. Skriv ut arket med begge (ekorn lager gjenopprettingsark), og legg det et trygt sted. Mister du den første, kan ingen sikrede år leses.", signering = o.mappe.join(ekorn_core::signering::FIL).display()));
             0
         }),
         "sikre" => {
@@ -608,14 +612,42 @@ fn main() {
             }
         }
         "les-kopi" => {
-            let fil = args.get(1).unwrap_or_else(|| avslutt(&tr!("Oppgi den krypterte kopien: ekorn les-kopi <fil>")));
-            ekorn_core::lager::Oppsett::fra_miljo().and_then(|o| sikre::kontroller(&rot, &o, &PathBuf::from(fil))).map(|funn| {
-                if funn.is_empty() {
+            let mut resten: Vec<&String> = args.iter().skip(1).collect();
+            let mut valg = |flagg: &str, mangler: String| {
+                resten.iter().position(|a| *a == flagg).map(|i| {
+                    let v = resten.get(i + 1).map_or_else(|| avslutt(&mangler), |v| v.to_string());
+                    resten.drain(i..i + 2);
+                    v
+                })
+            };
+            let signert_av = valg("--signert-av", tr!("--signert-av trenger den offentlige signeringsnøkkelen til den som laget kopien. Ingenting er låst opp."));
+            let til = valg("--til", tr!("--til trenger en mappe som ikke finnes fra før. Ingenting er låst opp.")).map(PathBuf::from);
+            let fil = PathBuf::from(resten.first().unwrap_or_else(|| avslutt(&tr!("Oppgi den krypterte kopien: ekorn les-kopi <fil>"))));
+            // En kopi Ekorn ikke kan se at eieren har laget, åpnes bare når eieren vil det likevel.
+            let godta = |grunn: &str| {
+                ved_tastaturet("").is_ok() && {
+                    eprintln!("{grunn}\n{}", tr!("Innholdet kan være laget av noen andre. Åpne kopien bare hvis du vet hvor den kommer fra, og sammenlign tallene med det du sendte inn."));
+                    lager::svarer_ja(&tr!("Skriv ja for å åpne kopien likevel, eller noe annet for å la være:"))
+                }
+            };
+            ekorn_core::lager::Oppsett::fra_miljo().and_then(|o| sikre::les(&rot, &o, &fil, signert_av.as_deref(), til.as_deref(), &godta)).map(|l| {
+                let aar = l.aar;
+                si(match &l.selskap {
+                    Some(selskap) => tr!("Kopi av {aar} for {selskap}.", aar, selskap),
+                    None => tr!("Kopi av {aar}.", aar),
+                });
+                if let Some(m) = &til {
+                    si(tr!("Filene er pakket ut i {mappe}, som bare du kan lese.", mappe = m.display()));
+                }
+                if !l.sikkert_opphav {
+                    si(tr!("Merk: Ekorn kunne ikke se hvem som har laget kopien."));
+                }
+                if l.funn.is_empty() {
                     si(tr!("OK: kopien kan leses, og hver fil stemmer med låsen."));
                     0
                 } else {
-                    funn.iter().for_each(|f| si(format!("  - {f}")));
-                    avvik = funn;
+                    l.funn.iter().for_each(|f| si(format!("  - {f}")));
+                    avvik = l.funn;
                     1
                 }
             })
@@ -1136,6 +1168,13 @@ fn ved_tastaturet(hva: &str) -> Result<(), String> {
         return Ok(());
     }
     Err(tr!("{hva}, og må bekreftes av eieren ved tastaturet: kjør kommandoen selv i en terminal, eller bruk Ekorn-vinduet. Ingenting er endret.", hva))
+}
+
+/// Husker låsene som er signert med eierens nøkkel, så en signatur som blir borte, oppdages.
+fn husk_signerte(rot: &Path) {
+    if let Ok(o) = ekorn_core::lager::Oppsett::fra_miljo() {
+        laas::husk_signerte(rot, &o);
+    }
 }
 
 /// Stiller et spørsmål i terminalen. `None` når det ikke kommer noe svar.

@@ -127,8 +127,7 @@ fn tre_lagre_gir_et_sikret_aar_og_neste_aarskontroll() {
     assert_eq!(tilstand(&m, 2025, I_DAG), Tilstand::Sikret(3));
     let linje = lager::statuslinje(&m.rot, &m.oppsett, dag(I_DAG)).unwrap();
     assert_eq!(linje, "Lagring: 3 lagringssteder. Neste årskontroll innen 02.06.2027.");
-    // Kvitteringen `ekorn` ser etter.
-    assert!(ekorn_core::sikre::er_sikret(&m.rot, 2025));
+    assert!(lager::er_sikret(&m.rot, &m.oppsett, 2025, dag(I_DAG)));
 }
 
 #[test]
@@ -337,11 +336,15 @@ fn regnskapsfoereren_kan_lese_nye_kopier_men_ikke_endre_lista_uten_at_det_oppdag
     let o = lager::oversikt(&m.rot, &m.oppsett, dag(I_DAG));
     assert!(o.advarsler.iter().any(|a| a.contains("er ikke signert med din nøkkel")), "{:?}", o.advarsler);
     assert_eq!(tilstand(&m, 2025, I_DAG), Tilstand::ForFaaKopier(0));
-    assert!(lager::sikre(&m.rot, &m.oppsett, 2025, I_DAG).unwrap_err().contains("ikke signert med din nøkkel"));
     // Årskontrollen henter den signerte lista fra lagrene.
     let r = lager::kontroller(&m.rot, &m.oppsett, "2026-12-01").unwrap();
     assert!(r.funn.iter().any(|f| f.contains("byttet ut med den signerte lista")), "{:?}", r.funn);
     assert_eq!(tilstand(&m, 2025, "2026-12-01"), Tilstand::Sikret(3));
+    // En ny kopi bygger heller ikke på den endrede lista.
+    fs::write(&fil, &ny).unwrap();
+    let ut = sikre(&m, 2025);
+    assert!(ut[0].contains("ikke signert med din nøkkel") && ut[0].contains("byttet ut"), "{ut:?}");
+    assert_ne!(lager::les_liste(&m.rot, &m.oppsett).unwrap().0.finn(2025).unwrap().sha256, "0".repeat(64));
 
     // Fjernet: ærlig om det som ikke kan tas tilbake.
     let ut = lager::regnskapsforer(&m.rot, &m.oppsett, &rf_offentlig, true, I_DAG).unwrap();
@@ -782,7 +785,7 @@ fn hent_tilbake_pakker_ut_i_en_egen_mappe_og_endrer_ingenting() {
     assert!(feil.terminal().contains("finnes fra før"), "{feil:?}");
     assert_eq!(fs::read(m.rot.join("2025/regnskap.md")).unwrap(), foer);
     let feil = lager::hent_tilbake_med(&m.rot, &m.oppsett, &lagre, 2019, None).unwrap_err();
-    assert!(feil.terminal().contains("2019 er ikke kopiert ennå") && feil.terminal().contains("Originalen ligger"), "{feil:?}");
+    assert!(feil.terminal().contains("2019 står ikke i noen liste over kopier") && !feil.terminal().contains("riginalen"), "{feil:?}");
 }
 
 #[test]

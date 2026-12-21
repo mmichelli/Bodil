@@ -26,6 +26,22 @@ public sealed partial class MainWindow
         if (Ui.Note(l?["melding"]) is { } m) page.Children.Add(m);
         CheckRing(l?["noekkel"]);
 
+        // Who can read the copies, when the owner has not approved the list: every key, and the
+        // button that opens the dialog where the owner writes that it has been seen.
+        if (l?["mottakere"] is { } readers)
+        {
+            var s = Ui.Stack(10, Ui.H3(readers.S("tittel")), Ui.Para(readers.S("tekst")));
+            foreach (var k in readers.Strings("nokler"))
+            {
+                var line = Ui.Text(k);
+                line.FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Consolas");
+                line.IsTextSelectionEnabled = true;
+                s.Children.Add(line);
+            }
+            s.Children.Add(Ui.Buttons(Ui.Button(readers.S("knapp"), () => Run("lager_godkjenn"), accent: true)));
+            page.Children.Add(Ui.Card(s, 18));
+        }
+
         if (l?["steg"] is { } st)
         {
             var s = Ui.Stack(10, Ui.Small(st.S("overskrift"), "EkornAccent"), Ui.H3(st.S("tittel")), Ui.Para(st.S("setning")));

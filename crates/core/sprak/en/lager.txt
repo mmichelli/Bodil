@@ -58,9 +58,6 @@ en: Only {n} of at least {minst} storage places have been set up. With so few, o
 nb: {navn} ligger i {land}, ikke i Norge. Da skal skattekontoret ha skriftlig beskjed (bokføringsforskriften § 7-5). Ekorn har skrevet brevet: brev-til-skattekontoret-{navn}.md.
 en: {navn} is in {land}, not in Norway. The tax office (skattekontoret) must then be told in writing (bokføringsforskriften, the Bookkeeping Regulations, § 7-5). Ekorn has written the letter: brev-til-skattekontoret-{navn}.md.
 
-nb: Lista over sikrede år ({mappe}/{fil}) er ikke signert med din nøkkel. Den kan være endret av noen andre. Kjør årskontrollen: den henter den signerte lista igjen (ekorn lager kontroller).
-en: The list of backed-up years ({mappe}/{fil}) is not signed with your key. Someone else may have changed it. Run the annual check, which fetches the signed list again (ekorn lager kontroller).
-
 nb: {lager} sviktet {d}: {hva}
 en: {lager} failed on {d}: {hva}
 
@@ -142,17 +139,8 @@ en: the copy that was read back is not the one that was written
 nb: kopien var borte da den ble lest tilbake
 en: the copy had gone when it was read back
 
-nb: Lista over sikrede år i regnskapsmappa var ikke signert med din nøkkel, og er byttet ut med den signerte lista fra lagringsstedene.
-en: The list of backed-up years in the accounts folder was not signed with your key, and has been replaced with the signed list from the storage places.
-
-nb: Lista over sikrede år i regnskapsmappa er ikke signert med din nøkkel, og ingen lagringssteder har en signert liste. Ekorn stoler ikke på den.
-en: The list of backed-up years in the accounts folder is not signed with your key, and no storage place has a signed list. Ekorn does not trust it.
-
 nb: Ingen lagringssteder er satt opp, så ingenting er sikret. Legg til minst tre (ekorn lager legg-til mappe <sti> --land NO).
 en: No storage places have been set up, so nothing has been backed up. Add at least three (ekorn lager legg-til mappe <path> --land NO).
-
-nb: Lista over sikrede år er ikke signert med din nøkkel, så Ekorn bygger ikke videre på den. Kjør årskontrollen først (ekorn lager kontroller). Ingenting er sikret.
-en: The list of backed-up years is not signed with your key, so Ekorn will not build on it. Run the annual check first (ekorn lager kontroller). Nothing was backed up.
 
 nb: Kopien kan ikke leses tilbake riktig, og er ikke lagt i noe lagringssted:
     - {funn}
@@ -220,9 +208,6 @@ en: No years have been backed up to the storage places yet. Nothing was changed.
 
 nb: {aar}: fant ingen hel kopi å kryptere på nytt. Kjør ekorn lager kontroller.
 en: {aar}: found no complete copy to encrypt again. Run ekorn lager kontroller.
-
-nb: {aar}: ingen lagringssteder tok imot den nye kopien. Den gamle ligger der fortsatt.
-en: {aar}: no storage place accepted the new copy. The old one is still there.
 
 nb: {aar}: kryptert på nytt til {n} nøkler, i {lagre}.
 en: {aar}: encrypted again for {n} keys, in {lagre}.
@@ -455,9 +440,6 @@ en: The annual check found the following:
 nb: Oppgi regnskapsførerens offentlige nøkkel: ekorn lager regnskapsforer <nøkkel>. Den begynner med age1.
 en: Give your accountant's public key: ekorn lager regnskapsforer <key>. It starts with age1.
 
-nb: Lagringsstedene kopiene ligger i: vis, legg-til, bli-med, test, sikre <år>, kontroller (årskontrollen), hent-tilbake <år>, gjenopprettingsark, regnskapsforer, inviter. Se docs/lagring.md.
-en: The storage places the copies are kept in: vis, legg-til, bli-med, test, sikre <year>, kontroller (the annual check), hent-tilbake <year>, gjenopprettingsark, regnskapsforer, inviter. See docs/lagring.md.
-
 nb: Lagring
 en: Storage
 
@@ -583,9 +565,6 @@ en: You need at least {minst} storage places, so that one can disappear without 
 nb: Fant ikke mappa {sti}. Lag den, eller velg en annen. Ingenting er skrevet.
 en: Could not find the folder {sti}. Create it, or choose another one. Nothing was written.
 
-nb: Fant ingen hel kopi av {aar} å hente. Ingenting er endret, og originalen ligger fortsatt på maskinen din.
-en: Found no complete copy of {aar} to fetch. Nothing has been changed, and the original is still on your computer.
-
 nb: Gjenopprettingsarket er skrevet. Det har den hemmelige nøkkelen din, og bare du kan lese fila:
 en: The recovery sheet has been written. It holds your secret key, and only you can read the file:
 
@@ -681,12 +660,6 @@ en: The annual check copies it there.
 
 nb: Ekorn fikk ikke kontakt med {vert}.
 en: Ekorn could not reach {vert}.
-
-nb: {aar} er ikke kopiert ennå. Lag kopiene nå (ekorn lager sikre {aar}). Originalen ligger fortsatt på maskinen din.
-en: {aar} hasn't been copied yet. Make the copies now (ekorn lager sikre {aar}). The original is still on your computer.
-
-nb: {aar} er ikke kopiert ennå: et år kopieres når det er sendt inn og låst. Originalen ligger på maskinen din, og ingenting er endret.
-en: {aar} hasn't been copied yet: a year is copied once it has been submitted and locked. The original is on your computer, and nothing was changed.
 
 nb: Gjenopprettingsark for {navn}
 en: Recovery sheet for {navn}
@@ -1213,9 +1186,6 @@ en: Your accountant has been added to {fil} with the key {nokkel}. Check that it
 nb: Signeringsnøkkelen din finnes ikke på denne maskinen, så Ekorn kan ikke se at du har godkjent lista.
 en: Your signing key is not on this computer, so Ekorn cannot see that you have approved the list.
 
-nb: Signeringsnøkkelen din finnes ikke på denne maskinen, så Ekorn kan ikke se at kopien er din. Legg den tilbake fra gjenopprettingsarket (lager-signering.txt i konfigurasjonsmappa), og prøv igjen. Kopien er ikke låst opp.
-en: Your signing key is not on this computer, so Ekorn cannot see that the copy is yours. Put it back from the recovery sheet (lager-signering.txt in the configuration folder) and try again. The copy was not unlocked.
-
 nb: Sjekk at kopien er den som står i lista: `sha256sum 2025.tar.gz.age` skal gi det samme som `sha256` for 2025 i `lager.json`.
 en: Check that the copy is the one in the list: `sha256sum 2025.tar.gz.age` should give the same as `sha256` for 2025 in `lager.json`.
 
@@ -1252,9 +1222,6 @@ en: {aar} has the git tag {tagg}, but the lock {aar}/{fil} is missing. It was de
 nb: {aar} har mapper Ekorn ikke tar med i låsen: {mapper}. Slett dem eller flytt dem ut av {aar}, og lås så. {aar} er ikke låst.
 en: {aar} has folders Ekorn does not include in the lock: {mapper}. Delete them or move them out of {aar}, then lock. {aar} is not locked.
 
-nb: {aar}/{fil} er ikke signert med din nøkkel: låsen er endret eller skrevet av noen andre.
-en: {aar}/{fil} is not signed with your key: the lock has been changed or written by someone else.
-
 nb: {aar}/{m} er en mappe låsen ikke dekker. Filene der er ikke sjekket: slett mappa, eller flytt den ut av {aar}.
 en: {aar}/{m} is a folder the lock does not cover. The files there are not checked: delete the folder, or move it out of {aar}.
 
@@ -1270,17 +1237,260 @@ en: {fil} is in git, and it is a key or a secret.
 nb: {fil} ligger i git. Pakken til regnskapsføreren har bilagene og alle transaksjonene.
 en: {fil} is in git. The package for your accountant has the supporting documents and all the transactions.
 
-nb: {fil} står ikke i noen liste signert med din nøkkel, så Ekorn kan ikke se at du har laget den. Hvem som helst med den offentlige nøkkelen din kan lage en kopi som ser riktig ut. Kopien er ikke låst opp. Bruk en kopi fra et lagringssted, eller legg lager.json og lager.json.sig fra lagringsstedet ved siden av kopien.
-en: {fil} is not in any list signed with your key, so Ekorn cannot see that you made it. Anyone with your public key can make a copy that looks right. The copy was not unlocked. Use a copy from a storage place, or put lager.json and lager.json.sig from the storage place next to the copy.
-
 nb: {grunn} Ingen kopier lages før du har godkjent den (ekorn lager mottakere godkjenn). Disse står i lista:
 en: {grunn} No copies are made until you have approved it (ekorn lager mottakere godkjenn). These are in the list:
 
 nb: {grunn} Ingen kopier lages før du har godkjent lista. Sjekk hver nøkkel: en nøkkel du ikke kjenner, kan noen ha lagt til. Fjern den fra {fil} før du godkjenner.
 en: {grunn} No copies are made until you have approved the list. Check each key: someone may have added a key you do not recognise. Remove it from {fil} before you approve.
 
-nb: «{annet}» er ikke noe ekorn lager kan. Velg legg-til, bli-med, test, sikre, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, mottakere, inviter, fjern eller rydd. Ingenting er endret.
-en: "{annet}" is not something ekorn lager can do. Choose legg-til, bli-med, test, sikre, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, mottakere, inviter, fjern or rydd. Nothing was changed.
-
 nb: «{annet}» er ikke noe ekorn lager mottakere kan. Skriv ekorn lager mottakere, eller ekorn lager mottakere godkjenn. Ingenting er endret.
 en: "{annet}" is not something ekorn lager mottakere can do. Type ekorn lager mottakere, or ekorn lager mottakere godkjenn. Nothing was changed.
+
+nb: Den er byttet ut med den signerte lista fra lagringsstedene.
+en: It was replaced with the signed list from the storage places.
+
+nb: Den er ikke signert med signeringsnøkkelen på denne maskinen. Det er riktig hvis nøkkelen er ny, eller hvis arket ditt manglet den. Ellers kan noen andre ha laget lista: hvem som helst med den offentlige nøkkelen din kan lage kopier som ser riktige ut.
+en: It is not signed with the signing key on this computer. That is as it should be if the key is new, or if your sheet did not have it. Otherwise, somebody else may have made the list: anyone with your public key can make copies that look right.
+
+nb: Den er signert med din nøkkel, men er eldre enn den Ekorn sist signerte på denne maskinen. Lagringsstedet kan ha mistet den nyeste, eller holde den tilbake.
+en: It is signed with your key, but is older than the one Ekorn last signed on this computer. The storage place may have lost the newest one, or be holding it back.
+
+nb: Den er signert med din nøkkel. Mangler det et år du vet er kopiert, er dette ikke den nyeste lista.
+en: It is signed with your key. If a year you know was backed up is missing, this is not the newest list.
+
+nb: Den offentlige signeringsnøkkelen din (ikke hemmelig): {offentlig}
+en: Your public signing key (not secret): {offentlig}
+
+nb: Den som har nøkkelen, kan lese nye kopier av regnskapet
+en: Whoever has the key can read new copies of the accounts
+
+nb: Den viser at en kopi er din. Gi den til regnskapsføreren, som sjekker kopien med ekorn les-kopi <fil> --signert-av <nøkkel>.
+en: It shows that a copy is yours. Give it to your accountant, who checks the copy with ekorn les-kopi <fil> --signert-av <key>.
+
+nb: Dette teller ikke som en årskontroll: Ekorn fikk ikke sett en hel kopi av hvert år. Kjør den igjen.
+en: This does not count as a yearly check: Ekorn did not see a complete copy of every year. Run it again.
+
+nb: Du kan godta den ved tastaturet i en terminal: kjør ekorn lager kontroller. Ingenting er endret.
+en: You can accept it at the keyboard in a terminal: run ekorn lager kontroller. Nothing was changed.
+
+nb: Ekorn fant en liste over kopiene i {fra}. Selskap: {selskap}. Signert: {dato}. År: {aarene}.
+en: Ekorn found a list of the copies in {fra}. Company: {selskap}. Signed: {dato}. Years: {aarene}.
+
+nb: Ekorn fikk ikke sett noen hel kopi av {aar}. Lista over kopiene er ikke endret. Prøv igjen når lagringsstedene svarer.
+en: Ekorn could not see any complete copy of {aar}. The list of copies was not changed. Try again when the storage places respond.
+
+nb: En ny signeringsnøkkel gjelder alt Ekorn signerer fra nå av
+en: A new signing key applies to everything Ekorn signs from now on
+
+nb: Fant ingen hel kopi av {aar} å hente. Ingenting er endret.
+en: Found no complete copy of {aar} to fetch. Nothing was changed.
+
+nb: Gi regnskapsføreren den offentlige signeringsnøkkelen din, så regnskapsføreren kan se at en kopi er din med ekorn les-kopi <fil> --signert-av <nøkkel>. Den er ikke hemmelig: {offentlig}
+en: Give your accountant your public signing key, so they can see that a copy is yours with ekorn les-kopi <fil> --signert-av <key>. It is not secret: {offentlig}
+
+nb: Hente alt tilbake på en ny maskin med Ekorn
+en: Getting everything back on a new computer with Ekorn
+
+nb: Hvert år finnes helt i minst ett lagringssted.
+en: Every year is complete in at least one storage place.
+
+nb: Ingen låser trenger godkjenning. Ingenting er endret.
+en: No locks need your approval. Nothing was changed.
+
+nb: Ingen nøkkel er laget. Ingenting er endret.
+en: No key was made. Nothing was changed.
+
+nb: Kjør `ekorn lager hent-tilbake 2025 --til <en ny mappe>`. Ekorn viser lista den fant, og spør før den brukes.
+en: Run `ekorn lager hent-tilbake 2025 --til <a new folder>`. Ekorn shows the list it found, and asks before using it.
+
+nb: Kjør årskontrollen, så spør Ekorn om du vil bruke den (ekorn lager kontroller). Ingenting er endret.
+en: Run the yearly check, and Ekorn asks whether you want to use it (ekorn lager kontroller). Nothing was changed.
+
+nb: Kopien av {aar} i {navn} er den som står i lista, men kan ikke låses opp med nøkkelen på denne maskinen: {e} Legg tilbake nøkkelen kopien ble laget med. Er den borte, lag nye kopier fra originalen (ekorn lager sikre {aar}).
+en: The copy of {aar} in {navn} is the one on the list, but cannot be unlocked with the key on this computer: {e} Put back the key the copy was made with. If it is gone, make new copies from the original (ekorn lager sikre {aar}).
+
+nb: Kopien av {aar} i {navn} {hva}.
+en: The copy of {aar} in {navn} {hva}.
+
+nb: Kopien er laget: {kopi}. Men Ekorn kunne ikke skrive kvitteringen {fil}: {e}
+en: The copy was made: {kopi}. But Ekorn could not write the receipt {fil}: {e}
+
+nb: Kopien inneholder {aar}, men lista den står i, sier {ventet}.
+en: The copy contains {aar}, but the list it is on says {ventet}.
+
+nb: Kopien står i kvitteringen {kvittering}, men den er ikke signert med nøkkelen. Slik var alle kvitteringer fra Ekorn 1.5.0. Den som kan skrive i mappa, kan ha laget den.
+en: The copy is on the receipt {kvittering}, but the receipt is not signed with the key. All receipts from Ekorn 1.5.0 were like that. Anyone who can write in the folder may have made it.
+
+nb: Lag en ny signeringsnøkkel bare hvis den forrige er borte, også fra gjenopprettingsarket. Låsene og lista over kopiene er signert med den forrige: Ekorn kan ikke lenger se at de er dine, og spør deg om lista i neste årskontroll.
+en: Make a new signing key only if the previous one is gone, from the recovery sheet too. The locks and the list of copies are signed with the previous one: Ekorn can no longer tell that they are yours, and asks you about the list at the next yearly check.
+
+nb: Lag regnskapsmappa med `ekorn start <mappe>`, og skriv organisasjonsnummeret i `selskap.yaml`. Kjør så `ekorn ny-nokkel` der: den tar i bruk nøkkelen du la inn.
+en: Make the accounts folder with `ekorn start <folder>`, and write the organisation number in `selskap.yaml`. Then run `ekorn ny-nokkel` there: it puts the key you entered to use.
+
+nb: Lagringsstedene kopiene ligger i: vis, legg-til, bli-med, test, sikre <år>, kontroller (årskontrollen), hent-tilbake <år>, gjenopprettingsark, regnskapsforer, mottakere, signering, inviter. Se docs/lagring.md.
+en: The storage places the copies are in: vis (show), legg-til (add), bli-med (join), test, sikre <year> (back up), kontroller (the yearly check), hent-tilbake <year> (get back), gjenopprettingsark (recovery sheet), regnskapsforer (accountant), mottakere (who can read), signering (signing key), inviter (invite). See docs/lagring.md.
+
+nb: Legg nøkkelen i `~/.config/ekorn/nokkel.txt` og signeringsnøkkelen i `~/.config/ekorn/lager-signering.txt`. Bare du skal kunne lese dem: kjør `chmod 600` på begge.
+en: Put the key in `~/.config/ekorn/nokkel.txt` and the signing key in `~/.config/ekorn/lager-signering.txt`. Only you should be able to read them: run `chmod 600` on both.
+
+nb: Legg til lagringsstedene: `ekorn lager bli-med` for koden over, eller `ekorn lager legg-til mappe <sti> --land NO` for en disk.
+en: Add the storage places: `ekorn lager bli-med` for the code above, or `ekorn lager legg-til mappe <path> --land NO` for a disk.
+
+nb: Lista avgjør hvem som kan lese regnskapet
+en: The list decides who can read the accounts
+
+nb: Lista er ikke tatt i bruk. Ingenting er endret.
+en: The list was not put to use. Nothing was changed.
+
+nb: Lista over sikrede år ({mappe}/{fil}) er eldre enn den Ekorn sist signerte på denne maskinen.
+en: The list of backed-up years ({mappe}/{fil}) is older than the one Ekorn last signed on this computer.
+
+nb: Lista over sikrede år ({mappe}/{fil}) er ikke signert med din nøkkel. Den kan være endret av noen andre.
+en: The list of backed-up years ({mappe}/{fil}) is not signed with your key. Somebody else may have changed it.
+
+nb: Lista over sikrede år ({mappe}/{fil}) gjelder et annet selskap.
+en: The list of backed-up years ({mappe}/{fil}) is for another company.
+
+nb: Lista over sikrede år mangler i regnskapsmappa eller kan ikke brukes, og Ekorn fant ingen annen for dette selskapet. Vent til alle lagringsstedene svarer hvis du kan. Ellers kan du begynne på en ny liste, og kopiere hvert låst år på nytt etterpå. Ingen kopier slettes.
+en: The list of backed-up years is missing from the accounts folder or cannot be used, and Ekorn found no other for this company. Wait until all the storage places respond if you can. Otherwise, you can start a new list, and back up every locked year again afterwards. No copies are deleted.
+
+nb: Låsene er godtatt slik de står: {aarene}.
+en: The locks were accepted as they are: {aarene}.
+
+nb: Låsene er ikke godtatt. Ingenting er endret.
+en: The locks were not accepted. Nothing was changed.
+
+nb: Nå: 1. Se over hvem som kan lese kopiene, og godkjenn på nytt (ekorn lager mottakere godkjenn). 2. Kjør årskontrollen (ekorn lager kontroller). 3. Skriv ut et nytt gjenopprettingsark (ekorn lager gjenopprettingsark).
+en: Now: 1. Look over who can read the copies, and approve again (ekorn lager mottakere godkjenn). 2. Run the yearly check (ekorn lager kontroller). 3. Print a new recovery sheet (ekorn lager gjenopprettingsark).
+
+nb: Originalen ligger fortsatt på maskinen din.
+en: The original is still on your computer.
+
+nb: Sammenlign først regnskapet med det du sendte inn. Godtar du låsen, endres den ikke: Ekorn husker på denne maskinen at du har sett den.
+en: Compare the accounts with what you submitted first. If you accept the lock, it is not changed: Ekorn remembers on this computer that you have seen it.
+
+nb: Signeringsnøkkelen ({fil}) finnes ikke på denne maskinen. Legg den tilbake fra gjenopprettingsarket. Har du den ikke lenger, eller har du aldri hatt en: ekorn lager signering ny.
+en: The signing key ({fil}) is not on this computer. Put it back from the recovery sheet. If you no longer have it, or never had one: ekorn lager signering ny.
+
+nb: Signeringsnøkkelen din ({fil}) finnes ikke på denne maskinen, men noe er alt signert med den. Legg den tilbake fra gjenopprettingsarket. Har du den ikke lenger, lag en ny i en terminal: ekorn lager signering ny. Ingenting er signert.
+en: Your signing key ({fil}) is not on this computer, but something has already been signed with it. Put it back from the recovery sheet. If you no longer have it, make a new one in a terminal: ekorn lager signering ny. Nothing was signed.
+
+nb: Signeringsnøkkelen din finnes ikke på denne maskinen, så Ekorn kan ikke se at kopien er din. Står den på gjenopprettingsarket, legg den i {sti}. Et ark fra Ekorn 1.5.0 kan mangle den.
+en: Your signing key is not on this computer, so Ekorn cannot tell that the copy is yours. If it is on the recovery sheet, put it in {sti}. A sheet from Ekorn 1.5.0 may not have it.
+
+nb: Signeringsnøkkelen er laget: {fil}
+en: The signing key was made: {fil}
+
+nb: Signeringsnøkkelen {fil} finnes ikke på denne maskinen, så Ekorn kan ikke se at lista over kopiene og låsene er dine. Legg den tilbake fra gjenopprettingsarket. Har du den ikke lenger, lag en ny i en terminal: ekorn lager signering ny.
+en: The signing key {fil} is not on this computer, so Ekorn cannot tell that the list of copies and the locks are yours. Put it back from the recovery sheet. If you no longer have it, make a new one in a terminal: ekorn lager signering ny.
+
+nb: Skriv ja for å bruke den, eller noe annet for å la være:
+en: Type yes to use it, or anything else to leave it:
+
+nb: Skriv ja for å godta låsene slik de står, eller noe annet for å la være:
+en: Type yes to accept the locks as they are, or anything else to leave them:
+
+nb: Skriv ja for å lage en ny, eller noe annet for å la være:
+en: Type yes to make a new one, or anything else to leave it:
+
+nb: Skriv ut et nytt gjenopprettingsark, og kast det gamle. Et ark skrevet før Ekorn 1.6.1, eller før du la til et lagringssted på nett, kan mangle noe du trenger på en ny maskin: signeringsnøkkelen, eller tilgangen til lagringsstedet (ekorn lager gjenopprettingsark).
+en: Print a new recovery sheet, and throw the old one away. A sheet written before Ekorn 1.6.1, or before you added an online storage place, may lack something you need on a new computer: the signing key, or the access to the storage place (ekorn lager gjenopprettingsark).
+
+nb: Tilgangen til {navn} (hemmelig). På en ny maskin: kjør `ekorn lager bli-med`, og lim inn koden.
+en: Access to {navn} (secret). On a new computer: run `ekorn lager bli-med`, and paste the code.
+
+nb: filene i kopien stemmer ikke med låsen.
+en: the files in the copy do not match the lock.
+
+nb: ingen
+en: none
+
+nb: kopien er ikke den som står i lista.
+en: the copy is not the one on the list.
+
+nb: kopien er ikke der.
+en: the copy is not there.
+
+nb: org.nr. {id}
+en: organisation number {id}
+
+nb: regnskapsmappa
+en: the accounts folder
+
+nb: svarte ikke: {e}
+en: did not respond: {e}
+
+nb: {aar} er ikke kopiert ennå. Lag kopiene nå (ekorn lager sikre {aar}).
+en: {aar} has not been backed up yet. Make the copies now (ekorn lager sikre {aar}).
+
+nb: {aar} er ikke kopiert ennå: et år kopieres når det er sendt inn og låst. Ingenting er endret.
+en: {aar} has not been backed up yet: a year is backed up once it has been submitted and locked. Nothing was changed.
+
+nb: {aar} er låst, men git-taggen {tagg} har ikke låsen fra denne mappa: den gjelder noe annet i det samme repoet, eller ble laget før året var låst. Låsen er bare lokal.
+en: {aar} is locked, but the git tag {tagg} does not have the lock from this folder: it is for something else in the same repository, or was made before the year was locked. The lock is only local.
+
+nb: {aar} står ikke i noen liste over kopier som Ekorn fant. Er dette en ny maskin, må selskap.yaml ha organisasjonsnummeret, og lagringsstedene være lagt til. Ingenting er endret.
+en: {aar} is not on any list of copies Ekorn found. If this is a new computer, selskap.yaml must have the organisation number, and the storage places must be added. Nothing was changed.
+
+nb: {aar}: Ekorn fikk ikke bekreftet den nye kopien i noe lagringssted. Kjør ekorn lager kontroller.
+en: {aar}: Ekorn could not confirm the new copy in any storage place. Run ekorn lager kontroller.
+
+nb: {feil} Kjør årskontrollen: den leter etter den signerte lista i lagringsstedene (ekorn lager kontroller).
+en: {feil} Run the yearly check: it looks for the signed list in the storage places (ekorn lager kontroller).
+
+nb: {fil} er en kopi for {selskap}, ikke for selskapet i denne mappa ({her}).
+en: {fil} is a copy for {selskap}, not for the company in this folder ({her}).
+
+nb: {fil} er ikke signert med din nøkkel: låsen er endret eller skrevet av noen andre. Legg låsen og signaturen tilbake fra en kopi. Vet du at låsen er riktig, kan du godta den slik den står, i en terminal: ekorn lager signering godkjenn.
+en: {fil} is not signed with your key: the lock was changed or written by somebody else. Put the lock and the signature back from a copy. If you know the lock is right, you can accept it as it is, in a terminal: ekorn lager signering godkjenn.
+
+nb: {fil} er ikke signert. Det er vanlig for et år låst før Ekorn 1.6.0. Er året låst senere, er signaturen slettet.
+en: {fil} is not signed. That is normal for a year locked before Ekorn 1.6.0. If the year was locked later, the signature has been deleted.
+
+nb: {fil} er ikke signert. Du har godtatt låsen slik den står.
+en: {fil} is not signed. You have accepted the lock as it is.
+
+nb: {fil} er signert med en annen nøkkel enn signeringsnøkkelen din på denne maskinen. Det er riktig hvis du har byttet nøkkel, eller hvis en annen låste året. Ellers kan låsen være skrevet av noen andre.
+en: {fil} is signed with a key other than your signing key on this computer. That is as it should be if you have changed keys, or if someone else locked the year. Otherwise, somebody else may have written the lock.
+
+nb: {fil} står ikke i noen liste signert med din nøkkel, så Ekorn kan ikke se at du har laget den. Hvem som helst med den offentlige nøkkelen din kan lage en kopi som ser riktig ut.
+en: {fil} is not on any list signed with your key, so Ekorn cannot tell that you made it. Anyone with your public key can make a copy that looks right.
+
+nb: {fil} står ikke i noen liste signert med nøkkelen du oppga. Be eieren om kvitteringen eller lista som lå ved siden av kopien.
+en: {fil} is not on any list signed with the key you gave. Ask the owner for the receipt or the list that lay beside the copy.
+
+nb: {fil} var signert, men signaturen {aar}/{sig} er borte. Legg den tilbake fra en kopi. Vet du at låsen er riktig, kan du godta den slik den står, i en terminal: ekorn lager signering godkjenn.
+en: {fil} was signed, but the signature {aar}/{sig} is gone. Put it back from a copy. If you know the lock is right, you can accept it as it is, in a terminal: ekorn lager signering godkjenn.
+
+nb: {grunn} Kopien er ikke låst opp. Vet du hvor den kommer fra, kan du åpne den likevel: kjør ekorn les-kopi i en terminal, og svar ja.
+en: {grunn} The copy was not unlocked. If you know where it came from, you can open it anyway: run ekorn les-kopi in a terminal, and answer yes.
+
+nb: {liste} Årskontrollen spør om du vil bruke den. Ingenting er endret.
+en: {liste} The yearly check asks whether you want to use it. Nothing was changed.
+
+nb: {navn}: fant ingen signert liste for dette selskapet. Lista der gjelder {selskap}.
+en: {navn}: found no signed list for this company. The list there is for {selskap}.
+
+nb: {navn}: fant ingen signert liste.
+en: {navn}: found no signed list.
+
+nb: {navn}: fant ingen signert liste. Den som ligger der, er ikke signert med din nøkkel.
+en: {navn}: found no signed list. The one there is not signed with your key.
+
+nb: {navn}: svarte ikke: {e}
+en: {navn}: did not respond: {e}
+
+nb: «{annet}» er ikke noe ekorn lager kan. Velg legg-til, bli-med, test, sikre, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, mottakere, signering, inviter, fjern eller rydd. Ingenting er endret.
+en: "{annet}" is not something ekorn lager can do. Choose legg-til, bli-med, test, sikre, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, mottakere, signering, inviter, fjern, or rydd. Nothing was changed.
+
+nb: «{annet}» er ikke noe ekorn lager signering kan. Skriv ekorn lager signering, ekorn lager signering ny eller ekorn lager signering godkjenn. Ingenting er endret.
+en: "{annet}" is not something ekorn lager signering can do. Type ekorn lager signering, ekorn lager signering ny, or ekorn lager signering godkjenn. Nothing was changed.
+
+nb: «{nokkel}» er ikke en offentlig signeringsnøkkel: den har 64 tegn, 0-9 og a-f. Eieren ser sin med ekorn lager signering. Kopien er ikke låst opp.
+en: "{nokkel}" is not a public signing key: it has 64 characters, 0-9 and a-f. The owner sees theirs with ekorn lager signering. The copy was not unlocked.
+
+nb: Å godta en lås Ekorn ikke kan se at du har skrevet, er ditt valg
+en: Accepting a lock Ekorn cannot tell that you wrote is your choice
+
+nb: Nøkkelen din finnes fra før ({sti}), og brukes nå også for denne regnskapsmappa.
+en: You already have a key ({sti}), and it is now used for this accounts folder too.

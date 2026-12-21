@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
-use std::net::TcpStream;
+use std::net::{IpAddr, Ipv6Addr, TcpStream};
 use std::path::Path;
 use std::time::Duration;
 
@@ -65,6 +65,16 @@ impl Teller {
     }
 }
 
+/// Det grensen per adresse telles på: en IPv4-adresse, eller nettet (/64) en IPv6-adresse
+/// ligger i. Én kunde får et helt /64, og kunne ellers spurt fra så mange adresser det skulle være.
+fn nettet(adresse: &str) -> String {
+    match adresse.trim().parse::<IpAddr>().map(|a| a.to_canonical()) {
+        Ok(IpAddr::V6(a)) => format!("{}/64", Ipv6Addr::from_bits(a.to_bits() >> 64 << 64)),
+        Ok(a) => a.to_string(),
+        Err(_) => adresse.to_string(),
+    }
+}
+
 /// Datoen for tjenerens siste sikkerhetskopi, slik `kopi.sh` skrev den. Bare en dato slipper ut.
 fn sist_kopi(oppsett: &Oppsett) -> Option<String> {
     let v: Value = serde_json::from_str(&std::fs::read_to_string(oppsett.mappe.join(KOPIFIL)).ok()?).ok()?;
@@ -102,7 +112,8 @@ pub fn svar(oppsett: &Oppsett, regler: &Regler, teller: &mut Teller, metode: &st
         ("GET", STI_OM) => ut(200, json!({"v": 1, "navn": d.navn, "s3": d.s3, "land": d.land.to_uppercase(), "kontakt": d.kontakt, "kvote_mb": d.kvote_mb, "aapent": !teller.fullt, "kopi": sist_kopi(oppsett)})),
         ("POST", STI_BLI_MED) => {
             teller.rydd(naa);
-            if teller.per_adresse.get(adresse).map_or(0, Vec::len) >= regler.per_adresse {
+            let nettet = nettet(adresse);
+            if teller.per_adresse.get(&nettet).map_or(0, Vec::len) >= regler.per_adresse {
                 return feil(429, "for_mange_fra_deg");
             }
             if teller.per_adresse.values().map(Vec::len).sum::<usize>() >= regler.per_dogn {
@@ -120,7 +131,7 @@ pub fn svar(oppsett: &Oppsett, regler: &Regler, teller: &mut Teller, metode: &st
             let navn = format!("p{}", &uuid::Uuid::new_v4().simple().to_string()[..20]);
             match drift::inviter(oppsett, &navn, http) {
                 Ok(kode) => {
-                    teller.per_adresse.entry(adresse.to_string()).or_default().push(naa);
+                    teller.per_adresse.entry(nettet).or_default().push(naa);
                     ut(201, json!({"v": 1, "kode": kode}))
                 }
                 Err(_) => feil(502, "tjeneren_svarer_ikke"),
@@ -219,7 +230,7 @@ pub fn om(adresse: &str, http: &dyn Http) -> Result<Om, String> {
     if status != 200 {
         return Err(nede());
     }
-    let s = |n: &str| v[n].as_str().unwrap_or_default().trim().to_string();
+    let s = |n: &str| crate::paa_en_linje(v[n].as_str().unwrap_or_default(), 200);
     let om = Om { navn: s("navn"), s3: s("s3"), land: s("land").to_uppercase(), kontakt: s("kontakt"), kvote_mb: v["kvote_mb"].as_u64().unwrap_or(0), aapent: v["aapent"].as_bool().unwrap_or(false), kopi: v["kopi"].as_str().and_then(dato).map(|d| d.to_string()) };
     if om.navn.is_empty() || om.s3.is_empty() || om.land.is_empty() {
         return Err(nede());

@@ -149,6 +149,8 @@ public sealed partial class MainWindow : Window
         if (skjemaJob is not null && job.StartsWith("skjema_")) { SkjemaJobDone(job, e); return; }
         if (!e.B("ok")) { Fault(e.S("error")); return; }
         var result = e["result"];
+        // On a new machine the yearly check asks whether the list it found is to be used.
+        if (result?["dialog"] is { } d) { _ = ShowDialog(d); return; }
         switch (job)
         {
             case "finn_bilag": _ = ShowFound(result); break;
