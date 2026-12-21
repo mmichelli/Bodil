@@ -439,7 +439,8 @@ def download():
     <li><a class="button" href="{REPO}">Mac</a><span class="fine">Det finnes ingen app ennå, men terminalprogrammet <code>ekorn</code> kan bygges med Rust.</span></li>
     <li><a class="button" href="{REPO}">Windows</a><span class="fine">Det finnes ingen app ennå, men terminalprogrammet <code>ekorn</code> kan bygges med Rust.</span></li>
   </ul>
-  <p class="fine">Knappene fører til kildekoden på GitHub. Ferdige nedlastinger kommer med neste utgivelse, under {a(REPO + "/releases", "Releases på GitHub")}, med en sjekksum for hver fil, slik at du kan se at fila ikke er endret. Er du usikker på om selskapet passer, {a(u("check"), "sjekk det først")}.</p>
+  <p class="fine">Knappene fører til kildekoden på GitHub. Ferdige nedlastinger kommer med neste utgivelse, under {a(REPO + "/releases", "Releases på GitHub")}. Er du usikker på om selskapet passer, {a(u("check"), "sjekk det først")}.</p>
+  <p class="fine">Hver fil bygges på GitHub fra kildekoden og får en signert attest som viser hvilken utgave og hvilken commit den ble bygget fra. Før du åpner en fil, kan du kontrollere den med GitHubs kommandolinjeprogram: <code>gh attestation verify &lt;fil&gt; --repo mmichelli/Ekorn</code>. Sjekksummen ved siden av hver fil sier bare at nedlastingen kom hel fram, for den som kunne bytte ut fila, kunne like gjerne bytte ut sjekksummen.</p>
 </section>
 <section class="article solo"><div class="prose">
 <h2>1. Bygg programmet</h2>
@@ -546,23 +547,23 @@ def storage():
     ("En maskin i Norge med Docker", "Det kan være en liten leid tjener hos en norsk leverandør eller en maskin hjemme som kan nås utenfra. Port 80 og 443 må være åpne."),
     ("To navn som peker på maskinen", "Ett som folk bruker, og ett som bare du bruker, for eksempel <code>s3.dittdomene.no</code> og <code>admin.dittdomene.no</code>."),
     ("Et sted til sikkerhetskopien", "Det kan være en annen disk eller en annen maskin du når med ssh, men den skal ikke stå ved siden av tjeneren."),
-    ("Programmene", "Du trenger <code>git</code>, <code>openssl</code> og <code>rsync</code>, og resten henter skriptet selv."),
+    ("Programmene", "Du trenger <code>git</code>, <code>openssl</code> og <code>rsync</code>, og helst GitHubs <code>gh</code>, som skriptet bruker til å kontrollere {NAME} før det tar programmet i bruk. Resten henter skriptet selv."),
 ])}</section>
 <section class="more"><h2>Slik setter du det opp</h2><div>
 <p><strong>1. Hent filene</strong> til maskinen, og gå til mappa med oppsettet.</p>
 <pre {pre}><code>git clone {REPO} && cd ekorn/deploy/lager</code></pre>
-<p><strong>2. Legg programmet <code>ekorn</code> for Linux i mappa.</strong> Ferdige nedlastinger kommer med neste utgivelse, og da henter skriptet det selv. Til da bygger du det ({a(u("download"), "Kom i gang")}) og kopierer <code>target/release/ekorn</code> hit.</p>
+<p><strong>2. Programmet <code>ekorn</code> for Linux.</strong> Skriptet henter den utgaven av {NAME} det hører til, og bruker den bare når <code>gh attestation verify</code> bekrefter at fila ble bygget av {NAME} fra den utgaven. Har ikke maskinen <code>gh</code>, kontrollerer du fila på din egen maskin og gir skriptet sjekksummen som <code>EKORN_SHA256</code>. Har du bygget programmet selv ({a(u("download"), "Kom i gang")}), legger du <code>target/release/ekorn</code> i mappa, og da brukes det.</p>
 <p><strong>3. Kjør oppsettet.</strong> Alt står på én linje: adressene, hvor mye av disken lagringen kan bruke, navnet folk ser, hvem som driver stedet og hvordan du kan nås, og plassen hvert selskap får, i MB. <code>KOPI_TIL</code> er stedet der sikkerhetskopien skal ligge.</p>
-<pre {pre}><code>KOPI_TIL=bruker@annen-maskin:ekorn-lager \\
+<pre {pre}><code>sudo KOPI_TIL=bruker@annen-maskin:ekorn-lager \\
   ./sett-opp.sh s3.dittdomene.no admin.dittdomene.no 100G \\
   aapent "Hos Ola" "Ola, ola@example.no" 200</code></pre>
-<p>Skriptet lager hemmelighetene, starter lagringen med https, tar den første sikkerhetskopien og setter opp en ny hver natt. Du kan kjøre det på nytt uten at noe blir endret. Til slutt skriver det ut adressene og et admin-token. Tokenet gir full tilgang til tjeneren, så det skal du ikke sende til noen.</p>
+<p>Skriptet kjøres som root. Det lager hemmelighetene, starter lagringen med https, tar den første sikkerhetskopien og setter opp en ny hver natt. Du kan kjøre det på nytt uten at noe blir endret. Til slutt skriver det ut adressene og et admin-token. Tokenet kan opprette og stenge plasser, men ikke lese nøklene til dem, og admin-adressen svarer bare maskinene du har nevnt i <code>ADMIN_TILLAT</code>. Send det likevel ikke til noen.</p>
 <p><strong>4. Prøv selv.</strong> Åpne «Lagring» i {NAME}, velg «En invitasjon» og lim inn <code>https://s3.dittdomene.no</code>. {NAME} viser hvem som driver stedet og hvor det ligger, og prøver det med en gang.</p>
 <p><strong>5. Del adressen.</strong> Alle som bruker {NAME}, kan bli med på samme måte. De trenger ingen konto, og ingenting om selskapet deres blir sendt.</p>
 <p class="fine">Vil du bare ha med venner, sløyfer du <code>aapent</code> og det som kommer etter. Da lager du en invitasjon til hver venn i vinduet, under «Lagring» og «Driv et lagringssted for venner …».</p>
 </div></section>
 <section class="more"><h2>Sikkerhetskopien av tjeneren</h2>{facts([
-    ("En kopi hver natt", "Hver natt kopierer skriptet <code>kopi.sh</code> alt til stedet du oppga, og skriver en linje med tidspunktet i <code>kopi.log</code>, også når det mislykkes."),
+    ("En kopi hver natt", "Hver natt kopierer skriptet <code>kopi.sh</code> alt til stedet du oppga, og skriver en linje med tidspunktet i <code>/var/log/ekorn-lager-kopi.log</code>, også når det mislykkes."),
     ("Brukerne ser datoen", f"Stedet oppgir når det sist tok sikkerhetskopi. {NAME} viser datoen når noen legger til stedet, og den årlige kontrollen sier fra hvis kopien mangler eller er eldre enn 35 dager."),
     ("Hente tilbake", "På en ny maskin kjører du <code>./hent-tilbake.sh</code> med stedet der sikkerhetskopien ligger, og deretter oppsettet på nytt med de samme adressene."),
     ("Hold den for deg selv", "Sikkerhetskopien inneholder hemmelighetene til tjeneren. Det folk har lagret, er kryptert fra før."),
@@ -572,6 +573,12 @@ def storage():
     ("Grenser mot misbruk", "Hver adresse kan opprette tre nye plasser i døgnet, alle til sammen 200 i døgnet, og tjeneren tar 2000 plasser i alt. Tallene kan du endre."),
     ("Tilgangsloggen", "Loggen får én linje per forespørsel, med tidspunkt, plass og om det ble skrevet eller lest. Adressen til den som spurte og innholdet blir aldri logget."),
     ("Loggene fyller ikke disken", "Hver tjeneste beholder høyst fem loggfiler på 10 MB."),
+])}</section>
+<section class="more"><h2>Hvis tjeneren blir angrepet</h2>{facts([
+    ("Kopiene kan ikke leses", "Hver kopi er kryptert på eierens maskin, med en nøkkel som aldri forlater den. Den som tar over tjeneren, ser filnavnene, som har organisasjonsnummeret og året i seg, og hvor store filene er, men ikke hva som står i dem."),
+    ("Kopiene kan ikke forfalskes", f"Lista over kopiene er signert med eierens nøkkel, og {NAME} sjekker hver kopi mot den. En kopi som er byttet ut, blir oppdaget, og {NAME} legger en hel kopi tilbake i stedet."),
+    ("Men de kan slettes", f"Den som eier tjeneren, kan slette eller holde tilbake det som ligger der. Den årlige kontrollen sier fra til hver eier når en kopi mangler, og legger den tilbake. Den som bare har dette stedet, har originalen alene til et nytt sted er lagt til."),
+    ("Nye tokener", "Påmeldingen og du har hvert ditt token, med bare det hver trenger. Tror du et av dem har kommet på avveie, kjører du oppsettet på nytt med <code>ROTER=1</code>, så slutter de gamle å virke."),
 ])}</section>
 <section class="more"><h2>Før du åpner for andre</h2><div>
 <p>Påmeldingen, invitasjonene, sikkerhetskopien og gjenopprettingen er prøvd mot en ekte lagringstjener. Regn likevel med at noe kan måtte rettes første gang du kjører skriptene på en leid tjener med Docker, så prøv hele kjeden selv før du deler adressen, og si fra om det du finner på {a(REPO + "/issues", "GitHub")}.</p>

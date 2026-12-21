@@ -153,7 +153,8 @@ def download():
     <li><a class="button" href="{REPO}">Mac</a><span class="fine">There is no app with a window for Mac yet. The terminal program <code>ekorn</code> can be built with Rust.</span></li>
     <li><a class="button" href="{REPO}">Windows</a><span class="fine">There is no app with a window for Windows yet. The terminal program <code>ekorn</code> can be built with Rust.</span></li>
   </ul>
-  <p class="fine">The buttons take you to the source code on GitHub. Ready-made downloads are coming with the next release, under {a(REPO + "/releases", "Releases on GitHub")}, with a checksum for each file. If you are not sure that your company suits {NAME}, {a(e("check"), "see whether it fits before you build anything")}.</p>
+  <p class="fine">The buttons take you to the source code on GitHub. Ready-made downloads are coming with the next release, under {a(REPO + "/releases", "Releases on GitHub")}. If you are not sure that your company suits {NAME}, {a(e("check"), "see whether it fits before you build anything")}.</p>
+  <p class="fine">Each file is built on GitHub from the source code and carries a signed attestation of the release and the commit it was built from. Before you open a file you can check it with GitHub’s command-line tool: <code>gh attestation verify &lt;file&gt; --repo mmichelli/Ekorn</code>. The checksum beside each file tells you only that the download arrived whole, since anyone able to swap the file could just as easily swap the checksum.</p>
 </section>
 <section class="article solo"><div class="prose">
 <h2>1. Build the app</h2>

@@ -1,9 +1,35 @@
 # To adresser, begge med https. Vennene bruker S3-adressen. Admin-adressen bruker bare du,
-# fra Ekorn, med admin-tokenet.
+# fra Ekorn, med admin-tokenet, og bare fra adressene i ADMIN_TILLAT (sett-opp.sh).
+{
+	# Caddys eget admin-endepunkt er av: oppsettet endres bare ved å starte Caddy på nytt.
+	admin off
+	# Den som åpner en forbindelse og aldri sender noe, holder den ikke åpen lenge.
+	servers {
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+	}
+}
+
+# Svarene kan ikke vises som en nettside, rammes inn eller lastes over http.
+(hoder) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Content-Security-Policy "default-src 'none'; frame-ancestors 'none'; sandbox"
+		-Server
+	}
+}
+
 {$S3_VERT} {
+	import hoder
 	# Påmeldingen til et lagringssted alle kan bruke. Den svarer bare når den kjører
 	# (./sett-opp.sh … aapent). Ekorn lager aldri en bøtte som heter bare «ekorn», så
-	# stien kolliderer ikke med S3.
+	# stien kolliderer ikke med S3. Grensene for hvor mange plasser som gis, er i påmeldingen
+	# selv (docs/lager-drift.md): Caddy har ingen innebygd grense per adresse.
 	handle /ekorn/lager* {
 		reverse_proxy paamelding:8377
 	}
@@ -17,5 +43,14 @@
 }
 
 {$ADMIN_VERT} {
-	reverse_proxy garage:3903
+	import hoder
+	# Stengt med mindre ADMIN_TILLAT er satt: ingen kan komme fra 255.255.255.255. Garage
+	# krever i tillegg et gyldig token.
+	@tillatt remote_ip {$ADMIN_TILLAT:255.255.255.255/32}
+	handle @tillatt {
+		reverse_proxy garage:3903
+	}
+	handle {
+		abort
+	}
 }

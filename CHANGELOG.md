@@ -11,6 +11,31 @@ Alle merkbare endringer i Ekorn dokumenteres her. Formatet følger løst
 Versjonene til og med 1.4.1 oppgir hvilken Wenche-versjon de er testet mot. Fra 1.5.0
 sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
 
+## [1.6.0]
+
+### Utgivelsene og lagringstjeneren tåler et angrep bedre
+
+- **Hver nedlasting har en signert attest** (`gh attestation verify <fil> --repo mmichelli/Ekorn`)
+  som viser arbeidsflyten og commiten den ble bygget fra. Filene bygges bare fra taggen:
+  valget `kilde` i `nedlasting.yml` er borte. Sjekksummene (`.sha256`) ligger der fortsatt, men
+  nettstedet, README og dokumentasjonen sier nå at de bare viser at nedlastingen er hel.
+- **Byggejobbene kan bare lese repoet.** Det å legge filer ved en utgivelse skjer i en egen jobb
+  som bare henter artefaktene, og bare den har skrivetilgang. Alle actions står med full
+  commit-SHA, ingen utsjekking beholder tokenet, Inno Setup hentes i en fast versjon med
+  sjekksum, pip-pakkene i TLA+-sjekken har faste versjoner, og en utgivelse bygges uten
+  hurtiglageret fra andre kjøringer. Windows-installasjonen heter `ekorn-<tag>-windows-setup.exe`
+  i utgivelsen.
+- **Lagringstjeneren (`deploy/lager`):** `sett-opp.sh` kjøres som root, henter en fast utgave av
+  Ekorn (`EKORN_VERSJON`, aldri «siste») over https og bruker den bare når attesten eller
+  `EKORN_SHA256` stemmer. Påmeldingen og eieren får hvert sitt admin-token med bare de
+  funksjonene Ekorn bruker, og `admin_token` med full tilgang tas bort fra `garage.toml`
+  (`ROTER=1` lager nye). Admin-adressen er stengt unntatt for `ADMIN_TILLAT`, og Caddys eget
+  admin-endepunkt er av. Garage, påmeldingen og Caddy kjører som en vanlig bruker, med
+  `read_only`, `cap_drop: [ALL]` og `no-new-privileges`, og bildene står med sjekksum. Cron
+  kjører en kopi av `kopi.sh` som bare root kan endre, og loggen ligger i
+  `/var/log/ekorn-lager-kopi.log`. `docs/lager-drift.md` har et nytt avsnitt om hva den som tar
+  over tjeneren, kan og ikke kan.
+
 ## [1.5.0]
 
 ### Lån fra et annet selskap, med renter
@@ -688,6 +713,7 @@ Første versjonerte utgave.
 
 **Testet mot Wenche ≥ 0.24.0.**
 
+[1.6.0]: https://github.com/mmichelli/Ekorn/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/mmichelli/Ekorn/releases/tag/v1.5.0
 [1.4.1]: https://github.com/olefredrik/Bodil/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/olefredrik/Bodil/compare/v1.3.0...v1.4.0

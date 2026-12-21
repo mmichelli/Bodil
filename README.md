@@ -1,6 +1,6 @@
 # Ekorn
 
-[![Utgivelse](https://img.shields.io/badge/release-v1.5.0-blue)](https://github.com/mmichelli/Ekorn/releases/latest)
+[![Utgivelse](https://img.shields.io/badge/release-v1.6.0-blue)](https://github.com/mmichelli/Ekorn/releases/latest)
 [![Lisens: MIT](https://img.shields.io/badge/lisens-MIT-blue)](LICENSE)
 [![Skrevet i Rust](https://img.shields.io/badge/skrevet%20i-Rust-b7410e)](crates/)
 [![Nettsted](https://img.shields.io/badge/nettsted-ekorn.michelli.no-1b2a4a)](https://ekorn.michelli.no/)
@@ -39,7 +39,9 @@ Hvert tall kontrolleres mot bokføringsmodellen før noe skrives. Alt som gjøre
 
 ## Kom i gang
 
-Ferdige nedlastinger kommer med neste utgivelse, under [Releases](https://github.com/mmichelli/ekorn/releases) på GitHub: Linux med vinduet, og terminalprogrammet for Mac og Windows. Til da bygger du fra kildekoden, med [Rust](https://rustup.rs) installert:
+Ferdige nedlastinger kommer med neste utgivelse, under [Releases](https://github.com/mmichelli/ekorn/releases) på GitHub: Linux med vinduet, og terminalprogrammet for Mac og Windows. Hver fil bygges på GitHub fra taggen og får en signert attest. Kontroller fila før du åpner den, med `gh attestation verify <fil> --repo mmichelli/Ekorn`. Sjekksummen (`.sha256`) ved siden av sier bare at nedlastingen kom hel fram: den som kunne bytte ut fila, kunne bytte ut sjekksummen også.
+
+Til da bygger du fra kildekoden, med [Rust](https://rustup.rs) installert:
 
 ```bash
 sudo apt install libgtk-4-dev libadwaita-1-dev     # Ubuntu 24.04 eller nyere, bare for vinduet

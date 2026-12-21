@@ -294,23 +294,23 @@ def storage():
     ("A machine in Norway with Docker", "It can be a small rented server with a Norwegian provider, or a machine at home that can be reached from outside. Ports 80 and 443 must be open."),
     ("Two names that point to the machine", "One that people use, and one that only you use, for example <code>s3.dittdomene.no</code> and <code>admin.dittdomene.no</code>."),
     ("Somewhere for the backup", "It can be another disk, or another machine you reach with ssh, but it should not stand beside the server."),
-    ("The programs", "You need <code>git</code>, <code>openssl</code> and <code>rsync</code>, and the script fetches the rest itself."),
+    ("The programs", "You need <code>git</code>, <code>openssl</code> and <code>rsync</code>, and preferably GitHub’s <code>gh</code>, which the script uses to check {NAME} before it puts the program to work. The script fetches the rest itself."),
 ])}</section>
 <section class="more"><h2>How to set it up</h2><div>
 <p><strong>1. Fetch the files</strong> to the machine, and go to the folder with the set-up.</p>
 <pre {PRE}><code>git clone {REPO} && cd ekorn/deploy/lager</code></pre>
-<p><strong>2. Put the <code>ekorn</code> program for Linux in the folder.</strong> Ready-made downloads are coming with the next release, and the script will then fetch it itself. Until then you build it ({a(e("download"), "Get started")}) and copy <code>target/release/ekorn</code> here.</p>
+<p><strong>2. The <code>ekorn</code> program for Linux.</strong> The script fetches the release of {NAME} it belongs to, and uses it only once <code>gh attestation verify</code> confirms that the file was built by {NAME} from that release. If the machine has no <code>gh</code>, you check the file on your own computer and give the script its checksum as <code>EKORN_SHA256</code>. If you have built the program yourself ({a(e("download"), "Get started")}), put <code>target/release/ekorn</code> in the folder and that is what runs.</p>
 <p><strong>3. Run the set-up.</strong> Everything goes on one line: the addresses, how much of the disk the storage may use, the name people see, who runs the place and how you can be reached, and the space each company gets, in MB. <code>KOPI_TIL</code> is where the backup is to be kept.</p>
-<pre {PRE}><code>KOPI_TIL=bruker@annen-maskin:ekorn-lager \\
+<pre {PRE}><code>sudo KOPI_TIL=bruker@annen-maskin:ekorn-lager \\
   ./sett-opp.sh s3.dittdomene.no admin.dittdomene.no 100G \\
   aapent "Hos Ola" "Ola, ola@example.no" 200</code></pre>
-<p>The script makes the secrets, starts the storage with https, takes the first backup and sets up a new one every night. You can run it again without anything being changed. At the end it prints the addresses and an admin token. The token gives full access to the server, so send it to no one.</p>
+<p>The script runs as root. It makes the secrets, starts the storage with https, takes the first backup and sets up a new one every night. You can run it again without anything being changed. At the end it prints the addresses and an admin token. The token can create and close spaces but cannot read their keys, and the admin address answers only the machines you have named in <code>ADMIN_TILLAT</code>. Even so, send it to no one.</p>
 <p><strong>4. Try it yourself.</strong> Open “Storage” in {NAME}, choose “An invitation” and paste in <code>https://s3.dittdomene.no</code>. {NAME} shows who runs the place and where it is, and tries it at once.</p>
 <p><strong>5. Share the address.</strong> Anyone who uses {NAME} can join in the same way. They need no account, and nothing about their company is sent.</p>
 <p class="fine">If you want only friends, leave out <code>aapent</code> (“open”) and everything after it. You then make an invitation for each friend in the window, under “Storage” and “Run a storage place for friends…”.</p>
 </div></section>
 <section class="more"><h2>The server’s own backup</h2>{facts([
-    ("A copy every night", "Every night the script <code>kopi.sh</code> copies everything to the place you gave, and writes a line with the time to <code>kopi.log</code>, even when it fails."),
+    ("A copy every night", "Every night the script <code>kopi.sh</code> copies everything to the place you gave, and writes a line with the time to <code>/var/log/ekorn-lager-kopi.log</code>, even when it fails."),
     ("Users see the date", f"The place states when it last took a backup. {NAME} shows the date when someone adds the place, and the annual check says so if the backup is missing or more than 35 days old."),
     ("Restoring", "On a new machine you run <code>./hent-tilbake.sh</code> with the place where the backup is kept, and then the set-up again with the same addresses."),
     ("Keep it to yourself", "The backup contains the server’s secrets. What people have stored is encrypted already."),
@@ -320,6 +320,12 @@ def storage():
     ("Limits against misuse", "Each address can create three new spaces a day, all addresses together 200 a day, and the server takes 2000 spaces in all. You can change these figures."),
     ("The access log", "The log gets one line per request, with the time, the space and whether it was written or read. The address of whoever asked, and the contents, are never logged."),
     ("The logs do not fill the disk", "Each service keeps at most five log files of 10 MB."),
+])}</section>
+<section class="more"><h2>If the server is attacked</h2>{facts([
+    ("The copies cannot be read", "Every copy is encrypted on the owner’s computer, with a key that never leaves it. Whoever takes over the server sees the file names, which carry the organisation number and the year, and how large the files are, but not what is in them."),
+    ("The copies cannot be forged", f"The list of copies is signed with the owner’s key, and {NAME} checks every copy against it. A copy that has been swapped is found out, and {NAME} puts a whole copy back in its place."),
+    ("But they can be deleted", "Whoever owns the server can delete or withhold what is stored there. The annual check tells each owner when a copy is missing, and puts it back. Someone who has only this place has the original alone until they add another."),
+    ("New tokens", "The sign-up and you each have a token of your own, with only what each needs. If you think one of them has gone astray, run the set-up again with <code>ROTER=1</code>, and the old ones stop working."),
 ])}</section>
 <section class="more"><h2>Before you open it to others</h2><div>
 <p>Signing up, invitations, the backup and restoring have been tried against a real storage server. Even so, expect that something may need fixing the first time you run the scripts on a rented server with Docker, so try the whole chain yourself before you share the address, and report what you find on {a(REPO + "/issues", "GitHub")}.</p>

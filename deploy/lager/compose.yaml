@@ -2,51 +2,67 @@
 # Se docs/lager-drift.md. Start med ./sett-opp.sh, ikke direkte.
 # Loggene (docker compose logs <tjeneste>) holdes til 5 filer på 10 MB per tjeneste, så de
 # ikke fyller disken. Garage skriver en linje per forespørsel: nøkkel-ID, metode og sti.
+#
+# Hver tjeneste kjører som en vanlig bruker (10001), uten rettigheter i kjernen, med et
+# filsystem den ikke kan skrive til utenom mappene den trenger. Bildene står med sjekksum
+# (@sha256:…), så et bilde som byttes ut under samme navn, ikke startes. Ny versjon: slå opp
+# sjekksummen med docker buildx imagetools inspect <bilde>:<versjon>, og bytt begge.
 x-logg: &logg
   driver: json-file
   options:
     max-size: "10m"
     max-file: "5"
 
+x-herdet: &herdet
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  logging: *logg
+
 services:
   garage:
-    logging: *logg
+    <<: *herdet
     # Samme versjon som Ekorns tester kjører mot.
-    image: dxflrs/garage:v2.6.0
-    restart: unless-stopped
+    image: dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
     volumes:
       - ./garage.toml:/etc/garage.toml:ro
       - ./data/meta:/var/lib/garage/meta
       - ./data/data:/var/lib/garage/data
-    # Bare Caddy når Garage. RPC-porten er for flere noder, og er stengt her.
+    # Bare Caddy og påmeldingen når Garage. RPC-porten er for flere noder, og er stengt her.
     expose: ["3900", "3903"]
 
   # Påmeldingen, bare for et lagringssted alle kan bruke (./sett-opp.sh … aapent). Den gir
   # hver Ekorn som spør, en egen bøtte med kvote. Ekorn-programmet ligger ved siden av.
+  # Tokenet den får, kan bare det påmeldingen gjør (sett-opp.sh lager det), ikke alt.
   paamelding:
-    logging: *logg
+    <<: *herdet
     profiles: ["aapent"]
-    image: ubuntu:24.04
-    restart: unless-stopped
+    image: ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
     command: ["/usr/local/bin/ekorn", "lager", "paamelding", "--lytt", "0.0.0.0:8377"]
     environment:
       EKORN_LAGER: /konfig
       EKORN_DRIFT_TOKEN: ${EKORN_DRIFT_TOKEN:-}
       HOME: /tmp
     working_dir: /tmp
+    tmpfs: ["/tmp:size=16m,noexec,nosuid,nodev"]
     volumes:
       - ./ekorn:/usr/local/bin/ekorn:ro
       - ./paamelding:/konfig:ro
     expose: ["8377"]
 
   caddy:
-    logging: *logg
-    image: caddy:2
-    restart: unless-stopped
+    <<: *herdet
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     ports: ["80:80", "443:443"]
     environment:
       S3_VERT: ${S3_VERT}
       ADMIN_VERT: ${ADMIN_VERT}
+      # Adressene som når admin-API-et (sett-opp.sh, ADMIN_TILLAT). Uten: ingen, for ingen kan
+      # komme fra 255.255.255.255.
+      ADMIN_TILLAT: ${ADMIN_TILLAT:-255.255.255.255/32}
+    tmpfs: ["/config:size=4m,uid=10001,gid=10001,mode=0700", "/tmp:size=4m,noexec,nosuid,nodev"]
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./data/caddy:/data
