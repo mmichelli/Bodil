@@ -25,6 +25,10 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Penger ut til eier utover utestående avsatt utbytte | **Flagg og spør.** Se «Utbetaling uten avsetning» under |
 | Renteinntekt fra banken (kreditrenter) | Andre finansinntekter. Fullt skattepliktig, verken fritaksmetode eller sjablon |
 | Renter belastet av banken på kontoen (debetrenter) | Rentekostnader |
+| Penger inn fra et annet selskap, bekreftet som lån | Andre langsiktige lån (øker gjeld). Se «Lån fra selskap» under |
+| Penger ut til långiveren, bekreftet som nedbetaling, opp til utestående lån fra selskap | Reduserer andre langsiktige lån (gjeld). Rører verken resultat eller egenkapital |
+| Renter på lån fra selskap, betalt fra kontoen | Rentekostnader |
+| Renter långiveren har lagt til lånet (ikke en banktransaksjon) | Rentekostnader, med andre langsiktige lån som motpost. Se «Lån fra selskap» under |
 | Renter på lån i banken, renter betalt til eier (f.eks. på aksjonærlån) eller til Skatteetaten (rentetillegg, forsinkelsesrenter) | **Flagg og spør.** Et lån i banken er utenfor den låste modellen, renter til eier forutsetter en låneavtale, og renter til Skatteetaten kan blandes med skattebetalingen og har egne fradragsregler |
 | Betaling av en regning som sto som leverandørgjeld 01.01 | Reduserer leverandørgjeld (gjeld), er ikke en ny kostnad. Se «Ubetalte regninger» under |
 | Alle andre utbetalinger | Andre driftskostnader |
@@ -104,6 +108,16 @@ Bankeksporten viser bare det som er betalt. En kostnad som gjelder regnskapsåre
 - Før hver slik regning som andre driftskostnader i året, med `leverandoergjeld` som motpost. Bankinnskuddet påvirkes ikke.
 - **Året etter:** står det leverandørgjeld 01.01 (i fjorårets `regnskap.md`, eller i `aapningsbalanse` det første året i Ekorn), skal betalingen i bankeksporten redusere leverandørgjelden og ikke føres som ny kostnad. Knytt betalingen til regningen ut fra beskrivelse og beløp. Avviker beløpet, eller kan betalingen ikke knyttes entydig, flagg og spør.
 - Forskuddsbetalte kostnader og andre periodiseringer er utenfor modellen. Flagg dem.
+
+### Lån fra selskap
+
+Et holdingselskap kan ha lånt penger av et annet selskap, for eksempel til å kjøpe aksjene. Lånet føres som `andre_langsiktige_laan` (konto 2290), og långiveren står i `selskap.yaml` under `laangivere` (selskap og org.nr.). Lånet ved inngangen til det første året i Ekorn er `aapningsbalanse.andre_langsiktige_laan`.
+
+- **Spør brukeren** om hver banklinje til eller fra långiveren: nytt lån, nedbetaling eller renter. Beskrivelsen alene avgjør det ikke. Låneavtalen er påkrevd bilag.
+- **Renter som legges til lånet** i stedet for å betales, står ikke i bankeksporten. Spør etter oppgaven fra långiveren over renter og saldo 31.12, før rentene som rentekostnader med lånet som motpost, og kontroller at saldoen 31.12 stemmer med oppgaven. Oppgaven er påkrevd bilag.
+- Rentene gir fradrag og øker underskuddet til fremføring. Er netto rentekostnader (rentekostnader minus renteinntekter) over 5 millioner kroner i året, kan fradraget avskjæres (skatteloven § 6-41, slå opp med `ekorn lov sktl 6-41`). Flagg og stopp.
+- **Flagg og stopp** når lånet er gjort opp helt eller delvis uten at pengene gikk over kontoen, for eksempel når selskapet selger en eierpost til långiveren og salget gjøres opp mot lånet (motregning). Verken salget eller nedbetalingen står da i bankeksporten.
+- **Flagg og spør** når lånet skal betales tilbake innen ett år eller kan kreves tilbake når som helst (kortsiktig gjeld), når det er i en annen valuta, eller har andre vilkår enn rente og nedbetaling. Det er utenfor modellen.
 
 ### Salg av eierpost
 
@@ -199,7 +213,7 @@ Skriv en lesbar markdown-fil med disse seksjonene (ikke skriv fødselsnummer i d
 | Overkursfond | 0 | ... |
 | Annen egenkapital | <x> | ... |
 | Lån fra aksjonær | <x> | ... |
-| Andre langsiktige lån | 0 | ... |
+| Andre langsiktige lån | <x> | ... |
 | Leverandørgjeld | 0 | ... |
 | Betalbar skatt | <x> | ... |
 | Skyldige offentlige avgifter | 0 | ... |
@@ -252,6 +266,20 @@ Denne seksjonen er input til neste års bokføring, til `protokoll` og til `avsa
 
 Denne seksjonen er input til neste års bokføring og til `leverandoergjeld` i `config.yaml` (`ekorn config`). Skriv «Ingen» i den første tabellen hvis brukeren bekreftet at det ikke er ubetalte regninger.
 
+## Lån fra selskap
+Bare når selskapet har lån fra et annet selskap.
+
+Långiver: <selskap> (org.nr. <org.nr.>).
+
+| Post | <år> |
+|---|--:|
+| Lån fra selskap 01.01 | <x> |
+| Innbetalt (+) / nedbetalt (−) i året | <x> |
+| Renter lagt til lånet | <x> |
+| **Lån fra selskap 31.12** | <x> |
+
+«Renter lagt til lånet» er ikke en banklinje: `ekorn sjekk` og `scripts/tla_sjekk.py` fører den som en hendelse 31.12. Lån fra selskap 31.12 er `andre_langsiktige_laan` i balansen.
+
 ## Transaksjonslogg
 | Dato | Beskrivelse | Beløp | Klassifisert som |
 |---|---|--:|---|
@@ -270,6 +298,9 @@ Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start c
 |---|---|
 | `Lån fra aksjonær (innskudd)` | Penger inn fra eier |
 | `Lån fra aksjonær (nedbetaling)` | Penger ut til eier, bekreftet som nedbetaling |
+| `Lån fra selskap (innbetaling)` | Penger inn fra et annet selskap, bekreftet som lån |
+| `Lån fra selskap (nedbetaling)` | Penger ut til långiveren, bekreftet som nedbetaling |
+| `Renter på lån fra selskap` | Renter på lånet, betalt fra kontoen |
 | `Avsatt utbytte (utbetaling)` | Penger ut til eier mot utestående avsatt utbytte |
 | `Utbytte vedtatt i året` | Utbytte vedtatt og utbetalt i året, uten forutgående avsetning |
 | `Utbytte fra datterselskap (NN %)` | Mottatt utbytte, eierandel 20 % eller mer. NN er eierandelen |

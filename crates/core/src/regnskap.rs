@@ -3,7 +3,7 @@
 use std::path::Path;
 
 /// Balanselinjene i den låste modellen: (nøkkel i låsen, start på etiketten i tabellen).
-pub const BALANSELINJER: [(&str, &str); 13] = [
+pub const BALANSELINJER: [(&str, &str); 14] = [
     ("aksjer_i_datterselskap", "aksjer i datterselskap"),
     ("investeringer_i_tilknyttet_selskap", "investeringer i tilknyttet selskap"),
     ("andre_aksjer", "andre aksjer"),
@@ -13,6 +13,7 @@ pub const BALANSELINJER: [(&str, &str); 13] = [
     ("overkursfond", "overkursfond"),
     ("annen_egenkapital", "annen egenkapital"),
     ("laan_fra_aksjonaer", "lån fra aksjonær"),
+    ("andre_langsiktige_laan", "andre langsiktige lån"),
     ("leverandoergjeld", "leverandørgjeld"),
     ("betalbar_skatt", "betalbar skatt"),
     ("avsatt_utbytte", "avsatt utbytte"),

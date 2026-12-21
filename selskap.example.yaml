@@ -50,6 +50,9 @@ aapningsbalanse:
   laan_fra_aksjonaer: 50000          # Utestående lån fra eier ved årets start
                                      # (her: brukt til å finansiere eierposten under).
                                      # Nedbetaling i året reduserer det
+  andre_langsiktige_laan: 0          # Lån fra et annet selskap ved årets start (med renter
+                                     # som er lagt til lånet). Långiveren føres i
+                                     # laangivere lenger ned. 0 = ingen slike lån
   avsatt_utbytte: 0                  # Utbytte vedtatt i fjorårets regnskap, ennå ikke utbetalt
                                      # 01.01. Utbetalingen i år gjør opp denne gjelden og
                                      # reduserer ikke egenkapitalen på nytt
@@ -57,6 +60,13 @@ aapningsbalanse:
                                      # Normalt 0 for et selskap uten skattepliktig inntekt
   leverandoergjeld: 0                # Ubetalte regninger fra i fjor per 01.01. Betalingen i år
                                      # reduserer gjelden og er ikke en ny kostnad
+
+# Selskap som har lånt selskapet penger (valgfri). Ekorn kjenner igjen banklinjer til og
+# fra dem på navnet, og spør ved årets slutt hvor mye renter som er lagt til lånet.
+# Låneavtalen og oppgaven fra långiveren over renter og saldo er bilag.
+laangivere: []
+#   - selskap: "Långiver AS"
+#     org_nummer: "987654321"
 
 # Eierposter i andre selskap, ført til kostpris (finansielle anleggsmidler).
 # Endres bare når du kjøper eller selger.

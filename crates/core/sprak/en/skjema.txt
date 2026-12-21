@@ -267,9 +267,6 @@ en: Filled in from the Brønnøysund Register Centre. Check the fields, and fill
 nb: Fødselsnummer (lagret: la feltet stå tomt for å beholde det)
 en: National identity number (saved: leave the field blank to keep it)
 
-nb: Gjelden var {g}: kortsiktig {kort} og langsiktig {lang}. Årsregnskapet sier ikke hvor mye som er lån fra aksjonærene, avsatt utbytte, betalbar skatt eller ubetalte regninger. Fordel den på feltene etter notene i årsregnskapet, eller spør regnskapsføreren.
-en: Liabilities were {g}: {kort} current and {lang} long-term. The annual accounts don't say how much of that is loans from the shareholders, dividend payable, tax payable or unpaid bills. Split it across the fields using the notes to the annual accounts, or ask the accountant.
-
 nb: Går ikke opp ennå: eiendeler {e}, egenkapital og gjeld {g}.
 en: Doesn't add up yet: assets {e}, equity and liabilities {g}.
 
@@ -353,3 +350,24 @@ en: The annual accounts in the Register of Company Accounts aren't in kroner, so
 
 nb: Aksjonærer
 en: Shareholders
+
+nb: Gjelden var {g}: kortsiktig {kort} og langsiktig {lang}. Årsregnskapet sier ikke hvor mye som er lån fra aksjonærene, lån fra et annet selskap, avsatt utbytte, betalbar skatt eller ubetalte regninger. Fordel den på feltene etter notene i årsregnskapet, eller spør regnskapsføreren.
+en: The debt was {g}: {kort} short-term and {lang} long-term. The annual accounts don't say how much of it is loans from the shareholders, a loan from another company, dividend payable, tax payable or unpaid bills. Split it across the fields using the notes to the annual accounts, or ask the accountant.
+
+nb: Lån fra et annet selskap, med renter lagt til
+en: Loan from another company, with interest added
+
+nb: Organisasjonsnummeret til långiveren
+en: The lender's organisation number
+
+nb: Selskapet som har lånt selskapet pengene (tomt hvis ingen)
+en: The company that lent the company the money (empty if none)
+
+nb: Lånet kan ikke være mindre enn 0.
+en: The loan can't be less than 0.
+
+nb: Skriv navnet på selskapet som har lånt selskapet pengene.
+en: Enter the name of the company that lent the company the money.
+
+nb: Skriv organisasjonsnummeret til långiveren: 9 siffer med riktig kontrollsiffer. Det står på låneavtalen og i Enhetsregisteret.
+en: Enter the lender's organisation number: 9 digits with the right check digit. It is on the loan agreement and in the Central Coordinating Register for Legal Entities.

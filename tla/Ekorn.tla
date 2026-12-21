@@ -52,10 +52,11 @@ vars == <<bal, res, fremfoert, friEKSist, skattIB, fjor, aarNr, saldo, ub>>
 \*   2020 Overkurs                      8000 Utbytte, eierpost 20 % eller mer
 \*   2050 Annen egenkapital             8050 Renteinntekt
 \*   2250 Lån fra aksjonær              8071 Utbytte, eierpost under 20 %
+\*   2290 Andre langsiktige lån (lån fra selskap)
 \*   8078 Gevinst ved salg av aksjer    8150 Rentekostnad
 \*   8178 Tap ved salg av aksjer        8300 Skattekostnad
 \*   8920 Avsatt utbytte (disponering)  8960 Overført annen egenkapital
-Kontoer == {1300, 1330, 1350, 1920, 2000, 2020, 2050, 2250, 2400, 2500, 2800,
+Kontoer == {1300, 1330, 1350, 1920, 2000, 2020, 2050, 2250, 2290, 2400, 2500, 2800,
             7790, 8000, 8050, 8071, 8078, 8150, 8178, 8300, 8920, 8960}
 
 \* Eierpostene i balansen, etter rskl. § 1-3 og § 1-4: datterselskap ved kontroll
@@ -64,6 +65,12 @@ Kontoer == {1300, 1330, 1350, 1920, 2000, 2020, 2050, 2250, 2400, 2500, 2800,
 Kategorier == {"datter", "tilknyttet", "andre"}
 
 Resultatkontoer == {k \in Kontoer : k >= 3000}
+
+\* Netto rentekostnader over terskelen er utenfor modellen: «Avskjæring av
+\* rentefradrag etter tredje ledd foretas bare dersom netto rentekostnader
+\* overstiger et terskelbeløp. ... For selskap mv. som ikke er i konsern er
+\* terskelbeløpet 5 millioner kroner» (skatteloven § 6-41 fjerde ledd).
+RenteTerskel == 5000000
 
 NullRes == [drift |-> 0, utbFritatt |-> 0, utbDatterSjablon |-> 0, utbAndre |-> 0,
             fin |-> 0, rente |-> 0, gevinst |-> 0, tap |-> 0,
@@ -100,7 +107,7 @@ Egenkapital ==
     bal.aksjekapital + bal.overkurs + bal.annenEK + ResultatHittil + res.ikkeKrevd
     - res.vedtatt
 
-Gjeld == bal.laan + bal.lev + bal.skatt + bal.avsatt
+Gjeld == bal.laan + bal.andreLaan + bal.lev + bal.skatt + bal.avsatt
 
 \* Skatteberegningen ved årsavslutning. u = ubetalte regninger per 31.12.
 Driftskost(u) == res.drift + u
@@ -179,6 +186,14 @@ Bilag(h) ==
             <<(2500 :> h.belop) @@ (8300 :> -h.belop)>>
       [] h.type = "leverandor_betalt" ->
             <<(2400 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "laan_fra_selskap" ->
+            <<(1920 :> h.belop) @@ (2290 :> -h.belop)>>
+      [] h.type = "nedbetaling_selskapslaan" ->
+            <<(2290 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "renter_selskapslaan" ->
+            <<(8150 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "renter_lagt_til_laan" ->
+            <<(8150 :> h.belop) @@ (2290 :> -h.belop)>>
       [] h.type = "aarsslutt" ->
             LET u    == h.ubetalt
                 rest == Aarsresultat(u) - h.avsetning
@@ -194,7 +209,8 @@ Init ==
     /\ bal = [bank |-> Aapning.bank, datter |-> Aapning.datter,
               tilknyttet |-> Aapning.tilknyttet, andre |-> Aapning.andre,
               aksjekapital |-> Aapning.aksjekapital, overkurs |-> Aapning.overkurs,
-              annenEK |-> Aapning.annenEK, laan |-> Aapning.laan, lev |-> Aapning.lev,
+              annenEK |-> Aapning.annenEK, laan |-> Aapning.laan,
+              andreLaan |-> Aapning.andreLaan, lev |-> Aapning.lev,
               skatt |-> Aapning.skatt, avsatt |-> Aapning.avsatt]
     /\ res = NullRes
     /\ fremfoert = Aapning.fremfoert
@@ -211,6 +227,7 @@ Init ==
                    [] k = 2020 -> -Aapning.overkurs
                    [] k = 2050 -> -Aapning.annenEK
                    [] k = 2250 -> -Aapning.laan
+                   [] k = 2290 -> -Aapning.andreLaan
                    [] k = 2400 -> -Aapning.lev
                    [] k = 2500 -> -Aapning.skatt
                    [] k = 2800 -> -Aapning.avsatt
@@ -352,6 +369,38 @@ LeverandorBetalt(h) ==
     /\ bal' = [bal EXCEPT !.bank = @ - h.belop, !.lev = @ - h.belop]
     /\ UNCHANGED res /\ Uendret
 
+\* Lån fra et annet selskap (andre langsiktige lån). Penger inn som lån, og
+\* nedbetaling høyst utestående lån: rører verken resultat eller egenkapital.
+LaanFraSelskap(h) ==
+    /\ h.type = "laan_fra_selskap"
+    /\ h.belop > 0
+    /\ bal' = [bal EXCEPT !.bank = @ + h.belop, !.andreLaan = @ + h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+NedbetalingSelskapslaan(h) ==
+    /\ h.type = "nedbetaling_selskapslaan"
+    /\ h.belop > 0
+    /\ h.belop <= bal.andreLaan
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop, !.andreLaan = @ - h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+\* Renter på lånet, betalt fra kontoen: rentekostnad.
+RenterSelskapslaan(h) ==
+    /\ h.type = "renter_selskapslaan"
+    /\ h.belop > 0
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop]
+    /\ res' = [res EXCEPT !.rente = @ + h.belop]
+    /\ Uendret
+
+\* Renter långiveren har lagt til lånet. Ingen banktransaksjon: oppgaven fra
+\* långiveren er bilaget. Rentekostnad, og lånet øker like mye.
+RenterLagtTilLaan(h) ==
+    /\ h.type = "renter_lagt_til_laan"
+    /\ h.belop > 0
+    /\ bal' = [bal EXCEPT !.andreLaan = @ + h.belop]
+    /\ res' = [res EXCEPT !.rente = @ + h.belop]
+    /\ Uendret
+
 -----------------------------------------------------------------------------
 (* Årsavslutning: ubetalte regninger per 31.12, skatt, avsetning av utbytte. *)
 
@@ -359,6 +408,7 @@ Aarsslutt(h) ==
     /\ h.type = "aarsslutt"
     /\ h.ubetalt >= 0
     /\ h.avsetning >= 0
+    /\ res.rente - res.fin <= RenteTerskel * Krone
     /\ LET u       == h.ubetalt
            skatt   == Skattekostnad(u)
            nyEK    == bal.annenEK + Aarsresultat(u) - h.avsetning - res.vedtatt
@@ -402,6 +452,10 @@ Modell(h) ==
     \/ SkattBetalt(h)
     \/ SkattIkkeKrevd(h)
     \/ LeverandorBetalt(h)
+    \/ LaanFraSelskap(h)
+    \/ NedbetalingSelskapslaan(h)
+    \/ RenterSelskapslaan(h)
+    \/ RenterLagtTilLaan(h)
     \/ Aarsslutt(h)
 
 \* Modellen og hovedboken føres i samme steg. Ved årsavslutning tas
@@ -440,6 +494,7 @@ HovedbokStemmer ==
     /\ -saldo[2020] = bal.overkurs
     /\ -saldo[2050] = bal.annenEK - res.vedtatt
     /\ -saldo[2250] = bal.laan
+    /\ -saldo[2290] = bal.andreLaan
     /\ -saldo[2400] = bal.lev
     /\ -saldo[2500] = bal.skatt
     /\ -saldo[2800] = bal.avsatt
@@ -465,7 +520,7 @@ AvsluttetAarErDisponert ==
 
 \* Ingen gjeldspost, eierpost eller fremført underskudd blir negativ.
 IngenNegativePoster ==
-    /\ bal.laan >= 0 /\ bal.lev >= 0 /\ bal.skatt >= 0 /\ bal.avsatt >= 0
+    /\ bal.laan >= 0 /\ bal.andreLaan >= 0 /\ bal.lev >= 0 /\ bal.skatt >= 0 /\ bal.avsatt >= 0
     /\ bal.datter >= 0 /\ bal.tilknyttet >= 0 /\ bal.andre >= 0
     /\ fremfoert >= 0
 
@@ -497,6 +552,15 @@ LaanRoererIkkeEK ==
 
 \* Betaling av skatt og leverandørgjeld er ikke en ny kostnad. (Skatt som ikke
 \* kreves inn, går ikke gjennom banken, og reduserer skattekostnaden.)
+\* Lån fra selskap: innbetaling og nedbetaling rører verken resultat eller
+\* egenkapital. Det eneste som endrer lånet ellers, er renter lagt til det, og
+\* de er en rentekostnad like stor som økningen, uten bevegelse i banken.
+SelskapslaanBareRenterIResultat ==
+    [][bal'.andreLaan # bal.andreLaan =>
+         \/ Egenkapital' = Egenkapital /\ res' = res
+         \/ /\ bal'.bank = bal.bank
+            /\ res' = [res EXCEPT !.rente = @ + (bal'.andreLaan - bal.andreLaan)]]_vars
+
 BetalingErIkkeKostnad ==
     [][(bal'.bank < bal.bank /\ (bal'.skatt < bal.skatt \/ bal'.lev < bal.lev))
            => res' = res]_vars

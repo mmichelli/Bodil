@@ -1021,12 +1021,6 @@ en: The annual accounts for {fjoraar} can only be approved after {fjoraar} has e
 nb: Årsregnskapet for {fjoraar}, slik det ble sendt inn
 en: The annual accounts for {fjoraar}, as filed
 
-nb: andre bankkontoer, lånet fra deg, saldoen 31.12, ubetalte regninger og utbytte
-en: other bank accounts, your loan to the company, the balance at 31.12, unpaid bills, and dividend
-
-nb: andre bankkontoer, saldoen 31.12, ubetalte regninger og utbytte
-en: other bank accounts, the balance at 31.12, unpaid bills, and dividend
-
 nb: Betalbar skatt som ikke kreves inn
 en: Tax payable that won't be collected
 
@@ -1068,12 +1062,6 @@ en: The tax for {fjoraar} ({rest}) won't be collected, and comes off against thi
 
 nb: Skatten for {aar} er {skatt}. Skatteetaten krever ikke inn krav under 100 kr (skattebetalingsforskriften § 10-4-1). Står det i skatteoppgjøret for {aar} at det ikke er noe å betale, spør veiviseren for {neste} om det, og skatten går da ut av balansen.
 en: The tax for {aar} is {skatt}. The Norwegian Tax Administration (Skatteetaten) doesn't collect claims under 100 kr (skattebetalingsforskriften, the Tax Payment Regulations, § 10-4-1). If the tax assessment for {aar} says there is nothing to pay, the guide for {neste} will ask you about it, and the tax will then come off the balance sheet.
-
-nb: skatteoppgjøret for fjoråret, andre bankkontoer, lånet fra deg, saldoen 31.12, ubetalte regninger og utbytte
-en: last year's tax assessment, other bank accounts, your loan to the company, the balance at 31.12, unpaid bills, and dividend
-
-nb: skatteoppgjøret for fjoråret, andre bankkontoer, saldoen 31.12, ubetalte regninger og utbytte
-en: last year's tax assessment, other bank accounts, the balance at 31.12, unpaid bills, and dividend
 
 nb: Eierpostene i selskap.yaml som er tilknyttet selskap (20 % eller mer), har kostpris {tilknyttet}, men andre aksjer i {fjoraar}/regnskap.md er {andre}. Ekorn kan ikke avgjøre hva som skal flyttes til linjen «Investeringer i tilknyttet selskap». Sjekk eierpostene og kostprisene i selskap.yaml, og avklar med regnskapsfører.
 en: The shareholdings in selskap.yaml that are associates (20 % or more) have a cost price of {tilknyttet}, but other shares in {fjoraar}/regnskap.md are {andre}. Ekorn can't tell what to move to the line "Investeringer i tilknyttet selskap" (investments in associates). Check the shareholdings and cost prices in selskap.yaml, and check with your accountant.
@@ -1125,3 +1113,144 @@ en: The difference is {forskjell}. Check the figures against the balance sheet i
 
 nb: Fra 2027 skal en faktura fra en annen bokføringspliktig komme som elektronisk faktura, som EHF (bokføringsloven § 10 annet ledd), og den skal oppbevares i sitt opprinnelige format (§ 13). Får du bare en PDF, avklar med regnskapsfører.
 en: From 2027, an invoice from another business that keeps accounts must arrive as an e-invoice, such as EHF (bokføringsloven, the Bookkeeping Act, § 10, second paragraph), and be kept in its original format (§ 13). If all you get is a PDF, check with your accountant.
+
+nb: Avtalen viser at pengene er et lån, og vilkårene: rente, og når lånet skal betales tilbake (bokføringsloven § 10). Én avtale dekker alle linjene om lånet.
+en: The agreement shows that the money is a loan, and its terms: the interest, and when the loan is to be repaid (Bookkeeping Act § 10). One agreement covers every line about the loan.
+
+nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene gikk ut, men ikke at de var renter på lånet. Oppgaven fra långiveren viser det.
+en: What is entered in the books must be documented (Bookkeeping Act § 10). The bank statement shows that the money went out, but not that it was interest on the loan. The lender's statement shows that.
+
+nb: Det er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
+en: That is outside what Ekorn keeps books for. The year stops, and an accountant must do the books for it.
+
+nb: Ditt svar, kontrollert mot lånet.
+en: Your answer, checked against the loan.
+
+nb: Et slikt lån står under kortsiktig gjeld, og det fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
+en: A loan like that is short-term debt, which Ekorn doesn't keep books for. The year stops, and an accountant must do the books for it.
+
+nb: Føres som «andre langsiktige lån». Selskapet skylder långiveren pengene, og rentene føres ved årets slutt.
+en: Entered as “other long-term loans”. The company owes the lender the money, and the interest is entered at the end of the year.
+
+nb: Føres som «rentekostnader», og gir fradrag i skatten.
+en: Entered as “interest costs”, and deductible for tax.
+
+nb: Lån fra selskap (innbetaling)
+en: Loan from company (received)
+
+nb: Lån fra selskap (nedbetaling)
+en: Loan from company (repayment)
+
+nb: Låneavtalen med långiveren
+en: The loan agreement with the lender
+
+nb: Lånet fra {laangiver}
+en: The loan from {laangiver}
+
+nb: Lånet skal betales tilbake innen ett år, eller kan kreves tilbake når som helst
+en: The loan is to be repaid within a year, or can be called in at any time
+
+nb: Nedbetaling av lånet fra {laangiver}
+en: Repayment of the loan from {laangiver}
+
+nb: Noe annet: lånet er i en annen valuta, eller har andre vilkår enn rente og nedbetaling
+en: Something else: the loan is in another currency, or has terms other than interest and repayment
+
+nb: Nytt lån fra {laangiver}
+en: New loan from {laangiver}
+
+nb: Oppgaven fra långiveren over renter og saldo for {aar}
+en: The lender's statement of interest and balance for {aar}
+
+nb: Oppgi rentene og saldoen
+en: Enter the interest and the balance
+
+nb: Reduserer «andre langsiktige lån». Verken resultat eller egenkapital endres.
+en: Reduces “other long-term loans”. Neither the result nor the equity changes.
+
+nb: Rentene er en kostnad for selskapet og gir fradrag i skatten. Er netto rentekostnader over 5 millioner kroner, kan fradraget avskjæres (skatteloven § 6-41). Det fører ikke Ekorn.
+en: The interest is a cost for the company and is deductible for tax. If net interest costs are over 5 million kroner, the deduction can be limited (Taxation Act § 6-41). Ekorn doesn't handle that.
+
+nb: Rentene føres som rentekostnad, og lånet øker like mye. Saldoen kontrolleres mot det Ekorn kommer fram til.
+en: The interest is entered as an interest cost, and the loan grows by the same amount. The balance is checked against what Ekorn arrives at.
+
+nb: Rentene som er lagt til lånet, står ikke i banken. Oppgaven fra långiveren dokumenterer dem og saldoen 31.12 (bokføringsloven §§ 10 og 11).
+en: The interest added to the loan isn't in the bank. The lender's statement documents it and the balance at 31.12 (Bookkeeping Act §§ 10 and 11).
+
+nb: Renteoppgaven eller fakturaen fra långiveren
+en: The interest statement or invoice from the lender
+
+nb: Renter lagt til lånet fra selskap
+en: Interest added to the loan from company
+
+nb: Renter lagt til lånet i {aar} (0 hvis ingen)
+en: Interest added to the loan in {aar} (0 if none)
+
+nb: Renter lagt til lånet: {renter}. Saldo 31.12: {saldo}, og stemmer med långiveren.
+en: Interest added to the loan: {renter}. Balance at 31.12: {saldo}, which matches the lender.
+
+nb: Renter på lån fra selskap
+en: Interest on loan from company
+
+nb: Renter på lånet fra {laangiver}, betalt fra kontoen
+en: Interest on the loan from {laangiver}, paid from the account
+
+nb: Renter som ikke betales fra kontoen, men legges til lånet, står ikke i bankeksporten. Långiveren sender en oppgave over renter og saldo ved årets slutt, og den er bilaget.
+en: Interest that isn't paid from the account but added to the loan isn't in the bank export. The lender sends a statement of interest and balance at the end of the year, and that is the attachment.
+
+nb: Saldo på lånet 31.12.{aar} ifølge långiveren
+en: Balance of the loan at 31.12.{aar} according to the lender
+
+nb: Saldoen {saldo} stemmer ikke med lånet 01.01 ({aapning}), linjene om lånet i bankeksporten og rentene du har oppgitt ({renter}). Les tallene en gang til på oppgaven fra långiveren. Er de riktige, mangler en linje om lånet i bankeksporten, en linje er ført som noe annet, eller lånet er gjort opp uten at pengene gikk over kontoen (velg det svaret).
+en: The balance {saldo} doesn't match the loan at 01.01 ({aapning}), the lines about the loan in the bank export and the interest you entered ({renter}). Read the figures on the lender's statement once more. If they are right, a line about the loan is missing from the bank export, a line has been entered as something else, or the loan has been settled without the money going through the account (choose that answer).
+
+nb: Skriv rentene som et beløp i kroner, 0 eller mer, for eksempel 12500.
+en: Enter the interest as an amount in kroner, 0 or more, for example 12500.
+
+nb: Skriv saldoen på lånet som et beløp i kroner, for eksempel 1025000.
+en: Enter the balance of the loan as an amount in kroner, for example 1025000.
+
+nb: Teksten navngir {laangiver}, som har lånt selskapet penger. Låneavtalen og oppgaven fra långiveren viser hva betalingen var.
+en: The text names {laangiver}, which has lent the company money. The loan agreement and the lender's statement show what the payment was.
+
+nb: Utestående lån fra selskap er {laan}, og beløpet er {belop}. En nedbetaling kan ikke være større enn lånet.
+en: The outstanding loan from the company is {laan}, and the amount is {belop}. A repayment can't be larger than the loan.
+
+nb: Ved inngangen til {aar} skyldte selskapet {laangiver} {laan}. Hvor mye renter ble lagt til lånet i {aar}, og hva er saldoen 31.12.{aar}?
+en: At the start of {aar} the company owed {laangiver} {laan}. How much interest was added to the loan in {aar}, and what is the balance at 31.12.{aar}?
+
+nb: andre bankkontoer
+en: other bank accounts
+
+nb: lånet fra deg
+en: the loan from you
+
+nb: lånet fra selskapet
+en: the loan from the company
+
+nb: långiveren
+en: the lender
+
+nb: saldoen 31.12
+en: the balance at 31.12
+
+nb: selskapet som har lånt selskapet penger
+en: the company that lent the company money
+
+nb: skatteoppgjøret for fjoråret
+en: last year's tax assessment
+
+nb: ubetalte regninger
+en: unpaid bills
+
+nb: utbytte
+en: dividend
+
+nb: {foran} og {siste}
+en: {foran}, and {siste}
+
+nb: Lånet er gjort opp, helt eller delvis, uten at pengene gikk over kontoen, for eksempel ved at långiveren kjøpte aksjer av selskapet
+en: The loan has been settled, in full or in part, without the money going through the account, for example by the lender buying shares from the company
+
+nb: Et oppgjør ved motregning står ikke i bankeksporten, og et salg av aksjer til långiveren som gjøres opp mot lånet, fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
+en: A settlement by set-off isn't in the bank export, and Ekorn doesn't keep books for a sale of shares to the lender that is settled against the loan. The year stops, and an accountant must do the books for it.

@@ -13,6 +13,30 @@ sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
 
 ## [1.5.0]
 
+### Lån fra et annet selskap, med renter
+
+- **Ekorn fører et lån fra et annet selskap**, for eksempel et lån holdingselskapet tok opp for å
+  kjøpe aksjene. Lånet står som «andre langsiktige lån» (konto 2290), og långiveren står i
+  `selskap.yaml` under `laangivere`. Lånet ved inngangen til det første året er
+  `aapningsbalanse.andre_langsiktige_laan`, og selskapsskjemaet har felt for lånet og långiveren
+  i alle tre appene.
+- **En banklinje som navngir långiveren, avgjør ikke Ekorn selv.** Veiviseren spør om det er et
+  nytt lån, en nedbetaling (høyst det som er utestående) eller renter betalt fra kontoen.
+- **Renter som legges til lånet**, står ikke i bankeksporten. Ved årets slutt spør veiviseren
+  hvor mye renter som er lagt til, og hva saldoen er 31.12 ifølge långiveren. Rentene føres som
+  rentekostnader med lånet som motpost, og saldoen må stemme. Oppgaven fra långiveren og
+  låneavtalen er påkrevde bilag. `regnskap.md` får seksjonen «Lån fra selskap», og noten om lån
+  oppgir långiveren og saldoen.
+- **Netto rentekostnader over 5 millioner kroner stopper året**, fordi rentefradraget da kan
+  avskjæres (skatteloven § 6-41 fjerde ledd). Et lån som er kortsiktig, eller i en annen valuta,
+  er utenfor modellen, og veiviseren stopper. Det samme gjelder et oppgjør uten bank, for
+  eksempel et salg av aksjer til långiveren som gjøres opp mot lånet.
+- Modellen er endret i alle tre utgavene: `CLAUDE.md` og `bokforing`-skillen, `tla/Ekorn.tla`
+  (med egenskapen `SelskapslaanBareRenterIResultat`) og `crates/core/src/modell.rs`.
+  `config.yaml` fyller `andre_langsiktige_laan`, SAF-T har konto 2290, og
+  `scripts/tla_sjekk.py` leser seksjonen. En lås skrevet før denne versjonen har ikke linjen, og
+  regnes som 0.
+
 ### Wenche er tatt ut
 
 - **Ekorn sender alle tre innsendingene selv**, og Wenche er ikke lenger en del av verktøyet

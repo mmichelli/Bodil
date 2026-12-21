@@ -79,6 +79,7 @@ Ett ord for én ting, overalt.
 | generalforsamling, protokoll | general meeting, minutes |
 | utbytte, avsatt utbytte | dividend, dividend payable |
 | lån fra aksjonær | shareholder loan |
+| lån fra selskap, långiver | loan from company, lender |
 | egenkapital, aksjekapital, overkurs | equity, share capital, share premium |
 | eierpost, aksjer | shareholding, shares |
 | datterselskap | subsidiary |

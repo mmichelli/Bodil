@@ -159,7 +159,8 @@ fn laasen_inneholder_utgaaende_balanse_i_oere() {
     laas::laas(t.path(), 2025, "2026-06-01").unwrap();
     let l: serde_json::Value = serde_json::from_str(&fs::read_to_string(t.path().join("2025/laast.json")).unwrap()).unwrap();
     let b = l["utgaaende_balanse"].as_object().unwrap();
-    assert_eq!(b.len(), 13);
+    assert_eq!(b.len(), 14);
+    assert_eq!(b["andre_langsiktige_laan"], 0);
     assert_eq!(b["investeringer_i_tilknyttet_selskap"], 0);
     assert!(b.values().all(|v| v.is_i64()));
     assert!(l["forrige"].is_null());

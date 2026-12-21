@@ -26,6 +26,11 @@ Kun passive holdingselskaper: selskaper som eier aksjer i andre selskaper og ell
 | Utbytte for regnskapsåret (styrets forslag, ikke en banktransaksjon) | Avsatt utbytte (kortsiktig gjeld), reduserer egenkapital i avsetningsåret |
 | Renteinntekt fra banken | Andre finansinntekter (fullt skattepliktig, ingen fritaksmetode) |
 | Renter belastet av banken på kontoen (debetrenter) | Rentekostnader |
+| Penger inn fra et annet selskap, som eieren bekrefter er et lån | Andre langsiktige lån (gjeld). Långiveren står i `selskap.yaml` (`laangivere`). Låneavtalen er påkrevd bilag. Skal lånet betales tilbake innen ett år, eller kan det kreves tilbake når som helst, er det kortsiktig og utenfor modellen. Et oppgjør uten bank, ved motregning (for eksempel salg av en eierpost til långiveren mot lånet), er også utenfor modellen: flagg og stopp |
+| Penger ut til långiveren, bekreftet som nedbetaling, opp til utestående lån fra selskap | Reduserer andre langsiktige lån (gjeld), ikke egenkapital |
+| Renter på lån fra selskap, betalt fra kontoen | Rentekostnader |
+| Renter långiveren har lagt til lånet (ikke en banktransaksjon) | Rentekostnader, med andre langsiktige lån som motpost. Oppgaven fra långiveren over renter og saldo 31.12 er påkrevd bilag, og saldoen skal stemme med den |
+| Netto rentekostnader over 5 millioner kroner i året | Flagg og stopp. Rentefradraget kan avskjæres (skatteloven § 6-41), og det er utenfor modellen |
 | Renter på lån i banken, til eier eller til Skatteetaten | Flagg og spør. Et lån i banken er utenfor modellen |
 | Alle andre utbetalinger | Driftskostnad. Går betalingen til det offentlige (skatt, gebyr, mulkt), merkes den: den gir ikke alltid fradrag |
 | Kontoen står i minus 31.12 | Flagg og stopp. Gjeld til banken (kassekreditt, overtrekk) er utenfor modellen |
@@ -35,7 +40,7 @@ Kun passive holdingselskaper: selskaper som eier aksjer i andre selskaper og ell
 | Betalbar skatt for fjoråret som ikke kreves inn (skatteoppgjøret viser under 100 kr, ikke en banktransaksjon) | Reduserer betalbar skatt mot årets skattekostnad, som kan bli negativ (skattebetalingsforskriften §§ 10-4-1 og 10-4-3). Bare når skatten 01.01 var under 100 kr; ellers flagg og spør. Skatteoppgjøret er påkrevd bilag |
 | Regning for regnskapsåret som er ubetalt per 31.12 (ikke en banktransaksjon) | Driftskostnad i året, med leverandørgjeld som motpost. Betalingen året etter reduserer leverandørgjelden og er ikke en ny kostnad |
 
-Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra banken og gevinst ved salg av eierpost. Resultatet blir normalt et lite underskudd lik driftskostnadene minus bankrentene, med mindre det er mottatt utbytte. Renteinntekter er fullt skattepliktige (22 %), og er det mottatt utbytte og eierandelen er 90 % eller lavere, gir 3 %-sjablonen i fritaksmetoden en liten skattepliktig inntekt i tillegg. Blir skattepliktig inntekt positiv, føres **skattekostnad** som egen linje før årsresultatet (rskl. § 6-1) med **betalbar skatt** som motpost i balansen. Skatten rundes ned til hele kroner (skattebetalingsforskriften § 10-4-4).
+Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra banken og gevinst ved salg av eierpost. Resultatet blir normalt et lite underskudd lik driftskostnadene og rentekostnadene minus bankrentene, med mindre det er mottatt utbytte. Renteinntekter er fullt skattepliktige (22 %), og er det mottatt utbytte og eierandelen er 90 % eller lavere, gir 3 %-sjablonen i fritaksmetoden en liten skattepliktig inntekt i tillegg. Blir skattepliktig inntekt positiv, føres **skattekostnad** som egen linje før årsresultatet (rskl. § 6-1) med **betalbar skatt** som motpost i balansen. Skatten rundes ned til hele kroner (skattebetalingsforskriften § 10-4-4).
 
 ## Faste regler
 
