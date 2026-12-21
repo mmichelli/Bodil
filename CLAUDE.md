@@ -88,8 +88,8 @@ Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra b
 ## Versjonering og CHANGELOG
 
 - **Hver PR som endrer oppførsel** (skills, workflow, bokføringsmodell, feltmapping) navngir versjonen den utgir: skriv entryen under en `## [X.Y.Z]`-overskrift i `CHANGELOG.md`, ikke under en unavngitt «Ikke utgitt». Velg X.Y.Z etter SemVer-reglene øverst i CHANGELOG. Ren docs/whitespace uten oppførselsendring trenger ingen entry. Gjør dette uoppfordret når du forbereder PR-en.
-- **Er du først ute for den versjonen** (overskriften finnes ikke fra før): opprett `## [X.Y.Z]`, legg til `[X.Y.Z]: …/compare/vFORRIGE...vX.Y.Z` i lenkeblokken nederst, og bump release-badgen i README til `vX.Y.Z` (den er statisk: `img.shields.io/badge/release-vX.Y.Z-blue`). Senere PR-er mot samme versjon føyer bare til en linje under overskriften.
-- Fordi CHANGELOG og badge navngis i PR-ene, er **`/release` bare en tag**: den verifiserer at main er ren og testene grønne, og kjører `git tag` + GitHub Release med noten fra den navngitte seksjonen. Ingen egen versjons-bump-PR. Taggen er versjonen; ingen versjonsfil.
+- **Er du først ute for den versjonen** (overskriften finnes ikke fra før): opprett `## [X.Y.Z]`, legg til `[X.Y.Z]: …/compare/vFORRIGE...vX.Y.Z` i lenkeblokken nederst, og bump release-badgen i README til `vX.Y.Z` (den er statisk: `img.shields.io/badge/release-vX.Y.Z-blue`), sett `version` i `Cargo.toml` og `EKORN_VERSJON` i `deploy/lager/sett-opp.sh` til samme versjon. Senere PR-er mot samme versjon føyer bare til en linje under overskriften.
+- Fordi CHANGELOG og badge navngis i PR-ene, er **`/release` bare en tag**: den verifiserer at main er ren og testene grønne, og kjører `git tag` + GitHub Release med noten fra den navngitte seksjonen. Ingen egen versjons-bump-PR. Nedlastingene bygges ikke når taggen og `Cargo.toml` er ulike.
 
 ## Ansvar
 

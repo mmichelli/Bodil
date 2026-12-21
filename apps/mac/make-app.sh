@@ -2,13 +2,22 @@
 # Bygger «Ekorn.app» av Swift-pakken og Rust-programmene, og en diskfil å dele ut.
 # Kjøres på en Mac med Xcode og Rust, fra roten av repoet:
 #   apps/mac/make-app.sh
+# Med UNIVERSELL=1 virker appen både på Apple silicon og Intel (rustup må ha begge målene).
 # Appen har ingen logikk selv: den starter ekorn-tjeneste (docs/tjeneste.md) og tegner det
 # den får. Prøvefunksjonen falsk-transport er aldri med i det som bygges her.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 VERSJON=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)
-cargo build --release --locked -p ekorn-tjeneste -p ekorn -p ekorn-mcp
-swift build -c release --package-path apps/mac
+PROGRAMMER=(ekorn-tjeneste ekorn ekorn-mcp)
+MAAL=(); ARKITEKTUR=()
+if [ "${UNIVERSELL:-}" = 1 ]; then
+  MAAL=(--target aarch64-apple-darwin --target x86_64-apple-darwin)
+  ARKITEKTUR=(--arch arm64 --arch x86_64)
+fi
+# ${X[@]+…}: bash 3.2 på macOS stopper på en tom liste med set -u.
+cargo build --release --locked "${PROGRAMMER[@]/#/-p}" ${MAAL[@]+"${MAAL[@]}"}
+swift build -c release --package-path apps/mac ${ARKITEKTUR[@]+"${ARKITEKTUR[@]}"}
+SWIFT_UT=$(swift build -c release --package-path apps/mac ${ARKITEKTUR[@]+"${ARKITEKTUR[@]}"} --show-bin-path)
 APP="target/Ekorn.app/Contents"
 rm -rf "target/Ekorn.app"; mkdir -p "$APP/MacOS" "$APP/Resources"
 # Ikonet, i størrelsene macOS vil ha. Mac-utgaven har luften rundt som macOS-ikoner har.
@@ -19,8 +28,14 @@ for s in 16 32 128 256 512; do
 done
 iconutil -c icns "$ICONS" -o "$APP/Resources/Ekorn.icns"
 # Appen heter EkornApp inni pakken: filsystemet skiller ikke Ekorn fra terminalprogrammet ekorn.
-cp apps/mac/.build/release/Ekorn "$APP/MacOS/EkornApp"
-cp target/release/ekorn-tjeneste target/release/ekorn target/release/ekorn-mcp "$APP/MacOS/"
+cp "$SWIFT_UT/Ekorn" "$APP/MacOS/EkornApp"
+for p in "${PROGRAMMER[@]}"; do
+  if [ "${UNIVERSELL:-}" = 1 ]; then
+    lipo -create "target/aarch64-apple-darwin/release/$p" "target/x86_64-apple-darwin/release/$p" -output "$APP/MacOS/$p"
+  else
+    cp "target/release/$p" "$APP/MacOS/"
+  fi
+done
 cat > "$APP/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

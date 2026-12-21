@@ -28,8 +28,10 @@ permissions:
 jobs:
   mac:
     name: Bygg og avbild
-    runs-on: macos-15
-    timeout-minutes: 60
+    # Intel-maskinene har egen kø: byggene på macos-15 (arm64) ble avbrutt fordi GitHub ikke hadde
+    # ledige maskiner. Appen bygges for begge arkitekturene, så den virker på alle Mac-er.
+    runs-on: macos-15-intel
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -40,7 +42,10 @@ jobs:
       - name: Swift kompilerer
         run: swift build --package-path apps/mac
       - name: Bygg Ekorn.app og Ekorn.dmg
-        run: apps/mac/make-app.sh
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          UNIVERSELL=1 apps/mac/make-app.sh
+          for f in target/Ekorn.app/Contents/MacOS/*; do lipo "$f" -verify_arch arm64 x86_64; done
       - name: Mapper med innhold
         run: |
           cargo build --release --locked -p ekorn-tjeneste --features falsk-transport --target-dir target/falsk

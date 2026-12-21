@@ -6,7 +6,7 @@ description: Publiser en ny versjon av Ekorn-verktøyet. Verifiserer at testene 
 # /release — Publiser ny versjon av Ekorn
 
 Ekorn distribueres ikke som en pakke; en release er en **git-tag + GitHub Release**
-som markerer en verifisert tilstand av verktøyet. Taggen *er* versjonen, det finnes ingen versjonsfil.
+som markerer en verifisert tilstand av verktøyet. Taggen og `version` i `Cargo.toml` skal være like.
 
 Versjonen navngis i selve feature-PR-ene (se «Versjonering og CHANGELOG» i
 `CLAUDE.md`): hver oppførsels-PR skriver entryen sin under en `## [X.Y.Z]`-
@@ -53,6 +53,7 @@ Siden navngivingen skjer i PR-ene, skal dette allerede stemme på main. Sjekk:
 
 - CHANGELOG har en `## [X.Y.Z]`-seksjon med innhold.
 - Release-badgen i `README.md` er `img.shields.io/badge/release-vX.Y.Z-blue`.
+- `version` i `Cargo.toml` og `EKORN_VERSJON` i `deploy/lager/sett-opp.sh` er `X.Y.Z`.
 - Lenkeblokken nederst i CHANGELOG har `[X.Y.Z]: …/compare/vFORRIGE...vX.Y.Z`.
 
 **Faller noe ut** (en PR glemte å navngi versjonen eller bumpe badgen): rett det

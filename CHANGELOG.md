@@ -11,6 +11,20 @@ Alle merkbare endringer i Ekorn dokumenteres her. Formatet følger løst
 Versjonene til og med 1.4.1 oppgir hvilken Wenche-versjon de er testet mot. Fra 1.5.0
 sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
 
+## [1.6.1]
+
+### Mac-byggene venter ikke lenger på GitHub, og Ekorn kan bygges på egen maskin
+
+- **Terminalprogrammet for Mac bygges igjen.** Bygget sto på `macos-14`, som GitHub har lagt ned, så
+  v1.6.0 fikk verken det, Linux-pakken eller zip-fila for Windows. Mac-byggene går nå på GitHubs
+  Intel-maskiner, som har egen kø.
+- **Mac-appen virker på både Apple silicon og Intel.**
+- **En plattform som feiler, holder ikke igjen de andre** når filene legges ved en utgivelse.
+- **`scripts/bygg-lokalt.sh`** bygger Linux-pakken og terminalprogrammet for Mac og Windows på en
+  Linux-maskin, uten GitHub (`docs/app.md`).
+- **Ekorn viser riktig versjon.** v1.6.0 kalte seg 1.5.0 i vinduet og i SAF-T-fila. Nedlastingene
+  bygges ikke lenger når taggen og versjonen i `Cargo.toml` er ulike.
+
 ## [1.6.0]
 
 ### Utgivelsene og lagringstjeneren tåler et angrep bedre
@@ -776,6 +790,7 @@ Første versjonerte utgave.
 
 **Testet mot Wenche ≥ 0.24.0.**
 
+[1.6.1]: https://github.com/mmichelli/Ekorn/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/mmichelli/Ekorn/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/mmichelli/Ekorn/releases/tag/v1.5.0
 [1.4.1]: https://github.com/olefredrik/Bodil/compare/v1.4.0...v1.4.1
