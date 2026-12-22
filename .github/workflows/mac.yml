@@ -129,6 +129,8 @@ jobs:
     name: Legg ved utgivelsen
     needs: mac
     if: github.event_name == 'release'
+    # Eieren godkjenner i GitHub før noe legges ved: et stjålet token kan ikke gi ut noe alene.
+    environment: utgivelse
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

@@ -81,6 +81,10 @@ gh release create vX.Y.Z --title "vX.Y.Z" \
   --notes-file <(awk '/^## \[X\.Y\.Z\]/{f=1; next} f&&(/^## \[/||/^\[.*\]:/){exit} f{print}' CHANGELOG.md)
 ```
 
+Filene legges ikke ved før eieren har godkjent det: be eieren åpne kjøringene av «Nedlastinger»,
+«Mac» og «Windows» under Actions og trykke «Review deployments» når byggene er ferdige. Godkjenn
+aldri på eierens vegne.
+
 Bekreft at taggen er på remote (`git ls-remote --tags origin vX.Y.Z`) og at
 release-en ble opprettet (lenken `gh` returnerer).
 
