@@ -13,7 +13,7 @@ sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
 
 ## [1.6.3]
 
-### Linux-appen svarer når du gjør noe
+### Appene svarer når du gjør noe
 
 - **Hele svarkortet kan trykkes**, ikke bare teksten øverst, og det valgte svaret lyser opp. Har
   svaret felt å fylle ut, folder de seg ut, siden ruller til de er synlige, og markøren står i det
@@ -23,7 +23,7 @@ sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
 - **Et lagret svar kvitteres i én stille linje**, så det neste spørsmålet ikke dyttes nedover. Feil
   står i ramme som før.
 - **Et steg som blir ferdig, får haken sin**, og året du låser, får en ring av lys rundt seg én gang.
-- **Spørsmålet før du låser et år, kan leses.** Det som mangler, står som en venstrestilt liste, ikke
+- **Spørsmålet før du låser et år, kan leses** i Linux-appen. Det som mangler, står som en venstrestilt liste, ikke
   som en lang midtstilt tekst. Alt som sto der før, står der fortsatt.
 - **Svaret etter låsing er kort**, i alle appene: hvor mange filer som bare finnes ett sted, i stedet
   for navnet på hver av dem. Navnene står i `laast.json`.

@@ -66,7 +66,7 @@ De åtte første er de samme som i Elg, med de samme områdene.
 
 ## Bevegelse
 
-Linux-appen viser med små bevegelser hva som skjedde: neste spørsmål glir inn, framdriften glir, og et ferdig steg får haken sin. De er korte, og alt kan trykkes med en gang. Vil du ha det stille, slå av animasjoner eller slå på redusert bevegelse på maskinen (i GNOME: Innstillinger, Tilgjengelighet). Appen følger det, og har ikke et eget felt for det.
+Appene viser med små bevegelser hva som skjedde: neste spørsmål glir inn, framdriften glir, og et ferdig steg får haken sin. De er korte, og alt kan trykkes med en gang. Vil du ha det stille, slå på redusert bevegelse på maskinen: i GNOME og på Mac under Tilgjengelighet i innstillingene, og i Windows ved å slå av animasjonseffekter samme sted. Appen følger det, og har ikke et eget felt for det.
 
 ## Eksempler
 

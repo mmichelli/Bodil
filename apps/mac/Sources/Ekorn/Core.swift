@@ -38,6 +38,12 @@ final class Core: ObservableObject {
     private var waiting: [Int: (J) -> Void] = [:]
     /// Svarene appen viser selv der det ble spurt: feilen vises ikke som et varsel i tillegg.
     private var stille: Set<Int> = []
+    /// Om det siste i veiviseren var å angre: da kommer spørsmålet tilbake fra venstre.
+    private(set) var tilbake = false
+    /// Ruller siden på skjermen til en del av den.
+    var rull: ((String) -> Void)?
+    /// Det appen sist viste, etter nøkkel: bare en endring eieren nettopp gjorde, får bevegelse.
+    private var vist: [String: String] = [:]
     private var avslutter = false
     private var vistVed = false
     private var stoerrelseSatt = false
@@ -175,6 +181,7 @@ final class Core: ObservableObject {
     }
 
     func send(_ cmd: String, _ args: [String: Any] = [:], stille: Bool = false, then: ((J) -> Void)? = nil) {
+        if cmd.hasPrefix("veiviser_") { tilbake = cmd == "veiviser_angre" }
         var body = args
         body["cmd"] = cmd
         body["id"] = nextId
@@ -195,6 +202,13 @@ final class Core: ObservableObject {
             if hva == "innstillinger" { self.aapneInnstillinger?(); return }
             self.ark = Ark(slag: .dialog, j: r["result"])
         }
+    }
+
+    /// Om det som vises under nøkkelen, nettopp ble `maal`. Det som vises første gang, teller ikke.
+    func ble(_ noekkel: String, _ verdi: String, _ maal: String) -> Bool {
+        let n = state["mappe"]["path"].t + "|" + noekkel
+        let foer = vist.updateValue(verdi, forKey: n)
+        return verdi == maal && foer != nil && foer != verdi
     }
 
     // MARK: - Det tilstanden har
