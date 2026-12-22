@@ -176,7 +176,7 @@ pub fn laas_spoersmaal(rot: &Path, aar: i32, i_dag: &str) -> Result<(String, Str
     // Advarselen er Ekorns egen, og kan ikke byttes ut i look.json.
     let mut tekst = tr!("Lås først når året er sendt inn og bekreftet. En lås kan ikke angres: feil rettes etterpå med et bilag i det åpne året.");
     if !mangler.is_empty() {
-        tekst += &format!("\n\n{}\n{}", tr!("Merk:"), mangler.iter().map(|m| format!("•  {m}")).collect::<Vec<_>>().join("\n"));
+        tekst += &format!("\n\n{}\n{}", tr!("Merk:"), mangler.iter().map(|m| format!("•  {}", super::tekst::punkt(m))).collect::<Vec<_>>().join("\n"));
     }
     Ok((super::tekst::uten_fnr(&tekst), laas::avtrykk(rot, aar)?))
 }

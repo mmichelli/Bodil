@@ -229,15 +229,6 @@ impl Side {
     }
 }
 
-/// Stor forbokstav, men ikke på et filnavn: `selskap.yaml` skrives som det er.
-fn stor_forbokstav(tekst: &str) -> String {
-    if tekst.split(' ').next().is_some_and(|ord| ord.trim_end_matches('.').contains('.')) {
-        return tekst.to_string();
-    }
-    let mut tegn = tekst.chars();
-    tegn.next().map(|f| f.to_uppercase().chain(tegn).collect()).unwrap_or_default()
-}
-
 /// En lang tekst i en dialog: ingressen til dialogen selv, og resten som en venstrestilt liste.
 /// Alt i teksten vises. En lang tekst midtstilt i en dialog er ikke til å lese.
 pub fn dialogtekst(tekst: &str) -> (String, Option<gtk::Widget>) {
@@ -248,9 +239,7 @@ pub fn dialogtekst(tekst: &str) -> (String, Option<gtk::Widget>) {
         if let Some(punkt) = ren.strip_prefix("•  ") {
             let rad = gtk::Box::new(gtk::Orientation::Horizontal, 8);
             rad.append(&gtk::Label::builder().label("●").valign(gtk::Align::Start).css_classes(["warning", "caption"]).margin_top(2).build());
-            // Overskriften over lista sier alt «Merk».
-            let ord = punkt.strip_prefix("Merk: ").or_else(|| punkt.strip_prefix("Note: ")).unwrap_or(punkt);
-            let l = sidetekst(&stor_forbokstav(ord), &[]);
+            let l = sidetekst(punkt, &[]);
             l.set_hexpand(true);
             rad.append(&l);
             boks.append(&rad);
@@ -270,17 +259,4 @@ pub fn alle_aar() -> gtk::Button {
     let b = med_tast(pille(&t("felles.alle_aar"), &t("felles.alle_aar.hjelp")), "oversikt");
     b.set_action_name(Some("win.oversikt"));
     b
-}
-
-#[cfg(test)]
-mod tester {
-    use super::stor_forbokstav;
-
-    #[test]
-    fn et_filnavn_faar_ikke_stor_forbokstav() {
-        assert_eq!(stor_forbokstav("regnskapet er ført for hånd."), "Regnskapet er ført for hånd.");
-        assert_eq!(stor_forbokstav("årets lås"), "Årets lås");
-        assert_eq!(stor_forbokstav("selskap.yaml har fortsatt eksempeldata"), "selskap.yaml har fortsatt eksempeldata");
-        assert_eq!(stor_forbokstav(""), "");
-    }
 }

@@ -23,8 +23,8 @@ sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
 - **Et lagret svar kvitteres i én stille linje**, så det neste spørsmålet ikke dyttes nedover. Feil
   står i ramme som før.
 - **Et steg som blir ferdig, får haken sin**, og året du låser, får en ring av lys rundt seg én gang.
-- **Spørsmålet før du låser et år, kan leses** i Linux-appen. Det som mangler, står som en venstrestilt liste, ikke
-  som en lang midtstilt tekst. Alt som sto der før, står der fortsatt.
+- **Spørsmålet før du låser et år, kan leses.** Det som mangler, står uten kommandoer fra
+  terminalen, og i Linux-appen som en venstrestilt liste i stedet for en lang midtstilt tekst.
 - **Svaret etter låsing er kort**, i alle appene: hvor mange filer som bare finnes ett sted, i stedet
   for navnet på hver av dem. Navnene står i `laast.json`.
 - **Er maskinen satt til mindre bevegelse, står alt stille.** Du venter aldri på en bevegelse.

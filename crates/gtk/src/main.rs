@@ -645,7 +645,7 @@ impl Ui {
             Err(e) => return self.meld("laas", aar, Err(e)),
         };
         let aar_tekst = aar.to_string();
-        let (ingress, detaljer) = deler::dialogtekst(&vindu::tekst::uten_kommandoer_linjer(&tekst));
+        let (ingress, detaljer) = deler::dialogtekst(&tekst);
         let dialog = adw::AlertDialog::new(Some(&tf("laas.tittel", &[("aar", &aar_tekst)])), Some(&ingress));
         if let Some(d) = &detaljer {
             dialog.set_extra_child(Some(d));
