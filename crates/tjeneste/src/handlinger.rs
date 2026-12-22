@@ -63,8 +63,10 @@ fn stedbekreftelse(hvor: &str) -> steg::Bekreft {
 
 /// Før lista over hvem som kan lese kopiene godkjennes: hver nøkkel, og at eieren kjenner dem.
 fn mottakerbekreftelse(rot: &Path, oppsett: &ekorn_core::lager::Oppsett) -> steg::Bekreft {
+    let avtrykk = ekorn_core::mottakere::avtrykk(rot);
     let nokler = ekorn_core::mottakere::beskriv(rot, oppsett).join("; ");
-    steg::Bekreft::ny(tr!("Godkjenne hvem som kan lese kopiene?"), tr!("Nye kopier av regnskapet kan leses med disse nøklene: {nokler}. Godkjenn bare hvis du kjenner hver av dem.", nokler), tr!("godkjenn"), tr!("Godkjenn lista"))
+    let b = steg::Bekreft::ny(tr!("Godkjenne hvem som kan lese kopiene?"), tr!("Nye kopier av regnskapet kan leses med disse nøklene: {nokler}. Godkjenn bare hvis du kjenner hver av dem.", nokler), tr!("godkjenn"), tr!("Godkjenn lista"));
+    steg::Bekreft { avtrykk, ..b }
 }
 
 /// Før en liste fra et lagringssted tas i bruk på en ny maskin: selskapet, datoen og årene.
@@ -840,7 +842,7 @@ impl App {
                 if let Some(d) = krev(&self.u, r, "bekreft", &mottakerbekreftelse(&rot, &oppsett), "lager_godkjenn", json!({})) {
                     return Ok(d);
                 }
-                let res = vl::godkjenn_mottakere(&rot, &oppsett);
+                let res = vl::godkjenn_mottakere(&rot, &oppsett, &r.avtrykk);
                 vis(self, res)
             }
             "lager_ark" => {

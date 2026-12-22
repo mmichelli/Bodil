@@ -456,7 +456,7 @@ Svarene på oppsettet står i `maskinporten.svar`.
 | `lager_ta_plass` | `adresse` | Jobb. Ber om plassen og blir med, og prøver stedet |
 | `lager_glem` | | Glemmer svaret fra et åpent lagringssted («Velg en annen måte») |
 | `lager_fjern` | `navn` | Tar et sted ut av lista. Kopiene der slettes ikke |
-| `lager_godkjenn` | `bekreftelse` | Signerer `mottakere.txt` når eieren har sett lista i `side.mottakere` og skrevet «godkjenn» i dialogen. Uten bekreftelsen kommer dialogen tilbake med nøklene, og ingenting er gjort |
+| `lager_godkjenn` | `bekreftelse`, `avtrykk` | Signerer `mottakere.txt` når eieren har skrevet «godkjenn» i dialogen, og lista er den samme som da dialogen ble vist (`avtrykk`). Uten bekreftelsen kommer dialogen tilbake med nøklene, og ingenting er gjort |
 | `lager_ark` | | Skriver gjenopprettingsarket. `result`: `{fil, tekst}`. Appen åpner fila. Den inneholder nøkkelen |
 | `lager_noekkel` | | `result`: `{innhold, offentlig, navn, kopiert}`: hele nøkkelfila, den offentlige delen og navnet på mappa. Bare til utklippstavla, en passordbehandler eller maskinens nøkkelring. Vises og logges aldri. Legger appen den på utklippstavla, viser den `kopiert`, og tømmer tavla etter ett minutt og når «Lagring» lukkes, hvis det fortsatt er nøkkelen som ligger der |
 | `lager_legg_tilbake` | `tekst` | Legger nøkkelfila tilbake fra en nøkkelring. Bare en nøkkel som hører til mappa, og aldri over en fil som finnes |

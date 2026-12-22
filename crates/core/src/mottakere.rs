@@ -16,6 +16,7 @@ use std::path::Path;
 
 use ed25519_dalek::Signer;
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 
 use crate::lager::{self, Oppsett};
 use crate::{privat, signering, tr, trygt};
@@ -34,8 +35,11 @@ pub struct Mottaker {
 
 /// Lista slik den står i fila, uten å si om den er godkjent.
 pub fn les(rot: &Path) -> Vec<Mottaker> {
-    trygt::les(rot, FIL)
-        .unwrap_or_default()
+    tolk(&trygt::les(rot, FIL).unwrap_or_default())
+}
+
+fn tolk(tekst: &str) -> Vec<Mottaker> {
+    tekst
         .lines()
         .filter_map(|l| {
             let (nokkel, merknad) = l.split_once('#').unwrap_or((l, ""));
@@ -150,29 +154,44 @@ pub fn godkjente(rot: &Path, oppsett: &Oppsett) -> Result<Vec<String>, String> {
     }
 }
 
-/// Eieren godkjenner lista slik den står nå: den signeres, og huskes på denne maskinen.
-/// Kalles bare når eieren har sett nøklene (ved tastaturet, eller i vinduet).
-pub fn godkjenn(rot: &Path, oppsett: &Oppsett) -> Result<Vec<String>, String> {
-    let mottakere = les(rot);
+/// Avtrykket av fila slik den står nå. Hentes før nøklene vises, og følger svaret eieren gir.
+pub fn avtrykk(rot: &Path) -> String {
+    avtrykk_av(&trygt::les_byte(rot, FIL).unwrap_or_default())
+}
+
+fn avtrykk_av(data: &[u8]) -> String {
+    lager::hex(&Sha256::digest(data))
+}
+
+/// Eieren godkjenner lista: den signeres, og huskes på denne maskinen. Kalles bare når eieren
+/// har sett nøklene (ved tastaturet, eller i vinduet). `sett` er [`avtrykk`] fra da de ble
+/// vist: er fila endret siden, signeres ingenting.
+pub fn godkjenn(rot: &Path, oppsett: &Oppsett, sett: &str) -> Result<Vec<String>, String> {
+    let tekst = trygt::les(rot, FIL).unwrap_or_default();
+    if avtrykk_av(tekst.as_bytes()) != sett {
+        return Err(tr!("Lista over hvem som kan lese kopiene er endret etter at du så den. Ingenting er godkjent. Se over nøklene på nytt, og godkjenn lista da."));
+    }
+    let mottakere = tolk(&tekst);
     if mottakere.is_empty() {
         return Err(tr!("{fil} har ingen mottakere å godkjenne. Lag en nøkkel først (ekorn ny-nokkel).", fil = FIL));
     }
     for m in &mottakere {
         m.nokkel.parse::<age::x25519::Recipient>().map_err(|e| tr!("{fil} har en mottaker som ikke er en gyldig nøkkel: {m} ({e}). Rett eller fjern linja.", fil = FIL, m = m.nokkel, e))?;
     }
-    signer(rot, oppsett)?;
+    signer(rot, oppsett, &tekst)?;
     Ok(beskriv(rot, oppsett))
 }
 
-fn signer(rot: &Path, oppsett: &Oppsett) -> Result<(), String> {
+/// Signerer `tekst`, som er lista eieren har sett eller Ekorn nettopp skrev. Fila leses ikke på
+/// nytt: er den endret i mellomtiden, stemmer ikke signaturen, og lista er ikke godkjent.
+fn signer(rot: &Path, oppsett: &Oppsett, tekst: &str) -> Result<(), String> {
     let nokkel = signering::nokkel_eller_ny(rot, oppsett)?;
     let konto = lager::konto(rot);
-    let data = trygt::les_byte(rot, FIL).map_err(|e| tr!("Kunne ikke lese {fil}: {e}", fil = FIL, e))?;
     // Tidspunktet med nanosekunder: to godkjenninger samme sekund skal kunne skilles.
     let tidspunkt = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.9fZ").to_string();
-    let sig = lager::hex(&nokkel.sign(&melding(&konto, &tidspunkt, &data)).to_bytes());
+    let sig = lager::hex(&nokkel.sign(&melding(&konto, &tidspunkt, tekst.as_bytes())).to_bytes());
     trygt::skriv(rot, SIGNATUR, format!("{tidspunkt} {sig}\n")).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = SIGNATUR, e))?;
-    husk(oppsett, &konto, &tidspunkt, &les(rot).into_iter().map(|m| m.nokkel).collect::<Vec<_>>())
+    husk(oppsett, &konto, &tidspunkt, &tolk(tekst).into_iter().map(|m| m.nokkel).collect::<Vec<_>>())
 }
 
 /// Skriver lista på nytt og signerer den. Bare når den som står der, er godkjent (eller tom):
@@ -182,7 +201,7 @@ fn skriv_og_signer(rot: &Path, oppsett: &Oppsett, linjer: &str) -> Result<(), St
         godkjente(rot, oppsett)?;
     }
     trygt::skriv(rot, FIL, linjer).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = FIL, e))?;
-    signer(rot, oppsett)
+    signer(rot, oppsett, linjer)
 }
 
 /// Legger til en mottaker og signerer lista. Eierens handling: `ekorn ny-nokkel` og
