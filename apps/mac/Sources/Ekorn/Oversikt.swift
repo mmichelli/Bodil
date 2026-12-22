@@ -57,6 +57,8 @@ struct Aarskort: View {
             if k["sikring"].finnes { sikring(k["sikring"]) }
             if k["regnskapsforer"].finnes { regnskapsforer(k["regnskapsforer"]) }
         }
+        // Merket er bare grønt på et låst år.
+        .modifier(Laasering(laast: k["merke"]["klasse"].t == "success", noekkel: "\(aar)/laas"))
     }
 
     @ViewBuilder
@@ -108,7 +110,7 @@ struct Rad: View {
     var body: some View {
         let naa = r["tegn"].t == "naa"
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            tegn.frame(width: 18).help(r["tegn_hjelp"].t)
+            Tegn(tegn: r["tegn"].t, noekkel: "\(aar)/\(r["id"].t)").frame(width: 18).help(r["tegn_hjelp"].t)
             VStack(alignment: .leading, spacing: look.px(7)) {
                 Text(r["tittel"].t)
                     .font(look.f(look.tekst, naa ? .semibold : .regular))
@@ -140,14 +142,5 @@ struct Rad: View {
         .padding(.horizontal, naa ? look.px(12) : 0)
         .background(naa ? look.aksent.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         .padding(.horizontal, naa ? -look.px(12) : 0)
-    }
-
-    @ViewBuilder
-    private var tegn: some View {
-        switch r["tegn"].t {
-        case "gjort": Image(systemName: "checkmark.circle.fill").foregroundStyle(look.suksess)
-        case "naa": Image(systemName: "circle.inset.filled").foregroundStyle(look.aksent)
-        default: Image(systemName: "circle").foregroundStyle(look.dempet.opacity(0.7))
-        }
     }
 }

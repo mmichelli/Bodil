@@ -11,6 +11,24 @@ Alle merkbare endringer i Ekorn dokumenteres her. Formatet følger løst
 Versjonene til og med 1.4.1 oppgir hvilken Wenche-versjon de er testet mot. Fra 1.5.0
 sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
 
+## [1.6.3]
+
+### Appene svarer når du gjør noe
+
+- **Hele svarkortet kan trykkes**, ikke bare teksten øverst, og det valgte svaret lyser opp. Har
+  svaret felt å fylle ut, folder de seg ut, siden ruller til de er synlige, og markøren står i det
+  første.
+- **Veiviseren går framover.** Neste spørsmål glir inn fra høyre, og det du angrer, kommer tilbake
+  fra venstre. Framdriftslinja glir i stedet for å hoppe.
+- **Et lagret svar kvitteres i én stille linje**, så det neste spørsmålet ikke dyttes nedover. Feil
+  står i ramme som før.
+- **Et steg som blir ferdig, får haken sin**, og året du låser, får en ring av lys rundt seg én gang.
+- **Spørsmålet før du låser et år, kan leses.** Det som mangler, står uten kommandoer fra
+  terminalen, og i Linux-appen som en venstrestilt liste i stedet for en lang midtstilt tekst.
+- **Svaret etter låsing er kort**, i alle appene: hvor mange filer som bare finnes ett sted, i stedet
+  for navnet på hver av dem. Navnene står i `laast.json`.
+- **Er maskinen satt til mindre bevegelse, står alt stille.** Du venter aldri på en bevegelse.
+
 ## [1.6.2]
 
 ### Ett lagringssted er ikke nok, heller ikke Ekorns eget
@@ -884,6 +902,7 @@ Første versjonerte utgave.
 
 **Testet mot Wenche ≥ 0.24.0.**
 
+[1.6.3]: https://github.com/mmichelli/Ekorn/compare/v1.6.2...v1.6.3
 [1.6.2]: https://github.com/mmichelli/Ekorn/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/mmichelli/Ekorn/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/mmichelli/Ekorn/compare/v1.5.0...v1.6.0

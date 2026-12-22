@@ -111,7 +111,21 @@ public sealed partial class MainWindow : Window
 
     /// Sends a command and handles the reply: a dialog to show, or an error to show when the
     /// state does not already say it.
-    private void Run(string cmd, JsonObject? args = null, Action<JsonNode>? then = null) => core.Send(cmd, args, r => { Handle(r); then?.Invoke(r); });
+    private void Run(string cmd, JsonObject? args = null, Action<JsonNode>? then = null)
+    {
+        if (cmd.StartsWith("veiviser_")) undoing = cmd == "veiviser_angre";
+        core.Send(cmd, args, r => { Handle(r); then?.Invoke(r); });
+    }
+
+    // What was last shown under a name: only a change the owner just made gets motion.
+    private readonly Dictionary<string, string> seen = new();
+    private bool Became(string name, string value, string goal)
+    {
+        var key = State["mappe"].S("path") + "|" + name;
+        var changed = seen.TryGetValue(key, out var before) && before != value;
+        seen[key] = value;
+        return changed && value == goal;
+    }
 
     private void Handle(JsonNode reply)
     {

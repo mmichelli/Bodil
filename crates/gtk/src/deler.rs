@@ -162,6 +162,9 @@ pub fn toem(boks: &gtk::Box) {
     }
 }
 
+/// Høyden den flytende linja og sløret bak den dekker nederst på siden.
+const UNDER_LINJA: i32 = 96;
+
 /// En skjerm: innholdet i én kolonne som kan rulles, og en flytende linje med knapper.
 pub struct Side {
     pub rot: gtk::Overlay,
@@ -177,7 +180,7 @@ impl Side {
         let linje = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(2).halign(gtk::Align::Center).valign(gtk::Align::End).margin_bottom(22).css_classes(["floatbar"]).build();
         let rot = gtk::Overlay::builder().child(&rull).build();
         // Et slør bak linja: teksten toner ut under knappene i stedet for å stå bak dem.
-        let slor = gtk::Box::builder().valign(gtk::Align::End).height_request(96).can_target(false).css_classes(["slor"]).build();
+        let slor = gtk::Box::builder().valign(gtk::Align::End).height_request(UNDER_LINJA).can_target(false).css_classes(["slor"]).build();
         linje.bind_property("visible", &slor, "visible").sync_create().build();
         rot.add_overlay(&slor);
         rot.add_overlay(&linje);
@@ -204,9 +207,51 @@ impl Side {
         self.linje.set_visible(!knapper.is_empty());
     }
 
+    /// Delene som er lagt på siden fra og med nummer `fra`.
+    pub fn deler_fra(&self, fra: usize) -> Vec<gtk::Widget> {
+        std::iter::successors(self.innhold.first_child(), |w| w.next_sibling()).skip(fra).collect()
+    }
+
+    /// Ruller så langt som trengs for at hele `w` står over den flytende linja, men aldri så
+    /// langt at toppen av `w` forsvinner.
+    pub fn rull_fram(&self, w: &impl IsA<gtk::Widget>) {
+        let Some(plass) = w.compute_bounds(&self.rull) else { return };
+        let mangler = f64::from(plass.y() + plass.height()) - f64::from(self.rull.height() - UNDER_LINJA);
+        let rom = f64::from(plass.y()) - 12.0;
+        let ned = mangler.min(rom);
+        if ned > 0.0 {
+            crate::bevegelse::rull(&self.rull, self.rull.vadjustment().value() + ned);
+        }
+    }
+
     pub fn til_toppen(&self) {
         self.rull.vadjustment().set_value(0.0);
     }
+}
+
+/// En lang tekst i en dialog: ingressen til dialogen selv, og resten som en venstrestilt liste.
+/// Alt i teksten vises. En lang tekst midtstilt i en dialog er ikke til å lese.
+pub fn dialogtekst(tekst: &str) -> (String, Option<gtk::Widget>) {
+    let Some((ingress, resten)) = tekst.split_once("\n\n") else { return (tekst.to_string(), None) };
+    let boks = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(10).build();
+    for linje in resten.lines().filter(|l| !l.trim().is_empty()) {
+        let ren = linje.trim_start();
+        if let Some(punkt) = ren.strip_prefix("•  ") {
+            let rad = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            rad.append(&gtk::Label::builder().label("●").valign(gtk::Align::Start).css_classes(["warning", "caption"]).margin_top(2).build());
+            let l = sidetekst(punkt, &[]);
+            l.set_hexpand(true);
+            rad.append(&l);
+            boks.append(&rad);
+        } else if let Some(under) = ren.strip_prefix("- ") {
+            let l = sidetekst(under, &["caption", "dim-label"]);
+            l.set_margin_start(20);
+            boks.append(&l);
+        } else {
+            boks.append(&sidetekst(linje, &["heading"]));
+        }
+    }
+    (ingress.to_string(), Some(boks.upcast()))
 }
 
 /// Knappen som går tilbake til oversikten, først i hver linje.

@@ -18,6 +18,7 @@ use ekorn_core::vindu::{self, aarskort};
 use ekorn_core::{i_dag, kjerne, laas, logg, mapper, tr};
 use gtk::{gdk, gio, glib};
 
+mod bevegelse;
 mod deler;
 mod drift;
 mod farger;
@@ -107,6 +108,12 @@ pub struct Ui {
     /// Knappene tastene «svar» og «angre» trykker på, når veiviseren har dem framme.
     pub svarknapp: RefCell<Option<gtk::Button>>,
     pub angreknapp: RefCell<Option<gtk::Button>>,
+    /// Det veiviseren viste sist, så neste side vet om den går fram eller tilbake.
+    pub veiviser_sist: RefCell<Option<bevegelse::Sist>>,
+    /// Hvor langt hvert steg på årskortene var kommet sist: (år, steg) og merket.
+    sist_merke: RefCell<HashMap<(i32, String), &'static str>>,
+    /// Året som nettopp ble låst, til kortet er tegnet.
+    nylig_laast: Cell<Option<i32>>,
     tips: gtk::Revealer,
     tips_tekst: gtk::Label,
     tips_knapp: gtk::Button,
@@ -188,6 +195,8 @@ impl Ui {
         self.skjerm.set(skjerm);
         self.aar.set(aar);
         self.kvittering.borrow_mut().take();
+        // Skjermen kommer som en helhet: da skal ikke delene på den gli inn hver for seg.
+        self.veiviser_sist.borrow_mut().take();
         self.tegn();
         match skjerm {
             Skjerm::Oversikt => &self.oversikt,
@@ -198,6 +207,7 @@ impl Ui {
             Skjerm::Send => &self.send,
         }
         .til_toppen();
+        bevegelse::skjermbytte(&self.stabel);
         self.stabel.set_visible_child_name(skjerm.navn());
     }
 
@@ -541,6 +551,10 @@ impl Ui {
             rad.add_css_class(r.tegn.navn());
             let merke = gtk::Label::builder().label(r.tegn.merke()).valign(gtk::Align::Start).width_chars(2).css_classes(["tegn"]).build();
             merke.set_tooltip_text(Some(&r.tegn_hjelp));
+            let foer = self.sist_merke.borrow_mut().insert((aar, r.tittel.clone()), r.tegn.navn());
+            if foer.is_some_and(|f| f != r.tegn.navn()) && r.tegn.navn() == "gjort" {
+                bevegelse::hake(&merke);
+            }
             rad.append(&merke);
             let tekst = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(1).hexpand(true).valign(gtk::Align::Center).build();
             tekst.append(&etikett(&r.tittel, &["navn"]));
@@ -618,6 +632,10 @@ impl Ui {
             }
         }
         regnskapsforer::paa_kortet(self, a, &kort);
+        if self.nylig_laast.get() == Some(aar) {
+            self.nylig_laast.set(None);
+            bevegelse::feir(&kort);
+        }
         kort
     }
 
@@ -627,7 +645,15 @@ impl Ui {
             Err(e) => return self.meld("laas", aar, Err(e)),
         };
         let aar_tekst = aar.to_string();
-        let dialog = adw::AlertDialog::new(Some(&tf("laas.tittel", &[("aar", &aar_tekst)])), Some(&tekst));
+        let (ingress, detaljer) = deler::dialogtekst(&tekst);
+        let dialog = adw::AlertDialog::new(Some(&tf("laas.tittel", &[("aar", &aar_tekst)])), Some(&ingress));
+        if let Some(d) = &detaljer {
+            dialog.set_extra_child(Some(d));
+            // Bredere enn vanlig, der libadwaita kan det (1.6).
+            if dialog.find_property("prefer-wide-layout").is_some() {
+                dialog.set_property("prefer-wide-layout", true);
+            }
+        }
         dialog.add_responses(&[("avbryt", &t("felles.avbryt")), ("laas", &tf("laas.knapp", &[("aar", &aar_tekst)]))]);
         dialog.set_response_appearance("laas", adw::ResponseAppearance::Suggested);
         dialog.set_default_response(Some("avbryt"));
@@ -635,7 +661,9 @@ impl Ui {
         let ui = self.clone();
         dialog.connect_response(None, move |_, svar| {
             if svar == "laas" {
-                ui.meld("laas", aar, vindu::steg::laas(&ui.rot, aar, &sett, &i_dag().to_string()));
+                let laast = vindu::steg::laas(&ui.rot, aar, &sett, &i_dag().to_string());
+                ui.nylig_laast.set(laast.is_ok().then_some(aar));
+                ui.meld("laas", aar, laast);
             }
         });
         dialog.present(Some(&self.win));
@@ -676,7 +704,7 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
     mapper::husk(&rot);
     let skjerm = gdk::Display::default().expect("en skjerm");
     let provider = gtk::CssProvider::new();
-    provider.load_from_string(deler::CSS);
+    provider.load_from_string(&format!("{}{}", deler::CSS, bevegelse::CSS));
     gtk::style_context_add_provider_for_display(&skjerm, &provider, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
     utseende::foer_vinduet();
 
@@ -750,6 +778,9 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
         kvittering: RefCell::default(),
         svarknapp: RefCell::default(),
         angreknapp: RefCell::default(),
+        veiviser_sist: RefCell::default(),
+        sist_merke: RefCell::default(),
+        nylig_laast: Cell::new(None),
         tips,
         tips_tekst,
         tips_knapp,

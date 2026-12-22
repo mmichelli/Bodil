@@ -56,7 +56,9 @@ public sealed partial class MainWindow
         {
             card.Children.Add(StepRow(k, rows[i], i == rows.Count - 1));
         }
-        return Ui.Card(card, 22);
+        var whole = Ui.Card(card, 22);
+        // The badge is only green on a locked year.
+        return Became($"{year}/laas", k["merke"].S("klasse"), "success") ? Motion.Ring(whole) : whole;
     }
 
     /// One step on the card: ✓ done, ● next, ○ waiting, with what it says and its buttons.
@@ -78,6 +80,7 @@ public sealed partial class MainWindow
             tick.HorizontalAlignment = HorizontalAlignment.Center; tick.VerticalAlignment = VerticalAlignment.Center;
             mark.Children.Add(tick);
         }
+        if (Became($"{year}/{r.S("id")}", sign, "gjort")) Motion.Pop(mark);
         ToolTipService.SetToolTip(mark, r.S("tegn_hjelp"));
         g.Children.Add(mark);
 

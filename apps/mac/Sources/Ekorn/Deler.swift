@@ -219,6 +219,7 @@ struct Side<Innhold: View>: View {
             }
             .background(look.grunn)
             .onAppear {
+                Core.shared?.rull = { rull.scrollTo($0) }
                 // For skjermbildene i CI: EKORN_RULL=bunn viser slutten av siden.
                 guard ProcessInfo.processInfo.environment["EKORN_RULL"] == "bunn" else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { rull.scrollTo("bunn", anchor: .bottom) }
@@ -236,6 +237,9 @@ struct Felt: View {
     var feil: String?
     /// Rammen i feilfargen uten en melding under: meldingen står et annet sted.
     var merket = false
+    /// Skjemaet som kan sette markøren i feltet, og navnet på feltet der.
+    var fokus: FocusState<String?>.Binding?
+    var fokusId = ""
     var body: some View {
         let rod = merket || !(feil ?? "").isEmpty
         VStack(alignment: .leading, spacing: 4) {
@@ -244,6 +248,7 @@ struct Felt: View {
                 if hemmelig { SecureField("", text: $verdi) } else { TextField("", text: $verdi) }
             }
             .textFieldStyle(.roundedBorder)
+            .modifier(Fokus(binding: fokus, id: fokusId))
             .font(look.brod)
             .controlSize(.large)
             .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(look.feil, lineWidth: rod ? 1.5 : 0))

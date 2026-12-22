@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct Veiviser: View {
     @EnvironmentObject var core: Core
     @Environment(\.look) var look
+    @Environment(\.accessibilityReduceMotion) var rolig
     let side: J
     let aar: Int
 
@@ -14,8 +15,22 @@ struct Veiviser: View {
             Overskrift(tittel: side["tittel"].t, under: side["undertittel"].s)
             if side["framdrift"].finnes, let alt = side["framdrift"]["alt"].n, alt > 0 {
                 ProgressView(value: side["framdrift"]["gjort"].n ?? 0, total: alt).tint(look.aksent)
+                    .animation(rolig ? nil : .easeInOut(duration: 0.35), value: side["framdrift"]["gjort"].n ?? 0)
             }
-            Melding(side["kvittering"])
+            Kvittering(j: side["kvittering"])
+            innhold(inn)
+                .animation(rolig ? nil : .easeOut(duration: 0.22), value: inn["slag"].t + inn["id"].t)
+            if side["ferdige"].finnes { Ferdige(f: side["ferdige"], aar: aar) }
+        }
+    }
+
+    /// Neste spørsmål kommer fra høyre, og det som angres, kommer tilbake fra venstre.
+    private var glid: AnyTransition {
+        .asymmetric(insertion: .offset(x: core.tilbake ? -36 : 36).combined(with: .opacity), removal: .identity)
+    }
+
+    private func innhold(_ inn: J) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             switch inn["slag"].t {
             case "laast":
                 Varsel(tekst: inn["tekst"].t, klasse: "success", tittel: inn["tittel"].s)
@@ -39,13 +54,12 @@ struct Veiviser: View {
                     if inn["ta_tilbake"].finnes { AngreKnapp(a: inn["ta_tilbake"], aar: aar) }
                 }
             case "spoersmaal":
-                Spoersmaal(q: inn, aar: aar).id(inn["id"].t + (inn["feil"].s ?? ""))
+                Spoersmaal(q: inn, aar: aar).id(inn["id"].t + (inn["feil"].s ?? "")).transition(glid)
             case "ferdig":
                 Ferdig(f: inn, aar: aar)
             default:
                 EmptyView()
             }
-            if side["ferdige"].finnes { Ferdige(f: side["ferdige"], aar: aar) }
         }
     }
 }
@@ -73,6 +87,9 @@ struct Spoersmaal: View {
     @State private var valgt: String?
     @State private var felt: [String: String] = [:]
     @State private var feil: String?
+    @State private var over: String?
+    @FocusState private var fokus: String?
+    @Environment(\.accessibilityReduceMotion) var rolig
 
     var body: some View {
         Kort {
@@ -104,7 +121,7 @@ struct Spoersmaal: View {
         let paa = valgt == id
         VStack(alignment: .leading, spacing: look.px(8)) {
             Button {
-                if sperret == nil { valgt = id; feil = nil }
+                velg(v)
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Image(systemName: paa ? "largecircle.fill.circle" : "circle")
@@ -132,11 +149,34 @@ struct Spoersmaal: View {
                 }
                 .padding(.leading, 26)
                 .padding(.top, 4)
+                .id("felt-" + id)
+                .transition(.opacity)
             }
         }
         .padding(look.px(12))
-        .background(paa ? look.aksent.opacity(0.07) : Color.clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .background(look.aksent.opacity(paa ? 0.07 : (over == id && sperret == nil ? 0.04 : 0)), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(paa ? look.aksent.opacity(0.55) : look.strek))
+        // Hele kortet velger, ikke bare teksten.
+        .contentShape(Rectangle())
+        .onTapGesture { velg(v) }
+        .onHover { over = $0 ? id : (over == id ? nil : over) }
+    }
+
+    /// Velger svaret. Har det felt, folder de seg ut, siden ruller til dem, og markøren står i
+    /// det første.
+    private func velg(_ v: J) {
+        let id = v["id"].t
+        guard v["sperret"].ikkeTom == nil, valgt != id else { return }
+        withAnimation(rolig ? nil : .easeOut(duration: 0.18)) {
+            valgt = id
+            feil = nil
+        }
+        let alle = v["felt"].a
+        guard !alle.isEmpty else { return }
+        DispatchQueue.main.async {
+            withAnimation(rolig ? nil : .easeOut(duration: 0.25)) { core.rull?("felt-" + id) }
+            fokus = alle.first { $0["slag"].t != "valg" }?["id"].t
+        }
     }
 
     @ViewBuilder
@@ -154,7 +194,7 @@ struct Spoersmaal: View {
                 .frame(maxWidth: 360, alignment: .leading)
             }
         } else {
-            Felt(ledetekst: ledetekst(f), verdi: binding)
+            Felt(ledetekst: ledetekst(f), verdi: binding, fokus: $fokus, fokusId: id)
                 .frame(maxWidth: f["slag"].t == "tekst" ? .infinity : 260, alignment: .leading)
                 .onSubmit { svar() }
         }

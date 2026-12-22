@@ -296,7 +296,9 @@ pub fn laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, String> {
         filer.insert(navn.clone(), json!({"sha256": sha256(&mappe.join(&navn))?, "i_git": i_git}));
     }
     if !utenfor.is_empty() {
-        merknader.push(tr!("Ligger ikke i git og må sikres et annet sted, fordi regnskapet skal oppbevares i fem år (ekorn sikre {aar} --til <mappe>): {filer}", aar, filer = utenfor.join(", ")));
+        // Navnene står i låsen («i_git»). Her er det nok å vite at noe bare finnes ett sted.
+        let filer = if utenfor.len() == 1 { tr!("1 fil") } else { tr!("{n} filer", n = utenfor.len()) };
+        merknader.push(tr!("Regnskapet skal oppbevares i fem år, og {filer} ligger ikke i git. Ta en kopi et annet sted enn på denne maskinen (ekorn sikre {aar} --til <mappe>).", filer, aar));
     }
     let mut balanse = Map::new();
     for (k, v) in regnskap::utgaaende_balanse(&mappe.join("regnskap.md"))? {

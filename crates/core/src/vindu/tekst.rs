@@ -37,6 +37,19 @@ pub fn uten_kommandoer_linjer(tekst: &str) -> String {
     tekst.lines().map(uten_kommandoer).collect::<Vec<_>>().join("\n")
 }
 
+/// En merknad som punkt i en liste med overskriften «Merk:»: uten kommandoene fra terminalen,
+/// uten et «Merk:» til, og med stor forbokstav. Et filnavn (`selskap.yaml`) står som det er.
+pub fn punkt(merknad: &str) -> String {
+    let ren = uten_kommandoer_linjer(merknad);
+    let merk = crate::tr!("Merk:");
+    let ren = ren.strip_prefix(merk.as_str()).map_or(ren.as_str(), str::trim_start);
+    if ren.split(' ').next().is_some_and(|ord| ord.trim_end_matches('.').contains('.')) {
+        return ren.to_string();
+    }
+    let mut tegn = ren.chars();
+    tegn.next().map(|f| f.to_uppercase().chain(tegn).collect()).unwrap_or_default()
+}
+
 /// En sti slik folk kjenner den igjen: hjemmemappa som `~`.
 pub fn kort_sti(sti: &Path) -> String {
     let hjem = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(std::path::PathBuf::from).filter(|h| h.as_os_str().len() > 1);
@@ -76,5 +89,13 @@ mod tester {
     fn neste_steg_vises_uten_kommandoene_fra_terminalen() {
         assert_eq!(uten_kommandoer("Lag protokollen for generalforsamlingen (ekorn protokoll 2025)."), "Lag protokollen for generalforsamlingen.");
         assert_eq!(uten_kommandoer("Før året (ekorn foer 2025 --bank <fil>), eller knappen i appen."), "Før året.");
+    }
+
+    #[test]
+    fn en_merknad_blir_et_punkt_uten_kommandoer_og_uten_merk() {
+        assert_eq!(super::punkt("Merk: selskap.yaml har fortsatt eksempeldata"), "selskap.yaml har fortsatt eksempeldata");
+        assert_eq!(super::punkt("4 bilag mangler (ekorn bilag 2025):\n    - Låneavtale"), "4 bilag mangler:\n    - Låneavtale");
+        assert_eq!(super::punkt("årets fil (ekorn innsending 2025 --partsnummer <nummer>). Er den levert, er det i orden."), "Årets fil. Er den levert, er det i orden.");
+        assert_eq!(super::punkt(""), "");
     }
 }

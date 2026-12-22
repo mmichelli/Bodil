@@ -12,6 +12,11 @@ public sealed partial class MainWindow
     private readonly Dictionary<string, string> typed = new();       // question/choice/field → text
     private readonly Dictionary<string, string> answerError = new(); // question → why the answer was not saved
     private bool? doneOpen;
+    // For the motion: the question last shown, how far the bar had come, and the answer just picked.
+    private string shownQuestion = "";
+    private double shownDone;
+    private string justPicked = "";
+    private bool byPointer, undoing;
 
     private UIElement Veiviser()
     {
@@ -20,8 +25,12 @@ public sealed partial class MainWindow
         page.Children.Add(Ui.H1(v.S("tittel")));
         page.Children.Add(Ui.Text(v.S("undertittel"), "EkornDim"));
         if (v?["framdrift"] is { } f && f.I("alt") > 0)
-            page.Children.Add(new ProgressBar { Maximum = f.I("alt"), Value = f.I("gjort"), Margin = new Thickness(0, 0, 0, 4) });
-        if (Ui.Note(v?["kvittering"]) is { } k) page.Children.Add(k);
+        {
+            var share = (double)f.I("gjort") / f.I("alt");
+            page.Children.Add(Motion.Glide(new ProgressBar { Maximum = 1, Value = share, Margin = new Thickness(0, 0, 0, 4) }, shownDone));
+            shownDone = share;
+        }
+        if (Receipt(v?["kvittering"]) is { } k) page.Children.Add(k);
 
         var c = v?["innhold"];
         switch (c.S("slag"))
@@ -43,7 +52,12 @@ public sealed partial class MainWindow
                 page.Children.Add(Ui.Card(out_));
                 break;
             case "spoersmaal":
-                page.Children.Add(Question(c!));
+                // The next question comes from the right, and one that is undone comes back from the left.
+                var question = Question(c!);
+                var name = $"{Year}/{c.S("id")}";
+                if (shownQuestion.Length > 0 && shownQuestion != name) Motion.SlideIn(question, undoing ? -40 : 40);
+                shownQuestion = name;
+                page.Children.Add(question);
                 break;
             case "ferdig":
                 page.Children.Add(Finished(c!));
@@ -54,13 +68,24 @@ public sealed partial class MainWindow
         return page;
     }
 
+    /// The receipt for an answer: one quiet line, so the question below is not pushed down.  An
+    /// error stands in its frame.
+    private static UIElement? Receipt(JsonNode? m)
+    {
+        if (m.B("feil")) return Ui.Note(m);
+        if (m.Maybe("tekst") is not { } text) return null;
+        var line = Ui.Small("✓  " + text);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetLiveSetting(line, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+        return line;
+    }
+
     private Button Undo(JsonNode a, bool accent = false)
     {
         var svar = a["svar"]?.DeepClone();
         return Ui.Button(a.S("knapp"), () => Run("veiviser_angre", Args(("aar", Year), ("svar", svar))), accent: accent, help: a.S("hjelp"));
     }
 
-    private UIElement Question(JsonNode q)
+    private FrameworkElement Question(JsonNode q)
     {
         var id = q.S("id");
         var s = Ui.Stack(14);
@@ -83,7 +108,12 @@ public sealed partial class MainWindow
             if (v.Maybe("utenfor") is { } outside) words.Children.Add(Ui.Para(outside, "EkornWarning"));
             if (v.Maybe("sperret") is { } blocked) words.Children.Add(Ui.Para(blocked, "EkornWarning"));
             var radio = new RadioButton { GroupName = "valg-" + id, Content = words, IsChecked = picked == vid, IsEnabled = v.Maybe("sperret") is null, HorizontalAlignment = HorizontalAlignment.Stretch };
-            radio.Checked += (_, _) => { chosen[id] = vid; local++; Render(); };
+            void Pick()
+            {
+                if (chosen.TryGetValue(id, out var now) && now == vid) return;
+                chosen[id] = vid; justPicked = vid; local++; Render();
+            }
+            radio.Checked += (_, _) => Pick();
             var box = Ui.Stack(10, radio);
             if (picked == vid)
             {
@@ -91,9 +121,19 @@ public sealed partial class MainWindow
                 fields.Margin = new Thickness(30, 0, 0, 0);
                 foreach (var f in v.A("felt")) fields.Children.Add(Field(id, vid, f));
                 if (fields.Children.Count > 0) box.Children.Add(fields);
+                if (fields.Children.Count > 0 && justPicked == vid) Unfold(fields);
             }
-            choices.Children.Add(Ui.Card(box, 14));
+            var card = Ui.Card(box, 14);
+            if (picked == vid) card.Style = Ui.St("EkornCardChosen");
+            // The whole card chooses, not only the text.
+            if (radio.IsEnabled)
+            {
+                card.AddHandler(UIElement.PointerPressedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, _) => byPointer = radio.IsChecked != true), true);
+                card.Tapped += (_, _) => Pick();
+            }
+            choices.Children.Add(card);
         }
+        justPicked = ""; byPointer = false;
         s.Children.Add(choices);
 
         var answer = Ui.Button(q.S("svar"), Answer, accent: true, help: q.S("svar_hjelp"), key: KeyOf("svar"));
@@ -127,6 +167,19 @@ public sealed partial class MainWindow
         return Ui.Stack(6, label, box);
     }
 
+    /// The fields of the answer just picked slide out and come into view.  The cursor goes to the
+    /// first one after a click, not while the arrow keys move between the answers.
+    private void Unfold(StackPanel fields)
+    {
+        var focus = byPointer;
+        Motion.SlideIn(fields, 0, -10, 180);
+        fields.Loaded += (_, _) => DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            fields.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = !Motion.Still });
+            if (focus) fields.Children.OfType<StackPanel>().SelectMany(f => f.Children).OfType<TextBox>().FirstOrDefault()?.Focus(FocusState.Programmatic);
+        });
+    }
+
     /// Sends the answer to the question on screen.  An answer that cannot be used is not saved,
     /// and the form stays as it was with the reason over it.
     private void Answer()
@@ -139,11 +192,12 @@ public sealed partial class MainWindow
         var fields = new JsonObject();
         foreach (var f in q.A("valg").FirstOrDefault(v => v.S("id") == choice).A("felt"))
             if (typed.TryGetValue($"{id}/{choice}/{f.S("id")}", out var t)) fields[f.S("id")] = t.Trim();
+        undoing = false;
         core.Send("veiviser_svar", Args(("aar", Year), ("svar", id), ("valg", choice), ("felt", fields)), r =>
         {
-            if (r.B("ok")) answerError.Remove(id);
-            else answerError[id] = r.S("error");
-            local++;
+            // The state has already drawn the next question: drawing it again would cut its motion short.
+            if (r.B("ok")) { if (answerError.Remove(id)) local++; }
+            else { answerError[id] = r.S("error"); local++; }
             Render();
         });
     }
