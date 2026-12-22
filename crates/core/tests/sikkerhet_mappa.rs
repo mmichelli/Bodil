@@ -381,6 +381,40 @@ fn tallgrunnlaget_kontrolleres_ogsaa_uten_merket_fra_ekorn() {
     assert!(kjerne::kan_sendes(rot, 2025, Sendes::Skattemelding, Miljo::Test).is_err());
 }
 
+/// Uten merket fra veiviseren ble regnskapet før tatt for å være ført for hånd, og ingen
+/// sammenlignet det med svarene.
+#[test]
+fn et_regnskap_uten_merket_sammenlignes_ikke_i_stillhet_naar_svarene_finnes() {
+    let t = tempfile::tempdir().unwrap();
+    let rot = t.path();
+    klart_aar(rot);
+    let sti = rot.join("2025/regnskap.md");
+    let ekte = fs::read_to_string(&sti).unwrap();
+    assert_eq!(kjerne::veiviser_avvik(rot, 2025, &ekte), None);
+    let uten: String = ekte.lines().filter(|l| !l.contains(kjerne::VEIVISERMERKE)).map(|l| format!("{l}\n")).collect();
+    fs::write(&sti, &uten).unwrap();
+    let grunn = kjerne::veiviser_avvik(rot, 2025, &uten).unwrap();
+    assert!(grunn.contains("2025/svar.yaml") && grunn.contains("ekorn foer 2025 --skriv --overskriv"), "{grunn}");
+    assert!(kjerne::kan_sendes(rot, 2025, Sendes::Aarsregnskap, Miljo::Test).unwrap_err().contains("svar.yaml"));
+    assert!(kjerne::foer_laas(rot, 2025, I_DAG).unwrap_err().contains("svar.yaml"));
+    assert!(kjerne::skriv_config(rot, 2025, Some(5_000_000), None).unwrap_err().contains("svar.yaml"));
+    // En svarfil som ikke kan leses, er ikke det samme som ingen svar.
+    let svar = fs::read_to_string(rot.join("2025/svar.yaml")).unwrap();
+    fs::write(rot.join("2025/svar.yaml"), "svar: [").unwrap();
+    assert!(kjerne::veiviser_avvik(rot, 2025, &uten).is_some());
+    // Kommandoen i meldinga retter det.
+    fs::write(rot.join("2025/svar.yaml"), svar).unwrap();
+    kjerne::veiviser_skriv(rot, 2025, true, I_DAG).unwrap();
+    assert_eq!(fs::read_to_string(&sti).unwrap(), ekte);
+    assert_eq!(kjerne::veiviser_avvik(rot, 2025, &ekte), None);
+    // Er svarene også borte, ser det ut som et år ført for hånd: da får eieren vite det først.
+    fs::write(&sti, &uten).unwrap();
+    fs::remove_file(rot.join("2025/svar.yaml")).unwrap();
+    assert_eq!(kjerne::veiviser_avvik(rot, 2025, &uten), None);
+    assert!(kjerne::foer_laas(rot, 2025, I_DAG).unwrap().iter().any(|l| l.contains("ført for hånd")));
+    assert!(kjerne::kan_sendes(rot, 2025, Sendes::Aarsregnskap, Miljo::Test).unwrap().linjer.iter().any(|l| l.contains("ført for hånd")));
+}
+
 /// `bokforing`-skillen: regnskapet er ført for hånd, og `ekorn config` lager tallgrunnlaget.
 #[test]
 fn et_regnskap_foert_for_haand_faar_tallgrunnlag_og_filer_som_foer() {

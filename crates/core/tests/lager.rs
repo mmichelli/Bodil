@@ -90,7 +90,7 @@ fn sikre(m: &Miljo, aar: i32) -> Vec<String> {
 }
 
 #[test]
-fn ekorns_eget_lagringssted_teller_som_tre() {
+fn ekorns_eget_lagringssted_teller_som_to_og_holder_ikke_alene() {
     let m = miljo();
     let mut k = med_mapper(&m, &["ekorn"]);
     // Ett vanlig sted er ikke nok.
@@ -99,19 +99,42 @@ fn ekorns_eget_lagringssted_teller_som_tre() {
     k.standard = Some("ekorn".into());
     k.lagre(&m.oppsett).unwrap();
     let k = Konfig::les(&m.oppsett).unwrap();
-    assert_eq!((k.standard.as_deref(), k.teller()), (Some("ekorn"), 3));
-    assert!(lager::minst_tekst(&m.oppsett).is_none());
+    assert_eq!((k.standard.as_deref(), k.teller()), (Some("ekorn"), 2));
+    // Ekorn sier hva som mangler: ett sted som ikke hviler på Ekorn.
+    assert!(lager::minst_tekst(&m.oppsett).unwrap().contains("ikke hviler på Ekorn"));
     let ut = sikre(&m, 2025);
-    assert!(ut.iter().any(|l| l.contains("2025: sikret, én hel kopi") && l.contains("sikkerhetskopi")), "{ut:?}");
-    assert!(!ut.iter().any(|l| l.contains("av minst")), "{ut:?}");
-    assert_eq!(tilstand(&m, 2025, I_DAG), Tilstand::Sikret(1));
+    assert!(ut.iter().any(|l| l.contains("ikke hviler på Ekorn")) && !ut.iter().any(|l| l.contains("av minst")), "{ut:?}");
+    // Én kopi er sett: året er ikke sikret, selv om stedet tar sin egen sikkerhetskopi.
+    assert_eq!(tilstand(&m, 2025, I_DAG), Tilstand::ForFaaKopier(1));
+    assert!(!lager::er_sikret(&m.rot, &m.oppsett, 2025, dag(I_DAG)));
+    assert!(lager::statuslinje(&m.rot, &m.oppsett, dag(I_DAG)).unwrap().contains("ikke hviler på Ekorn"));
+    assert_eq!(lager::steg(&m.rot, &m.oppsett, dag(I_DAG)), lager::Steg::VelgUavhengig);
+    // Med ett sted til er det nok, og årskontrollen legger kopien der.
+    med_mapper(&m, &["usb"]);
+    assert_eq!(Konfig::les(&m.oppsett).unwrap().teller(), 3);
+    assert!(lager::minst_tekst(&m.oppsett).is_none());
+    lager::kontroller(&m.rot, &m.oppsett, I_DAG).unwrap();
+    assert_eq!(tilstand(&m, 2025, I_DAG), Tilstand::Sikret(2));
     assert!(lager::er_sikret(&m.rot, &m.oppsett, 2025, dag(I_DAG)));
-    let linje = lager::statuslinje(&m.rot, &m.oppsett, dag(I_DAG)).unwrap();
-    assert!(!linje.contains("bare") && !linje.contains("ikke sikret"), "{linje}");
+    assert_eq!(lager::steg(&m.rot, &m.oppsett, dag(I_DAG)), lager::Steg::Ferdig);
+    lager::fjern(&m.rot, &m.oppsett, "usb", I_DAG).unwrap();
     // Fjernes stedet, gjelder kravet om tre igjen, og et nytt sted med samme navn arver ikke vekten.
     lager::fjern(&m.rot, &m.oppsett, "ekorn", I_DAG).unwrap();
     med_mapper(&m, &["ekorn"]);
     assert_eq!(Konfig::les(&m.oppsett).unwrap().teller(), 1);
+}
+
+/// To plasser på den samme tjeneren er ett sted: forsvinner den, er begge borte.
+#[test]
+fn en_plass_til_paa_ekorns_tjener_er_ikke_uavhengig() {
+    let s3 = |navn: &str, endpoint: &str| Plass { navn: navn.into(), slag: Slag::S3 { endpoint: endpoint.into(), bucket: navn.into(), region: "garage".into(), nokkel_id: "id".into() }, land: "NO".into(), drift: String::new() };
+    let mut k = Konfig { plasser: vec![s3("ekorn", "https://s3.example.no"), s3("til", "https://S3.example.no/")], original_land: "NO".into(), standard: Some("ekorn".into()) };
+    assert_eq!(k.teller(), 2);
+    k.plasser.push(s3("venn", "https://s3.example.org"));
+    assert_eq!(k.teller(), 3);
+    // Uten Ekorns eget sted teller hver plass som ett, som før.
+    k.standard = None;
+    assert_eq!(k.teller(), 3);
 }
 
 #[test]
@@ -712,7 +735,7 @@ fn oppsettet_gaar_i_tre_steg_ut_fra_det_som_ligger_paa_disk() {
     lager::proev_navn(&m.rot, &m.oppsett, "jotta", I_DAG).unwrap();
     assert_eq!(steg(), Steg::Ferdig);
     // Ingen tekst på skjermen bruker ord eieren ikke trenger å kunne.
-    for s in [Steg::VelgSted { har: 0 }, Steg::VelgSted { har: 2 }, Steg::Proev { navn: "usb".into() }, Steg::ForsteKopi { aar: 2025 }, Steg::Ferdig] {
+    for s in [Steg::VelgSted { har: 0 }, Steg::VelgSted { har: 2 }, Steg::VelgUavhengig, Steg::Proev { navn: "usb".into() }, Steg::ForsteKopi { aar: 2025 }, Steg::Ferdig] {
         let (_, t, setning) = lager::stegtekst(&s);
         for ord in ["bucket", "bøtte", "SigV4", "mottaker", "recipient"] {
             assert!(!t.contains(ord) && !setning.contains(ord), "{t} {setning}");

@@ -6,8 +6,8 @@ use base64::Engine;
 use rsa::pkcs1v15::{SigningKey, VerifyingKey};
 use rsa::pkcs8::{DecodePrivateKey, DecodePublicKey, EncodePrivateKey, EncodePublicKey, LineEnding};
 use rsa::signature::{SignatureEncoding, Signer, Verifier};
-use rsa::{RsaPrivateKey, RsaPublicKey};
-use sha2::Sha256;
+use rsa::sha2::Sha256;
+use rsa::{PrivateKey, PublicKey};
 
 use super::{bearer, vanlig_forklaring, Feil, Foresporsel, Klient, Miljo};
 use crate::tr;
@@ -48,15 +48,15 @@ impl std::fmt::Debug for Noekkelpar {
 
 /// Lager et nytt RSA-nøkkelpar. Den offentlige delen lastes opp til Maskinporten-klienten.
 pub fn ny_noekkel(biter: usize) -> Result<Noekkelpar, String> {
-    let privat = RsaPrivateKey::new(&mut rand::thread_rng(), biter).map_err(|_| tr!("Klarte ikke å lage en nøkkel. Prøv igjen."))?;
+    let privat = PrivateKey::new(&mut getrandom::SysRng, biter).map_err(|_| tr!("Klarte ikke å lage en nøkkel. Prøv igjen."))?;
     let privat_pem = privat.to_pkcs8_pem(LineEnding::LF).map_err(|_| tr!("Klarte ikke å gjøre nøkkelen om til tekst. Prøv igjen."))?.to_string();
-    let offentlig_pem = RsaPublicKey::from(&privat).to_public_key_pem(LineEnding::LF).map_err(|_| tr!("Klarte ikke å gjøre nøkkelen om til tekst. Prøv igjen."))?;
+    let offentlig_pem = PublicKey::from(&privat).to_public_key_pem(LineEnding::LF).map_err(|_| tr!("Klarte ikke å gjøre nøkkelen om til tekst. Prøv igjen."))?;
     Ok(Noekkelpar { privat_pem, offentlig_pem })
 }
 
-fn les_privat(pem: &str) -> Result<RsaPrivateKey, String> {
+fn les_privat(pem: &str) -> Result<PrivateKey, String> {
     use rsa::pkcs1::DecodeRsaPrivateKey;
-    RsaPrivateKey::from_pkcs8_pem(pem).or_else(|_| RsaPrivateKey::from_pkcs1_pem(pem)).map_err(|_| tr!("Den private nøkkelen for Maskinporten kan ikke leses. Den skal være en RSA-nøkkel i PEM-format, slik Ekorn lager den (ekorn maskinporten nokkel)."))
+    PrivateKey::from_pkcs8_pem(pem).or_else(|_| PrivateKey::from_pkcs1_pem(pem)).map_err(|_| tr!("Den private nøkkelen for Maskinporten kan ikke leses. Den skal være en RSA-nøkkel i PEM-format, slik Ekorn lager den (ekorn maskinporten nokkel)."))
 }
 
 fn b64(data: &[u8]) -> String {
@@ -87,7 +87,7 @@ pub fn lag_jwt(k: &Klientdata, miljo: Miljo, scope: &str, org_nummer: Option<&st
 /// Kontrollerer signaturen i et JWT mot den offentlige nøkkelen.
 pub fn signatur_stemmer(jwt: &str, offentlig_pem: &str) -> Result<bool, String> {
     let (usignert, signatur) = jwt.rsplit_once('.').ok_or_else(|| tr!("Teksten er ikke et JWT."))?;
-    let noekkel = RsaPublicKey::from_public_key_pem(offentlig_pem).map_err(|_| tr!("Den offentlige nøkkelen kan ikke leses."))?;
+    let noekkel = PublicKey::from_public_key_pem(offentlig_pem).map_err(|_| tr!("Den offentlige nøkkelen kan ikke leses."))?;
     let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(signatur).map_err(|_| tr!("Signaturen kan ikke leses."))?;
     let signatur = rsa::pkcs1v15::Signature::try_from(bytes.as_slice()).map_err(|_| tr!("Signaturen kan ikke leses."))?;
     Ok(VerifyingKey::<Sha256>::new(noekkel).verify(usignert.as_bytes(), &signatur).is_ok())

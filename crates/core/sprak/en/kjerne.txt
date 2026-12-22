@@ -1201,3 +1201,9 @@ en: The answers for {aar} changed after you saw them. Nothing was confirmed or w
 
 nb: selskap.yaml har et beløp som er større enn Ekorn regner med (13 sifre i kroner). Kontroller fila.
 en: selskap.yaml has an amount larger than Ekorn can handle (13 digits in kroner). Check the file.
+
+nb: {aar} har svar fra veiviseren ({aar}/svar.yaml), men {aar}/regnskap.md er ikke skrevet av den. Fila er endret eller byttet ut, så Ekorn kan ikke si at regnskapet følger av svarene dine. Skriv regnskapet på nytt fra svarene (ekorn foer {aar} --skriv --overskriv). Fører du året for hånd, flytt {aar}/svar.yaml ut av mappa.
+en: {aar} has answers from the guide ({aar}/svar.yaml), but the guide did not write {aar}/regnskap.md. The file has been changed or replaced, so Ekorn can’t say that the accounts follow from your answers. Write the accounts again from the answers (ekorn foer {aar} --skriv --overskriv). If you do the books for this year by hand, move {aar}/svar.yaml out of the folder.
+
+nb: Merk: regnskapet for {aar} er ført for hånd, så det er ikke sammenlignet med svar fra deg. Har du ført året med veiviseren, er fila byttet ut: avbryt, og før året på nytt (ekorn foer {aar}).
+en: Note: the accounts for {aar} were done by hand, so they have not been compared with any answers from you. If you did the year with the guide, the file has been replaced: cancel, and do the year again (ekorn foer {aar}).

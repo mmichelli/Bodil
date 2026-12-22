@@ -1,6 +1,6 @@
 # Ekorn
 
-[![Utgivelse](https://img.shields.io/badge/release-v1.6.1-blue)](https://github.com/mmichelli/Ekorn/releases/latest)
+[![Utgivelse](https://img.shields.io/badge/release-v1.6.2-blue)](https://github.com/mmichelli/Ekorn/releases/latest)
 [![Lisens: MIT](https://img.shields.io/badge/lisens-MIT-blue)](LICENSE)
 [![Skrevet i Rust](https://img.shields.io/badge/skrevet%20i-Rust-b7410e)](crates/)
 [![Nettsted](https://img.shields.io/badge/nettsted-ekorn.michelli.no-1b2a4a)](https://ekorn.michelli.no/)

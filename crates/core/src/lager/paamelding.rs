@@ -297,8 +297,9 @@ pub fn bli_med(rot: &Path, oppsett: &Oppsett, adresse: &str, http: &dyn Http, i_
     bli_med_som(rot, oppsett, adresse, standard, http, i_dag)
 }
 
-/// Som `bli_med`. Er stedet Ekorns eget (`standard`), teller det som alle lagringsstedene
-/// som trengs: det tar sin egen sikkerhetskopi av tjeneren.
+/// Som `bli_med`. Er stedet Ekorns eget (`standard`), teller det som to av de tre
+/// lagringsstedene som trengs: det tar sin egen sikkerhetskopi av tjeneren, men hele stedet
+/// hviler på én som driver det.
 pub fn bli_med_som(rot: &Path, oppsett: &Oppsett, adresse: &str, standard: bool, http: &dyn Http, i_dag: &str) -> Result<Vec<String>, String> {
     oppsett.sjekk(rot)?;
     let om = om(adresse, http)?;
@@ -324,13 +325,13 @@ pub fn bli_med_som(rot: &Path, oppsett: &Oppsett, adresse: &str, standard: bool,
         if let Some(navn) = konfig.plasser.iter().find(|p| p.hvor().contains(om.s3.trim_end_matches('/'))).map(|p| p.navn.clone()) {
             konfig.standard = Some(navn.clone());
             konfig.lagre(oppsett)?;
-            // Linjene om at det trengs flere lagringssteder, gjelder ikke lenger.
+            // Linja om hvor mange som trengs, ble skrevet før stedet var Ekorns eget.
             let n = konfig.plasser.len();
             if n < super::MINST {
                 let flere = tr!("Dette er {n} av minst {minst} lagringssteder. Legg til {mangler} til: med tre kan ett forsvinne uten at du mister noe.", n, minst = super::MINST, mangler = super::MINST - n);
                 linjer.retain(|l| *l != flere);
             }
-            linjer.push(tr!("{navn} tar sin egen sikkerhetskopi av tjeneren, og teller derfor som de tre lagringsstedene du trenger. Du kan legge til flere, men du må ikke.", navn));
+            linjer.extend(konfig.trenger_uavhengig());
         }
     }
     Ok(linjer)

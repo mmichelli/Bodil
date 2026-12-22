@@ -279,7 +279,7 @@ def storage():
     return page_head("Run a storage place", f"If you have a machine in Norway, other people who use {NAME} can keep the encrypted copies of their accounts with you. A single script does the whole set-up, and you cannot read what people store.", "lock", "The squirrel by a locked box, with nuts stacked on the shelves behind") + f"""
 {job("“I have a server that runs all the time anyway. Could it be of use to more people than me?”")}
 <section class="more"><h2>The more storage places, the safer for everyone</h2><div>
-<p>Accounts must be kept for five years, and {NAME} puts an encrypted copy of each locked year in storage places the owner chooses. Forrådet (“the larder”), {NAME}’s own storage place, takes its own backup and is sound in itself. Even so, nobody should depend on a single person running a storage place.</p>
+<p>Accounts must be kept for five years, and {NAME} puts an encrypted copy of each locked year in storage places the owner chooses. Forrådet (“the larder”), {NAME}’s own storage place, takes its own backup, but nobody should depend on a single person running a storage place. That is why {NAME} always asks for a copy somewhere else as well.</p>
 <p>If there are several storage places, run by different people, each owner can choose a couple of them. Then it does not matter if one closes, is gone for a week or loses a disk, because the copy is with the others as well. Every new storage place makes it easier for everyone to spread their copies.</p>
 <p>Running one costs little. A year of a holding company fills a few megabytes, so even the smallest rented servers last a long time.</p>
 </div></section>

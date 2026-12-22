@@ -11,6 +11,33 @@ Alle merkbare endringer i Ekorn dokumenteres her. Formatet følger løst
 Versjonene til og med 1.4.1 oppgir hvilken Wenche-versjon de er testet mot. Fra 1.5.0
 sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
 
+## [1.6.2]
+
+### Ett lagringssted er ikke nok, heller ikke Ekorns eget
+
+- **Forrådet teller som to av de tre lagringsstedene du trenger**, ikke som alle tre. Tjeneren og
+  sikkerhetskopien av den hviler på den samme som driver stedet. Ekorn ber nå om ett sted til som
+  ikke gjør det: en USB-disk, en NAS, eller en mappe en skytjeneste speiler. En plass til på den
+  samme tjeneren teller ikke.
+- **Et år er sikret når det finnes en hel kopi på to uavhengige steder.** Har du bare Forrådet,
+  viser Ekorn året som ikke sikret til du har lagt til et sted til og kjørt
+  `ekorn lager kontroller`. Kopien du har, er like god som før.
+
+### Et regnskap som er byttet ut, oppdages også uten merket fra veiviseren
+
+- **Finnes svarene i `svar.yaml`, skal regnskapet være skrevet av veiviseren.** Før holdt det å
+  fjerne linja som sier at veiviseren skrev `regnskap.md`, så ble ikke regnskapet sammenlignet med
+  svarene. Nå er det et avvik som stopper tallgrunnlag, innsending og lås.
+- **Er året ført for hånd, står det der du låser og sender.** Da er ingenting sammenlignet med svar
+  fra deg, og det skal du vite før du bekrefter.
+
+### Biblioteker med kjente feil
+
+- **En PDF laget for å stoppe Ekorn, gjør ikke det lenger** (`lopdf`, RUSTSEC-2026-0187). Lister inni
+  lister, tusenvis av nivåer dypt, tømte minnet og stengte appen da den leste bilaget.
+- **Signeringen til Maskinporten bruker et nyere bibliotek** (`rsa` 0.10, RUSTSEC-2023-0071). I det
+  gamle kunne tiden en signering tok, i teorien røpe noe om nøkkelen. Nøkkelen du har, virker som før.
+
 ## [1.6.1]
 
 ### Mac-byggene venter ikke lenger på GitHub, og Ekorn kan bygges på egen maskin
@@ -857,6 +884,7 @@ Første versjonerte utgave.
 
 **Testet mot Wenche ≥ 0.24.0.**
 
+[1.6.2]: https://github.com/mmichelli/Ekorn/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/mmichelli/Ekorn/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/mmichelli/Ekorn/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/mmichelli/Ekorn/releases/tag/v1.5.0

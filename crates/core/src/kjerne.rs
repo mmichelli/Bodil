@@ -684,12 +684,29 @@ pub fn veiviser_lagre(rot: &Path, aar: i32, svar: &crate::veiviser::Svarliste) -
     trygt::skriv(rot, rot.join(aar.to_string()).join(SVARFIL), svar.til_yaml(aar)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/{SVARFIL}"), e))
 }
 
+/// Har eieren svart på noe i veiviseren for året? En svarfil som ikke kan leses, teller som svar.
+fn har_svar(rot: &Path, aar: i32) -> bool {
+    match trygt::les_om_finnes(rot, format!("{aar}/{SVARFIL}")) {
+        Ok(Some(t)) => crate::veiviser::Svarliste::fra_yaml(&t).map_or(true, |s| !s.0.is_empty()),
+        Ok(None) => false,
+        Err(_) => true,
+    }
+}
+
+/// Det eieren skal vite før et år som er ført for hånd låses eller sendes: ingen svar er
+/// sammenlignet med regnskapet.
+fn foert_for_haand(rot: &Path, aar: i32) -> Option<String> {
+    let md = trygt::les(rot, rot.join(aar.to_string()).join("regnskap.md")).ok()?;
+    (!md.contains(VEIVISERMERKE)).then(|| tr!("Merk: regnskapet for {aar} er ført for hånd, så det er ikke sammenlignet med svar fra deg. Har du ført året med veiviseren, er fila byttet ut: avbryt, og før året på nytt (ekorn foer {aar}).", aar))
+}
+
 /// For et regnskap ført med veiviseren: hvorfor `regnskap.md` ikke lenger er det
 /// bankeksporten, svarene og fjorårets regnskap gir. `None` når det stemmer, eller når
-/// regnskapet er ført for hånd.
+/// regnskapet er ført for hånd: uten merket fra veiviseren, og uten svar i `svar.yaml`.
+/// Finnes svarene, men ikke merket, er fila byttet ut eller endret, og det sies.
 pub fn veiviser_avvik(rot: &Path, aar: i32, md: &str) -> Option<String> {
     if !md.contains(VEIVISERMERKE) {
-        return None;
+        return har_svar(rot, aar).then(|| tr!("{aar} har svar fra veiviseren ({aar}/svar.yaml), men {aar}/regnskap.md er ikke skrevet av den. Fila er endret eller byttet ut, så Ekorn kan ikke si at regnskapet følger av svarene dine. Skriv regnskapet på nytt fra svarene (ekorn foer {aar} --skriv --overskriv). Fører du året for hånd, flytt {aar}/svar.yaml ut av mappa.", aar));
     }
     let hva = tr!("Regnskapet for {aar} er ikke lenger det veiviseren gir: bankfila, svarene eller regnskapet for {fjor} er endret etter at regnskapet ble skrevet, eller regnskapet er rettet for hånd.", aar, fjor = aar - 1);
     let gjoer = tr!("Åpne veiviseren (ekorn foer {aar}) for å se hva som er endret, og skriv regnskapet på nytt.", aar);
@@ -1047,7 +1064,8 @@ pub fn foer_laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, Strin
         return Err(tr!("{aar} har avvik og kan ikke låses. Rett dette først:\n  - {avvik}", aar, avvik = k.avvik.join("\n  - ")));
     }
     let mappe = rot.join(aar.to_string());
-    let mut ut: Vec<String> = ["protokoll.md", "config.yaml"].iter().filter(|n| !mappe.join(n).exists()).map(|n| tr!("{aar}/{n} finnes ikke og blir ikke med i låsen.", aar, n)).collect();
+    let mut ut: Vec<String> = foert_for_haand(rot, aar).into_iter().collect();
+    ut.extend(["protokoll.md", "config.yaml"].iter().filter(|n| !mappe.join(n).exists()).map(|n| tr!("{aar}/{n} finnes ikke og blir ikke med i låsen.", aar, n)));
     let innsending = laas::filer_i_aar(&mappe)?.into_iter().filter(|f| f.starts_with("innsending/")).collect::<Vec<_>>();
     if innsending.is_empty() {
         ut.push(tr!("Filene til myndighetene er ikke laget for {aar} (ekorn innsending {aar}).", aar));
@@ -2045,6 +2063,7 @@ pub fn kan_sendes(rot: &Path, aar: i32, hva: Sendes, miljo: crate::sending::Milj
             linjer.push(tr!("Skattemeldingen er ikke levert før du har logget inn i Altinn med BankID og trykket «Send inn»."));
         }
     }
+    linjer.extend(foert_for_haand(rot, aar));
     if status == Sendestatus::Usikker {
         linjer.push(tr!("Merk: det er usikkert om forrige innsending kom fram. Se i Altinn-innboksen før du sender på nytt."));
     }

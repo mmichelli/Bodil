@@ -315,17 +315,20 @@ pub struct Maate {
 pub fn maater(oppsett: &Oppsett) -> (Vec<Maate>, String) {
     // Standardstedet først, når denne utgaven av Ekorn har ett: da trengs ingen kode.
     // Har eieren det allerede, tilbys det ikke en gang til.
-    let har_standard = lager::Konfig::les(oppsett).map(|k| k.standard.is_some()).unwrap_or(false);
+    let konfig = lager::Konfig::les(oppsett).unwrap_or_default();
+    let har_standard = konfig.standard.is_some();
     let mut ut = Vec::new();
     if let Some(adresse) = lager::paamelding::adresse().filter(|_| !har_standard) {
-        ut.push(Maate { id: "standard", tittel: tr!("Forrådet"), under: tr!("Ekorns eget lagringssted, med egen sikkerhetskopi. Teller som de tre du trenger. Gratis og uten konto."), adresse: Some(adresse) });
+        ut.push(Maate { id: "standard", tittel: tr!("Forrådet"), under: tr!("Ekorns eget lagringssted, med egen sikkerhetskopi. Teller som to av de tre du trenger. Gratis og uten konto."), adresse: Some(adresse) });
     }
     ut.push(Maate { id: "kode", tittel: tr!("En invitasjon"), under: tr!("En kode eller en adresse fra noen som driver et lagringssted."), adresse: None });
     ut.push(Maate { id: "mappe", tittel: tr!("En mappe"), under: tr!("En USB-disk, en NAS, eller en mappe Jottacloud eller Syncthing speiler."), adresse: None });
     ut.push(Maate { id: "s3", tittel: tr!("S3-lagring"), under: tr!("Lagring du leier hos en leverandør i Norge. For deg som kjenner S3."), adresse: None });
     // Hva de tre kan være, sagt med ting folk har.
-    let hjelp = if har_standard {
-        tr!("Forrådet tar sin egen sikkerhetskopi, så du har det du trenger. Flere lagringssteder er valgfritt.")
+    let hjelp = if har_standard && konfig.teller() >= lager::MINST {
+        tr!("Du har de lagringsstedene du trenger. Flere er valgfritt.")
+    } else if har_standard {
+        tr!("Forrådet teller som to av de tre du trenger. Det tredje skal ikke hvile på Ekorn: en USB-disk hjemme, en NAS, eller en mappe en skytjeneste speiler.")
     } else {
         tr!("Tre steder kan for eksempel være ett på nett, en USB-disk hjemme og en mappe en skytjeneste speiler.")
     };
@@ -442,7 +445,7 @@ pub fn side(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Side {
     let stegside = (steg != Steg::Ferdig).then(|| {
         let (nr, tittel, setning) = lager::stegtekst(&steg);
         let (id, knapp) = match &steg {
-            Steg::VelgSted { .. } => ("velg_sted", None),
+            Steg::VelgSted { .. } | Steg::VelgUavhengig => ("velg_sted", None),
             Steg::Proev { navn } => ("proev", Some((tr!("Prøv {navn}", navn), navn.clone()))),
             Steg::ForsteKopi { aar } => ("forste_kopi", Some((tr!("Lag kopien"), aar.to_string()))),
             Steg::Ferdig => ("ferdig", None),

@@ -1049,8 +1049,8 @@ en: A code or an address from someone who runs a storage place.
 nb: En mappe
 en: A folder
 
-nb: Ekorns eget lagringssted, med egen sikkerhetskopi. Teller som de tre du trenger. Gratis og uten konto.
-en: Ekorn’s own storage place, with its own backup. Counts as the three you need. Free, with no account.
+nb: Ekorns eget lagringssted, med egen sikkerhetskopi. Teller som to av de tre du trenger. Gratis og uten konto.
+en: Ekorn’s own storage place, with its own backup. Counts as two of the three you need. Free, with no account.
 
 nb: Lagring du leier hos en leverandør i Norge. For deg som kjenner S3.
 en: Storage you rent from a provider in Norway. For those who know S3.
@@ -1070,26 +1070,11 @@ en: Three places could be one online, a USB drive at home, and a folder a cloud 
 nb: Når du legger det til, prøver Ekorn stedet med en liten prøvefil. Selve kopien lages når et år er sendt inn og låst, og du kan hente den tilbake når som helst.
 en: When you add it, Ekorn tests the place with a small test file. The copy itself is made once a year has been submitted and locked, and you can fetch it back whenever you like.
 
-nb: {aar}: sikret, én hel kopi ved siste kontroll, hos et lagringssted som tar sin egen sikkerhetskopi.
-en: {aar}: backed up, with one complete copy at the last check, kept at a storage place that makes its own backup.
-
-nb: Én kopi, kontrollert {dato}, hos et lagringssted som tar sin egen sikkerhetskopi.
-en: One copy, checked on {dato}, kept at a storage place that makes its own backup.
-
-nb: {navn} tar sin egen sikkerhetskopi av tjeneren, og teller derfor som de tre lagringsstedene du trenger. Du kan legge til flere, men du må ikke.
-en: {navn} makes its own backup of the server, so it counts as the three storage places you need. You can add more, but you don't have to.
-
 nb: Lagringsstedet er klart.
 en: The storage place is ready.
 
 nb: Lagringsstedet er lagt til, men ikke prøvd ennå.
 en: The storage place has been added, but not tested yet.
-
-nb: Lagring: lagringsstedet er klart
-en: Storage: the storage place is ready
-
-nb: Lagring: ett lagringssted, som tar sin egen sikkerhetskopi
-en: Storage: one storage place, which makes its own backup
 
 # Hvem kopiene krypteres til, signerte kopier og låser, og private filer.
 
@@ -1497,3 +1482,21 @@ en: Accepting a lock Ekorn cannot tell that you wrote is your choice
 
 nb: Nøkkelen din finnes fra før ({sti}), og brukes nå også for denne regnskapsmappa.
 en: You already have a key ({sti}), and it is now used for this accounts folder too.
+
+nb: {navn} drives av Ekorn og teller som to av de tre lagringsstedene du trenger. Legg til ett sted til som ikke hviler på Ekorn, for eksempel en USB-disk hjemme eller en mappe en skytjeneste speiler (ekorn lager legg-til mappe <sti> --land NO).
+en: {navn} is run by Ekorn and counts as two of the three storage places you need. Add one more that doesn’t depend on Ekorn, such as a USB disk at home or a folder that a cloud service mirrors (ekorn lager legg-til mappe <sti> --land NO).
+
+nb: Lagring: ett sted til trengs, som ikke hviler på Ekorn
+en: Storage: one more place is needed, one that doesn’t depend on Ekorn
+
+nb: Legg til ett sted som ikke hviler på Ekorn
+en: Add a place that doesn’t depend on Ekorn
+
+nb: Ekorns eget lagringssted virker, og teller som to av de tre du trenger. Det tredje skal være et du har selv, eller hos noen andre: en USB-disk, en NAS, eller en mappe en skytjeneste speiler.
+en: Ekorn’s own storage place works, and counts as two of the three you need. The third should be one you have yourself, or with someone else: a USB disk, a NAS, or a folder that a cloud service mirrors.
+
+nb: Én kopi, kontrollert {dato}. Det trengs minst to, på steder som ikke hviler på hverandre.
+en: One copy, checked on {dato}. You need at least two, in places that don’t depend on each other.
+
+nb:   ekorn lager legg-til mappe <sti> --land NO, eller ekorn lager bli-med (en invitasjon)
+en:   ekorn lager legg-til mappe <sti> --land NO, or ekorn lager bli-med (an invitation)

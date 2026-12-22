@@ -205,15 +205,52 @@ impl Konfig {
         Ok(Konfig { plasser, original_land, standard })
     }
 
-    /// Hvor mye et lagringssted teller mot minstekravet: Ekorns eget, som tar sin egen
-    /// sikkerhetskopi, teller som alle tre. Alle andre teller som ett.
+    /// Hvor mye et lagringssted teller mot minstekravet. Ekorns eget tar sin egen
+    /// sikkerhetskopi, og teller som to av de tre: det tredje skal være et sted Ekorn ikke
+    /// driver. En plass til på den samme tjeneren teller derfor ikke. Alle andre teller som ett.
     pub fn vekt(&self, navn: &str) -> usize {
-        if self.standard.as_deref() == Some(navn) && self.plasser.iter().any(|p| p.navn == navn) { MINST } else { 1 }
+        match self.standardplass() {
+            Some(s) if s.navn == navn => MINST - 1,
+            Some(_) if self.plasser.iter().any(|p| p.navn == navn && self.paa_standardtjeneren(p)) => 0,
+            _ => 1,
+        }
+    }
+
+    fn standardplass(&self) -> Option<&Plass> {
+        self.plasser.iter().find(|p| self.standard.as_deref() == Some(p.navn.as_str()))
+    }
+
+    /// Ligger plassen på den samme tjeneren som Ekorns eget lagringssted?
+    fn paa_standardtjeneren(&self, p: &Plass) -> bool {
+        match (&p.slag, self.standardplass().map(|s| &s.slag)) {
+            (Slag::S3 { endpoint: a, .. }, Some(Slag::S3 { endpoint: b, .. })) => a.trim_end_matches('/').eq_ignore_ascii_case(b.trim_end_matches('/')),
+            _ => false,
+        }
     }
 
     /// Lagringsstedene, talt mot minstekravet.
     pub fn teller(&self) -> usize {
         self.plasser.iter().map(|p| self.vekt(&p.navn)).sum()
+    }
+
+    /// Hvor mange av stedene i `navn` som ikke hviler på hverandre: plassene på Ekorns egen
+    /// tjener er ett sted.
+    fn uavhengige(&self, navn: &BTreeSet<&str>) -> usize {
+        let (hos_ekorn, andre): (Vec<&Plass>, Vec<&Plass>) = self.plasser.iter().filter(|p| navn.contains(p.navn.as_str())).partition(|p| self.standard.as_deref() == Some(p.navn.as_str()) || self.paa_standardtjeneren(p));
+        andre.len() + usize::from(!hos_ekorn.is_empty())
+    }
+
+    /// Det som mangler når eieren har Ekorns eget lagringssted, men ikke et som er uavhengig av det.
+    fn trenger_uavhengig(&self) -> Option<String> {
+        self.standardplass().filter(|_| self.teller() < MINST).map(|s| tr!("{navn} drives av Ekorn og teller som to av de tre lagringsstedene du trenger. Legg til ett sted til som ikke hviler på Ekorn, for eksempel en USB-disk hjemme eller en mappe en skytjeneste speiler (ekorn lager legg-til mappe <sti> --land NO).", navn = s.navn))
+    }
+
+    /// Advarselen når det er for få lagringssteder. `None` når det er nok.
+    fn for_faa(&self) -> Option<String> {
+        if self.teller() >= MINST {
+            return None;
+        }
+        Some(self.trenger_uavhengig().unwrap_or_else(|| tr!("Bare {n} av minst {minst} lagringssteder er satt opp. Med så få kan ett forsvinne og et annet svikte før du merker det, og da er året tapt. Legg til et lagringssted til (ekorn lager legg-til).", n = self.plasser.len(), minst = MINST)))
     }
 
     pub fn lagre(&self, oppsett: &Oppsett) -> Result<(), String> {
@@ -860,9 +897,9 @@ pub fn tilstand(liste: Option<&(Liste, bool)>, kontroll: &Kontroll, konfig: &Kon
     let sviktet: BTreeSet<&str> = kontroll.svikt.iter().map(|s| s.lager.as_str()).collect();
     let hele: Vec<&String> = sjekk.sjekket.iter().filter(|l| kjente.contains(l.as_str()) && !sviktet.contains(l.as_str())).collect();
     let n = hele.len();
-    let vekt: usize = hele.iter().map(|l| konfig.vekt(l)).sum();
+    let uavhengige = konfig.uavhengige(&hele.iter().map(|l| l.as_str()).collect());
     // En liste som ikke er signert av eieren, kan ikke stå inne for noe.
-    if *gyldig && vekt >= 2 {
+    if *gyldig && uavhengige >= 2 {
         Tilstand::Sikret(n)
     } else {
         Tilstand::ForFaaKopier(if *gyldig { n } else { 0 })
@@ -882,7 +919,6 @@ pub fn er_sikret(rot: &Path, oppsett: &Oppsett, aar: i32, i_dag: NaiveDate) -> b
 pub fn tilstandstekst(aar: i32, t: &Tilstand) -> String {
     match t {
         Tilstand::IkkeSikret => tr!("{aar}: ikke sikret til lagringsstedene.", aar),
-        Tilstand::Sikret(1) => tr!("{aar}: sikret, én hel kopi ved siste kontroll, hos et lagringssted som tar sin egen sikkerhetskopi.", aar),
         Tilstand::Sikret(n) => tr!("{aar}: sikret, {n} hele kopier ved siste kontroll.", aar, n),
         Tilstand::ForFaaKopier(0) => tr!("{aar}: ikke sikret. Ekorn har ikke sett noen hel kopi siden siste svikt. Kjør årskontrollen (ekorn lager kontroller).", aar),
         Tilstand::ForFaaKopier(n) => tr!("{aar}: ikke sikret. Ekorn har sett {n} hel kopi, og trenger to. Kjør årskontrollen (ekorn lager kontroller).", aar, n),
@@ -920,8 +956,8 @@ pub fn oversikt(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Oversikt {
     let laaste: Vec<i32> = laas::aarsmapper(rot).into_iter().filter(|a| er_laast(rot, *a)).collect();
     if n == 0 && !laaste.is_empty() {
         advarsler.push(tr!("Ingen lagringssteder er satt opp. Legg til minst tre steder kopiene kan ligge (ekorn lager legg-til mappe <sti> --land NO)."));
-    } else if n > 0 && konfig.teller() < MINST {
-        advarsler.push(tr!("Bare {n} av minst {minst} lagringssteder er satt opp. Med så få kan ett forsvinne og et annet svikte før du merker det, og da er året tapt. Legg til et lagringssted til (ekorn lager legg-til).", n, minst = MINST));
+    } else if n > 0 {
+        advarsler.extend(konfig.for_faa());
     }
     for p in konfig.plasser.iter().filter(|p| p.land != "NO") {
         let (navn, land) = (&p.navn, landnavn(&p.land));
@@ -972,14 +1008,16 @@ pub fn statuslinje(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Option<St
     let mut deler = Vec::new();
     if !noe_laast && o.aar.is_empty() {
         // Ingenting å kopiere ennå: lagringsstedene venter, og eieren trenger ikke gjøre noe.
-        deler.push(if o.konfig.teller() < MINST { tr!("Lagring: {n} av minst {minst} lagringssteder er satt opp", n, minst = MINST) } else if n == 1 { tr!("Lagring: lagringsstedet er klart") } else { tr!("Lagring: {n} lagringssteder er klare", n) });
+        deler.push(if o.konfig.trenger_uavhengig().is_some() { tr!("Lagring: ett sted til trengs, som ikke hviler på Ekorn") } else if o.konfig.teller() < MINST { tr!("Lagring: {n} av minst {minst} lagringssteder er satt opp", n, minst = MINST) } else { tr!("Lagring: {n} lagringssteder er klare", n) });
         deler.push(tr!("Den første kopien lages når et år er sendt inn og låst"));
         return Some(deler.join(". ") + ".");
     }
-    if o.konfig.teller() < MINST {
+    if o.konfig.trenger_uavhengig().is_some() {
+        deler.push(tr!("Lagring: ett sted til trengs, som ikke hviler på Ekorn"));
+    } else if o.konfig.teller() < MINST {
         deler.push(tr!("Lagring: bare {n} av minst {minst} lagringssteder", n, minst = MINST));
     } else {
-        deler.push(if n == 1 { tr!("Lagring: ett lagringssted, som tar sin egen sikkerhetskopi") } else { tr!("Lagring: {n} lagringssteder", n) });
+        deler.push(tr!("Lagring: {n} lagringssteder", n));
     }
     match o.neste_kontroll {
         Some(d) if d < i_dag => deler.push(tr!("Årskontrollen er forfalt (ekorn lager kontroller)")),
@@ -1159,7 +1197,9 @@ pub fn legg_til(rot: &Path, oppsett: &Oppsett, plass: Plass, hemmelig: Option<He
         linjer.push(tr!("Ekorn har skrevet brevet: {fil}. Les det, fyll inn det som står i klammer, og send det selv.", fil = fil.display()));
     }
     let n = konfig.plasser.len();
-    if konfig.teller() < MINST {
+    if let Some(mangel) = konfig.trenger_uavhengig() {
+        linjer.push(mangel);
+    } else if konfig.teller() < MINST {
         linjer.push(tr!("Dette er {n} av minst {minst} lagringssteder. Legg til {mangler} til: med tre kan ett forsvinne uten at du mister noe.", n, minst = MINST, mangler = MINST - n));
     }
     if let Ok(liste) = Liste::fra_json(&trygt::les(rot, rot.join(SIKRING).join(LISTE)).unwrap_or_default()).ok_or(()) {
@@ -1184,7 +1224,9 @@ pub fn fjern(rot: &Path, oppsett: &Oppsett, navn: &str, i_dag: &str) -> Result<V
     konfig.lagre(oppsett)?;
     let mut linjer = vec![tr!("Fjernet {navn} fra lista over lagringssteder. Kopiene som ligger der, er ikke slettet: Ekorn sletter aldri en kopi før fem år er gått.", navn)];
     let n = konfig.plasser.len();
-    if konfig.teller() < MINST {
+    if let Some(mangel) = konfig.trenger_uavhengig() {
+        linjer.push(mangel);
+    } else if konfig.teller() < MINST {
         linjer.push(tr!("Du har {n} av minst {minst} lagringssteder. Legg til {mangler} til.", n, minst = MINST, mangler = MINST - n));
     }
     let _ = skriv_fortegnelse(rot, &konfig, &les_liste(rot, oppsett).map(|l| l.0).unwrap_or_default(), &Kontroll::les(rot), i_dag);
@@ -1316,9 +1358,7 @@ pub fn sikre_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[Aapnet
     skriv_fortegnelse(rot, konfig, &liste, &kontroll, i_dag)?;
     let t = tilstand(Some(&(liste, true)), &kontroll, konfig, aar, dato(i_dag));
     linjer.push(tilstandstekst(aar, &t));
-    if konfig.teller() < MINST {
-        linjer.push(tr!("Bare {n} av minst {minst} lagringssteder er satt opp. Med så få kan ett forsvinne og et annet svikte før du merker det, og da er året tapt. Legg til et lagringssted til (ekorn lager legg-til).", n = konfig.plasser.len(), minst = MINST));
-    }
+    linjer.extend(konfig.for_faa());
     Ok(linjer)
 }
 
@@ -1495,9 +1535,7 @@ pub fn kontroller_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[A
             kontroll.lagre.insert(navn, (i_dag.into(), false));
         }
     }
-    if konfig.teller() < MINST {
-        r.funn.push(tr!("Bare {n} av minst {minst} lagringssteder er satt opp. Med så få kan ett forsvinne og et annet svikte før du merker det, og da er året tapt. Legg til et lagringssted til (ekorn lager legg-til).", n = konfig.plasser.len(), minst = MINST));
-    }
+    r.funn.extend(konfig.for_faa());
     if !r.funn.is_empty() && r.kontrollert > 0 && alle_hele {
         r.linjer.push(if originaler { tr!("Ingenting er tapt: originalen ligger på maskinen din, og hvert år finnes helt i minst ett lagringssted.") } else { tr!("Hvert år finnes helt i minst ett lagringssted.") });
     }
@@ -1660,6 +1698,8 @@ pub fn regnskapsforer(rot: &Path, oppsett: &Oppsett, nokkel: &str, fjern: bool, 
 pub enum Steg {
     /// Velg hvor kopiene skal ligge. `har` er hvor mange som er valgt.
     VelgSted { har: usize },
+    /// Ekorns eget lagringssted virker. Det trengs ett til som ikke hviler på det.
+    VelgUavhengig,
     /// Prøv lagringsstedet med en gang: skriv, les tilbake, lås opp og slett en prøvefil.
     Proev { navn: String },
     /// Lag den første kopien av et låst år.
@@ -1689,15 +1729,17 @@ pub fn steg(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Steg {
         return Steg::ForsteKopi { aar };
     }
     if virker < MINST {
-        return Steg::VelgSted { har: virker };
+        let paa_plass = konfig.plasser.iter().filter(|p| kontroll.virker(&p.navn)).count();
+        return if konfig.standardplass().is_some_and(|s| kontroll.virker(&s.navn)) { Steg::VelgUavhengig } else { Steg::VelgSted { har: paa_plass } };
     }
     Steg::Ferdig
 }
 
 /// At det trengs minst tre lagringssteder, sagt med en gang så lenge det er færre.
 pub fn minst_tekst(oppsett: &Oppsett) -> Option<String> {
-    let (n, teller) = Konfig::les(oppsett).map(|k| (k.plasser.len(), k.teller())).unwrap_or((0, 0));
-    (teller < MINST).then(|| tr!("Du trenger minst {minst} lagringssteder, så ett kan forsvinne uten at du mister noe. Du har {n}.", minst = MINST, n))
+    let konfig = Konfig::les(oppsett).unwrap_or_default();
+    let n = konfig.plasser.len();
+    konfig.trenger_uavhengig().or_else(|| (konfig.teller() < MINST).then(|| tr!("Du trenger minst {minst} lagringssteder, så ett kan forsvinne uten at du mister noe. Du har {n}.", minst = MINST, n)))
 }
 
 /// Stegets nummer (av tre), tittel og én setning.
@@ -1705,6 +1747,7 @@ pub fn stegtekst(s: &Steg) -> (usize, String, String) {
     match s {
         Steg::VelgSted { har: 0 } => (1, tr!("Velg hvor kopiene skal ligge"), tr!("Lim inn en invitasjon du har fått, velg en mappe som Jottacloud, Syncthing eller en USB-disk, eller legg inn en S3-lagring.")),
         Steg::VelgSted { har } => (1, tr!("Legg til et lagringssted til"), tr!("Du har {har} som virker, og trenger minst {minst}. Med tre kan ett forsvinne uten at du mister noe.", har, minst = MINST)),
+        Steg::VelgUavhengig => (1, tr!("Legg til ett sted som ikke hviler på Ekorn"), tr!("Ekorns eget lagringssted virker, og teller som to av de tre du trenger. Det tredje skal være et du har selv, eller hos noen andre: en USB-disk, en NAS, eller en mappe en skytjeneste speiler.")),
         Steg::Proev { navn } => (2, tr!("Prøv {navn}", navn), tr!("Ekorn skriver en prøvefil, leser den tilbake, låser den opp og sletter den, så du vet at det virker.")),
         Steg::ForsteKopi { aar } => (3, tr!("Lag den første kopien"), tr!("Ekorn krypterer {aar} og legger en kopi i hvert lagringssted. Ingen kan lese den uten nøkkelen din.", aar)),
         Steg::Ferdig => (3, tr!("Lagringen er på plass"), tr!("Kontroller kopiene en gang i året. Ekorn minner deg på det, og sier fra hvis noe er galt.")),
@@ -1967,7 +2010,7 @@ pub fn sammendrag(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> String {
     if gronne.len() == n {
         let eldst = gronne.iter().filter_map(|s| s.dato.as_deref()).map(dato).min().map(norsk).unwrap_or_default();
         if n == 1 {
-            return format!("{} {lese}", tr!("Én kopi, kontrollert {dato}, hos et lagringssted som tar sin egen sikkerhetskopi.", dato = eldst));
+            return format!("{} {lese}", tr!("Én kopi, kontrollert {dato}. Det trengs minst to, på steder som ikke hviler på hverandre.", dato = eldst));
         }
         return format!("{} {lese}", tr!("{n} kopier, alle kontrollert {dato}.", n, dato = eldst));
     }
