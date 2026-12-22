@@ -5,7 +5,7 @@
 //! profilmappe er bare lesbar for brukeren, og Ekorn setter ingen egne rettigheter der.
 
 use std::fs;
-use std::io::Write;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use crate::tr;
@@ -25,41 +25,49 @@ pub fn konfigmappe() -> Result<PathBuf, String> {
     Ok(hjem()?.join(".config").join("ekorn"))
 }
 
-/// Skriver en fil bare eieren kan lese (0600). `ny` betyr at en fil som finnes ikke skrives over.
+/// Skriver en fil bare eieren kan lese (0600). `ny` betyr at en fil som finnes ikke skrives
+/// over. Er `sti` en lenke, skrives ingenting. En fil i regnskapsmappa skrives med `trygt`,
+/// som også ser etter lenker i mappene over den.
 pub fn skriv(sti: &Path, innhold: &[u8], ny: bool) -> Result<(), String> {
     if let Some(m) = sti.parent() {
         fs::create_dir_all(m).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = m.display(), e))?;
     }
+    if ny { skriv_ny(sti, innhold, true) } else { bytt_inn(sti, innhold, true) }.map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = sti.display(), e))
+}
+
+/// Skriver en fil som ikke finnes fra før. Finnes den, også som en lenke, skrives ingenting.
+pub(crate) fn skriv_ny(sti: &Path, innhold: &[u8], bare_eieren: bool) -> io::Result<()> {
     let mut valg = fs::OpenOptions::new();
-    valg.write(true);
-    if ny {
-        valg.create_new(true);
-    } else {
-        valg.create(true).truncate(true);
-    }
+    valg.write(true).create_new(true);
     #[cfg(unix)]
-    {
+    if bare_eieren {
         use std::os::unix::fs::OpenOptionsExt;
         valg.mode(0o600);
     }
-    let feil = |e: std::io::Error| tr!("Kunne ikke skrive {fil}: {e}", fil = sti.display(), e);
-    let mut f = valg.open(sti).map_err(feil)?;
-    // En fil som fantes fra før, kan ha hatt videre rettigheter.
+    #[cfg(not(unix))]
+    let _ = bare_eieren;
+    valg.open(sti)?.write_all(innhold)
+}
+
+/// Skriver innholdet ferdig i en ny fil ved siden av og bytter den inn, så en avbrutt skriving
+/// ikke etterlater en halv fil. Er `sti` en lenke, skrives ingenting. En fil som fantes fra
+/// før, beholder rettighetene, unntatt når bare eieren skal kunne lese den (0600).
+pub(crate) fn bytt_inn(sti: &Path, innhold: &[u8], bare_eieren: bool) -> io::Result<()> {
+    crate::trygt::ikke_lenke(sti)?;
+    let mut b = tempfile::Builder::new();
+    b.prefix(".ekorn-");
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(sti, fs::Permissions::from_mode(0o600)).map_err(feil)?;
+        // Som en vanlig ny fil: umask tar bort resten.
+        b.permissions(fs::Permissions::from_mode(if bare_eieren { 0o600 } else { 0o666 }));
     }
-    f.write_all(innhold).map_err(feil)
-}
-
-/// Skriver fila ferdig ved siden av og bytter den inn, så en avbrutt skriving ikke etterlater
-/// en halv fil. Bare eieren kan lese den.
-pub fn skriv_helt(sti: &Path, innhold: &[u8]) -> Result<(), String> {
-    let navn = sti.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let midl = sti.with_file_name(format!(".{navn}.ny"));
-    skriv(&midl, innhold, false)?;
-    fs::rename(&midl, sti).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = sti.display(), e))
+    let mut f = b.tempfile_in(sti.parent().filter(|m| !m.as_os_str().is_empty()).unwrap_or(Path::new(".")))?;
+    f.write_all(innhold)?;
+    if let Some(m) = fs::metadata(sti).ok().filter(|_| !bare_eieren) {
+        f.as_file().set_permissions(m.permissions())?;
+    }
+    f.persist(sti).map(|_| ()).map_err(|e| e.error)
 }
 
 /// Lager en ny mappe bare eieren kan lese (0700). Finnes den fra før, stopper Ekorn.

@@ -62,6 +62,34 @@ sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
   `diskvakt.sh` varsler når disken er 80 % full, og påmeldingen teller et helt IPv6-nett (/64) som
   én adresse. Kjør `sett-opp.sh` på nytt (`docs/lager-drift.md`).
 
+### En regnskapsmappe fra noen andre kan ikke lure Ekorn
+
+- **Git-oppsettet i mappa kjører ingenting.** Ekorn spør git uten å hente objekter, uten kroker,
+  filtre og `core.fsmonitor`, og finner `git` bare i hele stier i `PATH`.
+- **Ekorn følger ikke lenker i regnskapsmappa**, verken når den leser, skriver, låser, kopierer
+  eller lager pakken til regnskapsføreren. Er noe i året en lenke, sier Ekorn hvilken, og stopper.
+  Regnskapsmappa selv kan fortsatt være en lenke. Filene skrives ferdig ved siden av og byttes inn.
+- **Bare det tallgrunnlaget gir, sendes.** Filene i `<år>/innsending/` bygges på nytt fra
+  `config.yaml` før de sendes, og en fil som er endret, stopper sendingen og kontrollen.
+- **En protokoll fra en eldre Ekorn er ikke utdatert.** Etter en oppdatering ba Ekorn om at
+  protokollen ble laget på nytt, bare fordi versjonsnummeret nederst var et annet.
+- **`config.yaml` kontrolleres også uten merket fra Ekorn**, og uten det er fila et avvik.
+- **Eieren bekrefter det eieren så.** Endres svarene, filene i året eller det som sendes mens
+  dialogen står åpen, gjøres ingenting. Gjelder terminalen, Linux-, Mac- og Windows-appen
+  (`avtrykk` i `docs/tjeneste.md`).
+- **Svar til `ekorn foer` fra en pipe er forslag**, som med `--svar`. Bekreftelsen til slutt i
+  `ekorn foer` hang når den ble stilt i samme økt; det er rettet.
+- **Assistenten får filnavn, feil og funn i låste år merket** som `ukontrollert_tekst`.
+- **Et beløp som er for stort i `selskap.yaml`** gir en feil i stedet for et galt tall. Tegnene
+  U+FFFE og U+FFFF tas bort fra XML-filene.
+- **Pakken til regnskapsføreren har `bankeksport-regneark.csv`**, der en banktekst ikke kan bli en
+  formel. `bankeksport.csv` er bilaget, og er urørt.
+- **`EKORN_SKJEMA_LAGRE` og de andre krokene som trykker på knapper**, virker ikke i appene som
+  deles ut.
+- **Rettelse til 1.6.0:** at svar, låsing og sending «bare» kan komme fra eieren ved tastaturet, var
+  for sterkt sagt. En assistent med et skall på maskinen kan skaffe seg en terminal og gjøre det
+  eieren kan. `docs/assistent.md` sier nå hvor grensen går.
+
 ## [1.6.0]
 
 ### Utgivelsene og lagringstjeneren tåler et angrep bedre

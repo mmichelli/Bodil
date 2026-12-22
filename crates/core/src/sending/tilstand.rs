@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 
 use sha2::{Digest, Sha256};
 
-use crate::tr;
+use crate::{tr, trygt};
 
 /// Fila som viser at en innsending pågår.
 pub const SENDELAAS: &str = ".sender";
@@ -61,6 +61,11 @@ impl Sendestatus {
 
 pub fn sha256_av(data: &[u8]) -> String {
     Sha256::digest(data).iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Regnskapsmappa `<rot>/<år>/innsending/` ligger i.
+fn rot(innsending: &Path) -> &Path {
+    innsending.parent().and_then(Path::parent).unwrap_or(innsending)
 }
 
 fn naa() -> u64 {
@@ -156,7 +161,7 @@ pub fn ledig(innsending: &Path, aar: i32) -> Result<(), String> {
 /// Tar `.sender` for året. Feiler når en innsending allerede pågår.
 pub fn ta_laas(innsending: &Path, aar: i32, hva: &str, miljo: &str, grunnlag: &BTreeMap<String, String>) -> Result<Sendelaas, String> {
     ledig(innsending, aar)?;
-    std::fs::create_dir_all(innsending).map_err(|e| format!("{aar}/innsending: {e}"))?;
+    trygt::lag_mappe(rot(innsending), innsending).map_err(|e| format!("{aar}/innsending: {e}"))?;
     let sti = innsending.join(SENDELAAS);
     let innhold = serde_json::json!({ "hva": hva, "miljo": miljo, "tid": crate::kjerne::tidsstempel_utc(), "startet": naa(), "grunnlag": som_json(grunnlag) }).to_string();
     match std::fs::OpenOptions::new().write(true).create_new(true).open(&sti) {
@@ -174,7 +179,7 @@ pub fn ta_laas(innsending: &Path, aar: i32, hva: &str, miljo: &str, grunnlag: &B
 pub fn skriv_usikker(innsending: &Path, hva: &str, aar: i32, miljo: &str, grunnlag: &BTreeMap<String, String>, hvorfor: &str) -> Result<(), String> {
     let j = serde_json::json!({ "hva": hva, "aar": aar, "miljo": miljo, "tid": crate::kjerne::tidsstempel_utc(), "hvorfor": hvorfor, "grunnlag": som_json(grunnlag) });
     let fil = usikker_fil(innsending, hva);
-    std::fs::write(&fil, serde_json::to_string_pretty(&j).unwrap_or_default() + "\n").map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = fil.display(), e))
+    trygt::skriv(rot(innsending), &fil, serde_json::to_string_pretty(&j).unwrap_or_default() + "\n").map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = fil.display(), e))
 }
 
 pub fn les_json(fil: &Path) -> Option<serde_json::Value> {

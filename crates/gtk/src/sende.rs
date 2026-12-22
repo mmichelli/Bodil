@@ -100,7 +100,7 @@ fn i_bakgrunnen(ui: &Rc<Ui>, jobb: impl FnOnce(&dyn Fn(String)) -> Result<Utfall
     });
 }
 
-fn start_sending(ui: &Rc<Ui>, aar: i32, hva: Hva, bekreftelse: String) {
+fn start_sending(ui: &Rc<Ui>, aar: i32, hva: Hva, bekreftelse: String, sett: String) {
     let mappe = oppsett::mappe();
     let (klient, miljo) = match oppsett::les(&mappe) {
         Ok(k) => k,
@@ -125,7 +125,7 @@ fn start_sending(ui: &Rc<Ui>, aar: i32, hva: Hva, bekreftelse: String) {
         ui,
         move |si| {
             let mut indre = transport();
-            kjernen::send(&rot, aar, hva, &bekreftelse, &klient, miljo, indre.as_mut(), si, &utseende)
+            kjernen::send(&rot, aar, hva, &bekreftelse, &sett, &klient, miljo, indre.as_mut(), si, &utseende)
         },
         move |ui, utfall| {
             let mut s = ui.sendes.borrow_mut();
@@ -526,9 +526,9 @@ fn rad(ui: &Rc<Ui>, aar: i32, hva: Hva, miljo: Miljo, oppsatt: bool, opptatt: bo
             if kan && kv.is_none() {
                 knapp.add_css_class("suggested-action");
             }
-            if let Klar::Ja { org, filer } = klar {
+            if let Klar::Ja { org, filer, avtrykk } = klar {
                 let u = ui.clone();
-                knapp.connect_clicked(move |_| spoer_og_send(&u, aar, hva, miljo, &org, &filer));
+                knapp.connect_clicked(move |_| spoer_og_send(&u, aar, hva, miljo, &org, &filer, &avtrykk));
             }
             kort.append(&knapp);
         }
@@ -540,7 +540,7 @@ fn rad(ui: &Rc<Ui>, aar: i32, hva: Hva, miljo: Miljo, oppsatt: bool, opptatt: bo
 }
 
 /// Bekreftelsen: i testmiljøet skrives `send`, i produksjon organisasjonsnummeret.
-fn spoer_og_send(ui: &Rc<Ui>, aar: i32, hva: Hva, miljo: Miljo, org: &str, filer: &[String]) {
+fn spoer_og_send(ui: &Rc<Ui>, aar: i32, hva: Hva, miljo: Miljo, org: &str, filer: &[String], sett: &str) {
     let b = uts(|u| kjernen::bekreftelse(aar, hva, miljo, org, filer, u));
     let felt = gtk::Entry::builder().placeholder_text(b.felt.as_str()).activates_default(true).build();
     let dialog = adw::AlertDialog::new(Some(&b.tittel), Some(&b.tekst));
@@ -550,13 +550,13 @@ fn spoer_og_send(ui: &Rc<Ui>, aar: i32, hva: Hva, miljo: Miljo, org: &str, filer
     dialog.set_response_enabled("send", false);
     dialog.set_default_response(Some("send"));
     dialog.set_close_response("avbryt");
-    let (d, org) = (dialog.clone(), org.to_string());
+    let (d, org, sett) = (dialog.clone(), org.to_string(), sett.to_string());
     let org2 = org.clone();
     felt.connect_changed(move |e| d.set_response_enabled("send", bekreftet(miljo, &org2, &e.text())));
     let u = ui.clone();
     dialog.connect_response(None, move |_, svar| {
         if svar == "send" && bekreftet(miljo, &org, &felt.text()) {
-            start_sending(&u, aar, hva, felt.text().to_string());
+            start_sending(&u, aar, hva, felt.text().to_string(), sett.clone());
         }
     });
     dialog.present(Some(&ui.win));
@@ -568,7 +568,11 @@ pub fn proevesend(ui: &Rc<Ui>, aar: i32, usikker: bool) {
     #[cfg(feature = "falsk-transport")]
     {
         PROEVE_USIKKER.store(usikker, std::sync::atomic::Ordering::Relaxed);
-        start_sending(ui, aar, Hva::Aksjonaerregister, "send".into());
+        let sett = match oppsett::les(&oppsett::mappe()).map(|(_, miljo)| uts(|u| kjernen::klar(&ui.rot, aar, Hva::Aksjonaerregister, miljo, u))) {
+            Ok(Klar::Ja { avtrykk, .. }) => avtrykk,
+            _ => String::new(),
+        };
+        start_sending(ui, aar, Hva::Aksjonaerregister, "send".into(), sett);
     }
     let _ = (ui, aar, usikker);
 }

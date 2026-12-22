@@ -283,7 +283,7 @@ fn hele_aaret_kan_foeres_uten_tastatur_og_skrives_til_slutt() {
     assert!(kode != 0 && ut.contains("gitt av assistenten") && ut.contains("tastaturet"), "{ut}");
     assert!(!t.path().join("2025/regnskap.md").exists());
     // Eieren har bekreftet dem (i appen, eller ved tastaturet).
-    assert_eq!(ekorn_core::kjerne::bekreft_svar(t.path(), 2025).unwrap(), 10);
+    assert_eq!(ekorn_core::kjerne::bekreft_svar(t.path(), 2025, &ekorn_core::kjerne::svaravtrykk(t.path(), 2025).unwrap()).unwrap(), 10);
     assert_eq!(kjor(t.path(), &["foer", "2025", "--skriv"], "").0, 0);
     assert!(t.path().join("2025/regnskap.md").exists());
     // Loggen viser hvert svar.

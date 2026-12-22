@@ -622,7 +622,7 @@ impl Ui {
     }
 
     fn spor_om_laas(self: &Rc<Self>, aar: i32) {
-        let tekst = match vindu::steg::laas_spoersmaal(&self.rot, aar, &i_dag().to_string()) {
+        let (tekst, sett) = match vindu::steg::laas_spoersmaal(&self.rot, aar, &i_dag().to_string()) {
             Ok(t) => t,
             Err(e) => return self.meld("laas", aar, Err(e)),
         };
@@ -635,7 +635,7 @@ impl Ui {
         let ui = self.clone();
         dialog.connect_response(None, move |_, svar| {
             if svar == "laas" {
-                ui.meld("laas", aar, vindu::steg::laas(&ui.rot, aar, &i_dag().to_string()));
+                ui.meld("laas", aar, vindu::steg::laas(&ui.rot, aar, &sett, &i_dag().to_string()));
             }
         });
         dialog.present(Some(&self.win));
@@ -818,7 +818,9 @@ fn bygg(app: &adw::Application, rot: PathBuf) {
             "lagring" | "lagring-standard" => lager::aapne(&ui),
             "selskap" => skjema::aapne(&ui),
             "kommandoer" => kommandoer::palett(&ui),
-            "protokoll" | "tallgrunnlag" | "laas" => ui.kjoer(navn, aar),
+            "protokoll" | "laas" => ui.kjoer(navn, aar),
+            // Uten aksjer skrives tallgrunnlaget uten å spørre: bare i en utviklerbygg.
+            "tallgrunnlag" if cfg!(debug_assertions) => ui.kjoer(navn, aar),
             "tips" => veiviser::tips_skrevet(&ui, aar),
             "finn-bilag" => {
                 ui.vis(Skjerm::Bilag, aar);

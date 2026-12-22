@@ -207,8 +207,8 @@ fn en_lenke_i_bilagsmappa_leses_slettes_og_pakkes_aldri() {
     assert!(rad.filer.is_empty() && rad.feil.as_deref().unwrap().contains("ikke en vanlig fil"), "{rad:?}");
     assert!(kjerne::fjern_bilag(rot, 2025, &navn).unwrap_err().contains("ikke en vanlig fil"));
     assert!(utenfor.exists());
-    let p = ekorn_core::regnskapsforer::bygg_pakke(rot, 2025, "2026-02-01", false).unwrap();
-    assert!(!p.filer.iter().any(|(sti, _)| sti.starts_with("bilag/")), "{:?}", p.filer.iter().map(|f| &f.0).collect::<Vec<_>>());
+    let feil = ekorn_core::regnskapsforer::bygg_pakke(rot, 2025, "2026-02-01", false).err().unwrap();
+    assert!(feil.contains(&navn) && feil.contains("er en lenke"), "{feil}");
     // En dinglende lenke der et nytt bilag skal skrives, skrives ikke gjennom.
     fs::remove_file(rot.join("2025/bilag").join(&navn)).unwrap();
     kjerne::fjern_bilag(rot, 2025, &navn).unwrap();

@@ -20,7 +20,7 @@ use yaml_rust2::Yaml;
 
 use crate::kjerne::{self, Kontroll, Sendes};
 use crate::regnskap::kr;
-use crate::{laas, saft, spor, tr};
+use crate::{laas, saft, spor, tr, trygt};
 
 /// Fila regnskapsføreren skriver, i årsmappa.
 pub const MERKNADSFIL: &str = "regnskapsforer.yaml";
@@ -172,7 +172,7 @@ impl Innhold {
     /// Leser svarene og bilagene for året. Tomt når året ikke er ført med veiviseren.
     pub fn les(rot: &Path, aar: i32) -> Innhold {
         let mut ut = Innhold::default();
-        let svar = std::fs::read_to_string(rot.join(aar.to_string()).join(kjerne::SVARFIL)).ok().and_then(|t| crate::veiviser::Svarliste::fra_yaml(&t).ok()).unwrap_or_default();
+        let svar = trygt::les(rot, rot.join(aar.to_string()).join(kjerne::SVARFIL)).ok().and_then(|t| crate::veiviser::Svarliste::fra_yaml(&t).ok()).unwrap_or_default();
         let vv = kjerne::veiviser_les(rot, aar).and_then(|g| crate::veiviser::kjor(&g)).ok();
         for s in &svar.0 {
             let ferdig = vv.as_ref().and_then(|v| v.ferdige.iter().find(|f| f.id == s.id));
@@ -312,7 +312,7 @@ pub fn tolk(yaml: &str, aar: i32, innhold: &Innhold) -> Result<Tilbakemelding, S
 
 /// Tilbakemeldingen for året. `Ok(None)` når regnskapsføreren ikke har svart.
 pub fn les(rot: &Path, aar: i32) -> Result<Option<Tilbakemelding>, String> {
-    let Ok(tekst) = std::fs::read_to_string(rot.join(aar.to_string()).join(MERKNADSFIL)) else { return Ok(None) };
+    let Some(tekst) = trygt::les_om_finnes(rot, format!("{aar}/{MERKNADSFIL}"))? else { return Ok(None) };
     tolk(&tekst, aar, &Innhold::les(rot, aar)).map(Some)
 }
 
@@ -481,7 +481,7 @@ pub fn endret_siden(rot: &Path, aar: i32, versjon: &str) -> Result<Option<Vec<St
     if crate::sending::tilstand::sha256_av(naa.as_bytes()) == versjon {
         return Ok(None);
     }
-    let Ok(da) = std::fs::read_to_string(rot.join(aar.to_string()).join(PAKKER).join(format!("{versjon}.sha256"))) else { return Ok(Some(Vec::new())) };
+    let Ok(da) = trygt::les(rot, rot.join(aar.to_string()).join(PAKKER).join(format!("{versjon}.sha256"))) else { return Ok(Some(Vec::new())) };
     let kart = |t: &str| -> BTreeMap<String, String> { t.lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split_once("  ")).map(|(s, f)| (f.to_string(), s.to_string())).collect() };
     let (da, naa) = (kart(&da), kart(&naa));
     let mut filer: Vec<String> = da.keys().chain(naa.keys()).filter(|f| da.get(*f) != naa.get(*f)).cloned().collect();
@@ -498,10 +498,10 @@ pub fn legg_inn(rot: &Path, aar: i32, fil: &Path) -> Result<Kontroll, String> {
     if !rot.join(aar.to_string()).is_dir() {
         return Err(tr!("Mappa {aar} finnes ikke. Ingenting er endret.", aar));
     }
-    let tekst = std::fs::read_to_string(fil).map_err(|_| tr!("Fant ikke fila {fil}. Ingenting er lagt ved.", fil = fil.display()))?;
+    let tekst = trygt::les(rot, trygt::oppgitt(fil)).map_err(|e| trygt::lesefeil(&e, || tr!("Fant ikke fila {fil}. Ingenting er lagt ved.", fil = fil.display())))?;
     let t = tolk(&tekst, aar, &Innhold::les(rot, aar))?;
     let maal = rot.join(aar.to_string()).join(MERKNADSFIL);
-    std::fs::write(&maal, &tekst).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/{MERKNADSFIL}"), e))?;
+    trygt::skriv(rot, &maal, &tekst).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/{MERKNADSFIL}"), e))?;
     let aapne = t.merknader.iter().filter(|m| m.aapen()).count();
     let mut linjer = vec![tr!("Svaret fra regnskapsføreren er lagt inn i {aar}/{fil}.", aar, fil = MERKNADSFIL)];
     linjer.push(match aapne {
@@ -529,7 +529,7 @@ pub enum Bistand {
 
 /// Leser `regnskapsforer:` i `selskap.yaml`. `Ok(None)` når den ikke står der.
 pub fn bistand(rot: &Path) -> Result<Option<Bistand>, String> {
-    let Ok(tekst) = std::fs::read_to_string(rot.join("selskap.yaml")) else { return Ok(None) };
+    let Ok(tekst) = trygt::les(rot, "selskap.yaml") else { return Ok(None) };
     let Some(y) = crate::yaml::last(&tekst).ok().and_then(|d| d.into_iter().next()) else { return Ok(None) };
     let r = &y["regnskapsforer"];
     if matches!(r, Yaml::BadValue | Yaml::Null) {
@@ -545,7 +545,7 @@ pub fn bistand(rot: &Path) -> Result<Option<Bistand>, String> {
 
 /// Navnet på regnskapsføreren i `selskap.yaml`, om det står der.
 pub fn regnskapsforer_navn(rot: &Path) -> Option<String> {
-    let tekst = std::fs::read_to_string(rot.join("selskap.yaml")).ok()?;
+    let tekst = trygt::les(rot, "selskap.yaml").ok()?;
     let y = crate::yaml::last(&tekst).ok()?.into_iter().next()?;
     yaml_tekst(&y["regnskapsforer"]["navn"]).filter(|n| !n.is_empty())
 }
@@ -590,7 +590,7 @@ fn grunnlagsfiler(rot: &Path, aar: i32) -> Vec<String> {
 
 /// Fødselsnumrene i `selskap.yaml`, så de holdes ute av pakken.
 fn foedselsnumre(rot: &Path) -> Vec<String> {
-    let Some(y) = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| crate::yaml::last(&t).ok()).and_then(|d| d.into_iter().next()) else { return Vec::new() };
+    let Some(y) = trygt::les(rot, "selskap.yaml").ok().and_then(|t| crate::yaml::last(&t).ok()).and_then(|d| d.into_iter().next()) else { return Vec::new() };
     y["aksjonaerer"].as_vec().map(Vec::as_slice).unwrap_or_default().iter().filter_map(|a| yaml_tekst(&a["fodselsnummer"])).filter(|f| f.len() >= 9).collect()
 }
 
@@ -612,7 +612,7 @@ pub fn grunnlagsindeks(rot: &Path, aar: i32) -> Result<String, String> {
     let fnr = foedselsnumre(rot);
     let mut ut = format!("# Grunnlaget for regnskapsåret {aar}: filene fra årsmappa, med sjekksum (sha256).\n# Sjekksummen av denne fila er pakkens versjon. Filer med fødselsnummer er ikke med.\n");
     for f in grunnlagsfiler(rot, aar) {
-        let innhold = std::fs::read(mappe.join(&f)).map_err(|e| tr!("Kunne ikke lese {fil}: {e}", fil = format!("{aar}/{f}"), e))?;
+        let innhold = trygt::les_byte(rot, mappe.join(&f)).map_err(|e| tr!("Kunne ikke lese {fil}: {e}", fil = format!("{aar}/{f}"), e))?;
         if har_fnr(&f, &innhold, &fnr) {
             continue;
         }
@@ -653,6 +653,15 @@ fn csv(rader: Vec<Vec<String>>) -> Vec<u8> {
         ut += "\r\n";
     }
     ut.into_bytes()
+}
+
+/// Bankfila slik banken laget den, bare trygg i et regneark.
+const BANK_REGNEARK: &str = "bankeksport-regneark.csv";
+
+/// CSV-en `raa` med hver celle gjennom [`csv_felt`].
+fn csv_for_regneark(raa: &str) -> Vec<u8> {
+    let skille = if raa.lines().next().is_some_and(|l| l.contains(';')) { ';' } else { ',' };
+    csv(raa.trim_start_matches('\u{feff}').lines().map(|l| crate::veiviser::csv_felt(l, skille).unwrap_or_else(|| vec![l.to_string()])).collect())
 }
 
 /// Saldobalansen: konto, navn, inngående, bevegelse, utgående. Debet positivt, kredit negativt.
@@ -753,7 +762,7 @@ fn innsendingsstatus(rot: &Path, aar: i32, i_dag: chrono::NaiveDate) -> String {
         let kvittering = if kv.is_some() { format!("{} {}", tid, md_celle(&svar)).trim().to_string() } else { "–".into() };
         rader.push(Statusrad { frist: frist(nr), linje: format!("| {navn} | {} | {statustekst} | {kvittering} |", frist_tekst(frist(nr), ekte)) });
     }
-    let moete = std::fs::read_to_string(mappe.join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p)).and_then(|d| chrono::NaiveDate::parse_from_str(&d, "%Y-%m-%d").ok());
+    let moete = trygt::les(rot, mappe.join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p)).and_then(|d| chrono::NaiveDate::parse_from_str(&d, "%Y-%m-%d").ok());
     let gf = frist(2);
     let gf_status = match moete {
         Some(d) if d > gf => format!("Holdt {} (etter fristen)", d.format("%d.%m.%Y")),
@@ -775,7 +784,7 @@ fn innsendingsstatus(rot: &Path, aar: i32, i_dag: chrono::NaiveDate) -> String {
 }
 
 fn selskapsfelt(rot: &Path, felt: &str) -> String {
-    std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| crate::yaml::last(&t).ok()).and_then(|d| d.into_iter().next()).and_then(|y| yaml_tekst(&y["selskap"][felt])).unwrap_or_default()
+    trygt::les(rot, "selskap.yaml").ok().and_then(|t| crate::yaml::last(&t).ok()).and_then(|d| d.into_iter().next()).and_then(|y| yaml_tekst(&y["selskap"][felt])).unwrap_or_default()
 }
 
 /// Utkast til uttalelse fra styret (representasjonsbrev), på bokmål.
@@ -821,7 +830,7 @@ fn readme(aar: i32, navn: &str, versjon: &str, i_dag: chrono::NaiveDate, filer: 
     let finnes = |f: &str| filer.iter().any(|(n, _)| n == f);
     let mut ut = format!("# Regnskapsåret {aar} for {navn}: til regnskapsføreren\n\nLaget av Ekorn {} den {}. Ekorn er et hjelpeverktøy som fører regnskapet for et passivt holdingselskap fra bankens transaksjoner og eierens svar. Denne pakken er laget for at du skal kunne se over året, si fra om det du vil ha endret, og eventuelt bekrefte at du har gått gjennom det.\n\n**Versjon:** `{versjon}`\n\nVersjonen er sjekksummen (sha256) av `{GRUNNLAGSINDEKS}`, som har sjekksummen av hver fil i grunnlaget. Bruk den når du merker året som gjennomgått: da ser Ekorn om noe er endret etterpå.\n\n", env!("CARGO_PKG_VERSION"), i_dag.format("%d.%m.%Y"));
     ut += "## Innhold\n\n";
-    let rader: [(&str, &str); 17] = [
+    let rader: [(&str, &str); 18] = [
         ("gjennomgang.md", "Start her: hva som bygger på eierens svar, hva reglene avgjorde, og funn."),
         ("regnskap.md", "Resultatregnskap, balanse, skattemessige tall og transaksjonslogg."),
         ("spesifikasjoner.md", "Spesifikasjonene bak tallene."),
@@ -833,7 +842,8 @@ fn readme(aar: i32, navn: &str, versjon: &str, i_dag: chrono::NaiveDate, filer: 
         ("innsendingsstatus.md", "Hva som er sendt inn, når, med kvittering, og fristene."),
         ("uttalelse-fra-styret.md", "Utkast til uttalelse fra styret, til signering."),
         ("svar.yaml", "Eierens svar i veiviseren, slik Ekorn lagret dem."),
-        ("bankeksport.csv", "Transaksjonene fra banken, slik de ble lest inn."),
+        ("bankeksport.csv", "Transaksjonene fra banken, slik de ble lest inn. Dette er bilaget, og Ekorn endrer det ikke: teksten i det er skrevet av andre, og et regneark kan kjøre en celle som begynner med `=`, `+`, `-` eller `@` som en formel."),
+        (BANK_REGNEARK, "Den samme fila, trygg å åpne i et regneark: slike celler har fått `'` foran."),
         ("bilag.yaml", "Lista Ekorn fører over bilagene, med sjekksum."),
         ("innsending/", "Filene til myndighetene (uten aksjonærregisterets underskjema, som har fødselsnummer)."),
         ("regnskapsforer.yaml", "Her svarer du. Se under."),
@@ -923,10 +933,13 @@ fn mal(aar: i32, innhold: &Innhold) -> String {
 
 /// Bygger pakken for året i minnet. Leser bare.
 pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pakke, String> {
+    if let Some(grunn) = trygt::lenkefeil(rot, aar) {
+        return Err(tr!("{grunn} Ingenting er skrevet.", grunn));
+    }
     let mappe = rot.join(aar.to_string());
-    let md = std::fs::read_to_string(mappe.join("regnskap.md")).map_err(|_| tr!("Fant ikke {aar}/regnskap.md. Før året først (ekorn foer {aar}). Ingenting er skrevet.", aar))?;
+    let md = trygt::les(rot, mappe.join("regnskap.md")).map_err(|_| tr!("Fant ikke {aar}/regnskap.md. Før året først (ekorn foer {aar}). Ingenting er skrevet.", aar))?;
     let dato = chrono::NaiveDate::parse_from_str(i_dag, "%Y-%m-%d").unwrap_or_else(|_| crate::i_dag());
-    let selskap = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| spor::Selskap::les(&t).ok());
+    let selskap = trygt::les(rot, "selskap.yaml").ok().and_then(|t| spor::Selskap::les(&t).ok());
     let sjekk = spor::sjekk(&md, selskap.as_ref()).ok();
     let fnr = foedselsnumre(rot);
     let mut filer: Vec<(String, Vec<u8>)> = Vec::new();
@@ -942,14 +955,17 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
     let funn = g.funn;
 
     for f in grunnlagsfiler(rot, aar) {
-        let innhold = std::fs::read(mappe.join(&f)).map_err(|e| tr!("Kunne ikke lese {fil}: {e}", fil = format!("{aar}/{f}"), e))?;
+        let innhold = trygt::les_byte(rot, mappe.join(&f)).map_err(|e| tr!("Kunne ikke lese {fil}: {e}", fil = format!("{aar}/{f}"), e))?;
         if har_fnr(&f, &innhold, &fnr) {
             fnr_filer.push((f, innhold));
         } else {
+            if f == "bankeksport.csv" {
+                filer.push((BANK_REGNEARK.into(), csv_for_regneark(&String::from_utf8_lossy(&innhold))));
+            }
             filer.push((f, innhold));
         }
     }
-    if let Ok(c) = std::fs::read(mappe.join("config.yaml")) {
+    if let Ok(c) = trygt::les_byte(rot, mappe.join("config.yaml")) {
         fnr_filer.push(("config.yaml".into(), c));
     }
     for (f, hva) in [("spesifikasjoner.md", "spesifikasjonene"), ("saf-t.xml", "SAF-T-fila"), ("protokoll.md", "protokollen")] {
@@ -1002,7 +1018,7 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
     let versjon = crate::sending::tilstand::sha256_av(indeks.as_bytes());
     // Svarfila: den forrige, eller malen. Versjonen i den utkommenterte gjennomgatt-blokken
     // er alltid denne pakken, så regnskapsføreren bare tar blokken i bruk.
-    let tilbake = std::fs::read_to_string(mappe.join(MERKNADSFIL)).unwrap_or_else(|_| mal(aar, &Innhold::les(rot, aar)));
+    let tilbake = trygt::les(rot, mappe.join(MERKNADSFIL)).unwrap_or_else(|_| mal(aar, &Innhold::les(rot, aar)));
     let tilbake = tilbake.lines().map(|l| if l.starts_with("#   versjon: \"") { format!("#   versjon: \"{versjon}\"") } else { l.to_string() }).collect::<Vec<_>>().join("\n") + "\n";
     filer.push((MERKNADSFIL.into(), tilbake.into_bytes()));
     filer.push((GRUNNLAGSINDEKS.into(), indeks.into_bytes()));
@@ -1025,7 +1041,7 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
     let navn = selskapsfelt(rot, "navn");
     let mut lesmeg = readme(aar, &navn, &versjon, dato, &filer, &utelatt, med_fnr && filer.iter().any(|(n, _)| n.starts_with(MED_FNR)), &funn, merk);
     // Står eksempeldataene igjen, skal det første regnskapsføreren leser si det.
-    if let Some(e) = std::fs::read_to_string(rot.join("selskap.yaml")).ok().and_then(|t| crate::spor::Selskap::les(&t).ok()).and_then(|s| crate::sprak::med(crate::sprak::Sprak::Nb, || crate::kjerne::eksempeldata(&s))) {
+    if let Some(e) = trygt::les(rot, "selskap.yaml").ok().and_then(|t| crate::spor::Selskap::les(&t).ok()).and_then(|s| crate::sprak::med(crate::sprak::Sprak::Nb, || crate::kjerne::eksempeldata(&s))) {
         let e = e.strip_prefix("Merk: ").unwrap_or(&e);
         let advarsel = format!("> **Merk:** {e} Navn, org.nr. og personer i pakken kan derfor være eksempler, ikke selskapets egne.\n\n");
         let etter_tittel = lesmeg.find("\n\n").map(|i| i + 2).unwrap_or(0);
@@ -1067,6 +1083,7 @@ pub fn skriv_pakke(rot: &Path, aar: i32, maal: Maal, i_dag: &str, med_fnr: bool)
     if forelder.as_deref().is_some_and(i_aarsmappe) || absolutt.canonicalize().ok().as_deref().is_some_and(i_aarsmappe) {
         return Err(tr!("{sti} er inne i en årsmappe. Pakken legges utenfor årsmappene, for eksempel i {forslag}. Ingenting er skrevet.", sti = sti.display(), forslag = standardmappe(rot, aar).display()));
     }
+    trygt::uten_lenker(rot, &absolutt).map_err(|e| tr!("{e} Ingenting er skrevet.", e))?;
     let pakke = bygg_pakke(rot, aar, i_dag, med_fnr)?;
     let vist = sti.display().to_string();
     match maal {
@@ -1102,7 +1119,7 @@ pub fn skriv_pakke(rot: &Path, aar: i32, maal: Maal, i_dag: &str, med_fnr: bool)
             }
             let mappenavn = format!("regnskapsforer-{aar}");
             let filer: Vec<(String, &[u8])> = pakke.filer.iter().map(|(f, b)| (format!("{mappenavn}/{f}"), b.as_slice())).collect();
-            crate::privat::skriv(z, &zip(&filer)?, false).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = vist.clone(), e))?;
+            trygt::skriv_privat(rot, &absolutt, &zip(&filer)?).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = vist.clone(), e))?;
         }
     }
     let mut skrevet = vec![sti.clone()];
@@ -1110,7 +1127,7 @@ pub fn skriv_pakke(rot: &Path, aar: i32, maal: Maal, i_dag: &str, med_fnr: bool)
         let logg = rot.join(aar.to_string()).join(PAKKER);
         let indeks = pakke.filer.iter().find(|(f, _)| f == GRUNNLAGSINDEKS).map(|(_, b)| b.clone()).unwrap_or_default();
         let fil = logg.join(format!("{}.sha256", pakke.versjon));
-        std::fs::create_dir_all(&logg).and_then(|_| std::fs::write(&fil, indeks)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/{PAKKER}"), e))?;
+        trygt::lag_mappe(rot, &logg).and_then(|_| trygt::skriv(rot, &fil, indeks)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/{PAKKER}"), e))?;
         skrevet.push(fil);
     }
     let antall = pakke.filer.len();

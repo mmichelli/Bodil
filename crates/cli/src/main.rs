@@ -483,6 +483,7 @@ fn main() {
                 let a = aar(1);
                 mangler.iter().for_each(|m| println!("{}", tr!("Merk: {m}", m)));
                 ved_tastaturet(&tr!("Å låse et år kan ikke angres"))?;
+                let sett = laas::avtrykk(&rot, a)?;
                 if !args.iter().any(|x| x == "--ja") {
                     println!("{}", tr!("Å låse {a} kan ikke angres. Gjør det først når året er sendt inn og bekreftet:\netterpå kan ingen filer i {a}/ endres, og feil rettes med bilag i det åpne året.", a));
                     print!("{} ", tr!("Skriv {a} for å låse, eller noe annet for å la være:", a));
@@ -493,7 +494,7 @@ fn main() {
                         return Err(format!("\n{}", tr!("{a} er ikke låst. Ingenting er endret.", a)));
                     }
                 }
-                laas::laas(&rot, a, &dato)
+                laas::laas_bekreftet(&rot, a, &dato, &sett)
             })
             .map(|m| {
                 m.iter().for_each(|m| si(tr!("Merk: {m}", m)));
@@ -602,7 +603,7 @@ fn main() {
                     let svar = spoer(&format!("{} ", v.spoersmaal)).unwrap_or_default();
                     // Kjernen avgjør om svaret er en bekreftelse, og fører forsøket i loggen.
                     logget = true;
-                    let k = kjerne::send(&rot, aaret_, hva, &svar, &klient, miljo, &mut Nett::default())?;
+                    let k = kjerne::send(&rot, aaret_, hva, &svar, &v.avtrykk, &klient, miljo, &mut Nett::default())?;
                     k.linjer.into_iter().for_each(&mut si);
                     k.avvik.iter().for_each(|a| si(format!("  - {a}")));
                     filer = k.filer;
@@ -1056,7 +1057,7 @@ fn programmene() -> Vec<doktor::Linje> {
     }
     for (navn, hva) in andre {
         let ved_siden = her.as_ref().and_then(|h| h.parent()).map(|m| m.join(format!("{navn}{}", std::env::consts::EXE_SUFFIX))).filter(|p| p.is_file());
-        match ved_siden.or_else(|| doktor::paa_path(navn)) {
+        match ved_siden.or_else(|| ekorn_core::trygt::program(navn)) {
             Some(sti) => ut.push(doktor::Linje::ok(tr!("{navn} ({hva}): {sti}", navn, hva, sti = sti.display()))),
             None => ut.push(doktor::Linje::advarsel(tr!("{navn} ({hva}) finnes ikke ved siden av ekorn eller i PATH.", navn, hva), Some(tr!("Den følger med nedlastingen fra GitHub, og bygges med cargo build --release. Trenger du den ikke, kan du se bort fra dette.")))),
         }

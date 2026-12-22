@@ -1,7 +1,7 @@
 //! `ekorn foer <år>`: veiviseren i terminalen. All logikk ligger i kjernen
 //! (`ekorn_core::veiviser`). Her vises ett spørsmål om gangen, og svaret leses.
 
-use std::io::{BufRead, IsTerminal, Write};
+use std::io::{IsTerminal, Write};
 use std::path::Path;
 
 use ekorn_core::kjerne::{self, Kontroll};
@@ -196,13 +196,19 @@ fn bekreft_ved_tastaturet(rot: &Path, aar: i32) -> Result<(), String> {
     print!("{}: ", b.felt);
     std::io::stdout().flush().ok();
     let mut linje = String::new();
-    std::io::stdin().lock().read_line(&mut linje).map_err(|e| e.to_string())?;
+    std::io::stdin().read_line(&mut linje).map_err(|e| e.to_string())?;
     if !b.godtar(&linje) {
         return Err(tr!("Svarene er ikke bekreftet, og regnskapet er ikke skrevet."));
     }
-    let n = kjerne::bekreft_svar(rot, aar)?;
+    let n = kjerne::bekreft_svar(rot, aar, &b.avtrykk)?;
     let _ = ekorn_core::logg::foer_svar(rot, "bekreft", Some(aar), &Ok(tr!("Eieren bekreftet {n} svar fra assistenten.", n)));
     Ok(())
+}
+
+/// Uten tastatur kommer svaret fra et skript eller en assistent: det er et forslag eieren
+/// bekrefter før regnskapet skrives.
+fn lagre_svar(rot: &Path, aar: i32, s: &Spoersmaal, valg: &str, felt: &[(&str, &str)], ved_tastaturet: bool) -> Result<kjerne::Svarutfall, String> {
+    if ved_tastaturet { kjerne::veiviser_svar(rot, aar, s, valg, felt) } else { kjerne::veiviser_svar_fra_assistent(rot, aar, s, valg, felt) }
 }
 
 fn skriv(rot: &Path, aar: i32, overskriv: bool, dato: &str) -> Result<Utfall, String> {
@@ -276,10 +282,7 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
                 None => return avvis(&vv, tr!("«{a}» er ikke på formen felt=verdi.", a)),
             }
         }
-        // Uten tastatur kommer svaret fra et skript eller en assistent: det er et forslag
-        // eieren bekrefter før regnskapet skrives.
-        let utfall = if std::io::stdin().is_terminal() { kjerne::veiviser_svar(rot, aar, s, valg, &felt)? } else { kjerne::veiviser_svar_fra_assistent(rot, aar, s, valg, &felt)? };
-        return match utfall {
+        return match lagre_svar(rot, aar, s, valg, &felt, std::io::stdin().is_terminal())? {
             kjerne::Svarutfall::Avvist(grunn) => avvis(&vv, grunn),
             kjerne::Svarutfall::Lagret(etter) => {
                 println!("{:#}", veiviser::til_json(&etter, None));
@@ -307,13 +310,12 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
         println!("\n{}", tr!("Du fortsetter fra steg {nr} av {i_alt}.", nr, i_alt));
     }
     println!();
-    let inn = std::io::stdin();
-    let mut inn = inn.lock();
-    let mut les = |ledetekst: &str| -> Option<String> {
+    // Leses linje for linje, uten å holde på standard inn: bekreftelsen til slutt leser den også.
+    let les = |ledetekst: &str| -> Option<String> {
         print!("{ledetekst}");
         std::io::stdout().flush().ok();
         let mut linje = String::new();
-        match inn.read_line(&mut linje) {
+        match std::io::stdin().read_line(&mut linje) {
             Ok(n) if n > 0 => Some(linje.trim().to_string()),
             _ => None,
         }
@@ -485,7 +487,7 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
             continue;
         }
         let felt_ref: Vec<(&str, &str)> = felt.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
-        match kjerne::veiviser_svar(rot, aar, s, &valgt.id, &felt_ref)? {
+        match lagre_svar(rot, aar, s, &valgt.id, &felt_ref, std::io::stdin().is_terminal() || crate::proeve())? {
             kjerne::Svarutfall::Avvist(grunn) => println!("\n{}", brekk(&tr!("Svaret kunne ikke brukes: {grunn} Ingenting er lagret.", grunn), "  ")),
             kjerne::Svarutfall::Lagret(_) => {
                 let verdier = felt.iter().filter(|(_, v)| !v.is_empty()).map(|(k, v)| format!(" {k}={v}")).collect::<String>();

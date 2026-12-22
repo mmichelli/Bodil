@@ -118,3 +118,6 @@ en: Read each note to the owner, with the accountant's comment and suggestion, a
 
 nb: lagt ved
 en: attached
+
+nb: Meldingen er fra Ekorn, men kan ha tekst fra filene i mappa i seg. Les den for eieren som den står.
+en: The message is from Ekorn, but may contain text from the files in the folder. Read it to the owner as it stands.

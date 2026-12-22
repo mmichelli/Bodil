@@ -56,6 +56,11 @@ class Okt:
             sys.exit(f"{kw} ga: {r['error']}")
         return r
 
+    def bekreft(self, dialog, skrevet):
+        """Svarer på en dialog som eieren gjør: kommandoen og argumentene står i den."""
+        d = self.ok(cmd="dialog", **dialog)["result"]
+        return self.ok(cmd=d["cmd"], **d["args"], bekreftelse=skrevet)
+
     def vent(self, jobb):
         while True:
             r = json.loads(self.p.stdout.readline())
@@ -113,7 +118,7 @@ foer(o, mappe, 2024, 67413)
 o.ok(cmd="protokoll", aar=2024, dato="20.05.2025")
 o.kall(cmd="tallgrunnlag", aar=2024, verdi="50000")
 o.kall(cmd="filer", aar=2024)  # Skattemeldingen for 2024 kan ikke lages lenger: resten blir laget
-o.ok(cmd="laas", aar=2024, bekreftelse="2024")
+o.bekreft(dict(hva="laas", aar=2024), "2024")
 
 foer(o, mappe, 2025, 89826)
 o.ok(cmd="protokoll", aar=2025, dato="20.05.2026")
@@ -126,7 +131,7 @@ o.ok(cmd="send_lag_noekkel", bekreftelse="nøkkel")
 o.ok(cmd="send_lagre_klient", klient_id="eksempel-klient", kid="eksempel-kid")
 if o.ok(cmd="state")["state"]["side"]["miljo"]["id"] != "test":
     sys.exit("Maskinporten skulle stått på testmiljøet")
-o.ok(cmd="send", aar=2025, hva="aksjonaerregister", bekreftelse="send")
+o.bekreft(dict(hva="send", aar=2025, dokument="aksjonaerregister"), "send")
 o.vent("send")
 
 # Lagring: en mappe på maskinen som lagringssted, og en kryptert kopi av 2024 der.

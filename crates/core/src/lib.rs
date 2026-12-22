@@ -33,6 +33,7 @@ pub mod signering;
 pub mod spes;
 pub mod sikre;
 pub mod skjema;
+pub mod trygt;
 pub mod utseende;
 pub mod vindu;
 

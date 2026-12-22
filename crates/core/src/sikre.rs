@@ -19,7 +19,7 @@ use ed25519_dalek::{Signer, VerifyingKey};
 use crate::lager::{self, Oppsett};
 use crate::laas::{er_laast, filer_i_aar, sha256, sti_i_aar, LAASFIL};
 use crate::mottakere::{self, Status};
-use crate::{privat, signering, tr};
+use crate::{privat, signering, tr, trygt};
 
 const KVITTERINGER: &str = "sikring";
 
@@ -35,7 +35,7 @@ pub fn nokkelsti() -> Result<PathBuf, String> {
 /// lagringsstedene (med `lagre`), teller ikke: den sa «sikret» også når årskontrollen ikke fant
 /// kopiene. Der svarer [`lager::er_sikret`].
 pub fn er_sikret(rot: &Path, aar: i32) -> bool {
-    les_json(&rot.join(KVITTERINGER).join(format!("{aar}.json"))).is_some_and(|v| v["lagre"].is_null())
+    trygt::les(rot, rot.join(KVITTERINGER).join(format!("{aar}.json"))).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).is_some_and(|v| v["lagre"].is_null())
 }
 
 fn les_json(sti: &Path) -> Option<Value> {
@@ -71,7 +71,7 @@ pub fn ny_nokkel(rot: &Path, oppsett: &Oppsett, i_dag: &str) -> Result<(PathBuf,
     }
     let merknad = tr!("eier, {dato}", dato = i_dag);
     if let Status::IkkeGodkjent { .. } = mottakere::status(rot, oppsett) {
-        let mut f = fs::OpenOptions::new().append(true).create(true).open(rot.join(mottakere::FIL)).map_err(|e| e.to_string())?;
+        let mut f = fs::OpenOptions::new().append(true).create(true).open(trygt::uten_lenker(rot, Path::new(mottakere::FIL)).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         writeln!(f, "{offentlig}  # {merknad}").map_err(|e| e.to_string())?;
     } else {
         mottakere::legg_til(rot, oppsett, &offentlig, &merknad)?;
@@ -105,7 +105,7 @@ pub(crate) fn pakk_med(mappe: &Path, ved_siden: &[(&str, &[u8])]) -> Result<Vec<
     if mappe.join(crate::laas::LAASSIGNATUR).exists() {
         navn.push(crate::laas::LAASSIGNATUR.to_string());
     }
-    navn.extend(filer_i_aar(mappe));
+    navn.extend(filer_i_aar(mappe)?);
     for n in navn {
         tar.append_path_with_name(sti_i_aar(mappe, &n), format!("{aar}/{n}")).map_err(|e| format!("{n}: {e}"))?;
     }
@@ -349,8 +349,8 @@ pub fn sikre(rot: &Path, oppsett: &Oppsett, aar: i32, maal: &Path, i_dag: &str) 
         return Err(tr!("{fil} finnes allerede. Ekorn skriver ikke over en sikret kopi: velg en annen mappe, eller flytt den gamle kopien.", fil = ut.display()));
     }
     let kryptert = krypter(&pakk(&mappe)?, &mottakere)?;
-    fs::create_dir_all(maal).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = maal.display(), e))?;
-    fs::write(&ut, kryptert).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = ut.display(), e))?;
+    trygt::lag_mappe(rot, trygt::oppgitt(maal)).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = maal.display(), e))?;
+    trygt::skriv(rot, trygt::oppgitt(&ut), kryptert).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = ut.display(), e))?;
 
     // En sikkerhetskopi som ikke er prøvd, er ikke en kopi.
     let lest_tilbake = if oppsett.nokkel.exists() {
@@ -376,10 +376,10 @@ pub fn sikre(rot: &Path, oppsett: &Oppsett, aar: i32, maal: &Path, i_dag: &str) 
     });
     let data = serde_json::to_string_pretty(&kvittering).unwrap() + "\n";
     let sig = lager::hex(&signering.sign(&kvitteringsmelding(data.as_bytes())).to_bytes()) + "\n";
-    fs::create_dir_all(rot.join(KVITTERINGER)).map_err(|e| e.to_string())?;
+    trygt::lag_mappe(rot, KVITTERINGER).map_err(|e| e.to_string())?;
     // Kvitteringen ligger også ved siden av kopien: på en ny maskin er den alt som finnes.
-    for f in [kvfil, maal.join(format!("{aar}.tar.gz.age.json"))] {
-        fs::write(&f, &data).and_then(|_| fs::write(f.with_extension("json.sig"), &sig)).map_err(|e| tr!("Kopien er laget: {kopi}. Men Ekorn kunne ikke skrive kvitteringen {fil}: {e}", kopi = ut.display(), fil = f.display(), e))?;
+    for f in [kvfil, trygt::oppgitt(maal).join(format!("{aar}.tar.gz.age.json"))] {
+        trygt::skriv(rot, &f, &data).and_then(|_| trygt::skriv(rot, f.with_extension("json.sig"), &sig)).map_err(|e| tr!("Kopien er laget: {kopi}. Men Ekorn kunne ikke skrive kvitteringen {fil}: {e}", kopi = ut.display(), fil = f.display(), e))?;
     }
     let (fil, antall) = (ut.display(), filer.len());
     let sikret = if mottakere.len() == 1 { tr!("Sikret: {fil} ({antall} filer, kryptert til 1 mottaker).", fil, antall) } else { tr!("Sikret: {fil} ({antall} filer, kryptert til {mottakere} mottakere).", fil, antall, mottakere = mottakere.len()) };

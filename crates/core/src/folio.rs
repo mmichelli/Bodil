@@ -25,7 +25,7 @@ pub fn les_noekkel(rot: &Path, fra_miljo: Option<String>) -> Result<String, Stri
     if let Some(n) = fra_miljo.map(|n| n.trim().to_string()).filter(|n| !n.is_empty()) {
         return Ok(n);
     }
-    let tekst = std::fs::read_to_string(rot.join(".env")).unwrap_or_default();
+    let tekst = crate::trygt::les(rot, ".env").unwrap_or_default();
     tekst
         .lines()
         .filter(|l| !l.trim_start().starts_with('#'))

@@ -56,10 +56,10 @@ impl El {
     }
 }
 
-/// Tekst klar for XML: &, < og > escapes, og kontrolltegn som XML 1.0 ikke tillater tas bort
-/// (alt under 0x20 unntatt tab, linjeskift og vognretur). Teksten kan komme fra banken.
+/// Tekst klar for XML: &, < og > escapes, og tegn XML 1.0 ikke tillater tas bort: alt
+/// under 0x20 unntatt tab, linjeskift og vognretur, og U+FFFE og U+FFFF. Teksten kan komme fra banken.
 pub(crate) fn tekst(verdi: &str) -> String {
-    verdi.chars().filter(|c| *c >= ' ' || matches!(c, '\t' | '\n' | '\r')).collect::<String>().replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    verdi.chars().filter(|c| (*c >= ' ' && !matches!(c, '\u{FFFE}' | '\u{FFFF}')) || matches!(c, '\t' | '\n' | '\r')).collect::<String>().replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
 #[cfg(test)]
@@ -70,6 +70,7 @@ mod tester {
     fn skriver_som_elementtree() {
         let mut rot = El::rot("a", "urn:x");
         rot.barn("tom");
+        assert_eq!(super::tekst("a\u{FFFE}\u{1}b\u{FFFF}\tc\u{FFFD}"), "ab\tc\u{FFFD}");
         rot.tekst("t", "1 < 2 & \"3\"");
         rot.barn("ytre").tekst("indre", "x");
         assert_eq!(rot.skriv(), "<a xmlns=\"urn:x\"><tom /><t>1 &lt; 2 &amp; \"3\"</t><ytre><indre>x</indre></ytre></a>");

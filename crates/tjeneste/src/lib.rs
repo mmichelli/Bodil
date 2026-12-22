@@ -64,6 +64,8 @@ pub(crate) struct Req {
     pub verdi: Option<String>,
     pub nr: String,
     pub bekreftelse: String,
+    /// Avtrykket fra dialogen eieren bekreftet.
+    pub avtrykk: String,
     pub ligger_der: Option<bool>,
     pub miljo: String,
     pub klient_id: String,

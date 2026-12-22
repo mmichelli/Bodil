@@ -154,11 +154,6 @@ public sealed partial class MainWindow
         if (d.B("ekte")) dialog.PrimaryButtonStyle = DangerStyle();
         box.TextChanged += (_, _) => dialog.IsPrimaryButtonEnabled = box.Text.Replace(" ", "").ToLowerInvariant() == must && must.Length > 0;
         if (await ShowAsync(dialog) != ContentDialogResult.Primary) return;
-        if (d.S("hva") == "send")
-        {
-            Run("send", Args(("aar", d.I("aar")), ("hva", d.S("dokument")), ("bekreftelse", box.Text)));
-            return;
-        }
         var args = d["args"]?.DeepClone() as JsonObject ?? new JsonObject();
         args[d.S("svarfelt") is { Length: > 0 } f ? f : "bekreftelse"] = box.Text;
         Run(d.S("cmd"), args);

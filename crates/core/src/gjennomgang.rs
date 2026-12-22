@@ -6,7 +6,7 @@ use std::path::Path;
 
 use crate::regnskap::kr;
 use crate::sprak::{self, Sprak};
-use crate::{kjerne, laas, logg, spor, tr, veiviser};
+use crate::{kjerne, laas, logg, spor, tr, trygt, veiviser};
 
 pub struct Gjennomgang {
     pub tekst: String,
@@ -79,10 +79,10 @@ pub fn bygg(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
 
 fn bygg_her(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
     let mappe = rot.join(aar.to_string());
-    let Ok(md) = std::fs::read_to_string(mappe.join("regnskap.md")) else {
+    let Ok(md) = trygt::les(rot, mappe.join("regnskap.md")) else {
         return uferdig(rot, aar, i_dag);
     };
-    let selskap = std::fs::read_to_string(rot.join("selskap.yaml")).ok().map(|t| spor::Selskap::les(&t)).transpose()?;
+    let selskap = trygt::les(rot, "selskap.yaml").ok().map(|t| spor::Selskap::les(&t)).transpose()?;
     let sjekk = spor::sjekk(&md, selskap.as_ref())?;
     let mut funn: Vec<String> = sjekk.avvik.clone();
     funn.extend(eierandelfunn(&sjekk, selskap.as_ref()));
@@ -206,7 +206,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
     for m in &sjekk.merknader {
         ut += &format!("- Merk: {m}\n");
     }
-    if let Some(d) = std::fs::read_to_string(mappe.join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p)).and_then(|d| chrono::NaiveDate::parse_from_str(&d, "%Y-%m-%d").ok()) {
+    if let Some(d) = trygt::les(rot, mappe.join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p)).and_then(|d| chrono::NaiveDate::parse_from_str(&d, "%Y-%m-%d").ok()) {
         if d > kjerne::generalforsamlingsfrist(aar) {
             ut += &format!("- Merk: den ordinære generalforsamlingen ble holdt {}, etter fristen {} (aksjeloven § 5-5).\n", d.format("%d.%m.%Y"), kjerne::generalforsamlingsfrist(aar).format("%d.%m.%Y"));
         }

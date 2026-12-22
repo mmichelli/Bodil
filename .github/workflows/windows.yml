@@ -53,7 +53,8 @@ jobs:
           Get-Content C:\ekorn-demo\miljo.env | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "env:$k" $v }
           $env:EKORN_SPRAK = "nb"
           # Appen leser EKORN_TJENESTE bare i en utviklerbygg: skjermbildene tas med en kopi av
-          # appen der hjelpeprogrammet ved siden av er den med falsk transport. «out» er urørt.
+          # appen der hjelpeprogrammet ved siden av er den med falsk transport. Bare med det følger
+          # appen EKORN_SKJEMA_LAGRE. «out» er urørt.
           Copy-Item out skjerm -Recurse
           Copy-Item target\falsk\release\ekorn-tjeneste.exe skjerm -Force
           $crash = "$env:LOCALAPPDATA\Ekorn\crash.txt"

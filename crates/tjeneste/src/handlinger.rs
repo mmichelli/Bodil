@@ -24,8 +24,12 @@ fn tekst(r: Result<String, String>) -> Result<Value, String> {
 }
 
 /// Dialogen der eieren skriver det `b.skrives` sier, før `cmd` gjøres med `args` og det
-/// eieren skrev som `bekreftelse`. Appen viser den, og fyller aldri inn noe selv.
-fn bekreftdialog(u: &Utseende, hva: &str, b: &steg::Bekreft, cmd: &str, args: Value) -> Value {
+/// eieren skrev som `bekreftelse`. Appen viser den, og fyller aldri inn noe selv. Kan det
+/// dialogen viser endres mens den står åpen, har `args` også avtrykket av det.
+fn bekreftdialog(u: &Utseende, hva: &str, b: &steg::Bekreft, cmd: &str, mut args: Value) -> Value {
+    if !b.avtrykk.is_empty() {
+        args["avtrykk"] = json!(b.avtrykk);
+    }
     json!({"hva": hva, "tittel": b.tittel, "tekst": b.tekst, "felt": b.felt, "skrives": b.skrives, "knapp": b.knapp, "avbryt": ekorn_core::vindu::t(u, "felles.avbryt"),
            "ekte": true, "cmd": cmd, "args": args, "svarfelt": "bekreftelse"})
 }
@@ -39,7 +43,8 @@ fn krev(u: &Utseende, r: &Req, hva: &str, b: &steg::Bekreft, cmd: &str, args: Va
 
 fn laasbekreftelse(u: &Utseende, rot: &Path, aar: i32) -> Result<steg::Bekreft, String> {
     let a = aar.to_string();
-    Ok(steg::Bekreft::ny(ekorn_core::vindu::tf(u, "laas.tittel", &[("aar", &a)]), steg::laas_spoersmaal(rot, aar, &i_dag().to_string())?, a.clone(), ekorn_core::vindu::tf(u, "laas.knapp", &[("aar", &a)])))
+    let (tekst, avtrykk) = steg::laas_spoersmaal(rot, aar, &i_dag().to_string())?;
+    Ok(steg::Bekreft { avtrykk, ..steg::Bekreft::ny(ekorn_core::vindu::tf(u, "laas.tittel", &[("aar", &a)]), tekst, a.clone(), ekorn_core::vindu::tf(u, "laas.knapp", &[("aar", &a)])) })
 }
 
 fn produksjonsbekreftelse() -> steg::Bekreft {
@@ -234,11 +239,11 @@ impl App {
             "send" => {
                 let (rot, a, h) = (self.rot()?, aar_()?, hva(&r.dokument)?);
                 let miljo = self.miljo();
-                let Klar::Ja { org, filer } = inn::klar(&rot, a, h, miljo, u) else { return Err(self.sperret(&rot, a, h)) };
+                let Klar::Ja { org, filer, avtrykk } = inn::klar(&rot, a, h, miljo, u) else { return Err(self.sperret(&rot, a, h)) };
                 let b = inn::bekreftelse(a, h, miljo, &org, &filer, u);
                 // Det eieren skal skrive: `send` i testmiljøet, organisasjonsnummeret i produksjon.
                 json!({"hva": hva_, "aar": a, "dokument": h.navn(), "tittel": b.tittel, "tekst": b.tekst, "felt": b.felt, "knapp": b.knapp, "ekte": b.ekte, "avbryt": t("felles.avbryt"),
-                       "miljo": miljo.navn(), "skrives": if miljo == Miljo::Prod { org } else { "send".into() }, "cmd": "send", "svarfelt": "bekreftelse"})
+                       "miljo": miljo.navn(), "skrives": if miljo == Miljo::Prod { org } else { "send".into() }, "cmd": "send", "args": {"aar": a, "hva": h.navn(), "avtrykk": avtrykk}, "svarfelt": "bekreftelse"})
             }
             "til_produksjon" => bekreftdialog(u, hva_, &produksjonsbekreftelse(), "send_miljo", json!({"miljo": "produksjon"})),
             "skjema" => {
@@ -352,7 +357,7 @@ impl App {
                 if let Some(d) = krev(&self.u, &r, "laas", &b, "laas", json!({"aar": aar})) {
                     return Ok(d);
                 }
-                self.meld("laas", aar, steg::laas(&rot, aar, &idag))
+                self.meld("laas", aar, steg::laas(&rot, aar, &r.avtrykk, &idag))
             }
             "kontroller_laaste" => {
                 let (tekst, feil) = steg::kontroller_laaste(&self.rot()?);
@@ -449,7 +454,7 @@ impl App {
                         return Ok(d);
                     }
                 }
-                self.kvitter("foer", Some(aar), steg::bekreft_og_skriv(&rot, aar, r.erstatt, &r.bekreftelse, &idag))
+                self.kvitter("foer", Some(aar), steg::bekreft_og_skriv(&rot, aar, r.erstatt, &r.bekreftelse, &r.avtrykk, &idag))
             }
 
             // --- bilag og gjennomgang ---------------------------------------------------
@@ -644,18 +649,21 @@ impl App {
         let (rot, aar) = self.aapent(r)?;
         let h = hva(&r.hva)?;
         let (klient, miljo) = mp::les(&mp::mappe())?;
-        let Klar::Ja { org, .. } = inn::klar(&rot, aar, h, miljo, &self.u) else { return Err(self.sperret(&rot, aar, h)) };
+        let Klar::Ja { org, avtrykk, .. } = inn::klar(&rot, aar, h, miljo, &self.u) else { return Err(self.sperret(&rot, aar, h)) };
         if !inn::bekreftet(miljo, &org, &r.bekreftelse) {
             return Err(if miljo == Miljo::Prod { tr!("Skriv organisasjonsnummeret {org} for å sende. Ingenting er sendt.", org) } else { tr!("Skriv send for å sende. Ingenting er sendt.") });
         }
-        let (bekreftelse, lag, u) = (r.bekreftelse.clone(), self.transport.clone(), self.u.clone());
+        if avtrykk != r.avtrykk {
+            return Err(kjerne::endret_foer_sending(aar));
+        }
+        let (bekreftelse, avtrykk, lag, u) = (r.bekreftelse.clone(), avtrykk, self.transport.clone(), self.u.clone());
         let rot2 = rot.clone();
         self.jobb("send", move |tx| {
             let tx = tx.clone();
             let si = move |linje: String| {
                 let _ = tx.send(Msg::Underveis(linje));
             };
-            let utfall = inn::send(&rot2, aar, h, &bekreftelse, &klient, miljo, lag().as_mut(), &si, &u);
+            let utfall = inn::send(&rot2, aar, h, &bekreftelse, &avtrykk, &klient, miljo, lag().as_mut(), &si, &u);
             Box::new(move |app: &mut App| {
                 let s = &mut app.sendes;
                 s.lokalt.sender = None;

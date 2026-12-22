@@ -80,11 +80,14 @@ pub struct Bekreft {
     pub felt: String,
     pub skrives: String,
     pub knapp: String,
+    /// Avtrykket av det dialogen viser, når det kan endres mens den står åpen. Det gis tilbake
+    /// med bekreftelsen, og er noe endret siden, gjøres ingenting.
+    pub avtrykk: String,
 }
 
 impl Bekreft {
     pub fn ny(tittel: String, tekst: String, skrives: String, knapp: String) -> Bekreft {
-        Bekreft { felt: tr!("Skriv «{skrives}»", skrives = skrives.clone()), tittel, tekst, skrives, knapp }
+        Bekreft { felt: tr!("Skriv «{skrives}»", skrives = skrives.clone()), tittel, tekst, skrives, knapp, avtrykk: String::new() }
     }
 
     /// Om eieren skrev det som skal skrives. Mellomrom og store bokstaver teller ikke.
@@ -97,25 +100,28 @@ impl Bekreft {
 /// Dialogen før regnskapet skrives, når en assistent har svart på noe: hvert svar, og at
 /// eieren gjør dem til sine. `None` når alle svarene er eierens egne.
 pub fn bekreft_svarene(rot: &Path, aar: i32) -> Option<Bekreft> {
-    let vv = kjerne::veiviser_naa(rot, aar).ok().filter(|vv| !vv.assistent.is_empty())?;
-    let svar: Vec<String> = vv.ferdige.iter().filter(|f| !f.automatisk && vv.assistent.contains(&f.id)).map(|f| format!("•  {}: {}", f.tittel, f.utfall)).collect();
+    let g = kjerne::veiviser_grunnlag(rot, aar).ok()?;
+    let vv = crate::veiviser::kjor(&g).ok().filter(|vv| !vv.assistent.is_empty())?;
+    let mut svar: Vec<String> = vv.ferdige.iter().filter(|f| !f.automatisk && vv.assistent.contains(&f.id)).map(|f| format!("•  {}: {}", f.tittel, f.utfall)).collect();
+    // Et svar veiviseren ikke bruker nå, bekreftes også, og skal derfor også vises.
+    svar.extend(g.svar.0.iter().filter(|s| s.assistent && !vv.ferdige.iter().any(|f| f.id == s.id)).map(|s| format!("•  {}: {}", if s.gjelder.is_empty() { &s.id } else { &s.gjelder }, s.valg)));
     let tekst = format!(
         "{}\n\n{}\n\n{}",
         tr!("Assistenten har svart på {n} av spørsmålene. Svarene er forslag til du har sett over dem:", n = vv.assistent.len()),
         svar.join("\n"),
         tr!("Stemmer de, er de dine svar når du bekrefter, og regnskapet skrives fra dem. Stemmer ett ikke, avbryt og ta det tilbake i lista over det som er gjort.")
     );
-    Some(Bekreft::ny(tr!("Bekreft assistentens svar for {aar}", aar), tekst, tr!("bekreft"), tr!("Bekreft og skriv regnskapet")))
+    Some(Bekreft { avtrykk: kjerne::avtrykk_av(&g, &vv), ..Bekreft::ny(tr!("Bekreft assistentens svar for {aar}", aar), tekst, tr!("bekreft"), tr!("Bekreft og skriv regnskapet")) })
 }
 
 /// Skriver regnskapet når eieren har bekreftet assistentens svar med det [`bekreft_svarene`]
-/// ber om (`skrevet`). Uten svar fra assistenten er det det samme som [`skriv`].
-pub fn bekreft_og_skriv(rot: &Path, aar: i32, erstatt: bool, skrevet: &str, i_dag: &str) -> Result<String, String> {
+/// ber om (`skrevet`), og svarene er de eieren så (`sett`, avtrykket fra dialogen). Uten svar fra assistenten er det det samme som [`skriv`].
+pub fn bekreft_og_skriv(rot: &Path, aar: i32, erstatt: bool, skrevet: &str, sett: &str, i_dag: &str) -> Result<String, String> {
     if let Some(b) = bekreft_svarene(rot, aar) {
         if !b.godtar(skrevet) {
             return Err(tr!("Skriv «{ord}» for å bekrefte assistentens svar. Ingenting er skrevet.", ord = b.skrives));
         }
-        let n = kjerne::bekreft_svar(rot, aar)?;
+        let n = kjerne::bekreft_svar(rot, aar, sett)?;
         let _ = crate::logg::foer_svar(rot, "bekreft", Some(aar), &Ok(tr!("Eieren bekreftet {n} svar fra assistenten.", n)));
     }
     skriv(rot, aar, erstatt, i_dag)
@@ -162,8 +168,9 @@ pub fn innsending(rot: &Path, aar: i32, i_dag: &str) -> Result<String, String> {
     kjerne::skriv_innsending(rot, aar, None, None, i_dag).and_then(svar_av)
 }
 
-/// Spørsmålet før låsing: advarselen, og det som mangler. `Err`: året kan ikke låses.
-pub fn laas_spoersmaal(rot: &Path, aar: i32, i_dag: &str) -> Result<String, String> {
+/// Spørsmålet før låsing: advarselen og det som mangler, og avtrykket av det som låses, som
+/// skal med til [`laas`]. `Err`: året kan ikke låses.
+pub fn laas_spoersmaal(rot: &Path, aar: i32, i_dag: &str) -> Result<(String, String), String> {
     // Samme kontroll som i terminalen: et år med avvik låses ikke, og det som mangler vises først.
     let mangler = kjerne::foer_laas(rot, aar, i_dag)?;
     // Advarselen er Ekorns egen, og kan ikke byttes ut i look.json.
@@ -171,12 +178,13 @@ pub fn laas_spoersmaal(rot: &Path, aar: i32, i_dag: &str) -> Result<String, Stri
     if !mangler.is_empty() {
         tekst += &format!("\n\n{}\n{}", tr!("Merk:"), mangler.iter().map(|m| format!("•  {m}")).collect::<Vec<_>>().join("\n"));
     }
-    Ok(super::tekst::uten_fnr(&tekst))
+    Ok((super::tekst::uten_fnr(&tekst), laas::avtrykk(rot, aar)?))
 }
 
-/// Låser året, og signerer låsen med eierens nøkkel. En lås skrives aldri på nytt.
-pub fn laas(rot: &Path, aar: i32, i_dag: &str) -> Result<String, String> {
-    laas::laas(rot, aar, i_dag).map(|merknader| {
+/// Låser året slik det var da eieren ble spurt (`sett`), og signerer låsen med eierens nøkkel.
+/// En lås skrives aldri på nytt.
+pub fn laas(rot: &Path, aar: i32, sett: &str, i_dag: &str) -> Result<String, String> {
+    laas::laas_bekreftet(rot, aar, i_dag, sett).map(|merknader| {
         let mut linjer = vec![tr!("Låst: {fil}", fil = format!("{aar}/{}", laas::LAASFIL))];
         linjer.extend(merknader.iter().map(|m| tr!("Merk: {m}", m)));
         if let Err(e) = crate::lager::Oppsett::fra_miljo().and_then(|o| laas::signer(rot, aar, &o)) {

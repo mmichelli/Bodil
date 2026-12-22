@@ -41,6 +41,24 @@ fn aa_laase_fra_en_pipe_avvises_ogsaa_med_riktig_svar() {
     assert!(!t.path().join("2025/laast.json").exists());
 }
 
+/// Svarene kommer fra en pipe: de er forslag, som med `--svar`, og regnskapet skrives ikke.
+#[test]
+fn svar_fra_en_pipe_er_forslag_til_eieren_har_bekreftet_dem() {
+    let t = tempfile::tempdir().unwrap();
+    fs::create_dir(t.path().join("2025")).unwrap();
+    fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
+    fs::write(t.path().join("2025/bankeksport.csv"), BANK).unwrap();
+    let (kode, ut) = kjor(t.path(), &["foer", "2025"], "1\n2\n100\n\n\n\n\n\n\n\n1\n1\n2\n01.06.2025\n1\n01.06.2025\n1\n1\n67413\n1\n1\nj\nbekreft\n", false);
+    assert_ne!(kode, 0, "{ut}");
+    assert!(ut.contains("standard inn er ikke en terminal"), "{ut}");
+    assert!(!t.path().join("2025/regnskap.md").exists());
+    let svar = fs::read_to_string(t.path().join("2025/svar.yaml")).unwrap();
+    assert_eq!(svar.matches("- id:").count(), svar.matches("kilde: \"assistent\"").count(), "{svar}");
+    // `--skriv` fra en pipe bekrefter heller ingenting.
+    let (kode, _) = kjor(t.path(), &["foer", "2025", "--skriv"], "bekreft\n", false);
+    assert_ne!(kode, 0);
+}
+
 #[test]
 fn laas_ja_finnes_ikke_utenfor_testene() {
     let t = foert();

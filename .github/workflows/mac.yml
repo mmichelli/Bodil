@@ -8,7 +8,9 @@ name: Mac
 #
 # Mappene til skjermbildene lages av apps/mac/ci-seed.py med en egen utgave av ekorn-tjeneste
 # bygget med falsk-transport, i target/falsk: sendingen til testmiljøet der går til en falsk
-# transport, og ingenting forlater maskinen. Den utgaven kommer aldri i appen.
+# transport, og ingenting forlater maskinen. Skjermbildene tas med en kopi av appen der den
+# utgaven ligger inni: bare da følger appen krokene som trykker på knapper (EKORN_SKJEMA_LAGRE).
+# Den kommer aldri i appen som deles ut.
 
 on:
   push:
@@ -57,7 +59,10 @@ jobs:
       - name: Hver skjerm, avbildet
         run: |
           source "$RUNNER_TEMP/miljo.sh"
-          APP="$PWD/target/Ekorn.app/Contents/MacOS/EkornApp"
+          cp -R target/Ekorn.app "$RUNNER_TEMP/Ekorn.app"
+          cp target/falsk/release/ekorn-tjeneste "$RUNNER_TEMP/Ekorn.app/Contents/MacOS/"
+          codesign --force --deep -s - "$RUNNER_TEMP/Ekorn.app"
+          APP="$RUNNER_TEMP/Ekorn.app/Contents/MacOS/EkornApp"
           R="$RUNNER_TEMP/ekorn"
           mkdir -p skjermbilder
           bilde() {

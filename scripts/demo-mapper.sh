@@ -50,6 +50,15 @@ kjoer() {
   done
 }
 
+# Svarer på en dialog som eieren gjør: kommandoen med det eieren skrev og avtrykket dialogen
+# hadde av det den viste.
+#   bekreft <mappe> <feltene som åpner dialogen> <kommandoen uten «}»>
+bekreft() {
+  local avtrykk
+  avtrykk=$(echo '{"cmd":"dialog",'"$2"'}' | EKORN_MAPPE="$U/$1" "$tjeneste" | grep -o '"avtrykk":"[0-9a-f]*"' | head -1)
+  echo "$3,$avtrykk}" | kjoer "$1"
+}
+
 # Svarene i veiviseren for eksempelselskapet, som i crates/tjeneste/tests/okt.rs.
 svar() {
   echo '{"cmd":"veiviser_bank","aar":2025,"path":"'"$U/bank.csv"'"}'
@@ -78,14 +87,12 @@ svar | kjoer ferdig
   echo '{"cmd":"filer","aar":2025}'
   echo '{"cmd":"send_lag_noekkel","bekreftelse":"nøkkel"}'
   echo '{"cmd":"send_lagre_klient","klient_id":"demo-klient","kid":"demo-kid"}'
-  echo '{"cmd":"send","aar":2025,"hva":"aksjonaerregister","bekreftelse":"send"}'
 } | kjoer holding
+bekreft holding '"hva":"send","aar":2025,"dokument":"aksjonaerregister"' '{"cmd":"send","aar":2025,"hva":"aksjonaerregister","bekreftelse":"send"'
 
 cp -r "$ut/holding/." "$ut/laast/"
-{
-  echo '{"cmd":"laas","aar":2025,"bekreftelse":"2025"}'
-  echo '{"cmd":"lager_mappe","path":"'"$U/kopier"'","land":"NO","bekreftelse":"legg til"}'
-} | kjoer laast
+bekreft laast '"hva":"laas","aar":2025' '{"cmd":"laas","aar":2025,"bekreftelse":"2025"'
+echo '{"cmd":"lager_mappe","path":"'"$U/kopier"'","land":"NO","bekreftelse":"legg til"}' | kjoer laast
 
 # Selskapet fra skjemaet: to aksjonærer, og bare bankinnskuddet i åpningsbalansen.
 echo '{"cmd":"skjema_lagre","felt":{"navn":"Fjellbekk Invest AS","org_nummer":"915429882","stiftelsesdato":"14.03.2022","aksjekapital":"30000","antall_aksjer":"300","adresse":"Bekkveien 2, 0450 Oslo","leder":"Jonas Fjell","epost":"jonas@example.no","bankinnskudd":"12000"},"aksjonaerer":[{"navn":"Jonas Fjell","fodselsnummer":"24847799354","antall_aksjer":"200"},{"navn":"Ida Fjell","fodselsnummer":"15876510089","antall_aksjer":"100"}]}' | kjoer uferdig

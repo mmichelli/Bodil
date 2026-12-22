@@ -52,6 +52,11 @@ struct Falsk {
     tall: Rc<RefCell<Tall>>,
 }
 
+/// Avtrykket eieren fikk da det ble vist hva som sendes.
+fn avtrykket(rot: &Path, hva: Sendes, miljo: Miljo) -> String {
+    kjerne::kan_sendes(rot, 2025, hva, miljo).map(|f| f.avtrykk).unwrap_or_default()
+}
+
 fn forhaandsutfylt() -> String {
     let sm = r#"<?xml version="1.0" encoding="UTF-8"?><skattemelding xmlns="urn:no:skatteetaten:fastsetting:formueinntekt:skattemelding:upersonlig:ekstern:v5"><partsnummer>3001212933</partsnummer><inntektsaar>2025</inntektsaar></skattemelding>"#;
     let b64 = base64::engine::general_purpose::STANDARD.encode(sm);
@@ -197,7 +202,7 @@ fn tilfeldige_forloep_holder_invariantene_fra_modellen() {
             let navn = match hendelse {
                 0..=5 => {
                     let mut falsk = Falsk { sann: sann.clone(), tall: tall.clone() };
-                    let r = kjerne::send(rot, 2025, d, "send", &klient, Miljo::Test, &mut falsk);
+                    let r = kjerne::send(rot, 2025, d, "send", &avtrykket(rot, d, Miljo::Test), &klient, Miljo::Test, &mut falsk);
                     // Et nytt forsøk som ikke ble levert, rører ikke kvitteringen fra før.
                     if kjerne::sendestatus(rot, 2025, d) != Sendestatus::Sendt {
                         assert_eq!(kvittering(rot, d), foer, "frø {froe}: kvitteringen ble endret av et forsøk som ikke ble levert: {spor:?}");
