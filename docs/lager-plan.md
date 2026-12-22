@@ -99,7 +99,8 @@ For hvert sikret år:
 
 **Minst tre lagre.** Modellsjekken fant dette (se under): med to lagre kan ett forsvinne,
 og svikter det andre før eieren har lagt til et nytt, er året tapt. Ekorn ber derfor om
-tre lagre, og varsler så snart færre enn tre svarer.
+tre lagre, og varsler så snart færre enn tre svarer. Ekorns eget lagringssted
+teller som to, og det tredje skal ikke hvile på Ekorn (`docs/lager-drift.md`).
 
 ## Nøkkelen er det vanskelige
 

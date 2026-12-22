@@ -87,7 +87,7 @@ Når en kopi er tatt, skriver skriptet datoen i `paamelding/kopi.json`. Et lagri
 
 Det første henter alt og gjør det siste øyeblikksbildet til databasen. Det skriver aldri over en tjener som finnes. Det som ble lagret etter øyeblikksbildet, er ikke med: be folk kjøre årskontrollen, som legger tilbake kopiene som mangler.
 
-**Forrådet teller som tre.** Forrådet er Ekorns eget lagringssted. Den som bruker stedet Ekorn foreslår, trenger ikke flere lagringssteder. Da finnes regnskapet tre steder: originalen på eierens maskin, kopien på tjeneren, og tjenerens sikkerhetskopi på en annen disk eller maskin. Tjeneren trenger altså én sikkerhetskopi, ikke tre kopier. Det er et løfte fra den som driver stedet: uten sikkerhetskopien er det bare to. Andre lagringssteder (en invitasjon, en mappe, en S3-lagring) teller som ett hver, som før.
+**Forrådet teller som to av tre.** Forrådet er Ekorns eget lagringssted. Kopien ligger på tjeneren og i tjenerens sikkerhetskopi på en annen disk eller maskin, men begge hviler på den samme som driver stedet. Ekorn ber derfor eieren om ett sted til som ikke gjør det (en USB-disk, en NAS, en mappe en skytjeneste speiler, eller en invitasjon fra noen andre), og regner ikke et år som sikret før kopien ligger der også. En plass til på den samme tjeneren teller ikke. Tjeneren trenger én sikkerhetskopi, og det er et løfte fra den som driver stedet. Andre lagringssteder teller som ett hver.
 
 Uten sikkerhetskopi virker stedet også, men da sier Ekorn til folk at stedet ikke oppgir noen, og det er de andre lagringsstedene deres som redder dem.
 

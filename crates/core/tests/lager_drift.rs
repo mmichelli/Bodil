@@ -524,11 +524,11 @@ fn ekte_garage_paamelding_over_nettet() {
     assert!(ekorn_core::lager::minst_tekst(&venn).is_some());
     let linjer = paamelding::bli_med_som(&rot, &venn, &adresse, true, &nett, "2026-12-20").unwrap();
     assert!(linjer.join(" ").contains("ekorns-lager") && !linjer.join(" ").contains("ikke prøvd"), "{linjer:?}");
-    // Ekorns eget sted teller som de tre som trengs.
-    assert!(linjer.join(" ").contains("teller derfor som de tre") && !linjer.join(" ").contains("av minst"), "{linjer:?}");
-    assert!(ekorn_core::lager::minst_tekst(&venn).is_none());
+    // Ekorns eget sted teller som to av de tre som trengs, og det sies hva som mangler.
+    assert!(linjer.join(" ").contains("teller som to av de tre") && !linjer.join(" ").contains("av minst"), "{linjer:?}");
+    assert!(ekorn_core::lager::minst_tekst(&venn).unwrap().contains("ikke hviler på Ekorn"));
     let k = ekorn_core::lager::Konfig::les(&venn).unwrap();
-    assert_eq!(k.teller(), 3);
+    assert_eq!(k.teller(), 2);
     let aapnet = ekorn_core::lager::aapne(&venn, &k);
     let p = ekorn_core::lager::proev(&rot, &venn, &aapnet[0], "2026-12-20");
     assert!(p.is_ok(), "{p:?} {:?}", ekorn_core::lager::ta_detaljer());

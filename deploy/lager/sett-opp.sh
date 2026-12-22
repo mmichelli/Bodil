@@ -15,7 +15,7 @@
 #   KOPI_TIL=/mnt/annen-disk/ekorn-lager   sikkerhetskopi hver natt, til en annen disk eller
 #                                          en annen maskin (bruker@maskin:mappe, se kopi.sh)
 #   ADMIN_TILLAT="203.0.113.7/32"          adressene som når admin-API-et. Uten: ingen
-#   EKORN_VERSJON=v1.6.1                   Ekorn-utgaven påmeldingen kjører
+#   EKORN_VERSJON=v1.6.2                   Ekorn-utgaven påmeldingen kjører
 #   EKORN_SHA256=<sjekksum>                sjekksummen du har kontrollert selv, når gh ikke finnes
 #   ROTER=1                                lager nye admin-tokener og tar bort de gamle
 #   VARSEL_URL=https://ntfy.sh/<emne>      adressen som får beskjed når disken blir full (en
@@ -37,7 +37,7 @@ KONTAKT=${6:-}
 KVOTE_MB=${7:-200}
 # Utgaven påmeldingen kjører. Den står fast her, og byttes når skriptet kommer i en ny utgave:
 # skriptet henter aldri «siste» av seg selv.
-EKORN_VERSJON=${EKORN_VERSJON:-v1.6.1}
+EKORN_VERSJON=${EKORN_VERSJON:-v1.6.2}
 EKORN_SHA256=${EKORN_SHA256:-}
 EKORN_REPO=${EKORN_REPO:-mmichelli/Ekorn}
 ADMIN_TILLAT=${ADMIN_TILLAT:-}
@@ -131,7 +131,7 @@ hent_ekorn() {
 			{ rm -rf "$tmp"; stopp "gh attestation verify godtok ikke $fil.tar.gz. Er gh logget inn (gh auth login)? Utgaver før v1.6.1 har ingen attest: oppgi da sjekksummen du har kontrollert selv, som EKORN_SHA256=…"; }
 	else
 		rm -rf "$tmp"
-		stopp "Programmet kan ikke kontrolleres her: installer gh (cli.github.com), eller kontroller fila på din egen maskin med gh attestation verify $fil.tar.gz --repo $EKORN_REPO og oppgi sha256sum-en som EKORN_SHA256=…"
+		stopp "Programmet kan ikke kontrolleres her: installer gh (cli.github.com), eller kontroller fila på din egen maskin med gh attestation verify $fil.tar.gz --repo $EKORN_REPO --source-ref refs/tags/$EKORN_VERSJON og oppgi sha256sum-en som EKORN_SHA256=…"
 	fi
 	tar -xzf "$tmp/$fil.tar.gz" -C "$tmp" "$fil/ekorn"
 	cp "$tmp/$fil/ekorn" ekorn.ny && chmod 0755 ekorn.ny && mv -f ekorn.ny ekorn

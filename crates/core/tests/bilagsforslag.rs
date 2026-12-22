@@ -138,3 +138,18 @@ fn ekorn_foreslaar_bilag_for_et_foert_aar_uten_aa_legge_ved_noe() {
     assert!(kjerne::bilag(rot, 2025).unwrap().iter().all(|r| r.filer.is_empty()));
     assert!(!rot.join("2025/bilag").exists() || fs::read_dir(rot.join("2025/bilag")).unwrap().next().is_none());
 }
+
+/// En PDF med lister inni lister, tusenvis av nivåer dypt, tømte stabelen og stoppet Ekorn
+/// (RUSTSEC-2026-0187). Faller biblioteket tilbake, stopper hele testprogrammet her.
+#[test]
+fn en_pdf_med_dypt_nestede_lister_stopper_ikke_ekorn() {
+    for dybde in [10_000, 200_000] {
+        let mut b = pdf(&["Faktura"]);
+        // I traileren, som står etter innholdslista: ellers er fila bare ødelagt, og avvises før listene leses.
+        let trailer = b"trailer\n<< ";
+        let i = b.windows(trailer.len()).position(|v| v == trailer).unwrap() + trailer.len();
+        let nestet = format!("/X {}{} ", "[".repeat(dybde), "]".repeat(dybde));
+        b.splice(i..i, nestet.bytes());
+        let _ = tekst_fra_pdf(&b);
+    }
+}

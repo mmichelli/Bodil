@@ -173,6 +173,7 @@ fn vis(rot: &Path, oppsett: &Oppsett) -> Vec<String> {
         let (nr, tittel, setning) = lager::stegtekst(&steg);
         ut.push(tr!("Steg {nr} av 3: {tittel}. {setning}", nr, tittel, setning));
         ut.push(match steg {
+            lager::Steg::VelgUavhengig => tr!("  ekorn lager legg-til mappe <sti> --land NO, eller ekorn lager bli-med (en invitasjon)"),
             lager::Steg::VelgSted { .. } => tr!("  ekorn lager bli-med --standard (Forrådet, Ekorns eget lagringssted), ekorn lager bli-med (en invitasjon), ekorn lager legg-til mappe <sti> --land NO, eller ekorn lager legg-til s3 <adresse> <bøtte> --region <region> --nokkel-id <id> --land NO"),
             lager::Steg::Proev { navn } => tr!("  ekorn lager test {navn}", navn),
             lager::Steg::ForsteKopi { aar } => tr!("  ekorn lager sikre {aar}", aar),

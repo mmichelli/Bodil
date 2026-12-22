@@ -535,7 +535,7 @@ def storage():
     return page_head("Driv et lagringssted", f"Har du en maskin i Norge, kan andre som bruker {NAME}, legge de krypterte kopiene av regnskapet sitt hos deg. Hele oppsettet gjøres av ett skript, og det folk lagrer, kan du ikke lese.", "lock", "Ekornet ved en låst eske med nøtter stablet i hyller bak") + f"""
 {job("«Jeg har en tjener som står og går uansett. Kan den være til nytte for flere enn meg?»")}
 <section class="more"><h2>Jo flere lagringssteder, jo tryggere for alle</h2><div>
-<p>Et regnskap skal oppbevares i fem år, og {NAME} legger en kryptert kopi av hvert låst år på lagringssteder eieren velger. Forrådet, som er {NAME}s eget lagringssted, tar sin egen sikkerhetskopi og holder i seg selv. Likevel bør ingen være avhengig av én enkelt som driver et lagringssted.</p>
+<p>Et regnskap skal oppbevares i fem år, og {NAME} legger en kryptert kopi av hvert låst år på lagringssteder eieren velger. Forrådet, som er {NAME}s eget lagringssted, tar sin egen sikkerhetskopi, men ingen bør være avhengig av én enkelt som driver et lagringssted. Derfor ber {NAME} alltid om en kopi et annet sted også.</p>
 <p>Finnes det flere lagringssteder, drevet av forskjellige folk, kan hver eier velge et par av dem. Da gjør det ingenting om ett blir lagt ned, er borte en uke eller mister en disk, for kopien ligger også hos de andre. Hvert nytt lagringssted gjør det lettere for alle å spre kopiene sine.</p>
 <p>Det koster lite å drive et. Et år i et holdingselskap fyller noen få megabyte, så selv de minste leide tjenerne holder lenge.</p>
 </div></section>
