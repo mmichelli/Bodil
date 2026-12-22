@@ -140,8 +140,8 @@ De tre siste er navnet folk ser, hvem som driver og hvordan de nås, og plassen 
 **Programmet påmeldingen kjører**, er Ekorn for Linux i utgaven `EKORN_VERSJON` står på i skriptet (den utgaven skriptet kom med; aldri «siste»). Skriptet henter den over https og bruker den bare når den er kontrollert:
 
 - Med `gh` på maskinen (og `gh auth login`): `gh attestation verify` må bekrefte at fila ble bygget av `nedlasting.yml` i `mmichelli/Ekorn`, fra taggen.
-- Uten `gh`: kontroller fila på din egen maskin med `gh attestation verify ekorn-v1.6.0-linux-x86_64.tar.gz --repo mmichelli/Ekorn`, og gi skriptet sjekksummen: `EKORN_SHA256=$(sha256sum …)`. Skriptet stopper hvis fila ikke har den.
-- Utgaver før v1.6.0 har ingen attest. Da er `EKORN_SHA256` eneste vei.
+- Uten `gh`: kontroller fila på din egen maskin med `gh attestation verify ekorn-v1.6.1-linux-x86_64.tar.gz --repo mmichelli/Ekorn --source-ref refs/tags/v1.6.1`, og gi skriptet sjekksummen: `EKORN_SHA256=$(sha256sum …)`. Skriptet stopper hvis fila ikke har den.
+- Linux-pakken har attest fra v1.6.1. For eldre utgaver finnes den ikke. Da er `EKORN_SHA256` eneste vei.
 
 Legger du et `ekorn` du har bygget selv i mappa (uten `ekorn.versjon` ved siden av), brukes det som det er.
 

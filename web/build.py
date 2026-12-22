@@ -23,6 +23,7 @@ V = "10"  # bump when style.css or a picture changes, so browsers fetch them aga
 NAME = "Ekorn"
 MASCOT = "ekornet"  # the mascot has no name of its own; alt texts say "Ekornet"
 REPO = "https://github.com/mmichelli/ekorn"
+RELEASES = REPO + "/releases/latest"
 SITE = os.environ.get("SITE_URL", "https://ekorn.michelli.no").rstrip("/")
 LOOKED_UP = "18. desember 2026"  # the day the paragraphs were read, with the law lookup (`ekorn lov`)
 LOOKED_UP_EN = "18 December 2026"  # the same day, for the English pages: change the two together
@@ -267,6 +268,22 @@ def section(title, inner, wide=False):
     return f'<section class="more{" wide" if wide else ""}"><h2>{title}</h2>{inner}</section>'
 
 
+# Marks the visitor's own system in the download cards. Runs in the browser and sends nothing;
+# without it, or on a phone, the three cards look alike.
+YOUR_SYSTEM = """<script>
+(function () {
+  var ua = navigator.userAgent;
+  if (/Android|iPhone|iPad|CrOS/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return;
+  var system = /Windows/.test(ua) ? "windows" : /Macintosh/.test(ua) ? "mac" : /Linux/.test(ua) ? "linux" : "";
+  var card = document.querySelector('.platforms [data-system="' + system + '"]');
+  if (!card) return;
+  card.classList.add("yours");
+  card.parentNode.classList.add("known");
+  card.parentNode.prepend(card);
+})();
+</script>"""
+
+
 def faq_block(qa):
     return '<section class="faq">' + "".join(f"<details><summary>{q}</summary><p>{ans}</p></details>" for q, ans in qa) + "</section>"
 
@@ -309,7 +326,7 @@ def closing(lang="no"):
 <section class="get-it">
   <div class="get-it-inner">
     <h2>Få året ferdig</h2>
-    <p class="get"><a class="button" href="{u("check")}">Sjekk om selskapet passer</a><a href="{u("download")}">Kom i gang: bygg fra kildekoden</a></p>
+    <p class="get"><a class="button" href="{u("check")}">Sjekk om selskapet passer</a><a href="{u("download")}">Last ned og kom i gang</a></p>
     <ul class="promise">
       <li><strong>Den koster ingenting.</strong> Du oppretter ingen konto og betaler ikke abonnement.</li>
       <li><strong>Den kjører på din maskin.</strong> Regnskapet blir hos deg, og appen kontakter ingen før du ber om det.</li>

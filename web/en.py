@@ -3,9 +3,8 @@ of the site is Norwegian, because the users are Norwegian company owners and the
 rules are Norwegian law.  The voice is docs/sprak.md, «Engelsk stemme»: British,
 friendly and crisp, with the glossary's words (the guide, the minutes, supporting
 documents, the shareholder register return)."""
-from build import DOCS, META, NAME, NET_EN, REPO, a, closing, e, facts, ge, page_head, phase, scene, shot, table, url
+from build import DOCS, META, NAME, NET_EN, RELEASES, REPO, a, closing, e, facts, YOUR_SYSTEM, faq_block, ge, limits_line, page_head, phase, scene, shot, table, url
 
-PRE = 'style="background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:14px;padding:1rem 1.2rem;overflow-x:auto;font:400 .9rem/1.6 ui-monospace,Menlo,Consolas,monospace"'
 
 META[("en", "home")] = (f"{NAME}: do the accounts and yearly filings of a Norwegian holding company yourself",
                         "A free, open-source app that keeps a passive Norwegian holding company’s books on your own computer, from its bank transactions, and sends the filings when you say so.",
@@ -16,8 +15,8 @@ STATUS = [
     ("Submitting from the app", "The app can submit the shareholder register return, the annual accounts and the tax return, from the terminal (<code>ekorn send</code>) and from the window (“Submit”). Send your first filing to the authorities’ test environment before you send one for real. The real submission opens only once you have seen exactly what will be sent and typed the company’s organisation number. Submitting needs a one-off set-up with Maskinporten, the authorities’ log-in for programs. You finish the annual accounts and the tax return yourself in Altinn with BankID."),
     ("Safe copies of finished years", "This works today. The app keeps encrypted copies of every locked year in at least three storage places that you choose, which can be folders, S3-compatible storage in Norway, or a friend’s storage place. It checks the copies once a year and gives you a recovery sheet."),
     ("The note on shares in the annual accounts", "When the company owns shares that the accounts class as “other shares”, the app writes the note about them and sends it with the annual accounts."),
-    ("An app with a window for Mac and Windows", "There is none yet. The terminal program can be built on both."),
-    ("Downloads that are ready to install", "These are coming with the next release, under Releases on GitHub: the Linux app with its window, and the terminal program for Mac and Windows. Until then you build the app from its source code."),
+    ("Apps with a window for Mac and Windows", "These are done. The Mac app needs macOS 14 or later, and the Windows app runs on Windows 10 and 11."),
+    ("Downloads that are ready to install", "These are on Releases on GitHub from version 1.6.1: an installer for Windows, a disk image for Mac and a package for Linux, each with a signed attestation."),
 ]
 
 
@@ -111,11 +110,11 @@ def how():
     ("30 June", "The ordinary general meeting", "The company itself"),
     ("31 July", "The annual accounts (årsregnskapet)", "The Register of Company Accounts (Regnskapsregisteret)"),
 ])}<p class="fine table-note">When a Skatteetaten deadline falls on a Saturday, a Sunday or a public holiday, it moves to the next working day (skatteforvaltningsloven § 5-5, the Tax Administration Act), and the app shows the date it has moved to. The deadline at Regnskapsregisteret does not move, and the late fee starts on 1 August. “Add to calendar” in the app puts ten years of deadlines into your calendar, with a reminder before each one. Each deadline is explained in {ge("tre-innsendinger-og-frister", "the bookkeeping guide")}.</p></div></section>
-<section class="more"><h2>How to get the app</h2><div><p>Downloads that are ready to install are coming with the next release, under Releases on GitHub. Until then you build the app from its source code. {a(url("en", "download"), "Get started")} shows how.</p></div></section>""" + closing("en")
+<section class="more"><h2>How to get the app</h2><div><p>Download it for Mac, Windows or Linux from Releases on GitHub, and install it like any other program. {a(url("en", "download"), "Get started")} shows which file to choose and what to click the first time you open it.</p></div></section>""" + closing("en")
 
 
-META[("en", "download")] = (f"Get started with {NAME}: build the app, set up your company and do the first year",
-                            f"Until ready-made downloads arrive, this is how to build {NAME} on Linux, set up your company’s folder, choose where copies are kept and get ready to submit.",
+META[("en", "download")] = (f"Get started with {NAME}: download the app, set up your company and do the first year",
+                            f"Download {NAME} for Mac, Windows or Linux, set up your company’s folder, choose where copies are kept and get ready to submit.",
                             f"Get started with {NAME}")
 
 
@@ -139,55 +138,54 @@ COMMANDS = [
 ]
 
 
+DOWNLOAD_HELP = [
+    ("Which file do I need?", "On a Mac, <code>ekorn-…-mac.dmg</code>. On Windows, <code>ekorn-…-windows-setup.exe</code>. On Linux, <code>ekorn-…-linux-x86_64.tar.gz</code>. The other files are the terminal program on its own, and checksums."),
+    ("My computer won’t open the app", "The app is not signed with Apple or Microsoft, so your computer warns you the first time. On a Mac, click “Open Anyway” under System Settings → Privacy &amp; Security. On Windows, choose “More info” and then “Run anyway”."),
+    ("How do I install it on Linux?", "Unpack the file and run <code>./install.sh</code>. Ekorn then appears in your applications menu."),
+    ("How do I know the file is genuine?", "Each file carries a signed attestation from GitHub. Check it with <code>gh attestation verify &lt;file&gt; --repo mmichelli/Ekorn --source-ref refs/tags/v&lt;version&gt;</code>. The checksum shows only that the download is complete, not who made the file."),
+]
+
+
+MORE_HELP = [
+    ("Can I try it without my own company?", f"Yes. Put {a(REPO + '/blob/main/selskap.example.en.yaml', 'the example company')}, renamed to <code>selskap.yaml</code>, and {a(REPO + '/blob/main/bankeksport.example.csv', 'the example bank file')} in an empty folder, and do a year with made-up figures."),
+    ("I have more than one company", "Give each company a folder of its own. You switch with “Open another company …” at the foot of the sidebar."),
+    ("I want to use the terminal", "Run <code>ekorn sprak en</code> for English and <code>ekorn start</code> in a new folder. Fill in <code>selskap.yaml</code>, then do the year with <code>ekorn guide 2025 --bank statement.csv</code>. <code>ekorn help</code> shows the rest. The file holds national identity numbers, so never share it."),
+    ("I want to build it myself", f"The source code and the instructions are {a(REPO + '#readme', 'on GitHub')} (in Norwegian)."),
+]
+
+
 def download():
-    return page_head("Get started", "Ready-made downloads are coming with the next release. Until then you build the app from its source code, which takes a few minutes and has to be done only once. The app speaks English and its main commands have English names, while the names of its files and of the fields inside them are Norwegian. The table below says what they mean.", "download", "A squirrel at a laptop with an arrow pointing down on the screen and a box beside it") + f"""
-<section class="more">
-  <h2>The commands, and the Norwegian words you will see</h2>
-  <div>{table(["Command or file", "In English", "What it does"], COMMANDS)}
-  <p class="fine table-note"><code>ekorn help</code> lists every command, under its English name once you have chosen English. The Norwegian name shown in brackets works as well. The field names in <code>selskap.yaml</code> are explained in English in the file itself.</p></div>
-</section>
+    return page_head("Get started", "Download the app, make a folder for the books and do the first year. The app speaks English, but some of its files have Norwegian names.", "download", "A squirrel at a laptop with an arrow pointing down on the screen and a box beside it") + f"""
 <section class="download">
-  <h2>What you can run today</h2>
+  <h2>Download</h2>
   <ul class="platforms">
-    <li class="yours"><a class="button" href="{REPO}">Linux</a><span class="fine">On Linux you get the app with a window (GTK 4 and libadwaita) and the terminal program, both built from source. You need Ubuntu 24.04 or later.</span></li>
-    <li><a class="button" href="{REPO}">Mac</a><span class="fine">There is no app with a window for Mac yet. The terminal program <code>ekorn</code> can be built with Rust.</span></li>
-    <li><a class="button" href="{REPO}">Windows</a><span class="fine">There is no app with a window for Windows yet. The terminal program <code>ekorn</code> can be built with Rust.</span></li>
+    <li data-system="mac"><a class="button" href="{RELEASES}">Download for Mac</a><span class="fine">macOS 14 or later</span></li>
+    <li data-system="windows"><a class="button" href="{RELEASES}">Download for Windows</a><span class="fine">Windows 10 or 11</span></li>
+    <li data-system="linux"><a class="button" href="{RELEASES}">Download for Linux</a><span class="fine">Ubuntu 24.04 or later</span></li>
   </ul>
-  <p class="fine">The buttons take you to the source code on GitHub. Ready-made downloads are coming with the next release, under {a(REPO + "/releases", "Releases on GitHub")}. If you are not sure that your company suits {NAME}, {a(e("check"), "see whether it fits before you build anything")}.</p>
-  <p class="fine">Each file is built on GitHub from the source code and carries a signed attestation of the release and the commit it was built from. Before you open a file you can check it with GitHub’s command-line tool: <code>gh attestation verify &lt;file&gt; --repo mmichelli/Ekorn</code>. The checksum beside each file tells you only that the download arrived whole, since anyone able to swap the file could just as easily swap the checksum.</p>
+  {YOUR_SYSTEM}
+  <p class="fine">The buttons open the latest release on GitHub, where the files are. Not sure your company suits {NAME}? {a(e("check"), "Check first")}.</p>
+  {faq_block(DOWNLOAD_HELP)}
 </section>
-<section class="article solo"><div class="prose">
-<h2>1. Build the app</h2>
-<p>To build the app you need <a href="https://rustup.rs">Rust</a>, and for the app with a window you also need GTK 4 and libadwaita.</p>
-<pre {PRE}><code>sudo apt install libgtk-4-dev libadwaita-1-dev     # only for the app with a window
-git clone {REPO} ekorn && cd ekorn
-cargo build --release</code></pre>
-<p>The build leaves two programs in <code>target/release/</code>: <code>ekorn-app</code>, which opens the window, and <code>ekorn</code>, which runs in the terminal. They do the same things and read the same files. It helps to put them somewhere on your <code>PATH</code>.</p>
-<h2>2. Choose English</h2>
-<pre {PRE}><code>ekorn sprak en       # or Settings in the window, or EKORN_SPRAK=en</code></pre>
-<p>From then on the app speaks English. Whatever goes to the authorities or to your accountant is still written in Norwegian.</p>
-<h2>3. Make a folder for the company’s books</h2>
-<pre {PRE}><code>mkdir ~/holding && cd ~/holding
-ekorn start          # writes selskap.yaml (a template) and .gitignore</code></pre>
-<p>The company’s details are kept in a file called <code>selskap.yaml</code>. In the window you enter them in a form (“Fill in the company”), and {NAME} makes the file from it. Before anything is saved, the form checks the organisation number and the national identity number, and checks that the opening balance adds up. If the company has more than one shareholder, add the others to the file afterwards.</p>
-<p>In the terminal you fill in <code>selskap.yaml</code> yourself. It asks for the company’s name, organisation number, share capital, shareholders and shareholdings, and for the opening balance, which is the balance sheet on 31 December of the year before the first year you do. The file explains each field. Because it holds national identity numbers, never share it and never put it in git.</p>
-<h2>4. Do the first year</h2>
-<pre {PRE}><code>ekorn-app                                   # the window
-ekorn guide 2025 --bank statement.csv       # or the terminal</code></pre>
-<p>Before you start, download last year’s transactions from your online bank as a CSV file. {a(url("en", "how"), "How a year goes")} describes the steps that follow.</p>
-<h2>5. Choose where the copies are kept</h2>
-<pre {PRE}><code>ekorn ny-nokkel                                   # once: the key the copies are encrypted with
-ekorn lager legg-til mappe /media/usb --land NO   # or “Storage” in the window</code></pre>
-<p>A locked year is one that has been filed and sealed against later changes. The app keeps encrypted copies of each locked year in what it calls storage places, and you should add at least three. A storage place can be a folder (on a USB disk, on a NAS, or one that Jottacloud keeps in sync), S3-compatible storage in Norway, or a friend’s storage place with an invitation code. The app refuses places outside the EEA, the UK and Switzerland (bokføringsforskriften § 7-5, the Bookkeeping Regulations). Print the recovery sheet (<code>ekorn lager gjenopprettingsark</code>) and keep it somewhere safe.</p>
-<h2>6. Set up submission well before your first deadline</h2>
-<p>To submit from the app, the company needs a client with Maskinporten, the authorities’ log-in for programs. You set it up once. Making the key and testing the log-in take minutes, but the rest waits on approvals from Digdir, Skatteetaten and Altinn, and only they decide how long those take. Start well before your first deadline. {a(DOCS + "maskinporten.en.md", "The set-up, step by step")}.</p>
-<h2>More than one company</h2>
-<p>Each company has a folder of its own, with its own <code>selskap.yaml</code>. In the terminal you either work inside the folder (<code>cd ~/holding</code>) or name it, as in <code>ekorn --mappe ~/other-holding</code>. To make one folder the default in the terminal and the window alike, set <code>EKORN_MAPPE</code>. It takes precedence over the folder you are in, and if that folder holds another company, {NAME} tells you so. <code>--mappe</code> takes precedence over both. If you run <code>ekorn</code> in a folder without a company, it lists the companies you have used. The window opens the one you used last, and “Open another company …” at the foot of the sidebar (<kbd>Ctrl</kbd>+<kbd>O</kbd>) lets you switch. The dialog tells you which company is open now.</p>
-<h2>Want to try it without your own company?</h2>
-<p>The source code includes an example company (<code>selskap.example.en.yaml</code>) and an example file of bank transactions (<code>bankeksport.example.csv</code>) with seven lines. Copy them to an empty folder, and do a year with made-up figures.</p>
-<div class="note-box warn"><p><strong>{NAME} is a tool and not an accountant.</strong> It covers passive holding companies and nothing else, and what it produces is yours to check before you submit it. Submitting is the newest part of the app, so send your first filing to the authorities’ test environment, and ask an accountant to review your first year. {a(e("limits"), "Limits and responsibility")}.</p></div>
-<p class="fine">The full user guide is the {a(REPO + "#readme", "README (in Norwegian)")} on GitHub. If you would like to contribute or change something, start with {a(REPO + "/blob/main/DEVELOPERS.md", "DEVELOPERS.md (in Norwegian)")}.</p>
-</div></section>""" + closing("en")
+<section class="steps five">
+  <h2>How to begin</h2>
+  <ol>
+    <li><h3>Fill in the company</h3><p>Choose English in Settings, make a folder for the books and open it in {NAME}. The app fetches what it can from the Brønnøysund registers, and you fill in the rest.</p></li>
+    <li><h3>Get the bank file</h3><p>Download last year’s transactions from your online bank as a CSV file.</p></li>
+    <li><h3>Do the year</h3><p>{NAME} reads the file and asks you about anything it cannot know. {a(url("en", "how"), "How a year goes")}.</p></li>
+    <li><h3>Choose where copies are kept</h3><p>Add at least three places under Storage, and print the recovery sheet. {ge("sikkerhetskopi", "About the copies")}.</p></li>
+    <li><h3>Get ready to submit</h3><p>You register the company with Maskinporten once. Start early, because others have to approve it. {a(DOCS + "maskinporten.en.md", "How to set it up")}.</p></li>
+  </ol>
+</section>
+<section class="more">
+  <h2>More help</h2>
+  <div>{faq_block(MORE_HELP)}
+  {limits_line("en")}</div>
+</section>
+<section class="more wide">
+  <h2>Norwegian words you will see</h2>
+  <div>{table(["Command or file", "In English", "What it does"], COMMANDS)}</div>
+</section>""" + closing("en")
 
 
 PAGES = {"home": home, "how": how, "download": download}

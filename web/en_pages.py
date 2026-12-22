@@ -30,8 +30,8 @@ def where_panel():
 STATUS = [
     ("All the work on the year: the guide’s questions, the supporting documents, the review file for your accountant, the minutes, the figures and files for the authorities, the lock and the encrypted copy", "Done, both in the terminal (<code>ekorn</code>) and in the Linux app (<code>ekorn-app</code>)"),
     ("The Linux app with a window (GTK 4 and libadwaita)", "Done"),
-    ("An app with a window for Mac and Windows", "There is none. You can still build the terminal program yourself on both"),
-    ("Ready-made downloads", "Coming with the next release, under Releases on GitHub: the Linux app with its window, and the terminal program for Mac and Windows. Until then you build the program from its source code"),
+    ("An app with a window for Mac and Windows", "Done. The Mac app needs macOS 14 or later, and the Windows app runs on Windows 10 and 11. They have the same screens as the Linux app and read the same files"),
+    ("Ready-made downloads", "On Releases on GitHub from version 1.6.1: an installer for Windows, a disk image for Mac and a package for Linux, each with a signed attestation to check the file against. The apps are not signed with Apple or Microsoft, so the computer asks whether you trust them the first time you open them"),
     ("Submitting from the app", "Done for the shareholder register return, the annual accounts and the tax return, from the terminal (<code>ekorn send</code>) and from the window (“Submit”). Send to the authorities’ test environment the first time. The real submission opens once you have seen what will be sent and typed in the company’s organisation number. First you must do a one-off set-up with Maskinporten, the government service that lets a program log in to the authorities on the company’s behalf. You complete the annual accounts and the tax return in Altinn with BankID"),
     ("Backups", "Done. Each locked year is copied, encrypted, to at least three storage places of your choosing (folders, S3 storage in Norway or a friend’s storage place). The copies are checked every year, and you get a sheet that explains how to get them back"),
     ("The note on shares in the annual accounts", "Made and sent with the annual accounts when the company owns “other shares” (andre aksjer)"),
@@ -131,7 +131,7 @@ def app():
         ("<code>ekorn logg [&lt;year&gt;]</code>", "Shows what has been done, checked and written."),
     ]
     return page_head(f"How to use {NAME}", "Here are four screenshots of the app, and the commands that do the same in the terminal. The app and the terminal read the same files, so you can move between them whenever you like.", "download", "A squirrel at a laptop with an arrow pointing down on the screen and a box beside it") + f"""
-<section class="guide-index"><ol>{index}</ol><p class="fine guide-note">The pictures were taken in the Linux app, with the example company that comes with it. There is no app with a window for Mac or Windows yet.</p></section>
+<section class="guide-index"><ol>{index}</ol><p class="fine guide-note">The pictures were taken in the Linux app, with the example company that comes with it. The apps for Mac and Windows have the same screens and do the same things.</p></section>
 <ol class="guide">{"".join(step(i + 1, *s) for i, s in enumerate(steps))}</ol>
 <section class="more"><h2>All the commands</h2><div>{table(["Command", "What it does"], cmds)}<p class="fine table-note"><code>ekorn help</code> (<code>hjelp</code>) lists every command with its options. With <code>--mappe &lt;folder&gt;</code> the app works in a folder other than the one you are in.</p></div></section>""" + closing("en")
 
@@ -208,7 +208,7 @@ def faq():
         ("Do I need an AI or a subscription?", "No. The app asks the questions and does the arithmetic itself, and no language model keeps the books. If you would like someone to ask along the way, an AI assistant can walk you through the guide or look over a finished year, but it never answers on your behalf."),
         ("What does it cost?", f"Nothing. {NAME} is free and open source under the MIT licence, and there is no paid version."),
         ("Which companies is it for?", f"Passive holding companies: companies that own shares in other companies and otherwise have only bank charges and bank interest, and that may receive and pay out dividends. {a(e('check'), 'Check whether yours fits')}."),
-        ("What about Mac and Windows?", f"The app with a window exists only for Linux so far. The terminal program is written in Rust and can be built on Mac and Windows. Ready-made downloads are coming with the next release, under Releases on GitHub, and until then you build the program from its source code. {a(e('download'), 'Get started')}."),
+        ("What about Mac and Windows?", f"Each has an app of its own, with a window. The Mac app needs macOS 14 or later, and the Windows app runs on Windows 10 and 11. They read the same files as the Linux app and the terminal program, so the folder with the books can move between computers without anything changing. Because the apps are not signed with Apple or Microsoft, the computer asks whether you trust them the first time you open them, and {a(e('download'), 'Get started')} shows what to click."),
         ("Where are my figures kept?", f"{NET_EN} {a(e('private'), 'Privacy')}."),
         ("Where are the copies kept?", f"In at least three storage places of your choosing. They can be folders (a USB disk, a NAS, or a folder that Jottacloud keeps in sync), S3 storage with a provider in Norway, or a friend’s storage place, which you join with an invitation code. The copies are encrypted with your key, so the storage place sees only encrypted files. If you have a machine in Norway, you can {a(e('storage'), 'run a storage place yourself')}. The app refuses places outside the EEA, the UK and Switzerland. {ge('sikkerhetskopi', 'About the copies')}."),
         ("Which banks does it work with?", "Any bank that lets you download the transactions as a CSV file. The app reads files that use commas or semicolons, Norwegian dates and amounts, and either a single amount column or separate columns for money in and money out. If it does not recognise the columns, it tells you which ones it found."),
@@ -467,7 +467,7 @@ def alt():
         ("Be confident it is right", "Checks every figure, stops rather than guesses and makes a file for review, but nobody carries professional responsibility", "Depends on the service", "Mature programs with customer support", "Carries professional responsibility"),
         ("Pay in proportion to the work", "Free, with no subscription", "Often free, or a charge per filing", "An ongoing subscription", "A fee"),
         ("Keep the figures with you", "Local and with no account, with encrypted copies where you choose", "In the cloud", "In the cloud", "With the accountant"),
-        ("Use it today, without building anything", "Not yet, because the program must be built from its source code. Ready-made downloads are coming with the next release", "Yes", "Yes", "Yes"),
+        ("Use it today, without building anything", "Yes, with ready-made downloads for Mac, Windows and Linux", "Yes", "Yes", "Yes"),
     ]
     return page_head(f"{NAME} and the alternatives", "You have four routes to choose from, and each of them can be the right one. This page tries to say when.", "guide", "The squirrel reading an open book, with a pile of books and a small owl beside it") + f"""
 <section class="more wide"><h2>Which is best at what</h2>{table(head, body)}
@@ -482,7 +482,7 @@ def alt():
     ("The figures are to stay with you", "You have no account and no provider that can change the price or disappear with your data, and the copies are kept, encrypted, where you choose."),
     ("You want to understand what you sign", "Every choice and every rule is explained, and everything that has been done is recorded in a log you can read."),
     ("You would rather pay for an hour than a year", f"Keep the books yourself, and have an accountant {a(e('review'), 'look over the file')}."),
-    ("You are used to working in a terminal", "Today you have to build the program from its source code, and that is the honest threshold."),
+    ("You want to install it like any other program", "You download the app for Mac, Windows or Linux, and all it needs from you is the file from your online bank and answers to a few questions."),
 ])}</section>
 <section class="more"><h2>Where it comes from</h2><div><p>{a(UPSTREAM, "olefredrik/Bodil")} is the template this project grew out of. {a(e("credits"), "Credits")}.</p></div></section>""" + closing("en")
 
