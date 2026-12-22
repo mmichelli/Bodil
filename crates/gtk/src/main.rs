@@ -645,7 +645,15 @@ impl Ui {
             Err(e) => return self.meld("laas", aar, Err(e)),
         };
         let aar_tekst = aar.to_string();
-        let dialog = adw::AlertDialog::new(Some(&tf("laas.tittel", &[("aar", &aar_tekst)])), Some(&tekst));
+        let (ingress, detaljer) = deler::dialogtekst(&vindu::tekst::uten_kommandoer_linjer(&tekst));
+        let dialog = adw::AlertDialog::new(Some(&tf("laas.tittel", &[("aar", &aar_tekst)])), Some(&ingress));
+        if let Some(d) = &detaljer {
+            dialog.set_extra_child(Some(d));
+            // Bredere enn vanlig, der libadwaita kan det (1.6).
+            if dialog.find_property("prefer-wide-layout").is_some() {
+                dialog.set_property("prefer-wide-layout", true);
+            }
+        }
         dialog.add_responses(&[("avbryt", &t("felles.avbryt")), ("laas", &tf("laas.knapp", &[("aar", &aar_tekst)]))]);
         dialog.set_response_appearance("laas", adw::ResponseAppearance::Suggested);
         dialog.set_default_response(Some("avbryt"));

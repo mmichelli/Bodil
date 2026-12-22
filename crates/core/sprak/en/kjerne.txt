@@ -554,8 +554,8 @@ nb: Et tidligere låst år er endret, så {aar} er ikke låst. Rydd opp i dette 
 en: A year locked earlier has changed, so {aar} is not locked. Sort this out first:
     - {funn}
 
-nb: Ligger ikke i git og må sikres et annet sted, fordi regnskapet skal oppbevares i fem år (ekorn sikre {aar} --til <mappe>): {filer}
-en: Not in git and must be backed up somewhere else, because the accounts must be kept for five years (ekorn sikre {aar} --til <folder>): {filer}
+nb: Regnskapet skal oppbevares i fem år, og {filer} ligger ikke i git. Ta en kopi et annet sted enn på denne maskinen (ekorn sikre {aar} --til <mappe>).
+en: The accounts must be kept for five years, and {filer} not in git. Make a copy somewhere other than this computer (ekorn sikre {aar} --til <folder>).
 
 nb: Kunne ikke skrive {fil}: {e}. {aar} er ikke låst.
 en: Could not write {fil}: {e}. {aar} is not locked.
@@ -1207,3 +1207,9 @@ en: {aar} has answers from the guide ({aar}/svar.yaml), but the guide did not wr
 
 nb: Merk: regnskapet for {aar} er ført for hånd, så det er ikke sammenlignet med svar fra deg. Har du ført året med veiviseren, er fila byttet ut: avbryt, og før året på nytt (ekorn foer {aar}).
 en: Note: the accounts for {aar} were done by hand, so they have not been compared with any answers from you. If you did the year with the guide, the file has been replaced: cancel, and do the year again (ekorn foer {aar}).
+
+nb: 1 fil
+en: 1 file is
+
+nb: {n} filer
+en: {n} files are

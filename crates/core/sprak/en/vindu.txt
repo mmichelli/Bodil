@@ -1162,8 +1162,8 @@ en: Everything stays on this computer, and nothing is sent unless you ask. Ekorn
 nb: Bilag
 en: Supporting documents
 
-nb: Bruker du git: commit, tagg innsendt/{aar} og push, så er låsen varig der også.
-en: If you use git: commit, tag innsendt/{aar} and push, and the lock is permanent there too.
+nb: Mappa ligger i git: commit, tagg innsendt/{aar} og push, så er låsen varig der også.
+en: The folder is in git: commit, tag innsendt/{aar} and push, and the lock is permanent there too.
 
 nb: Dette er eksempelselskapet. Fyll inn ditt eget, så gjelder alt under for det.
 en: This is the example company. Fill in your own, and everything below is about yours.
@@ -1408,3 +1408,6 @@ en: You have the storage places you need. Any more are optional.
 
 nb: Forrådet teller som to av de tre du trenger. Det tredje skal ikke hvile på Ekorn: en USB-disk hjemme, en NAS, eller en mappe en skytjeneste speiler.
 en: The Hoard counts as two of the three you need. The third should not depend on Ekorn: a USB disk at home, a NAS, or a folder that a cloud service mirrors.
+
+nb: {aar} er låst. Godt jobbet.
+en: {aar} is locked. Well done.

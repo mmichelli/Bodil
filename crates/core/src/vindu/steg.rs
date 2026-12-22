@@ -185,12 +185,14 @@ pub fn laas_spoersmaal(rot: &Path, aar: i32, i_dag: &str) -> Result<(String, Str
 /// En lås skrives aldri på nytt.
 pub fn laas(rot: &Path, aar: i32, sett: &str, i_dag: &str) -> Result<String, String> {
     laas::laas_bekreftet(rot, aar, i_dag, sett).map(|merknader| {
-        let mut linjer = vec![tr!("Låst: {fil}", fil = format!("{aar}/{}", laas::LAASFIL))];
-        linjer.extend(merknader.iter().map(|m| tr!("Merk: {m}", m)));
+        let mut linjer = vec![tr!("{aar} er låst. Godt jobbet.", aar)];
+        linjer.extend(merknader.iter().map(|m| super::tekst::uten_kommandoer(m)));
         if let Err(e) = crate::lager::Oppsett::fra_miljo().and_then(|o| laas::signer(rot, aar, &o)) {
             linjer.push(tr!("Merk: låsen er ikke signert: {e}", e));
         }
-        linjer.push(tr!("Bruker du git: commit, tagg innsendt/{aar} og push, så er låsen varig der også.", aar));
+        if laas::git(rot, &["rev-parse", "--git-dir"]).is_some() {
+            linjer.push(tr!("Mappa ligger i git: commit, tagg innsendt/{aar} og push, så er låsen varig der også.", aar));
+        }
         linjer.join("\n")
     })
 }
