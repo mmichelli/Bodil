@@ -64,6 +64,10 @@ De åtte første er de samme som i Elg, med de samme områdene.
 
 Årskortet er en liste over årets steg. Steget som er neste, er framhevet og har knappen sin, uansett `hide`; stegene etter det får knappene sine når de kan gjøres. `width`, `height` og `sidebar` brukes når vinduet åpnes; resten følger fila mens appen kjører.
 
+## Bevegelse
+
+Linux-appen viser med små bevegelser hva som skjedde: neste spørsmål glir inn, framdriften glir, og et ferdig steg får haken sin. De er korte, og alt kan trykkes med en gang. Vil du ha det stille, slå av animasjoner eller slå på redusert bevegelse på maskinen (i GNOME: Innstillinger, Tilgjengelighet). Appen følger det, og har ikke et eget felt for det.
+
 ## Eksempler
 
 Større tekst i en smalere kolonne, mørkt:

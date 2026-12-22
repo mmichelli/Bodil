@@ -9,6 +9,7 @@ use ekorn_core::vindu::{self, steg};
 use ekorn_core::{i_dag, logg};
 use gtk::gio;
 
+use crate::bevegelse::{self, Sist};
 use crate::deler::{alle_aar, etikett, framhev, luft, med_tast, melding, overskrift, pille, tittel};
 use crate::utseende::uts;
 use crate::{Skjerm, Ui};
@@ -26,6 +27,13 @@ enum Feltverdi {
 }
 
 impl Feltverdi {
+    fn widget(&self) -> gtk::Widget {
+        match self {
+            Self::Tekst(e) => e.clone().upcast(),
+            Self::Liste(d, _) => d.clone().upcast(),
+        }
+    }
+
     fn verdi(&self) -> String {
         match self {
             Self::Tekst(e) => e.text().trim().to_string(),
@@ -57,17 +65,36 @@ pub fn tegn(ui: &Rc<Ui>) {
     side.toem();
     let s = uts(|u| vv::side(&ui.rot, aar, u));
     side.legg(&tittel(&s.tittel));
+    let mut naa = Sist { aar, gjort: 0, alt: 0, side: sidenavn(&s.innhold) };
     let framdrift = gtk::ProgressBar::builder().hexpand(true).valign(gtk::Align::Center).visible(false).build();
     if let Some((gjort, alt)) = s.framdrift {
         framdrift.set_visible(true);
-        framdrift.set_fraction(if alt == 0 { 0.0 } else { gjort as f64 / alt as f64 });
+        naa.gjort = gjort;
+        naa.alt = alt;
     }
+    let foer = ui.veiviser_sist.replace(Some(naa.clone()));
+    let vei = foer.as_ref().and_then(|f| naa.vei_fra(f));
     let topp = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     topp.append(&etikett(&s.undertittel, &["dim-label"]));
     topp.append(&framdrift);
     side.legg(&topp);
+    // Tittelen og framdriften står stille. Det under er det som kommer og går.
+    let hode = side.deler_fra(0).len();
+    bevegelse::framdrift(&framdrift, foer.filter(|f| f.aar == aar && f.alt > 0).map_or(naa.andel(), |f| f.andel()), naa.andel());
     if let Some((tekst, feil)) = &*ui.kvittering.borrow() {
-        side.legg(&melding(tekst, *feil));
+        // Et lagret svar kvitteres i én stille linje. Det er spørsmålet eieren skal se.
+        if *feil {
+            side.legg(&melding(tekst, true));
+        } else {
+            let linje = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+            let merke = gtk::Label::builder().label("✓").valign(gtk::Align::Start).css_classes(["caption", "ferdig"]).build();
+            linje.append(&merke);
+            let ord = etikett(&crate::deler::uten_fnr(tekst), &["caption", "dim-label"]);
+            ord.set_hexpand(true);
+            linje.append(&ord);
+            bevegelse::hake(&merke);
+            side.legg(&linje);
+        }
     }
     match &s.innhold {
         Innhold::Laast { tittel, tekst } => {
@@ -95,6 +122,21 @@ pub fn tegn(ui: &Rc<Ui>) {
     }
     if let Some((overskrift, aapen, steg)) = &s.ferdige {
         tegn_ferdige_steg(ui, overskrift, *aapen, steg);
+    }
+    if let Some(vei) = vei {
+        bevegelse::inn(&side.deler_fra(hode), vei);
+    }
+}
+
+/// Det som skiller denne siden av veiviseren fra den forrige.
+fn sidenavn(innhold: &Innhold) -> String {
+    match innhold {
+        Innhold::Laast { .. } => "laast".into(),
+        Innhold::Bank { .. } => "bank".into(),
+        Innhold::KanIkkeStarte { .. } => "kan-ikke-starte".into(),
+        Innhold::Utenfor { .. } => "utenfor".into(),
+        Innhold::Spoersmaal(s) => format!("{} {}", s.id, s.tekst),
+        Innhold::Ferdig(_) => "ferdig".into(),
     }
 }
 
@@ -124,6 +166,25 @@ fn tegn_bank(ui: &Rc<Ui>, tittel: &str, tekst: &str, lokalt: &str, knapp: &str, 
     side.knapper(&[alle_aar(), velg]);
 }
 
+/// Et trykk hvor som helst på kortet velger svaret, og setter markøren i det første feltet.
+/// Med tastatur og skjermleser er det fortsatt valgknappen som velges.
+fn hele_kortet_velger(kort: &gtk::Box, knapp: &gtk::CheckButton, foerste: Option<gtk::Widget>) {
+    kort.add_css_class("kan-velges");
+    // Trykket går til kortet, også når det treffer selve valgknappen.
+    knapp.set_can_target(false);
+    let trykk = gtk::GestureClick::new();
+    let knapp = knapp.clone();
+    trykk.connect_released(move |_, _, _, _| {
+        if knapp.is_active() {
+            return;
+        }
+        knapp.set_active(true);
+        let maal = foerste.clone().unwrap_or_else(|| knapp.clone().upcast());
+        maal.grab_focus();
+    });
+    kort.add_controller(trykk);
+}
+
 fn tegn_spoersmaal(ui: &Rc<Ui>, s: &vv::Spoersmaal) {
     let side = &ui.veiviser;
     let hode = overskrift(&s.tittel);
@@ -150,7 +211,7 @@ fn tegn_spoersmaal(ui: &Rc<Ui>, s: &vv::Spoersmaal) {
     let mut rader: Vec<Valgrad> = Vec::new();
     let mut gruppe: Option<gtk::CheckButton> = None;
     for valg in &s.valg {
-        let kort = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(4).css_classes(["card", "valg"]).build();
+        let kort = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(4).css_classes(["card", "valg", "svarkort"]).build();
         let knapp = gtk::CheckButton::new();
         // Teksten brytes over flere linjer i den smale kolonnen.
         let navn = etikett(&valg.tekst, &["navn"]);
@@ -173,7 +234,7 @@ fn tegn_spoersmaal(ui: &Rc<Ui>, s: &vv::Spoersmaal) {
         if valg.sperret.is_some() {
             knapp.set_sensitive(false);
         }
-        let feltboks = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(6).margin_start(28).margin_top(6).visible(false).build();
+        let feltboks = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(6).margin_start(28).margin_top(6).build();
         let mut felt = Vec::new();
         for f in &valg.felt {
             feltboks.append(&etikett(&f.ledetekst, &["caption-heading"]));
@@ -196,13 +257,28 @@ fn tegn_spoersmaal(ui: &Rc<Ui>, s: &vv::Spoersmaal) {
             felt.push((f.id.clone(), verdi));
         }
         if !valg.felt.is_empty() {
-            kort.append(&feltboks);
-            knapp.bind_property("active", &feltboks, "visible").sync_create().build();
+            let fold = gtk::Revealer::builder().transition_type(gtk::RevealerTransitionType::SlideDown).transition_duration(if bevegelse::rolig() { 0 } else { bevegelse::FOLD }).child(&feltboks).build();
+            kort.append(&fold);
+            knapp.bind_property("active", &fold, "reveal-child").sync_create().build();
+            // Feltene kan folde seg ut under kanten av vinduet: rull til kortet er helt framme.
+            let (ui, kort) = (ui.clone(), kort.downgrade());
+            fold.connect_child_revealed_notify(move |f| {
+                if let Some(kort) = kort.upgrade().filter(|_| f.is_child_revealed()) {
+                    ui.veiviser.rull_fram(&kort);
+                }
+            });
         }
-        let k = svarknapp.clone();
+        if valg.sperret.is_none() {
+            hele_kortet_velger(&kort, &knapp, felt.first().map(|(_, f)| f.widget()));
+        }
+        let (k, svarkort) = (svarknapp.clone(), kort.downgrade());
         knapp.connect_toggled(move |b| {
+            let Some(svarkort) = svarkort.upgrade() else { return };
             if b.is_active() {
                 k.set_sensitive(true);
+                svarkort.add_css_class("valgt");
+            } else {
+                svarkort.remove_css_class("valgt");
             }
         });
         liste.append(&kort);

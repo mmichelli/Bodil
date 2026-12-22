@@ -162,6 +162,9 @@ pub fn toem(boks: &gtk::Box) {
     }
 }
 
+/// Høyden den flytende linja og sløret bak den dekker nederst på siden.
+const UNDER_LINJA: i32 = 96;
+
 /// En skjerm: innholdet i én kolonne som kan rulles, og en flytende linje med knapper.
 pub struct Side {
     pub rot: gtk::Overlay,
@@ -177,7 +180,7 @@ impl Side {
         let linje = gtk::Box::builder().orientation(gtk::Orientation::Horizontal).spacing(2).halign(gtk::Align::Center).valign(gtk::Align::End).margin_bottom(22).css_classes(["floatbar"]).build();
         let rot = gtk::Overlay::builder().child(&rull).build();
         // Et slør bak linja: teksten toner ut under knappene i stedet for å stå bak dem.
-        let slor = gtk::Box::builder().valign(gtk::Align::End).height_request(96).can_target(false).css_classes(["slor"]).build();
+        let slor = gtk::Box::builder().valign(gtk::Align::End).height_request(UNDER_LINJA).can_target(false).css_classes(["slor"]).build();
         linje.bind_property("visible", &slor, "visible").sync_create().build();
         rot.add_overlay(&slor);
         rot.add_overlay(&linje);
@@ -202,6 +205,23 @@ impl Side {
             self.linje.append(k);
         }
         self.linje.set_visible(!knapper.is_empty());
+    }
+
+    /// Delene som er lagt på siden fra og med nummer `fra`.
+    pub fn deler_fra(&self, fra: usize) -> Vec<gtk::Widget> {
+        std::iter::successors(self.innhold.first_child(), |w| w.next_sibling()).skip(fra).collect()
+    }
+
+    /// Ruller så langt som trengs for at hele `w` står over den flytende linja, men aldri så
+    /// langt at toppen av `w` forsvinner.
+    pub fn rull_fram(&self, w: &impl IsA<gtk::Widget>) {
+        let Some(plass) = w.compute_bounds(&self.rull) else { return };
+        let mangler = f64::from(plass.y() + plass.height()) - f64::from(self.rull.height() - UNDER_LINJA);
+        let rom = f64::from(plass.y()) - 12.0;
+        let ned = mangler.min(rom);
+        if ned > 0.0 {
+            crate::bevegelse::rull(&self.rull, self.rull.vadjustment().value() + ned);
+        }
     }
 
     pub fn til_toppen(&self) {
