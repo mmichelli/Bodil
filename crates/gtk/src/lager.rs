@@ -375,9 +375,9 @@ impl Lagring {
                 b.append(&l);
             }
             let k = knapp(&m.knapp, false);
-            let s = self.clone();
+            let (s, sett) = (self.clone(), m.avtrykk.clone());
             k.connect_clicked(move |_| {
-                let r = vl::godkjenn_mottakere(&s.rot, &s.oppsett);
+                let r = vl::godkjenn_mottakere(&s.rot, &s.oppsett, &sett);
                 s.meld_svar(r);
             });
             b.append(&k);

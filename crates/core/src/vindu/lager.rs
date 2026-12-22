@@ -56,9 +56,10 @@ pub fn proev(rot: &Path, oppsett: &Oppsett, navn: &str, i_dag: &str) -> Result<S
     foer(rot, med_noekkel(rot, oppsett, i_dag).and_then(|_| lager::proev_navn(rot, oppsett, navn, i_dag)).map(|l| vec![l]))
 }
 
-/// Eieren godkjenner lista over hvem som kan lese kopiene, etter å ha sett nøklene.
-pub fn godkjenn_mottakere(rot: &Path, oppsett: &Oppsett) -> Result<String, String> {
-    foer(rot, mottakere::godkjenn(rot, oppsett).map(|l| std::iter::once(tr!("Lista er godkjent og signert med din nøkkel. Disse kan lese nye kopier:")).chain(l).collect()))
+/// Eieren godkjenner lista over hvem som kan lese kopiene, etter å ha sett nøklene
+/// (`sett` er avtrykket fra da de ble vist).
+pub fn godkjenn_mottakere(rot: &Path, oppsett: &Oppsett, sett: &str) -> Result<String, String> {
+    foer(rot, mottakere::godkjenn(rot, oppsett, sett).map(|l| std::iter::once(tr!("Lista er godkjent og signert med din nøkkel. Disse kan lese nye kopier:")).chain(l).collect()))
 }
 
 /// Lager den krypterte kopien av et låst år på hvert sted.
@@ -406,6 +407,8 @@ pub struct Mottakerside {
     /// Én linje per nøkkel, hele nøkkelen, med merknaden og om den er ny.
     pub nokler: Vec<String>,
     pub knapp: String,
+    /// Avtrykket av lista som vises, til [`godkjenn_mottakere`].
+    pub avtrykk: String,
 }
 
 /// Hele «Lagring».
@@ -472,6 +475,7 @@ pub fn side(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Side {
         minst: lager::minst_tekst(oppsett),
         mottakere: match mottakere::status(rot, oppsett) {
             mottakere::Status::IkkeGodkjent { grunn, .. } => Some(Mottakerside {
+                avtrykk: mottakere::avtrykk(rot),
                 tittel: tr!("Hvem kan lese kopiene?"),
                 tekst: tr!("{grunn} Ingen kopier lages før du har godkjent lista. Sjekk hver nøkkel: en nøkkel du ikke kjenner, kan noen ha lagt til. Fjern den fra {fil} før du godkjenner.", grunn, fil = mottakere::FIL),
                 nokler: mottakere::beskriv(rot, oppsett),

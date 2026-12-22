@@ -78,12 +78,13 @@ fn spoer_om_godkjenning(rot: &Path, oppsett: &Oppsett, grunn: &str) -> Result<Ve
     ved_tastaturet(&tr!("Lista avgjør hvem som kan lese regnskapet"))?;
     eprintln!("{grunn}");
     eprintln!("{}", tr!("Disse nøklene kan lese kopiene. Sjekk hver av dem: en nøkkel du ikke kjenner, kan noen ha lagt til."));
+    let sett = mottakere::avtrykk(rot);
     mottakere::beskriv(rot, oppsett).iter().for_each(|l| eprintln!("  {l}"));
     if !svarer_ja(&tr!("Skriv ja for å godkjenne lista, eller noe annet for å la være:")) {
         return Err(tr!("Lista er ikke godkjent, og ingen kopier er laget. Er det en nøkkel du ikke kjenner, fjern linja fra {fil} og godkjenn lista etterpå (ekorn lager mottakere godkjenn).", fil = mottakere::FIL));
     }
     let mut ut = vec![tr!("Lista er godkjent og signert med din nøkkel. Disse kan lese nye kopier:")];
-    ut.extend(mottakere::godkjenn(rot, oppsett)?.into_iter().map(|l| format!("  {l}")));
+    ut.extend(mottakere::godkjenn(rot, oppsett, &sett)?.into_iter().map(|l| format!("  {l}")));
     Ok(ut)
 }
 

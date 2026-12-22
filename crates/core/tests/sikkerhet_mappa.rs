@@ -297,7 +297,7 @@ mod lenker {
         symlink(&maal, rot.join("mottakere.txt.sig")).unwrap();
         assert!(mottakere::legg_til(&rot, &oppsett, &nokkel, "eier").unwrap_err().contains("er en lenke"));
         fs::remove_file(rot.join("mottakere.txt.sig")).unwrap();
-        mottakere::godkjenn(&rot, &oppsett).unwrap();
+        mottakere::godkjenn(&rot, &oppsett, &mottakere::avtrykk(&rot)).unwrap();
         // Kvitteringene ligger i sikring/.
         symlink(&ute, rot.join("sikring")).unwrap();
         assert!(sikre::sikre(&rot, &oppsett, 2025, &t.path().join("kopi"), I_DAG).unwrap_err().contains("er en lenke"));

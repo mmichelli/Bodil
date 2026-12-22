@@ -1156,6 +1156,9 @@ en: The list is an older version than the one you last approved on this computer
 nb: Lista er endret etter at du godkjente den, eller signaturen er ikke din.
 en: The list has changed since you approved it, or the signature is not yours.
 
+nb: Lista over hvem som kan lese kopiene er endret etter at du så den. Ingenting er godkjent. Se over nøklene på nytt, og godkjenn lista da.
+en: The list of who can read the copies has changed since you saw it. Nothing is approved. Look through the keys again, and approve the list then.
+
 nb: Lista er godkjent og signert med din nøkkel. Disse kan lese nye kopier:
 en: The list is approved and signed with your key. These can read new copies:
 

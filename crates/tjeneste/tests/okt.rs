@@ -359,7 +359,10 @@ fn assistentens_svar_noekler_og_nye_steder_for_kopiene_krever_eierens_bekreftels
     assert!(d["tekst"].as_str().unwrap().contains(fremmed), "{d}");
     o.ok(json!({"cmd": "lager_godkjenn", "bekreftelse": "ja"}));
     assert!(!rot.join("mottakere.txt.sig").exists(), "ikke godkjent uten bekreftelsen");
-    o.ok(json!({"cmd": "lager_godkjenn", "bekreftelse": "godkjenn"}));
+    // Uten avtrykket fra dialogen godkjennes ingenting.
+    assert!(o.feil(json!({"cmd": "lager_godkjenn", "bekreftelse": "godkjenn"})).contains("endret etter at du så den"));
+    assert!(!rot.join("mottakere.txt.sig").exists(), "ikke godkjent uten avtrykket");
+    o.ok(Okt::svar(d, "godkjenn"));
     assert!(rot.join("mottakere.txt.sig").exists());
 }
 

@@ -253,7 +253,7 @@ fn les_kopi_laaser_ikke_opp_en_kopi_eieren_ikke_har_signert() {
     laas::laas(&falsk_rot, 2025, "2026-06-01").unwrap();
     fs::write(falsk_rot.join("mottakere.txt"), format!("{offentlig}\n")).unwrap();
     let angriper = Oppsett { mappe: t.path().join("angriper"), nokkel: t.path().join("angriper/nokkel.txt") };
-    mottakere::godkjenn(&falsk_rot, &angriper).unwrap();
+    mottakere::godkjenn(&falsk_rot, &angriper, &mottakere::avtrykk(&falsk_rot)).unwrap();
     sikre::sikre(&falsk_rot, &angriper, 2025, &t.path().join("falsk-kopi"), "2026-06-02").unwrap();
     let falsk = t.path().join("falsk-kopi/2025.tar.gz.age");
 

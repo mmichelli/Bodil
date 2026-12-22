@@ -599,7 +599,7 @@ fn en_ny_signeringsnoekkel_stenger_ikke_eieren_ute_fra_kopiene() {
     assert!(ekorn_core::signering::ny(&m.oppsett).is_err(), "en nøkkel skrives aldri over");
     assert!(lager::kontroller(&m.rot, &m.oppsett, "2026-12-01").is_err());
     assert!(godta(&m.rot, &m.oppsett).starts_with("false "));
-    mottakere::godkjenn(&m.rot, &m.oppsett).unwrap();
+    mottakere::godkjenn(&m.rot, &m.oppsett, &mottakere::avtrykk(&m.rot)).unwrap();
     let r = lager::kontroller(&m.rot, &m.oppsett, "2026-12-01").unwrap();
     assert_eq!(r.kontrollert, 1);
     assert!(lager::les_liste(&m.rot, &m.oppsett).unwrap().1);

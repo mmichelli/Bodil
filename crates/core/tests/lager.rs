@@ -55,7 +55,7 @@ fn miljo() -> Miljo {
     fs::write(rot.join("mottakere.txt"), format!("{}  # eier\n", id.to_public())).unwrap();
     let oppsett = Oppsett { mappe: konfig.clone(), nokkel: konfig.join("nokkel.txt") };
     // Eieren har godkjent lista.
-    ekorn_core::mottakere::godkjenn(&rot, &oppsett).unwrap();
+    ekorn_core::mottakere::godkjenn(&rot, &oppsett, &ekorn_core::mottakere::avtrykk(&rot)).unwrap();
     Miljo { _t: t, rot, oppsett, base, eier_hemmelig }
 }
 

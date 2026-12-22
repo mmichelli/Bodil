@@ -100,8 +100,17 @@ fn en_noekkel_lagt_til_i_mottakere_txt_faar_ingen_kopier_foer_eieren_har_godkjen
     let side = ekorn_core::vindu::lager::side(&m.rot, &m.oppsett, ekorn_core::i_dag());
     assert!(side.mottakere.as_ref().is_some_and(|s| s.nokler.iter().any(|n| n.starts_with(&angriper))), "{:?}", side.mottakere);
 
+    // Byttes lista ut mens eieren ser på den, godkjennes ingenting.
+    let (sett, vist) = (mottakere::avtrykk(&m.rot), fs::read(m.rot.join("mottakere.txt")).unwrap());
+    let mut byttet = vist.clone();
+    byttet.extend(format!("{}  # regnskapsfører\n", ny_offentlig()).bytes());
+    fs::write(m.rot.join("mottakere.txt"), &byttet).unwrap();
+    assert!(mottakere::godkjenn(&m.rot, &m.oppsett, &sett).unwrap_err().contains("endret etter at du så den"));
+    assert!(matches!(mottakere::status(&m.rot, &m.oppsett), Status::IkkeGodkjent { .. }));
+    fs::write(m.rot.join("mottakere.txt"), &vist).unwrap();
+
     // Eieren ser lista og godkjenner den: da krypteres det til den.
-    mottakere::godkjenn(&m.rot, &m.oppsett).unwrap();
+    mottakere::godkjenn(&m.rot, &m.oppsett, &mottakere::avtrykk(&m.rot)).unwrap();
     assert!(lager::sikre_med(&m.rot, &m.oppsett, &konfig, &lagre, 2025, I_DAG).is_ok());
     assert!(ekorn_core::vindu::lager::side(&m.rot, &m.oppsett, ekorn_core::i_dag()).mottakere.is_none());
 }
@@ -145,7 +154,7 @@ fn en_mappe_fra_foer_signaturen_maa_godkjennes_av_eieren() {
     fs::remove_file(m.rot.join("mottakere.txt.sig")).unwrap();
     let Status::IkkeGodkjent { grunn, nye, .. } = mottakere::status(&m.rot, &m.oppsett) else { panic!() };
     assert!(grunn.contains("ikke godkjent lista ennå") && nye.is_empty(), "{grunn} {nye:?}");
-    mottakere::godkjenn(&m.rot, &m.oppsett).unwrap();
+    mottakere::godkjenn(&m.rot, &m.oppsett, &mottakere::avtrykk(&m.rot)).unwrap();
     assert!(matches!(mottakere::status(&m.rot, &m.oppsett), Status::Godkjent(_)));
 }
 
