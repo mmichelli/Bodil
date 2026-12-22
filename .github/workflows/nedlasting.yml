@@ -101,6 +101,8 @@ jobs:
     # Også når en av plattformene feilet: de andre skal ikke vente på den. Siste steg feiler da, så
     # «Re-run failed jobs» bygger den som mangler og legger den ved.
     if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
+    # Eieren godkjenner i GitHub før noe legges ved: et stjålet token kan ikke gi ut noe alene.
+    environment: utgivelse
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
