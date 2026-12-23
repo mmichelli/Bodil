@@ -536,3 +536,105 @@ fn et_forslag_som_stopper_aaret_sies_i_merknaden() {
     let a = regnskapsforer::aapne(&rot, 2025).unwrap();
     assert!(!regnskapsforer::utfyllende(&a[0], 2025).join("\n").contains("stopper"));
 }
+
+/// En PDF med én linje tekst, slik et tekstbehandlingsprogram lagrer den.
+fn pdf_med(tekst: &str) -> Vec<u8> {
+    let strom = format!("BT /F1 12 Tf 72 720 Td ({tekst}) Tj ET");
+    let deler = [
+        "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".into(),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>".into(),
+        format!("<< /Length {} >>\nstream\n{strom}\nendstream", strom.len()),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>".into(),
+    ];
+    let (mut ut, mut steder) = (b"%PDF-1.4\n".to_vec(), Vec::new());
+    for (i, d) in deler.iter().enumerate() {
+        steder.push(ut.len());
+        ut.extend(format!("{} 0 obj\n{d}\nendobj\n", i + 1).bytes());
+    }
+    let start = ut.len();
+    ut.extend(b"xref\n0 6\n0000000000 65535 f \n");
+    for s in steder {
+        ut.extend(format!("{s:010} 00000 n \n").bytes());
+    }
+    ut.extend(format!("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n").bytes());
+    ut
+}
+
+/// En .docx: en zip med ett komprimert dokument.
+fn docx_med(xml: &str) -> Vec<u8> {
+    use std::io::Write;
+    let mut d = flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::default());
+    d.write_all(xml.as_bytes()).unwrap();
+    let data = d.finish().unwrap();
+    let navn = b"word/document.xml";
+    let mut crc = flate2::Crc::new();
+    crc.update(xml.as_bytes());
+    let felles = |ut: &mut Vec<u8>| {
+        ut.extend([20, 0, 0, 0, 8, 0, 0, 0, 0, 0]);
+        ut.extend(crc.sum().to_le_bytes());
+        ut.extend((data.len() as u32).to_le_bytes());
+        ut.extend((xml.len() as u32).to_le_bytes());
+        ut.extend((navn.len() as u16).to_le_bytes());
+        ut.extend([0, 0]);
+    };
+    let mut ut = b"PK\x03\x04".to_vec();
+    felles(&mut ut);
+    ut.extend(navn);
+    ut.extend(&data);
+    let start = ut.len() as u32;
+    ut.extend(b"PK\x01\x02\x14\x00");
+    felles(&mut ut);
+    ut.extend([0; 10]);
+    ut.extend([0; 4]);
+    ut.extend(navn);
+    let lengde = ut.len() as u32 - start;
+    ut.extend(b"PK\x05\x06\0\0\0\0\x01\0\x01\0");
+    ut.extend(lengde.to_le_bytes());
+    ut.extend(start.to_le_bytes());
+    ut.extend([0, 0]);
+    ut
+}
+
+fn legg_ved(t: &tempfile::TempDir, navn: &str, innhold: &[u8]) {
+    let fil = t.path().join(navn);
+    fs::write(&fil, innhold).unwrap();
+    let nr = kjerne::bilag(&rot(t), 2025).unwrap()[0].nr.to_string();
+    kjerne::legg_ved_bilag(&rot(t), 2025, &nr, &fil).unwrap();
+}
+
+#[test]
+fn bilag_med_foedselsnummer_holdes_utenfor_ogsaa_naar_nummeret_er_pakket_inn() {
+    let t = klart_aar();
+    let delt = format!("{} {}", &FNR[..6], &FNR[6..]);
+    legg_ved(&t, "avtale.pdf", &pdf_med(&format!("Laaneavtale med eier {delt}")));
+    legg_ved(&t, "avtale.docx", &docx_med(&format!("<w:p><w:t>{}</w:t><w:t>{}</w:t></w:p>", &FNR[..6], &FNR[6..])));
+    legg_ved(&t, "notat.txt", format!("Eier: {delt}").as_bytes());
+    legg_ved(&t, "faktura.pdf", &pdf_med("Faktura 1234, konto 1234.56.78903, sum 500,00"));
+    let k = regnskapsforer::skriv_pakke(&rot(&t), 2025, Maal::Mappe(&t.path().join("pakke")), "2026-12-19", false).unwrap();
+    let filer = les_mappe(&t.path().join("pakke"));
+    let har = |ende: &str| filer.iter().any(|(n, _)| n.starts_with("bilag/") && n.ends_with(ende));
+    assert!(!har(" avtale.pdf") && !har(" avtale.docx") && !har(" notat.txt"), "{:?}", filer.iter().map(|(n, _)| n).collect::<Vec<_>>());
+    assert!(har("faktura.pdf"));
+    // Regnskapsføreren ser hvilke bilag som finnes, men ikke er med.
+    let les = |navn: &str| String::from_utf8_lossy(&filer.iter().find(|(n, _)| n == navn).unwrap().1).into_owned();
+    assert!(les("README.md").contains("avtale.docx"));
+    assert_eq!(les("bilagsoversikt.md").matches("ikke med i pakken").count(), 3, "{}", les("bilagsoversikt.md"));
+    // Det Ekorn ikke kan lese, må eieren se på selv. Lånavtalen i oppsettet er ikke en ekte PDF.
+    let tekst = k.linjer.join("\n");
+    assert!(tekst.contains("laaneavtale.pdf") && tekst.contains("kan ikke lese"), "{tekst}");
+    assert!(!tekst.contains("faktura.pdf"), "{tekst}");
+
+    regnskapsforer::skriv_pakke(&rot(&t), 2025, Maal::Mappe(&t.path().join("med")), "2026-12-19", true).unwrap();
+    assert!(les_mappe(&t.path().join("med")).iter().any(|(n, _)| n.starts_with("med-fodselsnummer/bilag/") && n.ends_with("avtale.docx")));
+}
+
+#[test]
+fn et_foedselsnummer_som_ikke_staar_i_selskap_yaml_holdes_ogsaa_utenfor() {
+    let t = klart_aar();
+    // Et oppdiktet nummer med gyldige kontrollsifre, til en som ikke er aksjonær.
+    let annet = (0..1000).map(|i| format!("150180{i:03}")).flat_map(|a| (0..100).map(move |k| format!("{a}{k:02}"))).find(|n| ekorn_core::innsending::aksjonaerregister::fnr_modulus11_ok(n)).unwrap();
+    legg_ved(&t, "gjeldsbrev.txt", format!("Långiver: {annet}").as_bytes());
+    let pakke = regnskapsforer::bygg_pakke(&rot(&t), 2025, "2026-12-19", false).unwrap();
+    assert!(!pakke.filer.iter().any(|(n, _)| n.ends_with("gjeldsbrev.txt")));
+}

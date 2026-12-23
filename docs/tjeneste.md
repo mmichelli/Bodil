@@ -71,7 +71,7 @@ Hendelser kommer uten at appen har spurt, og har ingen `id`.
 
 ### Jobbene
 
-Det som tar tid, går i en egen tråd: `finn_bilag`, `skjema_sok`, `skjema_hent`, `skjema_regnskap`, `send_proev`, `send`, `lager_proev`, `lager_sikre`, `lager_kontroller`, `lager_hent`, `lager_spoer` og `lager_ta_plass`. Kommandoen svarer med en gang (`ok: true`, jobben er startet), og `state.jobb` er navnet på jobben til hendelsen `ferdig` kommer. Det går én jobb om gangen: en ny jobb, `open` eller `send_miljo` mens en jobb går, gir `ok: false`. Andre kommandoer kan sendes mens en jobb går. Vis gjerne en spinner så lenge `state.jobb` ikke er `null`.
+Det som tar tid, går i en egen tråd: `finn_bilag`, `skjema_sok`, `skjema_hent`, `skjema_regnskap`, `send_proev`, `send`, `lager_proev`, `lager_sikre`, `lager_arbeidskopi`, `lager_kontroller`, `lager_hent`, `lager_spoer` og `lager_ta_plass`. Kommandoen svarer med en gang (`ok: true`, jobben er startet), og `state.jobb` er navnet på jobben til hendelsen `ferdig` kommer. Det går én jobb om gangen: en ny jobb, `open` eller `send_miljo` mens en jobb går, gir `ok: false`. Andre kommandoer kan sendes mens en jobb går. Vis gjerne en spinner så lenge `state.jobb` ikke er `null`.
 
 ## Tilstanden
 
@@ -446,6 +446,7 @@ Svarene på oppsettet står i `maskinporten.svar`.
 | `cmd` | Felt | Hva |
 |---|---|---|
 | `lager_proev` | `navn` | Jobb. Prøver et sted med en liten prøvefil. Lager nøkkelen først hvis den ikke finnes |
+| `lager_arbeidskopi` | `tekst`: `paa` eller `av` | Jobb. Lager kopien av det som ikke er låst, og holder den oppdatert mens tjenesten går, eller slutter med det |
 | `lager_sikre` | `aar` | Jobb. Lager den krypterte kopien av et låst år på hvert sted |
 | `lager_kontroller` | `tekst`, `bekreftelse` | Jobb. Kontrollerer kopiene. Fant den en liste i et lagringssted som eieren må se først (på en ny maskin), er `result` i hendelsen `ferdig` `{dialog}` med hva `bekreft`, og ingenting er gjort. `tekst` er lista eieren så, og står i `args` |
 | `lager_hent` | `aar` | Jobb. Henter året tilbake fra en kopi, til en egen mappe. Regnskapsmappa endres ikke. `result`: `{tittel, tekst, lukk}` |

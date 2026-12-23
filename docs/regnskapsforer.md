@@ -34,7 +34,7 @@ På engelsk heter kommandoen også `ekorn accountant`. I vinduet er det knappen 
 
 CSV-filene er UTF-8 med BOM, semikolon og desimalkomma, så Excel med norske innstillinger åpner dem riktig.
 
-`selskap.yaml` og nøkler er aldri med. Filer med fødselsnummer er bare med når eieren ber om det, og README-en sier hva som er utelatt. Pakken legges aldri i en årsmappe, og en mappe eller fil som finnes fra før skrives bare over når den selv er en pakke fra Ekorn. `ekorn start` holder `regnskapsforer-*` utenfor git.
+`selskap.yaml` og nøkler er aldri med. Filer med fødselsnummer er bare med når eieren ber om det, og README-en sier hva som er utelatt. Ekorn leser også teksten i PDF-er og Office-dokumenter. Et bilde eller en skannet side kan den ikke lese: da nevnes bilaget med navn, så eieren kan se etter selv. Pakken legges aldri i en årsmappe, og en mappe eller fil som finnes fra før skrives bare over når den selv er en pakke fra Ekorn. `ekorn start` holder `regnskapsforer-*` utenfor git.
 
 Ekorn lagrer grunnlaget for hver pakke i `<år>/regnskapsforer-pakker/<versjon>.sha256`, så det senere kan si hvilke filer som er endret siden regnskapsføreren så på dem.
 

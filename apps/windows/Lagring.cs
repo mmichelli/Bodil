@@ -93,6 +93,14 @@ public sealed partial class MainWindow
             page.Children.Add(Ui.Card(s, 18));
         }
 
+        if (l?["arbeidskopi"] is { } work)
+        {
+            var on = work.B("paa");
+            var b = Ui.Button(work.S("knapp"), () => Run("lager_arbeidskopi", Args(("tekst", on ? "av" : "paa"))));
+            b.IsEnabled = State.Maybe("jobb") is null;
+            page.Children.Add(Ui.Card(Ui.Stack(10, Ui.H3(work.S("tittel")), Ui.Para(work.S("tekst")), Ui.Buttons(b)), 18));
+        }
+
         var years = l.A("aar").ToList();
         if (years.Count > 0)
         {

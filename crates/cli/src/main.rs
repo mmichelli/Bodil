@@ -80,7 +80,7 @@ const HJELP: &[Rad] = &[
     Rad::Valg("--til <mappe>", n_!("Pakk ut filene i en ny mappe.")),
     Rad::Valg("--signert-av <nøkkel>", n_!("Kopien er laget av en annen: den offentlige signeringsnøkkelen til eieren (ekorn lager signering).")),
     Rad::Kommando("ekorn kontroller", n_!("Kontroller at ingen låste år er endret.")),
-    Rad::Kommando("ekorn lager", n_!("Lagringsstedene kopiene ligger i: vis, legg-til, bli-med, test, sikre <år>, kontroller (årskontrollen), hent-tilbake <år>, gjenopprettingsark, regnskapsforer, mottakere, signering, inviter. Se docs/lagring.md.")),
+    Rad::Kommando("ekorn lager", n_!("Lagringsstedene kopiene ligger i: vis, legg-til, bli-med, test, sikre <år>, arbeidskopi (det som ikke er låst), kontroller (årskontrollen), hent-tilbake <år>, gjenopprettingsark, regnskapsforer, mottakere, signering, inviter. Se docs/lagring.md.")),
     Rad::Kommando("ekorn logg [<år>]", n_!("Vis hva som er gjort, kontrollert og skrevet.")),
     Rad::Kommando("ekorn frister [--ics <fil>]", n_!("Vis fristene. --ics lager en kalenderfil med varsler, til kalenderen din.")),
     Rad::Kommando("ekorn brev [gebyr|tvangsmulkt]", n_!("Fått brev om forsinkelsesgebyr eller tvangsmulkt? Se hva det betyr, og hva du gjør i dag.")),
@@ -189,7 +189,7 @@ const KOMMANDOER: [&str; 26] = ["doktor", "brev", "lager", "regnskapsforer", "fo
 const VALG: [(&str, &[&str]); 26] = [
     ("doktor", &[]),
     ("brev", &[]),
-    ("lager", &["--land", "--navn", "--region", "--nokkel-id", "--endpoint", "--bucket", "--kontakt", "--fjern", "--eldre", "--til", "--standard", "--adresse", "--lytt", "--per-adresse", "--per-dogn", "--i-alt"]),
+    ("lager", &["--hent", "--av", "--land", "--navn", "--region", "--nokkel-id", "--endpoint", "--bucket", "--kontakt", "--fjern", "--eldre", "--til", "--standard", "--adresse", "--lytt", "--per-adresse", "--per-dogn", "--i-alt"]),
     ("regnskapsforer", &["--til", "--zip", "--med-fodselsnummer", "--merknader", "--legg-inn"]),
     ("status", &[]),
     ("sprak", &[]),
@@ -1027,6 +1027,12 @@ fn main() {
         };
         if let Err(e) = logg::foer(&rot, &kommando, aaret, &utfall, &vist, &filer) {
             eprintln!("{}", tr!("Merk: {m}", m = e));
+        }
+    }
+    // Har eieren bedt om arbeidskopien, holdes den oppdatert. Går det ikke, sier «ekorn lager» det.
+    if ["foer", "bilag", "protokoll", "config", "innsending", "regnskapsforer"].contains(&kommando.as_str()) {
+        if let Some(Ok(linjer)) = ekorn_core::lager::Oppsett::fra_miljo().ok().and_then(|o| ekorn_core::lager::arbeidskopi::ved_behov(&rot, &o, ekorn_core::lager::arbeidskopi::naa())) {
+            linjer.iter().for_each(|l| eprintln!("{l}"));
         }
     }
     match resultat {

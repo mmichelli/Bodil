@@ -1273,3 +1273,51 @@ en: {hva} The shareholder register return is due on 31 January, and needs neithe
 
 nb: Årsregnskapet er lastet opp. Har du signert det i Altinn med BankID? Det er ikke levert før det.
 en: The annual accounts have been uploaded. Have you signed them in Altinn with BankID? They are not filed until you have.
+
+nb: Arbeidskopien ligger i {steder}. Den har selskap.yaml, loggen og årene som ikke er låst, og bare du kan lese den.
+en: The working copy is in {steder}. It holds selskap.yaml, the log and the years that are not locked, and only you can read it.
+
+nb: Det som ikke er låst, ble sist kopiert {tid} til {steder}.
+en: What is not locked was last copied on {tid} to {steder}.
+
+nb: Ekorn fikk ikke lagt kopien i {steder}.
+en: Ekorn could not put the copy in {steder}.
+
+nb: Ekorn finner kopien med organisasjonsnummeret. Lag en mappe med en selskap.yaml som har org_nummer, og kjør kommandoen der. Ingenting er hentet.
+en: Ekorn finds the copy by the organisation number. Make a folder with a selskap.yaml that has org_nummer, and run the command there. Nothing was fetched.
+
+nb: Ekorn holder den oppdatert fra nå av, høyst en gang i timen, til du slår det av.
+en: Ekorn keeps it up to date from now on, at most once an hour, until you turn it off.
+
+nb: Ekorn holder ikke arbeidskopien oppdatert lenger. Kopiene som finnes, blir liggende.
+en: Ekorn no longer keeps the working copy up to date. The copies that exist are left in place.
+
+nb: Ekorn kan ikke lese teksten i disse bilagene: {filer}. Se selv om det står et fødselsnummer i dem før du sender pakken.
+en: Ekorn can't read the text in these supporting documents: {filer}. Check for yourself whether they contain a national identity number before you send the package.
+
+nb: Fant ingen arbeidskopi å hente. Ingenting er endret.{steder}
+en: Found no working copy to fetch. Nothing has changed.{steder}
+
+nb: Ingen lagringssteder er satt opp, så ingenting er kopiert. Legg til minst tre (ekorn lager legg-til mappe <sti> --land NO).
+en: No storage places are set up, so nothing was copied. Add at least three (ekorn lager legg-til mappe <sti> --land NO).
+
+nb: Kopien holdes ikke oppdatert.
+en: The copy is not being kept up to date.
+
+nb: Kopien ser ikke ut som en arbeidskopi fra Ekorn.
+en: The copy doesn't look like a working copy from Ekorn.
+
+nb: Krypteringsnøkkelen {fil} finnes ikke på denne maskinen, så ingenting er kopiert. Lag den (ekorn ny-nokkel), eller legg den tilbake fra gjenopprettingsarket.
+en: The encryption key {fil} is not on this computer, so nothing was copied. Make it (ekorn ny-nokkel), or put it back from the recovery sheet.
+
+nb: Signeringsnøkkelen din finnes ikke på denne maskinen, så Ekorn kan ikke se at kopien er din. Legg den tilbake fra gjenopprettingsarket. Ingenting er hentet.
+en: Your signing key is not on this computer, so Ekorn can't tell that the copy is yours. Put it back from the recovery sheet. Nothing was fetched.
+
+nb: selskap.yaml mangler organisasjonsnummeret, og kopien legges under det. Fyll det inn først. Ingenting er kopiert.
+en: selskap.yaml has no organisation number, and the copy is filed under it. Fill it in first. Nothing was copied.
+
+nb: {aar} er ikke låst, og finnes bare på denne maskinen. Ekorn kan legge en kryptert kopi i lagringsstedene og holde den oppdatert (ekorn lager arbeidskopi). Den har også fødselsnumrene, og bare du kan lese den.
+en: {aar} is not locked, and exists only on this computer. Ekorn can put an encrypted copy in the storage places and keep it up to date (ekorn lager arbeidskopi). It also holds the national identity numbers, and only you can read it.
+
+nb: {navn}: en kopi er ikke signert med din nøkkel, eller er endret, og er ikke åpnet.
+en: {navn}: a copy is not signed with your key, or has been changed, and was not opened.

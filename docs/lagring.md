@@ -14,11 +14,22 @@ Ingen kan lese kopiene uten nøkkelen din. Lagringsstedene ser bare krypterte fi
    - **En mappe:** en USB-disk, en NAS, eller en mappe Jottacloud eller Syncthing speiler. `ekorn lager legg-til mappe <sti> --land NO`
    - **S3-lagring** hos en leverandør i Norge: `ekorn lager legg-til s3 <adresse> <bøtte> --region <region> --nokkel-id <id> --land NO`. Den hemmelige nøkkelen spørres om uten at den vises (eller settes i `EKORN_S3_HEMMELIG`).
 2. **Prøv det.** Ekorn skriver en prøvefil, leser den tilbake, låser den opp og sletter den, med en gang du legger til et lagringssted. Prøven trenger krypteringsnøkkelen fra `ekorn ny-nokkel` (vinduet lager den selv). Den er ikke det samme som passordet eller nøkkelen til lagringsstedet. Finnes den ikke ennå, legges stedet til, og Ekorn sier at nøkkelen er neste steg. Senere: `ekorn lager test [<navn>]`, eller «Prøv».
-3. **Den første kopien.** Et år kopieres når det er sendt inn og låst, for da endres det ikke lenger. Til da er lagringsstedene klare, og du trenger ikke gjøre noe. Lås aldri et år bare for å få en kopi: låsen er for et år som er sendt inn, og skrives ikke på nytt. Når året er låst: `ekorn lager sikre <år>`, eller «Lag kopien». Hver kopi leses tilbake og sjekkes.
+3. **Den første kopien.** Et år kopieres når det er sendt inn og låst, for da endres det ikke lenger. Til da kan du ha en arbeidskopi (under). Lås aldri et år bare for å få en kopi: låsen er for et år som er sendt inn, og skrives ikke på nytt. Når året er låst: `ekorn lager sikre <år>`, eller «Lag kopien». Hver kopi leses tilbake og sjekkes.
 
 Legg til **minst tre** lagringssteder. Med to kan ett forsvinne og det andre svikte før du merker det, og da er året tapt. Ekorn sier fra så lenge du har færre. **Forrådet**, Ekorns eget lagringssted, tar sin egen sikkerhetskopi og teller som to. Det tredje skal ikke hvile på Ekorn: en USB-disk hjemme, en NAS, eller en mappe en skytjeneste speiler. Blir Forrådet hacket, lagt ned eller drevet feil, har du da fortsatt en kopi ingen der kan røre. Et år er sikret når det finnes en hel kopi på to steder som ikke hviler på hverandre (`docs/lager-drift.md`).
 
-Ekorn kontakter et lagringssted bare når du ber om det: når du legger det til, prøver det, lager en kopi, kontrollerer eller henter tilbake. `ekorn`, `ekorn lager` og vinduet viser det Ekorn sist så, og kontakter ingen.
+## Det du holder på med
+
+Et år som ikke er låst, finnes bare på maskinen din til du ber om noe annet. `ekorn lager arbeidskopi`, eller «Kopier nå, og hold kopien oppdatert» i vinduet, legger en kryptert kopi av `selskap.yaml`, loggen og årene som ikke er låst, i lagringsstedene. Fra da av holder Ekorn den oppdatert: mens vinduet er åpent, og når du fører i terminalen, men bare når noe er endret og høyst en gang i timen. `ekorn lager arbeidskopi --av` slutter med det.
+
+- **Bare du kan lese den.** Den har fødselsnumrene, og krypteres derfor ikke til regnskapsføreren, også når regnskapsføreren kan lese kopiene av låste år.
+- De tre siste dagene noe ble endret, ligger i hvert lagringssted. Er en feil kommet med i den siste, er de to før der fortsatt.
+- **Hent den** med `ekorn lager arbeidskopi --hent <ny mappe>`. Bare en kopi signert med nøkkelen din åpnes. Ingenting i regnskapsmappa endres.
+- Den erstatter ikke kopien av et låst år, og teller ikke som sikret.
+
+## Når Ekorn kontakter et lagringssted
+
+Ekorn kontakter et lagringssted bare når du ber om det: når du legger det til, prøver det, lager en kopi, kontrollerer eller henter tilbake, og når du har bedt om at arbeidskopien holdes oppdatert. `ekorn`, `ekorn lager` og vinduet viser det Ekorn sist så, og kontakter ingen.
 
 ## Hvem som kan lese kopiene
 
@@ -66,6 +77,7 @@ I vinduet kan du også trykke **Kopier nøkkelen** og lime den inn i passordbeha
 3. Legg til lagringsstedene: `ekorn lager bli-med` med koden fra arket, eller `ekorn lager legg-til mappe …`.
 4. Kjør `ekorn ny-nokkel`. Den skriver ikke over nøkkelen du la inn, men tar den i bruk i den nye mappa.
 5. `ekorn lager hent-tilbake <år> --til <ny mappe>`, eller «Kontroller nå» i vinduet. Ekorn viser lista den fant, med selskapet, datoen og årene, og bruker den først når du sier ja.
+6. Hadde du en arbeidskopi: `ekorn lager arbeidskopi --hent <ny mappe>` henter `selskap.yaml` og årene som ikke er låst.
 
 Finner ikke Ekorn noen liste, sier den hva hvert sted svarte. Ekorn husker på maskinen når lista sist ble signert, og tar aldri i bruk en eldre liste eller en fra et annet selskap uten at du har sett det. En liste som ikke er signert med nøkkelen din, kan du bare godta i en terminal.
 

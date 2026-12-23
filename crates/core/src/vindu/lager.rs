@@ -67,6 +67,11 @@ pub fn sikre(rot: &Path, oppsett: &Oppsett, aar: i32, i_dag: &str) -> Result<Str
     foer(rot, lager::sikre(rot, oppsett, aar, i_dag))
 }
 
+/// Lager arbeidskopien og holder den oppdatert, eller slutter med det.
+pub fn arbeidskopi(rot: &Path, oppsett: &Oppsett, paa: bool) -> Result<String, String> {
+    foer(rot, if paa { lager::arbeidskopi::slaa_paa(rot, oppsett, lager::arbeidskopi::naa()) } else { lager::arbeidskopi::slaa_av(rot, oppsett) })
+}
+
 /// Kontrollerer kopiene på hvert sted.
 pub fn kontroller(rot: &Path, oppsett: &Oppsett, i_dag: &str) -> Result<String, String> {
     foer(
@@ -414,6 +419,15 @@ pub struct Mottakerside {
     pub avtrykk: String,
 }
 
+/// Kopien av det som ikke er låst. Knappen slår den på eller av.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Arbeidskopiside {
+    pub tittel: String,
+    pub tekst: String,
+    pub knapp: String,
+    pub paa: bool,
+}
+
 /// Hele «Lagring».
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Side {
@@ -434,6 +448,8 @@ pub struct Side {
     pub aar_tittel: String,
     pub aar: Vec<Aar>,
     pub hent: String,
+    /// `None` når alt er låst, eller lagringen ikke er satt opp.
+    pub arbeidskopi: Option<Arbeidskopiside>,
     pub merk_tittel: String,
     pub advarsler: Vec<String>,
     pub legg_til_tittel: String,
@@ -475,6 +491,15 @@ pub fn side(rot: &Path, oppsett: &Oppsett, i_dag: NaiveDate) -> Side {
     Side {
         tittel: tr!("Lagring"),
         sammendrag: uten_kommandoer(&lager::sammendrag(rot, oppsett, i_dag)),
+        arbeidskopi: lager::arbeidskopi::linje(rot, oppsett).filter(|_| oppsett.nokkel.exists()).map(|l| {
+            let paa = lager::arbeidskopi::er_paa(rot, oppsett);
+            Arbeidskopiside {
+                tittel: tr!("Det du holder på med"),
+                tekst: uten_kommandoer(&l),
+                knapp: if paa { tr!("Slutt å holde kopien oppdatert") } else { tr!("Kopier nå, og hold kopien oppdatert") },
+                paa,
+            }
+        }),
         minst: lager::minst_tekst(oppsett),
         mottakere: match mottakere::status(rot, oppsett) {
             mottakere::Status::IkkeGodkjent { grunn, .. } => Some(Mottakerside {

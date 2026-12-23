@@ -15,6 +15,7 @@ pub mod kjerne;
 pub mod modell;
 pub mod spor;
 pub mod sprak;
+pub mod tekstlag;
 pub mod tla;
 pub mod veiviser;
 pub mod yaml;

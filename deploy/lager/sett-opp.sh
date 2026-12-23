@@ -15,7 +15,7 @@
 #   KOPI_TIL=/mnt/annen-disk/ekorn-lager   sikkerhetskopi hver natt, til en annen disk eller
 #                                          en annen maskin (bruker@maskin:mappe, se kopi.sh)
 #   ADMIN_TILLAT="203.0.113.7/32"          adressene som når admin-API-et. Uten: ingen
-#   EKORN_VERSJON=v1.6.3                   Ekorn-utgaven påmeldingen kjører
+#   EKORN_VERSJON=v1.7.0                   Ekorn-utgaven påmeldingen kjører
 #   EKORN_SHA256=<sjekksum>                sjekksummen du har kontrollert selv, når gh ikke finnes
 #   ROTER=1                                lager nye admin-tokener og tar bort de gamle
 #   VARSEL_URL=https://ntfy.sh/<emne>      adressen som får beskjed når disken blir full (en
@@ -37,7 +37,7 @@ KONTAKT=${6:-}
 KVOTE_MB=${7:-200}
 # Utgaven påmeldingen kjører. Den står fast her, og byttes når skriptet kommer i en ny utgave:
 # skriptet henter aldri «siste» av seg selv.
-EKORN_VERSJON=${EKORN_VERSJON:-v1.6.3}
+EKORN_VERSJON=${EKORN_VERSJON:-v1.7.0}
 EKORN_SHA256=${EKORN_SHA256:-}
 EKORN_REPO=${EKORN_REPO:-mmichelli/Ekorn}
 ADMIN_TILLAT=${ADMIN_TILLAT:-}

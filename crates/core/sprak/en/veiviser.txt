@@ -772,9 +772,6 @@ en: {belop} is not covered: free equity after this year's result is {fri} (aksje
 nb: Oppgi et beløp over 0, eller svar nei.
 en: Enter an amount above 0, or answer no.
 
-nb: Avsatt utbytte for året: {belop}.
-en: Dividend payable for the year: {belop}.
-
 nb: Ikke noe utbytte for året.
 en: No dividend for the year.
 
@@ -888,9 +885,6 @@ en: Tax loss carried forward at 01.01 is 0.
 
 nb: Fremførbart underskudd står ikke i årsregnskapet, bare i skattemeldingen. Den dokumenterer tallet du har skrevet inn (bokføringsloven § 10).
 en: The tax loss carried forward is not in the annual accounts, only in the tax return. The return documents the figure you have entered (bokføringsloven, the Bookkeeping Act, § 10).
-
-nb: Har selskapet andre bankkontoer enn den bankeksporten er fra? Tenk også på sparekonto, valutakonto og kontoer i andre banker.
-en: Does the company have bank accounts other than the one the bank export is from? Think of savings accounts, currency accounts, and accounts with other banks too.
 
 nb: Hva slags utbytte var det?
 en: What kind of dividend was it?
@@ -1326,3 +1320,39 @@ en: The text suggests payment for work, rent or a board position. That isn't a d
 
 nb: betaling for arbeid, leie eller et styreverv
 en: payment for work, rent or a board position
+
+nb: Avsatt utbytte for året: {belop}. Det betales først når generalforsamlingen har vedtatt det.
+en: Dividend provided for the year: {belop}. It is paid only once the general meeting has approved it.
+
+nb: Det er lovens øvre grense, ikke et råd. Selskapet har {bank} i banken, og skal ha nok igjen til å betale regningene sine.
+en: That is the most the law allows, not a recommendation. The company has {bank} in the bank, and must have enough left to pay its bills.
+
+nb: Egenkapitalen er {ek} per 31.12.{aar}. Er egenkapitalen lavere enn forsvarlig, skal styret straks behandle det, innkalle generalforsamlingen innen rimelig tid og foreslå tiltak (aksjeloven § 3-5). Snakk med regnskapsføreren om hva som trengs.
+en: Equity is {ek} on 31.12.{aar}. If equity is lower than is sound, the board must deal with it at once, call a general meeting within a reasonable time and propose measures (aksjeloven § 3-5). Talk to your accountant about what is needed.
+
+nb: Styret foreslår {belop} i utbytte, men selskapet har {ledig} i banken når regninger, skatt og tidligere utbytte er betalt. Hvordan skal det betales, og er det nok igjen til å drive selskapet? Et utbytte skal bare deles ut når selskapet har forsvarlig egenkapital og likviditet etterpå (aksjeloven § 8-1 fjerde ledd).
+en: The board proposes a dividend of {belop}, but the company has {ledig} in the bank once bills, tax and earlier dividends are paid. How will it be paid, and is there enough left to run the company? A dividend may only be paid if the company has sound equity and liquidity afterwards (aksjeloven § 8-1, fourth paragraph).
+
+nb: Utbyttet på {belop} som ble vedtatt i {aar}, er alt betalt og ført. Dette gjelder et nytt utbytte, som betales i {neste}.
+en: The dividend of {belop} decided in {aar} has already been paid and recorded. This is about a new dividend, to be paid in {neste}.
+
+nb: Fritaksmetoden gjelder bare aksjeandelen i et fond (skatteloven § 10-20), og den regner Ekorn ikke ut. Året stopper, og en regnskapsfører må føre det.
+en: The exemption method covers only the share portion of a fund (skatteloven § 10-20), and Ekorn doesn't work that out. The year stops, and an accountant has to do the books.
+
+nb: Har selskapet andre bankkontoer enn den bankeksporten er fra? Tenk også på sparekonto, valutakonto, kontoer i andre banker og en konto hos Nordnet eller en annen megler.
+en: Does the company have other bank accounts than the one the bank export is from? Think of savings accounts, currency accounts, accounts at other banks and an account at Nordnet or another broker.
+
+nb: Kjøp av andeler i et fond
+en: Units bought in a fund
+
+nb: Pengene er fortsatt selskapets, på en konto til hos megleren. Ekorn fører én konto. Året stopper, og en regnskapsfører må føre det.
+en: The money is still the company's, in another account at the broker. Ekorn keeps the books for one account. The year stops, and an accountant has to do the books.
+
+nb: Penger flyttet til en konto hos Nordnet eller en annen megler
+en: Money moved to an account at Nordnet or another broker
+
+nb: Teksten tyder på et fond eller en konto hos en megler. Det er ikke kjøp av aksjer i et selskap, og skattlegges ikke likt.
+en: The text suggests a fund or an account at a broker. That is not buying shares in a company, and it is not taxed the same way.
+
+nb: Teksten tyder på et fond eller en konto hos en megler. Gevinst på et fond er bare skattefri for aksjeandelen i det (skatteloven § 10-20). Er det et fond, velg «Noe annet»: da stopper året, og en regnskapsfører må føre det.
+en: The text suggests a fund or an account at a broker. A gain on a fund is tax-free only for its share portion (skatteloven § 10-20). If it is a fund, choose “Something else”: the year then stops, and an accountant has to do the books.

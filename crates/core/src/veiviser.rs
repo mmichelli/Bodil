@@ -685,6 +685,8 @@ const ORD_SALG: [&str; 3] = ["salg", "solgt", "realisasjon"];
 const ORD_AVVIKLING: [&str; 7] = ["likvid", "avvikl", "oppløs", "opplos", "sluttutbytte", "sluttoppgjør", "sluttoppgjor"];
 /// Betaling for noe selskapet har gjort eller leid ut: ikke utbytte, uansett hvem som betaler.
 const ORD_ARBEID: [&str; 5] = ["faktura", "honorar", "husleie", "leieinntekt", "konsulent"];
+/// Fond og konto hos en megler: utenfor det Ekorn fører, men lett å svare «kjøp av aksjer» på.
+const ORD_FOND: [&str; 5] = ["fond", "nordnet", "megler", "investeringskonto", "verdipapirkonto"];
 const ORD_KJOP: [&str; 4] = ["kjøp", "kjop", "tegning", "aksjekjøp"];
 
 /// Et valg. Tekst og forklaring er allerede på språket som brukes (`tr!`).
@@ -1029,6 +1031,8 @@ impl Regler<'_> {
             } else if har(&tekst, &ORD_ARBEID) && !tekst.contains("utbytte") {
                 hjelp.push(tr!("Teksten tyder på betaling for arbeid, leie eller et styreverv. Det er ikke utbytte, heller ikke når det kommer fra et selskap dere eier: hele beløpet er skattepliktig for selskapet. Er det det, velg «Noe annet»."));
                 tyder = Some(("annet_inn".into(), tr!("betaling for arbeid, leie eller et styreverv")));
+            } else if har(&tekst, &ORD_FOND) {
+                hjelp.push(tr!("Teksten tyder på et fond eller en konto hos en megler. Gevinst på et fond er bare skattefri for aksjeandelen i det (skatteloven § 10-20). Er det et fond, velg «Noe annet»: da stopper året, og en regnskapsfører må føre det."));
             } else if har(&tekst, &ORD_SALG) {
                 hjelp.push(tr!("Teksten tyder på salg av aksjer. Kostpris, salgssum og dato står i avtalen eller sluttseddelen."));
             } else if let Some(i) = poster.iter().find(|i| self.solgt_foer(**i, &l.dato)) {
@@ -1092,6 +1096,8 @@ impl Regler<'_> {
                 let mut kjop = valg("kjop", &tr!("Kjøp av aksjer i et annet selskap"), &tr!("Føres i balansen til kostpris. Det er ikke en kostnad."));
                 kjop.felt = vec![aksjeslag()];
                 alle.push(kjop);
+                alle.push(utenfor("fond", &tr!("Kjøp av andeler i et fond"), &tr!("Fritaksmetoden gjelder bare aksjeandelen i et fond (skatteloven § 10-20), og den regner Ekorn ikke ut. Året stopper, og en regnskapsfører må føre det.")));
+                alle.push(utenfor("megler", &tr!("Penger flyttet til en konto hos Nordnet eller en annen megler"), &tr!("Pengene er fortsatt selskapets, på en konto til hos megleren. Ekorn fører én konto. Året stopper, og en regnskapsfører må føre det.")));
                 til_eier(&mut alle, &mut lov, &mut hjelp);
                 alle.push(utenfor("annet_ut", &tr!("Noe annet (renter på lån, renter til Skatteetaten, utlån, forskuddsbetaling)"), &tr!("Utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")));
                 let gebyr = har(&tekst, &ORD_GEBYR);
@@ -1107,6 +1113,8 @@ impl Regler<'_> {
                     } else {
                         hjelp.push(tr!("Betalingen til Skatteetaten kan ikke knyttes til betalbar skatt i balansen."));
                     }
+                } else if har(&tekst, &ORD_FOND) {
+                    hjelp.push(tr!("Teksten tyder på et fond eller en konto hos en megler. Det er ikke kjøp av aksjer i et selskap, og skattlegges ikke likt."));
                 } else if har(&tekst, &ORD_KJOP) || !poster.is_empty() {
                     hjelp.push(tr!("Teksten tyder på kjøp av aksjer. Husk å legge eierposten inn i selskap.yaml."));
                 } else if gebyr && !stor && !har(&tekst, &ORD_OFFENTLIG) && !(b.lev > 0 && belop == b.lev) {
@@ -1655,7 +1663,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     let s = enkelt(
         "kontoer",
         tr!("Andre bankkontoer"),
-        tr!("Har selskapet andre bankkontoer enn den bankeksporten er fra? Tenk også på sparekonto, valutakonto og kontoer i andre banker."),
+        tr!("Har selskapet andre bankkontoer enn den bankeksporten er fra? Tenk også på sparekonto, valutakonto, kontoer i andre banker og en konto hos Nordnet eller en annen megler."),
         vec![tr!("Regnskapet skal ha med alle kontoene selskapet har. Ekorn fører én bankkonto. Årsoppgaven fra banken viser alle kontoene selskapet har der.")],
         vec![
             valg("nei", &tr!("Nei, bare denne kontoen"), &tr!("Regnskapet fører denne kontoen, og saldoen kontrolleres mot banken.")),
@@ -1887,13 +1895,23 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     if fri_ek <= 0 {
         belop.sperret = Some(tr!("Fri egenkapital etter årets resultat er {fri}. Det er ikke noe å dele ut (aksjeloven § 8-1).", fri = kr(fri_ek)));
     }
+    // Loven setter en øvre grense for utbyttet. Den sier ikke at pengene finnes.
+    let b = &tilstand.bal;
+    let ledig = b.bank - b.lev - b.skatt - b.avsatt - sum_ubetalt;
+    let mut hjelp = vec![
+        tr!("Årsresultatet er {resultat}. Fri egenkapital etter årets resultat er {fri}: mer enn det kan ikke deles ut (aksjeloven § 8-1).", resultat = kr(tilstand.aarsresultat(sum_ubetalt)), fri = kr(fri_ek)),
+        tr!("Det er lovens øvre grense, ikke et råd. Selskapet har {bank} i banken, og skal ha nok igjen til å betale regningene sine.", bank = kr(b.bank)),
+    ];
+    if tilstand.res.vedtatt > 0 {
+        hjelp.insert(0, tr!("Utbyttet på {belop} som ble vedtatt i {aar}, er alt betalt og ført. Dette gjelder et nytt utbytte, som betales i {neste}.", belop = kr(tilstand.res.vedtatt), aar, neste = aar + 1));
+    }
     let s = Spoersmaal {
         lov: vec!["asl 8-1".into(), "asl 8-2".into()],
         ..enkelt(
             "utbytte",
             tr!("Utbytte for året"),
             tr!("Foreslår styret utbytte for {aar}?", aar),
-            vec![tr!("Årsresultatet er {resultat}. Fri egenkapital etter årets resultat er {fri}: mer enn det kan ikke deles ut (aksjeloven § 8-1).", resultat = kr(tilstand.aarsresultat(sum_ubetalt)), fri = kr(fri_ek))],
+            hjelp,
             vec![valg("ingen", &tr!("Nei, ikke noe utbytte for året"), &tr!("Hele resultatet blir stående i selskapet.")), belop],
         )
     };
@@ -1907,9 +1925,12 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     } else {
         0
     };
-    let utfall = if avsetning > 0 { tr!("Avsatt utbytte for året: {belop}.", belop = kr(avsetning)) } else { tr!("Ikke noe utbytte for året.") };
+    let utfall = if avsetning > 0 { tr!("Avsatt utbytte for året: {belop}. Det betales først når generalforsamlingen har vedtatt det.", belop = kr(avsetning)) } else { tr!("Ikke noe utbytte for året.") };
     vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall, grunn: tr!("Ditt svar, kontrollert mot fri egenkapital."), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
 
+    if avsetning > ledig.max(0) {
+        merknader.legg(|| tr!("Styret foreslår {belop} i utbytte, men selskapet har {ledig} i banken når regninger, skatt og tidligere utbytte er betalt. Hvordan skal det betales, og er det nok igjen til å drive selskapet? Et utbytte skal bare deles ut når selskapet har forsvarlig egenkapital og likviditet etterpå (aksjeloven § 8-1 fjerde ledd).", belop = kr(avsetning), ledig = kr(ledig.max(0))));
+    }
     let foer = tilstand.clone();
     let Some((slutt, _)) = tilstand.utfoer(&Hendelse::Aarsslutt { ubetalt: sum_ubetalt, avsetning }) else {
         vv.utenfor = Some(tr!(
@@ -1921,6 +1942,10 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         return Ok(vv);
     };
 
+    let egenkapital = slutt.egenkapital();
+    if egenkapital < 0 {
+        merknader.legg(|| tr!("Egenkapitalen er {ek} per 31.12.{aar}. Er egenkapitalen lavere enn forsvarlig, skal styret straks behandle det, innkalle generalforsamlingen innen rimelig tid og foreslå tiltak (aksjeloven § 3-5). Snakk med regnskapsføreren om hva som trengs.", ek = kr(egenkapital), aar));
+    }
     // Skatt under 100 kr kreves ikke inn. Det vet ikke Ekorn før skatteoppgjøret er kommet.
     let aarets_skatt = slutt.bal.skatt - foer.bal.skatt;
     if aarets_skatt > 0 && aarets_skatt < 100 * crate::modell::KRONE {

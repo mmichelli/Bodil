@@ -37,6 +37,7 @@ Kun passive holdingselskaper: selskaper som eier aksjer i andre selskaper og ell
 | Alle andre utbetalinger | Driftskostnad. Går betalingen til det offentlige (skatt, gebyr, mulkt), merkes den: den gir ikke alltid fradrag |
 | Kontoen står i minus 31.12 | Flagg og stopp. Gjeld til banken (kassekreditt, overtrekk) er utenfor modellen |
 | Kjøp av eierpost | Finansielle anleggsmidler til kostpris (fra `selskap.yaml`): aksjer i datterselskap ved kontroll (> 50 % av stemmene, rskl. § 1-3), investeringer i tilknyttet selskap ved betydelig innflytelse (normalt 20 % av stemmene eller mer, rskl. § 1-4), ellers andre aksjer |
+| Kjøp av andeler i et fond, eller penger flyttet til en konto hos en megler (for eksempel Nordnet) | Flagg og stopp. Fritaksmetoden gjelder bare aksjeandelen i et fond (skatteloven § 10-20), og pengene hos megleren er en konto til |
 | Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst/tap ved realisasjon av aksjer (finanspost, skattefri/ikke fradrag etter fritaksmetoden). Utbetalingen når et selskap er oppløst, er også oppgjør for aksjene og ikke utbytte (skatteloven § 10-37) |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), ikke en kostnad |
 | Betalbar skatt for fjoråret som ikke kreves inn (skatteoppgjøret viser under 100 kr, ikke en banktransaksjon) | Reduserer betalbar skatt mot årets skattekostnad, som kan bli negativ (skattebetalingsforskriften §§ 10-4-1 og 10-4-3). Bare når skatten 01.01 var under 100 kr; ellers flagg og spør. Skatteoppgjøret er påkrevd bilag |

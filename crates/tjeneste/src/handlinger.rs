@@ -720,7 +720,7 @@ impl App {
             }
         }
         match cmd {
-            "lager_proev" | "lager_sikre" | "lager_kontroller" | "lager_hent" | "lager_spoer" | "lager_ta_plass" => {
+            "lager_proev" | "lager_sikre" | "lager_arbeidskopi" | "lager_kontroller" | "lager_hent" | "lager_spoer" | "lager_ta_plass" => {
                 let (navn, adresse, aar) = (r.navn.clone(), r.adresse.trim().trim_end_matches('/').to_string(), r.aar);
                 let (merke, bekreftelse) = (r.tekst.clone(), r.bekreftelse.clone());
                 if cmd == "lager_ta_plass" && !adresse.is_empty() {
@@ -731,6 +731,9 @@ impl App {
                 if cmd == "lager_proev" && navn.is_empty() {
                     return Err(mangler("navn"));
                 }
+                if cmd == "lager_arbeidskopi" && !matches!(merke.as_str(), "paa" | "av") {
+                    return Err(mangler("tekst"));
+                }
                 if matches!(cmd, "lager_sikre" | "lager_hent") && aar.is_none() {
                     return Err(mangler("aar"));
                 }
@@ -740,6 +743,7 @@ impl App {
                 let jobb: &'static str = match cmd {
                     "lager_proev" => "lager_proev",
                     "lager_sikre" => "lager_sikre",
+                    "lager_arbeidskopi" => "lager_arbeidskopi",
                     "lager_kontroller" => "lager_kontroller",
                     "lager_hent" => "lager_hent",
                     "lager_spoer" => "lager_spoer",
@@ -754,6 +758,10 @@ impl App {
                         }
                         "lager_sikre" => {
                             let res = vl::sikre(&rot, &oppsett, a, &idag);
+                            Box::new(move |app: &mut App| vis(app, res))
+                        }
+                        "lager_arbeidskopi" => {
+                            let res = vl::arbeidskopi(&rot, &oppsett, merke == "paa");
                             Box::new(move |app: &mut App| vis(app, res))
                         }
                         "lager_kontroller" => {

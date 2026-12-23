@@ -99,6 +99,14 @@ struct Lagring: View {
             if !side["steder"].a.isEmpty {
                 Knapp(navn: side["kontroller"].t, ikon: "checkmark.shield") { core.send("lager_kontroller") }
             }
+            if side["arbeidskopi"].finnes {
+                let a = side["arbeidskopi"]
+                Del(a["tittel"].t)
+                Tekst(a["tekst"].t)
+                Knapp(navn: a["knapp"].t, ikon: a["paa"].b ? "pause.circle" : "doc.on.doc") {
+                    core.send("lager_arbeidskopi", ["tekst": a["paa"].b ? "av" : "paa"])
+                }
+            }
             if !side["aar"].a.isEmpty {
                 Del(side["aar_tittel"].t)
                 ForEach(side["aar"].liste) { a in
