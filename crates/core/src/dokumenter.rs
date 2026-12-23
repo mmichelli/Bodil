@@ -290,12 +290,6 @@ fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64) -> String {
 /// («Lån fra aksjonær (kortsiktig)»), og føres da som annen kortsiktig gjeld.
 fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool) -> String {
     let f = |k: &str| match k {
-        // Årsregnskapet (RR-0002 slik Ekorn fyller det ut) har ingen egen linje for
-        // investeringer i tilknyttet selskap: config.yaml har bare aksjer_i_datterselskap,
-        // andre_aksjer og langsiktige_fordringer under anleggsmidler, og ukjente felt avvises.
-        // De føres derfor under andre_aksjer her, og fordeles på kode 1332 og 1350 i
-        // næringsspesifikasjonen (naeringsspesifikasjon.poster nederst i fila).
-        "andre_aksjer" => f("andre_aksjer") + f("investeringer_i_tilknyttet_selskap"),
         "laan_fra_aksjonaer" if kortsiktig => 0,
         "annen_kortsiktig_gjeld" if kortsiktig => f("laan_fra_aksjonaer"),
         "annen_kortsiktig_gjeld" => 0,
@@ -305,6 +299,7 @@ fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool) -> Str
         ("eiendeler:", None),
         ("  anleggsmidler:", None),
         ("    aksjer_i_datterselskap: ", Some("aksjer_i_datterselskap")),
+        ("    investeringer_i_tilknyttet_selskap: ", Some("investeringer_i_tilknyttet_selskap")),
         ("    andre_aksjer: ", Some("andre_aksjer")),
         ("    langsiktige_fordringer: 0", None),
         ("  omloepmidler:", None),
@@ -325,7 +320,9 @@ fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool) -> Str
         ("    avsatt_utbytte: ", Some("avsatt_utbytte")),
         ("    annen_kortsiktig_gjeld: ", Some("annen_kortsiktig_gjeld")),
     ];
-    linjer.iter().map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
+    // Linja for tilknyttet selskap er bare med når selskapet har slike aksjer.
+    let tom = |felt: Option<&str>| felt == Some("investeringer_i_tilknyttet_selskap") && f("investeringer_i_tilknyttet_selskap") == 0;
+    linjer.iter().filter(|(_, felt)| !tom(*felt)).map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
 
 /// `config.yaml` for året: tallgrunnlaget `ekorn innsending` bygger filene fra.
@@ -473,27 +470,6 @@ pub fn config(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, S
             return Err(tr!("Vedtaksdatoen {dato} ligger ikke i {aar}. Utbytte som ble utbetalt i {aar} må være vedtatt i {aar}: se etter om feil protokoll er brukt.", dato = d.format("%d.%m.%Y"), aar));
         }
         ut += &format!("\nutbytte_vedtaksdato: {}\n", d.format("%Y-%m-%d"));
-    }
-    let tilknyttet = g.tall("investeringer_i_tilknyttet_selskap");
-    if tilknyttet != 0 {
-        ut += &naeringsposter(&ut, tilknyttet)?;
-    }
-    Ok(ut)
-}
-
-/// Kodefordelingen i næringsspesifikasjonen når selskapet har investeringer i tilknyttet
-/// selskap: Ekorns vanlige fordeling, med andre_aksjer delt på kode 1332 «Investeringer i
-/// andre tilknyttede selskap» og 1350 «Investeringer i aksjer, andeler og
-/// verdipapirfondsandeler».
-fn naeringsposter(config: &str, tilknyttet: i64) -> Result<String, String> {
-    let r = crate::innsending::config::les_aarsregnskap(config).map_err(|e| e.to_string())?;
-    let tilknyttet = tilknyttet as f64 / 100.0;
-    let mut ut = String::from("\n# Investeringer i tilknyttet selskap står under andre_aksjer i årsregnskapet, og med egen kode (1332) her.\nnaeringsspesifikasjon:\n  poster:\n");
-    for p in crate::innsending::naering::standardposter(&r) {
-        let deler = if p.kode == "1350" { vec![("1332", tilknyttet), ("1350", p.beloep - tilknyttet)] } else { vec![(p.kode.as_str(), p.beloep)] };
-        for (kode, beloep) in deler.into_iter().filter(|(_, b)| *b != 0.0) {
-            ut += &format!("    - kategori: {}\n      kode: \"{kode}\"\n      beloep: {beloep}\n", p.kategori);
-        }
     }
     Ok(ut)
 }

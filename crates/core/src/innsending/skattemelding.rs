@@ -211,11 +211,7 @@ fn bygg_med(skjema: Option<Skjema>, yaml: &str, partsnummer: u64, dokument_id: O
     }
     // Skattemeldingen føres i hele kroner. Postene rundes først og summene regnes fra dem,
     // ellers kan en sum avvike med en krone fra postene den består av.
-    let mut r = r;
-    r.resultat = r.resultat.i_hele_kroner();
-    r.balanse = r.balanse.i_hele_kroner();
-    r.fjor_resultat = r.fjor_resultat.i_hele_kroner();
-    r.fjor_balanse = r.fjor_balanse.i_hele_kroner();
+    let r = r.i_hele_kroner();
     let (eiendeler, ek_og_gjeld) = (heltall(r.balanse.sum_eiendeler()), heltall(r.balanse.sum_egenkapital() + r.balanse.sum_langsiktig_gjeld() + r.balanse.sum_kortsiktig_gjeld()));
     if eiendeler != ek_og_gjeld {
         return Err(vec![tr!("Balansen går ikke opp i hele kroner: sum eiendeler er {eiendeler} kr, sum egenkapital og gjeld er {ek_og_gjeld} kr. Skatteetaten avviser en næringsspesifikasjon der de to ikke er like.", eiendeler, ek_og_gjeld)]);

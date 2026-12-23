@@ -247,6 +247,8 @@ pub fn eierandelfunn(sjekk: &spor::Sjekk, selskap: Option<&spor::Selskap>) -> Ve
         let navngitt: Vec<&spor::Eierpost> = s.eierposter.iter().filter(|e| !e.selskap.is_empty() && b.contains(&crate::regnskap::norm(&e.selskap))).collect();
         match navngitt.as_slice() {
             [e] if e.eierandel == Some(fast) => {}
+            // Solgt ned i året: utbyttet regnes som om eierandelen var 90 %, etter eierandelen 31.12.
+            [e] if fast == 9_000 && e.eierandel.is_some_and(|a| a > fast) => {}
             [e] => ut.push(tr!("Utbyttet «{tekst}» {dato} er ført med eierandel {andel} %, men selskap.yaml sier {der} for {selskap}. Eierandelen avgjør linja i resultatet og skatten på utbyttet: avklar hva som er riktig.", tekst, dato, andel, der = e.eierandel.map(|a| format!("{} %", prosent(a))).unwrap_or_else(|| tr!("ingen eierandel")), selskap = e.selskap)),
             _ if s.eierposter.iter().any(|e| e.eierandel == Some(fast)) => {}
             _ => ut.push(tr!("Utbyttet «{tekst}» {dato} er ført med eierandel {andel} %, men ingen eierpost i selskap.yaml har den eierandelen. Eierandelen avgjør linja i resultatet og skatten på utbyttet: avklar hva som er riktig.", tekst, dato, andel)),

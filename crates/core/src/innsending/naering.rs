@@ -35,6 +35,7 @@ pub(crate) fn standardposter(r: &Aarsregnskap) -> Vec<NaeringsPost> {
         post("finanskostnad", "8174", res.tap_ved_realisasjon_av_aksjer),
         post("skattekostnad", "8300", res.skattekostnad),
         post("balanseverdiForAnleggsmiddel", "1313", b.aksjer_i_datterselskap),
+        post("balanseverdiForAnleggsmiddel", "1332", b.investeringer_i_tilknyttet_selskap),
         post("balanseverdiForAnleggsmiddel", "1350", b.andre_aksjer),
         post("balanseverdiForAnleggsmiddel", "1390", b.langsiktige_fordringer),
         post("balanseverdiForOmloepsmiddel", "1570", b.kortsiktige_fordringer),

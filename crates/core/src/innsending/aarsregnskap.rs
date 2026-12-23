@@ -207,6 +207,7 @@ fn eiendeler_xml(l: &mut Linjer, b: &Balanse, f: &Balanse) -> String {
         sum("sumEiendeler", b.sum_eiendeler(), "219", "7127", f.sum_eiendeler()),
         sum("sumAnleggsmidler", b.sum_anleggsmidler(), "217", "7108", f.sum_anleggsmidler()),
         sum("investeringDatterselskap", b.aksjer_i_datterselskap, "9686", "10289", f.aksjer_i_datterselskap),
+        enkel("investeringTilknyttetSelskap", b.investeringer_i_tilknyttet_selskap, "7726", "8013", f.investeringer_i_tilknyttet_selskap),
         l.linje("investeringAksjerAndeler", b.andre_aksjer, "Andre aksjer", "29024", "7100", "7101", f.andre_aksjer),
         l.linje("annenFordring", b.langsiktige_fordringer, "Langsiktige fordringer", "29025", "203", "27585", f.langsiktige_fordringer),
         sum("sumFinansielleAnleggsmidler", b.sum_anleggsmidler(), "5267", "8014", f.sum_anleggsmidler()),
@@ -224,7 +225,7 @@ fn eiendeler_xml(l: &mut Linjer, b: &Balanse, f: &Balanse) -> String {
         {}
         <balanseFinansielleAnleggsmidler>
           {}
-          {}
+          {}{}
           {}
           {}
         </balanseFinansielleAnleggsmidler>
@@ -246,7 +247,7 @@ fn eiendeler_xml(l: &mut Linjer, b: &Balanse, f: &Balanse) -> String {
       </balanseOmloepsmidler>
     </balanseAnleggsmidlerOmloepsmidler>
 ",
-        d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7], d[8], d[9], d[10]
+        d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7], d[8], d[9], d[10], d[11]
     )
 }
 
@@ -354,9 +355,10 @@ pub fn underskjema(r: &Aarsregnskap, rad_id: &mut dyn FnMut() -> String) -> Stri
 /// `i_dag` er fastsettelsesdatoen (ÅÅÅÅ-MM-DD). Med andre aksjer i balansen kommer aksjenoten
 /// som et tredje dokument: Regnskapsregisteret krever den som vedlegg (som hos Wenche).
 pub fn bygg_filer(r: &Aarsregnskap, i_dag: &str, rad_id: &mut dyn FnMut() -> String) -> Vec<(String, String)> {
+    let r = &r.i_hele_kroner();
     let base = format!("aarsregnskap_{}_{}", r.regnskapsaar, r.selskap.org_nummer);
     let mut ut = vec![(format!("{base}_hovedskjema.xml"), hovedskjema(r, i_dag)), (format!("{base}_underskjema.xml"), underskjema(r, rad_id))];
-    if r.balanse.andre_aksjer > 0.0 {
+    if r.balanse.andre_aksjer + r.balanse.investeringer_i_tilknyttet_selskap > 0.0 {
         ut.push((format!("{base}{AKSJENOTE}"), aksjenote(r)));
     }
     ut
@@ -370,8 +372,8 @@ pub const AKSJENOTE: &str = "_aksjenote.pdf";
 pub fn aksjenote(r: &Aarsregnskap) -> String {
     let s = &r.selskap;
     let aar = r.regnskapsaar;
-    let beloep = crate::regnskap::kr((r.balanse.andre_aksjer * 100.0).round() as i64);
-    let linjer = [
+    let kr = |v: f64| crate::regnskap::kr((v * 100.0).round() as i64);
+    let mut linjer = vec![
         format!("Note til årsregnskap, {}", s.navn),
         format!("Organisasjonsnummer: {}", s.org_nummer),
         format!("Regnskapsår: {aar}"),
@@ -379,11 +381,17 @@ pub fn aksjenote(r: &Aarsregnskap) -> String {
         "Note: Andre aksjer og andeler (rskl. § 7-36)".to_string(),
         String::new(),
         "Selskapet eier aksjer og andeler i andre foretak.".to_string(),
-        format!("Bokført verdi per 31.12.{aar}: {beloep}"),
-        String::new(),
         "Investeringene er vurdert til kostpris.".to_string(),
         "Fritaksmetoden (sktl. § 2-38) vurderes for mottatt utbytte.".to_string(),
     ];
+    let (tilknyttet, andre) = (r.balanse.investeringer_i_tilknyttet_selskap, r.balanse.andre_aksjer);
+    let mut verdier = match tilknyttet > 0.0 {
+        true => vec![format!("Investeringer i tilknyttet selskap, bokført verdi per 31.12.{aar}: {}", kr(tilknyttet)), format!("Andre aksjer, bokført verdi per 31.12.{aar}: {}", kr(andre))],
+        false => vec![format!("Bokført verdi per 31.12.{aar}: {}", kr(andre))],
+    };
+    verdier.push(String::new());
+    let foer_vurderingen = linjer.len() - 2;
+    linjer.splice(foer_vurderingen..foer_vurderingen, verdier);
     pdf(&linjer)
 }
 

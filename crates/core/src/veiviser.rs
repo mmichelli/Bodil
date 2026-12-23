@@ -14,7 +14,7 @@
 //! i `sprak`. Det som skrives i `regnskap.md` (transaksjonsloggen, merknadene der og
 //! overskriftene) er alltid bokmål, og blir likt uansett språk.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use yaml_rust2::Yaml;
 
@@ -23,6 +23,15 @@ use crate::regnskap::{kr, norm, til_ore};
 use crate::spor::{self, Salgslinje, Selskap};
 use crate::sprak::{self, Sprak};
 use crate::tr;
+
+/// Utbytte er helt fritatt når selskapet eier mer enn dette, i hundredeler av en prosent
+/// (skatteloven § 2-38 sjette ledd c, jf. § 10-4).
+const KONSERNGRENSE: i64 = 9_000;
+
+/// Spørsmålet om eierandelen 31.12 i eierpost nummer `i`.
+fn konsern_id(i: usize) -> String {
+    format!("konsern-{i}")
+}
 
 /// Stegene ved årsslutt: andre kontoer, saldoen, ubetalte regninger og utbytte for året.
 /// Spørsmålet om lånet fra eier kommer i tillegg når selskapet har et slikt lån 31.12.
@@ -673,6 +682,7 @@ fn offentlig_flagg() -> String {
     tr!("Betalingen ser ut til å gå til det offentlige, og er ført som en vanlig kostnad med fradrag. Skatt, tilleggsskatt, renter på skatt, forsinkelsesgebyr og tvangsmulkt gir ikke alltid fradrag, og Ekorn trekker fra alle driftskostnader. Avklar med regnskapsfører hva betalingen var, og om skattemeldingen må rettes.")
 }
 const ORD_SALG: [&str; 3] = ["salg", "solgt", "realisasjon"];
+const ORD_AVVIKLING: [&str; 5] = ["likvidasjon", "likvidering", "oppløsning", "opplosning", "avvikling"];
 const ORD_KJOP: [&str; 4] = ["kjøp", "kjop", "tegning", "aksjekjøp"];
 
 /// Et valg. Tekst og forklaring er allerede på språket som brukes (`tr!`).
@@ -995,6 +1005,11 @@ impl Regler<'_> {
                 tyder = Some(("kapitalforhoyelse".into(), tr!("en kapitalforhøyelse eller tilleggsinnbetaling")));
             } else if har(&tekst, &ORD_SKATT) {
                 hjelp.push(tr!("Penger tilbake fra Skatteetaten er utenfor det Ekorn fører. Er det det, velg «Noe annet»."));
+            } else if har(&tekst, &ORD_AVVIKLING) {
+                hjelp.push(tr!("Teksten tyder på at et selskap er oppløst. Pengene du får da, er oppgjør for aksjene og ikke vanlig utbytte (skatteloven § 10-37): velg oppgjør for aksjer selskapet har solgt."));
+                lov.push("sktl 10-37".into());
+            } else if tekst.contains("utbytte") && har(&tekst, &["tilbake"]) {
+                hjelp.push(tr!("Teksten sier både utbytte og tilbake, så Ekorn kan ikke se om dette er et nytt utbytte eller penger som går tilbake."));
             } else if har(&tekst, &ORD_SALG) {
                 hjelp.push(tr!("Teksten tyder på salg av aksjer. Kostpris, salgssum og dato står i avtalen eller sluttseddelen."));
             } else if tekst.contains("utbytte") && poster.len() == 1 && self.selskap.eierposter[poster[0]].eierandel.is_some() {
@@ -1357,6 +1372,11 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     bank.sort_by(|a, b| a.0.dato.cmp(&b.0.dato));
     let mut logg: Vec<(String, String, i64, String)> = Vec::new();
     let mut salg: Vec<Salgslinje> = Vec::new();
+    // Er aksjer i et datterselskap solgt i året, spørres det til slutt om eierandelen 31.12 i
+    // hvert selskap som ga skattefritt utbytte. Svaret brukes når utbyttet føres.
+    let solgt_datter = g.svar.0.iter().any(|s| s.valg == "salg" && s.felt.get("slag").is_some_and(|k| k == "datter")) || g.selskap.eierposter.iter().any(|p| p.solgt_aar == Some(aar));
+    let ikke_konsern_31_12 = |i: usize| g.svar.for_id(&konsern_id(i)).last().is_some_and(|s| s.valg == "nei" && g.selskap.eierposter.get(i).is_some_and(|p| p.selskap == s.gjelder));
+    let mut konsernutbytte: BTreeSet<usize> = BTreeSet::new();
     // Linjene som er ført etter svar, slik de står under «Merknader» i regnskap.md.
     let mut etter_svar: Vec<String> = Vec::new();
     // Et svar på en linje som ikke lenger står i eksporten, brukes ikke, men sies fra om.
@@ -1410,6 +1430,19 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             Ok(h) => h,
             Err(feil) => spoer!(Spoersmaal { feil: Some(feil), ..s }),
         };
+        let post = valgt.strip_prefix("utbytte:").and_then(|i| i.parse::<usize>().ok());
+        let solgt_ned = post.is_some_and(|i| solgt_datter && ikke_konsern_31_12(i));
+        let mut hendelser = hendelser;
+        for h in &mut hendelser {
+            if let Hendelse::UtbytteMottatt { andel, .. } = h {
+                if *andel > KONSERNGRENSE {
+                    konsernutbytte.extend(post);
+                    if solgt_ned {
+                        *andel = KONSERNGRENSE;
+                    }
+                }
+            }
+        }
         let mut ny = tilstand.clone();
         for h in &hendelser {
             match ny.utfoer(h) {
@@ -1429,6 +1462,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         let utbytteslag = svar.as_ref().filter(|s| s.valg == "vedtatt").and_then(|s| s.felt.get("slag")).cloned();
         let merk = |h: &Hendelse, tekst: String| match (h, utbytteslag.as_deref()) {
             (Hendelse::UtbytteVedtatt { .. }, Some("ordinaert")) => format!("{tekst} ({})", tr!("ordinært utbytte for {fjoraar}", fjoraar)),
+            (Hendelse::UtbytteMottatt { .. }, _) if solgt_ned => tekst.replacen("%)", &format!("%, {})", tr!("eide ikke mer 31.12")), 1),
             (Hendelse::UtbytteVedtatt { .. }, Some("tillegg")) => format!("{tekst} ({})", tr!("tilleggsutbytte")),
             _ => tekst,
         };
@@ -1480,6 +1514,28 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     }
 
     salgsmerknader(g, &salg, &tilstand, &mut merknader);
+
+    // Utbytte er helt fritatt bare når selskapet eier mer enn 90 % ved utgangen av året.
+    for i in konsernutbytte.into_iter().filter(|_| solgt_datter) {
+        let p = &g.selskap.eierposter[i];
+        vv.steg_i_alt += 1;
+        let s = Spoersmaal {
+            gjelder: p.selskap.clone(),
+            lov: vec!["sktl 2-38".into(), "sktl 10-4".into()],
+            ..enkelt(
+                &konsern_id(i),
+                tr!("Eierandelen i {selskap} 31.12", selskap = p.selskap),
+                tr!("Eide selskapet fortsatt mer enn 90 % av aksjene og stemmene i {selskap} 31.12.{aar}?", selskap = p.selskap, aar),
+                vec![tr!("Utbytte fra et datterselskap er helt skattefritt bare når selskapet eier mer enn 90 % ved utgangen av året. Ble aksjer solgt etter utbyttet, regnes 3 % av utbyttet som skattepliktig inntekt.")],
+                vec![
+                    valg("ja", &tr!("Ja, mer enn 90 % også 31.12"), &tr!("Utbyttet er helt skattefritt.")),
+                    valg("nei", &tr!("Nei, 90 % eller mindre, eller alt er solgt"), &tr!("3 % av utbyttet er skattepliktig inntekt.")),
+                ],
+            )
+        };
+        let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
+        vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: svartekst(&s, &svar), grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
+    }
 
     // En konto i minus 31.12 er gjeld til banken, og et lån i banken er utenfor modellen.
     if tilstand.bal.bank < 0 {

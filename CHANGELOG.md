@@ -31,6 +31,16 @@ som ikke er sendt inn, lager du dem på nytt med `ekorn config <år>` og `ekorn 
 - **Penger inn med «lån» i teksten føres bare av seg selv som lån fra deg når teksten navngir deg**
   eller sier eier eller aksjonær. Før ble også et lån fra banken, eller noen andres tilbakebetaling,
   ført som et lån fra eieren uten spørsmål. Nå spør Ekorn.
+- **Øre i regnskapet stopper ikke lenger skattemeldingen.** Eide selskapet 20 til 50 % av et annet
+  selskap, eller sto en regning med øre ubetalt 31.12, kunne filene ikke lages, og eieren hadde ikke
+  noe å rette. Årsregnskapet og skattemeldingen bygges nå av de samme tallene i hele kroner.
+- **Aksjer i tilknyttet selskap står på sin egen linje i årsregnskapet som sendes inn**, som i
+  `regnskap.md`. Før sto de sammen med andre aksjer.
+- **Utbytte fra et datterselskap som selges i samme år, får 3 %-sjablonen.** Fullt fritak krever mer
+  enn 90 % ved utgangen av året (skatteloven §§ 2-38 og 10-4). Ekorn spør om eierandelen 31.12 når
+  aksjer i et datterselskap er solgt.
+- **Likvidasjonsutbytte føres ikke lenger av seg selv som vanlig utbytte.** Det er oppgjør for
+  aksjene (skatteloven § 10-37). Utbytte som er ført tilbake, spør Ekorn også om.
 
 ### Appene svarer når du gjør noe
 

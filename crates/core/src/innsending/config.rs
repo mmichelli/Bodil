@@ -108,6 +108,7 @@ impl Resultatregnskap {
 #[derive(Debug, Clone, Default)]
 pub struct Balanse {
     pub aksjer_i_datterselskap: f64,
+    pub investeringer_i_tilknyttet_selskap: f64,
     pub andre_aksjer: f64,
     pub langsiktige_fordringer: f64,
     pub kortsiktige_fordringer: f64,
@@ -125,11 +126,14 @@ pub struct Balanse {
 }
 
 impl Balanse {
-    /// Hver post rundet til hele kroner, se [`Resultatregnskap::i_hele_kroner`].
+    /// Hver post rundet til hele kroner, se [`Resultatregnskap::i_hele_kroner`]. Går balansen
+    /// opp i øre, skal den også gjøre det i hele kroner: annen egenkapital tar de få kronene
+    /// avrundingen av hver post gir. En balanse som ikke går opp, rettes ikke her.
     pub fn i_hele_kroner(&self) -> Balanse {
         let k = |v: f64| v.round_ties_even();
-        Balanse {
+        let mut rundet = Balanse {
             aksjer_i_datterselskap: k(self.aksjer_i_datterselskap),
+            investeringer_i_tilknyttet_selskap: k(self.investeringer_i_tilknyttet_selskap),
             andre_aksjer: k(self.andre_aksjer),
             langsiktige_fordringer: k(self.langsiktige_fordringer),
             kortsiktige_fordringer: k(self.kortsiktige_fordringer),
@@ -144,11 +148,15 @@ impl Balanse {
             skyldige_offentlige_avgifter: k(self.skyldige_offentlige_avgifter),
             avsatt_utbytte: k(self.avsatt_utbytte),
             annen_kortsiktig_gjeld: k(self.annen_kortsiktig_gjeld),
+        };
+        if self.er_i_balanse() {
+            rundet.annen_egenkapital += rundet.differanse();
         }
+        rundet
     }
 
     pub fn sum_anleggsmidler(&self) -> f64 {
-        self.aksjer_i_datterselskap + self.andre_aksjer + self.langsiktige_fordringer
+        self.aksjer_i_datterselskap + self.investeringer_i_tilknyttet_selskap + self.andre_aksjer + self.langsiktige_fordringer
     }
     pub fn sum_omloepsmidler(&self) -> f64 {
         self.kortsiktige_fordringer + self.bankinnskudd
@@ -193,6 +201,18 @@ pub struct Aarsregnskap {
 }
 
 impl Aarsregnskap {
+    /// Tallene slik de sendes, i hele kroner. Årsregnskapet og skattemeldingen bygges begge av
+    /// disse, så de ikke kan vise ulike tall for det samme.
+    pub fn i_hele_kroner(&self) -> Aarsregnskap {
+        Aarsregnskap {
+            resultat: self.resultat.i_hele_kroner(),
+            balanse: self.balanse.i_hele_kroner(),
+            fjor_resultat: self.fjor_resultat.i_hele_kroner(),
+            fjor_balanse: self.fjor_balanse.i_hele_kroner(),
+            ..self.clone()
+        }
+    }
+
     /// Første dag i regnskapsperioden. 1. januar med mindre noe annet er oppgitt.
     pub fn periode_start(&self) -> NaiveDate {
         self.regnskapsstart.or_else(|| NaiveDate::from_ymd_opt(self.regnskapsaar, 1, 1)).unwrap_or_default()
@@ -469,6 +489,7 @@ fn les_balanse(b: &Yaml, felt: &str) -> Result<Balanse, KonfigFeil> {
     let (ek, lg, kg) = ("egenkapital_og_gjeld.egenkapital", "egenkapital_og_gjeld.langsiktig_gjeld", "egenkapital_og_gjeld.kortsiktig_gjeld");
     Ok(Balanse {
         aksjer_i_datterselskap: t(am, "aksjer_i_datterselskap")?,
+        investeringer_i_tilknyttet_selskap: t(am, "investeringer_i_tilknyttet_selskap")?,
         andre_aksjer: t(am, "andre_aksjer")?,
         langsiktige_fordringer: t(am, "langsiktige_fordringer")?,
         kortsiktige_fordringer: t(om, "kortsiktige_fordringer")?,

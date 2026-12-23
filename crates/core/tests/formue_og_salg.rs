@@ -210,3 +210,87 @@ fn et_laan_foeres_bare_uten_spoersmaal_naar_teksten_navngir_eieren() {
         assert_eq!(tar_selv(tekst).as_deref(), Some("Lån fra aksjonær (innskudd)"), "{tekst}");
     }
 }
+
+/// Den vanlige bankeksporten har øre. Hver post rundes for seg, og balansen skal likevel gå opp.
+#[test]
+fn oere_i_tallene_stopper_ikke_skattemeldingen() {
+    // Fjordheim (25 %) er tilknyttet selskap, med egen kode i næringsspesifikasjonen.
+    let felles = |bank: &str, svar: &[(&str, &str, Felt)]| {
+        let bank_oere = format!("dato,beskrivelse,belop\n2025-02-01,Gebyr,{bank}\n");
+        let mut g = Grunnlag { aar: 2025, selskap: Selskap::les(SELSKAP).unwrap(), bank: v::les_bankeksport(&bank_oere, 2025).unwrap(), fjor_md: None, svar: Svarliste::default() };
+        for _ in 0..20 {
+            let vv = v::kjor(&g).unwrap();
+            let Some(s) = vv.neste.clone() else { return vv };
+            assert!(s.feil.is_none(), "{}: {:?}", s.id, s.feil);
+            let mitt = svar.iter().find(|(id, _, _)| s.id == *id && !g.svar.0.iter().any(|x| x.id == *id));
+            let (valg, felt) = match (mitt, s.id.as_str()) {
+                (Some((_, valg, felt)), _) => (*valg, felt.to_vec()),
+                (None, "kontoer") => ("nei", vec![]),
+                (None, "laan") => ("langsiktig", vec![]),
+                (None, "ubetalte") if g.svar.0.iter().any(|x| x.id == "ubetalte") => ("ferdig", vec![]),
+                (None, _) => ("ingen", vec![]),
+            };
+            g.svar.legg_til(Svar::ny(&s, valg, &felt));
+        }
+        panic!("veiviseren ble ikke ferdig");
+    };
+    let vv = felles("-250.40", &[("saldo", "oppgi", &[("belop", "44749.60")]), ("ubetalte", "legg_til", &[("leverandoer", "Tall AS"), ("fakturadato", "15.12.2025"), ("belop", "1000.40")])]);
+    let config = d::config(md(&vv), SELSKAP, &ConfigInn { formuesverdi_aksjer: Some(0), utbytte_vedtaksdato: None }).unwrap();
+    let b = sm::bygg(&config, 123_456, None, false).unwrap();
+    assert!(b.naeringsspesifikasjon.contains("<balansepoststype>1332<") || b.naeringsspesifikasjon.contains(">1332<"), "{}", b.naeringsspesifikasjon);
+
+    // Årsregnskapet bygges av de samme tallene: summen er lik på begge sider, og Fjordheim
+    // står på linja for tilknyttet selskap.
+    let r = ekorn_core::innsending::config::les_aarsregnskap(&config).unwrap();
+    let under = &ekorn_core::innsending::aarsregnskap::bygg_filer(&r, "2026-06-15", &mut || "rad".into())[1].1;
+    let aarets = |tagg: &str| under.split_once(&format!("<{tagg}>")).and_then(|(_, r)| r.split_once("</aarets>")).and_then(|(v, _)| v.rsplit_once('>')).map(|(_, v)| v.to_string());
+    let tall = |tagg: &str| aarets(tagg).unwrap().parse::<i64>().unwrap();
+    assert_eq!(tall("sumEiendeler"), 94_750);
+    assert_eq!(tall("sumEgenkapitalGjeld"), 94_750);
+    assert_eq!(tall("sumEgenkapital") + tall("sumGjeld"), 94_750);
+    assert_eq!(aarets("investeringTilknyttetSelskap").as_deref(), Some("50000"));
+    assert!(!under.contains("investeringAksjerAndeler"), "{under}");
+}
+
+/// Eier 95 % av Fjordheim, som deler ut 1 000 000 og så selges.
+fn datter_med_utbytte(selskap: &str, svar: &[(&str, &str, Felt)]) -> Veiviser {
+    const SALG_DATTER: (&str, &str, Felt) = ("Oppgjør salg aksjer Fjordheim Teknologi AS", "salg", &[("slag", "datter"), ("kostpris", "50000")]);
+    let mut alle = vec![SALG_DATTER];
+    alle.extend_from_slice(svar);
+    foer(2025, selskap, &[("05-02", "Utbytte Fjordheim Teknologi AS", 1_000_000), ("11-10", "Oppgjør salg aksjer Fjordheim Teknologi AS", 80_000)], None, "1125000", &alle)
+}
+
+fn datter() -> String {
+    let selskap = SELSKAP.replace("eierandel_prosent: 25", "eierandel_prosent: 95");
+    assert_ne!(selskap, SELSKAP);
+    selskap
+}
+
+/// Skatteloven § 2-38 sjette ledd c og § 10-4: mer enn 90 % må eies ved utgangen av året.
+#[test]
+fn utbytte_fra_en_datter_som_er_solgt_i_aaret_faar_sjablonen() {
+    let solgt = datter_med_utbytte(&datter(), &[("konsern-0", "nei", &[])]);
+    assert!(md(&solgt).contains("| Betalbar skatt | 6 600 |"), "3 % av 1 000 000, 22 %: {}", md(&solgt));
+    assert!(md(&solgt).contains("(90 %, eide ikke mer 31.12)"), "{}", md(&solgt));
+    assert!(spor::sjekk(md(&solgt), Some(&Selskap::les(&datter()).unwrap())).unwrap().avvik.is_empty());
+    assert_eq!(bygg(md(&solgt), &datter(), 0).beregning.beregnet_skatt, 6_600.0);
+
+    let beholdt = datter_med_utbytte(&datter(), &[("konsern-0", "ja", &[])]);
+    assert!(md(&beholdt).contains("| Betalbar skatt | 0 |"), "{}", md(&beholdt));
+}
+
+#[test]
+fn eierandelen_31_12_spoerres_det_bare_om_naar_den_kan_vaere_endret() {
+    // Ingen salg: 95 % hele året, og intet spørsmål. foer() ville stoppet på et ubesvart.
+    let vv = foer(2025, &datter(), &[("05-02", "Utbytte Fjordheim Teknologi AS", 1_000_000)], None, "1045000", &[]);
+    assert!(md(&vv).contains("| Betalbar skatt | 0 |"));
+}
+
+/// Utdeling ved likvidasjon er oppgjør for aksjene (skatteloven § 10-37), ikke vanlig utbytte.
+#[test]
+fn likvidasjonsutbytte_og_tilbakefoert_utbytte_foeres_ikke_av_seg_selv() {
+    for tekst in ["Likvidasjonsutbytte Fjordheim Teknologi AS", "Tilbakeføring utbytte Fjordheim Teknologi AS", "Utbytte ved oppløsning Fjordheim Teknologi AS"] {
+        assert_eq!(tar_selv(tekst), None, "{tekst}");
+    }
+    assert!(tar_selv("Utbytte Fjordheim Teknologi AS").is_some());
+}

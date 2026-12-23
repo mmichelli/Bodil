@@ -1263,3 +1263,33 @@ en: A settlement by set-off isn't in the bank export, and Ekorn doesn't keep boo
 
 nb: Bankeksporten har beløp som til sammen er større enn Ekorn regner med (13 sifre i kroner). Kontroller fila.
 en: The amounts in the bank export add up to more than Ekorn handles (13 digits in kroner). Check the file.
+
+nb: eide ikke mer 31.12
+en: no more than this owned on 31.12
+
+nb: Eierandelen i {selskap} 31.12
+en: Share of {selskap} on 31.12
+
+nb: Eide selskapet fortsatt mer enn 90 % av aksjene og stemmene i {selskap} 31.12.{aar}?
+en: Did the company still own more than 90% of the shares and votes in {selskap} on 31.12.{aar}?
+
+nb: Utbytte fra et datterselskap er helt skattefritt bare når selskapet eier mer enn 90 % ved utgangen av året. Ble aksjer solgt etter utbyttet, regnes 3 % av utbyttet som skattepliktig inntekt.
+en: A dividend from a subsidiary is fully tax free only when the company owns more than 90% at the end of the year. If shares were sold after the dividend, 3% of the dividend counts as taxable income.
+
+nb: Ja, mer enn 90 % også 31.12
+en: Yes, more than 90% on 31.12 too
+
+nb: Utbyttet er helt skattefritt.
+en: The dividend is fully tax free.
+
+nb: Nei, 90 % eller mindre, eller alt er solgt
+en: No, 90% or less, or everything has been sold
+
+nb: 3 % av utbyttet er skattepliktig inntekt.
+en: 3% of the dividend is taxable income.
+
+nb: Teksten tyder på at et selskap er oppløst. Pengene du får da, er oppgjør for aksjene og ikke vanlig utbytte (skatteloven § 10-37): velg oppgjør for aksjer selskapet har solgt.
+en: The text suggests that a company has been dissolved. The money you get then is payment for the shares and not an ordinary dividend (the Tax Act § 10-37): choose payment for shares the company has sold.
+
+nb: Teksten sier både utbytte og tilbake, så Ekorn kan ikke se om dette er et nytt utbytte eller penger som går tilbake.
+en: The text says both dividend and back, so Ekorn cannot tell whether this is a new dividend or money going back.
