@@ -76,7 +76,7 @@ Ekorn spør om datoen generalforsamlingen ble holdt (frist 30. juni), og skriver
 ## 6. Filer til myndighetene
 
 ```bash
-ekorn config 2025         # spør om formuesverdien av aksjene (står i RF-1088 fra selskapene du eier i)
+ekorn config 2025         # spør om formuesverdien av alle aksjene (verdien per aksje står i RF-1088). «vet ikke» går også
 ekorn innsending 2025     # årsregnskap, skattemelding og aksjonærregisteroppgave som filer
 ```
 

@@ -128,3 +128,15 @@ regnskapsforer:
 | `utarbeidet` | ja | ja |
 
 Kontroller med regnskapsføreren hva som er riktig for dere. Filene til myndighetene blir utdaterte når dette endres: lag dem på nytt med `ekorn innsending <år>`. `navn` brukes i uttalelsen fra styret.
+
+## Når regnskapsføreren sender inn, og du bare sammenligner
+
+Fører regnskapsføreren selskapet, kan du føre det samme året i Ekorn for å se at dere kommer til det
+samme. Skriv året i `selskap.yaml`:
+
+```yaml
+bare_sammenligning: [2026]
+```
+
+Da lager Ekorn filene som før, men sender dem ikke, verken fra terminalen eller appene. Skal du ta
+over innsendingen, avtal det med regnskapsføreren først, og ta året ut av lista.

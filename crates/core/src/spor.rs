@@ -1,6 +1,8 @@
 //! Fra `<år>/regnskap.md` til hendelser, gjennom modellen, og sammenligning av
 //! tallene modellen gir med tallene regnskapet oppgir.
 
+use std::collections::BTreeMap;
+
 use yaml_rust2::Yaml;
 
 use crate::modell::{Aapning, Bilag, Hendelse, Kategori, Tilstand};
@@ -73,7 +75,13 @@ pub struct Eierpost {
     /// Året eierposten ble kjøpt, når det er etter åpningsbalansen i `selskap.yaml`.
     /// En slik post er ikke med i åpningsbalansen: kjøpet står i bankeksporten.
     pub kjopt_aar: Option<i32>,
+    /// Året hele eierposten ble solgt. Posten blir stående i `selskap.yaml`, fordi
+    /// åpningsbalansen bygger på den, men selskapet eier den ikke lenger ved utgangen av året.
+    pub solgt_aar: Option<i32>,
 }
+
+/// Et salg slik transaksjonsloggen viser det: teksten i banken, balanselinjen og kostprisen.
+pub type Salgslinje = (String, Kategori, i64);
 
 impl Eierpost {
     /// Kontroll etter rskl. § 1-3: over 50 %, eller som oppgitt.
@@ -117,15 +125,71 @@ pub struct Selskap {
     pub eierposter: Vec<Eierpost>,
     /// Selskapene som har lånt selskapet penger: (navn, org.nr.).
     pub laangivere: Vec<(String, String)>,
+    /// Årene noen andre sender inn, og som eieren bare fører for å sammenligne. De kan ikke
+    /// sendes fra Ekorn.
+    pub bare_sammenligning: Vec<i32>,
+}
+
+/// `bare_sammenligning`: ett år eller en liste. Et merke som ikke kan leses, er en feil: ble det
+/// oversett, kunne året blitt sendt inn to ganger.
+fn sammenligningsaar(y: &Yaml) -> Result<Vec<i32>, String> {
+    let feil = || tr!("bare_sammenligning i selskap.yaml skal være årstall, for eksempel [2026].");
+    match y {
+        Yaml::BadValue | Yaml::Null => Ok(Vec::new()),
+        Yaml::Array(v) => v.iter().map(|a| aarstall(a).ok_or_else(feil)).collect(),
+        ett => aarstall(ett).map(|a| vec![a]).ok_or_else(feil),
+    }
 }
 
 impl Selskap {
+    /// Eierpostene selskapet eide på et tidspunkt i året, med nummeret i `eierposter`.
+    pub fn eid_i(&self, aar: i32) -> impl Iterator<Item = (usize, &Eierpost)> {
+        self.eierposter.iter().enumerate().filter(move |(_, p)| p.kjopt_aar.is_none_or(|k| k <= aar) && p.solgt_aar.is_none_or(|s| s >= aar))
+    }
+
+    /// Eierposten hvert salg gjelder: den teksten i banken navngir. Navngir den ingen, er det den
+    /// eneste med den kostprisen, ellers den eneste på balanselinjen. `None` når det ikke kan
+    /// avgjøres.
+    fn solgte(&self, aar: i32, salg: &[Salgslinje]) -> Vec<Option<usize>> {
+        let mut igjen: BTreeMap<usize, i64> = self.eid_i(aar).map(|(i, p)| (i, p.kostpris)).collect();
+        let den_eneste = |v: Vec<usize>| if let [i] = v[..] { Some(i) } else { None };
+        salg.iter()
+            .map(|(tekst, kategori, kost)| {
+                let tekst = norm(tekst);
+                let mulige: Vec<usize> = igjen.iter().filter(|(i, rest)| *rest >= kost && self.eierposter[**i].kategori().ok() == Some(*kategori)).map(|(i, _)| *i).collect();
+                let blant = |vilkaar: &dyn Fn(usize) -> bool| den_eneste(mulige.iter().copied().filter(|i| vilkaar(*i)).collect());
+                let navngitt = |i: usize| !self.eierposter[i].selskap.trim().is_empty() && tekst.contains(&norm(&self.eierposter[i].selskap));
+                let valgt = if igjen.keys().any(|i| navngitt(*i)) { blant(&navngitt) } else { blant(&|i| igjen[&i] == *kost).or_else(|| blant(&|_| true)) };
+                if let Some(rest) = valgt.and_then(|i| igjen.get_mut(&i)) {
+                    *rest -= kost;
+                }
+                valgt
+            })
+            .collect()
+    }
+
+    /// Eierpostene selskapet eier 31.12, med kostprisen som er igjen etter salgene i året.
+    pub fn eierposter_31_12(&self, aar: i32, salg: &[Salgslinje]) -> Vec<(&Eierpost, i64)> {
+        let solgte = self.solgte(aar, salg);
+        self.eid_i(aar)
+            .filter(|(_, p)| p.solgt_aar != Some(aar))
+            .map(|(i, p)| (p, p.kostpris - solgte.iter().zip(salg).filter(|(s, _)| **s == Some(i)).map(|(_, (_, _, kost))| kost).sum::<i64>()))
+            .filter(|(p, rest)| *rest > 0 || p.kostpris == 0)
+            .collect()
+    }
+
     /// Åpningsbalansen for det første året som føres i Ekorn. Eierposter kjøpt i året
     /// eller senere regnes ikke med: de kommer inn når kjøpet føres. Poster kjøpt
-    /// tidligere sto i balansen ved inngangen til året.
+    /// tidligere sto i balansen ved inngangen til året, med mindre de også var solgt.
     pub fn aapning_for(&self, aar: i32) -> Aapning {
         let mut a = self.aapning.clone();
-        for p in self.eierposter.iter().filter(|p| p.kjopt_aar.is_some_and(|k| k < aar)) {
+        let solgt = |p: &&Eierpost| p.solgt_aar.is_some_and(|s| s < aar);
+        for p in self.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).filter(solgt) {
+            if let Ok(k) = p.kategori() {
+                *a.eierpost(k) -= p.kostpris;
+            }
+        }
+        for p in self.eierposter.iter().filter(|p| p.kjopt_aar.is_some_and(|k| k < aar) && !solgt(p)) {
             if let Ok(k) = p.kategori() {
                 *a.eierpost(k) += p.kostpris;
             }
@@ -164,6 +228,10 @@ fn tekst(y: &Yaml) -> String {
     }
 }
 
+fn aarstall(y: &Yaml) -> Option<i32> {
+    y.as_i64().and_then(|a| i32::try_from(a).ok())
+}
+
 fn for_stort_beloep() -> String {
     tr!("selskap.yaml har et beløp som er større enn Ekorn regner med (13 sifre i kroner). Kontroller fila.")
 }
@@ -182,7 +250,7 @@ impl Selskap {
         let kr = |y: &Yaml| tall(y).unwrap_or(0);
         let eierposter: Vec<Eierpost> = rot["eierposter"]
             .as_vec()
-            .map(|v| v.iter().map(|p| Eierpost { selskap: tekst(&p["selskap"]), eierandel: tall(&p["eierandel_prosent"]), kostpris: kr(&p["kostpris"]), datterselskap: p["datterselskap"].as_bool(), kjopt_aar: p["kjopt_aar"].as_i64().and_then(|a| i32::try_from(a).ok()) }).collect())
+            .map(|v| v.iter().map(|p| Eierpost { selskap: tekst(&p["selskap"]), eierandel: tall(&p["eierandel_prosent"]), kostpris: kr(&p["kostpris"]), datterselskap: p["datterselskap"].as_bool(), kjopt_aar: aarstall(&p["kjopt_aar"]), solgt_aar: aarstall(&p["solgt_aar"]) }).collect())
             .unwrap_or_default();
         if for_stort.get() {
             return Err(for_stort_beloep());
@@ -200,13 +268,14 @@ impl Selskap {
             navn: tekst(&s["navn"]),
             org_nummer: tekst(&s["org_nummer"]),
             aksjekapital,
-            stiftelsesaar: s["stiftelsesaar"].as_i64().and_then(|a| i32::try_from(a).ok()),
+            stiftelsesaar: aarstall(&s["stiftelsesaar"]),
             forretningsadresse: tekst(&s["forretningsadresse"]),
             kontaktperson: [tekst(&s["daglig_leder"]), tekst(&s["styreleder"])].into_iter().find(|t| !t.trim().is_empty()).unwrap_or_default(),
             eiere: rot["aksjonaerer"].as_vec().map(|v| v.iter().map(|e| (tekst(&e["navn"]), tekst(&e["org_nummer"]))).filter(|(n, _)| !n.is_empty()).collect()).unwrap_or_default(),
             aapning: Aapning { bank: kr(&a["bankinnskudd"]), datter, tilknyttet, andre, aksjekapital, overkurs: kr(&a["overkursfond"]), annen_ek: kr(&a["annen_egenkapital"]), laan: kr(&a["laan_fra_aksjonaer"]), andre_laan: kr(&a["andre_langsiktige_laan"]), lev: kr(&a["leverandoergjeld"]), skatt: kr(&a["betalbar_skatt"]), avsatt: kr(&a["avsatt_utbytte"]), fremfoert: 0 },
             eierposter,
             laangivere: rot["laangivere"].as_vec().map(|v| v.iter().map(|l| (tekst(&l["selskap"]), tekst(&l["org_nummer"]))).filter(|(n, _)| !n.trim().is_empty()).collect()).unwrap_or_default(),
+            bare_sammenligning: sammenligningsaar(&rot["bare_sammenligning"])?,
         };
         if for_stort.get() { Err(for_stort_beloep()) } else { Ok(selskap) }
     }
@@ -385,6 +454,11 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
         return krev(false, Driftskostnad { belop: b });
     }
     Err(tr!("«{beskrivelse}»: Ekorn kjenner ikke klassifiseringen «{klass}». Bruk betegnelsene i bokforing-skillen under «Transaksjonslogg».", beskrivelse, klass))
+}
+
+/// Salgene i sporet, slik [`Selskap::eierposter_31_12`] trenger dem.
+pub fn salg_i(spor: &[Post]) -> Vec<Salgslinje> {
+    spor.iter().filter_map(|p| if let Hendelse::Salg { kost, kategori, .. } = p.hendelse { Some((p.beskrivelse.clone(), kategori, kost)) } else { None }).collect()
 }
 
 /// En hendelse med det som trengs for å finne tilbake til bilaget.

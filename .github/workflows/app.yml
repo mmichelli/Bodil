@@ -5,9 +5,9 @@ name: App
 on:
   push:
     branches: [main]
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "tests/fixtures/**", "skjema/saf-t/**", "selskap.example.yaml", "selskap.example.en.yaml", ".github/workflows/app.yml"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "tests/fixtures/**", "skjema/**", "selskap.example.yaml", "selskap.example.en.yaml", ".github/workflows/app.yml"]
   pull_request:
-    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "tests/fixtures/**", "skjema/saf-t/**", "selskap.example.yaml", "selskap.example.en.yaml", ".github/workflows/app.yml"]
+    paths: ["crates/**", "Cargo.toml", "Cargo.lock", "tests/fixtures/**", "skjema/**", "selskap.example.yaml", "selskap.example.en.yaml", ".github/workflows/app.yml"]
 
 permissions:
   contents: read

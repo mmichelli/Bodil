@@ -11,7 +11,7 @@ Et innsendt år skal ikke kunne endres uten at det synes (bokføringsloven § 4 
 3. **Send til regnskapsføreren:** `ekorn regnskapsforer 2025` lager en pakke med alt regnskapsføreren trenger (se under). Svaret kommer tilbake som `regnskapsforer.yaml`.
 4. **Protokoll:** `ekorn protokoll 2025` lager protokollen for generalforsamlingen.
 5. **Tallgrunnlag og filer til myndighetene:** `ekorn config 2025` og `ekorn innsending 2025`. Ekorn sender ingenting her.
-6. **Send inn:** `ekorn send 2025 <dokument>` (`docs/maskinporten.md`), eller selv i Altinn (ikke aksjonærregisteroppgaven, som bare kan sendes fra et regnskapsprogram). Ekorn sender bare når regnskapsføreren ikke har åpne merknader.
+6. **Send inn:** `ekorn send 2025 <dokument>` (`docs/maskinporten.md`), eller årsregnskapet selv i Altinn (skattemeldingen og aksjonærregisteroppgaven kan bare sendes fra et regnskapsprogram). Ekorn sender bare når regnskapsføreren ikke har åpne merknader.
 7. **Lås året** når innsendingen er bekreftet: `ekorn laas 2025`. Ekorn spør først: en lås kan ikke angres.
 8. **Sikre året:** `ekorn sikre 2025 --til <mappe>`.
 
@@ -61,7 +61,7 @@ Fra da av regner `ekorn kontroller` ut alt på nytt og stopper på:
 
 ## Rette en feil i et låst år
 
-Ikke endre det låste året. Før et rettebilag i det åpne året, med en forklaring som viser til det opprinnelige bilaget, og la det gå gjennom den vanlige kontrollen. Påvirker feilen skattemeldingen eller årsregnskapet som er sendt inn, er det en sak for regnskapsføreren: da kan det være nødvendig å sende inn på nytt.
+Ikke endre det låste året. Veiviseren kan ikke føre rettelsen ennå, så ta den med en regnskapsfører: det blir et rettebilag i det åpne året, med en forklaring som viser til det opprinnelige bilaget. Påvirker feilen skattemeldingen eller årsregnskapet som er sendt inn, må også det som er levert rettes. Å rette det bare i årets regnskap er ikke nok.
 
 Har du endret en fil i et låst år ved et uhell, legg den tilbake fra den sikrede kopien (eller fra git).
 

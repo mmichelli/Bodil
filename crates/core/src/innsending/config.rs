@@ -108,6 +108,7 @@ impl Resultatregnskap {
 #[derive(Debug, Clone, Default)]
 pub struct Balanse {
     pub aksjer_i_datterselskap: f64,
+    pub investeringer_i_tilknyttet_selskap: f64,
     pub andre_aksjer: f64,
     pub langsiktige_fordringer: f64,
     pub kortsiktige_fordringer: f64,
@@ -125,11 +126,14 @@ pub struct Balanse {
 }
 
 impl Balanse {
-    /// Hver post rundet til hele kroner, se [`Resultatregnskap::i_hele_kroner`].
+    /// Hver post rundet til hele kroner, se [`Resultatregnskap::i_hele_kroner`]. Går balansen
+    /// opp i øre, skal den også gjøre det i hele kroner: annen egenkapital tar de få kronene
+    /// avrundingen av hver post gir. En balanse som ikke går opp, rettes ikke her.
     pub fn i_hele_kroner(&self) -> Balanse {
         let k = |v: f64| v.round_ties_even();
-        Balanse {
+        let mut rundet = Balanse {
             aksjer_i_datterselskap: k(self.aksjer_i_datterselskap),
+            investeringer_i_tilknyttet_selskap: k(self.investeringer_i_tilknyttet_selskap),
             andre_aksjer: k(self.andre_aksjer),
             langsiktige_fordringer: k(self.langsiktige_fordringer),
             kortsiktige_fordringer: k(self.kortsiktige_fordringer),
@@ -144,11 +148,15 @@ impl Balanse {
             skyldige_offentlige_avgifter: k(self.skyldige_offentlige_avgifter),
             avsatt_utbytte: k(self.avsatt_utbytte),
             annen_kortsiktig_gjeld: k(self.annen_kortsiktig_gjeld),
+        };
+        if self.er_i_balanse() {
+            rundet.annen_egenkapital += rundet.differanse();
         }
+        rundet
     }
 
     pub fn sum_anleggsmidler(&self) -> f64 {
-        self.aksjer_i_datterselskap + self.andre_aksjer + self.langsiktige_fordringer
+        self.aksjer_i_datterselskap + self.investeringer_i_tilknyttet_selskap + self.andre_aksjer + self.langsiktige_fordringer
     }
     pub fn sum_omloepsmidler(&self) -> f64 {
         self.kortsiktige_fordringer + self.bankinnskudd
@@ -193,6 +201,18 @@ pub struct Aarsregnskap {
 }
 
 impl Aarsregnskap {
+    /// Tallene slik de sendes, i hele kroner. Årsregnskapet og skattemeldingen bygges begge av
+    /// disse, så de ikke kan vise ulike tall for det samme.
+    pub fn i_hele_kroner(&self) -> Aarsregnskap {
+        Aarsregnskap {
+            resultat: self.resultat.i_hele_kroner(),
+            balanse: self.balanse.i_hele_kroner(),
+            fjor_resultat: self.fjor_resultat.i_hele_kroner(),
+            fjor_balanse: self.fjor_balanse.i_hele_kroner(),
+            ..self.clone()
+        }
+    }
+
     /// Første dag i regnskapsperioden. 1. januar med mindre noe annet er oppgitt.
     pub fn periode_start(&self) -> NaiveDate {
         self.regnskapsstart.or_else(|| NaiveDate::from_ymd_opt(self.regnskapsaar, 1, 1)).unwrap_or_default()
@@ -276,8 +296,14 @@ pub struct SkattemeldingKonfig {
     /// Eierandel i selskapet som deler ut utbytte, i prosent.
     pub eierandel_for_fritaksmetoden: f64,
     pub boersnotert: bool,
-    /// Formuesverdi av aksjene selskapet eier (RF-1088S post 209).
-    pub formuesverdi_aksjer: f64,
+    /// Formuesverdi av aksjene selskapet eier (RF-1088S post 209). 0 når selskapet ikke
+    /// eier aksjer, `None` når den ikke er oppgitt.
+    pub formuesverdi_aksjer: Option<f64>,
+    /// Den delen av avsatt utbytte som er foreslått for året, og ikke vedtatt per 31.12.
+    pub foreslaatt_utbytte: f64,
+    /// Lånet fra aksjonær per 31.12, enten det er lang- eller kortsiktig, når selskapet hadde
+    /// et slikt lån i løpet av året. 0 når det er betalt tilbake, `None` uten lån.
+    pub laan_fra_aksjonaer: Option<f64>,
     /// Overstyrer den beregnede netto formuesverdien bak aksjene.
     pub samlet_verdi_bak_aksjene: Option<f64>,
     /// Valgfri, komplett kodefordeling for næringsspesifikasjonen.
@@ -286,7 +312,7 @@ pub struct SkattemeldingKonfig {
 
 impl Default for SkattemeldingKonfig {
     fn default() -> Self {
-        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, boersnotert: false, formuesverdi_aksjer: 0.0, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
+        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, boersnotert: false, formuesverdi_aksjer: None, foreslaatt_utbytte: 0.0, laan_fra_aksjonaer: None, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
     }
 }
 
@@ -335,6 +361,9 @@ fn tall(y: &Yaml, felt: &str) -> Result<f64, KonfigFeil> {
     }
     som_tall(y).ok_or(()).or_else(|()| feil(tr!("{felt} må være et tall (fikk «{verdi}»).", felt, verdi = vist(y)), felt))
 }
+
+/// Merket for et tall eieren ikke har ennå (`skattemelding.formuesverdi_aksjer`).
+pub const VENTER_PAA_TALL: &str = "mangler";
 
 fn valgfritt_tall(y: &Yaml, felt: &str) -> Result<Option<f64>, KonfigFeil> {
     if er_tom(y) { Ok(None) } else { tall(y, felt).map(Some) }
@@ -463,6 +492,7 @@ fn les_balanse(b: &Yaml, felt: &str) -> Result<Balanse, KonfigFeil> {
     let (ek, lg, kg) = ("egenkapital_og_gjeld.egenkapital", "egenkapital_og_gjeld.langsiktig_gjeld", "egenkapital_og_gjeld.kortsiktig_gjeld");
     Ok(Balanse {
         aksjer_i_datterselskap: t(am, "aksjer_i_datterselskap")?,
+        investeringer_i_tilknyttet_selskap: t(am, "investeringer_i_tilknyttet_selskap")?,
         andre_aksjer: t(am, "andre_aksjer")?,
         langsiktige_fordringer: t(am, "langsiktige_fordringer")?,
         kortsiktige_fordringer: t(om, "kortsiktige_fordringer")?,
@@ -676,7 +706,12 @@ fn les_skattekonfig(rot: &Yaml) -> Result<SkattemeldingKonfig, KonfigFeil> {
         anvend_fritaksmetoden: boolsk(sm, "anvend_fritaksmetoden", true, "skattemelding.anvend_fritaksmetoden")?,
         eierandel_for_fritaksmetoden: eierandel(hent(sm, "eierandel_for_fritaksmetoden"))?,
         boersnotert: boolsk(sm, "boersnotert", false, "skattemelding.boersnotert")?,
-        formuesverdi_aksjer: tall(hent(sm, "formuesverdi_aksjer"), "skattemelding.formuesverdi_aksjer")?,
+        formuesverdi_aksjer: match hent(sm, "formuesverdi_aksjer") {
+            y if y.as_str() == Some(VENTER_PAA_TALL) => return Err(KonfigFeil { melding: tr!("Formuesverdien av aksjene selskapet eier mangler, så skattemeldingen kan ikke lages ennå. Oppgi den når du har den: ekorn config <år>"), felt: "skattemelding.formuesverdi_aksjer".into() }),
+            y => valgfritt_tall(y, "skattemelding.formuesverdi_aksjer")?,
+        },
+        foreslaatt_utbytte: tall(hent(sm, "foreslaatt_utbytte"), "skattemelding.foreslaatt_utbytte")?,
+        laan_fra_aksjonaer: valgfritt_tall(hent(sm, "laan_fra_aksjonaer"), "skattemelding.laan_fra_aksjonaer")?,
         samlet_verdi_bak_aksjene: valgfritt_tall(hent(sm, "samlet_verdi_bak_aksjene"), "skattemelding.samlet_verdi_bak_aksjene")?,
         naeringsspesifikasjonsposter: les_naeringsposter(rot)?,
     })

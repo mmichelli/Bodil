@@ -62,10 +62,16 @@ pub struct Eierpost {
     pub kostpris: i64,
     /// Kjøpt i et år Ekorn fører: da er posten ikke med i åpningsbalansen.
     pub kjopt_aar: Option<i32>,
+    /// Året hele posten ble solgt. Den blir stående, for åpningsbalansen bygger på den.
+    pub solgt_aar: Option<i32>,
 }
 
 /// Første linje i en `selskap.yaml` skjemaet har skrevet, på bokmål og engelsk.
 const SKJEMAHODE: [&str; 2] = ["# Stamdata for selskapet (selskap.yaml), fylt inn fra skjemaet i Ekorn.", "# The company's master data (selskap.yaml), filled in from the form in Ekorn."];
+
+fn aarstall(y: &yaml_rust2::Yaml) -> Option<i32> {
+    y.as_i64().and_then(|a| i32::try_from(a).ok())
+}
 
 fn fra_skjemaet(tekst: &str) -> bool {
     tekst.lines().next().is_some_and(|l| SKJEMAHODE.contains(&l))
@@ -124,7 +130,7 @@ pub fn les_fil(rot: &Path) -> Option<Skjema> {
         leverandoergjeld: tall(&aap["leverandoergjeld"]),
         eierposter: dok["eierposter"]
             .as_vec()
-            .map(|v| v.iter().map(|p| Eierpost { selskap: t(&p["selskap"]), org_nummer: t(&p["org_nummer"]), eierandel_prosent: t(&p["eierandel_prosent"]), kostpris: tall(&p["kostpris"]), kjopt_aar: p["kjopt_aar"].as_i64().and_then(|a| i32::try_from(a).ok()) }).collect())
+            .map(|v| v.iter().map(|p| Eierpost { selskap: t(&p["selskap"]), org_nummer: t(&p["org_nummer"]), eierandel_prosent: t(&p["eierandel_prosent"]), kostpris: tall(&p["kostpris"]), kjopt_aar: aarstall(&p["kjopt_aar"]), solgt_aar: aarstall(&p["solgt_aar"]) }).collect())
             .unwrap_or_default(),
     })
 }
@@ -274,6 +280,9 @@ pub fn feil(s: &Skjema) -> Vec<(String, String)> {
         if p.kostpris <= 0 {
             legg("eierpost.kostpris", tr!("Skriv hva aksjene i {selskap} kostet.", selskap = p.selskap.trim()));
         }
+        if p.kjopt_aar.zip(p.solgt_aar).is_some_and(|(kjopt, solgt)| solgt < kjopt) {
+            legg("eierpost.solgt_aar", tr!("Aksjene i {selskap} kan ikke være solgt før de ble kjøpt.", selskap = p.selskap.trim()));
+        }
     }
     ut
 }
@@ -395,6 +404,9 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
             nye.push(format!("    kostpris: {}", p.kostpris));
             if let Some(a) = p.kjopt_aar {
                 nye.push(format!("    kjopt_aar: {a}"));
+            }
+            if let Some(a) = p.solgt_aar {
+                nye.push(format!("    solgt_aar: {a}"));
             }
         }
         let hode = if s.eierposter.is_empty() { "eierposter: []".to_string() } else { "eierposter:".to_string() };

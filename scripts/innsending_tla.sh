@@ -33,6 +33,7 @@ motproeve() {
 
 echo "Motprøver (hver fjerner én vakt):"
 motproeve laas-under-sending LaastErLaast 's/(Laas ==\n    \/\\ ~laast\n)    \/\\ sender = "ingen"\n/$1/'
+motproeve laas-mens-usikkert LaastErAvklart 's/    \/\\ \\A d \\in Dok : ~usikker\[d\]\n//'
 motproeve send-fra-laast-aar LaastErLaast 's/(KanStarte\(d\) ==\n    \/\\ sender = "ingen"\n)    \/\\ ~laast\n/$1/'
 motproeve mistet-svar-ikke-usikkert IngenStilleLevering 's/(Kanskje kom det fram\. Ekorn vet ikke, og sier det\.\n.*?\n.*?\n)              \/\\ usikker. = \[usikker EXCEPT !\[d\] = TRUE\]\n/$1              \/\\ UNCHANGED usikker\n/'
 motproeve aarsregnskap-paa-nytt-mens-usikkert EnTilSignering 's/    \/\\ ~\(d = "aarsregnskap" \/\\ \(usikker\[d\] \\\/ kvittering\[d\] # 0\)\)\n//'
@@ -48,4 +49,4 @@ for inv in KanLevere KanSigneres KanBliUsikker KanBliEndretEtterSending; do
   sed "s/^INVARIANTS.*/INVARIANTS $inv/; /^    [A-Z][A-Za-z]*$/d" "$rot/tla/MCInnsending.cfg" > "$m/MC.cfg"
   kjor "$m" MC.cfg | grep -q "Invariant $inv is violated" || { echo "$inv brytes ikke: den delen av modellen nås aldri."; exit 1; }
 done
-echo "OK: Innsending.tla holder ($tilstander), alle 9 motprøvene ble fanget, og levering, signering, usikkerhet og endring etter sending nås."
+echo "OK: Innsending.tla holder ($tilstander), alle 10 motprøvene ble fanget, og levering, signering, usikkerhet og endring etter sending nås."

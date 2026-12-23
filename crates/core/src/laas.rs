@@ -254,7 +254,7 @@ pub fn laas(rot: &Path, aar: i32, i_dag: &str) -> Result<Vec<String>, String> {
     let mappe = rot.join(aar.to_string());
     let laasfil = mappe.join(LAASFIL);
     if laasfil.exists() {
-        return Err(tr!("{aar} er allerede låst. En lås skrives ikke på nytt: rett feil med et bilag i det åpne året.", aar));
+        return Err(tr!("{aar} er allerede låst. En lås skrives ikke på nytt. Er noe feil: det som er levert, rettes hos dem som fikk det, og regnskapet i det åpne året. Ekorn kan ikke føre en slik rettelse ennå: spør en regnskapsfører.", aar));
     }
     if !mappe.join("regnskap.md").exists() {
         return Err(tr!("Fant ikke {aar}/regnskap.md. Året er ikke ført ferdig, og er ikke låst.", aar));

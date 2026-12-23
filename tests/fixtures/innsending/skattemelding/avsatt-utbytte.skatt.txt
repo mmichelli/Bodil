@@ -9,5 +9,5 @@ beregnet_skatt=55.00
 fritatt_gevinst_aksjer=0.00
 ikke_fradragsberettiget_tap_aksjer=0.00
 verdi_foer_rabatt=114695
-samlet_gjeld=78055
-verdi_bak_aksjene=36640
+samlet_gjeld=78000
+verdi_bak_aksjene=36695

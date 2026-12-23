@@ -109,10 +109,11 @@ fn hele_veien_fra_bankfil_til_laast_aar_i_terminalen() {
     assert!(ut.contains("Hvilken dato ble generalforsamlingen holdt") && ut.contains("er ikke en dato") && ut.contains("etter at året er slutt"), "{ut}");
     assert!(fs::read_to_string(rot.join("2025/protokoll.md")).unwrap().contains("**Dato for generalforsamling:** 20.05.2026"));
     // Config spør om formuesverdien, med forklaring.
-    // «Vet ikke» stopper uten å skrive noe, og sier hvordan tallet oppgis senere.
+    // «Vet ikke» gir et tallgrunnlag uten formuesverdien, og sier hvordan tallet oppgis senere.
     let (kode, ut) = kjor(rot, &["config", "2025"], "vet ikke\n");
-    assert_ne!(kode, 0, "{ut}");
-    assert!(ut.contains("Fjordheim Teknologi AS") && ut.contains("--formuesverdi") && !rot.join("2025/config.yaml").exists(), "{ut}");
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("Fjordheim Teknologi AS") && ut.contains("Skattemeldingen kan ikke lages før") && ut.contains("ekorn config 2025"), "{ut}");
+    assert!(fs::read_to_string(rot.join("2025/config.yaml")).unwrap().contains("formuesverdi_aksjer: mangler"));
     let (kode, ut) = kjor(rot, &["config", "2025"], "femti\n50 000\n");
     assert_eq!(kode, 0, "{ut}");
     assert!(ut.contains("Formuesverdien av aksjene") && ut.contains("RF-1088") && ut.contains("er ikke et beløp"), "{ut}");

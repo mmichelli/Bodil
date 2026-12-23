@@ -73,7 +73,7 @@ jobs:
         env:
           TLA2TOOLS_JAR: ${{ github.workspace }}/tla/tla2tools.jar
         run: scripts/lager_tla.sh
-      - name: Innsendingen (tla/Innsending.tla, og ni vakter fjernet med vilje)
+      - name: Innsendingen (tla/Innsending.tla, og ti vakter fjernet med vilje)
         env:
           TLA2TOOLS_JAR: ${{ github.workspace }}/tla/tla2tools.jar
         run: scripts/innsending_tla.sh

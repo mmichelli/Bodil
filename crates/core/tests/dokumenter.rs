@@ -287,15 +287,13 @@ fn skatt_som_ikke_kreves_inn_gir_lavere_skattekostnad_i_tallgrunnlaget_men_samme
 }
 
 #[test]
-fn tilknyttet_selskap_er_andre_aksjer_i_aarsregnskapet_og_kode_1332_i_naeringsspesifikasjonen() {
+fn tilknyttet_selskap_har_egen_linje_i_aarsregnskapet_og_kode_1332_i_naeringsspesifikasjonen() {
     let selskap = SELSKAP.replace("01010112345", "24847799354");
     let md = MD.replace("| Andre aksjer | 50 000 | 50 000 |", "| Investeringer i tilknyttet selskap | 50 000 | 50 000 |\n| Andre aksjer | 0 | 0 |");
     assert_ne!(md, MD);
     let config = d::config(&md, &selskap, &inn(0, Some("2025-05-20"))).unwrap();
-    // config.yaml har ingen linje for tilknyttet selskap: den står under andre_aksjer, begge år.
-    assert_eq!(config.matches("andre_aksjer: 50000\n").count(), 2, "{config}");
-    assert!(config.contains("naeringsspesifikasjon:\n  poster:\n") && config.contains("kode: \"1332\"\n      beloep: 50000\n"), "{config}");
-    assert!(!config.contains("kode: \"1350\""), "{config}");
+    assert_eq!(config.matches("investeringer_i_tilknyttet_selskap: 50000\n").count(), 2, "begge år: {config}");
+    assert!(config.contains("andre_aksjer: 0\n") && !config.contains("naeringsspesifikasjon:"), "{config}");
     let (foer, fjor) = GOLDEN.split_once("foregaaende_aar:").unwrap();
     let golden = format!("{foer}foregaaende_aar:{}", fjor.replacen("andre_driftskostnader: 0", "andre_driftskostnader: 100", 1));
     let (med, uten) = (innsending(&config), innsending(&golden));
@@ -310,6 +308,11 @@ fn tilknyttet_selskap_er_andre_aksjer_i_aarsregnskapet_og_kode_1332_i_naeringssp
                 d
             };
             assert_eq!(deler(&a.replace("1332", "1350")), deler(b));
+        } else if navn.contains("aarsregnskap") && navn.contains("underskjema") {
+            assert!(a.contains("<investeringTilknyttetSelskap>") && !a.contains("investeringAksjerAndeler"), "{a}");
+            assert!(b.contains("investeringAksjerAndeler") && !b.contains("investeringTilknyttetSelskap"), "{b}");
+        } else if navn.contains("aksjenote") {
+            assert!(a.contains("Investeringer i tilknyttet selskap"), "{a}");
         } else if !navn.contains("konvolutt") {
             assert_eq!(a, b, "{navn}");
         }

@@ -31,9 +31,11 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Renter långiveren har lagt til lånet (ikke en banktransaksjon) | Rentekostnader, med andre langsiktige lån som motpost. Se «Lån fra selskap» under |
 | Renter på lån i banken, renter betalt til eier (f.eks. på aksjonærlån) eller til Skatteetaten (rentetillegg, forsinkelsesrenter) | **Flagg og spør.** Et lån i banken er utenfor den låste modellen, renter til eier forutsetter en låneavtale, og renter til Skatteetaten kan blandes med skattebetalingen og har egne fradragsregler |
 | Betaling av en regning som sto som leverandørgjeld 01.01 | Reduserer leverandørgjeld (gjeld), er ikke en ny kostnad. Se «Ubetalte regninger» under |
+| Penger ut til eier for noe eieren har betalt for selskapet, med kvittering | Andre driftskostnader (utlegg). Flagg linja for regnskapsføreren. Lønn og honorar til eier er utenfor modellen |
+| Penger inn for arbeid, leie eller et styreverv, også fra et selskap på lista | Utenfor modellen: ikke utbytte, og fullt skattepliktig. Flagg og stopp |
 | Alle andre utbetalinger | Andre driftskostnader |
 | Kjøp av eierpost | Aksjer i datterselskap, investeringer i tilknyttet selskap eller andre aksjer (finansielt anleggsmiddel) til kostpris. Se «Datterselskap, tilknyttet selskap eller andre aksjer» under |
-| Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst eller tap ved realisasjon av aksjer. Se «Salg av eierpost» under |
+| Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst eller tap ved realisasjon av aksjer. Utbetalingen når et selskap er oppløst, er også oppgjør for aksjene og ikke utbytte (skatteloven § 10-37). Se «Salg av eierpost» under |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), er ikke en kostnad |
 | Betalbar skatt for fjoråret som ikke kreves inn (ikke en banktransaksjon) | Reduserer betalbar skatt mot årets skattekostnad. Se «Skatt som ikke kreves inn» under |
 
@@ -53,7 +55,7 @@ Blir årets beregnede skatt mellom 1 og 99 kr, skriv en merknad om at Skatteetat
 
 ### Innbetaling fra eier
 
-Penger inn fra eier føres som lån fra aksjonær når eieren bekrefter at det er et lån. Sier ikke teksten «lån», spør om det er lån eller egenkapital, og om lånet kan kreves tilbake innen ett år (da er det kortsiktig gjeld, rskl. § 6-2). Låneavtalen er bilaget (bokføringsloven § 10). Tyder beskrivelsen på en **kapitalforhøyelse** eller en **tilleggsinnbetaling** (for eksempel «kapitalforhøyelse», «aksjeinnskudd», «emisjon», «tilskudd»), skal du flagge og spørre i stedet. En kapitalforhøyelse krever vedtak i generalforsamlingen og registrering i Foretaksregisteret (aksjeloven kapittel 10) og endrer aksjekapitalen, ikke gjelden. Begge deler er utenfor den låste modellen: be brukeren avklare med regnskapsfører.
+Penger inn fra eier føres som lån fra aksjonær når eieren bekrefter at det er et lån. Sier ikke teksten både lån og hvem eieren er, spør om det er lån eller egenkapital, og om lånet kan kreves tilbake innen ett år (da er det kortsiktig gjeld, rskl. § 6-2). Låneavtalen er bilaget (bokføringsloven § 10). Tyder beskrivelsen på en **kapitalforhøyelse** eller en **tilleggsinnbetaling** (for eksempel «kapitalforhøyelse», «aksjeinnskudd», «emisjon», «tilskudd»), skal du flagge og spørre i stedet. En kapitalforhøyelse krever vedtak i generalforsamlingen og registrering i Foretaksregisteret (aksjeloven kapittel 10) og endrer aksjekapitalen, ikke gjelden. Begge deler er utenfor den låste modellen: be brukeren avklare med regnskapsfører.
 
 ### Utbytte eller nedbetaling
 
@@ -129,7 +131,7 @@ Eierposten står til kostpris. Ved salg fjernes kostprisen fra balanselinjen pos
 Uten denne linjen går ikke balansen opp når salgssummen avviker fra kostprisen.
 
 - **Delsalg:** fjern en forholdsmessig del av kostprisen (kostpris × solgte aksjer / aksjer i posten før salget). Er posten kjøpt i flere omganger til ulik pris, spør hvilken kostpris som gjelder i stedet for å velge.
-- **`selskap.yaml` må oppdateres av brukeren:** be brukeren fjerne eierposten (helt salg) eller redusere `kostpris` og `eierandel_prosent` (delsalg), slik at `eierposter` viser beholdningen per 31.12. Regn balansen ut fra den oppdaterte fila, og bekreft at summen stemmer med inngående kostpris minus det som er solgt. Det samme gjelder ved kjøp: be brukeren legge til posten.
+- **`selskap.yaml` må oppdateres av brukeren.** Helt salg: posten blir stående, med `solgt_aar: <år>`, for åpningsbalansen det første året bygger på den. Delsalg: `kostpris` og `eierandel_prosent` settes ned når året er låst, ikke før. Bekreft at kostprisen for det selskapet eier 31.12, stemmer med inngående kostpris minus det som er solgt. Ved kjøp: be brukeren legge til posten, med `kjopt_aar`.
 - **Kostpris, salgssum og dato** skal fremgå av bilag (avtale eller sluttseddel). Mangler salgssummen i bankeksporten, eller er den motregnet mot noe annet, flagg og spør.
 
 ## Beregning

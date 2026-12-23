@@ -171,9 +171,6 @@ en: No years to check yet.
 nb: Maskinporten er satt opp: nøkkelen og klienten finnes, og innsendingen går til {miljo}.
 en: Maskinporten is set up: the key and the client exist, and submissions go to {miljo}.
 
-nb: Maskinporten er ikke satt opp, så Ekorn kan ikke sende inn selv. Skattemeldingen og årsregnskapet kan leveres i Altinn i stedet.
-en: Maskinporten is not set up, so Ekorn cannot submit by itself. The tax return and the annual accounts can be filed in Altinn instead.
-
 nb: {e}. Se docs/maskinporten.md.
 en: {e}. See docs/maskinporten.md.
 
@@ -199,3 +196,6 @@ en: Create it with ekorn ny-nokkel. If you already have one, put it back from th
 
 nb: Nøkkelen til de krypterte kopiene er ikke laget ennå. Den trengs når et år er låst (ekorn ny-nokkel).
 en: The key for the encrypted copies has not been created yet. It is needed once a year is locked (ekorn ny-nokkel).
+
+nb: Maskinporten er ikke satt opp, så Ekorn kan ikke sende inn selv. Årsregnskapet kan leveres i Altinn i stedet. Skattemeldingen og aksjonærregisteroppgaven må sendes fra et regnskapsprogram: er det kort tid til fristen, spør en regnskapsfører.
+en: Maskinporten is not set up, so Ekorn cannot submit by itself. The annual accounts can be filed in Altinn instead. The tax return and the shareholder register return must be sent from accounting software: if the deadline is close, ask an accountant.

@@ -79,16 +79,20 @@ pub struct Bygg {
 /// Grunnlaget for formuen bak aksjene. Formuesverdien av aksjene selskapet eier (RF-1088S)
 /// erstatter bokført verdi, og bank og fordringer regnes til pålydende. `None` når verken
 /// formuesverdien eller en overstyring er oppgitt.
-pub fn formue_inputs(r: &Aarsregnskap, konfig: &SkattemeldingKonfig) -> Option<(i64, i64)> {
+///
+/// To poster i balansen er ikke gjeld her (skatteloven § 4-3 første ledd): utbyttet styret
+/// foreslår for året, som ikke er vedtatt og derfor ikke forfalt (bokstav d), og årets skatt,
+/// som ikke er fastsatt ved utgangen av året (bokstav e). Det som måtte stå igjen fra
+/// tidligere år av de to, er gjeld.
+pub fn formue_inputs(r: &Aarsregnskap, konfig: &SkattemeldingKonfig, aarets_skatt: f64) -> Option<(i64, i64)> {
     let b = &r.balanse;
-    let gjeld = heltall(b.sum_langsiktig_gjeld() + b.sum_kortsiktig_gjeld());
+    let uten = konfig.foreslaatt_utbytte.clamp(0.0, b.avsatt_utbytte.max(0.0)) + aarets_skatt.clamp(0.0, b.betalbar_skatt.max(0.0));
+    let gjeld = heltall(b.sum_langsiktig_gjeld() + b.sum_kortsiktig_gjeld() - uten);
     if let Some(overstyrt) = konfig.samlet_verdi_bak_aksjene {
         return Some((heltall(overstyrt).max(0) + gjeld, gjeld));
     }
-    if konfig.formuesverdi_aksjer == 0.0 {
-        return None;
-    }
-    Some((heltall(konfig.formuesverdi_aksjer + b.bankinnskudd + b.kortsiktige_fordringer + b.langsiktige_fordringer), gjeld))
+    let aksjer = konfig.formuesverdi_aksjer?;
+    Some((heltall(aksjer + b.bankinnskudd + b.kortsiktige_fordringer + b.langsiktige_fordringer), gjeld))
 }
 
 /// `<tag><beloep><beloepSomHeltall>1</beloepSomHeltall></beloep></tag>`, uten erOverstyrt.
@@ -137,8 +141,8 @@ fn skattemelding_xml(r: &Aarsregnskap, konfig: &SkattemeldingKonfig, beregning: 
 
     let opl = rot.barn("opplysningOmSkattesubjekt");
     opl.tekst("erBoersnotert", if konfig.boersnotert { "true" } else { "false" });
-    // Lån fra aksjonær er en ytelse mellom aksjonær og selskap.
-    opl.tekst("harYtelseMellomAksjonaerEllerNaerstaaendeOgSelskapEllerSelskapetsDatterselskap", if r.balanse.laan_fra_aksjonaer > 0.0 { "true" } else { "false" });
+    // Lån fra aksjonær er en ytelse mellom aksjonær og selskap, også når det er betalt tilbake i året.
+    opl.tekst("harYtelseMellomAksjonaerEllerNaerstaaendeOgSelskapEllerSelskapetsDatterselskap", if naering::laan_fra_aksjonaer(&r.balanse, konfig).is_some() { "true" } else { "false" });
 
     // En innsending mot en skjønnsfastsatt skattemelding er en klage, og må ha flagget.
     if skjoenn {
@@ -207,11 +211,7 @@ fn bygg_med(skjema: Option<Skjema>, yaml: &str, partsnummer: u64, dokument_id: O
     }
     // Skattemeldingen føres i hele kroner. Postene rundes først og summene regnes fra dem,
     // ellers kan en sum avvike med en krone fra postene den består av.
-    let mut r = r;
-    r.resultat = r.resultat.i_hele_kroner();
-    r.balanse = r.balanse.i_hele_kroner();
-    r.fjor_resultat = r.fjor_resultat.i_hele_kroner();
-    r.fjor_balanse = r.fjor_balanse.i_hele_kroner();
+    let r = r.i_hele_kroner();
     let (eiendeler, ek_og_gjeld) = (heltall(r.balanse.sum_eiendeler()), heltall(r.balanse.sum_egenkapital() + r.balanse.sum_langsiktig_gjeld() + r.balanse.sum_kortsiktig_gjeld()));
     if eiendeler != ek_og_gjeld {
         return Err(vec![tr!("Balansen går ikke opp i hele kroner: sum eiendeler er {eiendeler} kr, sum egenkapital og gjeld er {ek_og_gjeld} kr. Skatteetaten avviser en næringsspesifikasjon der de to ikke er like.", eiendeler, ek_og_gjeld)]);
@@ -230,7 +230,7 @@ fn bygg_med(skjema: Option<Skjema>, yaml: &str, partsnummer: u64, dokument_id: O
         return Err(ukjente);
     }
     let beregning = beregn_skatt(&r.resultat, &konfig);
-    let formue = formue_inputs(&r, &konfig);
+    let formue = formue_inputs(&r, &konfig, beregning.beregnet_skatt);
     let naeringsspesifikasjon = naering::generer(&r, partsnummer, &konfig, skjema).map_err(|e| vec![e])?;
     let skattemelding = skattemelding_xml(&r, &konfig, &beregning, formue, partsnummer, skjoenn, skjema);
     let konvolutt = konvolutt(&skattemelding, &naeringsspesifikasjon, r.regnskapsaar, &r.selskap.org_nummer, dokument_id, skjoenn);

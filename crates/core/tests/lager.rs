@@ -1006,3 +1006,15 @@ fn gjenopprettingsarket_paa_engelsk() {
     assert!(ark.contains("# Recovery sheet for") && ark.contains("Your key") && ark.contains("age -d -i nokkel.txt") && ark.contains(&m.eier_hemmelig), "{ark}");
     assert!(!ark.contains("Hente et år") && !ark.contains("Nøkkelen din"), "{ark}");
 }
+
+#[test]
+fn en_mappe_paa_samme_disk_som_regnskapet_gir_beskjed() {
+    let m = miljo();
+    for mappe in ["kopier", "Jottacloud"] {
+        fs::create_dir_all(m.base.join(mappe)).unwrap();
+    }
+    let ny = |navn: &str, mappe: &str| Plass { navn: navn.into(), slag: Slag::Mappe { sti: m.base.join(mappe) }, land: "NO".into(), drift: String::new() };
+    let svar = |p: Plass| lager::legg_til(&m.rot, &m.oppsett, p, None, I_DAG).unwrap().join("\n");
+    assert!(svar(ny("kopier", "kopier")).contains("samme disk som regnskapet"));
+    assert!(!svar(ny("jotta", "Jottacloud")).contains("samme disk"));
+}

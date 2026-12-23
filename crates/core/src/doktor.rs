@@ -240,7 +240,7 @@ fn aarene(rot: &Path) -> Vec<Linje> {
 fn innsending() -> Vec<Linje> {
     vec![match oppsett::les(&oppsett::mappe()) {
         Ok((_, miljo)) => Linje::ok(tr!("Maskinporten er satt opp: nøkkelen og klienten finnes, og innsendingen går til {miljo}.", miljo = miljo.vist())),
-        Err(e) => Linje::advarsel(tr!("Maskinporten er ikke satt opp, så Ekorn kan ikke sende inn selv. Skattemeldingen og årsregnskapet kan leveres i Altinn i stedet."), Some(tr!("{e}. Se docs/maskinporten.md.", e))),
+        Err(e) => Linje::advarsel(tr!("Maskinporten er ikke satt opp, så Ekorn kan ikke sende inn selv. Årsregnskapet kan leveres i Altinn i stedet. Skattemeldingen og aksjonærregisteroppgaven må sendes fra et regnskapsprogram: er det kort tid til fristen, spør en regnskapsfører."), Some(tr!("{e}. Se docs/maskinporten.md.", e))),
     }]
 }
 

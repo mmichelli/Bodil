@@ -194,9 +194,12 @@ Endre ==
                    forsoek, levert, tilSignering, signert, skrevetEtterLaas, sendtUtenPort>>
 
 (* Eieren låser året. Ikke mens noe sendes: kvitteringen skrives i årsmappa. *)
+(* Er det usikkert om noe kom fram, må det avklares først: etterpå kan      *)
+(* Ekorn verken skrive kvitteringen eller sende på nytt.                    *)
 Laas ==
     /\ ~laast
     /\ sender = "ingen"
+    /\ \A d \in Dok : ~usikker[d]
     /\ laast' = TRUE
     /\ UNCHANGED <<miljo, versjon, avvik, bilagOk, sender, steg, sendtVersjon,
                    kvittering, usikker, forsoek, levert, tilSignering, signert,
@@ -249,6 +252,9 @@ SendtErGjeldende ==
 
 \* Et låst år får ingen nye filer.
 LaastErLaast == ~skrevetEtterLaas
+
+\* Et låst år har ingenting som er usikkert.
+LaastErAvklart == laast => \A d \in Dok : ~usikker[d]
 
 \* Produksjon bare gjennom porten.
 IngenSendingUtenPort == ~sendtUtenPort

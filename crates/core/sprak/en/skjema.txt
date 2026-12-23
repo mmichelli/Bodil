@@ -60,6 +60,15 @@ en: Year of purchase (blank if bought before your first year in Ekorn)
 nb: Kjøpsåret skal være et årstall, for eksempel 2025, eller tomt.
 en: The year of purchase should be a year, such as 2025, or left blank.
 
+nb: Salgsår (tomt så lenge selskapet eier aksjene)
+en: Year of sale (blank for as long as the company owns the shares)
+
+nb: Salgsåret skal være et årstall, for eksempel 2025, eller tomt.
+en: The year of sale should be a year, such as 2025, or left blank.
+
+nb: Aksjene i {selskap} kan ikke være solgt før de ble kjøpt.
+en: The shares in {selskap} can't have been sold before they were bought.
+
 nb: Kostpris i kroner
 en: Cost in kroner
 

@@ -210,6 +210,7 @@ pub fn kort_status(hva: Hva, status: &Status) -> String {
         Status::Sendt(k) | Status::SendtMenEndret(k) if k.miljo == Miljo::Test => tr!("{dok}: prøvd mot testmiljøet, ikke levert.", dok),
         Status::SendtMenEndret(k) => tr!("{dok}: sendt {dag}, men filene er endret etterpå.", dok, dag = dag(k)),
         Status::Sendt(k) if hva == Hva::Aarsregnskap => tr!("{dok}: lastet opp {dag}. Levert først når du har signert i Altinn.", dok, dag = dag(k)),
+        Status::Sendt(k) if hva == Hva::Skattemelding => tr!("{dok}: lastet opp {dag}. Levert først når du har trykket «Send inn» i Altinn.", dok, dag = dag(k)),
         Status::Sendt(k) => tr!("{dok}: sendt {dag}.", dok, dag = dag(k)),
     }
 }
@@ -329,9 +330,9 @@ pub fn har_filer(rot: &Path, aar: i32) -> bool {
     ALLE.iter().any(|h| !filer(rot, aar, *h).is_empty())
 }
 
-/// Om aksjonærregisteroppgaven og årsregnskapet er sendt til produksjon, med filene slik de er nå.
+/// Om alle tre dokumentene er sendt til produksjon, med filene slik de er nå.
 pub fn sendt_paa_ordentlig(rot: &Path, aar: i32) -> bool {
-    [Hva::Aksjonaerregister, Hva::Aarsregnskap].iter().all(|h| kvittering(rot, aar, *h).is_some_and(|k| k.miljo == Miljo::Prod && !k.endret))
+    ALLE.iter().all(|h| kvittering(rot, aar, *h).is_some_and(|k| k.miljo == Miljo::Prod && !k.endret))
 }
 
 /// Om det eieren skrev i bekreftelsen er det som kreves: `send` i testmiljøet, og

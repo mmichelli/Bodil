@@ -33,6 +33,16 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Taggen og versjonen i Cargo.toml er den samme
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if ! grep -qx "version = \"${TAG#v}\"" Cargo.toml; then
+            echo "::error::Taggen er $TAG, men Cargo.toml har $(grep -m1 '^version' Cargo.toml)."; exit 1
+          fi
+
       - name: Rust-programmene
         shell: bash
         run: |

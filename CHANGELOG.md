@@ -13,6 +13,72 @@ sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
 
 ## [1.6.3]
 
+### Rettet: tall og opplysninger i skattemeldingen
+
+Feilene fantes i alle versjoner der Ekorn lager skattemeldingen selv. Har du laget filene for et år
+som ikke er sendt inn, lager du dem på nytt med `ekorn config <år>` og `ekorn innsending <år>`.
+Sier Ekorn at regnskapet ikke lenger er det veiviseren gir, kjører du `ekorn foer <år>` først.
+
+- **Formuen bak aksjene er med også når selskapet ikke eier aksjer 31.12**, eller aksjene er verdt
+  0 kroner. Før falt hele formuesdelen bort, også pengene i banken.
+- **Foreslått utbytte og årets skatt trekkes ikke fra som gjeld i formuen** (skatteloven § 4-3 første
+  ledd d og e). Et utbytte som er vedtatt og ikke betalt, er fortsatt gjeld.
+- **Et lån fra aksjonæren oppgis også når det er kortsiktig, eller er betalt tilbake i løpet av
+  året**, med saldoen 31.12.
+- **Notene nevner ikke lenger aksjer som er solgt**, og viser kostprisen som er igjen etter et
+  delsalg. En eierpost som er solgt, blir stående i `selskap.yaml` med det nye feltet `solgt_aar`
+  («Salgsår» i skjemaet). Det gamle rådet om å fjerne den ødela åpningsbalansen.
+- **Ekorn sier fra når eierpostene i `selskap.yaml` ikke stemmer med aksjene i regnskapet.**
+- **Penger inn med «lån» i teksten føres bare av seg selv som lån fra deg når teksten navngir deg**
+  eller sier eier eller aksjonær. Før ble også et lån fra banken, eller noen andres tilbakebetaling,
+  ført som et lån fra eieren uten spørsmål. Nå spør Ekorn.
+- **Øre i regnskapet stopper ikke lenger skattemeldingen.** Eide selskapet 20 til 50 % av et annet
+  selskap, eller sto en regning med øre ubetalt 31.12, kunne filene ikke lages, og eieren hadde ikke
+  noe å rette. Årsregnskapet og skattemeldingen bygges nå av de samme tallene i hele kroner.
+- **Aksjer i tilknyttet selskap står på sin egen linje i årsregnskapet som sendes inn**, som i
+  `regnskap.md`. Før sto de sammen med andre aksjer.
+- **Utbytte fra et datterselskap som selges i samme år, får 3 %-sjablonen.** Fullt fritak krever mer
+  enn 90 % ved utgangen av året (skatteloven §§ 2-38 og 10-4). Ekorn spør om eierandelen 31.12 når
+  aksjer i et datterselskap er solgt. Ble de solgt et tidligere år, spør Ekorn hva pengene er.
+- **Likvidasjonsutbytte føres ikke lenger av seg selv som vanlig utbytte.** Det er oppgjør for
+  aksjene (skatteloven § 10-37). Utbytte som er ført tilbake, spør Ekorn også om.
+
+### Rettet: hva som er sendt, og hva som må sendes
+
+- **Aksjonærregisteroppgaven kan sendes innen 31. januar.** Den venter ikke lenger på protokollen,
+  som gjerne kommer om våren, eller på formuesverdien av aksjene. Svar «vet ikke» på formuesverdien,
+  så lager Ekorn det som kan lages. Skattemeldingen kommer når du har tallet.
+- **En prøve mot testmiljøet teller ikke som sendt**, og hindrer ikke den ekte innsendingen. En
+  prøve kan heller ikke bytte ut kvitteringen for noe som er sendt på ordentlig.
+- **Skattemeldingen er «lastet opp», ikke «sendt», til du har trykket «Send inn» i Altinn.** Det står
+  på årskortet, i neste steg og før du låser.
+- **Året er ikke ferdig sendt før skattemeldingen også er det.** Før foreslo appene å låse uten den.
+- **Før låsen sier Ekorn hvilke dokumenter som ikke er sendt herfra**, og stopper når det er
+  usikkert om noe kom fram, eller når regnskapsføreren har åpne merknader. Har andre levert for
+  deg, kan du låse fra kortet.
+- **Ekorn sier ikke lenger at du kan fylle ut skattemeldingen selv i Altinn.** Et aksjeselskap
+  leverer den fra et regnskaps- eller årsoppgjørsprogram.
+- **Ekorn lover ikke lenger et rettebilag det ikke kan føre.** Rettelser av et låst år kommer i en
+  senere versjon.
+- **En bilagsliste som ikke kan leses, er et avvik.** Før ble den regnet som tom.
+
+### Rettet: feil som er lette å gjøre
+
+- **Penger til deg selv er bare en kostnad når du har lagt ut for selskapet** og har kvitteringen.
+  Linja merkes for regnskapsføreren. Lønn og honorar til deg stopper året.
+- **En faktura, et honorar eller leie er ikke utbytte**, heller ikke fra et selskap du eier i.
+  Ekorn sier det, og merker linja når du svarer noe annet.
+- **Formuesverdien gjelder alle aksjene til sammen.** Teksten ba om verdien per aksje. Er tallet
+  under en tidel av det aksjene kostet, spør Ekorn om det er verdien av én aksje.
+- **Nedbetaling av lån viser lånet før og etter**, og minner om at et utbytte er noe annet.
+- **Et lagringssted på samme disk som regnskapet eller et annet lagringssted gir beskjed.**
+
+### Nytt: år du bare sammenligner
+
+- **`bare_sammenligning: [2026]` i `selskap.yaml` sperrer året for innsending** fra terminalen og
+  appene. Bruk det når regnskapsføreren sender inn, og du fører året i Ekorn for å se at dere
+  kommer til det samme.
+
 ### Appene svarer når du gjør noe
 
 - **Hele svarkortet kan trykkes**, ikke bare teksten øverst, og det valgte svaret lyser opp. Har

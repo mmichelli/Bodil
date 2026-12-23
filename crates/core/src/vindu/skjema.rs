@@ -98,6 +98,7 @@ pub fn postfelt() -> Vec<Felt> {
         felt("eierandel_prosent", tr!("Eierandel i prosent"), "tekst"),
         felt("kostpris", tr!("Kostpris i kroner"), "tall"),
         felt("kjopt_aar", tr!("Kjøpsår (tomt hvis kjøpt før det første året i Ekorn)"), "tall"),
+        felt("solgt_aar", tr!("Salgsår (tomt så lenge selskapet eier aksjene)"), "tall"),
     ]
 }
 
@@ -211,13 +212,17 @@ pub fn les(verdi: Leser, aksjonaerer: &[Leser], poster: &[Leser]) -> (Skjema, Ve
         if postfelt().iter().all(|f| p(f.id).trim().is_empty()) {
             continue;
         }
-        let aar = p("kjopt_aar").trim().to_string();
-        let kjopt_aar = if aar.is_empty() { None } else { aar.parse().ok() };
-        if !aar.is_empty() && kjopt_aar.is_none() {
-            postfeil.push(("eierpost.kjopt_aar".to_string(), tr!("Kjøpsåret skal være et årstall, for eksempel 2025, eller tomt.")));
-        }
+        let mut aarstall = |id: &str, melding: String| {
+            let aar = p(id).trim().parse().ok();
+            if aar.is_none() && !p(id).trim().is_empty() {
+                postfeil.push((format!("eierpost.{id}"), melding));
+            }
+            aar
+        };
+        let kjopt_aar = aarstall("kjopt_aar", tr!("Kjøpsåret skal være et årstall, for eksempel 2025, eller tomt."));
+        let solgt_aar = aarstall("solgt_aar", tr!("Salgsåret skal være et årstall, for eksempel 2025, eller tomt."));
         let kostpris = tall(p("kostpris"), "eierpost.kostpris".into());
-        s.eierposter.push(Eierpost { selskap: p("selskap"), org_nummer: p("org_nummer").replace(' ', ""), eierandel_prosent: p("eierandel_prosent"), kostpris, kjopt_aar });
+        s.eierposter.push(Eierpost { selskap: p("selskap"), org_nummer: p("org_nummer").replace(' ', ""), eierandel_prosent: p("eierandel_prosent"), kostpris, kjopt_aar, solgt_aar });
     }
     feil.extend(postfeil);
     (s, feil)
@@ -321,7 +326,8 @@ pub fn aksjonaer_verdier(a: &Aksjonaer) -> Vec<(&'static str, String)> {
 
 /// Feltene for en eierpost: (id, tekst).
 pub fn post_verdier(p: &Eierpost) -> Vec<(&'static str, String)> {
-    vec![("selskap", p.selskap.clone()), ("org_nummer", p.org_nummer.clone()), ("eierandel_prosent", p.eierandel_prosent.clone()), ("kostpris", p.kostpris.to_string()), ("kjopt_aar", p.kjopt_aar.map(|a| a.to_string()).unwrap_or_default())]
+    let aar = |a: Option<i32>| a.map(|a| a.to_string()).unwrap_or_default();
+    vec![("selskap", p.selskap.clone()), ("org_nummer", p.org_nummer.clone()), ("eierandel_prosent", p.eierandel_prosent.clone()), ("kostpris", p.kostpris.to_string()), ("kjopt_aar", aar(p.kjopt_aar)), ("solgt_aar", aar(p.solgt_aar))]
 }
 
 /// Et treff i søket, slik det vises.

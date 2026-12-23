@@ -21,8 +21,9 @@ Ekorns del, nøkkelen og prøven av innloggingen, tar minutter. Resten venter p�
 selskapet godtar Digdirs bruksvilkår, at Skatteetaten gir selskapet tilgang til
 aksjonærregisteret, og at en systembruker godkjennes for selskapet i Altinn. Hvor lang tid
 godkjenningene tar, avhenger av dem, og det kan ikke Ekorn love noe om. Begynn i god tid før
-den første fristen. Er fristen nær og oppsettet ikke klart, lever skattemeldingen og årsregnskapet
-selv i Altinn i år.
+den første fristen. Er fristen nær og oppsettet ikke klart, lever årsregnskapet selv
+i Altinn i år. Skattemeldingen og aksjonærregisteroppgaven kan et aksjeselskap bare levere fra
+et regnskaps- eller årsoppgjørsprogram: spør en regnskapsfører om å levere dem for deg.
 
 I vinduet ligger det samme under «Send inn» på årskortet.
 
