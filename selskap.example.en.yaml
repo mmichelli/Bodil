@@ -115,3 +115,7 @@ eierposter:
 #   navn: "Regnskap AS"
 #   bistand: bistand                 # utarbeidet: the accountant prepared the annual accounts.
 #                                    # bistand: the accountant assisted
+
+# Does an accountant do the books, while you use Ekorn alongside to compare? List those
+# years here, and they can't be filed from Ekorn by mistake.
+# bare_sammenligning: [2026]         # years you only compare

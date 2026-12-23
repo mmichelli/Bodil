@@ -189,3 +189,59 @@ fn det_som_er_endret_etter_at_eieren_saa_det_sendes_ikke() {
     // Avtrykket for ett dokument og ett miljø gjelder ikke et annet.
     assert_ne!(sett(rot, Sendes::Aksjonaerregister, Miljo::Test), sett(rot, Sendes::Skattemelding, Miljo::Test));
 }
+
+/// Regnskapsføreren sender inn året, og eieren fører det i Ekorn for å sammenligne.
+#[test]
+fn et_aar_som_bare_sammenlignes_kan_ikke_sendes() {
+    let t = klart_aar();
+    let rot = t.path();
+    let alle = [Sendes::Aksjonaerregister, Sendes::Aarsregnskap, Sendes::Skattemelding];
+    let avtrykk = sett(rot, Sendes::Aksjonaerregister, Miljo::Test);
+    assert!(!avtrykk.is_empty());
+
+    for verdi in ["[2025]", "2025", "[2024, 2025]"] {
+        fs::write(rot.join("selskap.yaml"), format!("{SELSKAP}\nbare_sammenligning: {verdi}\n")).unwrap();
+        for hva in alle {
+            for miljo in [Miljo::Test, Miljo::Prod] {
+                let e = kjerne::kan_sendes(rot, 2025, hva, miljo).unwrap_err();
+                assert!(e.contains("bare_sammenligning") && e.contains("Ingenting er sendt"), "{verdi}: {e}");
+            }
+        }
+        // Heller ikke når eieren alt hadde sett på det som sendes, før året ble merket.
+        let mut o = Opptak(Vec::new(), Vec::new());
+        assert!(kjerne::send(rot, 2025, Sendes::Aksjonaerregister, "send", &avtrykk, &klient(), Miljo::Test, &mut o).is_err());
+        assert!(o.1.is_empty(), "ingen kall");
+        // Merket gjør ikke tallgrunnlaget utdatert.
+        assert_eq!(kjerne::config_avvik(rot, 2025), None);
+    }
+
+    // Neste steg ber ikke eieren sende, når året ellers er klart.
+    for r in kjerne::bilag(rot, 2025).unwrap().iter().filter(|r| r.krav.paakrevd && r.filer.is_empty()) {
+        let fil = rot.join(format!("bilag_{}.pdf", r.nr));
+        fs::write(&fil, format!("%PDF-1.4 syntetisk bilag {}", r.nr)).unwrap();
+        kjerne::legg_ved_bilag(rot, 2025, &r.nr.to_string(), &fil).unwrap();
+    }
+    kjerne::skriv_innsending(rot, 2025, None, Some(12345), "2026-12-18").unwrap();
+    let neste = kjerne::status(rot, 2025).neste.unwrap();
+    assert!(neste.starts_with("Sammenlign tallene") && !neste.contains("ekorn send"), "{neste}");
+
+    // Et annet år, eller ingen, sperrer ikke.
+    for verdi in ["[2026]", "[]", ""] {
+        fs::write(rot.join("selskap.yaml"), format!("{SELSKAP}\nbare_sammenligning: {verdi}\n")).unwrap();
+        assert!(kjerne::kan_sendes(rot, 2025, Sendes::Skattemelding, Miljo::Test).is_ok(), "{verdi}");
+    }
+    // Et merke Ekorn ikke forstår, stopper i stedet for å bli oversett.
+    for verdi in ["ja", "[i fjor]", "true"] {
+        fs::write(rot.join("selskap.yaml"), format!("{SELSKAP}\nbare_sammenligning: {verdi}\n")).unwrap();
+        let e = kjerne::kan_sendes(rot, 2025, Sendes::Skattemelding, Miljo::Test).unwrap_err();
+        assert!(e.contains("bare_sammenligning"), "{verdi}: {e}");
+    }
+}
+
+/// Skjemaet i vinduet skriver selskap.yaml på nytt, og skal ikke fjerne merket.
+#[test]
+fn skjemaet_beholder_merket_for_sammenligning() {
+    let mal = format!("{SELSKAP}\nbare_sammenligning: [2025]\n");
+    let s = ekorn_core::skjema::Skjema::default();
+    assert!(ekorn_core::skjema::yaml(&mal, &s).contains("\nbare_sammenligning: [2025]\n"));
+}

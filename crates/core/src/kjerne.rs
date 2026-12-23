@@ -708,7 +708,7 @@ pub fn veiviser_avvik(rot: &Path, aar: i32, md: &str) -> Option<String> {
     if !md.contains(VEIVISERMERKE) {
         return har_svar(rot, aar).then(|| tr!("{aar} har svar fra veiviseren ({aar}/svar.yaml), men {aar}/regnskap.md er ikke skrevet av den. Fila er endret eller byttet ut, så Ekorn kan ikke si at regnskapet følger av svarene dine. Skriv regnskapet på nytt fra svarene (ekorn foer {aar} --skriv --overskriv). Fører du året for hånd, flytt {aar}/svar.yaml ut av mappa.", aar));
     }
-    let hva = tr!("Regnskapet for {aar} er ikke lenger det veiviseren gir: bankfila, svarene eller regnskapet for {fjor} er endret etter at regnskapet ble skrevet, eller regnskapet er rettet for hånd.", aar, fjor = aar - 1);
+    let hva = tr!("Regnskapet for {aar} er ikke lenger det veiviseren gir: bankfila, svarene eller regnskapet for {fjor} er endret etter at regnskapet ble skrevet, regnskapet er rettet for hånd, eller Ekorn er oppdatert og fører noe annerledes nå.", aar, fjor = aar - 1);
     let gjoer = tr!("Åpne veiviseren (ekorn foer {aar}) for å se hva som er endret, og skriv regnskapet på nytt.", aar);
     // Er bare svarene endret etter at regnskapet ble skrevet (typisk et svar som er angret),
     // sies det rett ut, uten de andre mulige grunnene.
@@ -906,6 +906,9 @@ pub fn forfalt(rot: &Path, aar: i32, i_dag: NaiveDate) -> Option<String> {
 /// rekkefølgen fristene kommer.
 fn neste_innsending(rot: &Path, aar: i32) -> String {
     use crate::sending::tilstand::Sendestatus;
+    if trygt::les(rot, "selskap.yaml").ok().and_then(|t| spor::Selskap::les(&t).ok()).is_some_and(|s| s.bare_sammenligning.contains(&aar)) {
+        return tr!("Sammenlign tallene i {aar}/innsending/ med det regnskapsføreren sender inn. Året er merket som et du bare sammenligner, så Ekorn sender ingenting. Lås det (ekorn laas {aar}) når tallene er like og regnskapsføreren har fått kvitteringene.", aar);
+    }
     for hva in [Sendes::Aksjonaerregister, Sendes::Skattemelding, Sendes::Aarsregnskap] {
         let (dokument, navn) = (hva.vist(), hva.navn());
         match sendestatus(rot, aar, hva) {
@@ -1937,6 +1940,15 @@ impl Klargjort {
 fn send_klar(rot: &Path, aar: i32, hva: Sendes) -> Result<Klargjort, String> {
     if laas::er_laast(rot, aar) {
         return Err(tr!("{aar} er låst: året er allerede sendt inn og bekreftet. Ingenting er sendt.", aar));
+    }
+    // Uten selskap.yaml er ingenting merket. Kan den ikke leses, vet ikke Ekorn det, og stopper.
+    let selskap = match trygt::les(rot, "selskap.yaml") {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(spor::Selskap::default()),
+        Err(e) => Err(tr!("selskap.yaml kan ikke leses: {e}", e)),
+        Ok(t) => spor::Selskap::les(&t),
+    };
+    if selskap.map_err(|grunn| tr!("{grunn} Ingenting er sendt.", grunn))?.bare_sammenligning.contains(&aar) {
+        return Err(tr!("{aar} er merket som et år du bare sammenligner, fordi noen andre sender det inn (bare_sammenligning i selskap.yaml). Ingenting er sendt. Skal du sende det selv likevel, avtal det med regnskapsføreren først, og ta {aar} ut av bare_sammenligning.", aar));
     }
     let aarsmappe = rot.join(aar.to_string());
     let lag = tr!("Ingenting er sendt. Lag filene først: ekorn innsending {aar}", aar);

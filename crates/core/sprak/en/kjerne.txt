@@ -199,8 +199,8 @@ en: {aar}/{fil} cannot be read: {e}
 nb: {aar} er låst, og svarene endres ikke.
 en: {aar} is locked, and the answers are not changed.
 
-nb: Regnskapet for {aar} er ikke lenger det veiviseren gir: bankfila, svarene eller regnskapet for {fjor} er endret etter at regnskapet ble skrevet, eller regnskapet er rettet for hånd.
-en: The accounts for {aar} are no longer what the guide gives: the bank file, the answers, or the accounts for {fjor} changed after the accounts were written, or the accounts were edited by hand.
+nb: Regnskapet for {aar} er ikke lenger det veiviseren gir: bankfila, svarene eller regnskapet for {fjor} er endret etter at regnskapet ble skrevet, regnskapet er rettet for hånd, eller Ekorn er oppdatert og fører noe annerledes nå.
+en: The accounts for {aar} are no longer what the guide gives: the bank file, the answers, or the accounts for {fjor} changed after the accounts were written, the accounts were edited by hand, or Ekorn has been updated and now books something differently.
 
 nb: Åpne veiviseren (ekorn foer {aar}) for å se hva som er endret, og skriv regnskapet på nytt.
 en: Open the guide (ekorn guide {aar}) to see what changed, and write the accounts again.
@@ -1213,3 +1213,12 @@ en: 1 file is
 
 nb: {n} filer
 en: {n} files are
+
+nb: bare_sammenligning i selskap.yaml skal være årstall, for eksempel [2026].
+en: bare_sammenligning (years you only compare) in selskap.yaml must be years, for example [2026].
+
+nb: {aar} er merket som et år du bare sammenligner, fordi noen andre sender det inn (bare_sammenligning i selskap.yaml). Ingenting er sendt. Skal du sende det selv likevel, avtal det med regnskapsføreren først, og ta {aar} ut av bare_sammenligning.
+en: {aar} is marked as a year you only compare, because someone else files it (bare_sammenligning in selskap.yaml). Nothing has been sent. If you are going to file it yourself after all, agree that with the accountant first, then take {aar} out of bare_sammenligning.
+
+nb: Sammenlign tallene i {aar}/innsending/ med det regnskapsføreren sender inn. Året er merket som et du bare sammenligner, så Ekorn sender ingenting. Lås det (ekorn laas {aar}) når tallene er like og regnskapsføreren har fått kvitteringene.
+en: Compare the figures in {aar}/innsending/ with what the accountant files. The year is marked as one you only compare, so Ekorn files nothing. Lock it (ekorn laas {aar}) when the figures match and the accountant has the receipts.

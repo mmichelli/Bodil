@@ -17,6 +17,7 @@ sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
 
 Feilene fantes i alle versjoner der Ekorn lager skattemeldingen selv. Har du laget filene for et år
 som ikke er sendt inn, lager du dem på nytt med `ekorn config <år>` og `ekorn innsending <år>`.
+Sier Ekorn at regnskapet ikke lenger er det veiviseren gir, kjører du `ekorn foer <år>` først.
 
 - **Formuen bak aksjene er med også når selskapet ikke eier aksjer 31.12**, eller aksjene er verdt
   0 kroner. Før falt hele formuesdelen bort, også pengene i banken.
@@ -38,9 +39,15 @@ som ikke er sendt inn, lager du dem på nytt med `ekorn config <år>` og `ekorn 
   `regnskap.md`. Før sto de sammen med andre aksjer.
 - **Utbytte fra et datterselskap som selges i samme år, får 3 %-sjablonen.** Fullt fritak krever mer
   enn 90 % ved utgangen av året (skatteloven §§ 2-38 og 10-4). Ekorn spør om eierandelen 31.12 når
-  aksjer i et datterselskap er solgt.
+  aksjer i et datterselskap er solgt. Ble de solgt et tidligere år, spør Ekorn hva pengene er.
 - **Likvidasjonsutbytte føres ikke lenger av seg selv som vanlig utbytte.** Det er oppgjør for
   aksjene (skatteloven § 10-37). Utbytte som er ført tilbake, spør Ekorn også om.
+
+### Nytt: år du bare sammenligner
+
+- **`bare_sammenligning: [2026]` i `selskap.yaml` sperrer året for innsending** fra terminalen og
+  appene. Bruk det når regnskapsføreren sender inn, og du fører året i Ekorn for å se at dere
+  kommer til det samme.
 
 ### Appene svarer når du gjør noe
 

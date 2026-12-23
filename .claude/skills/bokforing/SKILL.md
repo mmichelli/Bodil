@@ -33,7 +33,7 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Betaling av en regning som sto som leverandørgjeld 01.01 | Reduserer leverandørgjeld (gjeld), er ikke en ny kostnad. Se «Ubetalte regninger» under |
 | Alle andre utbetalinger | Andre driftskostnader |
 | Kjøp av eierpost | Aksjer i datterselskap, investeringer i tilknyttet selskap eller andre aksjer (finansielt anleggsmiddel) til kostpris. Se «Datterselskap, tilknyttet selskap eller andre aksjer» under |
-| Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst eller tap ved realisasjon av aksjer. Se «Salg av eierpost» under |
+| Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst eller tap ved realisasjon av aksjer. Utbetalingen når et selskap er oppløst, er også oppgjør for aksjene og ikke utbytte (skatteloven § 10-37). Se «Salg av eierpost» under |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), er ikke en kostnad |
 | Betalbar skatt for fjoråret som ikke kreves inn (ikke en banktransaksjon) | Reduserer betalbar skatt mot årets skattekostnad. Se «Skatt som ikke kreves inn» under |
 
@@ -53,7 +53,7 @@ Blir årets beregnede skatt mellom 1 og 99 kr, skriv en merknad om at Skatteetat
 
 ### Innbetaling fra eier
 
-Penger inn fra eier føres som lån fra aksjonær når eieren bekrefter at det er et lån. Sier ikke teksten «lån», spør om det er lån eller egenkapital, og om lånet kan kreves tilbake innen ett år (da er det kortsiktig gjeld, rskl. § 6-2). Låneavtalen er bilaget (bokføringsloven § 10). Tyder beskrivelsen på en **kapitalforhøyelse** eller en **tilleggsinnbetaling** (for eksempel «kapitalforhøyelse», «aksjeinnskudd», «emisjon», «tilskudd»), skal du flagge og spørre i stedet. En kapitalforhøyelse krever vedtak i generalforsamlingen og registrering i Foretaksregisteret (aksjeloven kapittel 10) og endrer aksjekapitalen, ikke gjelden. Begge deler er utenfor den låste modellen: be brukeren avklare med regnskapsfører.
+Penger inn fra eier føres som lån fra aksjonær når eieren bekrefter at det er et lån. Sier ikke teksten både lån og hvem eieren er, spør om det er lån eller egenkapital, og om lånet kan kreves tilbake innen ett år (da er det kortsiktig gjeld, rskl. § 6-2). Låneavtalen er bilaget (bokføringsloven § 10). Tyder beskrivelsen på en **kapitalforhøyelse** eller en **tilleggsinnbetaling** (for eksempel «kapitalforhøyelse», «aksjeinnskudd», «emisjon», «tilskudd»), skal du flagge og spørre i stedet. En kapitalforhøyelse krever vedtak i generalforsamlingen og registrering i Foretaksregisteret (aksjeloven kapittel 10) og endrer aksjekapitalen, ikke gjelden. Begge deler er utenfor den låste modellen: be brukeren avklare med regnskapsfører.
 
 ### Utbytte eller nedbetaling
 

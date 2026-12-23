@@ -176,6 +176,12 @@ fn eierposter_som_ikke_stemmer_med_balansen_gir_en_merknad() {
     let neste = foer(2026, SELSKAP, &[], Some(md(&fjor)), "125000", &[]);
     assert!(!noter(md(&neste)).contains("Fjordheim"), "{}", noter(md(&neste)));
     assert!(neste.merknader.iter().any(|m| m.contains("50 000 kr") && m.contains("solgt_aar")), "{:?}", neste.merknader);
+    // To like store poster, og en del av den ene er solgt: kostprisen settes først ned når året er låst.
+    let to = SELSKAP.replace("eierposter:\n", "eierposter:\n  - selskap: \"Bekk Design AS\"\n    org_nummer: \"987654322\"\n    eierandel_prosent: 25\n    kostpris: 50000\n");
+    let s = Selskap::les(&to).unwrap();
+    let to = to.replace(&format!("annen_egenkapital: {}", s.aapning.annen_ek / 100), &format!("annen_egenkapital: {}", s.aapning.annen_ek / 100 + 50_000));
+    let del = foer(2025, &to, &[("06-10", "Oppgjør DNB Markets", 40_000)], None, "85000", &[("Oppgjør DNB Markets", "salg", &[("slag", "tilknyttet"), ("kostpris", "20000")])]);
+    assert!(del.merknader.iter().any(|m| m.contains("setter du ned kostprisen når 2025 er låst, ikke før")), "{:?}", del.merknader);
     // Stemmer de, er det ingenting å si.
     let vanlig = foer(2025, SELSKAP, &[], None, "45000", &[]);
     assert!(noter(md(&vanlig)).contains("Fjordheim") && !vanlig.merknader.iter().any(|m| m.contains("solgt_aar")), "{:?}", vanlig.merknader);
@@ -203,7 +209,7 @@ fn tar_selv(tekst: &str) -> Option<String> {
 /// Et lån fra banken, eller andres tilbakebetaling, er ikke et lån fra eieren.
 #[test]
 fn et_laan_foeres_bare_uten_spoersmaal_naar_teksten_navngir_eieren() {
-    for tekst in ["Lån DNB Bank ASA", "Tilbakebetaling lån fra Nordlys Eiendom", "Tilbakebetaling lån Kari Nordmann", "Utbetaling lån", "Lån fra Nordlys Eiendom AS"] {
+    for tekst in ["Lån DNB Bank ASA", "Tilbakebetaling lån fra Nordlys Eiendom", "Tilbakebetaling lån Kari Nordmann", "Utbetaling lån", "Lån fra Nordlys Eiendom AS", "Lån Meieriet Invest", "Lån DnB privatlån", "Lån Storebrand privat", "Nedbetaling lån Kari Nordmann", "Avdrag lån Kari Nordmann", "Innfrielse lån eier"] {
         assert_eq!(tar_selv(tekst), None, "{tekst}");
     }
     for tekst in ["Lån fra Kari Nordmann", "Lån fra eier", "Lån fra aksjonær"] {
@@ -289,8 +295,59 @@ fn eierandelen_31_12_spoerres_det_bare_om_naar_den_kan_vaere_endret() {
 /// Utdeling ved likvidasjon er oppgjør for aksjene (skatteloven § 10-37), ikke vanlig utbytte.
 #[test]
 fn likvidasjonsutbytte_og_tilbakefoert_utbytte_foeres_ikke_av_seg_selv() {
-    for tekst in ["Likvidasjonsutbytte Fjordheim Teknologi AS", "Tilbakeføring utbytte Fjordheim Teknologi AS", "Utbytte ved oppløsning Fjordheim Teknologi AS"] {
+    for tekst in ["Likvidasjonsutbytte Fjordheim Teknologi AS", "Tilbakeføring utbytte Fjordheim Teknologi AS", "Utbytte ved oppløsning Fjordheim Teknologi AS", "Utbytte oppløst selskap Fjordheim Teknologi AS", "Sluttutbytte Fjordheim Teknologi AS", "Utbytte Fjordheim Teknologi AS u.avvikl.", "Utbytte Fjordheim Teknologi AS under likvid."] {
         assert_eq!(tar_selv(tekst), None, "{tekst}");
     }
     assert!(tar_selv("Utbytte Fjordheim Teknologi AS").is_some());
+}
+
+/// Solgt i 2024, utbytte i 2025: selskapet eide ingenting 31.12.2025, så fritaket er ikke fullt.
+#[test]
+fn utbytte_fra_en_datter_som_ble_solgt_et_tidligere_aar_foeres_ikke_av_seg_selv() {
+    let solgt = foer(2024, &datter(), &[("11-10", "Oppgjør salg aksjer Fjordheim Teknologi AS", 80_000)], None, "125000", &[("Oppgjør salg aksjer Fjordheim Teknologi AS", "salg", &[("slag", "datter"), ("kostpris", "50000")])]);
+    let selskap = datter().replace("    # solgt_aar: 2025", "    solgt_aar: 2024");
+    assert_ne!(selskap, datter());
+    // foer() stopper på en ubesvart linje, så svaret under er brukt.
+    let vv = foer(2025, &selskap, &[("02-10", "Utbytte Fjordheim Teknologi AS", 1_000_000)], Some(md(&solgt)), "1125000", &[("Utbytte Fjordheim Teknologi AS", "utbytte:0", &[])]);
+    assert!(vv.ferdige.iter().any(|f| f.id.starts_with("linje-") && !f.automatisk), "eieren er spurt");
+    assert!(md(&vv).contains("| Betalbar skatt | 6 600 |"), "3 % av 1 000 000, 22 %: {}", md(&vv));
+    assert!(md(&vv).contains("(90 %, eide ikke mer 31.12)"), "{}", md(&vv));
+}
+
+/// Salgsåret på en liten post kan ikke endre eierandelen i et annet selskap.
+#[test]
+fn salgsaaret_paa_en_annen_post_gjoer_ikke_et_ferdig_aar_ugyldig() {
+    let to = datter().replace("eierposter:\n", "eierposter:\n  - selskap: \"Bekk Design AS\"\n    org_nummer: \"987654322\"\n    eierandel_prosent: 15\n    kostpris: 0\n");
+    assert_ne!(to, datter());
+    let linjer = [("05-02", "Utbytte Fjordheim Teknologi AS", 1_000_000)];
+    let foer_ = foer(2025, &to, &linjer, None, "1045000", &[]);
+    let merket = to.replace("    kostpris: 0\n", "    kostpris: 0\n    solgt_aar: 2025\n");
+    let etter = foer(2025, &merket, &linjer, None, "1045000", &[]);
+    assert!(md(&foer_).contains("| Betalbar skatt | 0 |") && md(&etter).contains("| Betalbar skatt | 0 |"));
+}
+
+/// Et svar om et salg som ikke lenger står i banken, brukes ikke til noe.
+#[test]
+fn et_salg_som_er_borte_fra_banken_gir_ikke_sjablonen() {
+    let selskap = Selskap::les(&datter()).unwrap();
+    let hode = "dato,beskrivelse,belop\n2025-05-02,Utbytte Fjordheim Teknologi AS,1000000\n";
+    let med = v::les_bankeksport(&format!("{hode}2025-11-10,Oppgjør salg aksjer Fjordheim Teknologi AS,80000\n"), 2025).unwrap();
+    let mut g = Grunnlag { aar: 2025, selskap, bank: med, fjor_md: None, svar: Svarliste::default() };
+    let svar = |g: &mut Grunnlag, saldo: &str| loop {
+        let vv = v::kjor(g).unwrap();
+        let Some(s) = vv.neste.clone() else { return vv };
+        assert!(s.feil.is_none(), "{:?}", s.feil);
+        let (valg, felt): (&str, Vec<(&str, &str)>) = match s.id.as_str() {
+            "kontoer" | "konsern-0" => ("nei", vec![]),
+            "laan" => ("langsiktig", vec![]),
+            "saldo" => ("oppgi", vec![("belop", saldo)]),
+            id if id.starts_with("linje-") => ("salg", vec![("slag", "datter"), ("kostpris", "50000")]),
+            _ => ("ingen", vec![]),
+        };
+        g.svar.legg_til(Svar::ny(&s, valg, &felt));
+    };
+    assert!(md(&svar(&mut g, "1125000")).contains("| Betalbar skatt | 6 600 |"));
+    g.bank = v::les_bankeksport(hode, 2025).unwrap();
+    g.svar.0.retain(|s| s.id != "saldo");
+    assert!(md(&svar(&mut g, "1045000")).contains("| Betalbar skatt | 0 |"));
 }

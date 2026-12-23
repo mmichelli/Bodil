@@ -96,3 +96,7 @@ eierposter:
 #   navn: "Regnskap AS"
 #   bistand: bistand                 # utarbeidet: regnskapsføreren har laget årsregnskapet.
 #                                    # bistand: regnskapsføreren har hjulpet
+
+# Fører en regnskapsfører selskapet, og bruker du Ekorn ved siden av for å sammenligne?
+# Skriv årene her, så kan de ikke sendes inn fra Ekorn ved en feil.
+# bare_sammenligning: [2026]

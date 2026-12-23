@@ -125,6 +125,20 @@ pub struct Selskap {
     pub eierposter: Vec<Eierpost>,
     /// Selskapene som har lånt selskapet penger: (navn, org.nr.).
     pub laangivere: Vec<(String, String)>,
+    /// Årene noen andre sender inn, og som eieren bare fører for å sammenligne. De kan ikke
+    /// sendes fra Ekorn.
+    pub bare_sammenligning: Vec<i32>,
+}
+
+/// `bare_sammenligning`: ett år eller en liste. Et merke som ikke kan leses, er en feil: ble det
+/// oversett, kunne året blitt sendt inn to ganger.
+fn sammenligningsaar(y: &Yaml) -> Result<Vec<i32>, String> {
+    let feil = || tr!("bare_sammenligning i selskap.yaml skal være årstall, for eksempel [2026].");
+    match y {
+        Yaml::BadValue | Yaml::Null => Ok(Vec::new()),
+        Yaml::Array(v) => v.iter().map(|a| aarstall(a).ok_or_else(feil)).collect(),
+        ett => aarstall(ett).map(|a| vec![a]).ok_or_else(feil),
+    }
 }
 
 impl Selskap {
@@ -261,6 +275,7 @@ impl Selskap {
             aapning: Aapning { bank: kr(&a["bankinnskudd"]), datter, tilknyttet, andre, aksjekapital, overkurs: kr(&a["overkursfond"]), annen_ek: kr(&a["annen_egenkapital"]), laan: kr(&a["laan_fra_aksjonaer"]), andre_laan: kr(&a["andre_langsiktige_laan"]), lev: kr(&a["leverandoergjeld"]), skatt: kr(&a["betalbar_skatt"]), avsatt: kr(&a["avsatt_utbytte"]), fremfoert: 0 },
             eierposter,
             laangivere: rot["laangivere"].as_vec().map(|v| v.iter().map(|l| (tekst(&l["selskap"]), tekst(&l["org_nummer"]))).filter(|(n, _)| !n.trim().is_empty()).collect()).unwrap_or_default(),
+            bare_sammenligning: sammenligningsaar(&rot["bare_sammenligning"])?,
         };
         if for_stort.get() { Err(for_stort_beloep()) } else { Ok(selskap) }
     }

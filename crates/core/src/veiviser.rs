@@ -682,7 +682,7 @@ fn offentlig_flagg() -> String {
     tr!("Betalingen ser ut til å gå til det offentlige, og er ført som en vanlig kostnad med fradrag. Skatt, tilleggsskatt, renter på skatt, forsinkelsesgebyr og tvangsmulkt gir ikke alltid fradrag, og Ekorn trekker fra alle driftskostnader. Avklar med regnskapsfører hva betalingen var, og om skattemeldingen må rettes.")
 }
 const ORD_SALG: [&str; 3] = ["salg", "solgt", "realisasjon"];
-const ORD_AVVIKLING: [&str; 5] = ["likvidasjon", "likvidering", "oppløsning", "opplosning", "avvikling"];
+const ORD_AVVIKLING: [&str; 7] = ["likvid", "avvikl", "oppløs", "opplos", "sluttutbytte", "sluttoppgjør", "sluttoppgjor"];
 const ORD_KJOP: [&str; 4] = ["kjøp", "kjop", "tegning", "aksjekjøp"];
 
 /// Et valg. Tekst og forklaring er allerede på språket som brukes (`tr!`).
@@ -825,9 +825,17 @@ impl Regler<'_> {
     }
 
     /// Teksten navngir eieren, og ingenting i den tyder på en bank, et selskap eller penger
-    /// noen betaler tilbake. Da er det trygt å la være å spørre.
+    /// noen betaler tilbake. Da er det trygt å la være å spørre. «Eier» må stå som eget ord:
+    /// «Meieriet» er ikke eieren, og et privatlån kommer fra en bank.
     fn er_bare_eieren(&self, tekst: &str) -> bool {
-        self.gjelder_eier(tekst) && !har(tekst, &["bank", "tilbake"]) && !tekst.split(|c: char| !c.is_alphanumeric()).any(|ord| ["as", "asa"].contains(&ord))
+        let ord = |liste: &[&str]| tekst.split(|c: char| !c.is_alphanumeric()).any(|o| liste.contains(&o));
+        let navngitt = ord(&["eier", "eieren", "aksjonær", "aksjonaer", "aksjonæren", "aksjeeier"]) || self.selskap.eiere.iter().any(|(navn, _)| !navn.trim().is_empty() && tekst.contains(&norm(navn)));
+        navngitt && !har(tekst, &["bank", "tilbake", "nedbetal", "avdrag", "innfri", "privatlån"]) && !ord(&["as", "asa"])
+    }
+
+    /// Om eierposten ble solgt før året banklinja er fra.
+    fn solgt_foer(&self, i: usize, dato: &str) -> bool {
+        self.selskap.eierposter.get(i).and_then(|p| p.solgt_aar).is_some_and(|s| dato[..4].parse::<i32>().is_ok_and(|aar| s < aar))
     }
 
     /// Hendelsene et svar gir. `Err` er en melding til brukeren.
@@ -990,7 +998,9 @@ impl Regler<'_> {
             if self.har_selskapslaan(b) {
                 alle.push(valg("selskapslaan_inn", &tr!("Nytt lån fra {laangiver}", laangiver = self.laangiver_navn(&tekst)), &tr!("Føres som «andre langsiktige lån». Selskapet skylder långiveren pengene, og rentene føres ved årets slutt.")));
             }
-            for (i, p) in self.selskap.eid_i(l.dato[..4].parse().unwrap_or(0)) {
+            // En post som er solgt tidligere, er med når teksten navngir den: utbyttet kan være vedtatt før salget.
+            let eid = self.selskap.eid_i(l.dato[..4].parse().unwrap_or(0));
+            for (i, p) in eid.chain(poster.iter().filter(|i| self.solgt_foer(**i, &l.dato)).map(|i| (*i, &self.selskap.eierposter[*i]))) {
                 alle.push(valg(&format!("utbytte:{i}"), &tr!("Utbytte fra {selskap}", selskap = p.selskap), &tr!("Finansinntekt. Fritaksmetoden gjør det meste skattefritt for selskapet.")));
             }
             alle.push(valg("rente_inn", &tr!("Renter fra banken"), &tr!("Føres som «andre finansinntekter», og er skattepliktig fullt ut.")));
@@ -1012,6 +1022,8 @@ impl Regler<'_> {
                 hjelp.push(tr!("Teksten sier både utbytte og tilbake, så Ekorn kan ikke se om dette er et nytt utbytte eller penger som går tilbake."));
             } else if har(&tekst, &ORD_SALG) {
                 hjelp.push(tr!("Teksten tyder på salg av aksjer. Kostpris, salgssum og dato står i avtalen eller sluttseddelen."));
+            } else if let Some(i) = poster.iter().find(|i| self.solgt_foer(**i, &l.dato)) {
+                hjelp.push(tr!("Aksjene i {selskap} ble solgt i {solgt}. Er dette utbytte som ble vedtatt før salget, velg utbytte fra {selskap}. Er det en del av salgssummen som kom senere, er det ikke utbytte: avklar med regnskapsfører.", selskap = self.selskap.eierposter[*i].selskap, solgt = self.selskap.eierposter[*i].solgt_aar.unwrap_or_default()));
             } else if tekst.contains("utbytte") && poster.len() == 1 && self.selskap.eierposter[poster[0]].eierandel.is_some() {
                 let p = &self.selskap.eierposter[poster[0]];
                 let andel = p.eierandel.unwrap_or(0);
@@ -1164,7 +1176,11 @@ fn salgsmerknader(g: &Grunnlag, salg: &[Salgslinje], slutt: &Tilstand, merknader
     let b = &slutt.bal;
     let (liste, balanse) = (eier.iter().map(|(_, rest)| rest).sum::<i64>(), b.datter + b.tilknyttet + b.andre);
     if liste != balanse {
-        merknader.legg(|| tr!("Eierpostene i selskap.yaml har kostpris {liste} per 31.12.{aar}, men i regnskapet er det {balanse}. Er en av dem solgt, skriver du solgt_aar på den. Er en del solgt, setter du ned kostprisen. Er noe kjøpt, legger du det til. Noten om aksjer blir ikke riktig før det stemmer.", liste = kr(liste), balanse = kr(balanse), aar));
+        merknader.legg(|| {
+            // Med salg i året bygger åpningsbalansen fortsatt på den gamle kostprisen.
+            let del_solgt = if salg.is_empty() { tr!("Er en del solgt, setter du ned kostprisen.") } else { tr!("Er en del solgt, setter du ned kostprisen når {aar} er låst, ikke før.", aar) };
+            tr!("Eierpostene i selskap.yaml har kostpris {liste} per 31.12.{aar}, men i regnskapet er det {balanse}. Er en av dem solgt, skriver du solgt_aar på den. {del_solgt} Er noe kjøpt, legger du det til. Noten om aksjer blir ikke riktig før det stemmer.", del_solgt, liste = kr(liste), balanse = kr(balanse), aar)
+        });
     }
 }
 
@@ -1374,7 +1390,9 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     let mut salg: Vec<Salgslinje> = Vec::new();
     // Er aksjer i et datterselskap solgt i året, spørres det til slutt om eierandelen 31.12 i
     // hvert selskap som ga skattefritt utbytte. Svaret brukes når utbyttet føres.
-    let solgt_datter = g.svar.0.iter().any(|s| s.valg == "salg" && s.felt.get("slag").is_some_and(|k| k == "datter")) || g.selskap.eierposter.iter().any(|p| p.solgt_aar == Some(aar));
+    // Bare svar på linjer som fortsatt står i banken teller.
+    let i_banken = |s: &Svar| bank.iter().any(|(l, id)| *id == s.id || (gammel_id(l) == s.id && samme_linje(l, &s.gjelder)));
+    let solgt_datter = g.svar.0.iter().any(|s| s.valg == "salg" && s.felt.get("slag").is_some_and(|k| k == "datter") && i_banken(s)) || g.selskap.eierposter.iter().any(|p| p.solgt_aar == Some(aar) && p.er_datter() == Ok(true));
     let ikke_konsern_31_12 = |i: usize| g.svar.for_id(&konsern_id(i)).last().is_some_and(|s| s.valg == "nei" && g.selskap.eierposter.get(i).is_some_and(|p| p.selskap == s.gjelder));
     let mut konsernutbytte: BTreeSet<usize> = BTreeSet::new();
     // Linjene som er ført etter svar, slik de står under «Merknader» i regnskap.md.
@@ -1431,12 +1449,14 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             Err(feil) => spoer!(Spoersmaal { feil: Some(feil), ..s }),
         };
         let post = valgt.strip_prefix("utbytte:").and_then(|i| i.parse::<usize>().ok());
-        let solgt_ned = post.is_some_and(|i| solgt_datter && ikke_konsern_31_12(i));
+        let solgt_foer = post.is_some_and(|i| regler.solgt_foer(i, &l.dato));
+        let solgt_ned = solgt_foer || post.is_some_and(|i| solgt_datter && ikke_konsern_31_12(i));
         let mut hendelser = hendelser;
         for h in &mut hendelser {
             if let Hendelse::UtbytteMottatt { andel, .. } = h {
                 if *andel > KONSERNGRENSE {
-                    konsernutbytte.extend(post);
+                    // Solgt et tidligere år: da er svaret gitt.
+                    konsernutbytte.extend(post.filter(|_| !solgt_foer));
                     if solgt_ned {
                         *andel = KONSERNGRENSE;
                     }

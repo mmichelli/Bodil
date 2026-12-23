@@ -622,8 +622,8 @@ en: The shares in {selskap} have been sold. Leave the shareholding in selskap.ya
 nb: En del av aksjene i {selskap} er solgt. Når {aar} er låst, setter du kostprisen i selskap.yaml til {rest} og retter eierandelen. Ikke gjør det før: åpningsbalansen bygger på det som står der nå.
 en: Some of the shares in {selskap} have been sold. Once {aar} is locked, change the cost price in selskap.yaml to {rest} and correct the ownership share. Don't do it before then: the opening balance is built on what it says now.
 
-nb: Eierpostene i selskap.yaml har kostpris {liste} per 31.12.{aar}, men i regnskapet er det {balanse}. Er en av dem solgt, skriver du solgt_aar på den. Er en del solgt, setter du ned kostprisen. Er noe kjøpt, legger du det til. Noten om aksjer blir ikke riktig før det stemmer.
-en: The shareholdings in selskap.yaml cost {liste} as at 31.12.{aar}, but the accounts say {balanse}. If one of them has been sold, add solgt_aar to it. If part has been sold, lower the cost price. If something has been bought, add it. The note on shares won't be right until the two agree.
+nb: Eierpostene i selskap.yaml har kostpris {liste} per 31.12.{aar}, men i regnskapet er det {balanse}. Er en av dem solgt, skriver du solgt_aar på den. {del_solgt} Er noe kjøpt, legger du det til. Noten om aksjer blir ikke riktig før det stemmer.
+en: The shareholdings in selskap.yaml cost {liste} as at 31.12.{aar}, but the accounts say {balanse}. If one of them has been sold, add solgt_aar to it. {del_solgt} If something has been bought, add it. The note on shares won't be right until the two agree.
 
 nb: {utfall} (vedtak datert {dato})
 en: {utfall} (decision dated {dato})
@@ -1293,3 +1293,12 @@ en: The text suggests that a company has been dissolved. The money you get then 
 
 nb: Teksten sier både utbytte og tilbake, så Ekorn kan ikke se om dette er et nytt utbytte eller penger som går tilbake.
 en: The text says both dividend and back, so Ekorn cannot tell whether this is a new dividend or money going back.
+
+nb: Er en del solgt, setter du ned kostprisen.
+en: If part has been sold, lower the cost price.
+
+nb: Er en del solgt, setter du ned kostprisen når {aar} er låst, ikke før.
+en: If part has been sold, lower the cost price once {aar} is locked, not before.
+
+nb: Aksjene i {selskap} ble solgt i {solgt}. Er dette utbytte som ble vedtatt før salget, velg utbytte fra {selskap}. Er det en del av salgssummen som kom senere, er det ikke utbytte: avklar med regnskapsfører.
+en: The shares in {selskap} were sold in {solgt}. If this is a dividend decided before the sale, choose dividend from {selskap}. If it is part of the sale price paid later, it is not a dividend: check with an accountant.
