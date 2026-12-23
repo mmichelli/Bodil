@@ -187,7 +187,7 @@ fn aapningsbalansen_fylles_fra_aarsregnskapet_uten_aa_gjette_paa_gjelden() {
     let uten_gjeld = REGNSKAP.replace("\"sumGjeld\": 52000.0", "\"sumGjeld\": 0.0").replace("\"sumKortsiktigGjeld\": 2000.0", "\"sumKortsiktigGjeld\": 0.0").replace("\"sumLangsiktigGjeld\": 50000.0", "\"sumLangsiktigGjeld\": 0.0");
     let r = brreg::tolk_regnskap(&uten_gjeld).unwrap();
     let mut s = Skjema { aksjekapital: 30_000, laan_fra_aksjonaer: 7, ..Skjema::default() };
-    s.eierposter.push(ekorn_core::skjema::Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "100".into(), kostpris: 50_000, kjopt_aar: None });
+    s.eierposter.push(ekorn_core::skjema::Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "100".into(), kostpris: 50_000, kjopt_aar: None, solgt_aar: None });
     let f = vs::fyll_regnskap(&mut s, &r);
     assert_eq!((s.laan_fra_aksjonaer, s.avsatt_utbytte, s.betalbar_skatt, s.leverandoergjeld), (0, 0, 0, 0));
     assert!(f.sjekk.is_empty(), "{:?}", f.sjekk);

@@ -129,7 +129,7 @@ Eierposten står til kostpris. Ved salg fjernes kostprisen fra balanselinjen pos
 Uten denne linjen går ikke balansen opp når salgssummen avviker fra kostprisen.
 
 - **Delsalg:** fjern en forholdsmessig del av kostprisen (kostpris × solgte aksjer / aksjer i posten før salget). Er posten kjøpt i flere omganger til ulik pris, spør hvilken kostpris som gjelder i stedet for å velge.
-- **`selskap.yaml` må oppdateres av brukeren:** be brukeren fjerne eierposten (helt salg) eller redusere `kostpris` og `eierandel_prosent` (delsalg), slik at `eierposter` viser beholdningen per 31.12. Regn balansen ut fra den oppdaterte fila, og bekreft at summen stemmer med inngående kostpris minus det som er solgt. Det samme gjelder ved kjøp: be brukeren legge til posten.
+- **`selskap.yaml` må oppdateres av brukeren.** Helt salg: posten blir stående, med `solgt_aar: <år>`, for åpningsbalansen det første året bygger på den. Delsalg: `kostpris` og `eierandel_prosent` settes ned når året er låst, ikke før. Bekreft at kostprisen for det selskapet eier 31.12, stemmer med inngående kostpris minus det som er solgt. Ved kjøp: be brukeren legge til posten, med `kjopt_aar`.
 - **Kostpris, salgssum og dato** skal fremgå av bilag (avtale eller sluttseddel). Mangler salgssummen i bankeksporten, eller er den motregnet mot noe annet, flagg og spør.
 
 ## Beregning

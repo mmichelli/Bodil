@@ -133,7 +133,8 @@ fn skattemeldingen_kontrolleres_og_skatten_vises() {
 
 #[test]
 fn med_partsnummer_skrives_skattemeldingen() {
-    let t = mappe(Some(GOLDEN));
+    // Fasiten er laget uten oppgitt formuesverdi. For Ekorn er 0 et tall, så linja må bort.
+    let t = mappe(Some(&GOLDEN.replace("  formuesverdi_aksjer: 0\n", "")));
     let (kode, ut) = kjor(t.path(), &["--partsnummer", "123456"]);
     assert_eq!(kode, 0, "{ut}");
     let m = t.path().join("2025/innsending");

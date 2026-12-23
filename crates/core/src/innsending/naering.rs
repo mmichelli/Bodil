@@ -386,10 +386,16 @@ fn egenkapitalavstemming_element(rot: &mut El, r: &Aarsregnskap) {
     beloep(el, "utgaaendeEgenkapital", ut as f64);
 }
 
+/// Saldoen 31.12 på lånet fra aksjonær, når selskapet hadde et slikt lån i året. Et kortsiktig
+/// lån står under annen kortsiktig gjeld i balansen, så saldoen kommer fra tallgrunnlaget.
+pub(super) fn laan_fra_aksjonaer(b: &Balanse, konfig: &SkattemeldingKonfig) -> Option<f64> {
+    konfig.laan_fra_aksjonaer.or((b.laan_fra_aksjonaer > 0.0).then_some(b.laan_fra_aksjonaer))
+}
+
 /// Lån fra aksjonær er en ytelse mellom aksjonær og selskap, og må spesifiseres.
-fn andre_forhold(rot: &mut El, b: &Balanse) {
-    if b.laan_fra_aksjonaer > 0.0 {
-        rot.barn("andreForhold").barn("ytelseFraAksjonaerDeltakerEllerNaerstaaende").barn("laan").tekst("laanesaldoVedUtgangAvInntektsaar", heltall(b.laan_fra_aksjonaer).to_string());
+fn andre_forhold(rot: &mut El, b: &Balanse, konfig: &SkattemeldingKonfig) {
+    if let Some(saldo) = laan_fra_aksjonaer(b, konfig) {
+        rot.barn("andreForhold").barn("ytelseFraAksjonaerDeltakerEllerNaerstaaende").barn("laan").tekst("laanesaldoVedUtgangAvInntektsaar", heltall(saldo).to_string());
     }
 }
 
@@ -408,7 +414,7 @@ pub fn generer(r: &Aarsregnskap, partsnummer: u64, konfig: &SkattemeldingKonfig,
     permanente_forskjeller(&mut rot, &r.resultat, konfig, &beregning, skjema);
     virksomhet(&mut rot, r);
     egenkapitalavstemming_element(&mut rot, r);
-    andre_forhold(&mut rot, &r.balanse);
+    andre_forhold(&mut rot, &r.balanse, konfig);
     // Ekorn fører selskaper uten revisor.
     rot.tekst("skalBekreftesAvRevisor", "false");
     Ok(rot.skriv())

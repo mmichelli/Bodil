@@ -38,7 +38,7 @@ fn jonas() -> Skjema {
 fn laan_fra_et_annet_selskap_krever_laangiveren_og_lagres_med_den() {
     let t = tempfile::tempdir().unwrap();
     let mut s = Skjema { bankinnskudd: 20_000, annen_egenkapital: -10_000, andre_langsiktige_laan: 1_000_000, ..jonas() };
-    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "10".into(), kostpris: 1_000_000, kjopt_aar: None });
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "10".into(), kostpris: 1_000_000, kjopt_aar: None, solgt_aar: None });
     let ids: Vec<String> = skjema::feil(&s).into_iter().map(|(id, _)| id).collect();
     assert!(ids.contains(&"laangiver".to_string()) && ids.contains(&"laangiver_org_nummer".to_string()), "{ids:?}");
     s.laangiver = "Långiver Eiendom AS".into();
@@ -59,7 +59,7 @@ fn et_utfylt_skjema_gir_en_selskap_yaml_som_leses_og_ikke_har_eksempeldata() {
     let t = tempfile::tempdir().unwrap();
     assert!(skjema::kan_fylles(t.path()));
     let mut s = jonas();
-    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "100".into(), kostpris: 30_000, kjopt_aar: Some(2025) });
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "100".into(), kostpris: 30_000, kjopt_aar: Some(2025), solgt_aar: Some(2026) });
     assert!(skjema::feil(&s).is_empty(), "{:?}", skjema::feil(&s));
     skjema::skriv(t.path(), &s).unwrap();
     let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
@@ -71,6 +71,7 @@ fn et_utfylt_skjema_gir_en_selskap_yaml_som_leses_og_ikke_har_eksempeldata() {
     assert_eq!(selskap.aapning.bank, 3_000_000);
     assert_eq!(selskap.eierposter.len(), 1);
     assert_eq!(selskap.eierposter[0].kjopt_aar, Some(2025));
+    assert_eq!(selskap.eierposter[0].solgt_aar, Some(2026));
     assert!(kjerne::eksempeldata(&selskap).is_none(), "{:?}", kjerne::eksempeldata(&selskap));
     // Forklaringene i malen står igjen, og ingenting fra eksempelet.
     assert!(yaml.contains("# Åpningsbalanse") && yaml.contains("stiftelsesdato: \"2025-03-14\""), "{yaml}");
@@ -106,10 +107,10 @@ fn feil_i_skjemaet_sies_ved_feltet_og_ingenting_skrives() {
     s.stiftelsesdato = "31.02.2025".into();
     s.navn = " ".into();
     s.aksjonaerer[0].antall_aksjer = 0;
-    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "12345".into(), eierandel_prosent: "mye".into(), kostpris: 1, kjopt_aar: None });
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "12345".into(), eierandel_prosent: "mye".into(), kostpris: 1, kjopt_aar: Some(2025), solgt_aar: Some(2024) });
     let feil = skjema::feil(&s);
     let felt: Vec<&str> = feil.iter().map(|(f, _)| f.as_str()).collect();
-    for f in ["navn", "org_nummer", "aksjonaer.0.fodselsnummer", "stiftelsesdato", "aksjonaer.0.antall_aksjer", "eierpost.org_nummer", "eierpost.eierandel_prosent"] {
+    for f in ["navn", "org_nummer", "aksjonaer.0.fodselsnummer", "stiftelsesdato", "aksjonaer.0.antall_aksjer", "eierpost.org_nummer", "eierpost.eierandel_prosent", "eierpost.solgt_aar"] {
         assert!(felt.contains(&f), "{f} mangler i {feil:?}");
     }
     // Fødselsnummeret står aldri i en melding.
@@ -130,7 +131,7 @@ fn aapningsbalansen_som_ikke_gaar_opp_stopper_ikke_lagringen() {
     assert!(m.len() < 120, "kort: {m}");
     // Kjøpt i et år Ekorn fører: ikke med i åpningsbalansen.
     let mut s = jonas();
-    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "40".into(), kostpris: 10_000, kjopt_aar: None });
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "40".into(), kostpris: 10_000, kjopt_aar: None, solgt_aar: None });
     assert!(skjema::aapning_avvik(&s).is_some());
     s.bankinnskudd = 20_000;
     assert!(skjema::aapning_avvik(&s).is_none());

@@ -82,7 +82,7 @@ laangivere: []
 #     org_nummer: "987654321"
 
 # Shareholdings (eierposter) in other companies, at cost (financial fixed assets).
-# Change this only when you buy or sell.
+# Change this only when you buy or sell. A holding that is sold stays here, with solgt_aar.
 #
 # eierandel_prosent (ownership share in per cent) decides two things:
 #   - the balance sheet line: over 50 % is a subsidiary (control,
@@ -100,6 +100,9 @@ eierposter:
                                      # in a year you do the books for in Ekorn: then they are
                                      # not counted in the opening balance, but come in when
                                      # the purchase is booked from the bank export
+    # solgt_aar: 2025               # year sold. Optional. Set it when the whole holding is sold.
+                                     # Leave the holding in place: the opening balance is
+                                     # built on it
     # datterselskap: true            # subsidiary. Optional. Overrides the ownership share when
                                      # the share of the votes differs from it, or control
                                      # follows from an agreement (for example the right to

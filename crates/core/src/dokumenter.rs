@@ -422,6 +422,15 @@ pub fn config(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, S
         k(eierandel),
         k(formue)
     );
+    // Det skattemeldingen trenger ut over balansen: et foreslått utbytte er ikke gjeld i
+    // formuen, og et lån fra aksjonær oppgis også når det er kortsiktig eller betalt tilbake.
+    let foreslaatt = g.tall("avsatt_for_aaret");
+    if foreslaatt > 0 {
+        ut += &format!("  foreslaatt_utbytte: {}\n", k(foreslaatt));
+    }
+    if g.sjekk.aapning.laan > 0 || g.sjekk.spor.iter().any(|p| matches!(p.hendelse, Hendelse::InnskuddEier { .. })) {
+        ut += &format!("  laan_fra_aksjonaer: {}\n", k(g.tall("laan_fra_aksjonaer")));
+    }
 
     // Aksjonærene. Utbyttet som ble utbetalt i året fordeles etter antall aksjer.
     let utbetalt = g.tall("utbytte_utbetalt");

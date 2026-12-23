@@ -1594,7 +1594,12 @@ pub fn aksjeposter_31_12(md: &str, selskap_yaml: &str) -> Result<Vec<String>, St
     if sum == 0 {
         return Ok(Vec::new());
     }
-    let navn: Vec<String> = spor::Selskap::les(selskap_yaml).map(|s| s.eierposter.into_iter().filter(|p| p.kjopt_aar.is_none_or(|k| k <= r.aar)).map(|p| p.selskap).filter(|n| !n.is_empty()).collect()).unwrap_or_default();
+    let navn: Vec<String> = spor::Selskap::les(selskap_yaml)
+        .map(|s| {
+            let salg = spor::bygg_spor(&r, Some(&s)).map(|p| spor::salg_i(&p)).unwrap_or_default();
+            s.eierposter_31_12(r.aar, &salg).into_iter().map(|(p, _)| p.selskap.clone()).filter(|n| !n.is_empty()).collect()
+        })
+        .unwrap_or_default();
     Ok(if navn.is_empty() { vec![tr!("aksjene selskapet eier")] } else { navn })
 }
 

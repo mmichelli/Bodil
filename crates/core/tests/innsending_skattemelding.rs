@@ -48,7 +48,10 @@ fn bygg(navn: &str) -> Result<sm::Bygg, Vec<String>> {
 }
 
 fn bygg_etter(skjema: Skjema, navn: &str) -> Result<sm::Bygg, Vec<String>> {
-    sm::bygg_etter(skjema, &les(&mappe().join(format!("{navn}.yaml"))), PARTSNUMMER, Some("dok-1"), navn.ends_with("skjoenn"))
+    // Wenche leser 0 som at formuesverdien ikke er oppgitt. For Ekorn er 0 et tall, og det
+    // som mangler, er ikke der. Formuen med 0 kroner i aksjer testes i formue_og_salg.rs.
+    let yaml = les(&mappe().join(format!("{navn}.yaml"))).replace("  formuesverdi_aksjer: 0\n", "");
+    sm::bygg_etter(skjema, &yaml, PARTSNUMMER, Some("dok-1"), navn.ends_with("skjoenn"))
 }
 
 fn valgfri(v: Option<i64>) -> String {

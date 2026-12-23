@@ -20,7 +20,7 @@ use yaml_rust2::Yaml;
 
 use crate::modell::{Hendelse, Kategori, Tilstand};
 use crate::regnskap::{kr, norm, til_ore};
-use crate::spor::{self, Selskap};
+use crate::spor::{self, Salgslinje, Selskap};
 use crate::sprak::{self, Sprak};
 use crate::tr;
 
@@ -974,7 +974,7 @@ impl Regler<'_> {
             if self.har_selskapslaan(b) {
                 alle.push(valg("selskapslaan_inn", &tr!("Nytt lån fra {laangiver}", laangiver = self.laangiver_navn(&tekst)), &tr!("Føres som «andre langsiktige lån». Selskapet skylder långiveren pengene, og rentene føres ved årets slutt.")));
             }
-            for (i, p) in self.selskap.eierposter.iter().enumerate() {
+            for (i, p) in self.selskap.eid_i(l.dato[..4].parse().unwrap_or(0)) {
                 alle.push(valg(&format!("utbytte:{i}"), &tr!("Utbytte fra {selskap}", selskap = p.selskap), &tr!("Finansinntekt. Fritaksmetoden gjør det meste skattefritt for selskapet.")));
             }
             alle.push(valg("rente_inn", &tr!("Renter fra banken"), &tr!("Føres som «andre finansinntekter», og er skattepliktig fullt ut.")));
@@ -1124,6 +1124,29 @@ impl Merknader {
 
 // --- Kjøringen -----------------------------------------------------------------------
 
+/// Det eieren må gjøre med `selskap.yaml` etter et salg. En post som er helt solgt, blir stående
+/// med salgsåret: åpningsbalansen bygger på den. Teksten er den samme før og etter at
+/// salgsåret er skrevet inn, så et år som er ført, ikke må føres på nytt av den grunn.
+fn salgsmerknader(g: &Grunnlag, salg: &[Salgslinje], slutt: &Tilstand, merknader: &mut Merknader) {
+    let aar = g.aar;
+    let eier = g.selskap.eierposter_31_12(aar, salg);
+    if !salg.is_empty() {
+        for (_, p) in g.selskap.eid_i(aar) {
+            let selskap = &p.selskap;
+            match eier.iter().find(|(e, _)| std::ptr::eq(*e, p)) {
+                None => merknader.legg(|| tr!("Aksjene i {selskap} er solgt. La eierposten stå i selskap.yaml, for åpningsbalansen bygger på den, og skriv solgt_aar: {aar} på den («Salgsår» i skjemaet).", selskap, aar)),
+                Some((_, rest)) if *rest < p.kostpris => merknader.legg(|| tr!("En del av aksjene i {selskap} er solgt. Når {aar} er låst, setter du kostprisen i selskap.yaml til {rest} og retter eierandelen. Ikke gjør det før: åpningsbalansen bygger på det som står der nå.", selskap, aar, rest = kr(*rest))),
+                Some(_) => {}
+            }
+        }
+    }
+    let b = &slutt.bal;
+    let (liste, balanse) = (eier.iter().map(|(_, rest)| rest).sum::<i64>(), b.datter + b.tilknyttet + b.andre);
+    if liste != balanse {
+        merknader.legg(|| tr!("Eierpostene i selskap.yaml har kostpris {liste} per 31.12.{aar}, men i regnskapet er det {balanse}. Er en av dem solgt, skriver du solgt_aar på den. Er en del solgt, setter du ned kostprisen. Er noe kjøpt, legger du det til. Noten om aksjer blir ikke riktig før det stemmer.", liste = kr(liste), balanse = kr(balanse), aar));
+    }
+}
+
 struct Ubetalt {
     leverandoer: String,
     fakturadato: String,
@@ -1148,7 +1171,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     if fjor.is_some() && !fjortall.contains_key("investeringer_i_tilknyttet_selskap") {
         let andre = fjortall.get("andre_aksjer").copied().unwrap_or(0);
         let mut tilknyttet = 0;
-        for p in g.selskap.eierposter.iter().filter(|p| p.kjopt_aar.is_none_or(|k| k < aar)) {
+        for (_, p) in g.selskap.eid_i(aar).filter(|(_, p)| p.kjopt_aar != Some(aar)) {
             match p.kategori() {
                 Ok(Kategori::Tilknyttet) => tilknyttet += p.kostpris,
                 Ok(_) => {}
@@ -1327,6 +1350,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     let mut bank: Vec<(&Banklinje, String)> = g.bank.iter().zip(linje_ider(&g.bank)).collect();
     bank.sort_by(|a, b| a.0.dato.cmp(&b.0.dato));
     let mut logg: Vec<(String, String, i64, String)> = Vec::new();
+    let mut salg: Vec<Salgslinje> = Vec::new();
     // Linjene som er ført etter svar, slik de står under «Merknader» i regnskap.md.
     let mut etter_svar: Vec<String> = Vec::new();
     // Et svar på en linje som ikke lenger står i eksporten, brukes ikke, men sies fra om.
@@ -1421,7 +1445,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                         aar
                     )
                 }),
-                Hendelse::Salg { .. } => merknader.legg(|| tr!("Aksjer er solgt {dato}. Fjern eierposten fra selskap.yaml, eller sett ned kostprisen hvis bare en del er solgt.", dato = dato_no(&l.dato))),
+                Hendelse::Salg { kost, kategori, .. } => salg.push((l.beskrivelse.clone(), *kategori, *kost)),
                 _ => {}
             }
         }
@@ -1448,6 +1472,8 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         };
         vv.ferdige.push(Ferdig { flagg, forklaring: mer, id: s.id.clone(), tittel, utfall: vist, grunn, automatisk, linje: Some(l.clone()), valgt: Some(valgt.clone()), spoersmaal: (!automatisk).then(|| s.clone()) });
     }
+
+    salgsmerknader(g, &salg, &tilstand, &mut merknader);
 
     // En konto i minus 31.12 er gjeld til banken, og et lån i banken er utenfor modellen.
     if tilstand.bal.bank < 0 {
@@ -1810,7 +1836,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         let (ikke_krevd, skatt) = (foer.res.ikke_krevd, aarets_skatt.max(0));
         merknader.legg(|| tr!("Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og {ikke_krevd} i skatt for {fjoraar} som ikke kreves inn, trekkes fra. Derfor kan den bli negativ, og årsresultatet blir like mye høyere.", aar, kostnad = kr(skatt - ikke_krevd), skatt = kr(skatt), ikke_krevd = kr(ikke_krevd), fjoraar = aar - 1));
     }
-    let md = skriv_md(g, &aapning, &foer, &slutt, &fjortall, &fjor_resultat, &logg, &ubetalte, &etter_svar, &merknader.md, laan_kortsiktig, renter_lagt_til);
+    let md = skriv_md(g, &aapning, &foer, &slutt, &fjortall, &fjor_resultat, &logg, &ubetalte, &etter_svar, &merknader.md, laan_kortsiktig, renter_lagt_til, &salg);
     // Det ferdige regnskapet må gå gjennom samme kontroll som `ekorn sjekk`.
     let sjekk = spor::sjekk(&md, Some(&g.selskap)).map_err(|e| tr!("Intern feil: regnskapet veiviseren skrev kan ikke leses ({feil}). Ingenting er skrevet.", feil = e))?;
     if !sjekk.avvik.is_empty() {
@@ -1832,7 +1858,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: &Tilstand, fjortall: &BTreeMap<&str, i64>, fjor_resultat: &BTreeMap<&str, i64>, logg: &[(String, String, i64, String)], ubetalte: &[Ubetalt], etter_svar: &[String], merknader: &[String], laan_kortsiktig: bool, renter_lagt_til: i64) -> String {
+fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: &Tilstand, fjortall: &BTreeMap<&str, i64>, fjor_resultat: &BTreeMap<&str, i64>, logg: &[(String, String, i64, String)], ubetalte: &[Ubetalt], etter_svar: &[String], merknader: &[String], laan_kortsiktig: bool, renter_lagt_til: i64, salg: &[Salgslinje]) -> String {
     // Alt her står i regnskap.md, og er bokmål uansett språk: ingen tr! i denne funksjonen.
     let (aar, f, b) = (g.aar, &slutt.fjor, &slutt.bal);
     // Fjorårskolonnen: fjorårets regnskap når det finnes, ellers åpningsbalansen og svaret om fjoråret.
@@ -1974,7 +2000,7 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
     for (dato, beskrivelse, belop, klass) in logg {
         ut += &format!("| {dato} | {beskrivelse} | {} | {klass} |\n", t(*belop));
     }
-    ut += &noter(g, slutt, laan_kortsiktig, renter_lagt_til);
+    ut += &noter(g, slutt, laan_kortsiktig, renter_lagt_til, salg);
     ut += "\n## Merknader\n- Balansekontroll: sum eiendeler = sum EK og gjeld (✓)\n- Saldoen 31.12 er kontrollert mot banken.\n";
     for linje in etter_svar {
         ut += &format!("- {linje}\n");
@@ -1992,7 +2018,7 @@ fn laangivere(s: &Selskap) -> Option<String> {
     (!s.laangivere.is_empty()).then(|| s.laangivere.iter().map(|(navn, _)| navn.as_str()).collect::<Vec<_>>().join(", "))
 }
 
-fn noter(g: &Grunnlag, slutt: &Tilstand, laan_kortsiktig: bool, renter_lagt_til: i64) -> String {
+fn noter(g: &Grunnlag, slutt: &Tilstand, laan_kortsiktig: bool, renter_lagt_til: i64, salg: &[Salgslinje]) -> String {
     let (aar, b, f) = (g.aar, &slutt.bal, &slutt.fjor);
     let mut ut = String::from("\n## Noter\nTeksten under er et utkast til noter til årsregnskapet. Les den gjennom: den bygger på regnskapet og selskap.yaml, og Ekorn vet ikke alt om selskapet.\n");
     let mut nr = 0;
@@ -2018,20 +2044,22 @@ fn noter(g: &Grunnlag, slutt: &Tilstand, laan_kortsiktig: bool, renter_lagt_til:
     note("Lån og sikkerhetsstillelse", laan);
     let poster: Vec<String> = g
         .selskap
-        .eierposter
-        .iter()
-        .filter(|p| p.kjopt_aar.is_none_or(|k| k <= aar))
-        .map(|p| {
+        .eierposter_31_12(aar, salg)
+        .into_iter()
+        .map(|(p, kostpris)| {
             let andel = p.eierandel.unwrap_or(0);
             let slag = match p.kategori() {
                 Ok(Kategori::Datter) => "datterselskap",
                 Ok(Kategori::Tilknyttet) => "tilknyttet selskap (regnskapsloven § 1-4)",
                 _ => "andre aksjer",
             };
-            format!("- {}: eierandel {} %, kostpris {}, {slag}.", p.selskap, prosent(andel), kr(p.kostpris))
+            if kostpris < p.kostpris {
+                return format!("- {}: kostpris {} etter at en del av aksjene er solgt i {aar}. Eierandelen var {} % før salget.", p.selskap, kr(kostpris), prosent(andel));
+            }
+            format!("- {}: eierandel {} %, kostpris {}, {slag}.", p.selskap, prosent(andel), kr(kostpris))
         })
         .collect();
-    if !poster.is_empty() {
+    if !poster.is_empty() && b.datter + b.tilknyttet + b.andre > 0 {
         note("Aksjer i andre selskap", format!("Selskapet eier per 31.12.{aar}:\n{}", poster.join("\n")));
     }
     let ek_slutt = slutt.egenkapital();

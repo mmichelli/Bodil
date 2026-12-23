@@ -13,6 +13,22 @@ sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
 
 ## [1.6.3]
 
+### Rettet: tall og opplysninger i skattemeldingen
+
+Feilene fantes i alle versjoner der Ekorn lager skattemeldingen selv. Har du laget filene for et år
+som ikke er sendt inn, lager du dem på nytt med `ekorn config <år>` og `ekorn innsending <år>`.
+
+- **Formuen bak aksjene er med også når selskapet ikke eier aksjer 31.12**, eller aksjene er verdt
+  0 kroner. Før falt hele formuesdelen bort, også pengene i banken.
+- **Foreslått utbytte og årets skatt trekkes ikke fra som gjeld i formuen** (skatteloven § 4-3 første
+  ledd d og e). Et utbytte som er vedtatt og ikke betalt, er fortsatt gjeld.
+- **Et lån fra aksjonæren oppgis også når det er kortsiktig, eller er betalt tilbake i løpet av
+  året**, med saldoen 31.12.
+- **Notene nevner ikke lenger aksjer som er solgt**, og viser kostprisen som er igjen etter et
+  delsalg. En eierpost som er solgt, blir stående i `selskap.yaml` med det nye feltet `solgt_aar`
+  («Salgsår» i skjemaet). Det gamle rådet om å fjerne den ødela åpningsbalansen.
+- **Ekorn sier fra når eierpostene i `selskap.yaml` ikke stemmer med aksjene i regnskapet.**
+
 ### Appene svarer når du gjør noe
 
 - **Hele svarkortet kan trykkes**, ikke bare teksten øverst, og det valgte svaret lyser opp. Har

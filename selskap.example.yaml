@@ -69,7 +69,7 @@ laangivere: []
 #     org_nummer: "987654321"
 
 # Eierposter i andre selskap, ført til kostpris (finansielle anleggsmidler).
-# Endres bare når du kjøper eller selger.
+# Endres bare når du kjøper eller selger. En post som er solgt, blir stående med solgt_aar.
 #
 # eierandel_prosent avgjør to ting:
 #   - balanselinjen: over 50 % er datterselskap (kontroll, rskl. § 1-3), 20 % eller mer
@@ -84,6 +84,8 @@ eierposter:
     # kjopt_aar: 2025               # Valgfri. Sett kjøpsåret når aksjene er kjøpt i et år du fører i
                                      # Ekorn: da regnes de ikke med i åpningsbalansen, men kommer
                                      # inn når kjøpet føres fra bankeksporten
+    # solgt_aar: 2025               # Valgfri. Sett salgsåret når hele posten er solgt. La posten
+                                     # stå: åpningsbalansen bygger på den
     # datterselskap: true            # Valgfri. Overstyrer eierandelen når stemmeandelen
                                      # avviker fra den, eller kontrollen følger av avtale
                                      # (f.eks. rett til å velge flertallet av styret)

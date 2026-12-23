@@ -276,8 +276,14 @@ pub struct SkattemeldingKonfig {
     /// Eierandel i selskapet som deler ut utbytte, i prosent.
     pub eierandel_for_fritaksmetoden: f64,
     pub boersnotert: bool,
-    /// Formuesverdi av aksjene selskapet eier (RF-1088S post 209).
-    pub formuesverdi_aksjer: f64,
+    /// Formuesverdi av aksjene selskapet eier (RF-1088S post 209). 0 når selskapet ikke
+    /// eier aksjer, `None` når den ikke er oppgitt.
+    pub formuesverdi_aksjer: Option<f64>,
+    /// Den delen av avsatt utbytte som er foreslått for året, og ikke vedtatt per 31.12.
+    pub foreslaatt_utbytte: f64,
+    /// Lånet fra aksjonær per 31.12, enten det er lang- eller kortsiktig, når selskapet hadde
+    /// et slikt lån i løpet av året. 0 når det er betalt tilbake, `None` uten lån.
+    pub laan_fra_aksjonaer: Option<f64>,
     /// Overstyrer den beregnede netto formuesverdien bak aksjene.
     pub samlet_verdi_bak_aksjene: Option<f64>,
     /// Valgfri, komplett kodefordeling for næringsspesifikasjonen.
@@ -286,7 +292,7 @@ pub struct SkattemeldingKonfig {
 
 impl Default for SkattemeldingKonfig {
     fn default() -> Self {
-        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, boersnotert: false, formuesverdi_aksjer: 0.0, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
+        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, boersnotert: false, formuesverdi_aksjer: None, foreslaatt_utbytte: 0.0, laan_fra_aksjonaer: None, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
     }
 }
 
@@ -676,7 +682,9 @@ fn les_skattekonfig(rot: &Yaml) -> Result<SkattemeldingKonfig, KonfigFeil> {
         anvend_fritaksmetoden: boolsk(sm, "anvend_fritaksmetoden", true, "skattemelding.anvend_fritaksmetoden")?,
         eierandel_for_fritaksmetoden: eierandel(hent(sm, "eierandel_for_fritaksmetoden"))?,
         boersnotert: boolsk(sm, "boersnotert", false, "skattemelding.boersnotert")?,
-        formuesverdi_aksjer: tall(hent(sm, "formuesverdi_aksjer"), "skattemelding.formuesverdi_aksjer")?,
+        formuesverdi_aksjer: valgfritt_tall(hent(sm, "formuesverdi_aksjer"), "skattemelding.formuesverdi_aksjer")?,
+        foreslaatt_utbytte: tall(hent(sm, "foreslaatt_utbytte"), "skattemelding.foreslaatt_utbytte")?,
+        laan_fra_aksjonaer: valgfritt_tall(hent(sm, "laan_fra_aksjonaer"), "skattemelding.laan_fra_aksjonaer")?,
         samlet_verdi_bak_aksjene: valgfritt_tall(hent(sm, "samlet_verdi_bak_aksjene"), "skattemelding.samlet_verdi_bak_aksjene")?,
         naeringsspesifikasjonsposter: les_naeringsposter(rot)?,
     })
