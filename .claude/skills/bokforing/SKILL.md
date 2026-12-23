@@ -31,6 +31,8 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Renter långiveren har lagt til lånet (ikke en banktransaksjon) | Rentekostnader, med andre langsiktige lån som motpost. Se «Lån fra selskap» under |
 | Renter på lån i banken, renter betalt til eier (f.eks. på aksjonærlån) eller til Skatteetaten (rentetillegg, forsinkelsesrenter) | **Flagg og spør.** Et lån i banken er utenfor den låste modellen, renter til eier forutsetter en låneavtale, og renter til Skatteetaten kan blandes med skattebetalingen og har egne fradragsregler |
 | Betaling av en regning som sto som leverandørgjeld 01.01 | Reduserer leverandørgjeld (gjeld), er ikke en ny kostnad. Se «Ubetalte regninger» under |
+| Penger ut til eier for noe eieren har betalt for selskapet, med kvittering | Andre driftskostnader (utlegg). Flagg linja for regnskapsføreren. Lønn og honorar til eier er utenfor modellen |
+| Penger inn for arbeid, leie eller et styreverv, også fra et selskap på lista | Utenfor modellen: ikke utbytte, og fullt skattepliktig. Flagg og stopp |
 | Alle andre utbetalinger | Andre driftskostnader |
 | Kjøp av eierpost | Aksjer i datterselskap, investeringer i tilknyttet selskap eller andre aksjer (finansielt anleggsmiddel) til kostpris. Se «Datterselskap, tilknyttet selskap eller andre aksjer» under |
 | Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst eller tap ved realisasjon av aksjer. Utbetalingen når et selskap er oppløst, er også oppgjør for aksjene og ikke utbytte (skatteloven § 10-37). Se «Salg av eierpost» under |

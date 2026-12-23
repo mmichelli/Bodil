@@ -8,7 +8,7 @@ Din rolle (Claude) er en av tre, og eieren velger:
 - **Se over et ferdig år** med `gjennomgang`-skillen. Du endrer ingenting.
 - **Føre selv** med `bokforing` og `protokoll`, slik den opprinnelige malen (olefredrik/Bodil) virket, og deretter Ekorns egne `ekorn config` og `ekorn innsending`. Bruk dette bare når eieren ber om det: veiviseren er hovedveien.
 
-Du sender **ingenting** selv. Innsendingen gjøres av eieren: i Ekorn (`ekorn send`, eller «Send inn» i vinduet, der eieren bekrefter med organisasjonsnummeret), eller selv i Altinn. Kjør aldri `ekorn send` for eieren.
+Du sender **ingenting** selv. Innsendingen gjøres av eieren: i Ekorn (`ekorn send`, eller «Send inn» i vinduet, der eieren bekrefter med organisasjonsnummeret), eller årsregnskapet selv i Altinn. Kjør aldri `ekorn send` for eieren.
 
 ## Scope
 
@@ -32,6 +32,8 @@ Kun passive holdingselskaper: selskaper som eier aksjer i andre selskaper og ell
 | Renter långiveren har lagt til lånet (ikke en banktransaksjon) | Rentekostnader, med andre langsiktige lån som motpost. Oppgaven fra långiveren over renter og saldo 31.12 er påkrevd bilag, og saldoen skal stemme med den |
 | Netto rentekostnader over 5 millioner kroner i året | Flagg og stopp. Rentefradraget kan avskjæres (skatteloven § 6-41), og det er utenfor modellen |
 | Renter på lån i banken, til eier eller til Skatteetaten | Flagg og spør. Et lån i banken er utenfor modellen |
+| Penger ut til eier for noe eieren har betalt for selskapet, med kvittering | Driftskostnad (utlegg), og linja flagges for regnskapsføreren. Lønn og honorar til eier er utenfor modellen |
+| Penger inn for arbeid, leie eller et styreverv, også fra et selskap på lista | Utenfor modellen: ikke utbytte, og fullt skattepliktig. Flagg og stopp |
 | Alle andre utbetalinger | Driftskostnad. Går betalingen til det offentlige (skatt, gebyr, mulkt), merkes den: den gir ikke alltid fradrag |
 | Kontoen står i minus 31.12 | Flagg og stopp. Gjeld til banken (kassekreditt, overtrekk) er utenfor modellen |
 | Kjøp av eierpost | Finansielle anleggsmidler til kostpris (fra `selskap.yaml`): aksjer i datterselskap ved kontroll (> 50 % av stemmene, rskl. § 1-3), investeringer i tilknyttet selskap ved betydelig innflytelse (normalt 20 % av stemmene eller mer, rskl. § 1-4), ellers andre aksjer |
@@ -75,7 +77,7 @@ Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra b
 3. **Kontroller** med `ekorn sjekk <år>` (bygges med `cargo build --release`, se `docs/app.md`): transaksjonsloggen kjøres gjennom bokføringsmodellen, hvert tall sammenlignes, og `<år>/spesifikasjoner.md` og `<år>/saf-t.xml` skrives. Ikke gå videre med avvik. `python3 scripts/tla_sjekk.py <år>` gjør det samme gjennom TLC, og validerer i tillegg SAF-T-fila mot Skatteetatens XSD. Kan ingen av dem kjøres, si det til brukeren i stedet for å hoppe over kontrollen i stillhet
 4. **protokoll** → `<år>/protokoll.md` (godkjenner regnskapet, vedtar utbytte)
 5. `ekorn config <år>` → `<år>/config.yaml` (tallgrunnlaget), og `ekorn innsending <år>` → filene til myndighetene, kontrollert mot skjemaene
-6. Eieren sender inn: `ekorn send <år> <dokument>` eller «Send inn» i vinduet (`docs/maskinporten.md`), eller selv i Altinn. Du kjører aldri `ekorn send`
+6. Eieren sender inn: `ekorn send <år> <dokument>` eller «Send inn» i vinduet (`docs/maskinporten.md`), eller årsregnskapet selv i Altinn. Du kjører aldri `ekorn send`
 7. **Lås året** når innsendingen er bekreftet: eieren kjører `ekorn laas <år>` selv i sin terminal (eller «Lås» i vinduet), for `laas` og `send` godtar bare en bekreftelse fra tastaturet. Deretter commit, tagg `innsendt/<år>` og push. En lås skrives ikke på nytt
 8. **Sikre året** med `ekorn sikre <år> --til <mappe>` (kryptert kopi av alt, også det som ikke ligger i git). Er brukeren usikker på hvor de står, kjør `ekorn`
 
@@ -83,7 +85,7 @@ Ingen andre kontoer. Ingen inntekter utover utbytte fra eierposter, renter fra b
 
 - Ekorn sender selv. `ekorn config <år>` skriver `<år>/config.yaml` (tallgrunnlaget, med fødselsnummer, utenfor git), `ekorn innsending <år>` bygger og kontrollerer filene fra den, og eieren sender med `ekorn send`.
 - Årsregnskapet sendes med det skjemaet har felt for i notene (antall årsverk), og aksjenoten som vedlegg når selskapet eier andre aksjer. Notene i `regnskap.md` er et utkast eieren leser gjennom.
-- `formuesverdi_aksjer` (RF-1088S post 209) kan ikke utledes fra bankeksporten. `ekorn config` krever den (`--formuesverdi <kroner>`).
+- `formuesverdi_aksjer` (RF-1088S post 209) kan ikke utledes fra bankeksporten. Eieren oppgir den (`ekorn config <år> --formuesverdi <kroner>`), for alle aksjene til sammen. Svarer eieren «vet ikke», kan aksjonærregisteroppgaven (frist 31. januar) likevel lages og sendes, men ikke skattemeldingen.
 
 ## Versjonering og CHANGELOG
 

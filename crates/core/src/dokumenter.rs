@@ -327,9 +327,19 @@ fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool) -> Str
 
 /// `config.yaml` for året: tallgrunnlaget `ekorn innsending` bygger filene fra.
 pub fn config(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, String> {
+    config_med(md, selskap_yaml, inn, false)
+}
+
+/// Som [`config`], når eieren ikke vet formuesverdien ennå. Aksjonærregisteroppgaven trenger den
+/// ikke og har frist 31. januar. Tallet merkes som [`crate::innsending::config::VENTER_PAA_TALL`], og skattemeldingen lages ikke.
+pub fn config_uten_formuesverdi(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, String> {
+    config_med(md, selskap_yaml, inn, true)
+}
+
+fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: bool) -> Result<String, String> {
     let g = Grunnlag::les(md, selskap_yaml)?;
     let aar = g.aar;
-    let formue = inn.formuesverdi_aksjer.filter(|f| *f >= 0).ok_or_else(|| tr!("Formuesverdien av aksjene selskapet eier per 31.12 mangler, så tallgrunnlaget er ikke laget. Den står ikke i bankfila. Verdien per aksje fastsettes for selskapet du eier aksjer i, og står i aksjonærregisteroppgaven (RF-1086) det selskapet sender. Selskapet ditt finner den i aksjeoppgaven (RF-1088) i sin skattemelding, eller kan spørre det selskapet. Eier selskapet ingen aksjer, er den 0.\nHar du ikke tallet ennå, kan bilag, gjennomgang og protokoll gjøres først. Skriv det inn når du har det (ekorn config <år> --formuesverdi <kroner>)."))?;
+    let formue = if uten_formuesverdi { Ok(crate::innsending::config::VENTER_PAA_TALL.to_string()) } else { inn.formuesverdi_aksjer.filter(|f| *f >= 0).map(k).ok_or_else(|| tr!("Formuesverdien av aksjene selskapet eier per 31.12 mangler, så tallgrunnlaget er ikke laget. Den står ikke i bankfila. Verdien per aksje fastsettes for selskapet du eier aksjer i, og står i aksjonærregisteroppgaven (RF-1086) det selskapet sender. Selskapet ditt finner den i aksjeoppgaven (RF-1088) i sin skattemelding, eller kan spørre det selskapet. Eier selskapet ingen aksjer, er den 0.\nHar du ikke tallet ennå, kan bilag, gjennomgang og protokoll gjøres først. Skriv det inn når du har det (ekorn config <år> --formuesverdi <kroner>).")) }?;
     let epost = g.selskapsfelt("kontakt_epost");
     if epost.is_empty() {
         return Err(tr!("selskap.yaml mangler selskap.kontakt_epost. Skatteetaten sender tilbakemeldingen på aksjonærregisteroppgaven dit."));
@@ -417,7 +427,7 @@ pub fn config(md: &str, selskap_yaml: &str, inn: &ConfigInn) -> Result<String, S
         "\nskattemelding:\n  # Fremførbart underskudd fra tidligere år, per 01.01. Årets underskudd regner skattemeldingen ut selv.\n  underskudd_til_fremfoering: {}\n  anvend_fritaksmetoden: true\n  eierandel_for_fritaksmetoden: {}\n  boersnotert: false\n  formuesverdi_aksjer: {}\n",
         k(g.sjekk.aapning.fremfoert),
         k(eierandel),
-        k(formue)
+        formue
     );
     // Det skattemeldingen trenger ut over balansen: et foreslått utbytte er ikke gjeld i
     // formuen, og et lån fra aksjonær oppgis også når det er kortsiktig eller betalt tilbake.

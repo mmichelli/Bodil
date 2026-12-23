@@ -178,9 +178,6 @@ en: {gjort} of {alt} steps
 nb: {aar} er låst
 en: {aar} is locked
 
-nb: Året er sendt inn og låst, og endres ikke. En feil rettes med et bilag i det åpne året.
-en: The year is submitted and locked, and does not change. A mistake is put right with a correcting entry in the open year.
-
 nb: Veiviseren kan ikke starte
 en: The guide cannot start
 
@@ -357,9 +354,6 @@ en: Write the minutes
 
 nb: Tallgrunnlag for {aar}
 en: Figures for {aar}
-
-nb: Tallene til innsendingen hentes fra det kontrollerte regnskapet. Ett tall står ikke der: formuesverdien av aksjene selskapet eier per 31.12.{aar}, i {poster}. Verdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem. Kostprisen er ikke formuesverdien. Vet du den ikke ennå, vent: bilag, gjennomgang og protokoll kan gjøres først.
-en: The figures for the submission come from the checked accounts. One isn't there: the tax value of the shares the company owns on 31.12.{aar}, in {poster}. The value per share is on the share statement (RF-1088) from each of them. The cost price isn't the tax value. If you don't know it yet, wait: the supporting documents, the review, and the minutes can come first.
 
 nb: Formuesverdi i kroner
 en: Tax value in kroner
@@ -605,9 +599,6 @@ en: File: {sti}
 nb: Gjennomgangen er skrevet til {sti}. Den inneholder ikke fødselsnummer.
 en: The review has been written to {sti}. It is in Norwegian, for your accountant, and contains no national identity numbers.
 
-nb: Lås først når året er sendt inn og bekreftet. En lås kan ikke angres: feil rettes etterpå med et bilag i det åpne året.
-en: Lock the year only once it is submitted and confirmed. A lock cannot be undone: mistakes are fixed afterwards with a correcting entry in the open year.
-
 nb: Gå til neste steg
 en: Go to the next step
 
@@ -782,9 +773,6 @@ en: "{tast}" cannot be the key for both "{annen}" and "{id}". Give one of them a
 nb: «{t}» skriver i tekstfeltene, og kan ikke være tasten for «{handling}». Bruk den sammen med ctrl eller alt.
 en: "{t}" types in the text fields, and cannot be the key for "{handling}". Use it with ctrl or alt.
 
-nb: «{verdi}» er ikke et beløp. Skriv formuesverdien i kroner, for eksempel 50000. Ingenting er laget.
-en: "{verdi}" isn't an amount. Enter the tax value in kroner, for example 50000. Nothing has been made.
-
 nb: Nøkkelen er laget: {sti}
   Offentlig del: {offentlig}
 en: The key has been created: {sti}
@@ -877,9 +865,6 @@ en: To the Norwegian Tax Administration (Skatteetaten), with the business specif
 
 nb: Kommer senere
 en: Coming later
-
-nb: Ekorn kan ikke sende skattemeldingen ennå. Lever den selv i Altinn.
-en: Ekorn cannot send the tax return yet. File it yourself in Altinn.
 
 nb: Ikke sendt
 en: Not sent
@@ -1411,3 +1396,21 @@ en: The Hoard counts as two of the three you need. The third should not depend o
 
 nb: {aar} er låst. Godt jobbet.
 en: {aar} is locked. Well done.
+
+nb: Ekorn kan ikke sende skattemeldingen ennå. Den leveres fra et regnskaps- eller årsoppgjørsprogram.
+en: Ekorn cannot submit the tax return yet. It is filed from accounting or year-end software.
+
+nb: Lås først når året er sendt inn og bekreftet. En lås kan ikke angres, og Ekorn kan ikke føre en rettelse av et låst år ennå.
+en: Lock the year only once it is submitted and confirmed. A lock cannot be undone, and Ekorn can't book a correction to a locked year yet.
+
+nb: Ett tall står ikke i regnskapet: formuesverdien av aksjene selskapet eier per 31.12.{aar}, i {poster}. Verdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem. Skriv verdien av alle aksjene til sammen: verdien per aksje ganger antallet. Kostprisen er ikke formuesverdien. Vet du den ikke ennå, skriv «vet ikke»: aksjonærregisteroppgaven trenger den ikke.
+en: One figure isn't in the accounts: the tax value of the shares the company owns on 31.12.{aar}, in {poster}. The value per share is on the share statement (RF-1088) from each of them. Enter the value of all the shares together: the value per share times the number of shares. The cost price isn't the tax value. If you don't know it yet, type "don't know": the shareholder register return doesn't need it.
+
+nb: {dok}: lastet opp {dag}. Levert først når du har trykket «Send inn» i Altinn.
+en: {dok}: uploaded {dag}. Not filed until you have pressed "Send inn" in Altinn.
+
+nb: «{verdi}» er ikke et beløp. Skriv formuesverdien i kroner, for eksempel 50000, eller «vet ikke». Ingenting er laget.
+en: "{verdi}" isn't an amount. Enter the tax value in kroner, for example 50000, or "don't know". Nothing was made.
+
+nb: Året er sendt inn og låst, og endres ikke. Er noe feil: det som er levert, rettes hos dem som fikk det, og regnskapet i det åpne året. Ekorn kan ikke føre en slik rettelse ennå: spør en regnskapsfører.
+en: The year is submitted and locked, and does not change. If something is wrong: what was filed is corrected with whoever received it, and the accounts are corrected in the open year. Ekorn can't book that correction yet: ask an accountant.

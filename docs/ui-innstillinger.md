@@ -200,7 +200,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `send.skattemelding` | Skattemeldingen |
 | `send.skattemelding.til` | Til Skatteetaten, med næringsspesifikasjonen. |
 | `send.kommer` | Kommer senere |
-| `send.kommer.tekst` | Ekorn kan ikke sende skattemeldingen ennå. Lever den selv i Altinn. |
+| `send.kommer.tekst` | Ekorn kan ikke sende skattemeldingen ennå. Den leveres fra et regnskaps- eller årsoppgjørsprogram. |
 | `send.ikke_sendt` | Ikke sendt |
 | `send.ikke_klar` | Kan ikke sendes nå |
 | `send.proevd` | Prøvd mot testmiljøet |
@@ -249,7 +249,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `veiviser.undertittel` | Veiviseren |
 | `veiviser.framdrift` | {gjort} av {alt} steg |
 | `veiviser.laast.tittel` | {aar} er låst |
-| `veiviser.laast.tekst` | Året er sendt inn og låst, og endres ikke. En feil rettes med et bilag i det åpne året. |
+| `veiviser.laast.tekst` | Året er sendt inn og låst, og endres ikke. Er noe feil: det som er levert, rettes hos dem som fikk det, og regnskapet i det åpne året. Ekorn kan ikke føre en slik rettelse ennå: spør en regnskapsfører. |
 | `veiviser.kan_ikke_starte` | Veiviseren kan ikke starte |
 | `veiviser.bank.tittel` | Hent transaksjonene fra banken |
 | `veiviser.bank.tekst` | Logg inn i nettbanken og last ned alle transaksjonene på selskapets konto fra 01.01.{aar} til 31.12.{aar} som CSV-fil. Velg så fila her. Ekorn kopierer den inn i mappa for {aar}, og fila fra banken blir stående urørt. |
@@ -310,7 +310,7 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `protokoll.felt` | Møtedato (DD.MM.ÅÅÅÅ) |
 | `protokoll.knapp` | Lag protokollen |
 | `tallgrunnlag.tittel` | Tallgrunnlag for {aar} |
-| `tallgrunnlag.tekst` | Tallene til innsendingen hentes fra det kontrollerte regnskapet. Ett tall står ikke der: formuesverdien av aksjene selskapet eier per 31.12.{aar}, i {poster}. Verdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem. Kostprisen er ikke formuesverdien. Vet du den ikke ennå, vent: bilag, gjennomgang og protokoll kan gjøres først. |
+| `tallgrunnlag.tekst` | Ett tall står ikke i regnskapet: formuesverdien av aksjene selskapet eier per 31.12.{aar}, i {poster}. Verdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem. Skriv verdien av alle aksjene til sammen: verdien per aksje ganger antallet. Kostprisen er ikke formuesverdien. Vet du den ikke ennå, skriv «vet ikke»: aksjonærregisteroppgaven trenger den ikke. |
 | `tallgrunnlag.felt` | Formuesverdi i kroner |
 | `tallgrunnlag.knapp` | Lag tallgrunnlaget |
 | `laas.tittel` | Låse {aar}? |

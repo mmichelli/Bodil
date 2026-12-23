@@ -210,6 +210,23 @@ pub fn status(aarsmappe: &Path, hva: &str) -> Sendestatus {
     }
 }
 
+/// Om det som står om dokumentet (kvitteringen, eller merket for et usikkert svar) gjelder en
+/// prøve mot testmiljøet.
+fn er_proeve(aarsmappe: &Path, hva: &str) -> bool {
+    let innsending = aarsmappe.join("innsending");
+    let fil = [innsending.join(SENDELAAS), usikker_fil(&innsending, hva), kvittering_fil(&innsending, hva)].into_iter().find(|f| f.exists());
+    fil.and_then(|f| les_json(&f)).is_some_and(|j| j["miljo"] == super::Miljo::Test.navn())
+}
+
+/// Som [`status`], men en prøve mot testmiljøet er ikke en innsending: den teller som ikke sendt.
+pub fn status_paa_ordentlig(aarsmappe: &Path, hva: &str) -> Sendestatus {
+    match status(aarsmappe, hva) {
+        Sendestatus::Sender => Sendestatus::Sender,
+        _ if er_proeve(aarsmappe, hva) => Sendestatus::IkkeSendt,
+        s => s,
+    }
+}
+
 pub fn grunnlag_json(g: &BTreeMap<String, String>) -> serde_json::Value {
     som_json(g)
 }

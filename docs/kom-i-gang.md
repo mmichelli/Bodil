@@ -4,7 +4,7 @@ Engangsoppsett. Etterpå fører du ett år av gangen, se [Slik går et år](bruk
 
 ## 1. Bygg appen
 
-Ferdige nedlastinger kommer med neste utgivelse, under Releases på GitHub. Til da bygger du fra kildekoden. Du trenger [Rust](https://rustup.rs), og for vinduet GTK 4 og libadwaita (Linux).
+Ferdige nedlastinger for Linux, Mac og Windows ligger under [Releases på GitHub](https://github.com/mmichelli/Ekorn/releases). Du kan også bygge fra kildekoden, slik det står her. Du trenger [Rust](https://rustup.rs), og for vinduet GTK 4 og libadwaita (Linux).
 
 ```bash
 sudo apt install libgtk-4-dev libadwaita-1-dev     # Ubuntu 24.04 eller nyere, bare for appen
@@ -50,7 +50,7 @@ Uansett valg: **bilagene skal oppbevares i fem år**, og de ligger ikke i git. K
 
 Ekorn sender aksjonærregisteroppgaven, årsregnskapet og skattemeldingen selv, med `ekorn send <år> <dokument>` eller «Send inn» i vinduet. Første gang trenger selskapet et oppsett hos Maskinporten. Nøkkelen tar minutter, men resten venter på godkjenninger, så begynn i god tid før fristen. Se [Innsending fra Ekorn: Maskinporten](maskinporten.md). Prøv testmiljøet først. Årsregnskapet signerer du i Altinn med BankID.
 
-Aksjonærregisteroppgaven kan ikke lenger leveres i Altinn: siden juni 2026 sendes den bare fra et regnskapsprogram, som Ekorn. Skattemeldingen og årsregnskapet kan du levere selv i Altinn hvis oppsettet hos Maskinporten ikke er klart i tide.
+Aksjonærregisteroppgaven kan ikke lenger leveres i Altinn: siden juni 2026 sendes den bare fra et regnskapsprogram, som Ekorn. Et aksjeselskap kan heller ikke fylle ut skattemeldingen hos Skatteetaten: den leveres fra et regnskaps- eller årsoppgjørsprogram. Er oppsettet hos Maskinporten ikke klart i tide, spør en regnskapsfører om å levere de to. Årsregnskapet kan du levere selv i Altinn.
 
 !!! tip "Fører du allerede med Claude Code?"
     Den opprinnelige måten, der Claude Code fører regnskapet med skillene `/bokforing` og `/protokoll`, og så `ekorn config` og `ekorn innsending`, virker fortsatt. Veiviseren er laget for at du ikke skal trenge den.

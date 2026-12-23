@@ -59,7 +59,9 @@ fn et_utfylt_skjema_gir_en_selskap_yaml_som_leses_og_ikke_har_eksempeldata() {
     let t = tempfile::tempdir().unwrap();
     assert!(skjema::kan_fylles(t.path()));
     let mut s = jonas();
-    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "100".into(), kostpris: 30_000, kjopt_aar: Some(2025), solgt_aar: Some(2026) });
+    // Kjøpt i året som føres nå, så kjøpet ikke hører til åpningsbalansen.
+    let i_aar = chrono::Datelike::year(&ekorn_core::i_dag());
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "100".into(), kostpris: 30_000, kjopt_aar: Some(i_aar - 1), solgt_aar: Some(i_aar) });
     assert!(skjema::feil(&s).is_empty(), "{:?}", skjema::feil(&s));
     skjema::skriv(t.path(), &s).unwrap();
     let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
@@ -70,8 +72,8 @@ fn et_utfylt_skjema_gir_en_selskap_yaml_som_leses_og_ikke_har_eksempeldata() {
     assert_eq!(selskap.aksjekapital, 3_000_000, "øre");
     assert_eq!(selskap.aapning.bank, 3_000_000);
     assert_eq!(selskap.eierposter.len(), 1);
-    assert_eq!(selskap.eierposter[0].kjopt_aar, Some(2025));
-    assert_eq!(selskap.eierposter[0].solgt_aar, Some(2026));
+    assert_eq!(selskap.eierposter[0].kjopt_aar, Some(i_aar - 1));
+    assert_eq!(selskap.eierposter[0].solgt_aar, Some(i_aar));
     assert!(kjerne::eksempeldata(&selskap).is_none(), "{:?}", kjerne::eksempeldata(&selskap));
     // Forklaringene i malen står igjen, og ingenting fra eksempelet.
     assert!(yaml.contains("# Åpningsbalanse") && yaml.contains("stiftelsesdato: \"2025-03-14\""), "{yaml}");

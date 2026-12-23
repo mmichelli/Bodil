@@ -157,8 +157,11 @@ pub fn tallgrunnlag(rot: &Path, aar: i32, formuesverdi: Option<&str>) -> Tallgru
     }
     let Some(verdi) = formuesverdi else { return Tallgrunnlag::Spoer(poster) };
     let verdi = verdi.trim();
+    if kjerne::vet_ikke(verdi) {
+        return Tallgrunnlag::Ferdig(kjerne::skriv_config_uten_formuesverdi(rot, aar, None).and_then(svar_av));
+    }
     Tallgrunnlag::Ferdig(match crate::regnskap::til_ore(verdi).filter(|v| *v >= 0) {
-        None => Err(tr!("«{verdi}» er ikke et beløp. Skriv formuesverdien i kroner, for eksempel 50000. Ingenting er laget.", verdi)),
+        None => Err(tr!("«{verdi}» er ikke et beløp. Skriv formuesverdien i kroner, for eksempel 50000, eller «vet ikke». Ingenting er laget.", verdi)),
         Some(ore) => kjerne::skriv_config(rot, aar, Some(ore), None).and_then(svar_av),
     })
 }
@@ -174,7 +177,7 @@ pub fn laas_spoersmaal(rot: &Path, aar: i32, i_dag: &str) -> Result<(String, Str
     // Samme kontroll som i terminalen: et år med avvik låses ikke, og det som mangler vises først.
     let mangler = kjerne::foer_laas(rot, aar, i_dag)?;
     // Advarselen er Ekorns egen, og kan ikke byttes ut i look.json.
-    let mut tekst = tr!("Lås først når året er sendt inn og bekreftet. En lås kan ikke angres: feil rettes etterpå med et bilag i det åpne året.");
+    let mut tekst = tr!("Lås først når året er sendt inn og bekreftet. En lås kan ikke angres, og Ekorn kan ikke føre en rettelse av et låst år ennå.");
     if !mangler.is_empty() {
         tekst += &format!("\n\n{}\n{}", tr!("Merk:"), mangler.iter().map(|m| format!("•  {}", super::tekst::punkt(m))).collect::<Vec<_>>().join("\n"));
     }

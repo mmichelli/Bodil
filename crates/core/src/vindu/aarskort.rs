@@ -22,9 +22,12 @@ pub fn neste_knapp(rot: &Path, a: &Aar) -> &'static str {
         Some(0..=2) => "veiviser",
         // Åpne merknader stopper filene til myndighetene: se dem først.
         _ if !regnskapsforer::aapne(rot, a.aar).unwrap_or_default().is_empty() => "merknader",
-        Some(3) => "protokoll",
-        Some(4) if rot.join(a.aar.to_string()).join("config.yaml").exists() => "filer",
-        Some(4) => "tallgrunnlag",
+        Some(3) if !kjerne::registeroppgave_foer_protokoll(rot, a.aar, crate::i_dag()) => "protokoll",
+        // Aksjonærregisteroppgaven har frist før generalforsamlingen, og venter ikke på protokollen.
+        Some(3) if har_filer(rot, a.aar) => "send",
+        Some(3 | 4) if rot.join(a.aar.to_string()).join("config.yaml").exists() => "filer",
+        Some(3 | 4) => "tallgrunnlag",
+        _ if kjerne::formuesverdi_mangler(rot, a.aar) && kjerne::sendt_status(rot, a.aar, kjerne::Sendes::Aksjonaerregister) == crate::sending::tilstand::Sendestatus::Sendt => "tallgrunnlag",
         // Filene er laget: send dem, så lås året når det er sendt på ordentlig.
         _ if har_filer(rot, a.aar) && !sendt_paa_ordentlig(rot, a.aar) => "send",
         _ => "laas",
@@ -178,7 +181,8 @@ pub fn rader(rot: &Path, a: &Aar, u: &Utseende, i_dag: NaiveDate) -> Vec<Rad> {
             let vist: Vec<Knapp> = knapper
                 .iter()
                 // Av to knapper på en rad vises bare den som er neste, til begge er gjort.
-                .filter(|k| !(er_neste && knapper.contains(&neste_knapp) && **k != neste_knapp || senere && **k != "gjennomgang" && **k != "send"))
+                // Har andre levert for selskapet, låses året uten at Ekorn har sendt: låsen sier hva som mangler.
+                .filter(|k| !(er_neste && knapper.contains(&neste_knapp) && **k != neste_knapp || senere && **k != "gjennomgang" && **k != "send" && !(**k == "laas" && neste_knapp == "send" && gjort(3))))
                 .map(|k| Knapp { id: k, navn: knappenavn(k, a, u), hjelp: t(u, &format!("kort.{k}.hjelp")), framhevet: *k == neste_knapp })
                 .collect();
             Rad {

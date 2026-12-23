@@ -362,6 +362,9 @@ fn tall(y: &Yaml, felt: &str) -> Result<f64, KonfigFeil> {
     som_tall(y).ok_or(()).or_else(|()| feil(tr!("{felt} må være et tall (fikk «{verdi}»).", felt, verdi = vist(y)), felt))
 }
 
+/// Merket for et tall eieren ikke har ennå (`skattemelding.formuesverdi_aksjer`).
+pub const VENTER_PAA_TALL: &str = "mangler";
+
 fn valgfritt_tall(y: &Yaml, felt: &str) -> Result<Option<f64>, KonfigFeil> {
     if er_tom(y) { Ok(None) } else { tall(y, felt).map(Some) }
 }
@@ -703,7 +706,10 @@ fn les_skattekonfig(rot: &Yaml) -> Result<SkattemeldingKonfig, KonfigFeil> {
         anvend_fritaksmetoden: boolsk(sm, "anvend_fritaksmetoden", true, "skattemelding.anvend_fritaksmetoden")?,
         eierandel_for_fritaksmetoden: eierandel(hent(sm, "eierandel_for_fritaksmetoden"))?,
         boersnotert: boolsk(sm, "boersnotert", false, "skattemelding.boersnotert")?,
-        formuesverdi_aksjer: valgfritt_tall(hent(sm, "formuesverdi_aksjer"), "skattemelding.formuesverdi_aksjer")?,
+        formuesverdi_aksjer: match hent(sm, "formuesverdi_aksjer") {
+            y if y.as_str() == Some(VENTER_PAA_TALL) => return Err(KonfigFeil { melding: tr!("Formuesverdien av aksjene selskapet eier mangler, så skattemeldingen kan ikke lages ennå. Oppgi den når du har den: ekorn config <år>"), felt: "skattemelding.formuesverdi_aksjer".into() }),
+            y => valgfritt_tall(y, "skattemelding.formuesverdi_aksjer")?,
+        },
         foreslaatt_utbytte: tall(hent(sm, "foreslaatt_utbytte"), "skattemelding.foreslaatt_utbytte")?,
         laan_fra_aksjonaer: valgfritt_tall(hent(sm, "laan_fra_aksjonaer"), "skattemelding.laan_fra_aksjonaer")?,
         samlet_verdi_bak_aksjene: valgfritt_tall(hent(sm, "samlet_verdi_bak_aksjene"), "skattemelding.samlet_verdi_bak_aksjene")?,

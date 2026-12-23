@@ -485,7 +485,7 @@ fn main() {
                 ved_tastaturet(&tr!("Å låse et år kan ikke angres"))?;
                 let sett = laas::avtrykk(&rot, a)?;
                 if !args.iter().any(|x| x == "--ja") {
-                    println!("{}", tr!("Å låse {a} kan ikke angres. Gjør det først når året er sendt inn og bekreftet:\netterpå kan ingen filer i {a}/ endres, og feil rettes med bilag i det åpne året.", a));
+                    println!("{}", tr!("Å låse {a} kan ikke angres. Gjør det først når året er sendt inn og bekreftet:\netterpå kan ingen filer i {a}/ endres, og Ekorn kan ikke føre en rettelse av et låst år ennå.", a));
                     print!("{} ", tr!("Skriv {a} for å låse, eller noe annet for å la være:", a));
                     std::io::Write::flush(&mut std::io::stdout()).ok();
                     let mut svar = String::new();
@@ -846,6 +846,7 @@ fn main() {
                 avslutt(&e);
             }
             let vedtak = args.iter().position(|x| x == "--vedtaksdato").map(|i| args.get(i + 1).cloned().unwrap_or_else(|| avslutt(&tr!("--vedtaksdato trenger en dato, for eksempel --vedtaksdato 01.06.{a}. Ingenting er skrevet.", a))));
+            let mut uten_formuesverdi = false;
             let formue = match args.iter().position(|x| x == "--formuesverdi") {
                 Some(i) => Some(args.get(i + 1).and_then(|v| ekorn_core::regnskap::til_ore(v)).filter(|v| *v >= 0).unwrap_or_else(|| avslutt(&tr!("--formuesverdi trenger et beløp i kroner, 0 eller mer, for eksempel --formuesverdi 50000. Ingenting er skrevet.")))),
                 // Uten aksjer per 31.12 er den 0, og ingen spørres.
@@ -853,11 +854,14 @@ fn main() {
                 None => {
                     let poster = kjerne::aksjeposter_i_aar(&rot, a).unwrap_or_default().join(", ");
                     println!("{}\n", tr!("Tallgrunnlaget for innsendingen lages fra det kontrollerte regnskapet. Ett tall står ikke der:"));
-                    println!("{}\n", tr!("Formuesverdien av aksjene selskapet eier per 31.12.{a}: {poster}. Den skal i skattemeldingen.\nVerdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem. Legg sammen verdien for alle aksjene selskapet eier.\nKostprisen er ikke formuesverdien. Vet du den ikke ennå, skriv «vet ikke»: bilag, gjennomgang og protokoll kan gjøres først.", a, poster));
+                    println!("{}\n", tr!("Formuesverdien av aksjene selskapet eier per 31.12.{a}: {poster}. Den skal i skattemeldingen.\nVerdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem. Gang den med antallet aksjer, og legg sammen for alle aksjene selskapet eier.\nKostprisen er ikke formuesverdien. Vet du den ikke ennå, skriv «vet ikke»: aksjonærregisteroppgaven trenger den ikke, og kan sendes først.", a, poster));
                     loop {
                         match spoer(&format!("{} ", tr!("Formuesverdien av aksjene (kroner):"))) {
                             None => break None,
-                            Some(v) if ["vet ikke", "ukjent", "?", "don't know", "dont know", "unknown"].contains(&v.trim().to_lowercase().as_str()) => break None,
+                            Some(v) if kjerne::vet_ikke(&v) => {
+                                uten_formuesverdi = true;
+                                break None;
+                            }
                             Some(v) => match ekorn_core::regnskap::til_ore(&v).filter(|v| *v >= 0) {
                                 Some(ore) => break Some(ore),
                                 None => println!("  {}", tr!("«{v}» er ikke et beløp. Skriv det i kroner, for eksempel 50000. Vet du det ikke ennå, skriv «vet ikke»: bilag, gjennomgang og protokoll kan gjøres i mellomtiden.", v)),
@@ -867,6 +871,11 @@ fn main() {
                 }
             };
             match formue {
+                None if uten_formuesverdi => kjerne::skriv_config_uten_formuesverdi(&rot, a, vedtak.as_deref()).map(|k| {
+                    k.linjer.into_iter().for_each(&mut si);
+                    filer = k.filer;
+                    0
+                }),
                 None if !kjerne::aksjeposter_i_aar(&rot, a).is_ok_and(|p| p.is_empty()) => Err(tr!("Ingen formuesverdi oppgitt. config.yaml er ikke skrevet. Når du har tallet: ekorn config {a} --formuesverdi <kroner>", a)),
                 f => kjerne::skriv_config(&rot, a, f, vedtak.as_deref()).map(|k| {
                     k.linjer.into_iter().for_each(&mut si);

@@ -411,9 +411,6 @@ en: On {dato}, {belop} went out of the account, with the text "{tekst}". What wa
 nb: En kostnad for selskapet (gebyr, regning)
 en: An expense for the company (fee, bill)
 
-nb: Føres som «andre driftskostnader».
-en: Entered as "other operating expenses".
-
 nb: Teksten tyder på en betaling til det offentlige. Er det selskapets skatt, velg det. Er det et gebyr eller en mulkt, er det en kostnad i regnskapet, men ikke alltid med fradrag i skattemeldingen: Ekorn merker den, så regnskapsføreren ser den.
 en: The text suggests a payment to a public authority. If it is the company's tax, choose that. If it is a fee or a fine, it is an expense in the accounts, but not always deductible in the tax return: Ekorn marks it so that your accountant sees it.
 
@@ -1302,3 +1299,30 @@ en: If part has been sold, lower the cost price once {aar} is locked, not before
 
 nb: Aksjene i {selskap} ble solgt i {solgt}. Er dette utbytte som ble vedtatt før salget, velg utbytte fra {selskap}. Er det en del av salgssummen som kom senere, er det ikke utbytte: avklar med regnskapsfører.
 en: The shares in {selskap} were sold in {solgt}. If this is a dividend decided before the sale, choose dividend from {selskap}. If it is part of the sale price paid later, it is not a dividend: check with an accountant.
+
+nb: Et utlegg: du betalte en regning for selskapet, og har kvitteringen
+en: A bill you paid for the company yourself, and you have the supporting document
+
+nb: Føres som «andre driftskostnader», og regnskapsføreren får beskjed. Uten en kvittering er det ikke en kostnad.
+en: Recorded as "other operating expenses", and your accountant is told. Without a supporting document it isn't an expense.
+
+nb: Føres som «andre driftskostnader». Private kjøp er ikke en kostnad for selskapet.
+en: Recorded as "other operating expenses". Private purchases are not an expense for the company.
+
+nb: Lånet går fra {foer} til {etter}. Vedtok generalforsamlingen et utbytte, velg utbytte i stedet: det er skattepliktig for deg, og en nedbetaling er det ikke.
+en: The loan goes from {foer} to {etter}. If the general meeting decided a dividend, choose dividend instead: it is taxable for you, and a repayment isn't.
+
+nb: Lønn og honorar skal meldes til Skatteetaten og gir skattetrekk og arbeidsgiveravgift. Det er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
+en: Pay and fees must be reported to the Tax Administration, with tax withheld and employer's contributions paid. That is outside what Ekorn does. The year stops here, and an accountant must do the books.
+
+nb: Lønn, honorar eller annen betaling til deg
+en: Pay, a fee or some other payment to you
+
+nb: Pengene gikk til eieren, og er ført som en kostnad for selskapet: et utlegg. Kvitteringen for det eieren betalte er bilaget. Finnes den ikke, er det ikke en kostnad.
+en: The money went to the owner, and is recorded as an expense for the company: something the owner paid on its behalf. The bill the owner paid is the supporting document. If there is none, it isn't an expense.
+
+nb: Teksten tyder på betaling for arbeid, leie eller et styreverv. Det er ikke utbytte, heller ikke når det kommer fra et selskap dere eier: hele beløpet er skattepliktig for selskapet. Er det det, velg «Noe annet».
+en: The text suggests payment for work, rent or a board position. That isn't a dividend, even when it comes from a company you own shares in: the whole amount is taxable for the company. If that is what it is, choose "Something else".
+
+nb: betaling for arbeid, leie eller et styreverv
+en: payment for work, rent or a board position

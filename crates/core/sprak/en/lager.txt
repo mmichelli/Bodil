@@ -1500,3 +1500,9 @@ en: One copy, checked on {dato}. You need at least two, in places that don’t d
 
 nb:   ekorn lager legg-til mappe <sti> --land NO, eller ekorn lager bli-med (en invitasjon)
 en:   ekorn lager legg-til mappe <sti> --land NO, or ekorn lager bli-med (an invitation)
+
+nb: MERK: {navn} ligger på samme disk som {annet}. Ryker disken, eller blir maskinen stjålet, er begge borte. Kopieres ikke mappa videre til et annet sted, for eksempel av Jottacloud, velg heller en USB-disk, en disk på hjemmenettet eller et sted på nettet.
+en: NOTE: {navn} is on the same disk as {annet}. If the disk fails or the computer is stolen, both are gone. Unless the folder is copied on to somewhere else, for example by Jottacloud, choose a USB disk, a disk on your home network or somewhere online instead.
+
+nb: regnskapet
+en: the accounts

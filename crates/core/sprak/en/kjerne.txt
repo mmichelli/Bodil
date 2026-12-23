@@ -34,9 +34,6 @@ en: All questions are answered. Write the accounts (ekorn guide {aar} --skriv).
 nb: Lag filene til myndighetene (ekorn innsending {aar}).
 en: Make the files for the authorities (ekorn innsending {aar}).
 
-nb: Lag filene til skattemeldingen (ekorn innsending {aar} --partsnummer <nummer>). Er skattemeldingen levert på annen måte, lås året når innsendingen er bekreftet.
-en: Make the tax return files (ekorn innsending {aar} --partsnummer <number>). If the tax return was filed another way, lock the year once the submission is confirmed.
-
 nb: {mangler}. Legg dem ved før du sender inn: de kan ikke legges ved etter at året er låst (ekorn bilag {aar}).
 en: {mangler}. Attach them before you submit: they can't be attached after the year is locked (ekorn receipts {aar}).
 
@@ -153,9 +150,6 @@ en: The tax return files were not written: they need the party number (partsnumm
 nb: Er feilen i selskap.yaml eller regnskapet, rett den der. Lag så tallgrunnlaget på nytt (ekorn config {aar}) og filene igjen (ekorn innsending {aar}). config.yaml oppdateres ikke av seg selv.
 en: If the error is in selskap.yaml or the accounts, correct it there. Then make the figures again (ekorn config {aar}) and the files again (ekorn innsending {aar}). config.yaml is not updated by itself.
 
-nb: {aar} er låst og kan ikke føres på nytt. En feil i et låst år rettes med et bilag i det åpne året.
-en: {aar} is locked and cannot be booked again. An error in a locked year is corrected with a supporting document in the open year.
-
 nb: aksjonær {nr}
 en: shareholder {nr}
 
@@ -261,9 +255,6 @@ en: {fil} has no transactions for {aar}. Nothing was added.
 
 nb: Fristene for {aar} har gått ut ({frister}). Er alt sendt inn, lås året (ekorn laas {aar}). Er det ikke sendt inn, gjør det så snart som mulig: for sent levert årsregnskap gir forsinkelsesgebyr.
 en: The deadlines for {aar} have passed ({frister}). If everything is submitted, lock the year (ekorn lock {aar}). If not, submit as soon as possible: late annual accounts lead to a late-filing fee.
-
-nb: {aar} er allerede låst. En lås skrives ikke på nytt: rett feil med et bilag i det åpne året.
-en: {aar} is already locked. A lock is never written again: correct errors with a supporting document in the open year.
 
 nb: {aar} har avvik og kan ikke låses. Rett dette først:
     - {avvik}
@@ -930,9 +921,6 @@ en: {dokument} has been sent, but the files have changed since. See what changed
 nb: Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Leverer du selv i Altinn, lås året når alt er bekreftet (ekorn laas {aar}).
 en: Submit {dokument} (ekorn send {aar} {navn}). Ekorn shows you what will be sent, and asks before anything is sent. If you file it yourself in Altinn instead, lock the year once everything is confirmed (ekorn lock {aar}).
 
-nb: Alt er sendt inn. Signer årsregnskapet i Altinn med BankID hvis du ikke har gjort det, og lås så året (ekorn laas {aar}).
-en: Everything has been submitted. Sign the annual accounts in Altinn with BankID if you have not done so, then lock the year (ekorn lock {aar}).
-
 nb: Fristene for {aar} har gått ut:
 en: The deadlines for {aar} have passed:
 
@@ -1086,9 +1074,6 @@ en: "{hva}" isn't a letter Ekorn knows. Did you mean ekorn letter {k}?
 nb: Når året er ført og filene er laget, sender du fra Ekorn: ekorn send <år> <dokument>, eller «Send inn» i vinduet. Ekorn viser hva som sendes, og spør før noe går.
 en: Once the year's books are done and the files are made, you submit from Ekorn: ekorn send <year> <document>, or "Submit" in the window. Ekorn shows you what will be sent, and asks before anything is sent.
 
-nb: Har du levert selv i Altinn, lås året når du har kvitteringen (ekorn laas <år>). En lås kan ikke angres, så lås først når du har kvitteringen.
-en: If you filed it yourself in Altinn, lock the year once you have the receipt (ekorn lock <year>). A lock can't be undone, so don't lock before you have the receipt.
-
 nb: Betal gebyret innen tre uker etter at du fikk kravet. Betaler ikke selskapet, kan styremedlemmene måtte betale det selv (§ 8-3 andre ledd). Er du styret, gjelder det deg, så betal i tide.
 en: Pay the fee within three weeks of receiving the demand. If the company doesn't pay, the board members may have to pay it themselves (§ 8-3, second paragraph). If you are the board, that means you, so pay on time.
 
@@ -1222,3 +1207,69 @@ en: {aar} is marked as a year you only compare, because someone else files it (b
 
 nb: Sammenlign tallene i {aar}/innsending/ med det regnskapsføreren sender inn. Året er merket som et du bare sammenligner, så Ekorn sender ingenting. Lås det (ekorn laas {aar}) når tallene er like og regnskapsføreren har fått kvitteringene.
 en: Compare the figures in {aar}/innsending/ with what the accountant files. The year is marked as one you only compare, so Ekorn files nothing. Lock it (ekorn laas {aar}) when the figures match and the accountant has the receipts.
+
+nb:   {aar}: {dokument} er lastet opp fra Ekorn. Den er ikke levert før du har trykket «Send inn» i Altinn: har du ikke gjort det, logg inn med BankID og gjør det nå. Er det gjort og mulkten løper likevel, sier brevet hva som mangler.
+en:   {aar}: {dokument} has been uploaded from Ekorn. It is not filed until you have pressed "Send inn" in Altinn: if you haven't, log in with BankID and do it now. If you have and the fine is still running, the letter says what is missing.
+
+nb: Alt er sendt fra Ekorn, men to ting blir ikke levert før du har vært i Altinn med BankID: trykk «Send inn» på skattemeldingen, og signer årsregnskapet. Lås året når du har kvittering på begge (ekorn laas {aar}).
+en: Everything has been sent from Ekorn, but two things are not filed until you have been to Altinn with BankID: press "Send inn" on the tax return, and sign the annual accounts. Lock the year when you have a receipt for both (ekorn lock {aar}).
+
+nb: Ekorn vet ikke om {dokument} kom fram. Se i Altinn-innboksen, og si fra hva du fant (ekorn send {aar} {navn} --funnet eller --ikke-funnet). {aar} er ikke låst.
+en: Ekorn doesn't know whether {dokument} arrived. Check your Altinn inbox, then say what you found (ekorn send {aar} {navn} --funnet or --ikke-funnet). {aar} has not been locked.
+
+nb: Er alt levert på annen måte, for eksempel av regnskapsføreren, lås året når du har kvitteringen (ekorn laas <år>). En lås kan ikke angres, så lås først når du har kvitteringen.
+en: If everything was filed some other way, for example by your accountant, lock the year once you have the receipt (ekorn lock <year>). A lock can't be undone, so don't lock before you have the receipt.
+
+nb: Formuesverdien av aksjene mangler. Aksjonærregisteroppgaven trenger den ikke, og kan lages og sendes nå (fristen er 31. januar). Skattemeldingen kan ikke lages før du har oppgitt den: ekorn config {aar}
+en: The tax value of the shares is missing. The shareholder register return doesn't need it, and can be made and sent now (it is due on 31 January). The tax return can't be made until you have entered it: ekorn config {aar}
+
+nb: Formuesverdien av aksjene selskapet eier mangler, så skattemeldingen kan ikke lages ennå. Oppgi den når du har den: ekorn config <år>
+en: The tax value of the shares the company owns is missing, so the tax return can't be made yet. Enter it when you have it: ekorn config <year>
+
+nb: Ingenting er sendt. Send inn fra Ekorn (ekorn send {aar} <dokument>, docs/maskinporten.md). Årsregnskapet kan også leveres i Altinn. Skattemeldingen og aksjonærregisteroppgaven kan bare sendes fra et regnskapsprogram, som Ekorn.
+en: Nothing was sent. Submit from Ekorn (ekorn send {aar} <dokument>, docs/maskinporten.md). The annual accounts can also be filed in Altinn. The tax return and the shareholder register return can only be sent from accounting software, such as Ekorn.
+
+nb: Lag tallgrunnlaget (ekorn config {aar}).
+en: Make the figures for submission (ekorn config {aar}).
+
+nb: Merk: du oppga {oppgitt} i formuesverdi, mens aksjene kostet {kostpris}. Er det verdien per aksje? Skattemeldingen skal ha verdien av alle aksjene til sammen: verdien per aksje ganger antallet. Er tallet feil, oppgi det på nytt: ekorn config {aar}
+en: Note: you entered a tax value of {oppgitt}, but the shares cost {kostpris}. Is that the value per share? The tax return needs the value of all the shares together: the value per share times the number of shares. If the figure is wrong, enter it again: ekorn config {aar}
+
+nb: Oppgi formuesverdien av aksjene (ekorn config {aar}). Den mangler i tallgrunnlaget, og skattemeldingen kan ikke lages uten.
+en: Enter the tax value of the shares (ekorn config {aar}). It is missing from the figures, and the tax return can't be made without it.
+
+nb: Send {dokument} (ekorn send {aar} {navn}). Ekorn viser hva som sendes, og spør før noe går. Et aksjeselskap kan bare levere skattemeldingen fra et regnskaps- eller årsoppgjørsprogram. Er den levert av andre, for eksempel regnskapsføreren, lås året når alt er bekreftet (ekorn laas {aar}).
+en: Submit {dokument} (ekorn send {aar} {navn}). Ekorn shows you what will be sent, and asks before anything is sent. A limited company can only file the tax return from accounting or year-end software. If someone else has filed it, such as your accountant, lock the year once everything is confirmed (ekorn lock {aar}).
+
+nb: Skattemeldingen er ikke laget: formuesverdien av aksjene mangler. Oppgi den når du har den (ekorn config {aar}), og lag filene på nytt.
+en: The tax return has not been made: the tax value of the shares is missing. Enter it when you have it (ekorn config {aar}), and make the files again.
+
+nb: Skattemeldingen er lastet opp. Har du trykket «Send inn» i Altinn? Den er ikke levert før det.
+en: The tax return has been uploaded. Have you pressed "Send inn" in Altinn? It is not filed until you have.
+
+nb: lastet opp, venter på «Send inn» i Altinn
+en: uploaded, waiting for "Send inn" in Altinn
+
+nb: {aar} er allerede låst. En lås skrives ikke på nytt. Er noe feil: det som er levert, rettes hos dem som fikk det, og regnskapet i det åpne året. Ekorn kan ikke føre en slik rettelse ennå: spør en regnskapsfører.
+en: {aar} is already locked. A lock is never written again. If something is wrong: what was filed is corrected with whoever received it, and the accounts are corrected in the open year. Ekorn can't book that correction yet: ask an accountant.
+
+nb: {aar} er låst og kan ikke føres på nytt. Er noe feil: det som er levert, rettes hos dem som fikk det, og regnskapet i det åpne året. Ekorn kan ikke føre en slik rettelse ennå: spør en regnskapsfører.
+en: {aar} is locked, and its books can't be done again. If something is wrong: what was filed is corrected with whoever received it, and the accounts are corrected in the open year. Ekorn can't book that correction yet: ask an accountant.
+
+nb: {dokument} er ikke sendt fra Ekorn. Lås bare hvis du har kvittering på at andre har levert: et låst år kan ikke sendes.
+en: {dokument} has not been sent from Ekorn. Only lock if you have a receipt showing that someone else filed it: a locked year can't be submitted.
+
+nb: {dokument} er sendt, men filene her er endret etterpå. Låsen tar vare på filene slik de er nå, ikke slik de ble sendt.
+en: {dokument} has been sent, but the files here were changed afterwards. The lock keeps the files as they are now, not as they were sent.
+
+nb: {dokument} for {aar} er alt sendt på ordentlig. En prøve mot testmiljøet ville byttet ut kvitteringen. Ingenting er sendt.
+en: {dokument} for {aar} has already been sent for real. A trial run in the test environment would replace the receipt. Nothing was sent.
+
+nb: {grunn} Året er ikke låst.
+en: {grunn} The year has not been locked.
+
+nb: {hva} Aksjonærregisteroppgaven har frist 31. januar, og trenger verken protokollen eller formuesverdien av aksjene. Protokollen lager du når generalforsamlingen er holdt.
+en: {hva} The shareholder register return is due on 31 January, and needs neither the minutes nor the tax value of the shares. You write the minutes once the general meeting has been held.
+
+nb: Årsregnskapet er lastet opp. Har du signert det i Altinn med BankID? Det er ikke levert før det.
+en: The annual accounts have been uploaded. Have you signed them in Altinn with BankID? They are not filed until you have.

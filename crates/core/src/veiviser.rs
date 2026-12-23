@@ -683,6 +683,8 @@ fn offentlig_flagg() -> String {
 }
 const ORD_SALG: [&str; 3] = ["salg", "solgt", "realisasjon"];
 const ORD_AVVIKLING: [&str; 7] = ["likvid", "avvikl", "oppløs", "opplos", "sluttutbytte", "sluttoppgjør", "sluttoppgjor"];
+/// Betaling for noe selskapet har gjort eller leid ut: ikke utbytte, uansett hvem som betaler.
+const ORD_ARBEID: [&str; 5] = ["faktura", "honorar", "husleie", "leieinntekt", "konsulent"];
 const ORD_KJOP: [&str; 4] = ["kjøp", "kjop", "tegning", "aksjekjøp"];
 
 /// Et valg. Tekst og forklaring er allerede på språket som brukes (`tr!`).
@@ -960,7 +962,11 @@ impl Regler<'_> {
             if b.avsatt > 0 {
                 alle.push(valg("avsetning", &tr!("Utbetaling av utbyttet som ble avsatt i fjor"), &tr!("Gjør opp gjelden «avsatt utbytte». Egenkapitalen ble redusert i fjor og endres ikke nå. Utbyttet går i aksjonærregisteroppgaven.")));
             }
-            alle.push(valg("nedbetaling", &tr!("Nedbetaling av lånet selskapet har fra deg"), &tr!("Reduserer «lån fra aksjonær». Verken resultat eller egenkapital endres, og det er ikke utbytte.")));
+            alle.push(valg("nedbetaling", &tr!("Nedbetaling av lånet selskapet har fra deg"), &if belop <= b.laan {
+                tr!("Lånet går fra {foer} til {etter}. Vedtok generalforsamlingen et utbytte, velg utbytte i stedet: det er skattepliktig for deg, og en nedbetaling er det ikke.", foer = kr(b.laan), etter = kr(b.laan - belop))
+            } else {
+                tr!("Reduserer «lån fra aksjonær». Verken resultat eller egenkapital endres, og det er ikke utbytte.")
+            }));
             if b.avsatt > 0 {
                 let mut delt = valg("delt", &tr!("Delt: noe er utbytte, resten er nedbetaling av lån"), &tr!("Føres som to linjer: utbyttet mot avsetningen, resten mot lånet."));
                 delt.felt.push(belopsfelt("belop", &tr!("Hvor mye av beløpet er utbytte?")));
@@ -1020,6 +1026,9 @@ impl Regler<'_> {
                 lov.push("sktl 10-37".into());
             } else if tekst.contains("utbytte") && har(&tekst, &["tilbake"]) {
                 hjelp.push(tr!("Teksten sier både utbytte og tilbake, så Ekorn kan ikke se om dette er et nytt utbytte eller penger som går tilbake."));
+            } else if har(&tekst, &ORD_ARBEID) && !tekst.contains("utbytte") {
+                hjelp.push(tr!("Teksten tyder på betaling for arbeid, leie eller et styreverv. Det er ikke utbytte, heller ikke når det kommer fra et selskap dere eier: hele beløpet er skattepliktig for selskapet. Er det det, velg «Noe annet»."));
+                tyder = Some(("annet_inn".into(), tr!("betaling for arbeid, leie eller et styreverv")));
             } else if har(&tekst, &ORD_SALG) {
                 hjelp.push(tr!("Teksten tyder på salg av aksjer. Kostpris, salgssum og dato står i avtalen eller sluttseddelen."));
             } else if let Some(i) = poster.iter().find(|i| self.solgt_foer(**i, &l.dato)) {
@@ -1050,7 +1059,7 @@ impl Regler<'_> {
         } else {
             tittel = tr!("Ut {belop} {dato}", belop = kr(belop), dato = dato_no(&l.dato));
             spm = tr!("{dato} gikk det ut {belop} med teksten «{tekst}». Hva er dette?", dato = dato_no(&l.dato), belop = kr(belop), tekst = l.beskrivelse);
-            let kostnad = valg("kostnad", &tr!("En kostnad for selskapet (gebyr, regning)"), &tr!("Føres som «andre driftskostnader»."));
+            let kostnad = valg("kostnad", &tr!("En kostnad for selskapet (gebyr, regning)"), &tr!("Føres som «andre driftskostnader». Private kjøp er ikke en kostnad for selskapet."));
             if self.har_selskapslaan(b) {
                 let laangiver = self.laangiver_navn(&tekst);
                 alle.push(valg("selskapslaan_ned", &tr!("Nedbetaling av lånet fra {laangiver}", laangiver = laangiver.clone()), &tr!("Reduserer «andre langsiktige lån». Verken resultat eller egenkapital endres.")));
@@ -1065,7 +1074,9 @@ impl Regler<'_> {
             }
             if (tekst.contains("utbytte") || self.gjelder_eier(&tekst)) && !har(&tekst, &ORD_SKATT) {
                 til_eier(&mut alle, &mut lov, &mut hjelp);
-                alle.push(kostnad);
+                // Penger til eieren selv er bare en kostnad når eieren har lagt ut for selskapet.
+                alle.push(valg("kostnad", &tr!("Et utlegg: du betalte en regning for selskapet, og har kvitteringen"), &tr!("Føres som «andre driftskostnader», og regnskapsføreren får beskjed. Uten en kvittering er det ikke en kostnad.")));
+                alle.push(utenfor("loenn", &tr!("Lønn, honorar eller annen betaling til deg"), &tr!("Lønn og honorar skal meldes til Skatteetaten og gir skattetrekk og arbeidsgiveravgift. Det er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")));
                 if b.avsatt > 0 && b.laan > 0 {
                     hjelp.push(tr!("Selskapet har både avsatt utbytte og lån fra deg, så utbetalingen kan være begge deler. Utbytte er skattepliktig for deg og går i aksjonærregisteroppgaven. En nedbetaling av lån gjør ikke det."));
                 } else if b.avsatt > 0 && belop <= b.avsatt {
@@ -1430,6 +1441,8 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                 )
             })
         });
+        let til_eier = svar.as_ref().is_some_and(|s| s.valg == "kostnad") && s.valg.iter().any(|v| v.id == "loenn");
+        let flagg = flagg.or_else(|| til_eier.then(|| tr!("Pengene gikk til eieren, og er ført som en kostnad for selskapet: et utlegg. Kvitteringen for det eieren betalte er bilaget. Finnes den ikke, er det ikke en kostnad.")));
         let flagg = flagg.or_else(|| (svar.as_ref().is_some_and(|s| s.valg == "kostnad") && har(&l.beskrivelse.to_lowercase(), &ORD_OFFENTLIG)).then(offentlig_flagg));
         let (valgt, grunn, automatisk) = match (&svar, auto) {
             (Some(svar), _) => (svar.valg.clone(), ditt_svar(), false),

@@ -43,6 +43,36 @@ Sier Ekorn at regnskapet ikke lenger er det veiviseren gir, kjører du `ekorn fo
 - **Likvidasjonsutbytte føres ikke lenger av seg selv som vanlig utbytte.** Det er oppgjør for
   aksjene (skatteloven § 10-37). Utbytte som er ført tilbake, spør Ekorn også om.
 
+### Rettet: hva som er sendt, og hva som må sendes
+
+- **Aksjonærregisteroppgaven kan sendes innen 31. januar.** Den venter ikke lenger på protokollen,
+  som gjerne kommer om våren, eller på formuesverdien av aksjene. Svar «vet ikke» på formuesverdien,
+  så lager Ekorn det som kan lages. Skattemeldingen kommer når du har tallet.
+- **En prøve mot testmiljøet teller ikke som sendt**, og hindrer ikke den ekte innsendingen. En
+  prøve kan heller ikke bytte ut kvitteringen for noe som er sendt på ordentlig.
+- **Skattemeldingen er «lastet opp», ikke «sendt», til du har trykket «Send inn» i Altinn.** Det står
+  på årskortet, i neste steg og før du låser.
+- **Året er ikke ferdig sendt før skattemeldingen også er det.** Før foreslo appene å låse uten den.
+- **Før låsen sier Ekorn hvilke dokumenter som ikke er sendt herfra**, og stopper når det er
+  usikkert om noe kom fram, eller når regnskapsføreren har åpne merknader. Har andre levert for
+  deg, kan du låse fra kortet.
+- **Ekorn sier ikke lenger at du kan fylle ut skattemeldingen selv i Altinn.** Et aksjeselskap
+  leverer den fra et regnskaps- eller årsoppgjørsprogram.
+- **Ekorn lover ikke lenger et rettebilag det ikke kan føre.** Rettelser av et låst år kommer i en
+  senere versjon.
+- **En bilagsliste som ikke kan leses, er et avvik.** Før ble den regnet som tom.
+
+### Rettet: feil som er lette å gjøre
+
+- **Penger til deg selv er bare en kostnad når du har lagt ut for selskapet** og har kvitteringen.
+  Linja merkes for regnskapsføreren. Lønn og honorar til deg stopper året.
+- **En faktura, et honorar eller leie er ikke utbytte**, heller ikke fra et selskap du eier i.
+  Ekorn sier det, og merker linja når du svarer noe annet.
+- **Formuesverdien gjelder alle aksjene til sammen.** Teksten ba om verdien per aksje. Er tallet
+  under en tidel av det aksjene kostet, spør Ekorn om det er verdien av én aksje.
+- **Nedbetaling av lån viser lånet før og etter**, og minner om at et utbytte er noe annet.
+- **Et lagringssted på samme disk som regnskapet eller et annet lagringssted gir beskjed.**
+
 ### Nytt: år du bare sammenligner
 
 - **`bare_sammenligning: [2026]` i `selskap.yaml` sperrer året for innsending** fra terminalen og

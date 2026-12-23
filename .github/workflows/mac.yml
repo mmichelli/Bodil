@@ -38,6 +38,15 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      - name: Taggen og versjonen i Cargo.toml er den samme
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if ! grep -qx "version = \"${TAG#v}\"" Cargo.toml; then
+            echo "::error::Taggen er $TAG, men Cargo.toml har $(grep -m1 '^version' Cargo.toml)."; exit 1
+          fi
       # Ikke ved en utgivelse: den bygges fra bunnen, uten noe en annen kjøring har lagt i hurtiglageret.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: github.event_name != 'release'

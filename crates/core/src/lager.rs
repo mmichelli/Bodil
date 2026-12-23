@@ -1186,10 +1186,12 @@ pub fn legg_til(rot: &Path, oppsett: &Oppsett, plass: Plass, hemmelig: Option<He
         privat::skriv(&fil, format!("{}\n", h.avslor()).as_bytes(), false)?;
         linjer.push(tr!("Nøkkelen til lagringsstedet er lagret i {fil}, som bare du kan lese.", fil = fil.display()));
     }
+    let delt = deler_disk(rot, &konfig, &plass);
     konfig.plasser.push(plass.clone());
     konfig.lagre(oppsett)?;
     let (navn, hvor, land) = (&plass.navn, plass.hvor(), landnavn(&plass.land));
     linjer.insert(0, tr!("La til lagringsstedet {navn}: {hvor}, i {land}. Skrevet i {fil}.", navn, hvor, land, fil = oppsett.konfigfil().display()));
+    linjer.extend(delt);
     if !norge {
         let fil = rot.join(brevfil(&plass));
         trygt::skriv(rot, &fil, brev(rot, &plass, i_dag)).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = fil.display(), e))?;
@@ -1209,6 +1211,42 @@ pub fn legg_til(rot: &Path, oppsett: &Oppsett, plass: Plass, hemmelig: Option<He
     }
     let _ = skriv_fortegnelse(rot, &konfig, &les_liste(rot, oppsett).map(|l| l.0).unwrap_or_default(), &Kontroll::les(rot), i_dag);
     Ok(linjer)
+}
+
+/// Mapper som kopieres videre til en tjeneste på nettet, kjent på navnet.
+const SYNKES: [&str; 8] = ["jottacloud", "dropbox", "onedrive", "icloud", "google", "nextcloud", "proton", "syncthing"];
+
+/// Disken en mappe ligger på.
+#[cfg(unix)]
+fn disk(sti: &Path) -> Option<u64> {
+    use std::os::unix::fs::MetadataExt;
+    fs::metadata(sti).ok().map(|m| m.dev())
+}
+
+/// Disken en mappe ligger på: stasjonsbokstaven eller nettverksmappa.
+#[cfg(not(unix))]
+fn disk(sti: &Path) -> Option<std::ffi::OsString> {
+    sti.canonicalize().ok()?.components().next().map(|c| c.as_os_str().to_ascii_lowercase())
+}
+
+/// En advarsel når den nye mappa ligger på samme disk som regnskapet eller et annet
+/// lagringssted. En disk som ryker, tar da med seg begge.
+fn deler_disk(rot: &Path, konfig: &Konfig, ny: &Plass) -> Option<String> {
+    let mappe = |p: &Plass| match &p.slag {
+        Slag::Mappe { sti } => Some(sti.clone()),
+        Slag::S3 { .. } => None,
+    };
+    let sti = mappe(ny)?;
+    if SYNKES.iter().any(|s| sti.to_string_lossy().to_lowercase().contains(s)) {
+        return None;
+    }
+    let min = disk(&sti)?;
+    let annet = if disk(rot).as_ref() == Some(&min) {
+        tr!("regnskapet")
+    } else {
+        konfig.plasser.iter().find(|p| mappe(p).and_then(|s| disk(&s)).as_ref() == Some(&min))?.navn.clone()
+    };
+    Some(tr!("MERK: {navn} ligger på samme disk som {annet}. Ryker disken, eller blir maskinen stjålet, er begge borte. Kopieres ikke mappa videre til et annet sted, for eksempel av Jottacloud, velg heller en USB-disk, en disk på hjemmenettet eller et sted på nettet.", navn = ny.navn, annet))
 }
 
 /// Fjerner et lager fra lista. Kopiene i lageret slettes ikke.

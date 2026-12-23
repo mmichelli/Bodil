@@ -47,7 +47,7 @@ Et holdingselskap som bare eier aksjer og har en bankkonto, må likevel føre re
 
 ## Hvor langt er det kommet?
 
-Veiviseren, bilagene, protokollen, innsendingsfilene, låsing, innsending og lagring er ferdige, i terminalen og i Linux-appen. Innsendingen krever et engangsoppsett hos [Maskinporten](maskinporten.md), og bør prøves mot testmiljøet først. Kopiene: [Lagring](lagring.md). Mac- og Windows-app finnes ikke ennå, og ferdige nedlastinger kommer med neste utgivelse. Se [Appen](app.md) for detaljene.
+Veiviseren, bilagene, protokollen, innsendingsfilene, låsing, innsending og lagring er ferdige, i terminalen og i appen for Linux, Mac og Windows. Innsendingen krever et engangsoppsett hos [Maskinporten](maskinporten.md), og bør prøves mot testmiljøet først. Kopiene: [Lagring](lagring.md). Nedlastingene ligger under [Releases på GitHub](https://github.com/mmichelli/Ekorn/releases). Se [Appen](app.md) for detaljene.
 
 ## Trenger jeg en AI?
 

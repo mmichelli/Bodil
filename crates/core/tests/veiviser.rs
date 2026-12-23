@@ -117,7 +117,7 @@ fn utbetaling_til_eier_uten_avsetning_gir_de_fire_svarene() {
     let s = vv.neste.unwrap();
     assert!(s.tekst.contains("10 000 kr") && s.tekst.contains("15.06.2025"), "{}", s.tekst);
     let valg: Vec<&str> = s.valg.iter().map(|x| x.id.as_str()).collect();
-    assert_eq!(valg, ["nedbetaling", "vedtatt", "vedtak_ukjent", "laan_til_eier", "kapital_tilbake", "kostnad"]);
+    assert_eq!(valg, ["nedbetaling", "vedtatt", "vedtak_ukjent", "laan_til_eier", "kapital_tilbake", "kostnad", "loenn"]);
     assert!(s.lov.contains(&"asl 8-1".to_string()), "{:?}", s.lov);
     // Et vedtak som ikke finnes, utlån til eier og tilbakebetaling av kapital er utenfor modellen.
     assert!(s.valg[2].utenfor && s.valg[3].utenfor && s.valg[4].utenfor);
@@ -503,7 +503,7 @@ fn tilfeldig_bank(t: &mut Terning, aar: i32) -> String {
 fn tilfeldige_aar_gir_alltid_et_kontrollert_regnskap_eller_et_tydelig_stopp() {
     let mut t = Terning(42);
     let (mut ferdige, mut stoppet, mut spoersmaal, mut toaar) = (0, 0, 0, 0);
-    for runde in 0..1500 {
+    for runde in 0..1700 {
         let mut fjor: Option<String> = None;
         'aar: for aar in [2025, 2026] {
             let mut g = grunnlag(aar, SELSKAP, &tilfeldig_bank(&mut t, aar), fjor.as_deref());
