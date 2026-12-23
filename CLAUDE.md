@@ -18,7 +18,7 @@ Kun passive holdingselskaper: selskaper som eier aksjer i andre selskaper og ell
 
 | Hendelse i bankeksporten | Bokføres som |
 |---|---|
-| Penger inn fra eier | Lån fra aksjonær (gjeld), når eieren bekrefter at det er et lån (eller teksten sier lån). Ellers spør: lån eller egenkapital. Kapitalforhøyelse eller tilleggsinnbetaling er utenfor modellen. Til slutt i året: langsiktig, eller kortsiktig når eieren kan kreve pengene tilbake innen ett år (vises som annen kortsiktig gjeld). Låneavtalen er påkrevd bilag |
+| Penger inn fra eier | Lån fra aksjonær (gjeld), når eieren bekrefter at det er et lån (eller teksten sier lån og navngir eieren). Ellers spør: lån eller egenkapital. Kapitalforhøyelse eller tilleggsinnbetaling er utenfor modellen. Til slutt i året: langsiktig, eller kortsiktig når eieren kan kreve pengene tilbake innen ett år (vises som annen kortsiktig gjeld). Låneavtalen er påkrevd bilag |
 | Utbytte mottatt fra en eierpost | Finansinntekt: utbytte fra datterselskap og tilknyttet selskap ved eierandel 20 % eller mer (rskl. § 1-4), ellers utbytte fra andre aksjer |
 | Penger ut til eier, opp til utestående avsatt utbytte | Reduserer avsatt utbytte (gjeld), ikke egenkapital. Har selskapet også lån fra aksjonær, spør om det er utbytte eller nedbetaling |
 | Penger ut til eier, bekreftet som nedbetaling, opp til utestående lån fra aksjonær | Reduserer lån fra aksjonær (gjeld), ikke egenkapital |

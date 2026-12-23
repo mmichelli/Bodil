@@ -814,6 +814,12 @@ impl Regler<'_> {
         har(tekst, &ORD_EIER) || self.selskap.eiere.iter().any(|(navn, _)| !navn.trim().is_empty() && tekst.contains(&norm(navn)))
     }
 
+    /// Teksten navngir eieren, og ingenting i den tyder på en bank, et selskap eller penger
+    /// noen betaler tilbake. Da er det trygt å la være å spørre.
+    fn er_bare_eieren(&self, tekst: &str) -> bool {
+        self.gjelder_eier(tekst) && !har(tekst, &["bank", "tilbake"]) && !tekst.split(|c: char| !c.is_alphanumeric()).any(|ord| ["as", "asa"].contains(&ord))
+    }
+
     /// Hendelsene et svar gir. `Err` er en melding til brukeren.
     fn hendelser(&self, l: &Banklinje, valgt: &str, svar: Option<&Svar>) -> Result<Vec<Hendelse>, String> {
         use Hendelse::*;
@@ -1005,7 +1011,7 @@ impl Regler<'_> {
                 hjelp.push(tr!("Teksten tyder på utbytte eller oppgjør fra en eierpost, men Ekorn kan ikke se hvilken."));
             } else if tekst.contains("rente") {
                 auto = Some(("rente_inn", tr!("Renter inn på kontoen er renteinntekt fra banken.")));
-            } else if har(&tekst, &["lån ", "laan ", "lån fra", "lån til"]) || tekst.ends_with("lån") || tekst.ends_with("laan") {
+            } else if har(&tekst, &["lån", "laan"]) && self.er_bare_eieren(&tekst) {
                 auto = Some(("laan_inn", tr!("Teksten sier lån, og penger inn fra eier som lån føres som lån fra aksjonær.")));
             } else if self.gjelder_eier(&tekst) || har(&tekst, &["innskudd", "overføring", "overforing"]) {
                 hjelp.push(tr!("Penger fra deg til selskapet er enten et lån, som selskapet skal betale tilbake, eller egenkapital, som du ikke får tilbake uten et nytt vedtak. Teksten i banken sier ikke hva som ble avtalt, så Ekorn gjetter ikke."));

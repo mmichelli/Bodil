@@ -28,6 +28,9 @@ som ikke er sendt inn, lager du dem på nytt med `ekorn config <år>` og `ekorn 
   delsalg. En eierpost som er solgt, blir stående i `selskap.yaml` med det nye feltet `solgt_aar`
   («Salgsår» i skjemaet). Det gamle rådet om å fjerne den ødela åpningsbalansen.
 - **Ekorn sier fra når eierpostene i `selskap.yaml` ikke stemmer med aksjene i regnskapet.**
+- **Penger inn med «lån» i teksten føres bare av seg selv som lån fra deg når teksten navngir deg**
+  eller sier eier eller aksjonær. Før ble også et lån fra banken, eller noen andres tilbakebetaling,
+  ført som et lån fra eieren uten spørsmål. Nå spør Ekorn.
 
 ### Appene svarer når du gjør noe
 

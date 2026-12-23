@@ -180,3 +180,33 @@ fn eierposter_som_ikke_stemmer_med_balansen_gir_en_merknad() {
     let vanlig = foer(2025, SELSKAP, &[], None, "45000", &[]);
     assert!(noter(md(&vanlig)).contains("Fjordheim") && !vanlig.merknader.iter().any(|m| m.contains("solgt_aar")), "{:?}", vanlig.merknader);
 }
+
+/// Hva veiviseren gjør med én linje inn på kontoen: valget den tar selv, eller None når den spør.
+fn tar_selv(tekst: &str) -> Option<String> {
+    let bank = format!("dato,beskrivelse,belop\n2025-04-01,{tekst},400000\n");
+    let mut g = Grunnlag { aar: 2025, selskap: Selskap::les(SELSKAP).unwrap(), bank: v::les_bankeksport(&bank, 2025).unwrap(), fjor_md: None, svar: Svarliste::default() };
+    for _ in 0..4 {
+        let vv = v::kjor(&g).unwrap();
+        if let Some(f) = vv.ferdige.iter().find(|f| f.id.starts_with("linje-")) {
+            assert!(f.automatisk);
+            return Some(f.utfall.clone());
+        }
+        let s = vv.neste.unwrap();
+        if s.id.starts_with("linje-") {
+            return None;
+        }
+        g.svar.legg_til(Svar::ny(&s, "ingen", &[]));
+    }
+    panic!("kom aldri til banklinja");
+}
+
+/// Et lån fra banken, eller andres tilbakebetaling, er ikke et lån fra eieren.
+#[test]
+fn et_laan_foeres_bare_uten_spoersmaal_naar_teksten_navngir_eieren() {
+    for tekst in ["Lån DNB Bank ASA", "Tilbakebetaling lån fra Nordlys Eiendom", "Tilbakebetaling lån Kari Nordmann", "Utbetaling lån", "Lån fra Nordlys Eiendom AS"] {
+        assert_eq!(tar_selv(tekst), None, "{tekst}");
+    }
+    for tekst in ["Lån fra Kari Nordmann", "Lån fra eier", "Lån fra aksjonær"] {
+        assert_eq!(tar_selv(tekst).as_deref(), Some("Lån fra aksjonær (innskudd)"), "{tekst}");
+    }
+}
