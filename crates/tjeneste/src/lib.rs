@@ -22,7 +22,7 @@ mod tilstand;
 use std::collections::BTreeMap;
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
-use std::sync::{mpsc, Arc};
+use std::sync::{mpsc, Arc, Mutex};
 
 use ekorn_core::sending::Transport;
 use ekorn_core::utseende::{self, Utseende};
@@ -217,6 +217,12 @@ pub fn kjoer(inn: impl BufRead + Send + 'static, mut ut: impl Write, transport: 
         // Mappa fra miljøet. Finnes den ikke, sier `state.mappe` det, og appen ber om en annen.
         let _ = app.aapne(PathBuf::from(m));
     }
+    // Mappa som er åpen, delt med kopien som lages i bakgrunnen.
+    let aapen = Arc::new(Mutex::new(app.rot.clone()));
+    ekorn_core::lager::arbeidskopi::i_bakgrunnen({
+        let aapen = aapen.clone();
+        move || aapen.lock().ok().and_then(|r| r.clone())
+    });
     let mut send = |v: Value| {
         let _ = writeln!(ut, "{v}");
         let _ = ut.flush();
@@ -230,6 +236,9 @@ pub fn kjoer(inn: impl BufRead + Send + 'static, mut ut: impl Write, transport: 
                     app.les_utseende();
                     let id = r.id;
                     let res = app.handle(r);
+                    if let Ok(mut a) = aapen.lock() {
+                        a.clone_from(&app.rot);
+                    }
                     send(svar(id, res, &app));
                 }
                 Err(e) => send(json!({"id": 0, "ok": false, "error": format!("Bad request: {e}")})),

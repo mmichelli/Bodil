@@ -685,6 +685,8 @@ const ORD_SALG: [&str; 3] = ["salg", "solgt", "realisasjon"];
 const ORD_AVVIKLING: [&str; 7] = ["likvid", "avvikl", "oppløs", "opplos", "sluttutbytte", "sluttoppgjør", "sluttoppgjor"];
 /// Betaling for noe selskapet har gjort eller leid ut: ikke utbytte, uansett hvem som betaler.
 const ORD_ARBEID: [&str; 5] = ["faktura", "honorar", "husleie", "leieinntekt", "konsulent"];
+/// Fond og konto hos en megler: utenfor det Ekorn fører, men lett å svare «kjøp av aksjer» på.
+const ORD_FOND: [&str; 5] = ["fond", "nordnet", "megler", "investeringskonto", "verdipapirkonto"];
 const ORD_KJOP: [&str; 4] = ["kjøp", "kjop", "tegning", "aksjekjøp"];
 
 /// Et valg. Tekst og forklaring er allerede på språket som brukes (`tr!`).
@@ -1029,6 +1031,8 @@ impl Regler<'_> {
             } else if har(&tekst, &ORD_ARBEID) && !tekst.contains("utbytte") {
                 hjelp.push(tr!("Teksten tyder på betaling for arbeid, leie eller et styreverv. Det er ikke utbytte, heller ikke når det kommer fra et selskap dere eier: hele beløpet er skattepliktig for selskapet. Er det det, velg «Noe annet»."));
                 tyder = Some(("annet_inn".into(), tr!("betaling for arbeid, leie eller et styreverv")));
+            } else if har(&tekst, &ORD_FOND) {
+                hjelp.push(tr!("Teksten tyder på et fond eller en konto hos en megler. Gevinst på et fond er bare skattefri for aksjeandelen i det (skatteloven § 10-20). Er det et fond, velg «Noe annet»: da stopper året, og en regnskapsfører må føre det."));
             } else if har(&tekst, &ORD_SALG) {
                 hjelp.push(tr!("Teksten tyder på salg av aksjer. Kostpris, salgssum og dato står i avtalen eller sluttseddelen."));
             } else if let Some(i) = poster.iter().find(|i| self.solgt_foer(**i, &l.dato)) {
@@ -1092,6 +1096,8 @@ impl Regler<'_> {
                 let mut kjop = valg("kjop", &tr!("Kjøp av aksjer i et annet selskap"), &tr!("Føres i balansen til kostpris. Det er ikke en kostnad."));
                 kjop.felt = vec![aksjeslag()];
                 alle.push(kjop);
+                alle.push(utenfor("fond", &tr!("Kjøp av andeler i et fond"), &tr!("Fritaksmetoden gjelder bare aksjeandelen i et fond (skatteloven § 10-20), og den regner Ekorn ikke ut. Året stopper, og en regnskapsfører må føre det.")));
+                alle.push(utenfor("megler", &tr!("Penger flyttet til en konto hos Nordnet eller en annen megler"), &tr!("Pengene er fortsatt selskapets, på en konto til hos megleren. Ekorn fører én konto. Året stopper, og en regnskapsfører må føre det.")));
                 til_eier(&mut alle, &mut lov, &mut hjelp);
                 alle.push(utenfor("annet_ut", &tr!("Noe annet (renter på lån, renter til Skatteetaten, utlån, forskuddsbetaling)"), &tr!("Utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")));
                 let gebyr = har(&tekst, &ORD_GEBYR);
@@ -1107,6 +1113,8 @@ impl Regler<'_> {
                     } else {
                         hjelp.push(tr!("Betalingen til Skatteetaten kan ikke knyttes til betalbar skatt i balansen."));
                     }
+                } else if har(&tekst, &ORD_FOND) {
+                    hjelp.push(tr!("Teksten tyder på et fond eller en konto hos en megler. Det er ikke kjøp av aksjer i et selskap, og skattlegges ikke likt."));
                 } else if har(&tekst, &ORD_KJOP) || !poster.is_empty() {
                     hjelp.push(tr!("Teksten tyder på kjøp av aksjer. Husk å legge eierposten inn i selskap.yaml."));
                 } else if gebyr && !stor && !har(&tekst, &ORD_OFFENTLIG) && !(b.lev > 0 && belop == b.lev) {
@@ -1655,7 +1663,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     let s = enkelt(
         "kontoer",
         tr!("Andre bankkontoer"),
-        tr!("Har selskapet andre bankkontoer enn den bankeksporten er fra? Tenk også på sparekonto, valutakonto og kontoer i andre banker."),
+        tr!("Har selskapet andre bankkontoer enn den bankeksporten er fra? Tenk også på sparekonto, valutakonto, kontoer i andre banker og en konto hos Nordnet eller en annen megler."),
         vec![tr!("Regnskapet skal ha med alle kontoene selskapet har. Ekorn fører én bankkonto. Årsoppgaven fra banken viser alle kontoene selskapet har der.")],
         vec![
             valg("nei", &tr!("Nei, bare denne kontoen"), &tr!("Regnskapet fører denne kontoen, og saldoen kontrolleres mot banken.")),

@@ -166,6 +166,7 @@ fn land(args: &[String]) -> Result<String, String> {
 fn vis(rot: &Path, oppsett: &Oppsett) -> Vec<String> {
     let o = lager::oversikt(rot, oppsett, i_dag());
     let mut ut = vec![lager::sammendrag(rot, oppsett, i_dag())];
+    ut.extend(lager::arbeidskopi::linje(rot, oppsett));
     ut.extend(lager::minst_tekst(oppsett));
     ut.push(String::new());
     let steg = lager::steg(rot, oppsett, i_dag());
@@ -387,6 +388,17 @@ fn kjor_uten_detaljer(rot: &Path, args: &[String], dato: &str) -> Result<Vec<Str
         }
         Some("fjern") => lager::fjern(rot, &oppsett, frie.get(1).ok_or_else(|| tr!("Oppgi navnet på lagringsstedet: ekorn lager fjern <navn>"))?, dato)?,
         Some("sikre") => lager::sikre(rot, &oppsett, aarstall(frie.get(1))?, dato)?,
+        Some("arbeidskopi") => match valg(args, "--hent").map(PathBuf::from) {
+            None if har(args, "--av") => lager::arbeidskopi::slaa_av(rot, &oppsett)?,
+            None => lager::arbeidskopi::slaa_paa(rot, &oppsett, lager::arbeidskopi::naa())?,
+            Some(til) => {
+                let h = lager::arbeidskopi::hent(rot, &oppsett, &til)?;
+                let mut ut = vec![tr!("Hentet arbeidskopien fra {tid}, som lå i {sted}. Den er pakket ut i {mappe}, som bare du kan lese. Ingenting annet er endret. Låste år har sine egne kopier (ekorn lager hent-tilbake <år>).", tid = h.tid.format("%d.%m.%Y %H:%M"), sted = h.sted, mappe = til.display())];
+                ut.push(tr!("{n} filer:", n = h.filer.len()));
+                ut.extend(h.filer.iter().map(|f| format!("  {f}")));
+                ut
+            }
+        },
         Some("kontroller") => {
             let r = lager::kontroller(rot, &oppsett, dato)?;
             let mut ut = r.linjer.clone();
@@ -429,7 +441,7 @@ fn kjor_uten_detaljer(rot: &Path, args: &[String], dato: &str) -> Result<Vec<Str
             }
         },
         Some(annet) => {
-            return Err(tr!("«{annet}» er ikke noe ekorn lager kan. Velg legg-til, bli-med, test, sikre, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, mottakere, signering, inviter, fjern eller rydd. Ingenting er endret.", annet));
+            return Err(tr!("«{annet}» er ikke noe ekorn lager kan. Velg legg-til, bli-med, test, sikre, arbeidskopi, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, mottakere, signering, inviter, fjern eller rydd. Ingenting er endret.", annet));
         }
     };
     Ok(linjer)

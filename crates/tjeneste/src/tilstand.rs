@@ -380,6 +380,8 @@ impl App {
             "steder": s.steder.iter().map(|st| json!({"navn": st.navn, "under": st.under, "farge": st.farge, "farge_hjelp": st.farge_hjelp})).collect::<Vec<_>>(),
             "proev": s.proev, "fjern_hjelp": s.fjern_hjelp, "kontroller": s.kontroller,
             "aar_tittel": s.aar_tittel, "aar": s.aar.iter().map(|a| json!({"aar": a.aar, "tekst": a.tekst, "kan_hentes": a.kan_hentes})).collect::<Vec<_>>(), "hent": s.hent,
+            // Kopien av det som ikke er låst (`lager_arbeidskopi` med `tekst` «paa» eller «av»).
+            "arbeidskopi": s.arbeidskopi.as_ref().map(|a| json!({"tittel": a.tittel, "tekst": a.tekst, "knapp": a.knapp, "paa": a.paa})),
             "merk_tittel": s.merk_tittel, "advarsler": s.advarsler,
             "legg_til_tittel": s.legg_til_tittel,
             "maater": maater.iter().map(|m| json!({"id": m.id, "tittel": m.tittel, "under": m.under, "adresse": m.adresse})).collect::<Vec<_>>(),

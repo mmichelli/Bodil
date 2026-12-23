@@ -873,3 +873,12 @@ nb: Å låse {a} kan ikke angres. Gjør det først når året er sendt inn og be
   etterpå kan ingen filer i {a}/ endres, og Ekorn kan ikke føre en rettelse av et låst år ennå.
 en: Locking {a} cannot be undone. Only do it when the year has been submitted and confirmed:
   after that no files in {a}/ can be changed, and Ekorn can't book a correction to a locked year yet.
+
+nb: Hentet arbeidskopien fra {tid}, som lå i {sted}. Den er pakket ut i {mappe}, som bare du kan lese. Ingenting annet er endret. Låste år har sine egne kopier (ekorn lager hent-tilbake <år>).
+en: Fetched the working copy from {tid}, kept in {sted}. It is unpacked in {mappe}, which only you can read. Nothing else has changed. Locked years have copies of their own (ekorn lager hent-tilbake <year>).
+
+nb: Lagringsstedene kopiene ligger i: vis, legg-til, bli-med, test, sikre <år>, arbeidskopi (det som ikke er låst), kontroller (årskontrollen), hent-tilbake <år>, gjenopprettingsark, regnskapsforer, mottakere, signering, inviter. Se docs/lagring.md.
+en: The storage places the copies are in: vis (show), legg-til (add), bli-med (join), test, sikre <year> (back up), arbeidskopi (copy what is not locked), kontroller (the yearly check), hent-tilbake <year> (get back), gjenopprettingsark (recovery sheet), regnskapsforer (accountant), mottakere (who can read), signering (signing key), inviter (invite). See docs/lagring.md.
+
+nb: «{annet}» er ikke noe ekorn lager kan. Velg legg-til, bli-med, test, sikre, arbeidskopi, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, mottakere, signering, inviter, fjern eller rydd. Ingenting er endret.
+en: "{annet}" is not something ekorn lager can do. Choose legg-til, bli-med, test, sikre, arbeidskopi, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, mottakere, signering, inviter, fjern, or rydd. Nothing was changed.

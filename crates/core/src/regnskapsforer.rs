@@ -605,6 +605,12 @@ fn har_fnr(navn: &str, innhold: &[u8], fnr: &[String]) -> bool {
     fnr.iter().any(|f| tekst.contains(f.as_str()))
 }
 
+/// Har bilaget et fødselsnummer, også når det er en PDF eller et Office-dokument? `None` når
+/// Ekorn ikke kan lese teksten i det.
+fn bilag_har_fnr(innhold: &[u8], fnr: &[String]) -> Option<bool> {
+    crate::tekstlag::les(innhold).map(|t| crate::tekstlag::har_foedselsnummer(&t, fnr))
+}
+
 /// Grunnlaget for året som `grunnlag.sha256`: «<sha256>  <fil>» per fil, uten filene med
 /// fødselsnummer. Den samme for de samme filene, så versjonen kan sammenlignes senere.
 pub fn grunnlagsindeks(rot: &Path, aar: i32) -> Result<String, String> {
@@ -946,6 +952,8 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
     let mut fnr_filer: Vec<(String, Vec<u8>)> = Vec::new();
     let mut merknader = Vec::new();
     let mut utelatt = Vec::new();
+    // Bilag Ekorn ikke kan lese teksten i: eieren må selv se etter fødselsnumre.
+    let mut uleste: Vec<String> = Vec::new();
 
     // Gjennomgangen først: den er der regnskapsføreren begynner.
     let g = crate::sprak::med(crate::sprak::Sprak::Nb, || crate::gjennomgang::bygg(rot, aar, i_dag))?;
@@ -956,7 +964,11 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
 
     for f in grunnlagsfiler(rot, aar) {
         let innhold = trygt::les_byte(rot, mappe.join(&f)).map_err(|e| tr!("Kunne ikke lese {fil}: {e}", fil = format!("{aar}/{f}"), e))?;
-        if har_fnr(&f, &innhold, &fnr) {
+        let i_bilaget = f.starts_with("bilag/").then(|| bilag_har_fnr(&innhold, &fnr));
+        if i_bilaget == Some(None) {
+            uleste.push(f.trim_start_matches("bilag/").to_string());
+        }
+        if har_fnr(&f, &innhold, &fnr) || i_bilaget == Some(Some(true)) {
             fnr_filer.push((f, innhold));
         } else {
             if f == "bankeksport.csv" {
@@ -995,9 +1007,14 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
                 let mangler = if r.krav.paakrevd { "**mangler**" } else { "ikke lagt ved" };
                 oversikt += &format!("| {} | {} | {} | {krav} | {mangler} | – | {hb_tekst} |\n", r.nr, md_celle(&r.krav.gjelder), md_celle(&r.krav.dokument));
             }
+            let utenfor = |f: &str| match fnr_filer.iter().any(|(n, _)| n.strip_prefix("bilag/") == Some(f)) {
+                true if med_fnr => format!(" (i `{MED_FNR}/`)"),
+                true => " (ikke med i pakken: har fødselsnummer)".to_string(),
+                false => String::new(),
+            };
             for f in &r.filer {
                 let sum = kjerne::bilagssum(&mappe.join("bilag"), f).unwrap_or_default();
-                oversikt += &format!("| {} | {} | {} | {krav} | `bilag/{}` | `{sum}` | {hb_tekst} |\n", r.nr, md_celle(&r.krav.gjelder), md_celle(&r.krav.dokument), md_celle(f));
+                oversikt += &format!("| {} | {} | {} | {krav} | `bilag/{}`{} | `{sum}` | {hb_tekst} |\n", r.nr, md_celle(&r.krav.gjelder), md_celle(&r.krav.dokument), md_celle(f), utenfor(f));
             }
         }
         if rader.is_empty() {
@@ -1024,7 +1041,7 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
     filer.push((GRUNNLAGSINDEKS.into(), indeks.into_bytes()));
 
     if med_fnr && !fnr_filer.is_empty() {
-        let mut lesmeg = String::from("# Filer med fødselsnummer\n\nFilene i denne mappa inneholder fødselsnummeret til aksjonærene. De er med fordi eieren ba om det (`--med-fodselsnummer`). Ikke legg dem i e-post uten kryptering, ikke last dem opp andre steder, og slett dem når du er ferdig.\n\n");
+        let mut lesmeg = String::from("# Filer med fødselsnummer\n\nFilene i denne mappa inneholder fødselsnumre. De er med fordi eieren ba om det (`--med-fodselsnummer`). Ikke legg dem i e-post uten kryptering, ikke last dem opp andre steder, og slett dem når du er ferdig.\n\n");
         for (f, _) in &fnr_filer {
             lesmeg += &format!("- `{f}`\n");
         }
@@ -1036,6 +1053,10 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
         let navn = fnr_filer.iter().map(|(f, _)| format!("`{f}`")).collect::<Vec<_>>().join(", ");
         utelatt.push(format!("Filer med fødselsnummer ({navn}). Eieren kan lage pakken med `--med-fodselsnummer` hvis du trenger dem; de legges da i en egen mappe, `{MED_FNR}/`."));
         merknader.push(tr!("Filer med fødselsnummer er ikke med ({antall}). Trenger regnskapsføreren dem, lag pakken i terminalen med --med-fodselsnummer.", antall = fnr_filer.len()));
+    }
+
+    if !uleste.is_empty() && !med_fnr {
+        merknader.push(tr!("Ekorn kan ikke lese teksten i disse bilagene: {filer}. Se selv om det står et fødselsnummer i dem før du sender pakken.", filer = uleste.join(", ")));
     }
 
     let navn = selskapsfelt(rot, "navn");

@@ -11,7 +11,7 @@ Alle merkbare endringer i Ekorn dokumenteres her. Formatet følger løst
 Versjonene til og med 1.4.1 oppgir hvilken Wenche-versjon de er testet mot. Fra 1.5.0
 sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
 
-## [1.6.3]
+## [1.7.0]
 
 ### Rettet: tall og opplysninger i skattemeldingen
 
@@ -74,6 +74,16 @@ Sier Ekorn at regnskapet ikke lenger er det veiviseren gir, kjører du `ekorn fo
 - **Spørsmålet om utbytte sier hva som alt er betalt i året, og hva som er i banken.** Foreslår
   styret mer enn banken dekker, får regnskapet en merknad.
 - **Negativ egenkapital gir beskjed** om styrets plikt etter aksjeloven § 3-5.
+- **Kopi av det som ikke er låst** (`ekorn lager arbeidskopi`, og en knapp under Lagring). Før fantes et
+  åpent år bare på maskinen til det var sendt inn og låst. Kopien har `selskap.yaml`, loggen og årene
+  som ikke er låst. Bare eieren kan lese den, ikke regnskapsføreren, for den har fødselsnumrene. Den er
+  av til du slår den på, og holdes så oppdatert. `--hent <ny mappe>` henter den nyeste, `--av` slutter.
+- **Andeler i et fond og penger flyttet til en megler er egne svar**, og stopper året. Svarte eieren
+  «kjøp av aksjer», ble hele gevinsten på et fond skattefri, men fritaket gjelder bare aksjeandelen
+  (skatteloven § 10-20).
+- **Bilag med fødselsnummer holdes utenfor pakken til regnskapsføreren også når de er PDF, Word eller
+  Excel**, eller nummeret er skrevet med mellomrom. Før så Ekorn bare i rene tekstfiler. Bilag Ekorn
+  ikke kan lese, som et bilde, nevnes med navn, så eieren kan se etter selv.
 - **Et lagringssted på samme disk som regnskapet eller et annet lagringssted gir beskjed.**
 
 ### Nytt: år du bare sammenligner
@@ -971,7 +981,7 @@ Første versjonerte utgave.
 
 **Testet mot Wenche ≥ 0.24.0.**
 
-[1.6.3]: https://github.com/mmichelli/Ekorn/compare/v1.6.2...v1.6.3
+[1.7.0]: https://github.com/mmichelli/Ekorn/compare/v1.6.2...v1.7.0
 [1.6.2]: https://github.com/mmichelli/Ekorn/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/mmichelli/Ekorn/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/mmichelli/Ekorn/compare/v1.5.0...v1.6.0

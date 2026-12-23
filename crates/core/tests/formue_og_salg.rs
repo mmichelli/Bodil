@@ -383,3 +383,30 @@ fn negativ_egenkapital_gir_beskjed_om_styrets_plikt() {
     let frisk = foer(2025, UTEN_EIERPOSTER, &[("06-10", "Gebyr", -100)], None, "99900", &[]);
     assert!(!frisk.merknader.iter().any(|m| m.contains("§ 3-5")), "{:?}", frisk.merknader);
 }
+
+#[test]
+fn fondsandeler_og_penger_til_en_megler_er_ikke_kjoep_av_aksjer() {
+    for (tekst, valg, grunn) in [("Kjøp KLP Obligasjon fond", "fond", "§ 10-20"), ("Overføring Nordnet", "megler", "megler")] {
+        let vv = foer(2025, UTEN_EIERPOSTER, &[("06-10", tekst, -60_000)], None, "40000", &[(tekst, valg, &[])]);
+        let u = vv.utenfor.unwrap_or_else(|| panic!("{valg} skal stoppe året"));
+        assert!(u.contains(grunn), "{u}");
+        assert!(vv.regnskap_md.is_none());
+    }
+}
+
+#[test]
+fn teksten_om_et_fond_gir_beskjed_baade_inn_og_ut() {
+    for (linje, belop) in [("Innløsning KLP Obligasjon fond", 60_000), ("Kjøp KLP Obligasjon fond", -60_000)] {
+        let bank = format!("dato,beskrivelse,belop\n2025-06-10,{linje},{belop}\n");
+        let mut g = Grunnlag { aar: 2025, selskap: Selskap::les(UTEN_EIERPOSTER).unwrap(), bank: v::les_bankeksport(&bank, 2025).unwrap(), fjor_md: None, svar: Svarliste::default() };
+        let s = loop {
+            let s = v::kjor(&g).unwrap().neste.unwrap();
+            if s.tekst.contains(linje) {
+                break s;
+            }
+            let (valg, felt): (&str, &[(&str, &str)]) = if s.id == "fremfoert_kontroll" { ("stemmer", &[]) } else { ("ingen", &[]) };
+            g.svar.legg_til(v::Svar::ny(&s, valg, felt));
+        };
+        assert!(s.hjelp.iter().any(|h| h.contains("fond")), "{linje}: {:?}", s.hjelp);
+    }
+}

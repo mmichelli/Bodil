@@ -702,6 +702,10 @@ fn med_tastenavn(hjelp: &str, handling: &str) -> String {
 
 fn bygg(app: &adw::Application, rot: PathBuf) {
     mapper::husk(&rot);
+    ekorn_core::lager::arbeidskopi::i_bakgrunnen({
+        let rot = rot.clone();
+        move || Some(rot.clone())
+    });
     let skjerm = gdk::Display::default().expect("en skjerm");
     let provider = gtk::CssProvider::new();
     provider.load_from_string(&format!("{}{}", deler::CSS, bevegelse::CSS));

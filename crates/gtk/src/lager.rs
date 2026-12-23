@@ -465,6 +465,18 @@ impl Lagring {
             }
         }
 
+        if let Some(a) = &side.arbeidskopi {
+            b.append(&overskrift(&a.tittel));
+            b.append(&etikett(&a.tekst, &[]));
+            let k = knapp(&a.knapp, false);
+            let (s, paa) = (self.clone(), !a.paa);
+            k.connect_clicked(move |_| {
+                let (rot, oppsett) = (s.rot.clone(), s.oppsett.clone());
+                s.bak(move || vl::arbeidskopi(&rot, &oppsett, paa), |s, r| s.meld_svar(r));
+            });
+            b.append(&k);
+        }
+
         if !side.aar.is_empty() {
             let gruppe = adw::PreferencesGroup::builder().title(side.aar_tittel.as_str()).build();
             for a in &side.aar {

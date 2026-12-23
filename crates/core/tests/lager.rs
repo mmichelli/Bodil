@@ -917,7 +917,7 @@ fn ekorn_maser_ikke_om_kopier_av_et_aar_som_ikke_er_laast() {
     let linje = lager::statuslinje(&rot, &m.oppsett, dag(I_DAG)).unwrap();
     assert_eq!(linje, "Lagring: 3 lagringssteder er klare. Den første kopien lages når et år er sendt inn og låst.");
     let feil = lager::sikre(&rot, &m.oppsett, 2026, I_DAG).unwrap_err();
-    assert!(feil.contains("sendt inn og låst") && feil.contains("du trenger ikke gjøre noe"), "{feil}");
+    assert!(feil.contains("sendt inn og låst") && feil.contains("arbeidskopi"), "{feil}");
     assert!(!feil.contains("Lås året først") && !feil.contains("ekorn laas"), "{feil}");
     assert!(lager::oversikt(&rot, &m.oppsett, dag(I_DAG)).advarsler.is_empty());
 }

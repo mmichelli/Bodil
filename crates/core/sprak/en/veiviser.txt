@@ -886,9 +886,6 @@ en: Tax loss carried forward at 01.01 is 0.
 nb: Fremførbart underskudd står ikke i årsregnskapet, bare i skattemeldingen. Den dokumenterer tallet du har skrevet inn (bokføringsloven § 10).
 en: The tax loss carried forward is not in the annual accounts, only in the tax return. The return documents the figure you have entered (bokføringsloven, the Bookkeeping Act, § 10).
 
-nb: Har selskapet andre bankkontoer enn den bankeksporten er fra? Tenk også på sparekonto, valutakonto og kontoer i andre banker.
-en: Does the company have bank accounts other than the one the bank export is from? Think of savings accounts, currency accounts, and accounts with other banks too.
-
 nb: Hva slags utbytte var det?
 en: What kind of dividend was it?
 
@@ -1338,3 +1335,24 @@ en: The board proposes a dividend of {belop}, but the company has {ledig} in the
 
 nb: Utbyttet på {belop} som ble vedtatt i {aar}, er alt betalt og ført. Dette gjelder et nytt utbytte, som betales i {neste}.
 en: The dividend of {belop} decided in {aar} has already been paid and recorded. This is about a new dividend, to be paid in {neste}.
+
+nb: Fritaksmetoden gjelder bare aksjeandelen i et fond (skatteloven § 10-20), og den regner Ekorn ikke ut. Året stopper, og en regnskapsfører må føre det.
+en: The exemption method covers only the share portion of a fund (skatteloven § 10-20), and Ekorn doesn't work that out. The year stops, and an accountant has to do the books.
+
+nb: Har selskapet andre bankkontoer enn den bankeksporten er fra? Tenk også på sparekonto, valutakonto, kontoer i andre banker og en konto hos Nordnet eller en annen megler.
+en: Does the company have other bank accounts than the one the bank export is from? Think of savings accounts, currency accounts, accounts at other banks and an account at Nordnet or another broker.
+
+nb: Kjøp av andeler i et fond
+en: Units bought in a fund
+
+nb: Pengene er fortsatt selskapets, på en konto til hos megleren. Ekorn fører én konto. Året stopper, og en regnskapsfører må føre det.
+en: The money is still the company's, in another account at the broker. Ekorn keeps the books for one account. The year stops, and an accountant has to do the books.
+
+nb: Penger flyttet til en konto hos Nordnet eller en annen megler
+en: Money moved to an account at Nordnet or another broker
+
+nb: Teksten tyder på et fond eller en konto hos en megler. Det er ikke kjøp av aksjer i et selskap, og skattlegges ikke likt.
+en: The text suggests a fund or an account at a broker. That is not buying shares in a company, and it is not taxed the same way.
+
+nb: Teksten tyder på et fond eller en konto hos en megler. Gevinst på et fond er bare skattefri for aksjeandelen i det (skatteloven § 10-20). Er det et fond, velg «Noe annet»: da stopper året, og en regnskapsfører må føre det.
+en: The text suggests a fund or an account at a broker. A gain on a fund is tax-free only for its share portion (skatteloven § 10-20). If it is a fund, choose “Something else”: the year then stops, and an accountant has to do the books.

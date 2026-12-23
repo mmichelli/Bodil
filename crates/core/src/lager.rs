@@ -14,6 +14,7 @@
 //! - «Sikret» vises bare når Ekorn så to hele kopier ved siste kontroll, og ingen av dem har
 //!   sviktet siden (`SikretErSant`).
 
+pub mod arbeidskopi;
 pub mod drift;
 pub mod invitasjon;
 pub mod paamelding;
@@ -1283,7 +1284,7 @@ pub fn bli_med(rot: &Path, oppsett: &Oppsett, kode: &str, i_dag: &str) -> Result
 // Sikring, årskontroll, ny kryptering og rydding.
 
 /// Legger `data` i hvert lager og leser det tilbake. Gir (lagre med en hel kopi, feil).
-fn legg_ut(lagre: &[Aapnet], navn: &str, data: &[u8], sha: &str) -> (Vec<String>, Vec<(String, String)>) {
+fn legg_ut<'a>(lagre: impl IntoIterator<Item = &'a Aapnet>, navn: &str, data: &[u8], sha: &str) -> (Vec<String>, Vec<(String, String)>) {
     let (mut gode, mut feil) = (Vec::new(), Vec::new());
     for l in lagre {
         let r = l.lager.legg(navn, data).and_then(|_| l.lager.hent(navn)).and_then(|b| match b {
@@ -1333,7 +1334,7 @@ fn original_hel(rot: &Path, o: &Oppfoering) -> bool {
 /// Hvorfor et år som ikke er låst, ikke kopieres. Eieren skal aldri låse et år for å få en
 /// kopi: låsen er for et år som er sendt inn, og skrives ikke på nytt.
 pub fn ikke_laast(aar: i32) -> String {
-    tr!("{aar} er ikke sendt inn og låst ennå, så Ekorn lager ingen kopi av det. Et år kopieres når det er sendt inn og låst, for da endres det ikke lenger. Til da er lagringsstedene klare, og du trenger ikke gjøre noe. Ingenting er endret.", aar)
+    tr!("{aar} er ikke sendt inn og låst ennå, så det finnes ingen kopi å oppbevare. Kopien som oppbevares, lages når året er sendt inn og låst, for da endres det ikke lenger. Lås det ikke for å få en kopi. Til da kan lagringsstedene ha en arbeidskopi av det (ekorn lager arbeidskopi). Ingenting er endret.", aar)
 }
 
 /// Sikrer et låst år til alle lagrene, og leser hver kopi tilbake.
@@ -1447,7 +1448,7 @@ pub fn kontroller_med(rot: &Path, oppsett: &Oppsett, konfig: &Konfig, lagre: &[A
         let laast = laas::aarsmapper(rot).into_iter().find(|a| er_laast(rot, *a) && !kan_slettes(*a, idag));
         r.linjer.push(match laast {
             Some(aar) => tr!("{aar} er låst og kan kopieres nå (ekorn lager sikre {aar}).", aar),
-            None => tr!("Den første kopien lages når et år er sendt inn og låst. Til da er lagringsstedene klare, og du trenger ikke gjøre noe."),
+            None => tr!("Ingen år er låst ennå, så det er ingen kopier å kontrollere. Til da kan lagringsstedene ha en arbeidskopi av det du holder på med (ekorn lager arbeidskopi)."),
         });
         return Ok(r);
     }

@@ -550,9 +550,6 @@ en: The copy does not look like a year backed up by Ekorn.
 nb: Den første kopien lages når et år er sendt inn og låst
 en: The first copy is made once a year has been submitted and locked
 
-nb: Den første kopien lages når et år er sendt inn og låst. Til da er lagringsstedene klare, og du trenger ikke gjøre noe.
-en: The first copy is made once a year has been submitted and locked. Until then, the storage places are ready and there is nothing you need to do.
-
 nb: Dette er {n} av minst {minst} lagringssteder. Legg til {mangler} til: med tre kan ett forsvinne uten at du mister noe.
 en: This is {n} of at least {minst} storage places. Add {mangler} more: with three, one can disappear without you losing anything.
 
@@ -618,9 +615,6 @@ en: Check the network, or ask whoever runs the storage place.
 
 nb: Skriv det ut, legg arket et trygt sted, og slett fila etterpå (rm {fil}). Mister du både maskinen og arket, kan ingen lese kopiene.
 en: Print it, keep the sheet somewhere safe, and delete the file afterwards (rm {fil}). If you lose both the computer and the sheet, nobody can read the copies.
-
-nb: {aar} er ikke sendt inn og låst ennå, så Ekorn lager ingen kopi av det. Et år kopieres når det er sendt inn og låst, for da endres det ikke lenger. Til da er lagringsstedene klare, og du trenger ikke gjøre noe. Ingenting er endret.
-en: {aar} has not been submitted and locked yet, so Ekorn makes no copy of it. A year is copied once it has been submitted and locked, because then it no longer changes. Until then, the storage places are ready and there is nothing you need to do. Nothing was changed.
 
 nb: {aar} er låst og kan kopieres nå (ekorn lager sikre {aar}).
 en: {aar} is locked and can be copied now (ekorn lager sikre {aar}).
@@ -1315,9 +1309,6 @@ en: Make a new signing key only if the previous one is gone, from the recovery s
 nb: Lag regnskapsmappa med `ekorn start <mappe>`, og skriv organisasjonsnummeret i `selskap.yaml`. Kjør så `ekorn ny-nokkel` der: den tar i bruk nøkkelen du la inn.
 en: Make the accounts folder with `ekorn start <folder>`, and write the organisation number in `selskap.yaml`. Then run `ekorn ny-nokkel` there: it puts the key you entered to use.
 
-nb: Lagringsstedene kopiene ligger i: vis, legg-til, bli-med, test, sikre <år>, kontroller (årskontrollen), hent-tilbake <år>, gjenopprettingsark, regnskapsforer, mottakere, signering, inviter. Se docs/lagring.md.
-en: The storage places the copies are in: vis (show), legg-til (add), bli-med (join), test, sikre <year> (back up), kontroller (the yearly check), hent-tilbake <year> (get back), gjenopprettingsark (recovery sheet), regnskapsforer (accountant), mottakere (who can read), signering (signing key), inviter (invite). See docs/lagring.md.
-
 nb: Legg nøkkelen i `~/.config/ekorn/nokkel.txt` og signeringsnøkkelen i `~/.config/ekorn/lager-signering.txt`. Bare du skal kunne lese dem: kjør `chmod 600` på begge.
 en: Put the key in `~/.config/ekorn/nokkel.txt` and the signing key in `~/.config/ekorn/lager-signering.txt`. Only you should be able to read them: run `chmod 600` on both.
 
@@ -1468,9 +1459,6 @@ en: {navn}: found no signed list. The one there is not signed with your key.
 nb: {navn}: svarte ikke: {e}
 en: {navn}: did not respond: {e}
 
-nb: «{annet}» er ikke noe ekorn lager kan. Velg legg-til, bli-med, test, sikre, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, mottakere, signering, inviter, fjern eller rydd. Ingenting er endret.
-en: "{annet}" is not something ekorn lager can do. Choose legg-til, bli-med, test, sikre, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, mottakere, signering, inviter, fjern, or rydd. Nothing was changed.
-
 nb: «{annet}» er ikke noe ekorn lager signering kan. Skriv ekorn lager signering, ekorn lager signering ny eller ekorn lager signering godkjenn. Ingenting er endret.
 en: "{annet}" is not something ekorn lager signering can do. Type ekorn lager signering, ekorn lager signering ny, or ekorn lager signering godkjenn. Nothing was changed.
 
@@ -1506,3 +1494,18 @@ en: NOTE: {navn} is on the same disk as {annet}. If the disk fails or the comput
 
 nb: regnskapet
 en: the accounts
+
+nb: Det du holder på med
+en: What you are working on
+
+nb: Ingen år er låst ennå, så det er ingen kopier å kontrollere. Til da kan lagringsstedene ha en arbeidskopi av det du holder på med (ekorn lager arbeidskopi).
+en: No year is locked yet, so there are no copies to check. Until then the storage places can hold a working copy of what you are doing (ekorn lager arbeidskopi).
+
+nb: Kopier nå, og hold kopien oppdatert
+en: Copy now, and keep the copy up to date
+
+nb: Slutt å holde kopien oppdatert
+en: Stop keeping the copy up to date
+
+nb: {aar} er ikke sendt inn og låst ennå, så det finnes ingen kopi å oppbevare. Kopien som oppbevares, lages når året er sendt inn og låst, for da endres det ikke lenger. Lås det ikke for å få en kopi. Til da kan lagringsstedene ha en arbeidskopi av det (ekorn lager arbeidskopi). Ingenting er endret.
+en: {aar} is not filed and locked yet, so there is no copy to keep. The copy that is kept is made once the year is filed and locked, because then it no longer changes. Don't lock it just to get a copy. Until then the storage places can hold a working copy of it (ekorn lager arbeidskopi). Nothing has changed.
