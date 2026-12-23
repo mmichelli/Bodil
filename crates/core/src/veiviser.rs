@@ -1887,13 +1887,23 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     if fri_ek <= 0 {
         belop.sperret = Some(tr!("Fri egenkapital etter årets resultat er {fri}. Det er ikke noe å dele ut (aksjeloven § 8-1).", fri = kr(fri_ek)));
     }
+    // Loven setter en øvre grense for utbyttet. Den sier ikke at pengene finnes.
+    let b = &tilstand.bal;
+    let ledig = b.bank - b.lev - b.skatt - b.avsatt - sum_ubetalt;
+    let mut hjelp = vec![
+        tr!("Årsresultatet er {resultat}. Fri egenkapital etter årets resultat er {fri}: mer enn det kan ikke deles ut (aksjeloven § 8-1).", resultat = kr(tilstand.aarsresultat(sum_ubetalt)), fri = kr(fri_ek)),
+        tr!("Det er lovens øvre grense, ikke et råd. Selskapet har {bank} i banken, og skal ha nok igjen til å betale regningene sine.", bank = kr(b.bank)),
+    ];
+    if tilstand.res.vedtatt > 0 {
+        hjelp.insert(0, tr!("Utbyttet på {belop} som ble vedtatt i {aar}, er alt betalt og ført. Dette gjelder et nytt utbytte, som betales i {neste}.", belop = kr(tilstand.res.vedtatt), aar, neste = aar + 1));
+    }
     let s = Spoersmaal {
         lov: vec!["asl 8-1".into(), "asl 8-2".into()],
         ..enkelt(
             "utbytte",
             tr!("Utbytte for året"),
             tr!("Foreslår styret utbytte for {aar}?", aar),
-            vec![tr!("Årsresultatet er {resultat}. Fri egenkapital etter årets resultat er {fri}: mer enn det kan ikke deles ut (aksjeloven § 8-1).", resultat = kr(tilstand.aarsresultat(sum_ubetalt)), fri = kr(fri_ek))],
+            hjelp,
             vec![valg("ingen", &tr!("Nei, ikke noe utbytte for året"), &tr!("Hele resultatet blir stående i selskapet.")), belop],
         )
     };
@@ -1907,9 +1917,12 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     } else {
         0
     };
-    let utfall = if avsetning > 0 { tr!("Avsatt utbytte for året: {belop}.", belop = kr(avsetning)) } else { tr!("Ikke noe utbytte for året.") };
+    let utfall = if avsetning > 0 { tr!("Avsatt utbytte for året: {belop}. Det betales først når generalforsamlingen har vedtatt det.", belop = kr(avsetning)) } else { tr!("Ikke noe utbytte for året.") };
     vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall, grunn: tr!("Ditt svar, kontrollert mot fri egenkapital."), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
 
+    if avsetning > ledig.max(0) {
+        merknader.legg(|| tr!("Styret foreslår {belop} i utbytte, men selskapet har {ledig} i banken når regninger, skatt og tidligere utbytte er betalt. Hvordan skal det betales, og er det nok igjen til å drive selskapet? Et utbytte skal bare deles ut når selskapet har forsvarlig egenkapital og likviditet etterpå (aksjeloven § 8-1 fjerde ledd).", belop = kr(avsetning), ledig = kr(ledig.max(0))));
+    }
     let foer = tilstand.clone();
     let Some((slutt, _)) = tilstand.utfoer(&Hendelse::Aarsslutt { ubetalt: sum_ubetalt, avsetning }) else {
         vv.utenfor = Some(tr!(
@@ -1921,6 +1934,10 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         return Ok(vv);
     };
 
+    let egenkapital = slutt.egenkapital();
+    if egenkapital < 0 {
+        merknader.legg(|| tr!("Egenkapitalen er {ek} per 31.12.{aar}. Er egenkapitalen lavere enn forsvarlig, skal styret straks behandle det, innkalle generalforsamlingen innen rimelig tid og foreslå tiltak (aksjeloven § 3-5). Snakk med regnskapsføreren om hva som trengs.", ek = kr(egenkapital), aar));
+    }
     // Skatt under 100 kr kreves ikke inn. Det vet ikke Ekorn før skatteoppgjøret er kommet.
     let aarets_skatt = slutt.bal.skatt - foer.bal.skatt;
     if aarets_skatt > 0 && aarets_skatt < 100 * crate::modell::KRONE {

@@ -772,9 +772,6 @@ en: {belop} is not covered: free equity after this year's result is {fri} (aksje
 nb: Oppgi et beløp over 0, eller svar nei.
 en: Enter an amount above 0, or answer no.
 
-nb: Avsatt utbytte for året: {belop}.
-en: Dividend payable for the year: {belop}.
-
 nb: Ikke noe utbytte for året.
 en: No dividend for the year.
 
@@ -1326,3 +1323,18 @@ en: The text suggests payment for work, rent or a board position. That isn't a d
 
 nb: betaling for arbeid, leie eller et styreverv
 en: payment for work, rent or a board position
+
+nb: Avsatt utbytte for året: {belop}. Det betales først når generalforsamlingen har vedtatt det.
+en: Dividend provided for the year: {belop}. It is paid only once the general meeting has approved it.
+
+nb: Det er lovens øvre grense, ikke et råd. Selskapet har {bank} i banken, og skal ha nok igjen til å betale regningene sine.
+en: That is the most the law allows, not a recommendation. The company has {bank} in the bank, and must have enough left to pay its bills.
+
+nb: Egenkapitalen er {ek} per 31.12.{aar}. Er egenkapitalen lavere enn forsvarlig, skal styret straks behandle det, innkalle generalforsamlingen innen rimelig tid og foreslå tiltak (aksjeloven § 3-5). Snakk med regnskapsføreren om hva som trengs.
+en: Equity is {ek} on 31.12.{aar}. If equity is lower than is sound, the board must deal with it at once, call a general meeting within a reasonable time and propose measures (aksjeloven § 3-5). Talk to your accountant about what is needed.
+
+nb: Styret foreslår {belop} i utbytte, men selskapet har {ledig} i banken når regninger, skatt og tidligere utbytte er betalt. Hvordan skal det betales, og er det nok igjen til å drive selskapet? Et utbytte skal bare deles ut når selskapet har forsvarlig egenkapital og likviditet etterpå (aksjeloven § 8-1 fjerde ledd).
+en: The board proposes a dividend of {belop}, but the company has {ledig} in the bank once bills, tax and earlier dividends are paid. How will it be paid, and is there enough left to run the company? A dividend may only be paid if the company has sound equity and liquidity afterwards (aksjeloven § 8-1, fourth paragraph).
+
+nb: Utbyttet på {belop} som ble vedtatt i {aar}, er alt betalt og ført. Dette gjelder et nytt utbytte, som betales i {neste}.
+en: The dividend of {belop} decided in {aar} has already been paid and recorded. This is about a new dividend, to be paid in {neste}.

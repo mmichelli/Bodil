@@ -351,3 +351,35 @@ fn et_salg_som_er_borte_fra_banken_gir_ikke_sjablonen() {
     g.svar.0.retain(|s| s.id != "saldo");
     assert!(md(&svar(&mut g, "1045000")).contains("| Betalbar skatt | 0 |"));
 }
+
+const UTEN_EIERPOSTER: &str = "selskap:\n  navn: \"Test Holding AS\"\n  org_nummer: \"123456785\"\n  aksjekapital: 30000\n  stiftelsesaar: 2020\naapningsbalanse:\n  bankinnskudd: 100000\n  annen_egenkapital: 70000\n";
+
+#[test]
+fn utbytte_som_er_betalt_i_aaret_nevnes_naar_styret_spoerres_om_et_nytt() {
+    let svar: &[(&str, &str, Felt)] = &[("Utbytte til eier", "vedtatt", &[("vedtaksdato", "2025-05-20"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-05-20")])];
+    let vv = foer(2025, UTEN_EIERPOSTER, &[("06-10", "Utbytte til eier", -20_000)], None, "80000", svar);
+    let s = vv.ferdige.iter().find(|f| f.id == "utbytte").and_then(|f| f.spoersmaal.clone()).unwrap();
+    assert!(s.hjelp.iter().any(|h| h.contains("alt betalt") && h.contains("20 000")), "{:?}", s.hjelp);
+    let uten = foer(2025, UTEN_EIERPOSTER, &[("06-10", "Gebyr", -100)], None, "99900", &[]);
+    let s = uten.ferdige.iter().find(|f| f.id == "utbytte").and_then(|f| f.spoersmaal.clone()).unwrap();
+    assert!(!s.hjelp.iter().any(|h| h.contains("alt betalt")), "{:?}", s.hjelp);
+}
+
+#[test]
+fn et_forslag_banken_ikke_dekker_gir_en_merknad() {
+    let foreslaa = |belop: &'static str| -> String {
+        let felt: Felt = match belop { "1000" => &[("belop", "1000")], _ => &[("belop", "70000")] };
+        foer(2025, UTEN_EIERPOSTER, &[("06-10", "Kjøp av aksjer i Nord AS", -60_000)], None, "40000", &[("Kjøp av aksjer i Nord AS", "kjop", &[("slag", "andre")]), ("utbytte", "belop", felt)]).merknader.join("\n")
+    };
+    assert!(foreslaa("70000").contains("Hvordan skal det betales"), "{}", foreslaa("70000"));
+    assert!(!foreslaa("1000").contains("Hvordan skal det betales"));
+}
+
+#[test]
+fn negativ_egenkapital_gir_beskjed_om_styrets_plikt() {
+    let selskap = UTEN_EIERPOSTER.replace("annen_egenkapital: 70000", "annen_egenkapital: -50000\n  laan_fra_aksjonaer: 120000");
+    let vv = foer(2025, &selskap, &[("06-10", "Gebyr", -100)], None, "99900", &[]);
+    assert!(vv.merknader.iter().any(|m| m.contains("§ 3-5")), "{:?}", vv.merknader);
+    let frisk = foer(2025, UTEN_EIERPOSTER, &[("06-10", "Gebyr", -100)], None, "99900", &[]);
+    assert!(!frisk.merknader.iter().any(|m| m.contains("§ 3-5")), "{:?}", frisk.merknader);
+}

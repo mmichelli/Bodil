@@ -71,6 +71,9 @@ Sier Ekorn at regnskapet ikke lenger er det veiviseren gir, kjører du `ekorn fo
 - **Formuesverdien gjelder alle aksjene til sammen.** Teksten ba om verdien per aksje. Er tallet
   under en tidel av det aksjene kostet, spør Ekorn om det er verdien av én aksje.
 - **Nedbetaling av lån viser lånet før og etter**, og minner om at et utbytte er noe annet.
+- **Spørsmålet om utbytte sier hva som alt er betalt i året, og hva som er i banken.** Foreslår
+  styret mer enn banken dekker, får regnskapet en merknad.
+- **Negativ egenkapital gir beskjed** om styrets plikt etter aksjeloven § 3-5.
 - **Et lagringssted på samme disk som regnskapet eller et annet lagringssted gir beskjed.**
 
 ### Nytt: år du bare sammenligner
