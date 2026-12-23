@@ -195,6 +195,15 @@ fn en_hel_oekt_fra_tom_mappe_til_sendt_i_testmiljoeet() {
     assert_eq!(s["state"]["side"]["innhold"]["skrevet"], true, "{}", s["state"]["side"]["kvittering"]);
     assert!(rot.join("2025/regnskap.md").exists());
 
+    // Pakken til regnskapsføreren lages i bakgrunnen, og svaret står på årskortet når den er ferdig.
+    let til = t.path().join("pakke");
+    fs::create_dir(&til).unwrap();
+    let s = o.ok(json!({"cmd": "regnskapsforer_pakke", "aar": 2025, "path": til}));
+    assert_eq!(s["state"]["jobb"], "regnskapsforer_pakke");
+    let h = o.vent("regnskapsforer_pakke");
+    assert_eq!((h["ok"].clone(), h["state"]["jobb"].clone()), (json!(true), Value::Null), "{h}");
+    assert!(til.join("regnskapsforer-2025/bilag.md").exists() || til.join("regnskapsforer-2025").read_dir().unwrap().count() > 3);
+
     // Protokollen og tallgrunnlaget spør først: dialogen kommer tilbake, og ingenting er gjort.
     let k = o.ok(json!({"cmd": "knapp", "knapp": "protokoll", "aar": 2025}));
     assert_eq!(k["result"]["dialog"]["cmd"], "protokoll");

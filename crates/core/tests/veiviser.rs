@@ -248,7 +248,7 @@ fn aar_to_bygger_paa_aar_en() {
     assert!(md.contains("| Bankinnskudd | 67 312,50 | 67 413 |"), "{md}");
     assert!(md.contains("| Betalbar skatt | 0 | 63 |"));
     assert!(md.contains("| **Årsresultat** | -37,50 | 12 350 |"));
-    assert!(md.contains("| **Underskudd til fremføring neste år** | 37,50 |"));
+    assert!(md.contains("| **Underskudd til fremføring neste år** | 38 |"));
     assert!(spor::sjekk(&md, Some(&g.selskap)).unwrap().avvik.is_empty());
 }
 
@@ -313,7 +313,7 @@ fn skatt_under_100_kr_som_ikke_kreves_inn_gaar_ut_mot_skattekostnaden() {
     assert!(md.contains("| Skattekostnad | -63 | 63 |"), "{md}");
     assert!(md.contains("| Betalbar skatt | 0 | 63 |"), "{md}");
     assert!(md.contains("| **Årsresultat** | 25,50 | 12 350 |"), "{md}");
-    assert!(md.contains("| **Underskudd til fremføring neste år** | 37,50 |"), "skattepliktig inntekt endres ikke: {md}");
+    assert!(md.contains("| **Underskudd til fremføring neste år** | 38 |"), "skattepliktig inntekt endres ikke: {md}");
     let sjekk = spor::sjekk(&md, Some(&g.selskap)).unwrap();
     assert!(sjekk.avvik.is_empty(), "{:?}", sjekk.avvik);
     let krav = vv.bilag.iter().find(|b| b.id == "skatteoppgjoer").expect("skatteoppgjøret er bilaget");

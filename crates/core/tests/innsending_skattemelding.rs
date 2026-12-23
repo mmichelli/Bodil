@@ -4,7 +4,8 @@
 //! Ekorn gjør før noe regnes (se scripts-notatet i skjema/skattemelding/README.md), og der
 //! configen ikke har egne poster, har renteinntektene kode 8050 «Annen renteinntekt» i stedet
 //! for Wenches 8079, som i SAF-T-fila. Beregnet skatt i `<navn>.skatt.txt` er rundet ned til
-//! hel krone (skattebetalingsforskriften § 10-4-4), der Wenche runder opp. For hver `<navn>.yaml` står feilmeldingene i
+//! hel krone (skattebetalingsforskriften § 10-4-4), der Wenche runder opp, og underskuddet til
+//! fremføring er uten øre, som i skattemeldingen. For hver `<navn>.yaml` står feilmeldingene i
 //! `<navn>.feil.txt` og, når det ikke er feil, de tre dokumentene og tallene fra
 //! skatteberegningen i `<navn>.skatt.txt`. Rust skal gi det samme, og dokumentene skal være
 //! gyldige etter Skatteetatens skjema i skjema/skattemelding/.
@@ -448,6 +449,46 @@ fn skatten_rundes_ned_til_hel_krone() {
     for (inntekt, forventet) in [(50.0, 11.0), (100.0, 22.0), (150.0, 33.0), (350.0, 77.0), (450.0, 99.0), (12_345.50, 2716.0), (1_000_000.0, 220_000.0)] {
         assert_eq!(skatt(inntekt), forventet, "{inntekt}");
     }
+}
+
+/// Skatten i regnskapet og skatten Skatteetaten regner av skattemeldingen, er det samme tallet,
+/// også når postene har øre.
+#[test]
+fn regnskapet_og_skattemeldingen_gir_samme_skatt() {
+    use ekorn_core::modell::{Aapning, Hendelse, Tilstand};
+    let mut t = Terning(17);
+    let mut oere = |n: usize| t.kast(n) as i64;
+    let (mut med_skatt, mut med_underskudd) = (0, 0);
+    for _ in 0..20_000 {
+        let (rente, gebyr, debetrente, ubetalt) = (oere(3_000_000) + 1, oere(1_500_000) + 1, oere(300_000) + 1, oere(100_000));
+        let (utbytte, andre) = (oere(40_000_000) + 1, oere(3_000_000) + 1);
+        // Eierandel 25, 90 eller 100 %, eller ikke noe utbytte.
+        let andel = [0, 2500, 9000, 10_000][oere(4) as usize];
+        let fremfoert = oere(4) * oere(500_000);
+        let aapning = Aapning { bank: 200_000_000, aksjekapital: 200_000_000, fremfoert, ..Default::default() };
+        let mut hendelser = vec![Hendelse::Renteinntekt { belop: rente }, Hendelse::Driftskostnad { belop: gebyr }, Hendelse::Debetrente { belop: debetrente }];
+        if andel > 0 {
+            hendelser.extend([Hendelse::UtbytteMottatt { belop: utbytte, andel }, Hendelse::UtbytteMottatt { belop: andre, andel: 500 }]);
+        }
+        hendelser.push(Hendelse::Aarsslutt { ubetalt, avsetning: 0 });
+        let slutt = hendelser.iter().fold(Tilstand::ny(&aapning), |t, h| t.utfoer(h).unwrap().0);
+
+        let kr = |v: i64| v as f64 / 100.0;
+        let resultat = Resultatregnskap {
+            andre_driftskostnader: kr(gebyr + ubetalt),
+            andre_finansinntekter: kr(rente),
+            rentekostnader: kr(debetrente),
+            utbytte_fra_datterselskap: if andel > 0 { kr(utbytte) } else { 0.0 },
+            utbytte_fra_andre_aksjer: if andel > 0 { kr(andre) } else { 0.0 },
+            ..Default::default()
+        };
+        let k = SkattemeldingKonfig { underskudd_til_fremfoering: kr(fremfoert), ..konfig(andel as f64 / 100.0) };
+        let b = skatt::beregn_skatt(&resultat.i_hele_kroner(), &k);
+        assert_eq!((kr(slutt.fjor.skattekostnad), kr(slutt.fjor.skl_inntekt), kr(slutt.fremfoert)), (b.beregnet_skatt, b.skattepliktig_inntekt_brutto, b.nytt_underskudd), "{hendelser:?}, fremført {fremfoert}");
+        med_skatt += i32::from(b.beregnet_skatt > 0.0);
+        med_underskudd += i32::from(b.nytt_underskudd > 0.0);
+    }
+    assert!(med_skatt > 5_000 && med_underskudd > 1_000, "{med_skatt} med skatt, {med_underskudd} med underskudd");
 }
 
 #[test]

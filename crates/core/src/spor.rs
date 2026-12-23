@@ -607,6 +607,41 @@ pub struct Sjekk {
     pub merknader: Vec<String>,
     /// Lånet fra aksjonær er kortsiktig («Lån fra aksjonær (kortsiktig)» i balansen).
     pub laan_kortsiktig: bool,
+    /// Alle avvikene kommer av at skatten er regnet i øre, som før Ekorn 1.7.0.
+    skatt_i_oere: bool,
+}
+
+impl Sjekk {
+    /// Kontrollen for et låst år. Et år som er sendt inn, endres ikke fordi avrundingen av
+    /// skattegrunnlaget er blitt en annen: da er det en merknad, og ikke et avvik.
+    pub fn som_laast(mut self) -> Self {
+        if self.skatt_i_oere {
+            self.avvik.clear();
+            self.merknader.push(tr!("Skatten er regnet i øre, slik Ekorn gjorde før 1.7.0. Nå regnes den av hele kroner, som i skattemeldingen. Året er låst, og skal ikke rettes."));
+        }
+        self
+    }
+}
+
+/// Tallene modellen ville gitt med skatten regnet i øre.
+fn med_skatt_i_oere(beregnet: &[(&'static str, i64)], foer: &Tilstand, ubetalt: i64) -> Vec<(&'static str, i64)> {
+    let gammel = foer.skatt_i_oere(ubetalt);
+    let mer_skatt = gammel.skatt - foer.skattekostnad(ubetalt);
+    let endret = |felt: &str, v: i64| match felt {
+        "skattepliktig_utbytte" => gammel.skl_utbytte,
+        "skattepliktig_inntekt_foer_fradrag" => gammel.skl_inntekt,
+        "anvendt_fremfoert_underskudd" => gammel.anvendt,
+        "underskudd_til_fremfoering_neste_aar" => gammel.underskudd_neste,
+        "skattekostnad" | "betalbar_skatt" => v + mer_skatt,
+        "aarsresultat" | "annen_egenkapital" => v - mer_skatt,
+        _ => v,
+    };
+    beregnet.iter().map(|(felt, v)| (*felt, endret(felt, *v))).collect()
+}
+
+/// Linjene i regnskap.md som ikke stemmer med tallene: (felt, oppgitt, tallet).
+fn ulike(r: &Regnskap, tall: &[(&'static str, i64)]) -> Vec<(&'static str, i64, i64)> {
+    rapportert(r).into_iter().map(|(felt, oppgitt)| (felt, oppgitt, tall.iter().find(|(k, _)| *k == felt).map(|(_, v)| *v).unwrap_or(0))).filter(|(_, oppgitt, tall)| oppgitt != tall).collect()
 }
 
 /// Kjører `regnskap.md` gjennom modellen. `Err` betyr at regnskapet ikke kan tolkes,
@@ -634,6 +669,7 @@ pub fn sjekk(regnskap_md: &str, selskap: Option<&Selskap>) -> Result<Sjekk, Stri
         }
     }
     let mut beregnet = Vec::new();
+    let mut skatt_i_oere = false;
     if let Some((navn, hvor)) = feil {
         let forklaring = match navn {
             "Proevebalanse" => tr!("Hovedboken går ikke i null (debet er ulik kredit)."),
@@ -643,16 +679,16 @@ pub fn sjekk(regnskap_md: &str, selskap: Option<&Selskap>) -> Result<Sjekk, Stri
         avvik.push(tr!("{forklaring} Det skjedde {hvor}.", forklaring, hvor));
     } else if tilstander.len() == spor.len() + 1 {
         beregnet = tilstander[spor.len()].beregnet();
-        for (felt, oppgitt) in rapportert(&r) {
-            let modell = beregnet.iter().find(|(k, _)| *k == felt).map(|(_, v)| *v).unwrap_or(0);
-            if modell != oppgitt {
-                avvik.push(tr!("{linje}: regnskap.md har {oppgitt}, modellen gir {modell}.", linje = etikett(felt), oppgitt = kr(oppgitt), modell = kr(modell)));
-            }
+        let feil = ulike(&r, &beregnet);
+        if let Some(Hendelse::Aarsslutt { ubetalt, .. }) = spor.last().map(|p| &p.hendelse) {
+            skatt_i_oere = avvik.is_empty() && !feil.is_empty() && ulike(&r, &med_skatt_i_oere(&beregnet, &tilstander[spor.len() - 1], *ubetalt)).is_empty();
         }
+        avvik.extend(feil.into_iter().map(|(felt, oppgitt, modell)| tr!("{linje}: regnskap.md har {oppgitt}, modellen gir {modell}.", linje = etikett(felt), oppgitt = kr(oppgitt), modell = kr(modell))));
     }
     if let Some(siste) = tilstander.last().filter(|t| t.bal.bank < 0) {
+        skatt_i_oere = false;
         avvik.push(tr!("Bankinnskuddet er i minus 31.12 ({saldo}). En konto i minus er gjeld til banken (kassekreditt eller overtrekk), og et lån i banken er utenfor det Ekorn kan føre.", saldo = kr(siste.bal.bank)));
     }
     let laan_kortsiktig = regnskap_md.contains("| Lån fra aksjonær (kortsiktig) |");
-    Ok(Sjekk { aar: r.aar, navn: r.navn, aapning, spor, tilstander, journal, beregnet, avvik, merknader, laan_kortsiktig })
+    Ok(Sjekk { aar: r.aar, navn: r.navn, aapning, spor, tilstander, journal, beregnet, avvik, merknader, laan_kortsiktig, skatt_i_oere })
 }

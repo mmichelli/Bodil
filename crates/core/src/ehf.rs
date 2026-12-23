@@ -8,7 +8,7 @@
 
 use chrono::NaiveDate;
 
-use crate::bilagsforslag::{Forslag, Kandidat, Styrke};
+use crate::bilagsforslag::{navnet_staar, Forslag, Kandidat, Styrke};
 use crate::tr;
 
 const UBL_FAKTURA: &str = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2";
@@ -130,11 +130,6 @@ pub fn sammendrag(f: &Ehf) -> String {
     }
 }
 
-fn ord(tekst: &str) -> Vec<String> {
-    const VANLIGE: [&str; 6] = ["regnskap", "holding", "norge", "faktura", "konsult", "service"];
-    tekst.split(|c: char| !c.is_alphanumeric()).map(str::to_lowercase).filter(|o| o.chars().count() >= 4 && o != "as" && !VANLIGE.contains(&o.as_str())).collect()
-}
-
 /// Linjene fakturaen kan høre til. Beløpet må være det samme, og betalingen komme etter
 /// fakturadatoen. Sikkert bare når én linje passer, og selgeren eller KID står i bankteksten.
 pub fn foreslaa(f: &Ehf, kandidater: &[Kandidat]) -> Vec<Forslag> {
@@ -144,11 +139,7 @@ pub fn foreslaa(f: &Ehf, kandidater: &[Kandidat]) -> Vec<Forslag> {
     if passer.is_empty() {
         return med_belop.iter().map(|k| Forslag { nr: k.nr, styrke: Styrke::DatoPasserIkke }).collect();
     }
-    let navn = ord(&f.selger);
-    let kjent = |k: &Kandidat| {
-        let t = k.tekst.to_lowercase();
-        navn.iter().any(|o| t.contains(o.as_str())) || f.kid.as_deref().is_some_and(|kid| k.tekst.contains(kid))
-    };
+    let kjent = |k: &Kandidat| navnet_staar(&k.tekst, &f.selger) || f.kid.as_deref().is_some_and(|kid| k.tekst.contains(kid));
     let sikkert = passer.len() == 1 && kjent(passer[0]) && f.slag == Slag::Faktura;
     passer.into_iter().map(|k| Forslag { nr: k.nr, styrke: if sikkert { Styrke::Sikkert } else { Styrke::Mulig } }).collect()
 }

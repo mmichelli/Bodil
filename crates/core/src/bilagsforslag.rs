@@ -174,11 +174,53 @@ pub fn datoer_i(tekst: &str) -> Vec<NaiveDate> {
     ut
 }
 
-/// Ordene i bankens tekst som kan være et navn: minst fire bokstaver, og ikke ord som
-/// står på enhver faktura.
+/// Ord som står på mange fakturaer og i mange firmanavn, og derfor ikke sier hvem noen er.
+const VANLIGE: [&str; 50] = [
+    "faktura", "fakturagebyr", "efaktura", "kreditnota", "betaling", "betalt", "betale", "nettbank", "overføring", "overforing", "giro", "nettgiro", "avtalegiro", "regning", "visa", "varekjøp", "varekjop", "gebyr", "gebyrer",
+    "renter", "konto", "kontohold", "kontor", "beløp", "belop", "dato", "kunde", "melding", "norge", "norway", "norsk", "norske", "regnskap", "regnskapsbyrå", "revisjon", "revisor", "advokat", "advokatfirma",
+    "advokatfirmaet", "holding", "invest", "service", "konsult", "consulting", "gruppen", "group", "eiendom", "firma", "selskap", "selskapet",
+];
+
+/// Minste lengde for at et ord banken har kuttet, kan kjennes igjen på begynnelsen.
+const KUTTET_ORD: usize = 7;
+
+/// Ordene i en tekst som kan være et navn: minst fire bokstaver, ikke et vanlig ord, og ikke
+/// poststedet etter et postnummer.
 fn navneord(tekst: &str) -> Vec<String> {
-    const VANLIGE: [&str; 16] = ["faktura", "betaling", "nettbank", "overføring", "overforing", "giro", "avtalegiro", "efaktura", "betalt", "kontor", "regning", "visa", "varekjøp", "varekjop", "norge", "norway"];
-    tekst.split(|c: char| !c.is_alphabetic()).map(str::to_lowercase).filter(|o| o.chars().count() >= 4 && !VANLIGE.contains(&o.as_str())).collect()
+    let t: Vec<char> = tekst.chars().collect();
+    let mut ut = Vec::new();
+    let mut i = 0;
+    while i < t.len() {
+        if !t[i].is_alphabetic() {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < t.len() && t[i].is_alphabetic() {
+            i += 1;
+        }
+        let ord = t[start..i].iter().collect::<String>().to_lowercase();
+        if i - start >= 4 && !VANLIGE.contains(&ord.as_str()) && !etter_postnummer(&t[..start]) {
+            ut.push(ord);
+        }
+    }
+    ut
+}
+
+/// Slutter teksten på et postnummer («3916 », «N-3916 »)? Et årstall i en dato er ikke det.
+fn etter_postnummer(foran: &[char]) -> bool {
+    let uten_rom = foran.iter().rposition(|c| !c.is_whitespace()).map_or(0, |n| n + 1);
+    let sifre = foran[..uten_rom].iter().rev().take_while(|c| c.is_ascii_digit()).count();
+    let start = uten_rom - sifre;
+    let i_dato = start >= 2 && matches!(foran[start - 1], '.' | '/' | '-') && foran[start - 2].is_ascii_digit();
+    sifre == 4 && uten_rom < foran.len() && !i_dato
+}
+
+/// Står navnet fra bankens tekst i dokumentet? Hele ord sammenlignes: «hand» er ikke navnet i
+/// «Bokhandelen». Et langt ord kan være kuttet av banken.
+pub(crate) fn navnet_staar(bank: &str, dokument: &str) -> bool {
+    let i_dokumentet = navneord(dokument);
+    navneord(bank).iter().any(|b| i_dokumentet.iter().any(|d| d == b || (b.chars().count() >= KUTTET_ORD && d.starts_with(b.as_str()))))
 }
 
 /// Linjene dokumentet kan høre til. Beløpet må stå i dokumentet: nærmeste beløp gjettes
@@ -188,7 +230,7 @@ pub fn foreslaa(tekst: &str, kandidater: &[Kandidat]) -> Vec<Forslag> {
     let liten = tekst.to_lowercase();
     let stoerst = belop.iter().map(|(b, _)| *b).max().unwrap_or(0);
     let kreditnota = liten.contains("kreditnota") || liten.contains("kredittnota") || liten.contains("credit note");
-    let har_navn = |k: &Kandidat| navneord(&k.tekst).iter().any(|o| liten.contains(o.as_str()));
+    let har_navn = |k: &Kandidat| navnet_staar(&k.tekst, tekst);
     let dato_ok = |k: &Kandidat| datoer.iter().any(|d| *d <= k.dato && (k.dato - *d).num_days() <= DAGER_FOER);
     let med_belop: Vec<&Kandidat> = kandidater.iter().filter(|k| belop.iter().any(|(b, alt)| *b == k.ore || *alt == Some(k.ore))).collect();
     // Har dokumentet datoer, vises linjene der datoen passer. Passer ingen, sies det.

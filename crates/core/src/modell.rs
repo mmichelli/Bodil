@@ -270,6 +270,23 @@ fn rund_ned(n: i64, d: i64) -> i64 {
     KRONE * n.div_euclid(d * KRONE)
 }
 
+/// Beløpet i hele kroner, slik en post står i skattemeldingen: en halv krone rundes til nærmeste
+/// partall (som `Resultatregnskap::i_hele_kroner`). For n >= 0.
+pub(crate) fn hele_kroner(n: i64) -> i64 {
+    let (kr, rest) = (n.div_euclid(KRONE), n.rem_euclid(KRONE));
+    let opp = 2 * rest > KRONE || (2 * rest == KRONE && kr % 2 == 1);
+    KRONE * (kr + i64::from(opp))
+}
+
+/// Skattetallene for et år slik de ble regnet før skatten fulgte skattemeldingens hele kroner.
+pub(crate) struct SkattIOere {
+    pub skl_utbytte: i64,
+    pub skl_inntekt: i64,
+    pub anvendt: i64,
+    pub skatt: i64,
+    pub underskudd_neste: i64,
+}
+
 impl Tilstand {
     pub fn ny(a: &Aapning) -> Self {
         let mut saldo: Saldo = KONTOER.iter().map(|k| (*k, 0)).collect();
@@ -309,19 +326,34 @@ impl Tilstand {
         self.bal.laan + self.bal.andre_laan + self.bal.lev + self.bal.skatt + self.bal.avsatt
     }
 
-    /// Fritaksmetoden: 3 % av utbytte fra eierposter på 90 % eller lavere.
+    /// Fritaksmetoden: 3 % av utbytte fra eierposter på 90 % eller lavere. Skatten regnes av
+    /// postene i hele kroner, som i skattemeldingen, så bøkene og den gir samme skatt.
     pub(crate) fn skl_utbytte(&self) -> i64 {
-        rund_opp(3 * (self.res.utb_datter_sjablon + self.res.utb_andre), 100)
+        rund_opp(3 * (hele_kroner(self.res.utb_datter_sjablon) + hele_kroner(self.res.utb_andre)), 100)
     }
 
     /// Renteinntekter fullt ut. Gevinst og tap på aksjer holdes utenfor. `u` = ubetalte regninger per 31.12.
     pub(crate) fn skl_inntekt(&self, u: i64) -> i64 {
-        self.skl_utbytte() + self.res.fin - (self.res.drift + u) - self.res.rente
+        self.skl_utbytte() + hele_kroner(self.res.fin) - hele_kroner(self.res.drift + u) - hele_kroner(self.res.rente)
+    }
+
+    /// Fremført underskudd slik skattemeldingen har det: uten øre.
+    fn fremfoert_kroner(&self) -> i64 {
+        rund_ned(self.fremfoert, 1)
     }
 
     pub(crate) fn anvendt(&self, u: i64) -> i64 {
-        let s = self.skl_inntekt(u);
-        if s > 0 { s.min(self.fremfoert) } else { 0 }
+        self.skl_inntekt(u).clamp(0, self.fremfoert_kroner())
+    }
+
+    /// Årets skatt regnet i øre, som før. Bare for å kjenne igjen et år som er ført slik.
+    pub(crate) fn skatt_i_oere(&self, u: i64) -> SkattIOere {
+        let r = &self.res;
+        let skl_utbytte = rund_opp(3 * (r.utb_datter_sjablon + r.utb_andre), 100);
+        let skl_inntekt = skl_utbytte + r.fin - (r.drift + u) - r.rente;
+        let anvendt = skl_inntekt.clamp(0, self.fremfoert);
+        let skatt = rund_ned(22 * (skl_inntekt.max(0) - anvendt), 100);
+        SkattIOere { skl_utbytte, skl_inntekt, anvendt, skatt, underskudd_neste: self.fremfoert - anvendt - skl_inntekt.min(0) }
     }
 
     /// Årets skatt (betalbar skatt for året).
@@ -532,7 +564,7 @@ impl Tilstand {
                     utbetalt: self.res.utbetalt,
                     avsetning,
                 };
-                t.fremfoert = if s < 0 { self.fremfoert - s } else { self.fremfoert - self.anvendt(u) };
+                t.fremfoert = self.fremfoert_kroner() - if s < 0 { s } else { self.anvendt(u) };
                 t.fri_ek_sist = self.bal.overkurs + ny_ek;
                 t.bal.annen_ek = ny_ek;
                 t.bal.lev += u;

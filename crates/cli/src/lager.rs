@@ -396,6 +396,10 @@ fn kjor_uten_detaljer(rot: &Path, args: &[String], dato: &str) -> Result<Vec<Str
                 let mut ut = vec![tr!("Hentet arbeidskopien fra {tid}, som lå i {sted}. Den er pakket ut i {mappe}, som bare du kan lese. Ingenting annet er endret. Låste år har sine egne kopier (ekorn lager hent-tilbake <år>).", tid = h.tid.format("%d.%m.%Y %H:%M"), sted = h.sted, mappe = til.display())];
                 ut.push(tr!("{n} filer:", n = h.filer.len()));
                 ut.extend(h.filer.iter().map(|f| format!("  {f}")));
+                if !h.mangler.is_empty() {
+                    ut.push(tr!("Disse bilagene hørte til kopien, men ligger ikke i noen av lagringsstedene slik de var:"));
+                    ut.extend(h.mangler.iter().map(|f| format!("  {f}")));
+                }
                 ut
             }
         },

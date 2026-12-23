@@ -57,7 +57,55 @@ fn hent(m: &Miljo, rot: &Path, til: &str) -> Result<arbeidskopi::Hentet, String>
 }
 
 fn kopier(m: &Miljo, sted: &str) -> usize {
-    fs::read_dir(m.base.join(sted).join("ekorn/123456785")).map(|d| d.flatten().filter(|e| e.file_name().to_string_lossy().ends_with(".age")).count()).unwrap_or(0)
+    fs::read_dir(m.base.join(sted).join("ekorn/123456785")).map(|d| d.flatten().filter(|e| e.file_name().to_string_lossy().ends_with(".age") && !e.file_name().to_string_lossy().contains("bilag")).count()).unwrap_or(0)
+}
+
+/// Pakken med bilag i en av de to plassene, slik den ligger i lagringsstedet.
+fn bilagspakke(m: &Miljo, sted: &str, plass: u8) -> Option<Vec<u8>> {
+    fs::read(m.base.join(sted).join(format!("ekorn/123456785/arbeid-bilag-{plass}.tar.gz.age"))).ok()
+}
+
+#[test]
+fn bilagene_sendes_bare_naar_de_er_endret() {
+    let m = miljo(&["usb"]);
+    lag(&m, "2026-03-02 10:00");
+    let foerste = bilagspakke(&m, "usb", 1).expect("bilagene er med");
+    // Et nytt svar sender kopien på nytt, men ikke bilagene.
+    lag_endret(&m, "2026-03-03 10:00", "ny");
+    assert!(bilagspakke(&m, "usb", 1).unwrap() == foerste && bilagspakke(&m, "usb", 2).is_none());
+    // Et nytt bilag gir en ny pakke ved siden av den forrige.
+    skriv(&m.rot, "2025/bilag/02 avtale.pdf", "avtale");
+    lag(&m, "2026-03-03 12:00");
+    assert!(bilagspakke(&m, "usb", 1).unwrap() == foerste && bilagspakke(&m, "usb", 2).is_some());
+    let h = hent(&m, &m.rot, "hentet").unwrap();
+    assert!(h.mangler.is_empty() && h.filer.contains(&"2025/bilag/02 avtale.pdf".to_string()), "{h:?}");
+    assert_eq!(fs::read(m.base.join("hentet/2025/bilag/01 faktura.pdf")).unwrap(), b"pdf");
+}
+
+#[test]
+fn et_sted_som_er_nytt_faar_ogsaa_bilagene() {
+    let m = miljo(&["usb", "nas"]);
+    fs::rename(m.base.join("usb"), m.base.join("borte")).unwrap();
+    lag(&m, "2026-03-02 10:00");
+    fs::rename(m.base.join("borte"), m.base.join("usb")).unwrap();
+    lag_endret(&m, "2026-03-04 10:00", "ny");
+    assert!(bilagspakke(&m, "usb", 1).is_some() && bilagspakke(&m, "nas", 2).is_none());
+}
+
+#[test]
+fn bilag_som_er_byttet_ut_i_lagringsstedet_hentes_ikke() {
+    let m = miljo(&["usb"]);
+    lag(&m, "2026-03-02 10:00");
+    let (gammel, sig) = (bilagspakke(&m, "usb", 1).unwrap(), fs::read(m.base.join("usb/ekorn/123456785/arbeid-bilag-1.tar.gz.age.sig")).unwrap());
+    skriv(&m.rot, "2025/bilag/01 faktura.pdf", "ny pdf");
+    lag(&m, "2026-03-03 10:00");
+    // En eldre pakke, ekte signert, legges tilbake over den nye.
+    let plass2 = m.base.join("usb/ekorn/123456785/arbeid-bilag-2.tar.gz.age");
+    fs::write(&plass2, gammel).unwrap();
+    fs::write(plass2.with_file_name("arbeid-bilag-2.tar.gz.age.sig"), sig).unwrap();
+    let h = hent(&m, &m.rot, "hentet").unwrap();
+    assert_eq!(h.mangler, ["2025/bilag/01 faktura.pdf"]);
+    assert!(!m.base.join("hentet/2025/bilag/01 faktura.pdf").exists());
 }
 
 #[test]

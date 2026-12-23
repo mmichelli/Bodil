@@ -32,6 +32,10 @@ Sier Ekorn at regnskapet ikke lenger er det veiviseren gir, kjører du `ekorn fo
 - **Penger inn med «lån» i teksten føres bare av seg selv som lån fra deg når teksten navngir deg**
   eller sier eier eller aksjonær. Før ble også et lån fra banken, eller noen andres tilbakebetaling,
   ført som et lån fra eieren uten spørsmål. Nå spør Ekorn.
+- **Skatten i regnskapet er den samme som i skattemeldingen.** Regnskapet regnet skatten av øre og
+  skattemeldingen av hele kroner, så de kunne være 1 krone fra hverandre i år med skatt. Nå regnes
+  begge av hele kroner, og underskuddet til fremføring er uten øre. Kjør `ekorn foer <år>` på nytt
+  for et åpent år. Et låst år endres ikke: kontrollen sier at skatten er regnet på den gamle måten.
 - **Øre i regnskapet stopper ikke lenger skattemeldingen.** Eide selskapet 20 til 50 % av et annet
   selskap, eller sto en regning med øre ubetalt 31.12, kunne filene ikke lages, og eieren hadde ikke
   noe å rette. Årsregnskapet og skattemeldingen bygges nå av de samme tallene i hele kroner.
@@ -78,6 +82,9 @@ Sier Ekorn at regnskapet ikke lenger er det veiviseren gir, kjører du `ekorn fo
   åpent år bare på maskinen til det var sendt inn og låst. Kopien har `selskap.yaml`, loggen og årene
   som ikke er låst. Bare eieren kan lese den, ikke regnskapsføreren, for den har fødselsnumrene. Den er
   av til du slår den på, og holdes så oppdatert. `--hent <ny mappe>` henter den nyeste, `--av` slutter.
+- **Et bilag kalles ikke lenger et sikkert treff fordi et ord bare ligner.** «Hand» i bankteksten traff
+  «Bokhandelen», og et stedsnavn eller et ord som «faktura» kunne være nok. Nå må navnet stå som et
+  helt ord. Ellers er det et forslag du velger selv.
 - **Andeler i et fond og penger flyttet til en megler er egne svar**, og stopper året. Svarte eieren
   «kjøp av aksjer», ble hele gevinsten på et fond skattefri, men fritaket gjelder bare aksjeandelen
   (skatteloven § 10-20).
@@ -91,6 +98,16 @@ Sier Ekorn at regnskapet ikke lenger er det veiviseren gir, kjører du `ekorn fo
 - **`bare_sammenligning: [2026]` i `selskap.yaml` sperrer året for innsending** fra terminalen og
   appene. Bruk det når regnskapsføreren sender inn, og du fører året i Ekorn for å se at dere
   kommer til det samme.
+
+### Raskere med mange bilag
+
+- **Bilagene leses ikke på nytt for hvert klikk.** Ekorn husker sjekksummen til fila endres.
+  Kontrollen, låsen og innsendingen leser fortsatt alt på nytt.
+- **Arbeidskopien sender bilagene bare når de er endret.** Før gikk alle på nytt hver gang du svarte
+  på et spørsmål.
+- **En stor kopi over en treg linje kommer fram.** Før stoppet Ekorn etter to minutter samlet. Nå
+  stopper det når lagringsstedet har vært stille i to minutter.
+- **Vinduet fryser ikke mens pakken til regnskapsføreren lages.**
 
 ### Appene svarer når du gjør noe
 

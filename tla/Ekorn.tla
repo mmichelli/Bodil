@@ -91,6 +91,14 @@ RundOpp(n, d) == Krone * ((n + d * Krone - 1) \div (d * Krone))
 \* hele krone» (skattebetalingsforskriften § 10-4-4).
 RundNed(n, d) == Krone * (n \div (d * Krone))
 
+\* Beløpet i hele kroner, slik en post står i skattemeldingen, for n >= 0. En
+\* halv krone rundes til nærmeste partall.
+HeleKroner(n) ==
+    LET kr == n \div Krone
+        rest == n % Krone
+    IN  Krone * (kr + (IF 2 * rest > Krone \/ (2 * rest = Krone /\ kr % 2 = 1)
+                       THEN 1 ELSE 0))
+
 -----------------------------------------------------------------------------
 (* Avledede størrelser *)
 
@@ -112,13 +120,20 @@ Gjeld == bal.laan + bal.andreLaan + bal.lev + bal.skatt + bal.avsatt
 \* Skatteberegningen ved årsavslutning. u = ubetalte regninger per 31.12.
 Driftskost(u) == res.drift + u
 
+\* Skatten regnes av postene i hele kroner, hver post rundet for seg, som i
+\* skattemeldingen. Da gir bøkene og skattemeldingen samme skatt.
 \* Fritaksmetoden: 3 % av utbytte fra eierposter på 90 % eller lavere.
-SklUtbytte == RundOpp(3 * (res.utbDatterSjablon + res.utbAndre), 100)
+SklUtbytte ==
+    RundOpp(3 * (HeleKroner(res.utbDatterSjablon) + HeleKroner(res.utbAndre)), 100)
 
 \* Renteinntekter fullt ut. Gevinst og tap på aksjer holdes utenfor.
-SklInntekt(u) == SklUtbytte + res.fin - Driftskost(u) - res.rente
+SklInntekt(u) ==
+    SklUtbytte + HeleKroner(res.fin) - HeleKroner(Driftskost(u)) - HeleKroner(res.rente)
 
-Anvendt(u) == IF SklInntekt(u) > 0 THEN Min(SklInntekt(u), fremfoert) ELSE 0
+\* Fremført underskudd slik skattemeldingen har det: uten øre.
+FremfoertKroner == RundNed(fremfoert, 1)
+
+Anvendt(u) == IF SklInntekt(u) > 0 THEN Min(SklInntekt(u), FremfoertKroner) ELSE 0
 
 \* Årets skatt (betalbar skatt for året).
 Skattekostnad(u) ==
@@ -131,7 +146,8 @@ SumSkattekostnad(u) == Skattekostnad(u) - res.ikkeKrevd
 Aarsresultat(u) == ResultatHittil - u - SumSkattekostnad(u)
 
 UnderskuddNeste(u) ==
-    IF SklInntekt(u) < 0 THEN fremfoert - SklInntekt(u) ELSE fremfoert - Anvendt(u)
+    IF SklInntekt(u) < 0 THEN FremfoertKroner - SklInntekt(u)
+                         ELSE FremfoertKroner - Anvendt(u)
 
 -----------------------------------------------------------------------------
 (* Hovedboken *)

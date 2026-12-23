@@ -380,6 +380,12 @@ pub struct Kontroll {
     pub filer: Vec<std::path::PathBuf>,
 }
 
+/// Regnskapet for året mot bokføringsmodellen, slik det er når året er låst eller åpent.
+pub(crate) fn sjekk_aar(rot: &Path, aar: i32, regnskap: &str, selskap: Option<&spor::Selskap>) -> Result<spor::Sjekk, String> {
+    let s = spor::sjekk(regnskap, selskap)?;
+    Ok(if laas::er_laast(rot, aar) { s.som_laast() } else { s })
+}
+
 /// Avvikene ut over bokføringsmodellen: et endret låst år, og for et åpent år grunnlaget,
 /// bilagene, protokollen, tallgrunnlaget og filene til myndighetene.
 fn tilleggsavvik(rot: &Path, aar: i32, regnskap: &str) -> Vec<String> {
@@ -406,13 +412,14 @@ fn tilleggsavvik(rot: &Path, aar: i32, regnskap: &str) -> Vec<String> {
 /// `<år>/spesifikasjoner.md` og `<år>/saf-t.xml`. Et låst år får aldri nye filer.
 /// `Err` betyr at kontrollen ikke kunne kjøres.
 pub fn kontroller_aar(rot: &Path, aar: i32, i_dag: &str) -> Result<Kontroll, String> {
+    glem_bilagssummer();
     let mappe = rot.join(aar.to_string());
     let regnskap = trygt::les(rot, mappe.join("regnskap.md")).map_err(|e| trygt::lesefeil(&e, || tr!("Fant ikke {aar}/regnskap.md. Før regnskapet først.", aar)))?;
     let selskap = match trygt::les(rot, "selskap.yaml") {
         Ok(t) => Some(spor::Selskap::les(&t)?),
         Err(_) => None,
     };
-    let s = spor::sjekk(&regnskap, selskap.as_ref())?;
+    let s = sjekk_aar(rot, aar, &regnskap, selskap.as_ref())?;
     if s.aar != aar {
         return Err(tr!("{aar}/regnskap.md gjelder {annet}, ikke {aar}. Ingenting er kontrollert.", aar, annet = s.aar));
     }
@@ -1182,9 +1189,52 @@ pub(crate) fn bilagssum(mappe: &Path, fil: &str) -> Option<String> {
     if er_vanlig_fil(&sti) { laas::sha256(&sti).ok() } else { None }
 }
 
+/// Det som viser at en fil er den samme som sist: størrelsen, når den ble endret, og på Linux og
+/// Mac også når filsystemet sist rørte den, som ingen kan stille tilbake med vilje.
+type Filmerke = (u64, std::time::SystemTime, (i64, i64, u64));
+
+/// Sjekksummene av bilagene som er lest, så hvert klikk i appen ikke leser alle på nytt.
+static BILAGSSUMMER: std::sync::Mutex<std::collections::BTreeMap<std::path::PathBuf, (Filmerke, String)>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+fn filmerke(sti: &Path) -> Option<Filmerke> {
+    let m = std::fs::symlink_metadata(sti).ok().filter(|m| m.is_file())?;
+    #[cfg(unix)]
+    let system = {
+        use std::os::unix::fs::MetadataExt;
+        (m.ctime(), m.ctime_nsec(), m.ino())
+    };
+    #[cfg(not(unix))]
+    let system = (0, 0, 0);
+    Some((m.len(), m.modified().ok()?, system))
+}
+
+/// Som [`bilagssum`], men en fil som ikke er rørt siden sist, leses ikke på nytt. Bare for det som
+/// vises: kontrollen, låsen og innsendingen begynner med [`glem_bilagssummer`].
+fn bilagssum_husket(mappe: &Path, fil: &str) -> Option<String> {
+    let sti = mappe.join(fil);
+    let foer = filmerke(&sti)?;
+    if let Some((merke, sum)) = BILAGSSUMMER.lock().unwrap_or_else(|e| e.into_inner()).get(&sti) {
+        if *merke == foer {
+            return Some(sum.clone());
+        }
+    }
+    let sum = bilagssum(mappe, fil)?;
+    // En fil som nettopp er endret, kan endres igjen uten at klokka i filsystemet viser det.
+    let i_ro = foer.1.elapsed().is_ok_and(|t| t > std::time::Duration::from_secs(3));
+    if i_ro && filmerke(&sti) == Some(foer) {
+        BILAGSSUMMER.lock().unwrap_or_else(|e| e.into_inner()).insert(sti, (foer, sum.clone()));
+    }
+    Some(sum)
+}
+
+/// Neste kontroll leser hvert bilag på nytt.
+fn glem_bilagssummer() {
+    BILAGSSUMMER.lock().unwrap_or_else(|e| e.into_inner()).clear();
+}
+
 /// Hvorfor et bilag i lista ikke stemmer: fila er borte, eller sjekksummen er en annen.
 fn bilagsfeil(mappe: &Path, aar: i32, fil: &str, sum: &str) -> Option<String> {
-    match bilagssum(mappe, fil) {
+    match bilagssum_husket(mappe, fil) {
         None if std::fs::symlink_metadata(mappe.join(fil)).is_ok() => Some(tr!("{aar}/bilag/{fil} er ikke en vanlig fil (en lenke eller en mappe)", aar, fil)),
         None => Some(tr!("{aar}/bilag/{fil} finnes ikke lenger", aar, fil)),
         Some(naa) if naa != sum => Some(tr!("{aar}/bilag/{fil} er endret etter at det ble lagt ved", aar, fil)),
@@ -1195,6 +1245,7 @@ fn bilagsfeil(mappe: &Path, aar: i32, fil: &str, sum: &str) -> Option<String> {
 /// Hele lista i `<år>/bilag.yaml` mot filene i `<år>/bilag/`: (antall bilag i lista, de som
 /// ikke stemmer). Også for et år som ikke er ført med veiviseren.
 pub fn bilag_avvik(rot: &Path, aar: i32) -> Result<(usize, Vec<String>), String> {
+    glem_bilagssummer();
     let liste = les_bilagsliste(rot, aar)?;
     let mappe = rot.join(aar.to_string()).join("bilag");
     Ok((liste.len(), liste.iter().filter_map(|(_, _, fil, sum)| bilagsfeil(&mappe, aar, fil, sum)).collect()))
@@ -1218,7 +1269,7 @@ pub fn bilag(rot: &Path, aar: i32) -> Result<Vec<Bilagsrad>, String> {
             Bilagsrad {
                 nr: i + 1,
                 // Bare filer som faktisk ligger der, uendret, teller som lagt ved.
-                filer: mine.iter().filter(|(_, _, fil, sum)| bilagssum(&mappe, fil).is_some_and(|naa| naa == *sum)).map(|(_, _, fil, _)| fil.clone()).collect(),
+                filer: mine.iter().filter(|(_, _, fil, sum)| bilagssum_husket(&mappe, fil).is_some_and(|naa| naa == *sum)).map(|(_, _, fil, _)| fil.clone()).collect(),
                 feil: (!feil.is_empty()).then(|| tr!("Et bilag stemmer ikke med lista i {aar}/{fil}: {feil}. Dokumentasjonen skal ikke endres (bokføringsloven § 10). Legg tilbake originalen, eller ta bilaget ut av lista og legg det ved på nytt (ekorn bilag {aar} --fjern <navnet i lista>).", aar, fil = BILAGSLISTE, feil = feil.join(", "))),
                 krav,
             }
@@ -2085,6 +2136,7 @@ pub struct Forhaandsvisning {
 /// Aksjonærregisteroppgaven har frist 31. januar, før generalforsamlingen, og bygger ikke på
 /// protokollen for året.
 fn produksjon_klar(rot: &Path, aar: i32, hva: Sendes) -> Result<(), String> {
+    glem_bilagssummer();
     let mappe = rot.join(aar.to_string());
     let mut mangler = Vec::new();
     let selskap = trygt::les(rot, "selskap.yaml").ok().and_then(|t| spor::Selskap::les(&t).ok());
@@ -2095,7 +2147,7 @@ fn produksjon_klar(rot: &Path, aar: i32, hva: Sendes) -> Result<(), String> {
     }
     match trygt::les(rot, mappe.join("regnskap.md")) {
         Err(_) => mangler.push(tr!("{aar}/regnskap.md finnes ikke. Før regnskapet først.", aar)),
-        Ok(md) => match spor::sjekk(&md, selskap.as_ref()) {
+        Ok(md) => match sjekk_aar(rot, aar, &md, selskap.as_ref()) {
             Err(e) => mangler.push(e),
             Ok(s) => {
                 mangler.extend(s.avvik);
@@ -2431,11 +2483,12 @@ pub fn foreslaa_bilag(rot: &Path, aar: i32, sti: &Path) -> Result<Vec<Bilagsfunn
     let org = org_nummer(rot);
     let bank = veiviser_les(rot, aar)?.bank;
     let rader = bilag(rot, aar)?;
+    let ider = crate::veiviser::linje_ider(&bank);
     let kandidater: Vec<Kandidat> = rader
         .iter()
         .filter(|r| r.filer.is_empty())
         .filter_map(|r| {
-            let l = &bank[crate::veiviser::linje_ider(&bank).iter().position(|id| *id == r.krav.id)?];
+            let l = &bank[ider.iter().position(|id| *id == r.krav.id)?];
             Some(Kandidat { nr: r.nr, ore: l.belop.abs(), dato: NaiveDate::parse_from_str(&l.dato, "%Y-%m-%d").ok()?, tekst: l.beskrivelse.clone() })
         })
         .collect();
@@ -2443,11 +2496,11 @@ pub fn foreslaa_bilag(rot: &Path, aar: i32, sti: &Path) -> Result<Vec<Bilagsfunn
     Ok(filer
         .into_iter()
         .map(|fil| {
-            let bytes = std::fs::read(&fil).unwrap_or_default();
-            if crate::ehf::er_ehf(&bytes) {
-                return ehf_funn(fil, &bytes, &kandidater, &rader, org.as_deref());
+            let lest = std::fs::read(&fil).map_err(|_| tr!("Fila kunne ikke leses."));
+            if let Some(bytes) = lest.as_ref().ok().filter(|b| crate::ehf::er_ehf(b)) {
+                return ehf_funn(fil, bytes, &kandidater, &rader, org.as_deref());
             }
-            let tekst = match std::fs::read(&fil).map_err(|_| tr!("Fila kunne ikke leses.")).and_then(|b| tekst_fra_pdf(&b)) {
+            let tekst = match lest.and_then(|b| tekst_fra_pdf(&b)) {
                 Ok(t) => t,
                 Err(e) => return Bilagsfunn { fil, forslag: Vec::new(), merknad: Some(e) },
             };

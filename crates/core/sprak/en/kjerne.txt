@@ -1321,3 +1321,6 @@ en: {aar} is not locked, and exists only on this computer. Ekorn can put an encr
 
 nb: {navn}: en kopi er ikke signert med din nøkkel, eller er endret, og er ikke åpnet.
 en: {navn}: a copy is not signed with your key, or has been changed, and was not opened.
+
+nb: Skatten er regnet i øre, slik Ekorn gjorde før 1.7.0. Nå regnes den av hele kroner, som i skattemeldingen. Året er låst, og skal ikke rettes.
+en: The tax was calculated to the hundredth of a krone, as Ekorn did before 1.7.0. It is now calculated from whole kroner, as in the tax return. The year is locked, and should not be corrected.

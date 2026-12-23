@@ -65,7 +65,8 @@ pub fn beregn_skatt(r: &Resultatregnskap, konfig: &SkattemeldingKonfig) -> Skatt
     // Grunnlaget er postene før skatt: skattekostnaden er ikke fradragsberettiget (§ 6-1).
     let brutto = r.driftsresultat() + skattepliktig_utbytte + r.andre_finansinntekter + gevinst - fritatt_gevinst - (r.sum_finanskostnader() - ikke_fradrag_tap);
 
-    let fremfoert = konfig.underskudd_til_fremfoering;
+    // Skattemeldingen har underskuddet uten øre.
+    let fremfoert = konfig.underskudd_til_fremfoering.trunc();
     let fradrag = if brutto > 0.0 && fremfoert > 0.0 { fremfoert.min(brutto) } else { 0.0 };
     let netto = brutto - fradrag;
     let nytt_underskudd = if brutto < 0.0 { fremfoert + brutto.abs() } else { fremfoert - fradrag };
