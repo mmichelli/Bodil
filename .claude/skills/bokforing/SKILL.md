@@ -256,6 +256,8 @@ Raden «Avsatt skatt for <år-1> som ikke kreves inn» står bare med når fjor�
 
 Denne seksjonen er input til neste års bokføring, til `protokoll` og til `avsatt_utbytte` i `config.yaml` (`ekorn config`). De to midterste linjene er ulike ting: den første gjør opp en gjeldspost og rører ikke egenkapitalen, den andre reduserer egenkapitalen i år. Summen av dem er `utbytte_utbetalt` og går i aksjonærregisteroppgaven for dette året.
 
+Står et utbytte fra et tidligere år ubetalt 31.12, spør når det skulle betales. Er betalingsdagen etter 31.12, er det ikke forfalt og ikke gjeld i formuen (skatteloven § 4-3 første ledd d): legg til raden `Vedtatt tidligere, med betalingsdag etter 31.12 (ikke gjeld i formuen)` nederst i tabellen. Balansen er den samme. Vedtok generalforsamlingen det aldri, stopp og flagg.
+
 ## Ubetalte regninger per 31.12
 | Leverandør | Fakturadato | Beløp |
 |---|---|--:|

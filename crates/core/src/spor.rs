@@ -533,6 +533,14 @@ pub fn skatt_ikke_krevd(r: &Regnskap) -> Option<i64> {
 /// Raden under «Lån fra selskap» for renter lagt til lånet i året.
 pub(crate) const RENTER_LAGT_TIL_RAD: &str = "renter lagt til lånet";
 
+/// Raden under «Utbytte» for et vedtatt utbytte som ikke er forfalt 31.12.
+const IKKE_FORFALT_RAD: &str = "vedtatt tidligere, med betalingsdag etter 31.12";
+
+/// Vedtatt og ubetalt utbytte som ikke er forfalt 31.12, og derfor ikke er gjeld i formuen.
+pub fn ikke_forfalt_utbytte(r: &Regnskap) -> i64 {
+    tall(&r.utbytte, 1, IKKE_FORFALT_RAD).unwrap_or(0)
+}
+
 pub fn renter_lagt_til(r: &Regnskap) -> Option<i64> {
     tall(&r.selskapslaan, 1, RENTER_LAGT_TIL_RAD)
 }
