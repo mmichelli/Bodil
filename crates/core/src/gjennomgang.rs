@@ -83,7 +83,7 @@ fn bygg_her(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
         return uferdig(rot, aar, i_dag);
     };
     let selskap = trygt::les(rot, "selskap.yaml").ok().map(|t| spor::Selskap::les(&t)).transpose()?;
-    let sjekk = spor::sjekk(&md, selskap.as_ref())?;
+    let sjekk = kjerne::sjekk_aar(rot, aar, &md, selskap.as_ref())?;
     let mut funn: Vec<String> = sjekk.avvik.clone();
     funn.extend(eierandelfunn(&sjekk, selskap.as_ref()));
     let laast = laas::er_laast(rot, aar);
@@ -140,6 +140,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
     );
 
     let tall = |k: &str| sjekk.beregnet.iter().find(|(n, _)| *n == k).map(|(_, v)| *v).unwrap_or(0);
+    let kroner = |k: &str| crate::modell::hele_kroner(tall(k));
     ut += "\n## Årets tall\n\n";
     if sjekk.beregnet.is_empty() {
         ut += "Modellen kom ikke gjennom året, se avvikene under. Tallene i regnskap.md er derfor ikke bekreftet.\n";
@@ -174,15 +175,15 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
             .into_iter()
             .map(|(n, k)| format!("| {n} | {} |", kr(tall(k)))),
         );
-        ut += "\n## Skatteberegningen\n\n";
+        ut += "\n## Skatteberegningen\n\nRegnet i hele kroner, hver post rundet for seg, som i skattemeldingen.\n\n";
         ut += &tabell(
             "| Steg | Beløp |",
             [
                 ("Fremførbart underskudd 01.01", a.fremfoert),
-                ("Mottatt utbytte", tall("utbytte_fra_datterselskap") + tall("utbytte_fra_andre_aksjer")),
+                ("Mottatt utbytte", kroner("utbytte_fra_datterselskap") + kroner("utbytte_fra_andre_aksjer")),
                 ("Skattepliktig del av utbyttet (3 %, 0 ved eierandel over 90 %)", tall("skattepliktig_utbytte")),
-                ("Renteinntekter (fullt skattepliktige)", tall("andre_finansinntekter")),
-                ("Fradrag: driftskostnader og rentekostnader", tall("andre_driftskostnader") + tall("rentekostnader")),
+                ("Renteinntekter (fullt skattepliktige)", kroner("andre_finansinntekter")),
+                ("Fradrag: driftskostnader og rentekostnader", kroner("andre_driftskostnader") + kroner("rentekostnader")),
                 ("Skattepliktig inntekt før fremført underskudd", tall("skattepliktig_inntekt_foer_fradrag")),
                 ("Anvendt fremført underskudd", tall("anvendt_fremfoert_underskudd")),
                 ("Beregnet skatt (22 %, rundet ned til hele kroner etter skattebetalingsforskriften § 10-4-4)", tall("skattekostnad") + tall("skatt_ikke_krevd")),

@@ -5,6 +5,7 @@
 //! Den hemmelige nøkkelen står aldri i feilmeldinger, i `Debug` eller i noe som skrives.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use hmac::{Hmac, Mac};
 use sha2::{Digest, Sha256};
@@ -23,14 +24,28 @@ pub trait Http: Send + Sync {
     fn send(&self, metode: &str, url: &str, hoder: &[(String, String)], kropp: &[u8]) -> Result<Svar, String>;
 }
 
-/// HTTP over `ureq`, med tidsavbrudd.
+/// Så lenge kan tjeneren være stille før Ekorn gir opp.
+const STILLE: Duration = Duration::from_secs(120);
+/// Så lenge kan én opplasting eller nedlasting vare, også når det går sakte hele tiden.
+const LENGST: Duration = Duration::from_secs(2 * 3600);
+
+/// HTTP over `ureq`. Tidsavbruddet gjelder stillhet, ikke hele overføringen: en stor kopi over en
+/// treg linje skal komme fram.
 pub struct Nett {
     agent: ureq::Agent,
 }
 
 impl Default for Nett {
     fn default() -> Self {
-        let agent = ureq::Agent::config_builder().timeout_global(Some(std::time::Duration::from_secs(120))).http_status_as_error(false).build().into();
+        Nett::med_frist(STILLE)
+    }
+}
+
+impl Nett {
+    /// Med en annen frist for stillhet enn den vanlige.
+    pub fn med_frist(stille: Duration) -> Self {
+        let frist = Some(stille);
+        let agent = ureq::Agent::config_builder().timeout_resolve(frist).timeout_connect(frist).timeout_per_read(frist).timeout_per_write(frist).timeout_global(Some(LENGST)).http_status_as_error(false).build().into();
         Nett { agent }
     }
 }

@@ -2063,13 +2063,15 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
     }
     let en = |navn: &str, v: i64| format!("| {navn} | {} |\n", t(v));
     let hode1 = format!("| Post | {aar} |\n|---|--:|\n");
+    // Skatten regnes av postene i hele kroner, som i skattemeldingen.
+    let kroner = crate::modell::hele_kroner;
     ut += &format!("\n## Skattemessig\n{hode1}");
     for (navn, v) in [
         ("Fremførbart underskudd 01.01 (fjorårets «Underskudd til fremføring neste år», eller fjorårets skattemelding)", aap.fremfoert),
-        ("Mottatt utbytte (datterselskap og andre aksjer)", f.utb_datter + f.utb_andre),
+        ("Mottatt utbytte (datterselskap og andre aksjer)", kroner(f.utb_datter) + kroner(f.utb_andre)),
         ("Skattepliktig del av utbyttet (3 %-sjablon, 0 ved eierandel over 90 %)", f.skl_utbytte),
-        ("Renteinntekter (fullt skattepliktig)", f.fin),
-        ("Driftskostnader og rentekostnader (fradrag)", f.drift + f.rente),
+        ("Renteinntekter (fullt skattepliktig)", kroner(f.fin)),
+        ("Driftskostnader og rentekostnader (fradrag)", kroner(f.drift) + kroner(f.rente)),
         ("Gevinst (+) / tap (−) ved realisasjon av aksjer, holdt utenfor (fritaksmetoden)", f.gevinst - f.tap),
         ("Skattepliktig inntekt før fradrag", f.skl_inntekt),
         ("Anvendt fremført underskudd", f.anvendt),

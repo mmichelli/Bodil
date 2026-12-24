@@ -235,3 +235,26 @@ fn en_lenke_til_en_noekkel_legges_ikke_ved() {
     }
     assert!(!rot.join("2025/bilag").exists() || fs::read_dir(rot.join("2025/bilag")).unwrap().next().is_none());
 }
+
+#[test]
+fn et_bilag_som_byttes_ut_oppdages_ogsaa_naar_det_er_lest_foer() {
+    let t = foert();
+    let faktura = t.path().join("faktura.pdf");
+    fs::write(&faktura, "innhold 1").unwrap();
+    let nr = krav(t.path()).iter().find(|r| r.krav.gjelder.contains("Revisor AS")).unwrap().nr;
+    kjerne::legg_ved_bilag(t.path(), 2025, &nr.to_string(), &faktura).unwrap();
+    let navn = krav(t.path()).into_iter().find(|r| r.nr == nr).unwrap().filer.remove(0);
+    let lagt = t.path().join("2025/bilag").join(navn);
+    // En fil som har ligget en stund, huskes.
+    let gammel = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+    let sett_tid = || fs::File::options().write(true).open(&lagt).unwrap().set_modified(gammel).unwrap();
+    sett_tid();
+    let feil = |rot: &Path| krav(rot).into_iter().find(|r| r.nr == nr).unwrap().feil;
+    assert!(feil(t.path()).is_none() && feil(t.path()).is_none());
+    // Like langt innhold, og tidspunktet stilt tilbake. Kontrollen leser alltid på nytt.
+    fs::write(&lagt, "innhold 2").unwrap();
+    sett_tid();
+    #[cfg(unix)]
+    assert!(feil(t.path()).is_some());
+    assert_eq!(kjerne::bilag_avvik(t.path(), 2025).unwrap().1.len(), 1);
+}

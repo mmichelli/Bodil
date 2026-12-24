@@ -23,7 +23,7 @@ Legg til **minst tre** lagringssteder. Med to kan ett forsvinne og det andre svi
 Et år som ikke er låst, finnes bare på maskinen din til du ber om noe annet. `ekorn lager arbeidskopi`, eller «Kopier nå, og hold kopien oppdatert» i vinduet, legger en kryptert kopi av `selskap.yaml`, loggen og årene som ikke er låst, i lagringsstedene. Fra da av holder Ekorn den oppdatert: mens vinduet er åpent, og når du fører i terminalen, men bare når noe er endret og høyst en gang i timen. `ekorn lager arbeidskopi --av` slutter med det.
 
 - **Bare du kan lese den.** Den har fødselsnumrene, og krypteres derfor ikke til regnskapsføreren, også når regnskapsføreren kan lese kopiene av låste år.
-- De tre siste dagene noe ble endret, ligger i hvert lagringssted. Er en feil kommet med i den siste, er de to før der fortsatt.
+- De tre siste dagene noe ble endret, ligger i hvert lagringssted. Er en feil kommet med i den siste, er de to før der fortsatt. Bilagene ligger i en egen pakke som bare sendes når et bilag er endret, og de to siste pakkene står. Et bilag du slettet for flere endringer siden, kan derfor mangle i en eldre kopi.
 - **Hent den** med `ekorn lager arbeidskopi --hent <ny mappe>`. Bare en kopi signert med nøkkelen din åpnes. Ingenting i regnskapsmappa endres.
 - Den erstatter ikke kopien av et låst år, og teller ikke som sikret.
 

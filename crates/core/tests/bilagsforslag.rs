@@ -67,6 +67,29 @@ fn sikkert_krever_beloep_dato_og_navnet_paa_den_som_fikk_pengene() {
     assert_eq!(treff("Gebyr Fakturadato 01.03.2025 Å betale 50,00", &kand), [(2, Styrke::DatoPasserIkke)]);
 }
 
+/// Et felles ord, et sted eller en del av et lengre ord er ikke navnet på den som fikk pengene.
+#[test]
+fn et_ord_som_bare_ligner_paa_navnet_gir_ikke_et_sikkert_treff() {
+    for (tekst, bank, kr) in [
+        ("Stroemleverandoeren AS\nFakturadato 10.03.2025\nFakturagebyr 49,00\nÅ betale 990,00", "Gebyr Regnskapsbyraaet Nord", 990),
+        ("Stroemleverandoeren AS\nFakturadato 10.03.2025\nGebyr 49,00\nÅ betale 990,00", "Gebyr Regnskapsbyraaet", 990),
+        ("Fagforlaget AS 10.03.2025 Bokhandelen Sum 500,00", "Hand Made Bok", 500),
+        ("Roerlegger Olsen, 3916 Porsgrunn 10.03.2025 Sum 1 200,00", "Advokat Hansen Porsgrunn", 1200),
+        ("Roerlegger Olsen, Havnegata 1, N-3916 PORSGRUNN 10.03.2025 Sum 1 200,00", "Advokat Hansen Porsgrunn", 1200),
+        ("Regnskap Vest AS 10.03.2025 Sum 1 200,00", "Regnskap Nord AS", 1200),
+    ] {
+        assert_eq!(treff(tekst, &[k(1, kr, "2025-03-20", bank)]), [(1, Styrke::Mulig)], "{bank}");
+    }
+    // Navnet selv holder, også når banken har kuttet det, og når stedet er en del av navnet.
+    for (tekst, bank) in [
+        ("Revisor Berg AS 10.03.2025 Sum 5 000,00", "REVISOR BERG AS"),
+        ("Regnskapsbyraaet Nord AS 10.03.2025 Sum 5 000,00", "Regnskapsbyra"),
+        ("Porsgrunn Revisjon AS, 3916 Porsgrunn 10.03.2025 Sum 5 000,00", "Porsgrunn Revisjon"),
+    ] {
+        assert_eq!(treff(tekst, &[k(1, 5000, "2025-03-20", bank)]), [(1, Styrke::Sikkert)], "{bank}");
+    }
+}
+
 /// Fjerde runde brukertester: sikre treff som var feil.
 #[test]
 fn en_varelinje_en_kreditnota_eller_et_siffer_foran_er_aldri_et_sikkert_treff() {

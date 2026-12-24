@@ -22,12 +22,19 @@ pub fn paa_kortet(ui: &Rc<Ui>, a: &kjerne::Aar, kort: &gtk::Box) {
     let (navn, hjelp, tittel) = k.pakke;
     let knapp = gtk::Button::builder().label(navn).tooltip_text(hjelp).css_classes(["pill", "flat"]).halign(gtk::Align::Start).build();
     let (u, aar) = (ui.clone(), a.aar);
-    knapp.connect_clicked(move |_| {
+    knapp.connect_clicked(move |k| {
         let dialog = gtk::FileDialog::builder().title(tittel.as_str()).modal(true).build();
-        let ui2 = u.clone();
+        let (ui2, k2) = (u.clone(), k.clone());
         dialog.select_folder(Some(&u.win), gio::Cancellable::NONE, move |valgt| {
             let Some(mappe) = valgt.ok().and_then(|f| f.path()) else { return };
-            ui2.meld("regnskapsforer", aar, steg::regnskapsforer_pakke(&ui2.rot, aar, &mappe, &i_dag().to_string()));
+            // Pakken leser alle bilagene, så den lages i en egen tråd, og knappen venter så lenge.
+            k2.set_sensitive(false);
+            let (rot, k3) = (ui2.rot.clone(), k2.clone());
+            gtk::glib::spawn_future_local(async move {
+                let r = gio::spawn_blocking(move || steg::regnskapsforer_pakke(&rot, aar, &mappe, &i_dag().to_string())).await;
+                k3.set_sensitive(true);
+                ui2.meld("regnskapsforer", aar, r.unwrap_or_else(|_| Err(ekorn_core::vindu::lager::stoppet())));
+            });
         });
     });
     kort.append(&knapp);

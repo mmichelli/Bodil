@@ -143,13 +143,74 @@ fn sjablonen_rundes_opp_og_skatten_ned_til_hel_krone() {
     assert_eq!(tall(&t, "skattekostnad"), 6_300);
     let t = kjor(&[H::Renteinntekt { belop: 100_000 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
     assert_eq!(tall(&t, "skattekostnad"), 22_000);
-    // 4,54 kr gir 99,88 øre: 0 kr.
-    let t = kjor(&[H::Renteinntekt { belop: 454 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
+    // 4 kr gir 88 øre: 0 kr.
+    let t = kjor(&[H::Renteinntekt { belop: 400 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
     assert_eq!(tall(&t, "skattekostnad"), 0);
     // Over 90 %: fullt fritatt.
     let t = kjor(&[H::UtbytteMottatt { belop: 1_000_000, andel: 10_000 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
     assert_eq!(tall(&t, "skattepliktig_utbytte"), 0);
     assert_eq!(tall(&t, "skattekostnad"), 0);
+}
+
+/// Skattemeldingen føres i hele kroner, og Skatteetaten regner skatten av de tallene. Bøkene
+/// skal gi den samme skatten, ikke en krone mer eller mindre.
+#[test]
+fn skatten_regnes_av_hele_kroner_som_i_skattemeldingen() {
+    // 24 645 - 10 472 = 14 173 kr, og 22 % er 3 118,06. I øre ble det 3 117,99.
+    let t = kjor(&[H::Renteinntekt { belop: 2_464_491 }, H::Driftskostnad { belop: 1_047_238 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
+    assert_eq!(tall(&t, "skattepliktig_inntekt_foer_fradrag"), 1_417_300);
+    assert_eq!(tall(&t, "skattekostnad"), 311_800);
+    // Regnskapet selv er fortsatt i øre.
+    assert_eq!(tall(&t, "aarsresultat"), 2_464_491 - 1_047_238 - 311_800);
+    // Hver post rundes for seg, og en halv krone til nærmeste partall: 0,50 er 0 og 1,50 er 2.
+    let t = kjor(&[H::Renteinntekt { belop: 150 }, H::Driftskostnad { belop: 50 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
+    assert_eq!(tall(&t, "skattepliktig_inntekt_foer_fradrag"), 200);
+}
+
+#[test]
+fn underskudd_til_fremfoering_er_i_hele_kroner() {
+    let t = kjor(&[H::Driftskostnad { belop: 12_345 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
+    assert_eq!(t.fremfoert, 12_300);
+    // Øre i et underskudd fra før telles ikke: skattemeldingen har dem ikke.
+    let mut t = Tilstand::ny(&Aapning { fremfoert: 10_099, ..aapning() });
+    for h in [H::Renteinntekt { belop: 20_000 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }] {
+        t = t.utfoer(&h).unwrap().0;
+        assert_eq!(t.brutt_invariant(), None);
+    }
+    assert_eq!((tall(&t, "anvendt_fremfoert_underskudd"), tall(&t, "skattekostnad"), t.fremfoert), (10_000, 2_200, 0));
+}
+
+/// Fixturet med et gebyr på 26,60 i stedet for 25, og skatten regnet i øre slik Ekorn gjorde før:
+/// 22 % av 286,40 er 63 kr. I hele kroner er inntekten 286 kr, og skatten 62 kr.
+const GAMMEL_AVRUNDING: [(&str, &str); 7] = [
+    ("| Andre driftskostnader | 125 |", "| Andre driftskostnader | 126,60 |"),
+    ("| **Årsresultat** | 12 350 |", "| **Årsresultat** | 12 348,40 |"),
+    ("| Annen egenkapital | 17 350 |", "| Annen egenkapital | 17 348,40 |"),
+    ("| Bankinnskudd | 67 413 |", "| Bankinnskudd | 67 411,40 |"),
+    ("| 117 413 |", "| 117 411,40 |"),
+    ("| Gebyr betaling | -25 |", "| Gebyr betaling | -26,60 |"),
+    ("| 288 |", "| INNTEKT |"),
+];
+
+/// Et år ført før skatten ble regnet av hele kroner, er ikke galt ført. Er det låst, er det en
+/// merknad, og er det åpent, et avvik: da føres det på nytt.
+#[test]
+fn et_laast_aar_med_skatten_regnet_i_oere_er_en_merknad() {
+    let gammel = |inntekt: &str| {
+        let mut s = FIXTURE.to_string();
+        for (a, b) in GAMMEL_AVRUNDING {
+            assert!(s.contains(a), "fixturet har ikke lenger: {a}");
+            s = s.replace(a, &b.replace("INNTEKT", inntekt));
+        }
+        sjekk(&s, None).unwrap()
+    };
+    let s = gammel("286,40");
+    assert!(!s.avvik.is_empty());
+    let laast = s.som_laast();
+    assert!(laast.avvik.is_empty(), "{:?}", laast.avvik);
+    assert!(laast.merknader.iter().any(|m| m.contains("øre")), "{:?}", laast.merknader);
+    // Et tall som er galt på en annen måte, er fortsatt et avvik.
+    assert!(!gammel("296,40").som_laast().avvik.is_empty());
 }
 
 #[test]

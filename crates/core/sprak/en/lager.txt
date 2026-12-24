@@ -1509,3 +1509,6 @@ en: Stop keeping the copy up to date
 
 nb: {aar} er ikke sendt inn og låst ennå, så det finnes ingen kopi å oppbevare. Kopien som oppbevares, lages når året er sendt inn og låst, for da endres det ikke lenger. Lås det ikke for å få en kopi. Til da kan lagringsstedene ha en arbeidskopi av det (ekorn lager arbeidskopi). Ingenting er endret.
 en: {aar} is not filed and locked yet, so there is no copy to keep. The copy that is kept is made once the year is filed and locked, because then it no longer changes. Don't lock it just to get a copy. Until then the storage places can hold a working copy of it (ekorn lager arbeidskopi). Nothing has changed.
+
+nb: {fil} ble endret mens Ekorn laget kopien. Prøv igjen.
+en: {fil} was changed while Ekorn was making the copy. Try again.

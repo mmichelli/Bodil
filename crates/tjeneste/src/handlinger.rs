@@ -385,7 +385,12 @@ impl App {
             }
             "regnskapsforer_pakke" => {
                 let (rot, aar) = (self.rot()?, self.aar(&r)?);
-                self.meld("regnskapsforer", aar, steg::regnskapsforer_pakke(&rot, aar, &sti(&r)?, &idag))
+                let mappe = sti(&r)?;
+                self.jobb("regnskapsforer_pakke", move |_| {
+                    let res = steg::regnskapsforer_pakke(&rot, aar, &mappe, &idag);
+                    Box::new(move |app: &mut App| app.meld("regnskapsforer", aar, res).map(|_| Value::Null)) as Etter
+                })?;
+                Ok(Value::Null)
             }
             "regnskapsforer_svar" => {
                 let (rot, aar) = self.aapent(&r)?;

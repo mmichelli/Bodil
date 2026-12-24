@@ -882,3 +882,6 @@ en: The storage places the copies are in: vis (show), legg-til (add), bli-med (j
 
 nb: «{annet}» er ikke noe ekorn lager kan. Velg legg-til, bli-med, test, sikre, arbeidskopi, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, mottakere, signering, inviter, fjern eller rydd. Ingenting er endret.
 en: "{annet}" is not something ekorn lager can do. Choose legg-til, bli-med, test, sikre, arbeidskopi, kontroller, hent-tilbake, gjenopprettingsark, regnskapsforer, mottakere, signering, inviter, fjern, or rydd. Nothing was changed.
+
+nb: Disse bilagene hørte til kopien, men ligger ikke i noen av lagringsstedene slik de var:
+en: These receipts belonged to the copy, but none of the storage places has them as they were:
