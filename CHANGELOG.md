@@ -22,7 +22,8 @@ Sier Ekorn at regnskapet ikke lenger er det veiviseren gir, kjører du `ekorn fo
 - **Formuen bak aksjene er med også når selskapet ikke eier aksjer 31.12**, eller aksjene er verdt
   0 kroner. Før falt hele formuesdelen bort, også pengene i banken.
 - **Foreslått utbytte og årets skatt trekkes ikke fra som gjeld i formuen** (skatteloven § 4-3 første
-  ledd d og e). Et utbytte som er vedtatt og ikke betalt, er fortsatt gjeld.
+  ledd d og e). Et utbytte fra før er gjeld når det er forfalt. Står et slikt utbytte ubetalt 31.12,
+  spør Ekorn når det skulle betales, også i et åpent år du alt har ført.
 - **Et lån fra aksjonæren oppgis også når det er kortsiktig, eller er betalt tilbake i løpet av
   året**, med saldoen 31.12.
 - **Notene nevner ikke lenger aksjer som er solgt**, og viser kostprisen som er igjen etter et

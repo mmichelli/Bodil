@@ -42,13 +42,15 @@ MCAapning == [bank |-> 30 + MCAndreLaan, datter |-> 0, tilknyttet |-> 0, andre |
 
 MCInit == Init /\ steg = 0
 
+\* Grensene står først: TLC leser leddene i rekkefølge, og regner da ikke ut
+\* hendelser som grensene uansett utelukker.
 MCNext ==
     \E h \in Hendelser :
-        /\ Utfoer(h)
         /\ aarNr < MaksAar
         /\ IF h.type = "aarsslutt"
            THEN steg' = 0
            ELSE steg < MaksSteg /\ steg' = steg + 1
+        /\ Utfoer(h)
 
 MCSpec == MCInit /\ [][MCNext]_<<vars, steg>>
 

@@ -429,11 +429,15 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
         k(eierandel),
         formue
     );
-    // Det skattemeldingen trenger ut over balansen: et foreslått utbytte er ikke gjeld i
+    // Det skattemeldingen trenger ut over balansen: et utbytte som ikke er forfalt, er ikke gjeld i
     // formuen, og et lån fra aksjonær oppgis også når det er kortsiktig eller betalt tilbake.
     let foreslaatt = g.tall("avsatt_for_aaret");
     if foreslaatt > 0 {
         ut += &format!("  foreslaatt_utbytte: {}\n", k(foreslaatt));
+    }
+    let ikke_forfalt = spor::ikke_forfalt_utbytte(&g.regnskap).clamp(0, (g.tall("avsatt_utbytte") - foreslaatt).max(0));
+    if ikke_forfalt > 0 {
+        ut += &format!("  utbytte_ikke_forfalt: {}\n", k(ikke_forfalt));
     }
     if g.sjekk.aapning.laan > 0 || g.sjekk.spor.iter().any(|p| matches!(p.hendelse, Hendelse::InnskuddEier { .. })) {
         ut += &format!("  laan_fra_aksjonaer: {}\n", k(g.tall("laan_fra_aksjonaer")));

@@ -1356,3 +1356,30 @@ en: The text suggests a fund or an account at a broker. That is not buying share
 
 nb: Teksten tyder på et fond eller en konto hos en megler. Gevinst på et fond er bare skattefri for aksjeandelen i det (skatteloven § 10-20). Er det et fond, velg «Noe annet»: da stopper året, og en regnskapsfører må føre det.
 en: The text suggests a fund or an account at a broker. A gain on a fund is tax-free only for its share portion (skatteloven § 10-20). If it is a fund, choose “Something else”: the year then stops, and an accountant has to do the books.
+
+nb: Utbytte som ikke er betalt
+en: Unpaid dividend
+
+nb: Selskapet har ikke betalt {belop} av et utbytte fra før {aar}. Når skulle det betales?
+en: The company has not paid {belop} of a dividend from before {aar}. When was it due to be paid?
+
+nb: Betalingsdagen står i protokollen fra generalforsamlingen, og kan ikke være senere enn seks måneder etter vedtaket (aksjeloven § 8-3). Den avgjør om utbyttet trekkes fra i formuesverdien av aksjene dine (skatteloven § 4-3). Regnskapet er det samme.
+en: The payment date is in the minutes of the general meeting, and cannot be later than six months after the decision (aksjeloven § 8-3). It decides whether the dividend is deducted from the tax value of your shares (skatteloven § 4-3). The accounts are the same either way.
+
+nb: Senest 31.12.{aar}
+en: By 31.12.{aar}
+
+nb: Utbyttet er forfalt, og trekkes fra som gjeld i formuesverdien.
+en: The dividend is due, and is deducted as debt in the tax value.
+
+nb: Etter 31.12.{aar}
+en: After 31.12.{aar}
+
+nb: Utbyttet er ikke forfalt ennå, og trekkes ikke fra i formuesverdien.
+en: The dividend is not due yet, and is not deducted in the tax value.
+
+nb: Generalforsamlingen vedtok det aldri
+en: The general meeting never approved it
+
+nb: Da skylder ikke selskapet pengene, og avsetningen må føres tilbake. Det fører ikke Ekorn.
+en: Then the company does not owe the money, and the provision has to be reversed. Ekorn does not do that entry.

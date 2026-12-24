@@ -1599,6 +1599,12 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         vv.steg_i_alt += 1;
     }
 
+    // Et tidligere utbytte som ikke er betalt: betalingsdagen avgjør om det er gjeld i formuen.
+    let ubetalt_utbytte = tilstand.bal.avsatt;
+    if ubetalt_utbytte > 0 {
+        vv.steg_i_alt += 1;
+    }
+
     // Betalbar skatt for fjoråret som ikke er betalt fra kontoen: hva sa skatteoppgjøret?
     if tilstand.bal.skatt > 0 {
         vv.skattesteg = true;
@@ -1931,6 +1937,38 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     if avsetning > ledig.max(0) {
         merknader.legg(|| tr!("Styret foreslår {belop} i utbytte, men selskapet har {ledig} i banken når regninger, skatt og tidligere utbytte er betalt. Hvordan skal det betales, og er det nok igjen til å drive selskapet? Et utbytte skal bare deles ut når selskapet har forsvarlig egenkapital og likviditet etterpå (aksjeloven § 8-1 fjerde ledd).", belop = kr(avsetning), ledig = kr(ledig.max(0))));
     }
+
+    // Stilles til slutt, så svarene og bilagskravene i år som alt er ført, er de samme.
+    let mut ikke_forfalt = 0;
+    if ubetalt_utbytte > 0 {
+        let s = Spoersmaal {
+            lov: vec!["sktl 4-3".into(), "asl 8-3".into()],
+            ..enkelt(
+                "utbytte_forfall",
+                tr!("Utbytte som ikke er betalt"),
+                tr!("Selskapet har ikke betalt {belop} av et utbytte fra før {aar}. Når skulle det betales?", belop = kr(ubetalt_utbytte), aar),
+                vec![tr!("Betalingsdagen står i protokollen fra generalforsamlingen, og kan ikke være senere enn seks måneder etter vedtaket (aksjeloven § 8-3). Den avgjør om utbyttet trekkes fra i formuesverdien av aksjene dine (skatteloven § 4-3). Regnskapet er det samme.")],
+                vec![
+                    valg("forfalt", &tr!("Senest 31.12.{aar}", aar), &tr!("Utbyttet er forfalt, og trekkes fra som gjeld i formuesverdien.")),
+                    valg("senere", &tr!("Etter 31.12.{aar}", aar), &tr!("Utbyttet er ikke forfalt ennå, og trekkes ikke fra i formuesverdien.")),
+                    utenfor("ikke_vedtatt", &tr!("Generalforsamlingen vedtok det aldri"), &tr!("Da skylder ikke selskapet pengene, og avsetningen må føres tilbake. Det fører ikke Ekorn.")),
+                ],
+            )
+        };
+        let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
+        if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
+            let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
+            let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
+            vv.utenfor = Some(format!("{hva}\n\n{videre}"));
+            vv.utenfor_svar = Some(s.id.clone());
+            vv.merknader = merknader.vist;
+            return Ok(vv);
+        }
+        if svar.valg == "senere" {
+            ikke_forfalt = ubetalt_utbytte;
+        }
+        vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: svartekst(&s, &svar), grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
+    }
     let foer = tilstand.clone();
     let Some((slutt, _)) = tilstand.utfoer(&Hendelse::Aarsslutt { ubetalt: sum_ubetalt, avsetning }) else {
         vv.utenfor = Some(tr!(
@@ -1956,7 +1994,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         let (ikke_krevd, skatt) = (foer.res.ikke_krevd, aarets_skatt.max(0));
         merknader.legg(|| tr!("Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og {ikke_krevd} i skatt for {fjoraar} som ikke kreves inn, trekkes fra. Derfor kan den bli negativ, og årsresultatet blir like mye høyere.", aar, kostnad = kr(skatt - ikke_krevd), skatt = kr(skatt), ikke_krevd = kr(ikke_krevd), fjoraar = aar - 1));
     }
-    let md = skriv_md(g, &aapning, &foer, &slutt, &fjortall, &fjor_resultat, &logg, &ubetalte, &etter_svar, &merknader.md, laan_kortsiktig, renter_lagt_til, &salg);
+    let md = skriv_md(g, &aapning, &foer, &slutt, &fjortall, &fjor_resultat, &logg, &ubetalte, &etter_svar, &merknader.md, laan_kortsiktig, renter_lagt_til, ikke_forfalt, &salg);
     // Det ferdige regnskapet må gå gjennom samme kontroll som `ekorn sjekk`.
     let sjekk = spor::sjekk(&md, Some(&g.selskap)).map_err(|e| tr!("Intern feil: regnskapet veiviseren skrev kan ikke leses ({feil}). Ingenting er skrevet.", feil = e))?;
     if !sjekk.avvik.is_empty() {
@@ -1978,7 +2016,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: &Tilstand, fjortall: &BTreeMap<&str, i64>, fjor_resultat: &BTreeMap<&str, i64>, logg: &[(String, String, i64, String)], ubetalte: &[Ubetalt], etter_svar: &[String], merknader: &[String], laan_kortsiktig: bool, renter_lagt_til: i64, salg: &[Salgslinje]) -> String {
+fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: &Tilstand, fjortall: &BTreeMap<&str, i64>, fjor_resultat: &BTreeMap<&str, i64>, logg: &[(String, String, i64, String)], ubetalte: &[Ubetalt], etter_svar: &[String], merknader: &[String], laan_kortsiktig: bool, renter_lagt_til: i64, ikke_forfalt: i64, salg: &[Salgslinje]) -> String {
     // Alt her står i regnskap.md, og er bokmål uansett språk: ingen tr! i denne funksjonen.
     let (aar, f, b) = (g.aar, &slutt.fjor, &slutt.bal);
     // Fjorårskolonnen: fjorårets regnskap når det finnes, ellers åpningsbalansen og svaret om fjoråret.
@@ -2094,6 +2132,10 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         ("**Utestående avsatt utbytte 31.12**", b.avsatt),
     ] {
         ut += &en(navn, v);
+    }
+    // Leses av dokumenter::config (spor::IKKE_FORFALT_RAD).
+    if ikke_forfalt > 0 {
+        ut += &en("Vedtatt tidligere, med betalingsdag etter 31.12 (ikke gjeld i formuen)", ikke_forfalt);
     }
     ut += "\n## Ubetalte regninger per 31.12\n| Leverandør | Fakturadato | Beløp |\n|---|---|--:|\n";
     if ubetalte.is_empty() {

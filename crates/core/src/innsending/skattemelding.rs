@@ -80,13 +80,13 @@ pub struct Bygg {
 /// erstatter bokført verdi, og bank og fordringer regnes til pålydende. `None` når verken
 /// formuesverdien eller en overstyring er oppgitt.
 ///
-/// To poster i balansen er ikke gjeld her (skatteloven § 4-3 første ledd): utbyttet styret
-/// foreslår for året, som ikke er vedtatt og derfor ikke forfalt (bokstav d), og årets skatt,
-/// som ikke er fastsatt ved utgangen av året (bokstav e). Det som måtte stå igjen fra
-/// tidligere år av de to, er gjeld.
+/// To poster i balansen er ikke gjeld her (skatteloven § 4-3 første ledd): utbytte som ikke er
+/// forfalt 31.12 (bokstav d), enten styret bare har foreslått det eller betalingsdagen er året
+/// etter, og årets skatt, som ikke er fastsatt ved utgangen av året (bokstav e). Forfalt
+/// utbytte og skatt fra tidligere år er gjeld.
 pub fn formue_inputs(r: &Aarsregnskap, konfig: &SkattemeldingKonfig, aarets_skatt: f64) -> Option<(i64, i64)> {
     let b = &r.balanse;
-    let uten = konfig.foreslaatt_utbytte.clamp(0.0, b.avsatt_utbytte.max(0.0)) + aarets_skatt.clamp(0.0, b.betalbar_skatt.max(0.0));
+    let uten = (konfig.foreslaatt_utbytte + konfig.utbytte_ikke_forfalt).clamp(0.0, b.avsatt_utbytte.max(0.0)) + aarets_skatt.clamp(0.0, b.betalbar_skatt.max(0.0));
     let gjeld = heltall(b.sum_langsiktig_gjeld() + b.sum_kortsiktig_gjeld() - uten);
     if let Some(overstyrt) = konfig.samlet_verdi_bak_aksjene {
         return Some((heltall(overstyrt).max(0) + gjeld, gjeld));

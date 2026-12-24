@@ -85,12 +85,56 @@ fn foreslaatt_utbytte_er_ikke_gjeld_i_formuen() {
     assert_eq!(bygg(md(&vv), SELSKAP, 60_000).formue, Some((105_000, 50_000)));
 }
 
-/// Et utbytte vedtatt året før, som ikke er betalt ut, er forfalt gjeld (aksjeloven § 8-3).
-#[test]
-fn vedtatt_utbytte_som_ikke_er_betalt_er_gjeld_i_formuen() {
+/// 4 000 av fjorårets utbytte er ikke betalt 31.12, og styret foreslår 10 000 for året.
+fn med_ubetalt_utbytte(betalingsdag: &str) -> (String, Veiviser) {
     let selskap = SELSKAP.replace("annen_egenkapital: 15000", "annen_egenkapital: 11000").replace("avsatt_utbytte: 0 ", "avsatt_utbytte: 4000 ");
-    let vv = foer(2025, &selskap, &[], None, "45000", &[("utbytte", "belop", &[("belop", "10000")])]);
+    let vv = foer(2025, &selskap, &[], None, "45000", &[("utbytte", "belop", &[("belop", "10000")]), ("utbytte_forfall", betalingsdag, &[])]);
+    (selskap, vv)
+}
+
+/// Et vedtatt utbytte som skulle vært betalt i året, er forfalt og dermed gjeld.
+#[test]
+fn forfalt_utbytte_som_ikke_er_betalt_er_gjeld_i_formuen() {
+    let (selskap, vv) = med_ubetalt_utbytte("forfalt");
+    assert!(!md(&vv).contains("betalingsdag etter 31.12"), "{}", md(&vv));
     assert_eq!(bygg(md(&vv), &selskap, 60_000).formue, Some((105_000, 54_000)));
+}
+
+/// Skatteloven § 4-3 første ledd d: vedtatt er ikke nok, utbyttet må være forfalt. Regnskapet
+/// er det samme: utbyttet er fortsatt gjeld i balansen.
+#[test]
+fn vedtatt_utbytte_med_betalingsdag_neste_aar_er_ikke_gjeld_i_formuen() {
+    let (selskap, vv) = med_ubetalt_utbytte("senere");
+    assert!(md(&vv).contains("| Avsatt utbytte | 14 000 | 4 000 |"), "{}", md(&vv));
+    assert!(md(&vv).contains("betalingsdag etter 31.12 (ikke gjeld i formuen) | 4 000 |"), "{}", md(&vv));
+    assert!(spor::sjekk(md(&vv), Some(&Selskap::les(&selskap).unwrap())).unwrap().avvik.is_empty());
+    assert_eq!(bygg(md(&vv), &selskap, 60_000).formue, Some((105_000, 50_000)));
+}
+
+/// Et tall rettet for hånd i regnskapet kan ikke trekke fra mer enn det ubetalte utbyttet.
+#[test]
+fn ikke_forfalt_utbytte_er_aldri_mer_enn_det_som_staar_ubetalt() {
+    let (selskap, vv) = med_ubetalt_utbytte("senere");
+    let endret = md(&vv).replace("(ikke gjeld i formuen) | 4 000 |", "(ikke gjeld i formuen) | 40 000 |");
+    assert_ne!(endret, md(&vv));
+    assert_eq!(bygg(&endret, &selskap, 60_000).formue, Some((105_000, 50_000)));
+}
+
+#[test]
+fn et_utbytte_som_aldri_ble_vedtatt_stopper_aaret() {
+    let (_, vv) = med_ubetalt_utbytte("ikke_vedtatt");
+    assert!(vv.regnskap_md.is_none() && vv.utenfor.is_some());
+    assert_eq!(vv.utenfor_svar.as_deref(), Some("utbytte_forfall"));
+}
+
+/// Uten gammelt utbytte spør ikke Ekorn, heller ikke når styret foreslår nytt utbytte.
+#[test]
+fn betalingsdagen_spoerres_det_bare_om_naar_et_gammelt_utbytte_staar_ubetalt() {
+    let vv = foer(2025, SELSKAP, &[], None, "45000", &[("utbytte", "belop", &[("belop", "10000")])]);
+    assert!(vv.ferdige.iter().all(|f| f.id != "utbytte_forfall"));
+    let (_, med) = med_ubetalt_utbytte("forfalt");
+    assert_eq!(med.ferdige.last().unwrap().id, "utbytte_forfall");
+    assert_eq!((med.steg_i_alt, vv.steg_i_alt), (med.ferdige.len(), vv.ferdige.len()));
 }
 
 /// Skatteloven § 4-3 første ledd e: årets skatt er ikke fastsatt ved utgangen av året.
