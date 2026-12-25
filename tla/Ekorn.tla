@@ -74,12 +74,12 @@ RenteTerskel == 5000000
 
 NullRes == [drift |-> 0, utbFritatt |-> 0, utbDatterSjablon |-> 0, utbAndre |-> 0,
             fin |-> 0, rente |-> 0, gevinst |-> 0, tap |-> 0,
-            vedtatt |-> 0, utbetalt |-> 0, ikkeKrevd |-> 0]
+            vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, ikkeKrevd |-> 0]
 
 NullFjor == [drift |-> 0, utbDatter |-> 0, utbAndre |-> 0, fin |-> 0, rente |-> 0,
              gevinst |-> 0, tap |-> 0, sklUtbytte |-> 0, sklInntekt |-> 0,
              anvendt |-> 0, skattekostnad |-> 0, skattIkkeKrevd |-> 0, aarsresultat |-> 0,
-             vedtatt |-> 0, utbetalt |-> 0, avsetning |-> 0]
+             vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, avsetning |-> 0]
 
 Min(a, b) == IF a < b THEN a ELSE b
 
@@ -109,8 +109,8 @@ ResultatHittil ==
     res.utbFritatt + res.utbDatterSjablon + res.utbAndre + res.fin + res.gevinst
     - res.tap - res.drift - res.rente
 
-\* Utbytte vedtatt i året reduserer egenkapitalen i utbetalingsåret. Skatt som
-\* ikke kreves inn, øker den.
+\* Utbytte vedtatt i året reduserer egenkapitalen det året, også når det ikke er
+\* betalt. Skatt som ikke kreves inn, øker den.
 Egenkapital ==
     bal.aksjekapital + bal.overkurs + bal.annenEK + ResultatHittil + res.ikkeKrevd
     - res.vedtatt
@@ -181,6 +181,8 @@ Bilag(h) ==
             <<(2800 :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "utbytte_vedtatt" ->
             <<(2050 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "utbytte_vedtatt_ubetalt" ->
+            <<(2050 :> h.belop) @@ (2800 :> -h.belop)>>
       [] h.type = "utbytte_mottatt" ->
             <<(1920 :> h.belop)
               @@ ((IF h.andel >= 2000 THEN 8000 ELSE 8071) :> -h.belop)>>
@@ -288,6 +290,17 @@ UtbytteVedtatt(h) ==
     /\ res.vedtatt + h.belop <= friEKSist
     /\ bal' = [bal EXCEPT !.bank = @ - h.belop]
     /\ res' = [res EXCEPT !.vedtatt = @ + h.belop, !.utbetalt = @ + h.belop]
+    /\ Uendret
+
+\* Utbytte vedtatt i året som ikke er betalt per 31.12. Ingen banktransaksjon:
+\* protokollen er bilaget. Samme krav til dekning som når det er betalt. Det
+\* betales året etter som avsatt utbytte.
+UtbytteVedtattUbetalt(h) ==
+    /\ h.type = "utbytte_vedtatt_ubetalt"
+    /\ h.belop > 0
+    /\ res.vedtatt + h.belop <= friEKSist
+    /\ bal' = [bal EXCEPT !.avsatt = @ + h.belop]
+    /\ res' = [res EXCEPT !.vedtatt = @ + h.belop, !.vedtattUbetalt = @ + h.belop]
     /\ Uendret
 
 \* Mottatt utbytte. h.andel er eierandelen i hundredels prosent (2500 = 25 %).
@@ -447,7 +460,9 @@ Aarsslutt(h) ==
                        skattekostnad |-> SumSkattekostnad(u),
                        skattIkkeKrevd |-> res.ikkeKrevd,
                        aarsresultat |-> Aarsresultat(u),
-                       vedtatt |-> res.vedtatt, utbetalt |-> res.utbetalt,
+                       vedtatt |-> res.vedtatt,
+                       vedtattUbetalt |-> res.vedtattUbetalt,
+                       utbetalt |-> res.utbetalt,
                        avsetning |-> h.avsetning]
     /\ res' = NullRes
     /\ aarNr' = aarNr + 1
@@ -459,6 +474,7 @@ Modell(h) ==
     \/ NedbetalingLaan(h)
     \/ UtbetalingAvsetning(h)
     \/ UtbytteVedtatt(h)
+    \/ UtbytteVedtattUbetalt(h)
     \/ UtbytteMottatt(h)
     \/ Renteinntekt(h)
     \/ Debetrente(h)
@@ -561,6 +577,15 @@ IkkeKrevdUnder100 ==
 \* Oppgjør av avsatt utbytte rører ikke egenkapitalen (ingen dobbeltføring).
 OppgjoerRoererIkkeEK ==
     [][bal'.avsatt < bal.avsatt => Egenkapital' = Egenkapital]_vars
+
+\* Et vedtatt og ubetalt utbytte går fra egenkapital til gjeld, krone for krone,
+\* uten bevegelse i banken og uten å røre resultatet.
+VedtattUbetaltErGjeld ==
+    [][res'.vedtattUbetalt > res.vedtattUbetalt =>
+         LET belop == res'.vedtattUbetalt - res.vedtattUbetalt
+         IN  /\ bal' = [bal EXCEPT !.avsatt = @ + belop]
+             /\ Egenkapital' = Egenkapital - belop
+             /\ res'.utbetalt = res.utbetalt]_vars
 
 \* Bevegelser i lån fra aksjonær rører verken resultat eller egenkapital.
 LaanRoererIkkeEK ==

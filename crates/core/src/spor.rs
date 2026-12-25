@@ -40,7 +40,8 @@ fn etikett(felt: &str) -> String {
         "anvendt_fremfoert_underskudd" => "Anvendt fremført underskudd".into(),
         "underskudd_til_fremfoering_neste_aar" => "Underskudd til fremføring neste år".into(),
         "skatt_ikke_krevd" => "Avsatt skatt for fjoråret som ikke kreves inn".into(),
-        "utbytte_vedtatt_i_aaret" => "Utbytte vedtatt og utbetalt i året".into(),
+        "utbytte_vedtatt_i_aaret" => "Utbytte vedtatt i året (sum)".into(),
+        "utbytte_vedtatt_ubetalt" => "Utbytte vedtatt i året, ikke betalt per 31.12".into(),
         "utbytte_utbetalt" => "Utbytte utbetalt i året (sum)".into(),
         _ => RESULTATLINJER.iter().chain(BALANSELINJER.iter()).find(|(k, _)| *k == felt).map(|(_, v)| stor_forbokstav(v)).unwrap_or_else(|| felt.to_string()),
     }
@@ -51,7 +52,7 @@ fn hvorfor(h: &Hendelse) -> String {
     match h {
         Hendelse::NedbetalingLaan { .. } => tr!("Nedbetalingen er større enn utestående lån fra aksjonær."),
         Hendelse::UtbetalingAvsetning { .. } => tr!("Utbetalingen er større enn utestående avsatt utbytte."),
-        Hendelse::UtbytteVedtatt { .. } => tr!("Utbyttet har ikke dekning i fri egenkapital i sist godkjente balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år."),
+        Hendelse::UtbytteVedtatt { .. } | Hendelse::UtbytteVedtattUbetalt { .. } => tr!("Utbyttet har ikke dekning i fri egenkapital i sist godkjente balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år."),
         Hendelse::UtbytteMottatt { .. } => tr!("Eierandelen er ugyldig, eller året har utbytte fra eierposter på 20 % eller mer både over og på eller under 90 %. Det fører ikke Ekorn: avklar det med regnskapsfører."),
         Hendelse::Salg { .. } => tr!("Kostprisen som går ut er større enn det som står på balanselinjen."),
         Hendelse::SkattBetalt { .. } => tr!("Betalingen er større enn betalbar skatt i balansen."),
@@ -121,6 +122,8 @@ pub struct Selskap {
     pub kontaktperson: String,
     /// Aksjonærene: (navn, org.nr. hvis eieren er et selskap).
     pub eiere: Vec<(String, String)>,
+    /// Antall aksjer hver av `eiere` har.
+    pub aksjer: Vec<i64>,
     pub aapning: Aapning,
     pub eierposter: Vec<Eierpost>,
     /// Selskapene som har lånt selskapet penger: (navn, org.nr.).
@@ -326,6 +329,7 @@ impl Selskap {
             stiftelsesaar: aarstall(&s["stiftelsesaar"]),
             forretningsadresse: tekst(&s["forretningsadresse"]),
             kontaktperson: [tekst(&s["daglig_leder"]), tekst(&s["styreleder"])].into_iter().find(|t| !t.trim().is_empty()).unwrap_or_default(),
+            aksjer: rot["aksjonaerer"].as_vec().map(|v| v.iter().filter(|e| !tekst(&e["navn"]).is_empty()).map(|e| e["antall_aksjer"].as_i64().unwrap_or(0)).collect()).unwrap_or_default(),
             eiere: rot["aksjonaerer"].as_vec().map(|v| v.iter().map(|e| (tekst(&e["navn"]), tekst(&e["org_nummer"]))).filter(|(n, _)| !n.is_empty()).collect()).unwrap_or_default(),
             aapning: Aapning { bank: kr(&a["bankinnskudd"]), datter, tilknyttet, andre, aksjekapital, overkurs: kr(&a["overkursfond"]), annen_ek: kr(&a["annen_egenkapital"]), laan: kr(&a["laan_fra_aksjonaer"]), andre_laan: kr(&a["andre_langsiktige_laan"]), lev: kr(&a["leverandoergjeld"]), skatt: kr(&a["betalbar_skatt"]), avsatt: kr(&a["avsatt_utbytte"]), fremfoert: 0 },
             eierposter,
@@ -568,6 +572,10 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
     if let Some(belop) = renter_lagt_til(r).filter(|b| *b != 0) {
         spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: format!("Renter for {aar} lagt til lånet fra selskap"), bilag: format!("Renteoppgaven fra långiveren for {aar}"), hendelse: Hendelse::RenterLagtTilLaan { belop } });
     }
+    // Utbytte vedtatt i året som ikke er betalt, er ikke en banklinje. Det står under «Utbytte».
+    if let Some(belop) = vedtatt_ubetalt(r).filter(|b| *b != 0) {
+        spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: format!("Utbytte vedtatt i {aar}, ikke betalt per 31.12"), bilag: "Protokollen fra generalforsamlingen som vedtok utbyttet".into(), hendelse: Hendelse::UtbytteVedtattUbetalt { belop } });
+    }
     spor.push(Post {
         dato: format!("{aar}-12-31"),
         beskrivelse: "Årsavslutning".into(),
@@ -596,6 +604,14 @@ pub fn ikke_forfalt_utbytte(r: &Regnskap) -> i64 {
     tall(&r.utbytte, 1, IKKE_FORFALT_RAD).unwrap_or(0)
 }
 
+/// Raden under «Utbytte» for utbytte vedtatt i året som ikke er betalt.
+pub(crate) const VEDTATT_UBETALT_RAD: &str = "utbytte vedtatt i året, ikke betalt per 31.12";
+
+/// Utbytte vedtatt i året som ikke er betalt per 31.12. Raden finnes bare når det er noe.
+pub fn vedtatt_ubetalt(r: &Regnskap) -> Option<i64> {
+    tall(&r.utbytte, 1, VEDTATT_UBETALT_RAD)
+}
+
 pub fn renter_lagt_til(r: &Regnskap) -> Option<i64> {
     tall(&r.selskapslaan, 1, RENTER_LAGT_TIL_RAD)
 }
@@ -612,9 +628,11 @@ pub fn rapportert(r: &Regnskap) -> Vec<(&'static str, i64)> {
     ut.push(("underskudd_til_fremfoering_neste_aar", tall(s, 1, "underskudd til fremføring neste år")));
     ut.push(("skatt_ikke_krevd", skatt_ikke_krevd(r)));
     let mot = tall(u, 1, "utbetalt i året mot den avsetningen");
-    let vedtatt = tall(u, 1, "utbytte vedtatt og utbetalt i året");
-    ut.push(("utbytte_vedtatt_i_aaret", vedtatt));
-    ut.push(("utbytte_utbetalt", mot.zip(vedtatt).map(|(a, b)| a + b)));
+    let vedtatt_betalt = tall(u, 1, "utbytte vedtatt og utbetalt i året");
+    let ubetalt = vedtatt_ubetalt(r).unwrap_or(0);
+    ut.push(("utbytte_vedtatt_i_aaret", vedtatt_betalt.map(|b| b + ubetalt)));
+    ut.push(("utbytte_vedtatt_ubetalt", vedtatt_betalt.map(|_| ubetalt)));
+    ut.push(("utbytte_utbetalt", mot.zip(vedtatt_betalt).map(|(a, b)| a + b)));
     ut.into_iter().filter_map(|(k, v)| v.map(|v| (k, v))).collect()
 }
 

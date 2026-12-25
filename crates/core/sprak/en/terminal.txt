@@ -68,8 +68,8 @@ en: Make the figures for the submission (<year>/config.yaml).
 nb: Oppgi formuesverdien av aksjene selskapet eier i stedet for å bli spurt.
 en: Give the tax value of the shares the company owns instead of being asked.
 
-nb: Datoen for vedtaket om utbytte utbetalt i året, når Ekorn ikke finner den.
-en: The date of the decision on a dividend paid during the year, when Ekorn cannot find it.
+nb: Datoen generalforsamlingen vedtok utbyttet, når Ekorn ikke finner den.
+en: The date the general meeting decided the dividend, when Ekorn cannot find it.
 
 nb: Lag filene til myndighetene i <år>/innsending/. Sender ingenting.
 en: Make the files for the authorities in <year>/innsending/. Sends nothing.

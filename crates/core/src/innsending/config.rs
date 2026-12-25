@@ -192,8 +192,12 @@ pub struct Aarsregnskap {
     pub balanse: Balanse,
     pub fjor_resultat: Resultatregnskap,
     pub fjor_balanse: Balanse,
-    /// Samlet utbytte utbetalt til aksjonærene i året.
-    pub utbytte_utbetalt: f64,
+    /// Utbytte avsatt i balansen 31.12 som styrets forslag for året.
+    pub utbytte_foreslaatt: f64,
+    /// Utbytte vedtatt i året som ikke sto avsatt 01.01: det reduserer årets egenkapital.
+    pub utbytte_uten_avsetning: f64,
+    /// Alt utbytte generalforsamlingen vedtok i året, også fjorårets forslag.
+    pub utbytte_vedtatt: f64,
     pub regnskapsstart: Option<NaiveDate>,
     pub regnskapsslutt: Option<NaiveDate>,
     /// Går også inn som årsverk i årsregnskapet.
@@ -235,7 +239,6 @@ pub struct Aksjonaer {
     /// Aksjer eid per 31.12.
     pub antall_aksjer: i64,
     pub aksjeklasse: String,
-    pub utbytte_utbetalt: f64,
     pub innbetalt_kapital_per_aksje: f64,
 }
 
@@ -246,9 +249,23 @@ impl std::fmt::Debug for Aksjonaer {
             .field("fodselsnummer", &"(skjult)")
             .field("antall_aksjer", &self.antall_aksjer)
             .field("aksjeklasse", &self.aksjeklasse)
-            .field("utbytte_utbetalt", &self.utbytte_utbetalt)
             .field("innbetalt_kapital_per_aksje", &self.innbetalt_kapital_per_aksje)
             .finish()
+    }
+}
+
+/// Én utdeling: utbyttet generalforsamlingen vedtok én dag, og hver aksjonærs del av det.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Utdeling {
+    /// Dagen vedtaket ble gjort. `None` når den mangler i configen.
+    pub dato: Option<NaiveDate>,
+    /// Delene i samme rekkefølge som aksjonærene.
+    pub per_aksjonaer: Vec<f64>,
+}
+
+impl Utdeling {
+    pub fn sum(&self) -> f64 {
+        self.per_aksjonaer.iter().sum()
     }
 }
 
@@ -258,16 +275,13 @@ pub struct Aksjonaerregisteroppgave {
     pub selskap: Selskap,
     pub regnskapsaar: i32,
     pub aksjonaerer: Vec<Aksjonaer>,
-    /// Generalforsamlingens vedtak om utbytte. Påkrevd bare når det er utbetalt utbytte.
-    pub utbytte_vedtaksdato: Option<NaiveDate>,
+    /// Utbyttene generalforsamlingen vedtok i året, ett element per vedtak.
+    pub utdelinger: Vec<Utdeling>,
 }
 
 impl Aksjonaerregisteroppgave {
     pub fn totalt_antall_aksjer(&self) -> i64 {
         self.aksjonaerer.iter().map(|a| a.antall_aksjer).sum()
-    }
-    pub fn totalt_utbytte_utbetalt(&self) -> f64 {
-        self.aksjonaerer.iter().fold(0.0, |sum, a| sum + a.utbytte_utbetalt)
     }
 }
 
@@ -526,12 +540,21 @@ fn aarsregnskap_fra(rot: &Yaml) -> Result<Aarsregnskap, KonfigFeil> {
     let fjor_resultat = les_resultat(hent(fa, "resultatregnskap"), "foregaaende_aar.resultatregnskap")?;
     let fjor_balanse = les_balanse(hent(fa, "balanse"), "foregaaende_aar.balanse")?;
     let regnskapsaar = regnskapsaar_fra(hent(rot, "regnskapsaar"))?;
-    let mut utbytte_utbetalt = 0.0;
-    for (i, a) in hent(rot, "aksjonaerer").as_vec().into_iter().flatten().enumerate() {
-        if a.as_hash().is_some() {
-            utbytte_utbetalt += tall(hent(a, "utbytte_utbetalt"), &format!("aksjonaerer[{}].utbytte_utbetalt", i + 1))?;
+    let (utbytte_foreslaatt, utbytte_uten_avsetning, utbytte_vedtatt) = match hent(rot, "utbytte_vedtak") {
+        Yaml::BadValue => {
+            // En config fra før Ekorn førte hvert vedtak for seg har bare det som ble utbetalt.
+            // Da er det som går ut over fjorårets avsetning, vedtatt i året.
+            let utbetalt: f64 = utbetalt_per_aksjonaer(rot)?.iter().sum();
+            (balanse.avsatt_utbytte, (utbetalt.max(0.0) - fjor_balanse.avsatt_utbytte.max(0.0)).max(0.0), 0.0)
         }
-    }
+        _ => {
+            let mut vedtatt = 0.0;
+            for u in les_utdelinger(rot, None)? {
+                vedtatt += u.sum();
+            }
+            (tall(hent(skatteseksjon(rot)?, "foreslaatt_utbytte"), "skattemelding.foreslaatt_utbytte")?, tall(hent(rot, "utbytte_uten_avsetning"), "utbytte_uten_avsetning")?, vedtatt)
+        }
+    };
     let noter = hent(rot, "noter");
     if !matches!(noter, Yaml::Null | Yaml::BadValue | Yaml::Hash(_)) {
         return feil(ikke_seksjon("noter"), "noter");
@@ -543,7 +566,9 @@ fn aarsregnskap_fra(rot: &Yaml) -> Result<Aarsregnskap, KonfigFeil> {
         balanse,
         fjor_resultat,
         fjor_balanse,
-        utbytte_utbetalt,
+        utbytte_foreslaatt,
+        utbytte_uten_avsetning,
+        utbytte_vedtatt,
         regnskapsstart: dato(hent(rot, "regnskapsstart"), "regnskapsstart")?,
         regnskapsslutt: dato(hent(rot, "regnskapsslutt"), "regnskapsslutt")?,
         antall_ansatte: heltall(hent(noter, "antall_ansatte"), "noter.antall_ansatte")?,
@@ -581,9 +606,41 @@ fn les_aksjonaerer(rot: &Yaml) -> Result<Vec<Aksjonaer>, KonfigFeil> {
             fodselsnummer: fodselsnummer(hent(a, "fodselsnummer")),
             antall_aksjer: heltall(hent(a, "antall_aksjer"), &format!("{felt}.antall_aksjer"))?,
             aksjeklasse: tekst(maa_finnes(a, "aksjeklasse", &format!("{felt}.aksjeklasse"))?),
-            utbytte_utbetalt: tall(hent(a, "utbytte_utbetalt"), &format!("{felt}.utbytte_utbetalt"))?,
             innbetalt_kapital_per_aksje: tall(hent(a, "innbetalt_kapital_per_aksje"), &format!("{felt}.innbetalt_kapital_per_aksje"))?,
         });
+    }
+    Ok(ut)
+}
+
+/// Det hver aksjonær har fått utbetalt, i en config uten `utbytte_vedtak`.
+fn utbetalt_per_aksjonaer(rot: &Yaml) -> Result<Vec<f64>, KonfigFeil> {
+    let aksjonaerer = hent(rot, "aksjonaerer").as_vec().into_iter().flatten().enumerate();
+    aksjonaerer.filter(|(_, a)| a.as_hash().is_some()).map(|(i, a)| tall(hent(a, "utbytte_utbetalt"), &format!("aksjonaerer[{}].utbytte_utbetalt", i + 1))).collect()
+}
+
+/// Utdelingene i `utbytte_vedtak`. Med `aksjonaerer` skal hvert vedtak ha én del per aksjonær,
+/// og delene skal summere til beløpet.
+fn les_utdelinger(rot: &Yaml, aksjonaerer: Option<usize>) -> Result<Vec<Utdeling>, KonfigFeil> {
+    let liste = match hent(rot, "utbytte_vedtak") {
+        Yaml::Array(l) => l,
+        Yaml::BadValue => {
+            let per_aksjonaer = utbetalt_per_aksjonaer(rot)?;
+            let dato = dato(hent(rot, "utbytte_vedtaksdato"), "utbytte_vedtaksdato")?;
+            return Ok(if per_aksjonaer.iter().all(|b| *b == 0.0) { Vec::new() } else { vec![Utdeling { dato, per_aksjonaer }] });
+        }
+        _ => return feil(tr!("utbytte_vedtak i configen må være en liste."), "utbytte_vedtak"),
+    };
+    let mut ut = Vec::new();
+    for (i, v) in liste.iter().enumerate() {
+        let felt = format!("utbytte_vedtak[{}]", i + 1);
+        let deler = hent(v, "per_aksjonaer").as_vec().map(Vec::as_slice).unwrap_or_default();
+        let per_aksjonaer = deler.iter().map(|d| tall(d, &format!("{felt}.per_aksjonaer"))).collect::<Result<Vec<_>, _>>()?;
+        let u = Utdeling { dato: dato(hent(v, "vedtaksdato"), &format!("{felt}.vedtaksdato"))?, per_aksjonaer };
+        let belop = tall(hent(v, "belop"), &format!("{felt}.belop"))?;
+        if (u.sum() - belop).abs() > 0.005 || aksjonaerer.is_some_and(|n| n != u.per_aksjonaer.len()) {
+            return feil(tr!("Utbyttevedtak {nr} i configen må ha én del per aksjonær, og delene må summere til beløpet.", nr = i + 1), &felt);
+        }
+        ut.push(u);
     }
     Ok(ut)
 }
@@ -596,12 +653,11 @@ pub fn les_regnskapsaar(yaml: &str) -> Result<i32, KonfigFeil> {
 /// Aksjonærregisteroppgaven fra `config.yaml`.
 pub fn les_aksjonaerregisteroppgave(yaml: &str) -> Result<Aksjonaerregisteroppgave, KonfigFeil> {
     let rot = les_raa(yaml)?;
-    Ok(Aksjonaerregisteroppgave {
-        selskap: les_selskap(&rot)?,
-        regnskapsaar: regnskapsaar_fra(hent(&rot, "regnskapsaar"))?,
-        aksjonaerer: les_aksjonaerer(&rot)?,
-        utbytte_vedtaksdato: dato(hent(&rot, "utbytte_vedtaksdato"), "utbytte_vedtaksdato")?,
-    })
+    let selskap = les_selskap(&rot)?;
+    let regnskapsaar = regnskapsaar_fra(hent(&rot, "regnskapsaar"))?;
+    let aksjonaerer = les_aksjonaerer(&rot)?;
+    let utdelinger = les_utdelinger(&rot, Some(aksjonaerer.len()))?;
+    Ok(Aksjonaerregisteroppgave { selskap, regnskapsaar, aksjonaerer, utdelinger })
 }
 
 // --- Skattemeldingen -----------------------------------------------------------

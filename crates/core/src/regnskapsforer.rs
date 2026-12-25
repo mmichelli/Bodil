@@ -815,7 +815,7 @@ fn uttalelse(rot: &Path, aar: i32, s: Option<&spor::Sjekk>, i_dag: chrono::Naive
     if aksjer != 0 {
         punkter.push(format!("Aksjene selskapet eier er ført til kostpris, {}. Vi kjenner ikke til noe verdifall som gjør at de må skrives ned.", kr(aksjer)));
     }
-    let utbytte = -ub(2800);
+    let utbytte = s.and_then(|s| s.beregnet.iter().find(|(felt, _)| *felt == "avsatt_for_aaret")).map_or(0, |(_, v)| *v);
     if utbytte != 0 {
         punkter.push(format!("Styret foreslår utbytte for {aar} på {}. Selskapet har dekning for utbyttet etter aksjeloven § 8-1, og forsvarlig egenkapital og likviditet etter utdelingen.", kr(utbytte)));
     }

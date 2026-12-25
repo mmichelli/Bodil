@@ -8,7 +8,7 @@
 use chrono::Datelike;
 
 use super::aarsregnskap::heltall;
-use super::config::{Aksjonaer, Aksjonaerregisteroppgave, Selskap};
+use super::config::{Aksjonaer, Aksjonaerregisteroppgave, Selskap, Utdeling};
 use crate::tr;
 
 const HOVEDSKJEMA: &str = include_str!("rf1086_hovedskjema.xml.mal");
@@ -83,9 +83,22 @@ fn stiftelsestidspunkt(s: &Selskap) -> String {
 
 /// Skatteetaten krever nøyaktig samme tidspunkt i post 8 (selskapet) og post 21 (hver
 /// aksjonær), ellers avvises oppgaven (SSV-6233). Derfor ett sted.
-fn utbyttetidspunkt(o: &Aksjonaerregisteroppgave) -> String {
-    let dato = o.utbytte_vedtaksdato.expect("valider() stopper utbytte uten vedtaksdato");
+fn utbyttetidspunkt(u: &Utdeling) -> String {
+    let dato = u.dato.expect("valider() stopper utbytte uten vedtaksdato");
     format!("{}T00:00:00", dato.format("%Y-%m-%d"))
+}
+
+const UTBYTTEGRUPPE_HOVEDSKJEMA: (&str, &str) = ("UtdeltSkatterettsligUtbytteILopetAvInntektsaret-grp-3451", "3451");
+const UTBYTTEGRUPPE_UNDERSKJEMA: (&str, &str) = ("UtdeltUtbyttePerAksjonar-grp-3991", "3991");
+
+/// Gruppen skjemaet har for utbytte, gjentatt for hver utdeling: hver skal stå for seg med sitt
+/// beløp og sitt tidspunkt. Uten utbytte står gruppen én gang, med `tom` som innhold.
+fn grupper(utdelinger: Vec<&Utdeling>, (tagg, id): (&str, &str), tom: &str, innhold: impl Fn(&Utdeling) -> String) -> String {
+    let gruppe = |inni: String| format!("<{tagg} gruppeid=\"{id}\">{inni}</{tagg}>");
+    if utdelinger.is_empty() {
+        return gruppe(tom.to_string());
+    }
+    utdelinger.into_iter().map(|u| gruppe(innhold(u))).collect::<Vec<_>>().join("\n        ")
 }
 
 /// Innbetalt aksjekapital (post 5): det oppgitte beløpet, ellers aksjekapitalen.
@@ -129,9 +142,8 @@ fn hovedskjema(o: &Aksjonaerregisteroppgave) -> String {
         String::new()
     };
 
-    // Post 8: utdelt utbytte for aksjeklassen. Summen av aksjonærenes post 21.
-    let totalt_utbytte = o.totalt_utbytte_utbetalt();
-    let utbytte = if totalt_utbytte > 0.0 {
+    // Post 8: utdelt utbytte for aksjeklassen, én gruppe per vedtak. Summen av aksjonærenes post 21.
+    let utbytte = grupper(o.utdelinger.iter().filter(|u| u.sum() > 0.0).collect(), UTBYTTEGRUPPE_HOVEDSKJEMA, "", |u| {
         format!(
             r#"
             <AksjeUtbytteISINAksjetype-datadef-17665 orid="17665">{sum}</AksjeUtbytteISINAksjetype-datadef-17665>
@@ -139,13 +151,11 @@ fn hovedskjema(o: &Aksjonaerregisteroppgave) -> String {
             <AksjeUtbytteHendelsestype-datadef-36564 orid="36564">Y</AksjeUtbytteHendelsestype-datadef-36564>
             <AksjeUtbytteTidspunkt-datadef-17667 orid="17667">{tid}</AksjeUtbytteTidspunkt-datadef-17667>
         "#,
-            sum = beloep(totalt_utbytte),
-            per = per_aksje(totalt_utbytte / aksjer as f64),
-            tid = utbyttetidspunkt(o)
+            sum = beloep(u.sum()),
+            per = per_aksje(u.sum() / aksjer as f64),
+            tid = utbyttetidspunkt(u)
         )
-    } else {
-        String::new()
-    };
+    });
 
     fyll(
         HOVEDSKJEMA,
@@ -171,7 +181,8 @@ fn hovedskjema(o: &Aksjonaerregisteroppgave) -> String {
     )
 }
 
-fn underskjema(a: &Aksjonaer, o: &Aksjonaerregisteroppgave) -> String {
+/// `nr` er aksjonærens plass i lista.
+fn underskjema(nr: usize, a: &Aksjonaer, o: &Aksjonaerregisteroppgave) -> String {
     let s = &o.selskap;
     let stiftet_i_aar = s.stiftelsesaar == o.regnskapsaar;
     let antall = a.antall_aksjer;
@@ -188,19 +199,18 @@ fn underskjema(a: &Aksjonaer, o: &Aksjonaerregisteroppgave) -> String {
     } else {
         String::new()
     };
-    // Post 21: aksjonærens del av utdelingen i post 8, med samme tidspunkt.
-    let utbytte = if a.utbytte_utbetalt > 0.0 {
+    // Post 21: aksjonærens del av hver utdeling i post 8, med samme tidspunkt.
+    const MOTREGNING: &str = "\n            <AutomatiskMotregningOnskerIkke-datadef-37159 orid=\"37159\">0</AutomatiskMotregningOnskerIkke-datadef-37159>\n        ";
+    let utbytte = grupper(o.utdelinger.iter().filter(|u| u.per_aksjonaer[nr] > 0.0).collect(), UTBYTTEGRUPPE_UNDERSKJEMA, MOTREGNING, |u| {
         format!(
             r#"
             <Aksjeutbytte-datadef-29169 orid="29169">{sum}</Aksjeutbytte-datadef-29169>
             <AksjerUtbytteAntall-datadef-17742 orid="17742">{antall}</AksjerUtbytteAntall-datadef-17742>
-            <AksjerUtbytteTidspunkt-datadef-17769 orid="17769">{tid}</AksjerUtbytteTidspunkt-datadef-17769>"#,
-            sum = beloep(a.utbytte_utbetalt),
-            tid = utbyttetidspunkt(o)
+            <AksjerUtbytteTidspunkt-datadef-17769 orid="17769">{tid}</AksjerUtbytteTidspunkt-datadef-17769>{MOTREGNING}"#,
+            sum = beloep(u.per_aksjonaer[nr]),
+            tid = utbyttetidspunkt(u)
         )
-    } else {
-        String::new()
-    };
+    });
     fyll(
         UNDERSKJEMA,
         &[
@@ -289,25 +299,28 @@ pub fn valider(o: &Aksjonaerregisteroppgave) -> Vec<String> {
         }
     }
 
-    feil.extend(valider_utbytte(o));
+    for u in &o.utdelinger {
+        feil.extend(valider_utdeling(o, u));
+    }
     feil
 }
 
 /// Post 8 oppgir utbytte per aksje for aksjeklassen og post 21 hver aksjonærs del. Med én
 /// aksjeklasse må alle ha fått likt per aksje, ellers går ikke postene opp.
-fn valider_utbytte(o: &Aksjonaerregisteroppgave) -> Vec<String> {
+fn valider_utdeling(o: &Aksjonaerregisteroppgave, u: &Utdeling) -> Vec<String> {
     let mut feil = Vec::new();
     let aar = o.regnskapsaar;
-    for a in &o.aksjonaerer {
-        if a.utbytte_utbetalt < 0.0 {
+    let deler = || o.aksjonaerer.iter().zip(&u.per_aksjonaer);
+    for (a, del) in deler() {
+        if *del < 0.0 {
             feil.push(tr!("Utbytte utbetalt for {navn} kan ikke være negativt.", navn = a.navn));
         }
     }
-    let totalt = o.totalt_utbytte_utbetalt();
+    let totalt = u.sum();
     if totalt <= 0.0 || !feil.is_empty() {
         return feil;
     }
-    match o.utbytte_vedtaksdato {
+    match u.dato {
         None => feil.push(tr!("Vedtaksdato for utbytte mangler. Skatteetaten krever datoen generalforsamlingen vedtok utbyttet når det er utbetalt utbytte (utbytte_vedtaksdato i config.yaml).")),
         Some(d) if d.year() != aar => feil.push(tr!("Vedtaksdatoen for utbytte ({dato}) må ligge i inntektsåret ({aar}). Aksjonærregisteroppgaven rapporterer utbytte vedtatt i løpet av året.", dato = d.format("%Y-%m-%d"), aar)),
         Some(_) => {}
@@ -317,14 +330,14 @@ fn valider_utbytte(o: &Aksjonaerregisteroppgave) -> Vec<String> {
         return feil;
     }
     let per = totalt / aksjer as f64;
-    for a in &o.aksjonaerer {
+    for (a, del) in deler() {
         let forventet = per * a.antall_aksjer as f64;
         // Én krone slingringsmonn for avrunding til hele kroner per aksjonær.
-        if (a.utbytte_utbetalt - forventet).abs() > 1.0 {
+        if (del - forventet).abs() > 1.0 {
             feil.push(tr!(
                 "Utbyttet til {navn} ({utbetalt} kr) stemmer ikke med aksjene. Med {per_aksje} kr per aksje og {aksjer} aksjer skulle det vært {forventet} kr. Ekorn støtter én aksjeklasse, så alle aksjonærer må ha fått like mye per aksje.",
                 navn = a.navn,
-                utbetalt = med_tusenskille(a.utbytte_utbetalt, 2),
+                utbetalt = med_tusenskille(*del, 2),
                 per_aksje = med_tusenskille(per, 6),
                 aksjer = a.antall_aksjer,
                 forventet = med_tusenskille(forventet, 2)
@@ -345,7 +358,7 @@ pub fn bygg_filer(o: &Aksjonaerregisteroppgave) -> Result<Vec<(String, String)>,
     let base = format!("aksjonaerregister_{}_{}", o.regnskapsaar, o.selskap.org_nummer);
     let mut filer = vec![(format!("{base}_hovedskjema.xml"), hovedskjema(o))];
     for (i, a) in o.aksjonaerer.iter().enumerate() {
-        filer.push((format!("{base}_underskjema_{}.xml", i + 1), underskjema(a, o)));
+        filer.push((format!("{base}_underskjema_{}.xml", i + 1), underskjema(i, a, o)));
     }
     Ok(filer)
 }

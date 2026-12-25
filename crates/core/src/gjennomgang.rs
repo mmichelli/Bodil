@@ -193,8 +193,9 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
             .chain((tall("skatt_ikke_krevd") != 0).then(|| [("Avsatt skatt for fjoråret som ikke kreves inn (skattebetalingsforskriften § 10-4-1), trukket fra", -tall("skatt_ikke_krevd")), ("Skattekostnad i resultatregnskapet", tall("skattekostnad"))]).into_iter().flatten())
             .chain([
                 ("Underskudd til fremføring neste år", tall("underskudd_til_fremfoering_neste_aar")),
-                ("Utbytte utbetalt til eier i året (til aksjonærregisteroppgaven)", tall("utbytte_utbetalt")),
+                ("Utbytte utbetalt til eier i året", tall("utbytte_utbetalt")),
             ])
+            .chain((tall("utbytte_vedtatt_ubetalt") != 0).then(|| ("Utbytte vedtatt i året, ikke betalt per 31.12", tall("utbytte_vedtatt_ubetalt"))))
             .map(|(n, v)| format!("| {n} | {} |", kr(v))),
         );
         ut += "\nGevinst og tap på aksjer er holdt utenfor (fritaksmetoden, skatteloven § 2-38). Beregningen dekker ikke utsatt skatt, utenlandske aksjer eller aksjer utenfor fritaksmetoden.\n";

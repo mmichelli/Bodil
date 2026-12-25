@@ -13,8 +13,10 @@ const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const MD: &str = include_str!("../../../tests/fixtures/regnskap/regnskap.2025.md");
 const GOLDEN: &str = include_str!("../../../tests/fixtures/config.golden.yaml");
 
+/// `dato` er dagen eksempelårets utbytte på 10 000 kr ble vedtatt.
 fn inn(formue: i64, dato: Option<&str>) -> ConfigInn {
-    ConfigInn { formuesverdi_aksjer: Some(formue), utbytte_vedtaksdato: dato.map(str::to_string) }
+    let vedtak = dato.map(|d| d::Utbytte { dato: d.into(), belop: 1_000_000 }).into_iter().collect();
+    ConfigInn { formuesverdi_aksjer: Some(formue), vedtak, oppgitt: None }
 }
 
 /// Filene `ekorn innsending` lager fra en config, som (navn, innhold).
@@ -32,6 +34,11 @@ fn innsending(config: &str) -> Vec<(String, String)> {
     filer
 }
 
+/// Fasiten med utbyttet ført som ett vedtak, i stedet for det som ble utbetalt og én dato.
+fn med_vedtak(golden: &str) -> String {
+    golden.replace("    utbytte_utbetalt: 10000\n", "").replace("utbytte_vedtaksdato: 2025-05-20", "utbytte_uten_avsetning: 10000\nutbytte_vedtak:\n  - vedtaksdato: 2025-05-20\n    belop: 10000\n    per_aksjonaer: [10000]")
+}
+
 #[test]
 fn eksempelaaret_gir_samme_filer_til_myndighetene_som_fasiten() {
     // Fasiten har et annet syntetisk fødselsnummer enn eksempelfila.
@@ -40,14 +47,19 @@ fn eksempelaaret_gir_samme_filer_til_myndighetene_som_fasiten() {
     // Fasiten har 0 i fjorårets kostnader, regnskapet har 100: ellers skal alt være likt.
     let (foer, fjor) = GOLDEN.split_once("foregaaende_aar:").unwrap();
     let golden = format!("{foer}foregaaende_aar:{}", fjor.replacen("andre_driftskostnader: 0", "andre_driftskostnader: 100", 1));
-    assert_eq!(innsending(&config), innsending(&golden));
+    // Aksjonærregisteroppgaven er den samme som fra en config med én vedtaksdato (før Ekorn 2.0).
+    let register = |config: &str| innsending(config).into_iter().filter(|(navn, _)| navn.contains("aksjonaerregister")).collect::<Vec<_>>();
+    assert!(register(&config).len() >= 2);
+    assert_eq!(register(&config), register(&golden));
+    // Resten er likt når fasiten også fører vedtaket for seg. Da er utbyttet med i skattemeldingen.
+    assert_eq!(innsending(&config), innsending(&med_vedtak(&golden)));
     // Fila sier selv hva som må ses over, og at den ikke skal i git.
     assert!(config.contains("fødselsnummer") && config.contains("formuesverdi_aksjer: 0"), "{config}");
 }
 
 #[test]
 fn det_som_ikke_staar_i_regnskapet_maa_oppgis() {
-    let e = d::config(MD, SELSKAP, &ConfigInn { formuesverdi_aksjer: None, utbytte_vedtaksdato: Some("2025-05-20".into()) }).unwrap_err();
+    let e = d::config(MD, SELSKAP, &ConfigInn { formuesverdi_aksjer: None, ..inn(0, Some("2025-05-20")) }).unwrap_err();
     assert!(e.contains("formuesverdi"), "{e}");
     let e = d::config(MD, SELSKAP, &inn(0, None)).unwrap_err();
     assert!(e.contains("10 000 kr") && e.contains("vedtok"), "{e}");
@@ -68,24 +80,23 @@ fn et_regnskap_med_avvik_gir_ingen_config() {
 }
 
 #[test]
-fn utbytte_fordeles_etter_aksjer_og_stopper_naar_det_ikke_gaar_opp() {
+fn utbytte_fordeles_etter_aksjer_og_summerer_alltid_til_beloepet() {
     let to = SELSKAP.replace(
         "    antall_aksjer: 1000\n",
         "    antall_aksjer: 600\n",
     ) + "";
     let to = to.replace("aksjonaerer:\n", "aksjonaerer:\n  - navn: \"Ola Nordmann\"\n    fodselsnummer: \"02020212345\"\n    antall_aksjer: 400\n    aksjeklasse: \"ordinære\"\n    innbetalt_kapital_per_aksje: 30\n");
     let config = d::config(MD, &to, &inn(0, Some("2025-05-20"))).unwrap();
-    assert!(config.contains("utbytte_utbetalt: 4000") && config.contains("utbytte_utbetalt: 6000"), "{config}");
+    assert!(config.contains("belop: 10000\n    per_aksjonaer: [4000, 6000]"), "{config}");
     let skjev = to.replace("antall_aksjer: 400", "antall_aksjer: 333").replace("antall_aksjer: 600", "antall_aksjer: 667");
-    // 10 000 kr på 333 av 1000 aksjer er 3 330 kr: går opp. 7 aksjer av 9 gjør det ikke.
-    assert!(d::config(MD, &skjev, &inn(0, Some("2025-05-20"))).is_ok());
+    assert!(d::config(MD, &skjev, &inn(0, Some("2025-05-20"))).unwrap().contains("per_aksjonaer: [3330, 6670]"));
+    // 7 aksjer av 9 går ikke opp i hele øre: øret som er igjen, går til den med størst rest.
     let skjev = to.replace("antall_aksjer: 400", "antall_aksjer: 2").replace("antall_aksjer: 600", "antall_aksjer: 7");
-    let e = d::config(MD, &skjev, &inn(0, Some("2025-05-20"))).unwrap_err();
-    assert!(e.contains("fordeles"), "{e}");
+    assert!(d::config(MD, &skjev, &inn(0, Some("2025-05-20"))).unwrap().contains("per_aksjonaer: [2222.22, 7777.78]"));
 }
 
 fn vedtak(dato: &str, slag: Option<&str>, godkjent: Option<&str>) -> Vec<d::Vedtak> {
-    vec![d::Vedtak { dato: dato.into(), slag: slag.map(str::to_string), fjor_godkjent: godkjent.map(str::to_string) }]
+    vec![d::Vedtak { belop: 1_000_000, dato: dato.into(), slag: slag.map(str::to_string), fjor_godkjent: godkjent.map(str::to_string) }]
 }
 
 #[test]
@@ -206,7 +217,7 @@ fn protokoll_og_config_skrives_fra_veiviserens_aar() {
     let k = kjerne::skriv_config(rot, 2025, Some(5_000_000), None).unwrap();
     assert!(k.avvik.is_empty(), "{:?}", k.avvik);
     let c = fs::read_to_string(rot.join("2025/config.yaml")).unwrap();
-    assert!(c.contains("utbytte_vedtaksdato: 2025-06-01") && c.contains("avsatt_utbytte: 5000") && c.contains("leverandoergjeld: 1000") && c.contains("formuesverdi_aksjer: 50000"), "{c}");
+    assert!(c.contains("vedtaksdato: 2025-06-01") && c.contains("avsatt_utbytte: 5000") && c.contains("leverandoergjeld: 1000") && c.contains("formuesverdi_aksjer: 50000"), "{c}");
     let k = kjerne::skriv_innsending(rot, 2025, None, None, "2026-12-18").unwrap();
     assert!(k.avvik.is_empty(), "{:?}\n{c}", k.avvik);
     // Status: alle steg fram til innsending er gjort, men de påkrevde bilagene mangler.
@@ -227,7 +238,7 @@ fn aar_to_henter_vedtaksdatoen_fra_fjoraarets_protokoll() {
     assert!(kjerne::veiviser_skriv(rot, 2026, false, "2027-01-10").unwrap().avvik.is_empty());
     kjerne::skriv_config(rot, 2026, Some(0), None).unwrap();
     let c = fs::read_to_string(rot.join("2026/config.yaml")).unwrap();
-    assert!(c.contains("utbytte_vedtaksdato: 2026-05-20") && c.contains("utbytte_utbetalt: 5000"), "{c}");
+    assert!(c.contains("vedtaksdato: 2026-05-20\n    belop: 5000"), "{c}");
     assert!(c.contains("foregaaende_aar:") && c.contains("avsatt_utbytte: 5000"), "{c}");
     let k = kjerne::skriv_innsending(rot, 2026, None, None, "2027-02-01").unwrap();
     assert!(k.avvik.is_empty(), "{:?}\n{c}", k.avvik);
@@ -253,16 +264,16 @@ fn aar_2026(rot: &std::path::Path, resten: &str, svarene: &[(&str, &[(&str, &str
 }
 
 /// Aksjonærregisteroppgaven skal ha utbyttet det året det ble vedtatt, også når det ikke er
-/// betalt. Ekorn fører det når det betales, så et avsatt utbytte som står ubetalt 31.12 ville
-/// manglet i oppgaven uten et ord.
+/// betalt.
 #[test]
-fn avsatt_utbytte_som_ikke_er_betalt_i_aaret_stopper_tallgrunnlaget() {
+fn avsatt_utbytte_som_ikke_er_betalt_i_aaret_er_med_i_tallgrunnlaget() {
     let t = to_aar();
     let rot = t.path();
     aar_2026(rot, "", &[("nei", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "66413")]), ("ingen", &[]), ("ingen", &[]), ("forfalt", &[])]);
-    let e = kjerne::skriv_config(rot, 2026, Some(0), None).unwrap_err();
-    assert!(e.contains("5 000 kr") && e.contains("ikke betalt ut") && e.contains("regnskapsfører") && e.contains("Ingenting er skrevet"), "{e}");
-    assert!(!rot.join("2026/config.yaml").exists());
+    let k = kjerne::skriv_config(rot, 2026, Some(0), None).unwrap();
+    assert!(k.linjer.iter().any(|l| l.contains("5 000 kr") && l.contains("20.05.2026")), "{:?}", k.linjer);
+    let c = fs::read_to_string(rot.join("2026/config.yaml")).unwrap();
+    assert!(c.contains("utbytte_uten_avsetning: 0\nutbytte_vedtak:\n  - vedtaksdato: 2026-05-20\n    belop: 5000"), "{c}");
 }
 
 /// Betalt før generalforsamlingen ifølge protokollen: datoen i oppgaven ville ligget etter
@@ -279,10 +290,9 @@ fn utbytte_betalt_foer_generalforsamlingen_stopper_tallgrunnlaget() {
     kjerne::skriv_config(rot, 2026, Some(0), Some("15.03.2026")).unwrap();
 }
 
-/// To vedtak med ulik dato er to utdelinger. Oppgaven Ekorn skriver har én, så året stopper,
-/// også når eieren oppgir en dato.
+/// To vedtak med ulik dato er to utdelinger, og hver står for seg med sin dato og sitt beløp.
 #[test]
-fn to_utbyttevedtak_i_ett_aar_kan_ikke_slaas_sammen_med_en_oppgitt_dato() {
+fn to_utbyttevedtak_i_ett_aar_staar_hver_for_seg() {
     let t = to_aar();
     let rot = t.path();
     aar_2026(
@@ -290,10 +300,14 @@ fn to_utbyttevedtak_i_ett_aar_kan_ikke_slaas_sammen_med_en_oppgitt_dato() {
         "2026-07-01,Utbytte til Kari Nordmann,-5000\n2026-11-15,Utbytte til Kari Nordmann,-2000\n",
         &[("avsetning", &[]), ("vedtatt", &[("vedtaksdato", "2026-11-01"), ("slag", "tillegg"), ("fjor_godkjent", "2026-05-20")]), ("nei", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "59413")]), ("ingen", &[]), ("ingen", &[])],
     );
-    for dato in [None, Some("01.11.2026"), Some("20.05.2026")] {
-        let e = kjerne::skriv_config(rot, 2026, Some(0), dato).unwrap_err();
-        assert!(e.contains("to vedtak") && e.contains("regnskapsfører") && !e.contains("oppgi den med"), "{dato:?}: {e}");
+    for dato in [None, Some("20.05.2026")] {
+        kjerne::skriv_config(rot, 2026, Some(0), dato).unwrap();
+        let c = fs::read_to_string(rot.join("2026/config.yaml")).unwrap();
+        assert!(c.contains("utbytte_uten_avsetning: 2000\nutbytte_vedtak:\n  - vedtaksdato: 2026-05-20\n    belop: 5000") && c.contains("  - vedtaksdato: 2026-11-01\n    belop: 2000"), "{dato:?}: {c}");
     }
+    // En oppgitt dato gjelder det som sto avsatt 01.01, og det ble betalt i juli.
+    let e = kjerne::skriv_config(rot, 2026, Some(0), Some("01.11.2026")).unwrap_err();
+    assert!(e.contains("§ 8-2"), "{e}");
 }
 
 /// Overkursfond i balansen: oppgaven skal ha innbetalt overkurs (post 6), og den står ikke i
@@ -378,7 +392,7 @@ fn tilknyttet_selskap_har_egen_linje_i_aarsregnskapet_og_kode_1332_i_naeringsspe
     assert!(config.contains("andre_aksjer: 0\n") && !config.contains("naeringsspesifikasjon:"), "{config}");
     let (foer, fjor) = GOLDEN.split_once("foregaaende_aar:").unwrap();
     let golden = format!("{foer}foregaaende_aar:{}", fjor.replacen("andre_driftskostnader: 0", "andre_driftskostnader: 100", 1));
-    let (med, uten) = (innsending(&config), innsending(&golden));
+    let (med, uten) = (innsending(&config), innsending(&med_vedtak(&golden)));
     assert_eq!(med.iter().map(|f| &f.0).collect::<Vec<_>>(), uten.iter().map(|f| &f.0).collect::<Vec<_>>());
     for ((navn, a), (_, b)) in med.iter().zip(&uten) {
         if navn.contains("naeringsspesifikasjon") {

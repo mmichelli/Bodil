@@ -781,9 +781,6 @@ en: No dividend for the year.
 nb: Ditt svar, kontrollert mot fri egenkapital.
 en: Your answer, checked against free equity.
 
-nb: Året kan ikke avsluttes: utbyttet som er vedtatt og utbetalt i året ({utbytte}) gir negativ fri egenkapital per 31.12 ({fri}). Utdelingen kan være ulovlig (aksjeloven §§ 8-1 og 3-7). Avklar med regnskapsfører.
-en: The year can't be closed: the dividend decided and paid during the year ({utbytte}) leaves free equity negative on 31.12 ({fri}). The distribution may be unlawful (aksjeloven, the Limited Liability Companies Act, §§ 8-1 and 3-7). Check with your accountant.
-
 nb: Intern feil: regnskapet veiviseren skrev kan ikke leses ({feil}). Ingenting er skrevet.
 en: Internal error: the accounts the guide wrote can't be read ({feil}). Nothing was written.
 
@@ -873,9 +870,6 @@ en: – The company has received a group contribution (konsernbidrag), or had pa
 
 nb: – Etter stiftelsen har noen kjøpt, solgt, arvet eller fått aksjer i selskapet i {aar}, eller antallet aksjer eller aksjekapitalen er endret.
 en: – Since the company was founded, someone has bought, sold, inherited or been given shares in the company in {aar}, or the number of shares or the share capital has changed.
-
-nb: – Generalforsamlingen vedtok i {aar} et tilleggsutbytte eller ekstraordinært utbytte som ikke var betalt ut 31.12.
-en: – The general meeting declared an additional or extraordinary dividend in {aar} that had not been paid out by 31 December.
 
 nb: – Selskapet har revisor, eller har ikke besluttet å unnlate revisjon (aksjeloven § 7-6). Ekorn sender årsregnskapet som ikke revidert. Enhetsregisteret viser om selskapet har revisor.
 en: – The company has an auditor, or has not resolved to do without an audit (aksjeloven, the Companies Act, § 7-6). Ekorn files the annual accounts as unaudited. The Register of Business Enterprises (Enhetsregisteret) shows whether the company has an auditor.
@@ -1384,9 +1378,6 @@ en: Equity is {ek} on 31.12.{aar}. If equity is lower than is sound, the board m
 nb: Styret foreslår {belop} i utbytte, men selskapet har {ledig} i banken når regninger, skatt og tidligere utbytte er betalt. Hvordan skal det betales, og er det nok igjen til å drive selskapet? Et utbytte skal bare deles ut når selskapet har forsvarlig egenkapital og likviditet etterpå (aksjeloven § 8-1 fjerde ledd).
 en: The board proposes a dividend of {belop}, but the company has {ledig} in the bank once bills, tax and earlier dividends are paid. How will it be paid, and is there enough left to run the company? A dividend may only be paid if the company has sound equity and liquidity afterwards (aksjeloven § 8-1, fourth paragraph).
 
-nb: Utbyttet på {belop} som ble vedtatt i {aar}, er alt betalt og ført. Dette gjelder et nytt utbytte, som betales i {neste}.
-en: The dividend of {belop} decided in {aar} has already been paid and recorded. This is about a new dividend, to be paid in {neste}.
-
 nb: Fritaksmetoden gjelder bare aksjeandelen i et fond (skatteloven § 10-20), og den regner Ekorn ikke ut. Året stopper, og en regnskapsfører må føre det.
 en: The exemption method covers only the share portion of a fund (skatteloven § 10-20), and Ekorn doesn't work that out. The year stops, and an accountant has to do the books.
 
@@ -1434,3 +1425,117 @@ en: The general meeting never approved it
 
 nb: Da skylder ikke selskapet pengene, og avsetningen må føres tilbake. Det fører ikke Ekorn.
 en: Then the company does not owe the money, and the provision has to be reversed. Ekorn does not do that entry.
+
+nb: Beløpet som ikke var betalt 31.12
+en: The amount not paid at 31 December
+
+nb: Betalingsdagen {forfall} er før vedtaket {vedtak}. Se etter i protokollen.
+en: The payment date {forfall} is before the decision on {vedtak}. Check the minutes.
+
+nb: Betalingsdagen {forfall} er mer enn seks måneder etter vedtaket {vedtak}, og det kan den ikke være (aksjeloven § 8-3). Se etter i protokollen, og avklar med regnskapsfører hvis den sier det.
+en: The payment date {forfall} is more than six months after the decision on {vedtak}, which is not allowed (aksjeloven, the Limited Liability Companies Act, § 8-3). Check the minutes, and ask your accountant if that is what they say.
+
+nb: Dagen utbyttet skal betales, ifølge protokollen
+en: The day the dividend is to be paid, according to the minutes
+
+nb: Ikke noe av dette, men dere vedtok i {aar} et utbytte som ikke var betalt ut 31.12
+en: None of these, but in {aar} you decided on a dividend that had not been paid out by 31 December
+
+nb: Oppgi dagen utbyttet skulle betales (DD.MM.ÅÅÅÅ). Den står i protokollen.
+en: Enter the day the dividend was to be paid (DD.MM.YYYY). It is in the minutes.
+
+nb: Oppgi hvor mye av utbyttet som ikke var betalt 31.12, som et beløp i kroner over 0.
+en: Enter how much of the dividend had not been paid at 31 December, as an amount in kroner above 0.
+
+nb: Utbytte på {belop}, vedtatt {dato} og ikke betalt 31.12.
+en: Dividend of {belop}, decided on {dato} and not paid at 31 December.
+
+nb: Utbytte vedtas av generalforsamlingen, og vedtaket skal stå i en signert protokoll (aksjeloven § 5-16 og § 8-2). Den er bilaget for gjelden til eierne.
+en: A dividend is decided by the general meeting, and the decision must be in signed minutes (aksjeloven, the Limited Liability Companies Act, § 5-16 and § 8-2). The minutes are the supporting document for the debt to the owners.
+
+nb: Utbytte vedtatt i året, ikke betalt
+en: Dividend decided in the year, not paid
+
+nb: Utbyttet på {belop} som ble vedtatt i {aar}, er alt ført. Dette gjelder et nytt utbytte, som betales i {neste}.
+en: The dividend of {belop} declared in {aar} is already in the books. This is about a new dividend, to be paid in {neste}.
+
+nb: Ved forrige årsavslutning hadde selskapet {fri} å dele ut, og {delt} av det er alt delt ut i {aar}. {belop} til har ikke dekning (aksjeloven § 8-1). Se etter i protokollen, og avklar med regnskapsfører hvis beløpet er riktig.
+en: At the last year-end the company had {fri} it could distribute, and {delt} of that has already been distributed in {aar}. Another {belop} is not covered (aksjeloven, the Limited Liability Companies Act, § 8-1). Check the minutes, and ask your accountant if the amount is right.
+
+nb: Vedtaket er datert {vedtak}, som ikke er i {aar}. Her gjelder det bare utbytte vedtatt i {aar}.
+en: The decision is dated {vedtak}, which is not in {aar}. This is only for a dividend decided in {aar}.
+
+nb: Året kan ikke avsluttes: utbyttet som er vedtatt i året ({utbytte}) gir negativ fri egenkapital per 31.12 ({fri}). Utdelingen kan være ulovlig (aksjeloven §§ 8-1 og 3-7). Avklar med regnskapsfører.
+en: The year can't be closed: the dividend decided in the year ({utbytte}) makes the distributable equity negative at 31 December ({fri}). The distribution may be unlawful (aksjeloven, the Limited Liability Companies Act, §§ 8-1 and 3-7). Check with your accountant.
+
+nb: Det er gjort om til lån fra eierne
+en: It was turned into a loan from the owners
+
+nb: Da er det ikke lenger utbytte selskapet skylder, men et lån, og omgjøringen må føres. Det gjør ikke Ekorn ennå.
+en: Then the company no longer owes a dividend but a loan, and the change must be booked. Ekorn does not do that yet.
+
+nb: Bare det som ble vedtatt i {aar}, går i oppgaven for {aar}. Resten hører til oppgaven for året det ble vedtatt.
+en: Only what was decided in {aar} goes into the return for {aar}. The rest belongs in the return for the year it was decided.
+
+nb: Da hører det til oppgaven for året det ble vedtatt. Se etter at det står i den.
+en: Then it belongs in the return for the year it was decided. Check that it is there.
+
+nb: Datoen står i protokollen fra generalforsamlingen. Aksjonærregisteroppgaven skal ha et utbytte det året det ble vedtatt, også når det betales senere.
+en: The date is in the minutes of the general meeting. The shareholder register return must include a dividend in the year it was decided, even when it is paid later.
+
+nb: Delt: noe gjelder det avsatte utbyttet, resten er vedtatt i år
+en: Split: part is the dividend set aside earlier, the rest was decided this year
+
+nb: Det ordinære utbyttet for {fjoraar} er styrets forslag på {forslag}, og det står alt som avsatt utbytte. Ekorn har det med, betalt eller ikke, så det skal ikke føres en gang til. Er det dette utbyttet du mener, velg «Utbetaling av utbyttet som ble avsatt i fjor» på banklinja, eller «Nei» i sjekklista.
+en: The ordinary dividend for {fjoraar} is the board's proposal of {forslag}, and it is already in the books as dividend payable. Ekorn includes it, paid or not, so it must not be entered again. If this is the dividend you mean, choose "Payment of the dividend set aside last year" on the bank line, or "No" in the checklist.
+
+nb: Du har også ført et utbytte vedtatt {dato} som nytt utbytte i {aar}. Er det utbyttet som sto avsatt 01.01, er det ført to ganger: ta tilbake det svaret, og svar at utbetalingen gjelder det avsatte utbyttet. Var det to utbytter på samme møte, avklar med regnskapsfører.
+en: You have also entered a dividend decided on {dato} as a new dividend in {aar}. If that is the dividend that was payable at 1 January, it is entered twice: take that answer back, and answer that the payment is for the dividend set aside earlier. If there were two dividends at the same meeting, check with your accountant.
+
+nb: Etter {aar}, eller på flere møter i {aar}
+en: After {aar}, or at more than one meeting in {aar}
+
+nb: Føres som to linjer: en del mot avsetningen, resten som utbytte vedtatt i år.
+en: Entered as two lines: one part against the dividend payable, the rest as a dividend decided this year.
+
+nb: Hele beløpet går i aksjonærregisteroppgaven for {aar}, betalt eller ikke.
+en: The whole amount goes into the shareholder register return for {aar}, paid or not.
+
+nb: Hvor mye ble vedtatt i {aar}?
+en: How much was decided in {aar}?
+
+nb: Hvor mye gjelder utbyttet som sto avsatt 01.01?
+en: How much is for the dividend that was payable at 1 January?
+
+nb: I {aar}, alt på ett møte
+en: In {aar}, all at one meeting
+
+nb: Noe av det i {aar}, resten før
+en: Part of it in {aar}, the rest earlier
+
+nb: Oppgi hvor mye av {avsatt} som ble vedtatt i {aar}: mer enn 0 og mindre enn hele beløpet.
+en: Enter how much of {avsatt} was decided in {aar}: more than 0 and less than the whole amount.
+
+nb: Oppgi hvor mye av {belop} som gjelder utbyttet som sto avsatt 01.01: 0 eller mer, og mindre enn hele beløpet.
+en: Enter how much of {belop} is for the dividend that was payable at 1 January: 0 or more, and less than the whole amount.
+
+nb: Selskapet skylder fortsatt {avsatt} av utbyttet som sto avsatt 01.01, og utbetalingen er større enn det. Velg «Delt: noe gjelder det avsatte utbyttet, resten er vedtatt i år», også når alt er vedtatt i år: skriv da 0 på det avsatte.
+en: The company still owes {avsatt} of the dividend that was payable at 1 January, and the payment is larger than that. Choose "Split: part is the dividend set aside earlier, the rest was decided this year", also when all of it was decided this year: then enter 0 for the part set aside.
+
+nb: Selskapet skyldte {belop} i utbytte 01.01.{aar}. Når vedtok generalforsamlingen det?
+en: The company owed {belop} in dividend at 1 January {aar}. When did the general meeting decide it?
+
+nb: Står som avsatt utbytte per 31.12 og reduserer egenkapitalen i {aar}. Det går i aksjonærregisteroppgaven for {aar}, fordi det ble vedtatt da. Styrets forslag hører ikke hjemme her: forslaget for {fjoraar} er alt med, betalt eller ikke, og forslaget for {aar} spør Ekorn om til slutt.
+en: Shown as dividend payable at 31 December, and it reduces the equity in {aar}. It is reported in the shareholder register return for {aar}, because it was decided then. The board's proposals do not belong here: the one for {fjoraar} is already included, paid or not, and Ekorn asks about the one for {aar} at the end.
+
+nb: Utbytte på {belop}, vedtatt {dato}.
+en: Dividend of {belop}, decided on {dato}.
+
+nb: Utbyttet fra før Ekorn
+en: The dividend from before Ekorn
+
+nb: – Dere vedtok i {aar} to eller flere utbytter som ikke var betalt 31.12, eller et ekstraordinært utbytte på grunnlag av en mellombalanse (aksjeloven § 8-2 a).
+en: – In {aar} you decided on two or more dividends that had not been paid at 31 December, or on an extraordinary dividend based on an interim balance sheet (aksjeloven, the Limited Liability Companies Act, § 8-2 a).
+
+nb: Selskapet skylder {avsatt} av utbyttet som sto avsatt 01.01. Ekorn kan ikke se om utbetalingen er en del av det, eller et nytt utbytte vedtatt i år. Det nye skal i aksjonærregisteroppgaven med sin egen dato, så se etter i protokollen.
+en: The company owes {avsatt} of the dividend that was payable at 1 January. Ekorn cannot tell whether this payment is part of it, or a new dividend decided this year. A new one goes into the shareholder register return with its own date, so check the minutes.

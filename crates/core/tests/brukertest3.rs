@@ -217,7 +217,7 @@ fn vedtaksdato_til_config_kan_ikke_motsi_svaret_i_veiviseren() {
     let t = foert(&gyldig());
     let rot = t.path();
     let e = kjerne::skriv_config(rot, 2025, Some(0), Some("2025-07-01")).unwrap_err();
-    assert!(e.contains("2025-06-01") && e.contains("veiviseren"), "{e}");
+    assert!(e.contains("01.06.2025") && e.contains("veiviseren"), "{e}");
     kjerne::skriv_config(rot, 2025, Some(0), Some("01.06.2025")).unwrap();
 }
 

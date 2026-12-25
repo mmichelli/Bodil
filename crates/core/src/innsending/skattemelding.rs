@@ -141,8 +141,8 @@ fn skattemelding_xml(r: &Aarsregnskap, konfig: &SkattemeldingKonfig, beregning: 
 
     let opl = rot.barn("opplysningOmSkattesubjekt");
     opl.tekst("erBoersnotert", if konfig.boersnotert { "true" } else { "false" });
-    // Lån fra aksjonær er en ytelse mellom aksjonær og selskap, også når det er betalt tilbake i året.
-    opl.tekst("harYtelseMellomAksjonaerEllerNaerstaaendeOgSelskapEllerSelskapetsDatterselskap", if naering::laan_fra_aksjonaer(&r.balanse, konfig).is_some() { "true" } else { "false" });
+    // Utbytte vedtatt i året er en ytelse, og et lån fra aksjonær også når det er betalt tilbake.
+    opl.tekst("harYtelseMellomAksjonaerEllerNaerstaaendeOgSelskapEllerSelskapetsDatterselskap", if naering::har_ytelse(r, konfig) { "true" } else { "false" });
 
     // En innsending mot en skjønnsfastsatt skattemelding er en klage, og må ha flagget.
     if skjoenn {

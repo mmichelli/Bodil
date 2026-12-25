@@ -611,7 +611,7 @@ dependencies = [
 
 [[package]]
 name = "ekorn"
-version = "1.7.0"
+version = "2.0.0"
 dependencies = [
  "ekorn-core",
  "serde_json",
@@ -620,7 +620,7 @@ dependencies = [
 
 [[package]]
 name = "ekorn-app"
-version = "1.7.0"
+version = "2.0.0"
 dependencies = [
  "ekorn-core",
  "gtk4",
@@ -631,7 +631,7 @@ dependencies = [
 
 [[package]]
 name = "ekorn-core"
-version = "1.7.0"
+version = "2.0.0"
 dependencies = [
  "age",
  "base64 0.21.7",
@@ -656,7 +656,7 @@ dependencies = [
 
 [[package]]
 name = "ekorn-mcp"
-version = "1.7.0"
+version = "2.0.0"
 dependencies = [
  "ekorn-core",
  "serde_json",
@@ -665,7 +665,7 @@ dependencies = [
 
 [[package]]
 name = "ekorn-tjeneste"
-version = "1.7.0"
+version = "2.0.0"
 dependencies = [
  "ekorn-core",
  "serde",

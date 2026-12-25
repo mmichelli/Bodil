@@ -27,6 +27,7 @@ fn foer(aar: i32, selskap: &str, linjer: &[(&str, &str, i64)], fjor: Option<&str
             (None, "fremfoert" | "fjor" | "ubetalte" | "utbytte") => ("ingen", vec![]),
             (None, "fremfoert_kontroll") => ("stemmer", vec![]),
             (None, "kontoer" | "utenfor_ekorn") => ("nei", vec![]),
+            (None, "utbytte_aapning") => ("foer", vec![]),
             (None, "laan") => ("langsiktig", vec![]),
             (None, "saldo") => ("oppgi", vec![("belop", saldo)]),
             (None, _) => panic!("ubesvart: {} {}", s.id, s.tekst),
@@ -41,7 +42,7 @@ fn md(vv: &Veiviser) -> &str {
 }
 
 fn bygg(md: &str, selskap: &str, formuesverdi: i64) -> sm::Bygg {
-    let config = d::config(md, selskap, &ConfigInn { formuesverdi_aksjer: Some(formuesverdi * 100), utbytte_vedtaksdato: None }).unwrap();
+    let config = d::config(md, selskap, &ConfigInn { formuesverdi_aksjer: Some(formuesverdi * 100), ..Default::default() }).unwrap();
     sm::bygg(&config, 123_456, None, false).unwrap()
 }
 
@@ -285,7 +286,7 @@ fn oere_i_tallene_stopper_ikke_skattemeldingen() {
         panic!("veiviseren ble ikke ferdig");
     };
     let vv = felles("-250.40", &[("saldo", "oppgi", &[("belop", "44749.60")]), ("ubetalte", "legg_til", &[("leverandoer", "Tall AS"), ("fakturadato", "15.12.2025"), ("belop", "1000.40")])]);
-    let config = d::config(md(&vv), SELSKAP, &ConfigInn { formuesverdi_aksjer: Some(0), utbytte_vedtaksdato: None }).unwrap();
+    let config = d::config(md(&vv), SELSKAP, &ConfigInn { formuesverdi_aksjer: Some(0), ..Default::default() }).unwrap();
     let b = sm::bygg(&config, 123_456, None, false).unwrap();
     assert!(b.naeringsspesifikasjon.contains("<balansepoststype>1332<") || b.naeringsspesifikasjon.contains(">1332<"), "{}", b.naeringsspesifikasjon);
 
@@ -403,10 +404,10 @@ fn utbytte_som_er_betalt_i_aaret_nevnes_naar_styret_spoerres_om_et_nytt() {
     let svar: &[(&str, &str, Felt)] = &[("Utbytte til eier", "vedtatt", &[("vedtaksdato", "2025-05-20"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-05-20")])];
     let vv = foer(2025, UTEN_EIERPOSTER, &[("06-10", "Utbytte til eier", -20_000)], None, "80000", svar);
     let s = vv.ferdige.iter().find(|f| f.id == "utbytte").and_then(|f| f.spoersmaal.clone()).unwrap();
-    assert!(s.hjelp.iter().any(|h| h.contains("alt betalt") && h.contains("20 000")), "{:?}", s.hjelp);
+    assert!(s.hjelp.iter().any(|h| h.contains("alt ført") && h.contains("20 000")), "{:?}", s.hjelp);
     let uten = foer(2025, UTEN_EIERPOSTER, &[("06-10", "Gebyr", -100)], None, "99900", &[]);
     let s = uten.ferdige.iter().find(|f| f.id == "utbytte").and_then(|f| f.spoersmaal.clone()).unwrap();
-    assert!(!s.hjelp.iter().any(|h| h.contains("alt betalt")), "{:?}", s.hjelp);
+    assert!(!s.hjelp.iter().any(|h| h.contains("alt ført")), "{:?}", s.hjelp);
 }
 
 #[test]

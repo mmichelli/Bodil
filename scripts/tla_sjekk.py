@@ -88,6 +88,8 @@ HVORFOR = {
     "utbetaling_avsetning": "Utbetalingen er større enn utestående avsatt utbytte.",
     "utbytte_vedtatt": "Utbyttet har ikke dekning i fri egenkapital i sist godkjente "
                        "balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år.",
+    "utbytte_vedtatt_ubetalt": "Utbyttet har ikke dekning i fri egenkapital i sist godkjente "
+                               "balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år.",
     "utbytte_mottatt": "Eierandelen er ugyldig, eller året har utbytte fra eierposter på "
                        "20 % eller mer både over og på/under 90 %. Det skal flagges.",
     "salg": "Kostprisen som går ut er større enn det som står på balanselinjen.",
@@ -392,6 +394,10 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
                "betegnelsene i bokforing-skillen under «Transaksjonslogg».")
 
 
+# Raden under «Utbytte» for utbytte vedtatt i året som ikke er betalt.
+VEDTATT_UBETALT = "utbytte vedtatt i året, ikke betalt per 31.12"
+
+
 def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
     aar = r["aar"]
     hendelser: list[dict] = []
@@ -429,6 +435,13 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
                           "dato": f"{aar}-12-31",
                           "beskrivelse": f"Renter for {aar} lagt til lånet fra selskap",
                           "bilag": f"Renteoppgaven fra långiveren for {aar}"})
+    # Utbytte vedtatt i året som ikke er betalt, er ikke en banklinje. Det står under «Utbytte».
+    utbytte = tall(r["utbytte"], 1, VEDTATT_UBETALT)
+    if utbytte:
+        hendelser.append({"type": "utbytte_vedtatt_ubetalt", "belop": utbytte,
+                          "dato": f"{aar}-12-31",
+                          "beskrivelse": f"Utbytte vedtatt i {aar}, ikke betalt per 31.12",
+                          "bilag": "Protokollen fra generalforsamlingen som vedtok utbyttet"})
     ubetalt = tall(r["ubetalte"], 1, "ubetalte regninger per 31.12") or 0
     avsetning = tall(r["utbytte"], 1, "avsatt for året") or 0
     hendelser.append({"type": "aarsslutt", "ubetalt": ubetalt, "avsetning": avsetning,
@@ -458,10 +471,12 @@ def rapportert(r: dict) -> dict[str, int]:
     ut["underskudd_til_fremfoering_neste_aar"] = tall(s, 1, "underskudd til fremføring neste år")
     ut["skatt_ikke_krevd"] = skatt_ikke_krevd(r)
     mot = tall(u, 1, "utbetalt i året mot den avsetningen")
-    vedtatt = tall(u, 1, "utbytte vedtatt og utbetalt i året")
-    ut["utbytte_vedtatt_i_aaret"] = vedtatt
-    if mot is not None and vedtatt is not None:
-        ut["utbytte_utbetalt"] = mot + vedtatt
+    vedtatt_betalt = tall(u, 1, "utbytte vedtatt og utbetalt i året")
+    if vedtatt_betalt is not None:
+        ut["utbytte_vedtatt_ubetalt"] = tall(u, 1, VEDTATT_UBETALT) or 0
+        ut["utbytte_vedtatt_i_aaret"] = vedtatt_betalt + ut["utbytte_vedtatt_ubetalt"]
+        if mot is not None:
+            ut["utbytte_utbetalt"] = mot + vedtatt_betalt
     return {k: v for k, v in ut.items() if v is not None}
 
 
@@ -898,6 +913,7 @@ EIERTYPER = {
     "nedbetaling_laan": "Lån fra aksjonær, nedbetaling",
     "utbetaling_avsetning": "Utbytte, utbetaling av avsetning",
     "utbytte_vedtatt": "Utbytte, vedtatt og utbetalt i året",
+    "utbytte_vedtatt_ubetalt": "Utbytte, vedtatt i året og ikke betalt",
 }
 
 
@@ -982,7 +998,8 @@ ETIKETT = {**{k: v.capitalize() for k, v in RESULTATLINJER.items()},
            "anvendt_fremfoert_underskudd": "Anvendt fremført underskudd",
            "underskudd_til_fremfoering_neste_aar": "Underskudd til fremføring neste år",
            "skatt_ikke_krevd": "Avsatt skatt for fjoråret som ikke kreves inn",
-           "utbytte_vedtatt_i_aaret": "Utbytte vedtatt og utbetalt i året",
+           "utbytte_vedtatt_i_aaret": "Utbytte vedtatt i året (sum)",
+           "utbytte_vedtatt_ubetalt": "Utbytte vedtatt i året, ikke betalt per 31.12",
            "utbytte_utbetalt": "Utbytte utbetalt i året (sum)"}
 
 

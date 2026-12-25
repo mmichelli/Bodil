@@ -176,6 +176,7 @@ fn delt_utbetaling_foeres_som_to_linjer() {
     let selskap = SELSKAP.replace("avsatt_utbytte: 0 ", "avsatt_utbytte: 6000 ").replace("annen_egenkapital: 15000", "annen_egenkapital: 9000");
     let mut svar = EKSEMPEL.to_vec();
     svar[2] = ("linje-4", "delt", &[("belop", "6000")]);
+    svar.push(("utbytte_aapning", "foer", &[]));
     let (vv, g) = kjor(grunnlag(2025, &selskap, BANK, None), &svar);
     let md = vv.regnskap_md.unwrap();
     assert!(md.contains("| 2025-06-15 | Utbytte til aksjonaer | -6 000 | Avsatt utbytte (utbetaling) |"), "{md}");
@@ -504,7 +505,7 @@ fn tilfeldig_bank(t: &mut Terning, aar: i32) -> String {
 fn tilfeldige_aar_gir_alltid_et_kontrollert_regnskap_eller_et_tydelig_stopp() {
     let mut t = Terning(42);
     let (mut ferdige, mut stoppet, mut spoersmaal, mut toaar) = (0, 0, 0, 0);
-    for runde in 0..1700 {
+    for runde in 0..2000 {
         let mut fjor: Option<String> = None;
         'aar: for aar in [2025, 2026] {
             let mut g = grunnlag(aar, SELSKAP, &tilfeldig_bank(&mut t, aar), fjor.as_deref());
@@ -525,7 +526,7 @@ fn tilfeldige_aar_gir_alltid_et_kontrollert_regnskap_eller_et_tydelig_stopp() {
                     let sum_bank: i64 = g.bank.iter().map(|l| l.belop).sum();
                     let sum_logg: i64 = sjekk.spor.iter().filter_map(|p| Some((p, p.hendelse.belop()?))).map(|(p, b)| b * if matches!(p.hendelse.navn(), "innskudd_eier" | "utbytte_mottatt" | "renteinntekt" | "salg") { 1 } else { -1 }).sum();
                     // Skatt som ikke kreves inn og årsavslutningen er ikke banklinjer.
-                    assert!(sjekk.spor.iter().all(|p| p.hendelse.belop().is_some() || matches!(p.hendelse.navn(), "aarsslutt" | "skatt_ikke_krevd")));
+                    assert!(sjekk.spor.iter().all(|p| p.hendelse.belop().is_some() || matches!(p.hendelse.navn(), "aarsslutt" | "skatt_ikke_krevd" | "utbytte_vedtatt_ubetalt")));
                     assert_eq!(sum_bank, sum_logg, "runde {runde}, {aar}: bankeksporten og transaksjonsloggen har ulik sum");
                     ferdige += 1;
                     if aar == 2026 {

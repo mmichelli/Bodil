@@ -237,6 +237,35 @@ def test_skatt_som_ikke_kreves_inn() -> None:
     assert any("skatt_ikke_krevd" in a and "100 kr" in a for a in ut["avvik"]), ut["avvik"]
 
 
+# 3 000 kr til vedtatt i 2025, i tillegg til de 10 000 som ble betalt. Fri egenkapital i fjor: 15 000.
+VEDTATT_UBETALT = [
+    ("| Annen egenkapital | 17 350 | 15 000 |", "| Annen egenkapital | 14 350 | 15 000 |"),
+    ("| Avsatt utbytte | 0 | 0 |", "| Avsatt utbytte | 3 000 | 0 |"),
+    ("| **Utestående avsatt utbytte 31.12** | 0 |\n",
+     "| **Utestående avsatt utbytte 31.12** | 3 000 |\n"
+     "| Utbytte vedtatt i året, ikke betalt per 31.12 | 3 000 |\n"),
+]
+
+
+def test_utbytte_vedtatt_og_ikke_betalt() -> None:
+    """Gjeld til eierne uten banktransaksjon, med samme dekning som et utbytte betalt i året."""
+    ut = _kjor(VEDTATT_UBETALT)
+    assert ut["avvik"] == [], ut["avvik"]
+    assert ut["spor"][-2]["type"] == "utbytte_vedtatt_ubetalt" and ut["spor"][-2]["belop"] == 300000
+    assert ut["res"]["beregnet"]["avsatt_utbytte"] == 300000
+    with tempfile.TemporaryDirectory() as tmp:
+        for versjon in ("1.30", "1.40"):
+            sti = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(sti, 2025) == [], t.kontroller_saft(sti, 2025)
+            gyldig, melding = t.valider_xsd(sti, versjon)
+            assert gyldig in (None, True), melding
+    # Uten raden forklarer ingenting gjelden, og over 5 000 til er det ikke dekning for.
+    ut = _kjor(VEDTATT_UBETALT[:-1])
+    assert any("vsatt utbytte" in a for a in ut["avvik"]), ut["avvik"]
+    ut = _kjor([(g, n.replace("3 000", "6 000").replace("14 350", "11 350")) for g, n in VEDTATT_UBETALT])
+    assert any("sist godkjente" in a for a in ut["avvik"]), ut["avvik"]
+
+
 TILKNYTTET = [("| Andre aksjer | 50 000 | 50 000 |",
                "| Investeringer i tilknyttet selskap | 50 000 | 50 000 |\n| Andre aksjer | 0 | 0 |")]
 
@@ -391,6 +420,7 @@ def main() -> int:
                test_spesifikasjoner, test_saft_innhold_henger_sammen,
                test_saft_med_leverandorgjeld, test_skatteetatens_eksempelfiler,
                test_skatt_som_ikke_kreves_inn, test_tilknyttet_selskap,
+               test_utbytte_vedtatt_og_ikke_betalt,
                test_selskapslaan_gaar_gjennom_tlc]
     tester = list(uten_tlc)
     if _jar():

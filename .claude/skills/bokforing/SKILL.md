@@ -144,7 +144,7 @@ Uten denne linjen går ikke balansen opp når salgssummen avviker fra kostprisen
    - `utbytte_fra_andre_aksjer` = sum mottatt utbytte fra eierposter under 20 %
    - `andre_finansinntekter` = sum renteinntekter fra banken
    - `rentekostnader` = sum renter belastet av banken
-   - `utbytte_utbetalt` = sum utbetalt til eier som utbytte, ikke nedbetaling av lån fra aksjonær. Dette tallet er **bare** en kontantstrøm og en post i aksjonærregisteroppgaven; det reduserer ikke egenkapitalen med mindre «Utbetaling uten avsetning» konkluderte med utbytte vedtatt i året
+   - `utbytte_utbetalt` = sum utbetalt til eier som utbytte, ikke nedbetaling av lån fra aksjonær. Dette tallet er **bare** en kontantstrøm; det reduserer ikke egenkapitalen med mindre «Utbetaling uten avsetning» konkluderte med utbytte vedtatt i året
    - endring i `laan_fra_aksjonaer` = sum innskudd fra eier − sum nedbetalt lån til eier
 3. **Skattekostnad.** Et år uten utbytte gir normalt 0, siden bankrentene sjelden overstiger gebyrene. Et år med mottatt utbytte, eller med renteinntekter større enn kostnadene, har en liten reell skattekostnad, og regnskapsloven § 6-1 krever den som egen linje før årsresultatet. Regn i denne rekkefølgen:
    - **Fremførbart underskudd 01.01** = «Underskudd til fremføring neste år» under «Skattemessig» i `<år-1>/regnskap.md`. Finnes ikke fjorårets fil (år 1, eller år ført utenfor Ekorn), **spør brukeren** om fremførbart underskudd fra fjorårets skattemelding i stedet for å anta 0. Fastsett tallet hvert år, også når årets inntekt er negativ: det er dette tallet `ekorn config` setter i skattemeldingen.
@@ -254,7 +254,13 @@ Raden «Avsatt skatt for <år-1> som ikke kreves inn» står bare med når fjor�
 | Avsatt for året (styrets forslag, vedtas i protokollen) | <x> |
 | **Utestående avsatt utbytte 31.12** | <x> |
 
-Denne seksjonen er input til neste års bokføring, til `protokoll` og til `avsatt_utbytte` i `config.yaml` (`ekorn config`). De to midterste linjene er ulike ting: den første gjør opp en gjeldspost og rører ikke egenkapitalen, den andre reduserer egenkapitalen i år. Summen av dem er `utbytte_utbetalt` og går i aksjonærregisteroppgaven for dette året.
+Denne seksjonen er input til neste års bokføring, til `protokoll` og til `avsatt_utbytte` i `config.yaml` (`ekorn config`). De to midterste linjene er ulike ting: den første gjør opp en gjeldspost og rører ikke egenkapitalen, den andre reduserer egenkapitalen i år. Summen av dem er `utbytte_utbetalt`.
+
+Vedtok generalforsamlingen i <år> et utbytte som ikke var betalt 31.12, legg til raden `Utbytte vedtatt i året, ikke betalt per 31.12` nederst i tabellen. Beløpet er med i «Utestående avsatt utbytte 31.12» og reduserer egenkapitalen i <år>. Det krever samme dekning som et utbytte betalt i året, en signert protokoll som bilag, og en betalingsdag senest seks måneder etter vedtaket (aksjeloven § 8-3). Kontrollen leser raden som en hendelse i modellen (`utbytte_vedtatt_ubetalt`).
+
+Styrets forslag for fjoråret er det ordinære utbyttet, og det står alt avsatt. Før det aldri en gang til som et utbytte vedtatt i året. Gjelder én utbetaling både det avsatte og et nytt utbytte, føres den som to linjer: en del mot avsetningen, resten som utbytte vedtatt i året. Er en utbetaling verken hele resten av det avsatte, et helt vedtak eller nøyaktig én eiers del, spør om den er en del av det avsatte eller et nytt utbytte. Et utbytte bygget på en mellombalanse (aksjeloven § 8-2 a), eller flere utbytter vedtatt i året som ikke er betalt 31.12, er utenfor modellen: flagg og stopp.
+
+Aksjonærregisteroppgaven følger vedtakene, ikke betalingene: hvert utbytte står i oppgaven for året generalforsamlingen vedtok det, med sin dato. `ekorn config` henter datoen for fjorårets forslag fra `<år-1>/protokoll.md`. For et utbytte vedtatt i løpet av et år som er ført for hånd, oppgis datoen med `--vedtaksdato`.
 
 Står et utbytte fra et tidligere år ubetalt 31.12, spør når det skulle betales. Er betalingsdagen etter 31.12, er det ikke forfalt og ikke gjeld i formuen (skatteloven § 4-3 første ledd d): legg til raden `Vedtatt tidligere, med betalingsdag etter 31.12 (ikke gjeld i formuen)` nederst i tabellen. Balansen er den samme. Vedtok generalforsamlingen det aldri, stopp og flagg.
 

@@ -41,7 +41,7 @@
         </InnbetaltOverkursIDenneAksjeklassen-grp-3448>
     </Selskapsopplysninger-grp-2589>
     <Utbytte-grp-3449 gruppeid="3449">
-        <UtdeltSkatterettsligUtbytteILopetAvInntektsaret-grp-3451 gruppeid="3451">{utbytte}</UtdeltSkatterettsligUtbytteILopetAvInntektsaret-grp-3451>
+        {utbytte}
     </Utbytte-grp-3449>
     <UtstedelseAvAksjerIfmStiftelseNyemisjonMv-grp-3452 gruppeid="3452">
         <AntallNyutstedteAksjer-grp-3453 gruppeid="3453">{stiftelse}

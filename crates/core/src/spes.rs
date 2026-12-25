@@ -16,6 +16,7 @@ fn eierart(h: &Hendelse) -> Option<&'static str> {
         Hendelse::NedbetalingLaan { .. } => Some("Lån fra aksjonær, nedbetaling"),
         Hendelse::UtbetalingAvsetning { .. } => Some("Utbytte, utbetaling av avsetning"),
         Hendelse::UtbytteVedtatt { .. } => Some("Utbytte, vedtatt og utbetalt i året"),
+        Hendelse::UtbytteVedtattUbetalt { .. } => Some("Utbytte, vedtatt i året og ikke betalt"),
         _ => None,
     }
 }

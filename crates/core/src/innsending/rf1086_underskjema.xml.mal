@@ -18,9 +18,7 @@
             <AksjerAntallFjoraret-datadef-29168 orid="29168">{fjor_aksjer}</AksjerAntallFjoraret-datadef-29168>
             <AksjonarAksjerAntall-datadef-17741 orid="17741">{aksjer}</AksjonarAksjerAntall-datadef-17741>
         </AntallAksjerPerAksjonar-grp-3989>
-        <UtdeltUtbyttePerAksjonar-grp-3991 gruppeid="3991">{utbytte}
-            <AutomatiskMotregningOnskerIkke-datadef-37159 orid="37159">0</AutomatiskMotregningOnskerIkke-datadef-37159>
-        </UtdeltUtbyttePerAksjonar-grp-3991>
+        {utbytte}
         <UtdeltUtbytteKildeskatt-grp-9347 gruppeid="9347"></UtdeltUtbytteKildeskatt-grp-9347>
         <TilbakebetalingAvTidligereInnbetaltKapital-grp-7633 gruppeid="7633">
             <TilbakebetalingAvTidligereInnbetaltKapital-grp-7865 gruppeid="7865"></TilbakebetalingAvTidligereInnbetaltKapital-grp-7865>

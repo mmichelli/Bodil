@@ -63,7 +63,7 @@ const HJELP: &[Rad] = &[
     Rad::Valg("--dato <dato>", n_!("Oppgi møtedatoen i stedet for å bli spurt.")),
     Rad::Kommando("ekorn config <år>", n_!("Lag tallgrunnlaget for innsendingen (<år>/config.yaml).")),
     Rad::Valg("--formuesverdi <kr>", n_!("Oppgi formuesverdien av aksjene selskapet eier i stedet for å bli spurt.")),
-    Rad::Valg("--vedtaksdato <dato>", n_!("Datoen for vedtaket om utbytte utbetalt i året, når Ekorn ikke finner den.")),
+    Rad::Valg("--vedtaksdato <dato>", n_!("Datoen generalforsamlingen vedtok utbyttet, når Ekorn ikke finner den.")),
     Rad::Kommando("ekorn innsending <år>", n_!("Lag filene til myndighetene i <år>/innsending/. Sender ingenting.")),
     Rad::Valg("--partsnummer <n>", n_!("Skatteetatens nummer for selskapet, fra den forhåndsutfylte skattemeldingen.")),
     Rad::Kommando("ekorn folio <år>", n_!("Hent årets transaksjoner fra banken Folio (bare lesing). Se docs/folio.md.")),
