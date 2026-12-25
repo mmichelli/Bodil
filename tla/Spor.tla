@@ -76,6 +76,7 @@ Beregnet ==
      <<"underskudd_til_fremfoering_neste_aar", fremfoert>>,
      <<"utbytte_utbetalt", fjor.utbetalt>>,
      <<"utbytte_vedtatt_i_aaret", fjor.vedtatt>>,
+     <<"utbytte_vedtatt_ubetalt", fjor.vedtattUbetalt>>,
      <<"avsatt_for_aaret", fjor.avsetning>>}
 
 \* Alltid sann. Skriver resultatet når sporet er kjørt til ende.

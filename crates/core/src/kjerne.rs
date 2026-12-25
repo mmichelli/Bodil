@@ -1426,32 +1426,279 @@ pub fn skriv_gjennomgang(rot: &Path, aar: i32, til: &Path, i_dag: &str) -> Resul
     Ok(g)
 }
 
-/// Datoene eieren har oppgitt for utbytte vedtatt i løpet av året, fra svarene i veiviseren.
-fn vedtaksdatoer(rot: &Path, aar: i32) -> Vec<String> {
-    let Ok(tekst) = trygt::les(rot, rot.join(aar.to_string()).join(SVARFIL)) else { return Vec::new() };
-    let mut datoer: Vec<String> = crate::veiviser::Svarliste::fra_yaml(&tekst)
-        .map(|s| s.0.iter().filter(|s| s.valg == "vedtatt").filter_map(|s| s.felt.get("vedtaksdato")).filter_map(|d| chrono::NaiveDate::parse_from_str(d.trim(), "%Y-%m-%d").or_else(|_| chrono::NaiveDate::parse_from_str(d.trim(), "%d.%m.%Y")).ok()).map(|d| d.format("%Y-%m-%d").to_string()).collect())
-        .unwrap_or_default();
-    datoer.sort();
-    datoer.dedup();
-    datoer
+/// Utbyttene vedtatt i løpet av året slik eieren svarte i veiviseren, sortert etter dato. Tom når
+/// året ikke er ført med veiviseren.
+fn vedtak_i_aaret(rot: &Path, aar: i32) -> Vec<crate::dokumenter::Vedtak> {
+    utbyttesvar(rot, aar).0
 }
 
-/// Utbyttevedtakene i året slik eieren svarte i veiviseren: dato, og hva slags utbytte
-/// det var når eieren er spurt om det.
-fn vedtak_i_aaret(rot: &Path, aar: i32) -> Vec<crate::dokumenter::Vedtak> {
-    let Ok(tekst) = trygt::les(rot, rot.join(aar.to_string()).join(SVARFIL)) else { return Vec::new() };
-    let mut ut: Vec<crate::dokumenter::Vedtak> = crate::veiviser::Svarliste::fra_yaml(&tekst)
-        .map(|s| {
-            s.0.iter()
-                .filter(|s| s.valg == "vedtatt")
-                .filter_map(|s| Some(crate::dokumenter::Vedtak { dato: crate::veiviser::iso_dato(s.felt.get("vedtaksdato")?)?, slag: s.felt.get("slag").cloned(), fjor_godkjent: s.felt.get("fjor_godkjent").and_then(|d| crate::veiviser::iso_dato(d)) }))
-                .collect()
-        })
-        .unwrap_or_default();
-    ut.sort_by(|a, b| a.dato.cmp(&b.dato));
-    ut.dedup();
-    ut
+/// Som [`vedtak_i_aaret`], og det som ble vedtatt i året av utbyttet som sto avsatt 01.01, når
+/// veiviseren har spurt om det.
+fn utbyttesvar(rot: &Path, aar: i32) -> (Vec<crate::dokumenter::Vedtak>, Option<Vec<crate::dokumenter::Utbytte>>) {
+    let Ok(vv) = veiviser_les(rot, aar).and_then(|g| crate::veiviser::kjor(&g)) else { return Default::default() };
+    let mut vedtak = vv.vedtak;
+    vedtak.sort_by(|a, b| a.dato.cmp(&b.dato));
+    (vedtak, vv.avsatt_vedtatt)
+}
+
+/// Tallet på en post under «Utbytte» i regnskap.md for et år, når året er ført.
+fn utbyttepost(rot: &Path, aar: i32, post: &str) -> Option<i64> {
+    let md = trygt::les(rot, rot.join(aar.to_string()).join("regnskap.md")).ok()?;
+    crate::regnskap::tall(&spor::les_regnskap(&md).ok()?.utbytte, 1, post)
+}
+
+const AVSATT_FOR_AARET: &str = "avsatt for året";
+
+/// Dagen generalforsamlingen vedtok styrets forslag for et år, fra protokollen for det året.
+fn moetedato(rot: &Path, aar: i32) -> Option<String> {
+    trygt::les(rot, rot.join(aar.to_string()).join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p))
+}
+
+/// Datoen eieren selv oppga for et utbytte, fra tallgrunnlaget for året.
+fn oppgitt_i_config(y: &yaml_rust2::Yaml) -> Option<crate::dokumenter::OppgittDato> {
+    use crate::dokumenter::OppgittDato;
+    let dato = |felt: &str| y[felt].as_str().and_then(crate::veiviser::iso_dato);
+    dato(OppgittDato::AVSATT).map(OppgittDato::Avsatt).or_else(|| dato(OppgittDato::I_AARET).map(OppgittDato::IAaret))
+}
+
+/// Tallgrunnlaget slik det ligger for et år.
+fn config_for(rot: &Path, aar: i32) -> Option<yaml_rust2::Yaml> {
+    let tekst = trygt::les(rot, rot.join(aar.to_string()).join("config.yaml")).ok()?;
+    crate::yaml::last(&tekst).ok()?.into_iter().next()
+}
+
+/// Når styrets forslag for `aar` ble vedtatt: datoen eieren oppga da året etter ble gjort ferdig,
+/// ellers protokollen. En oppgitt dato etter det året var bare dagen møtet var planlagt, så er
+/// protokollen kommet, gjelder den.
+fn forslag_vedtatt(rot: &Path, aar: i32) -> Option<String> {
+    use crate::dokumenter::OppgittDato;
+    let oppgitt = config_for(rot, aar + 1).and_then(|y| oppgitt_i_config(&y)).and_then(|o| if let OppgittDato::Avsatt(d) = o { Some(d) } else { None });
+    let holdt = oppgitt.clone().filter(|d| *d < format!("{}", aar + 2));
+    holdt.or_else(|| moetedato(rot, aar)).or(oppgitt)
+}
+
+/// Året og datoen styrets forslag for `aar` alt står med i et tallgrunnlag før `til`. Utbytter
+/// vedtatt i løpet av et år, og forslag for andre år, regnes ikke med.
+fn alt_oppgitt(rot: &Path, aar: i32, belop: i64, til: i32) -> Option<(i32, String)> {
+    (aar + 1..til).find_map(|y| {
+        let config = config_for(rot, y)?;
+        let andre: Vec<String> = vedtak_i_aaret(rot, y).into_iter().map(|v| v.dato).chain((0..til).rev().take_while(|z| utbyttepost(rot, *z, AVSATT_FOR_AARET).is_some()).filter(|z| *z != aar).filter_map(|z| moetedato(rot, z))).collect();
+        let vedtak = config["utbytte_vedtak"].as_vec()?.iter().filter(|v| yaml_belop(&v["belop"]) == Some(belop)).filter_map(|v| v["vedtaksdato"].as_str());
+        vedtak.map(str::to_string).find(|d| !andre.contains(d)).map(|d| (y, d))
+    })
+}
+
+fn yaml_belop(y: &yaml_rust2::Yaml) -> Option<i64> {
+    match y {
+        yaml_rust2::Yaml::Integer(i) => i.checked_mul(100),
+        yaml_rust2::Yaml::Real(s) | yaml_rust2::Yaml::String(s) => crate::regnskap::til_ore(s),
+        _ => None,
+    }
+}
+
+/// Datoen eieren oppga forrige gang. Datoen for et utbytte vedtatt i et år ført for hånd gjelder
+/// bare så lenge beløpet er det samme: ellers kan det være kommet et vedtak til.
+fn husket_dato(gammel: &yaml_rust2::Yaml, r: &spor::Regnskap) -> Option<crate::dokumenter::OppgittDato> {
+    let vedtatt = crate::regnskap::tall(&r.utbytte, 1, "utbytte vedtatt og utbetalt i året").unwrap_or(0) + spor::vedtatt_ubetalt(r).unwrap_or(0);
+    oppgitt_i_config(gammel).filter(|o| matches!(o, crate::dokumenter::OppgittDato::Avsatt(_)) || yaml_belop(&gammel["utbytte_uten_avsetning"]) == Some(vedtatt))
+}
+
+/// Utbyttene som hører til årets aksjonærregisteroppgave, og det eieren bør vite om dem.
+#[derive(Default)]
+struct Aarsutbytte {
+    vedtak: Vec<crate::dokumenter::Utbytte>,
+    linjer: Vec<String>,
+    /// Datoen eieren oppga, når den er brukt.
+    oppgitt: Option<crate::dokumenter::OppgittDato>,
+    /// Alt som sto avsatt 01.01, ble vedtatt i året, så hele utbyttet er kjent.
+    hele: bool,
+}
+
+/// Utbyttene generalforsamlingen vedtok i `aar`, betalt eller ikke: styrets forslag for et tidligere
+/// år når møtet var i `aar`, og det som ble vedtatt i løpet av året. Aksjonærregisteroppgaven skal
+/// ha et utbytte det året det ble vedtatt. `oppgitt` er datoen eieren selv oppgir for det som sto
+/// avsatt 01.01, og går foran protokollen. Er året ført for hånd med utbytte vedtatt i året, er
+/// det datoen for det utbyttet, og protokollen gir den andre. `tidligere` er datoen eieren oppga
+/// forrige gang, og brukes når det ikke oppgis en ny.
+fn aarets_utbytter(rot: &Path, aar: i32, r: &spor::Regnskap, oppgitt: Option<&str>, tidligere: Option<&crate::dokumenter::OppgittDato>) -> Result<Aarsutbytte, String> {
+    use crate::dokumenter::{OppgittDato, Utbytte};
+    use crate::veiviser::dato_no;
+    let kr = crate::regnskap::kr;
+    let post = |navn: &str| crate::regnskap::tall(&r.utbytte, 1, navn).unwrap_or(0);
+    let i_aar = |dato: &str| dato.starts_with(&format!("{aar}-"));
+    let oppgitt = oppgitt.map(|d| crate::veiviser::iso_dato(d).ok_or_else(|| tr!("«{dato}» er ikke en dato. Skriv den som DD.MM.ÅÅÅÅ.", dato = d))).transpose()?;
+    let motsagt = |svart: String| tr!("I veiviseren svarte du at utbyttet ble vedtatt {svart}, og det er den datoen som er ført. Er den feil, rett svaret i veiviseren (ekorn foer {aar} --angre), ikke her. Ingenting er skrevet.", svart, aar);
+    let annet_aar = |belop: i64, dato: &str| tr!("Utbyttet på {belop} som sto avsatt 01.01.{aar}, ble vedtatt {dato}. Det hører til aksjonærregisteroppgaven for {vedtaksaar}, ikke denne. Se etter at det står i oppgaven for {vedtaksaar}.", belop = kr(belop), aar, dato = dato_no(dato), vedtaksaar = &dato[..4]);
+    let mut ut = Aarsutbytte::default();
+
+    // Det som sto avsatt 01.01. Styrets forslag for fjoråret står for seg i fjorårets regnskap.
+    // Uten det regnskapet, det første året i Ekorn, har veiviseren spurt når det ble vedtatt.
+    let (avsatt, fjor) = (post("utestående avsatt utbytte 01.01"), aar - 1);
+    let fjor_foert = utbyttepost(rot, fjor, AVSATT_FOR_AARET);
+    let forslag = fjor_foert.unwrap_or(avsatt);
+    let i_aaret = post("utbytte vedtatt og utbetalt i året") + spor::vedtatt_ubetalt(r).unwrap_or(0);
+    let (svart, avsatt_svart) = utbyttesvar(rot, aar);
+    let avsatt_svart = avsatt_svart.filter(|_| fjor_foert.is_none());
+    let for_haand = i_aaret > 0 && svart.is_empty();
+    // Bare en dato eieren oppgir nå, kan motsi svarene. En husket dato som ikke passer lenger, faller bort.
+    let ny_dato = oppgitt.clone();
+    let oppgitt = oppgitt.or_else(|| tidligere.filter(|t| for_haand == matches!(t, OppgittDato::IAaret(_))).map(|t| t.dato().to_string()));
+    let for_avsatt = oppgitt.clone().filter(|_| !for_haand);
+    if forslag > avsatt {
+        return Err(tr!("Regnskapet for {aar} har {avsatt} i avsatt utbytte 01.01, men {fjor} ble avsluttet med {forslag} i styrets forslag. Ett av årene er endret etter at det andre ble ført: før {aar} på nytt fra regnskapet for {fjor}. Ingenting er skrevet.", aar, avsatt = kr(avsatt), fjor, forslag = kr(forslag)));
+    }
+    let hvor = if for_avsatt.is_some() { tr!("datoen du oppga") } else { format!("{fjor}/protokoll.md") };
+    if let Some(vedtatt) = avsatt_svart {
+        if ny_dato.as_ref().filter(|_| !for_haand).is_some_and(|d| !vedtatt.iter().any(|u| u.dato == *d)) {
+            return Err(motsagt(vedtatt.first().map_or_else(|| tr!("før {aar}", aar), |u| dato_no(&u.dato))));
+        }
+        ut.vedtak = vedtatt;
+    } else if forslag > 0 {
+        let fra_protokollen = moetedato(rot, fjor);
+        if for_haand && fra_protokollen.is_none() {
+            return Err(tr!("Utbyttet på {belop} som sto avsatt 01.01.{aar} og utbyttet vedtatt i løpet av {aar} trenger hver sin dato, og {fjor}/protokoll.md finnes ikke eller mangler møtedato. Legg protokollen der, eller før året med veiviseren (ekorn foer {aar}).", belop = kr(forslag), aar, fjor));
+        }
+        if let Some((oppgitt, protokoll)) = for_avsatt.as_ref().zip(fra_protokollen.as_ref()).filter(|(a, b)| a != b) {
+            ut.linjer.push(tr!("Merk: {fjor}/protokoll.md sier at møtet ble holdt {protokoll}, men du har oppgitt {oppgitt}, og det er den datoen som er brukt. Er protokollen riktig, kjør: ekorn config {aar} --vedtaksdato {protokoll}", fjor, protokoll = dato_no(protokoll), oppgitt = dato_no(oppgitt), aar));
+        }
+        ut.oppgitt = for_avsatt.clone().map(OppgittDato::Avsatt);
+        let dato = for_avsatt.clone().or(fra_protokollen).ok_or_else(|| tr!("Utbyttet på {belop} som sto avsatt 01.01.{aar} ble vedtatt på en generalforsamling, og datoen skal i aksjonærregisteroppgaven, også når utbyttet ikke er betalt. {fjor}/protokoll.md finnes ikke eller mangler møtedato. Lag protokollen for {fjor}, eller oppgi datoen: ekorn config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>. Er møtet ikke holdt ennå, oppgi dagen det skal holdes: da hører utbyttet til oppgaven for det året.", belop = kr(forslag), aar, fjor))?;
+        // Et forslag for et år Ekorn har ført, kan ikke være vedtatt før året var slutt.
+        if fjor_foert.is_some() && dato < format!("{aar}") {
+            return Err(tr!("Vedtaksdatoen {dato} ligger ikke i {aar}. Aksjonærregisteroppgaven for {aar} har med utbytte vedtatt i {aar}: se etter om feil protokoll er brukt. Er datoen riktig, avklar med regnskapsfører.", dato = dato_no(&dato), aar));
+        }
+        if !i_aar(&dato) {
+            ut.linjer.push(annet_aar(forslag, &dato));
+        }
+        ut.vedtak.push(Utbytte { dato, belop: forslag });
+    }
+    // Et eldre forslag hører hit når generalforsamlingen først ble holdt nå, og til et senere år når
+    // den ble holdt da. I begge tilfeller er ikke noe av det betalt før året, så hele står avsatt.
+    let mut eldre = avsatt - ut.vedtak.iter().map(|u| u.belop).sum::<i64>();
+    let mut kan_vaere_forslag = eldre - utbyttepost(rot, fjor, spor::VEDTATT_UBETALT_RAD).unwrap_or(0);
+    for y in (0..fjor).rev() {
+        let Some(belop) = utbyttepost(rot, y, AVSATT_FOR_AARET) else { break };
+        if belop == 0 || belop > kan_vaere_forslag {
+            continue;
+        }
+        let Some(dato) = forslag_vedtatt(rot, y) else {
+            ut.linjer.push(tr!("Merk: Ekorn vet ikke når styrets forslag for {y} på {belop} ble vedtatt, fordi {y}/protokoll.md mangler. Ble det vedtatt i {aar}, skal det i denne oppgaven: lag protokollen med datoen (ekorn protokoll {y} --dato <DD.MM.ÅÅÅÅ>), og kjør ekorn config {aar} på nytt.", y, belop = kr(belop), aar));
+            continue;
+        };
+        if dato < format!("{aar}") {
+            continue;
+        }
+        if let Some((foer, oppgitt)) = alt_oppgitt(rot, y, belop, aar) {
+            return Err(tr!("Styrets forslag for {y} på {belop} står alt i {foer}/config.yaml som vedtatt {oppgitt}, men nå er datoen {dato}. Et utbytte skal bare i oppgaven for ett år. Er {dato} riktig, lag {foer} på nytt (ekorn config {foer}). Er {oppgitt} riktig, rett datoen i {y}/protokoll.md. Ingenting er skrevet.", y, belop = kr(belop), foer, oppgitt = dato_no(&oppgitt), dato = dato_no(&dato)));
+        }
+        if !i_aar(&dato) {
+            ut.linjer.push(annet_aar(belop, &dato));
+        }
+        ut.vedtak.push(Utbytte { dato, belop });
+        eldre -= belop;
+        kan_vaere_forslag -= belop;
+    }
+    // Resten er eldre, og ble vedtatt før året. Eldre utgaver av Ekorn tok det først med når det ble betalt.
+    if eldre > 0 {
+        ut.linjer.push(tr!("{belop} av utbyttet som sto avsatt 01.01.{aar}, ble vedtatt før {aar}. Det hører til aksjonærregisteroppgaven for året det ble vedtatt, ikke denne. Se etter at det står i den.", belop = kr(eldre), aar));
+    }
+    betalt_foer_vedtaket(aar, r, "avsatt utbytte", avsatt, &ut.vedtak, &hvor)?;
+    ut.vedtak.retain(|u| i_aar(&u.dato));
+    ut.hele = ut.vedtak.iter().map(|u| u.belop).sum::<i64>() == avsatt;
+
+    // Vedtatt i løpet av året, uten at det sto avsatt.
+    let nye = if for_haand {
+        let dato = oppgitt.clone().ok_or_else(|| tr!("Det er delt ut utbytte vedtatt i løpet av {aar}, og Ekorn finner ikke datoen for vedtaket i svarene. Oppgi den: ekorn config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>", aar))?;
+        ut.oppgitt = Some(OppgittDato::IAaret(dato.clone()));
+        let linjer: Vec<&Vec<String>> = r.logg.iter().filter(|l| l.get(3).is_some_and(|k| k.to_lowercase().contains("utbytte vedtatt i året"))).collect();
+        let ulike = |i: usize| linjer.iter().filter_map(|l| l.get(i)).collect::<std::collections::BTreeSet<_>>().len();
+        let ubetalt = spor::vedtatt_ubetalt(r).unwrap_or(0) > 0;
+        if ulike(3) > 1 {
+            return Err(tr!("Transaksjonsloggen for {aar} har flere utbytter vedtatt i året, og hvert skal i aksjonærregisteroppgaven med sin egen dato. Én dato er ikke nok: før året med veiviseren (ekorn foer {aar}), som spør om hvert av dem. Ingenting er skrevet.", aar));
+        }
+        if ulike(0) + usize::from(ubetalt) > 1 {
+            ut.linjer.push(tr!("Merk: alt utbytte vedtatt i {aar}, {belop}, er ført som ett vedtak datert {dato}. Ble det vedtatt på flere møter, er oppgaven feil: før året med veiviseren (ekorn foer {aar}), som spør om hvert av dem.", aar, belop = kr(i_aaret), dato = dato_no(&dato)));
+        }
+        let nye = vec![Utbytte { dato, belop: i_aaret }];
+        betalt_foer_vedtaket(aar, r, "utbytte vedtatt i året", i_aaret, &nye, &tr!("datoen du oppga"))?;
+        nye
+    } else {
+        svart.into_iter().map(|v| Utbytte { dato: v.dato, belop: v.belop }).collect()
+    };
+    // En dato som ikke er brukt til noe, er en misforståelse eieren må få vite om.
+    if let Some(dato) = ny_dato.filter(|d| ut.oppgitt.is_none() && !ut.vedtak.iter().chain(&nye).any(|u| u.dato == *d)) {
+        return Err(match nye.first() {
+            Some(v) => motsagt(dato_no(&v.dato)),
+            None => tr!("Datoen {dato} gjelder ikke noe utbytte Ekorn spør om i {aar}, og er ikke brukt. Gjelder den styrets forslag for et tidligere år, lag protokollen for det året med datoen: ekorn protokoll <år> --dato {dato}. Ingenting er skrevet.", dato = dato_no(&dato), aar),
+        });
+    }
+    // Samme møte for det avsatte og et nytt utbytte: oftest er det samme utbyttet ført to ganger.
+    if let Some(u) = nye.iter().find(|n| ut.vedtak.iter().any(|u| u.dato == n.dato)) {
+        return Err(tr!("Utbyttet som sto avsatt 01.01.{aar} og et utbytte på {belop} vedtatt i året har samme dato, {dato}. Er det samme utbyttet, er det ført to ganger: rett svaret (ekorn foer {aar} --angre). Er datoen feil, rett den. Var det to utbytter på samme møte, avklar med regnskapsfører. Ingenting er skrevet.", aar, belop = kr(u.belop), dato = dato_no(&u.dato)));
+    }
+    ut.vedtak.extend(nye);
+
+    // Oppgaven skiller utdelingene på tidspunktet, så det som ble vedtatt samme dag er én utdeling.
+    ut.vedtak.sort_by(|a, b| a.dato.cmp(&b.dato));
+    ut.vedtak.dedup_by(|b, a| {
+        let samme = a.dato == b.dato;
+        if samme {
+            a.belop += b.belop;
+        }
+        samme
+    });
+    ut.linjer.extend(ut.vedtak.iter().map(|u| tr!("I aksjonærregisteroppgaven: utbytte på {belop}, vedtatt {dato}.", belop = kr(u.belop), dato = dato_no(&u.dato))));
+    Ok(ut)
+}
+
+/// Stopper når det er betalt mer utbytte ført som `konto` enn det som var vedtatt den dagen: datoen
+/// i oppgaven ville ligget etter utbetalingen. `forslag` er det av `avsatt` med kjent vedtaksdato.
+/// Resten ble vedtatt før året.
+fn betalt_foer_vedtaket(aar: i32, r: &spor::Regnskap, konto: &str, avsatt: i64, forslag: &[crate::dokumenter::Utbytte], hvor: &str) -> Result<(), String> {
+    use crate::veiviser::{dato_no, iso_dato};
+    let mut betalt = 0;
+    let mut betalinger: Vec<(String, i64)> = r.logg.iter().filter(|l| l.get(3).is_some_and(|k| k.to_lowercase().contains(konto))).filter_map(|l| Some((iso_dato(l.first()?)?, crate::regnskap::til_ore(l.get(2)?)?.abs()))).collect();
+    betalinger.sort();
+    for (utbetalt, belop) in betalinger {
+        betalt += belop;
+        let senere: Vec<_> = forslag.iter().filter(|u| u.dato > utbetalt).collect();
+        let vedtatt = avsatt - senere.iter().map(|u| u.belop).sum::<i64>();
+        if let Some(vedtak) = senere.iter().map(|u| u.dato.as_str()).min().filter(|_| betalt > vedtatt) {
+            return Err(tr!("Utbyttet ble betalt ut {utbetalt}, men generalforsamlingen vedtok det {vedtak} ifølge {hvor}. Et utbytte må være vedtatt før det betales ut (aksjeloven § 8-2). Ble møtet holdt tidligere, oppgi datoen det ble holdt: ekorn config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>. Ble pengene betalt før vedtaket, er utbetalingen noe annet enn utbytte: avklar med regnskapsfører. Ingenting er skrevet.", utbetalt = dato_no(&utbetalt), vedtak = dato_no(vedtak), hvor, aar));
+        }
+    }
+    Ok(())
+}
+
+/// Sier fra når en eier har fått mer utbytte på kontoen enn aksjene gir. Oppgaven fordeler hvert
+/// utbytte likt per aksje, så en annen fordeling må avklares. Bare linjer som navngir én eier teller.
+fn ulik_fordeling(r: &spor::Regnskap, selskap: &spor::Selskap) -> Vec<String> {
+    let kr = crate::regnskap::kr;
+    let aksjer = &selskap.aksjer;
+    let i_alt: i128 = aksjer.iter().map(|n| i128::from(*n)).sum();
+    if aksjer.len() < 2 || aksjer.len() != selskap.eiere.len() || i_alt <= 0 {
+        return Vec::new();
+    }
+    let post = |navn: &str| crate::regnskap::tall(&r.utbytte, 1, navn).unwrap_or(0);
+    let kan_betales = post("utestående avsatt utbytte 01.01") + post("utbytte vedtatt og utbetalt i året");
+    let navn_i = |tekst: &str| {
+        let tekst = tekst.to_lowercase();
+        let treff: Vec<usize> = selskap.eiere.iter().enumerate().filter(|(_, (n, _))| !n.trim().is_empty() && tekst.contains(&n.trim().to_lowercase())).map(|(i, _)| i).collect();
+        <[usize; 1]>::try_from(treff).ok().map(|[i]| i)
+    };
+    let mut betalt = vec![0i64; aksjer.len()];
+    for l in r.logg.iter().filter(|l| l.get(3).is_some_and(|k| { let k = k.to_lowercase(); k.contains("avsatt utbytte") || k.contains("utbytte vedtatt i året") })) {
+        if let (Some(i), Some(belop)) = (l.get(1).and_then(|t| navn_i(t)), l.get(2).and_then(|b| crate::regnskap::til_ore(b))) {
+            betalt[i] += belop.abs();
+        }
+    }
+    betalt
+        .into_iter()
+        .enumerate()
+        .map(|(i, betalt)| (i, betalt, (i128::from(kan_betales) * i128::from(aksjer[i]) / i_alt) as i64))
+        .filter(|(_, betalt, del)| *betalt > del + 100)
+        .map(|(i, betalt, del)| tr!("Merk: banken viser {betalt} i utbytte til {navn}, mens aksjene til {navn} gir rett til {del}. Alle aksjer har lik rett til utbytte (aksjeloven § 4-1), og oppgaven fordeler utbyttet slik. Fikk en eier pengene for flere, er alt i orden. Skulle utbyttet være ulikt fordelt, spør en regnskapsfører før du sender.", betalt = kr(betalt), navn = selskap.eiere[i].0, del = kr(del)))
+        .collect()
 }
 
 fn les_ferdig_aar(rot: &Path, aar: i32) -> Result<(String, String), String> {
@@ -1610,14 +1857,20 @@ pub fn config_avvik(rot: &Path, aar: i32) -> Option<String> {
     };
     let uten_kommentarer = |t: &str| t.lines().filter(|l| !l.trim_start().starts_with('#')).collect::<Vec<_>>().join("\n");
     let samme = gammel.contains("laget av Ekorn") && crate::yaml::last(&gammel).ok().and_then(|d| d.into_iter().next()).is_some_and(|y| {
-        let inn = crate::dokumenter::ConfigInn { formuesverdi_aksjer: tekst(&y["skattemelding"]["formuesverdi_aksjer"]).and_then(|v| crate::regnskap::til_ore(&v)), utbytte_vedtaksdato: tekst(&y["utbytte_vedtaksdato"]) };
-        let ny = if mangler_i(&y) { crate::dokumenter::config_uten_formuesverdi(&md, &selskap, &inn) } else { crate::dokumenter::config(&md, &selskap, &inn) };
-        // Datoen for et utbytte vedtatt i året kommer fra svaret i veiviseren, ikke fra regnskapet.
-        let dato_som_svart = match vedtaksdatoer(rot, aar).as_slice() {
-            [svart] => inn.utbytte_vedtaksdato.as_deref().and_then(crate::veiviser::iso_dato).is_none_or(|d| d == *svart),
-            _ => true,
+        let formuesverdi_aksjer = tekst(&y["skattemelding"]["formuesverdi_aksjer"]).and_then(|v| crate::regnskap::til_ore(&v));
+        let oppgitt = oppgitt_i_config(&y);
+        // Vedtakene hentes på nytt fra protokollene og svarene i veiviseren. Er svarene borte, er
+        // datoen for et utbytte vedtatt i året bare i tallgrunnlaget selv.
+        let med = |dato: Option<&str>| {
+            let vedtak = spor::les_regnskap(&md).and_then(|r| aarets_utbytter(rot, aar, &r, dato, oppgitt.as_ref())).map(|u| u.vedtak);
+            vedtak.is_ok_and(|vedtak| {
+                let inn = crate::dokumenter::ConfigInn { formuesverdi_aksjer, vedtak, oppgitt: oppgitt.clone() };
+                let ny = if mangler_i(&y) { crate::dokumenter::config_uten_formuesverdi(&md, &selskap, &inn) } else { crate::dokumenter::config(&md, &selskap, &inn) };
+                ny.is_ok_and(|ny| uten_kommentarer(&ny) == uten_kommentarer(&gammel))
+            })
         };
-        dato_som_svart && ny.is_ok_and(|ny| uten_kommentarer(&ny) == uten_kommentarer(&gammel))
+        let uten_svar = oppgitt.is_none() && !mappe.join(SVARFIL).exists();
+        med(None) || uten_svar && y["utbytte_vedtak"].as_vec().into_iter().flatten().any(|v| med(v["vedtaksdato"].as_str()))
     });
     (!samme).then(|| tr!("{aar}/config.yaml stemmer ikke lenger med regnskapet og selskap.yaml: et tall er rettet for hånd, grunnlaget er endret etter at fila ble laget, eller Ekorn har ikke laget den. Lag den på nytt: ekorn config {aar}", aar))
 }
@@ -1764,74 +2017,14 @@ fn skriv_config_med(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato
         None => return Err(tr!("Formuesverdien av aksjene selskapet eier per 31.12.{aar} mangler, og config.yaml er ikke skrevet. Den gjelder {poster}: verdien per aksje står i aksjeoppgaven (RF-1088), som Skatteetaten sender aksjonærene, eller du kan spørre selskapet du eier aksjer i. Finnes tallet ikke ennå, vent med config: bilag, gjennomgang og protokoll kan gjøres først. Oppgi det så med ekorn config {aar} --formuesverdi <kroner>.", aar, poster = poster.join(", "))),
     };
     let r = spor::les_regnskap(&md)?;
-    let u = |post: &str| crate::regnskap::tall(&r.utbytte, 1, post).unwrap_or(0);
-    let (mot_avsetning, vedtatt) = (u("utbetalt i året mot den avsetningen"), u("utbytte vedtatt og utbetalt i året"));
-    // Aksjonærregisteroppgaven skal ha utbyttet det året det ble vedtatt, også når det ikke er
-    // betalt. Ekorn fører det når det betales. Står noe av avsetningen fra 01.01 ubetalt, eller
-    // er det betalt på en avsetning som er eldre enn fjorårets forslag, ville oppgaven blitt feil.
-    let videre = tr!("En regnskapsfører må derfor lage innsendingen for {aar}. Regnskapet er ført, og du kan gi det videre med ekorn gjennomgang {aar}. Ingenting er skrevet.", aar);
-    let ubetalt = u("utestående avsatt utbytte 01.01") - mot_avsetning;
-    if ubetalt > 0 {
-        return Err(tr!("Av utbyttet som sto avsatt 01.01.{aar} er {ubetalt} ikke betalt ut i {aar}. Aksjonærregisteroppgaven skal ha med et utbytte det året generalforsamlingen vedtok det, også når det ikke er betalt, og Ekorn tar det først med når det betales. {videre}", aar, ubetalt = crate::regnskap::kr(ubetalt), videre));
+    // En dato eieren oppga før, gjelder til eieren oppgir en annen: vinduet spør ikke om den.
+    let gammel = config_for(rot, aar);
+    let mut utbytter = aarets_utbytter(rot, aar, &r, vedtaksdato, gammel.as_ref().and_then(|y| husket_dato(y, &r)).as_ref())?;
+    // Ekorn 1.7.0 skrev bare én dato, og ikke om det var eieren som oppga den.
+    if let Some(d) = gammel.as_ref().and_then(|y| y["utbytte_vedtaksdato"].as_str()).filter(|d| !utbytter.vedtak.is_empty() && !utbytter.vedtak.iter().any(|u| u.dato == *d)) {
+        utbytter.linjer.push(tr!("Merk: den forrige {aar}/config.yaml hadde utbytte vedtatt {dato}, og den datoen er ikke med nå. Var den riktig, kjør: ekorn config {aar} --vedtaksdato {dato}", aar, dato = crate::veiviser::dato_no(d)));
     }
-    let eldre = trygt::les(rot, rot.join((aar - 1).to_string()).join("regnskap.md")).ok().and_then(|t| spor::les_regnskap(&t).ok()).map(|f| {
-        let fu = |post: &str| crate::regnskap::tall(&f.utbytte, 1, post).unwrap_or(0);
-        fu("utestående avsatt utbytte 01.01") - fu("utbetalt i året mot den avsetningen")
-    });
-    if let Some(eldre) = eldre.filter(|e| *e > 0 && mot_avsetning > 0) {
-        return Err(tr!("Av utbyttet som sto avsatt 01.01.{aar} var {eldre} vedtatt før {aar}, og det er betalt utbytte mot avsetningen i {aar}. Aksjonærregisteroppgaven skal ha med et utbytte det året generalforsamlingen vedtok det, og Ekorn kan ikke skille de to. {videre}", aar, eldre = crate::regnskap::kr(eldre), videre));
-    }
-    // To vedtak med ulik dato er to utdelinger, og hver skal stå for seg i oppgaven med sin
-    // dato og sitt beløp. Ekorn skriver én, så en oppgitt dato kan ikke slå dem sammen.
-    let to_vedtak = |en: &str, to: &str| tr!("I {aar} er det utbetalt utbytte etter to vedtak med ulik dato ({en} og {to}). Hver utdeling skal stå for seg i aksjonærregisteroppgaven, med sin dato og sitt beløp, og Ekorn skriver bare én. {videre}", aar, en = crate::veiviser::dato_no(en), to = crate::veiviser::dato_no(to), videre);
-    let mut kilde = String::new();
-    let fra_veiviseren = vedtaksdatoer(rot, aar);
-    if let [en, to, ..] = fra_veiviseren.as_slice() {
-        return Err(to_vedtak(en, to));
-    }
-    let fjor_moete = trygt::les(rot, rot.join((aar - 1).to_string()).join("protokoll.md")).ok().and_then(|p| crate::dokumenter::moetedato_i(&p));
-    if let (true, [i_aaret], Some(fjor)) = (mot_avsetning > 0 && vedtatt > 0, fra_veiviseren.as_slice(), fjor_moete.as_ref()) {
-        if i_aaret != fjor {
-            return Err(to_vedtak(fjor, i_aaret));
-        }
-    }
-    if let (Some(oppgitt), [svart]) = (vedtaksdato.and_then(crate::veiviser::iso_dato), fra_veiviseren.as_slice()) {
-        if oppgitt != *svart {
-            return Err(tr!("I veiviseren svarte du at utbyttet ble vedtatt {svart}, og det er den datoen som er ført. Er den feil, rett svaret i veiviseren (ekorn foer {aar} --angre), ikke her. Ingenting er skrevet.", svart, aar));
-        }
-    }
-    let dato = match vedtaksdato.map(str::to_string) {
-        Some(d) => Some(d),
-        None if mot_avsetning + vedtatt == 0 => None,
-        None => {
-            let (i_aaret, fjor) = (fra_veiviseren.clone(), fjor_moete.clone());
-            let mut kandidater: Vec<String> = Vec::new();
-            if vedtatt > 0 {
-                if i_aaret.len() != 1 {
-                    return Err(tr!("Det er utbetalt utbytte vedtatt i løpet av {aar}, og Ekorn finner ikke én dato for vedtaket i svarene. Oppgi den: ekorn config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>", aar));
-                }
-                kilde = tr!("svaret i veiviseren");
-                kandidater.push(i_aaret[0].clone());
-            }
-            if mot_avsetning > 0 {
-                let d = fjor.ok_or_else(|| tr!("Utbyttet som ble utbetalt i {aar} ble vedtatt på generalforsamlingen som godkjente regnskapet for {fjor}, men {fjor}/protokoll.md finnes ikke eller mangler møtedato. Oppgi datoen: ekorn config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>", aar, fjor = aar - 1))?;
-                kilde = format!("{}/protokoll.md", aar - 1);
-                kandidater.push(d);
-            }
-            kandidater.dedup();
-            kandidater.pop()
-        }
-    };
-    // Betalt mot avsetningen før generalforsamlingen: datoen i oppgaven ville ligget etter
-    // utbetalingen.
-    let foerste_utbetaling = r.logg.iter().filter(|l| l.get(3).is_some_and(|k| k.to_lowercase().contains("avsatt utbytte"))).filter_map(|l| crate::veiviser::iso_dato(l.first()?)).min();
-    if let (true, Some(utbetalt), Some(vedtak)) = (mot_avsetning > 0, foerste_utbetaling, dato.as_deref().and_then(crate::veiviser::iso_dato)) {
-        if utbetalt < vedtak {
-            let hvor = if vedtaksdato.is_some() { tr!("datoen du oppga") } else { format!("{}/protokoll.md", aar - 1) };
-            return Err(tr!("Utbyttet ble betalt ut {utbetalt}, men generalforsamlingen vedtok det {vedtak} ifølge {hvor}. Et utbytte må være vedtatt før det betales ut (aksjeloven § 8-2). Ble møtet holdt tidligere, oppgi datoen det ble holdt: ekorn config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>. Ble pengene betalt før vedtaket, er utbetalingen noe annet enn utbytte: avklar med regnskapsfører. Ingenting er skrevet.", utbetalt = crate::veiviser::dato_no(&utbetalt), vedtak = crate::veiviser::dato_no(&vedtak), hvor, aar));
-        }
-    }
-    let inn = crate::dokumenter::ConfigInn { formuesverdi_aksjer: formuesverdi, utbytte_vedtaksdato: dato.clone() };
+    let inn = crate::dokumenter::ConfigInn { formuesverdi_aksjer: formuesverdi, vedtak: utbytter.vedtak, oppgitt: utbytter.oppgitt };
     let tekst = if formuesverdi.is_some() { crate::dokumenter::config(&md, &selskap, &inn)? } else { crate::dokumenter::config_uten_formuesverdi(&md, &selskap, &inn)? };
     // Fila skal kunne leses av innsendingen før den skrives.
     config::les_raa(&tekst).and_then(|rot| if formuesverdi.is_some() { config::les_skattemelding(&rot).map(|_| ()) } else { Ok(()) }).map_err(|e| tr!("Intern feil: config.yaml kan ikke leses tilbake ({e}). Ingenting er skrevet.", e))?;
@@ -1857,8 +2050,10 @@ fn skriv_config_med(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato
     if formuesverdi.is_none() {
         linjer.push(tr!("Formuesverdien av aksjene mangler. Aksjonærregisteroppgaven trenger den ikke, og kan lages og sendes nå (fristen er 31. januar). Skattemeldingen kan ikke lages før du har oppgitt den: ekorn config {aar}", aar));
     }
-    if let Some(d) = dato {
-        linjer.push(if kilde.is_empty() { tr!("Vedtaksdato for utbyttet som ble utbetalt i {aar}: {d}.", aar, d) } else { tr!("Vedtaksdato for utbyttet som ble utbetalt i {aar}: {d} (fra {kilde}).", aar, d, kilde) });
+    linjer.extend(utbytter.linjer);
+    // Er noe av utbyttet eldre, kan en eier ha fått sin del før, og da sier ikke årets betalinger alt.
+    if utbytter.hele {
+        linjer.extend(ulik_fordeling(&r, &spor::Selskap::les(&selskap)?));
     }
     linjer.push(tr!("Neste: lag filene til myndighetene (ekorn innsending {aar}).", aar));
     Ok(Kontroll { linjer, avvik: Vec::new(), filer: vec![sti] })

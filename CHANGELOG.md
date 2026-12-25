@@ -11,6 +11,58 @@ Alle merkbare endringer i Ekorn dokumenteres her. Formatet følger løst
 Versjonene til og med 1.4.1 oppgir hvilken Wenche-versjon de er testet mot. Fra 1.5.0
 sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
 
+## [2.0.0]
+
+Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for å stoppe.
+
+### Oppgraderer du fra 1.7.0
+
+- **Et år som ikke er sendt inn, og som har utbytte:** lag filene på nytt med `ekorn config <år>` og
+  `ekorn innsending <år>`. Ekorn sier fra når det trengs. Veiviseren kan spørre på nytt om en
+  utbetaling som er en del av fjorårets utbytte, eller om et ordinært utbytte som alt sto avsatt.
+- **Det første året i Ekorn, når selskapet skyldte utbytte 01.01:** veiviseren spør når det ble vedtatt.
+- **Et år som er sendt, men ikke låst:** lås det med 1.7.0 før du oppgraderer. Ellers må filene lages
+  på nytt før året kan låses, og de er da ikke helt like de du sendte.
+- **Et år som er låst,** endres ikke.
+
+### Utbytte
+
+- **Flere utbytter i samme år.** Hvert vedtak står for seg i aksjonærregisteroppgaven, med sin dato og
+  sitt beløp, både for selskapet og for hver aksjonær. Tidligere stoppet året når det var to datoer.
+- **Utbytte som er vedtatt og ikke betalt.** Oppgaven har nå utbyttet det året generalforsamlingen
+  vedtok det, også når pengene går året etter. Det gjelder styrets forslag som ble vedtatt og bare
+  delvis betalt, og et utbytte vedtatt i løpet av året. Det siste er et nytt svar i veiviserens
+  sjekkliste til slutt. Det føres som gjeld, krever dekning (aksjeloven § 8-1) og en betalingsdag
+  innen seks måneder (§ 8-3), og protokollen er påkrevd bilag.
+- **Én betaling for to utbytter.** Utbetalingen kan deles mellom utbyttet som sto avsatt og et som ble
+  vedtatt i året.
+- **Det samme utbyttet kan ikke føres to ganger.** Styrets forslag for i fjor er det ordinære
+  utbyttet, og godtas ikke som et nytt utbytte i tillegg.
+- **Generalforsamling holdt et år for sent.** Utbyttet går i oppgaven for året møtet ble holdt.
+- **Beløp som ikke går opp i hele øre** fordeles på aksjonærene med største rest, så delene alltid
+  summerer til vedtaket. Tidligere stoppet året.
+- **Ulik utbetaling mellom eierne.** Viser banken at én eier har fått mer enn aksjene gir rett til,
+  sier `ekorn config` fra med begge tallene (aksjeloven § 4-1).
+- **Skattemeldingen har med utbytte vedtatt i året** under ytelser mellom selskapet og aksjonærene.
+  Tidligere manglet det.
+- **Utbetalinger til eierne føres mot fjorårets avsetning bare når beløpet passer:** resten av det
+  avsatte, et helt vedtak, eller nøyaktig én eiers del. Ellers, eller når bankteksten sier tillegg
+  eller ekstra, spør Ekorn om det er et nytt utbytte.
+- **Uttalelsen fra styret til regnskapsføreren** viser årets forslag, og ikke alt utbytte som står
+  ubetalt.
+- **Datoen du oppgir med `--vedtaksdato`,** huskes når tallgrunnlaget lages på nytt, også fra vinduet.
+  Sier protokollen noe annet, sier Ekorn fra. En dato som ikke passer til noe utbytte, er en feil. Er
+  møtet ikke holdt ennå, oppgis dagen det skal holdes, og utbyttet går i oppgaven for det året.
+- **Et utbytte går i oppgaven for ett år.** Skrives protokollen om med en senere dato etter at
+  utbyttet er oppgitt, stopper `ekorn config` og sier hvilket år som må lages på nytt.
+- **Et år ført for hånd med flere utbytter** må føres med veiviseren, siden hvert trenger sin dato.
+- To utbytter i året som begge står ubetalt 31.12, og ekstraordinært utbytte på grunnlag av en
+  mellombalanse, står i sjekklista over det Ekorn ikke fører.
+- Et utbytte som er gjort om til lån fra eierne, føres ikke ennå. Veiviseren spør og stopper.
+
+I `config.yaml` står vedtakene nå i `utbytte_vedtak`. En eldre `config.yaml` med
+`utbytte_vedtaksdato` leses som før.
+
 ## [1.7.0]
 
 Første utgave etter 1.6.1. Det som var planlagt som 1.6.2, ble ikke gitt ut for seg og står nederst
@@ -1054,6 +1106,7 @@ Første versjonerte utgave.
 
 **Testet mot Wenche ≥ 0.24.0.**
 
+[2.0.0]: https://github.com/mmichelli/Ekorn/compare/v1.7.0...v2.0.0
 [1.7.0]: https://github.com/mmichelli/Ekorn/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/mmichelli/Ekorn/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/mmichelli/Ekorn/compare/v1.5.0...v1.6.0

@@ -118,7 +118,7 @@ fn hele_veien_fra_bankfil_til_laast_aar_i_terminalen() {
     assert_eq!(kode, 0, "{ut}");
     assert!(ut.contains("Formuesverdien av aksjene") && ut.contains("RF-1088") && ut.contains("er ikke et beløp"), "{ut}");
     let c = fs::read_to_string(rot.join("2025/config.yaml")).unwrap();
-    assert!(c.contains("formuesverdi_aksjer: 50000") && c.contains("utbytte_vedtaksdato: 2025-06-01"), "{c}");
+    assert!(c.contains("formuesverdi_aksjer: 50000") && c.contains("vedtaksdato: 2025-06-01"), "{c}");
     let (kode, ut) = kjor(rot, &["innsending", "2025"], "");
     assert_eq!(kode, 0, "{ut}");
     let (_, ut) = kjor(rot, &[], "");

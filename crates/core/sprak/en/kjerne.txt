@@ -389,27 +389,6 @@ en: The minutes are in Norwegian. Read them through, correct anything that does 
 nb: I veiviseren svarte du at utbyttet ble vedtatt {svart}, og det er den datoen som er ført. Er den feil, rett svaret i veiviseren (ekorn foer {aar} --angre), ikke her. Ingenting er skrevet.
 en: In the guide you answered that the dividend was decided on {svart}, and that is the date in the books. If it is wrong, correct the answer in the guide (ekorn guide {aar} --angre), not here. Nothing was written.
 
-nb: Det er utbetalt utbytte vedtatt i løpet av {aar}, og Ekorn finner ikke én dato for vedtaket i svarene. Oppgi den: ekorn config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>
-en: A dividend decided during {aar} has been paid out, and Ekorn cannot find a single decision date in the answers. Give it: ekorn config {aar} --vedtaksdato <DD.MM.YYYY>
-
-nb: svaret i veiviseren
-en: your answer in the guide
-
-nb: Utbyttet som ble utbetalt i {aar} ble vedtatt på generalforsamlingen som godkjente regnskapet for {fjor}, men {fjor}/protokoll.md finnes ikke eller mangler møtedato. Oppgi datoen: ekorn config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>
-en: The dividend paid out in {aar} was decided at the general meeting that approved the accounts for {fjor}, but {fjor}/protokoll.md is missing or has no meeting date. Give the date: ekorn config {aar} --vedtaksdato <DD.MM.YYYY>
-
-nb: I {aar} er det utbetalt utbytte etter to vedtak med ulik dato ({en} og {to}). Hver utdeling skal stå for seg i aksjonærregisteroppgaven, med sin dato og sitt beløp, og Ekorn skriver bare én. {videre}
-en: In {aar}, dividends were paid out under two decisions with different dates ({en} and {to}). Each distribution has its own entry in the shareholder register return, with its own date and amount, and Ekorn writes only one. {videre}
-
-nb: En regnskapsfører må derfor lage innsendingen for {aar}. Regnskapet er ført, og du kan gi det videre med ekorn gjennomgang {aar}. Ingenting er skrevet.
-en: An accountant therefore has to prepare the filings for {aar}. The books are done, and you can hand them over with ekorn review {aar}. Nothing has been written.
-
-nb: Av utbyttet som sto avsatt 01.01.{aar} er {ubetalt} ikke betalt ut i {aar}. Aksjonærregisteroppgaven skal ha med et utbytte det året generalforsamlingen vedtok det, også når det ikke er betalt, og Ekorn tar det først med når det betales. {videre}
-en: Of the dividend payable at 1 January {aar}, {ubetalt} was not paid out in {aar}. The shareholder register return must include a dividend in the year the general meeting declared it, even when it has not been paid, and Ekorn only includes it when it is paid. {videre}
-
-nb: Av utbyttet som sto avsatt 01.01.{aar} var {eldre} vedtatt før {aar}, og det er betalt utbytte mot avsetningen i {aar}. Aksjonærregisteroppgaven skal ha med et utbytte det året generalforsamlingen vedtok det, og Ekorn kan ikke skille de to. {videre}
-en: Of the dividend payable at 1 January {aar}, {eldre} was declared before {aar}, and dividend has been paid against that balance in {aar}. The shareholder register return must include a dividend in the year the general meeting declared it, and Ekorn cannot tell the two apart. {videre}
-
 nb: datoen du oppga
 en: the date you gave
 
@@ -434,12 +413,6 @@ en: The figures for submission are written to {aar}/config.yaml, replacing what 
 
 nb: Tallgrunnlaget er skrevet til {aar}/config.yaml. Fila inneholder fødselsnummer og skal ikke i git.
 en: The figures for submission are written to {aar}/config.yaml. The file contains national identity numbers and must not go into git.
-
-nb: Vedtaksdato for utbyttet som ble utbetalt i {aar}: {d}.
-en: Decision date for the dividend paid out in {aar}: {d}.
-
-nb: Vedtaksdato for utbyttet som ble utbetalt i {aar}: {d} (fra {kilde}).
-en: Decision date for the dividend paid out in {aar}: {d} (from {kilde}).
 
 nb: Neste: lag filene til myndighetene (ekorn innsending {aar}).
 en: Next: make the files for the authorities (ekorn innsending {aar}).
@@ -873,9 +846,6 @@ en: The annual general meeting for {aar} is held after the year has ended, so in
 nb: selskap.yaml mangler styreleder.
 en: selskap.yaml has no styreleder (chair of the board).
 
-nb: Det ble utbetalt {belop} i utbytte som ble vedtatt i løpet av {aar}. Protokollen må si når det ble vedtatt: oppgi datoen i vedtaket. Ekorn lager ikke det vedtaket i ettertid.
-en: {belop} was paid out as dividend decided during {aar}. The minutes must say when it was decided: give the date of the decision. Ekorn does not create that decision after the fact.
-
 nb: selskap.yaml: selskap.innbetalt_overkurs kan ikke være negativ.
 en: selskap.yaml: selskap.innbetalt_overkurs cannot be negative.
 
@@ -897,23 +867,11 @@ en: selskap.yaml: stiftelsesdato "{stiftelsesdato}" is not a date. Write it as Y
 nb: {aar}/regnskap.md har ikke fjorårets resultat i sammenligningskolonnen. Uten det ville fjorårets tall blitt sendt inn som 0. Ingenting er skrevet.
 en: {aar}/regnskap.md does not have last year's result in the comparison column. Without it, last year's figures would be submitted as 0. Nothing was written.
 
-nb: Utbyttet på {belop} kan ikke fordeles i hele øre på {i_alt} aksjer ({navn} har {n}). Avklar fordelingen med regnskapsfører.
-en: The dividend of {belop} cannot be split exactly, to the hundredth of a krone, over {i_alt} shares ({navn} has {n}). Agree the split with your accountant.
-
 nb: selskap.yaml: aksjonæren {navn} mangler fødselsnummer (eller org_nummer for et selskap).
 en: selskap.yaml: the shareholder {navn} has no national identity number (or org_nummer for a company).
 
 nb: selskap.yaml: aksjonæren {navn} mangler innbetalt_kapital_per_aksje.
 en: selskap.yaml: the shareholder {navn} has no innbetalt_kapital_per_aksje.
-
-nb: Det ble utbetalt {belop} i utbytte i {aar}. Oppgi datoen generalforsamlingen vedtok det utbyttet: den skal i aksjonærregisteroppgaven.
-en: {belop} was paid out as dividend in {aar}. Give the date the general meeting decided that dividend: it goes into the shareholder register return.
-
-nb: «{dato}» er ikke en dato. {oppgi}
-en: "{dato}" is not a date. {oppgi}
-
-nb: Vedtaksdatoen {dato} ligger ikke i {aar}. Utbytte som ble utbetalt i {aar} må være vedtatt i {aar}: se etter om feil protokoll er brukt.
-en: The decision date {dato} is not in {aar}. A dividend paid out in {aar} must have been decided in {aar}: check whether the wrong minutes were used.
 
 nb: regnskap.md er endret etter at veiviseren skrev den.
 en: regnskap.md was changed after the guide wrote it.
@@ -1365,3 +1323,72 @@ en: {navn}: a copy is not signed with your key, or has been changed, and was not
 
 nb: Skatten er regnet i øre, slik Ekorn gjorde før 1.7.0. Nå regnes den av hele kroner, som i skattemeldingen. Året er låst, og skal ikke rettes.
 en: The tax was calculated to the hundredth of a krone, as Ekorn did before 1.7.0. It is now calculated from whole kroner, as in the tax return. The year is locked, and should not be corrected.
+
+nb: Det ble delt ut {belop} i utbytte som ble vedtatt i løpet av {aar}. Protokollen må si når det ble vedtatt: oppgi datoen i vedtaket. Ekorn lager ikke det vedtaket i ettertid.
+en: {belop} was distributed as dividend decided during {aar}. The minutes must say when it was decided: give the date of the decision. Ekorn does not create that decision after the fact.
+
+nb: Det ble delt ut {belop} i utbytte vedtatt i {aar}. Oppgi datoen generalforsamlingen vedtok det: den skal i aksjonærregisteroppgaven.
+en: {belop} was distributed as dividend decided in {aar}. Give the date the general meeting decided it: it goes into the shareholder register return.
+
+nb: Det er delt ut utbytte vedtatt i løpet av {aar}, og Ekorn finner ikke datoen for vedtaket i svarene. Oppgi den: ekorn config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>
+en: A dividend decided during {aar} has been distributed, and Ekorn can't find the date of the decision in the answers. Give it: ekorn config {aar} --vedtaksdato <DD.MM.YYYY>
+
+nb: I aksjonærregisteroppgaven: utbytte på {belop}, vedtatt {dato}.
+en: In the shareholder register return: dividend of {belop}, decided on {dato}.
+
+nb: Merk: banken viser {betalt} i utbytte til {navn}, mens aksjene til {navn} gir rett til {del}. Alle aksjer har lik rett til utbytte (aksjeloven § 4-1), og oppgaven fordeler utbyttet slik. Fikk en eier pengene for flere, er alt i orden. Skulle utbyttet være ulikt fordelt, spør en regnskapsfører før du sender.
+en: Note: the bank shows {betalt} in dividend to {navn}, while the shares held by {navn} give a right to {del}. All shares have an equal right to dividend (aksjeloven, the Limited Liability Companies Act, § 4-1), and the return splits the dividend that way. If one owner received the money for several, all is well. If the dividend was meant to be split unevenly, ask an accountant before you file.
+
+nb: Utbyttet på {belop} som sto avsatt 01.01.{aar} og utbyttet vedtatt i løpet av {aar} trenger hver sin dato, og {fjor}/protokoll.md finnes ikke eller mangler møtedato. Legg protokollen der, eller før året med veiviseren (ekorn foer {aar}).
+en: The dividend of {belop} payable at 1 January {aar} and the dividend decided during {aar} each need their own date, and {fjor}/protokoll.md does not exist or has no meeting date. Put the minutes there, or do the year with the guide (ekorn guide {aar}).
+
+nb: Utbyttet på {belop} som sto avsatt 01.01.{aar}, ble vedtatt {dato}. Det hører til aksjonærregisteroppgaven for {vedtaksaar}, ikke denne. Se etter at det står i oppgaven for {vedtaksaar}.
+en: The dividend of {belop} payable at 1 January {aar} was decided on {dato}. It belongs in the shareholder register return for {vedtaksaar}, not this one. Check that it is in the return for {vedtaksaar}.
+
+nb: Utbyttevedtak {nr} i configen må ha én del per aksjonær, og delene må summere til beløpet.
+en: Dividend decision {nr} in the config must have one part per shareholder, and the parts must add up to the amount.
+
+nb: Vedtaksdatoen {dato} ligger ikke i {aar}. Aksjonærregisteroppgaven for {aar} har med utbytte vedtatt i {aar}: se etter om feil protokoll er brukt. Er datoen riktig, avklar med regnskapsfører.
+en: The decision date {dato} is not in {aar}. The shareholder register return for {aar} covers dividends decided in {aar}: check whether the wrong minutes were used. If the date is right, check with your accountant.
+
+nb: utbytte_vedtak i configen må være en liste.
+en: utbytte_vedtak in the config must be a list.
+
+nb: «{dato}» er ikke en dato. Skriv den som DD.MM.ÅÅÅÅ.
+en: "{dato}" is not a date. Write it as DD.MM.YYYY.
+
+nb: {belop} av utbyttet som sto avsatt 01.01.{aar}, ble vedtatt før {aar}. Det hører til aksjonærregisteroppgaven for året det ble vedtatt, ikke denne. Se etter at det står i den.
+en: {belop} of the dividend payable at 1 January {aar} was decided before {aar}. It belongs in the shareholder register return for the year it was decided, not this one. Check that it is in that return.
+
+nb: Merk: {fjor}/protokoll.md sier at møtet ble holdt {protokoll}, men du har oppgitt {oppgitt}, og det er den datoen som er brukt. Er protokollen riktig, kjør: ekorn config {aar} --vedtaksdato {protokoll}
+en: Note: {fjor}/protokoll.md says the meeting was held on {protokoll}, but you gave {oppgitt}, and that is the date used. If the minutes are right, run: ekorn config {aar} --vedtaksdato {protokoll}
+
+nb: Utbyttet som sto avsatt 01.01.{aar} og et utbytte på {belop} vedtatt i året har samme dato, {dato}. Er det samme utbyttet, er det ført to ganger: rett svaret (ekorn foer {aar} --angre). Er datoen feil, rett den. Var det to utbytter på samme møte, avklar med regnskapsfører. Ingenting er skrevet.
+en: The dividend payable at 1 January {aar} and a dividend of {belop} decided during the year have the same date, {dato}. If they are the same dividend, it is entered twice: correct the answer (ekorn guide {aar} --angre). If the date is wrong, correct it. If there were two dividends at the same meeting, check with your accountant. Nothing has been written.
+
+nb: før {aar}
+en: before {aar}
+
+nb: Datoen {dato} gjelder ikke noe utbytte Ekorn spør om i {aar}, og er ikke brukt. Gjelder den styrets forslag for et tidligere år, lag protokollen for det året med datoen: ekorn protokoll <år> --dato {dato}. Ingenting er skrevet.
+en: The date {dato} does not match any dividend Ekorn asks about in {aar}, and has not been used. If it is for the board's proposal for an earlier year, create the minutes for that year with the date: ekorn protokoll <year> --dato {dato}. Nothing has been written.
+
+nb: Merk: Ekorn vet ikke når styrets forslag for {y} på {belop} ble vedtatt, fordi {y}/protokoll.md mangler. Ble det vedtatt i {aar}, skal det i denne oppgaven: lag protokollen med datoen (ekorn protokoll {y} --dato <DD.MM.ÅÅÅÅ>), og kjør ekorn config {aar} på nytt.
+en: Note: Ekorn does not know when the board's proposal for {y} of {belop} was decided, because {y}/protokoll.md is missing. If it was decided in {aar}, it belongs in this return: create the minutes with the date (ekorn protokoll {y} --dato <DD.MM.YYYY>), and run ekorn config {aar} again.
+
+nb: Merk: alt utbytte vedtatt i {aar}, {belop}, er ført som ett vedtak datert {dato}. Ble det vedtatt på flere møter, er oppgaven feil: før året med veiviseren (ekorn foer {aar}), som spør om hvert av dem.
+en: Note: all dividend decided in {aar}, {belop}, is entered as one decision dated {dato}. If it was decided at more than one meeting, the return is wrong: do the year with the guide (ekorn guide {aar}), which asks about each of them.
+
+nb: Merk: den forrige {aar}/config.yaml hadde utbytte vedtatt {dato}, og den datoen er ikke med nå. Var den riktig, kjør: ekorn config {aar} --vedtaksdato {dato}
+en: Note: the previous {aar}/config.yaml had a dividend decided on {dato}, and that date is no longer included. If it was right, run: ekorn config {aar} --vedtaksdato {dato}
+
+nb: Regnskapet for {aar} har {avsatt} i avsatt utbytte 01.01, men {fjor} ble avsluttet med {forslag} i styrets forslag. Ett av årene er endret etter at det andre ble ført: før {aar} på nytt fra regnskapet for {fjor}. Ingenting er skrevet.
+en: The accounts for {aar} have {avsatt} in dividend payable at 1 January, but {fjor} was closed with a board proposal of {forslag}. One of the years was changed after the other was done: do {aar} again from the accounts for {fjor}. Nothing has been written.
+
+nb: Styrets forslag for {y} på {belop} står alt i {foer}/config.yaml som vedtatt {oppgitt}, men nå er datoen {dato}. Et utbytte skal bare i oppgaven for ett år. Er {dato} riktig, lag {foer} på nytt (ekorn config {foer}). Er {oppgitt} riktig, rett datoen i {y}/protokoll.md. Ingenting er skrevet.
+en: The board's proposal for {y} of {belop} is already in {foer}/config.yaml as decided on {oppgitt}, but the date is now {dato}. A dividend belongs in the return for one year only. If {dato} is right, create {foer} again (ekorn config {foer}). If {oppgitt} is right, correct the date in {y}/protokoll.md. Nothing has been written.
+
+nb: Transaksjonsloggen for {aar} har flere utbytter vedtatt i året, og hvert skal i aksjonærregisteroppgaven med sin egen dato. Én dato er ikke nok: før året med veiviseren (ekorn foer {aar}), som spør om hvert av dem. Ingenting er skrevet.
+en: The transaction log for {aar} has more than one dividend decided during the year, and each must be in the shareholder register return with its own date. One date is not enough: do the year with the guide (ekorn guide {aar}), which asks about each of them. Nothing has been written.
+
+nb: Utbyttet på {belop} som sto avsatt 01.01.{aar} ble vedtatt på en generalforsamling, og datoen skal i aksjonærregisteroppgaven, også når utbyttet ikke er betalt. {fjor}/protokoll.md finnes ikke eller mangler møtedato. Lag protokollen for {fjor}, eller oppgi datoen: ekorn config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>. Er møtet ikke holdt ennå, oppgi dagen det skal holdes: da hører utbyttet til oppgaven for det året.
+en: The dividend of {belop} payable at 1 January {aar} is decided by a general meeting, and the date must be in the shareholder register return, also when the dividend has not been paid. {fjor}/protokoll.md does not exist or has no meeting date. Create the minutes for {fjor}, or give the date: ekorn config {aar} --vedtaksdato <DD.MM.YYYY>. If the meeting has not been held yet, give the day it will be held: the dividend then belongs in the return for that year.

@@ -20,8 +20,41 @@ pub const PROTOKOLLMERKE: &str = "Laget med Ekorn";
 pub struct ConfigInn {
     /// Formuesverdien av aksjene selskapet eier, i øre. Må oppgis, også når den er 0.
     pub formuesverdi_aksjer: Option<i64>,
-    /// Datoen generalforsamlingen vedtok utbyttet som ble utbetalt i året.
-    pub utbytte_vedtaksdato: Option<String>,
+    /// Utbyttene generalforsamlingen vedtok i året, betalt eller ikke, med ett element per dag.
+    pub vedtak: Vec<Utbytte>,
+    /// Datoen eieren selv oppga, når den er brukt.
+    pub oppgitt: Option<OppgittDato>,
+}
+
+/// En vedtaksdato eieren oppga fordi Ekorn ikke fant den, og hvilket utbytte den gjelder.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OppgittDato {
+    /// Utbyttet som sto avsatt 01.01.
+    Avsatt(String),
+    /// Utbyttet vedtatt i løpet av et år ført for hånd.
+    IAaret(String),
+}
+
+impl OppgittDato {
+    pub const AVSATT: &'static str = "utbytte_vedtaksdato_avsatt";
+    pub const I_AARET: &'static str = "utbytte_vedtaksdato_i_aaret";
+
+    pub fn dato(&self) -> &str {
+        let (Self::Avsatt(d) | Self::IAaret(d)) = self;
+        d
+    }
+
+    /// Feltet i `config.yaml`.
+    fn felt(&self) -> &'static str {
+        if matches!(self, Self::Avsatt(_)) { Self::AVSATT } else { Self::I_AARET }
+    }
+}
+
+/// Et utbytte og dagen generalforsamlingen vedtok det.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Utbytte {
+    pub dato: String,
+    pub belop: i64,
 }
 
 fn tekst(y: &Yaml) -> String {
@@ -131,11 +164,11 @@ pub fn protokoll(md: &str, selskap_yaml: &str, moetedato: &str, vedtak_i_aaret: 
     }
     if vedtatt > 0 {
         if vedtak_i_aaret.is_empty() {
-            return Err(tr!("Det ble utbetalt {belop} i utbytte som ble vedtatt i løpet av {aar}. Protokollen må si når det ble vedtatt: oppgi datoen i vedtaket. Ekorn lager ikke det vedtaket i ettertid.", belop = kr(vedtatt), aar));
+            return Err(tr!("Det ble delt ut {belop} i utbytte som ble vedtatt i løpet av {aar}. Protokollen må si når det ble vedtatt: oppgi datoen i vedtaket. Ekorn lager ikke det vedtaket i ettertid.", belop = kr(vedtatt), aar));
         }
         // Protokollen sier bare det eieren har svart: uten svar om slaget står bare datoen.
         let fjor = aar - 1;
-        let hvert: Vec<String> = vedtak_i_aaret
+        let mut hvert: Vec<String> = vedtak_i_aaret
             .iter()
             .map(|v| match (v.slag.as_deref(), v.fjor_godkjent.as_deref()) {
                 (Some("ordinaert"), _) => format!("{} som ordinært utbytte for {fjor}, på generalforsamlingen som godkjente årsregnskapet for {fjor}", no(&v.dato)),
@@ -143,7 +176,12 @@ pub fn protokoll(md: &str, selskap_yaml: &str, moetedato: &str, vedtak_i_aaret: 
                 _ => no(&v.dato),
             })
             .collect();
-        punkt3.push(format!("Det ble i løpet av regnskapsåret utdelt utbytte på {}, vedtatt {}. Utdelingen framgår av årsregnskapet som nå godkjennes. Bilaget for utdelingen er protokollen fra generalforsamlingen som vedtok den, ikke denne protokollen.", kr(vedtatt), hvert.join(" og ")));
+        hvert.dedup();
+        let ubetalt = match g.tall("utbytte_vedtatt_ubetalt") {
+            0 => String::new(),
+            b => format!(" Av dette var {} ikke betalt per 31.12.{aar}, og står som kortsiktig gjeld.", kr(b)),
+        };
+        punkt3.push(format!("Det ble i løpet av regnskapsåret utdelt utbytte på {}, vedtatt {}.{ubetalt} Utdelingen framgår av årsregnskapet som nå godkjennes. Bilaget for utdelingen er protokollen fra generalforsamlingen som vedtok den, ikke denne protokollen.", kr(vedtatt), hvert.join(" og ")));
     }
     if avsetning == 0 {
         punkt3.push(if resultat >= 0 {
@@ -212,9 +250,10 @@ Det forelå ingen øvrige saker.{hevet}\n\n\
     Ok(med_kontrollkode(&tekst))
 }
 
-/// Et utbyttevedtak i året, slik eieren svarte i veiviseren.
+/// Et utbytte vedtatt i året, slik eieren svarte i veiviseren.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Vedtak {
+    pub belop: i64,
     /// ISO-dato for vedtaket.
     pub dato: String,
     /// «ordinaert» eller «tillegg», når eieren er spurt.
@@ -336,6 +375,24 @@ pub fn config_uten_formuesverdi(md: &str, selskap_yaml: &str, inn: &ConfigInn) -
     config_med(md, selskap_yaml, inn, true)
 }
 
+/// `belop` delt etter antall aksjer, i hele øre. Ørene som ikke går opp, går til dem med størst
+/// rest, så delene alltid summerer til beløpet.
+pub(crate) fn fordel(belop: i64, aksjer: &[i64]) -> Vec<i64> {
+    let i_alt: i128 = aksjer.iter().map(|n| i128::from(*n)).sum();
+    if i_alt <= 0 {
+        return Vec::new();
+    }
+    let produkt = |n: i64| i128::from(belop) * i128::from(n);
+    let mut deler: Vec<i64> = aksjer.iter().map(|n| (produkt(*n) / i_alt) as i64).collect();
+    let mut rekkefoelge: Vec<usize> = (0..aksjer.len()).collect();
+    rekkefoelge.sort_by_key(|i| std::cmp::Reverse(produkt(aksjer[*i]) % i_alt));
+    let rest = belop - deler.iter().sum::<i64>();
+    for i in rekkefoelge.into_iter().take(rest as usize) {
+        deler[i] += 1;
+    }
+    deler
+}
+
 fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: bool) -> Result<String, String> {
     let g = Grunnlag::les(md, selskap_yaml)?;
     let aar = g.aar;
@@ -360,7 +417,7 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
 # Se over før innsending:\n\
 #   - formuesverdi_aksjer er tallet du oppga, fra aksjeoppgaven (RF-1088).\n\
 #   - foregaaende_aar er lik fjorårets innsendte årsregnskap.\n\
-#   - utbytte_vedtaksdato er datoen generalforsamlingen vedtok utbyttet som ble utbetalt i {aar}.\n\
+#   - utbytte_vedtak er utbyttene generalforsamlingen vedtok i {aar}, betalt eller ikke.\n\
 #   - eierandel_for_fritaksmetoden er eierandelen i selskapet utbyttet kom fra.\n\n",
         env!("CARGO_PKG_VERSION")
     );
@@ -460,16 +517,12 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
         ut += &format!("  laan_fra_aksjonaer: {}\n", k(g.tall("laan_fra_aksjonaer")));
     }
 
-    // Aksjonærene. Utbyttet som ble utbetalt i året fordeles etter antall aksjer.
-    let utbetalt = g.tall("utbytte_utbetalt");
+    // Aksjonærene. Hvert utbytte vedtatt i året fordeles etter antall aksjer (aksjeloven § 4-1).
+    let har_utbytte = !inn.vedtak.is_empty() || g.sjekk.aapning.avsatt > 0 || g.tall("utbytte_vedtatt_i_aaret") > 0;
     let antall: Vec<(String, i64)> = g.aksjonaerer()?;
-    let i_alt: i64 = antall.iter().map(|(_, n)| n).sum();
     ut += "\naksjonaerer:\n";
     for (i, (navn, n)) in antall.iter().enumerate() {
         let a = &g.yaml["aksjonaerer"][i];
-        if (utbetalt * n) % i_alt != 0 {
-            return Err(tr!("Utbyttet på {belop} kan ikke fordeles i hele øre på {i_alt} aksjer ({navn} har {n}). Avklar fordelingen med regnskapsfører.", belop = kr(utbetalt), i_alt, navn, n));
-        }
         let fnr = match &a["fodselsnummer"] {
             Yaml::Integer(tall) => format!("{tall:011}"),
             annet => tekst(annet),
@@ -486,21 +539,37 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
             return Err(tr!("selskap.yaml: aksjonæren {navn} mangler fødselsnummer (eller org_nummer for et selskap).", navn));
         }
         let klasse = tekst(&a["aksjeklasse"]);
-        ut += &format!("    antall_aksjer: {n}\n    aksjeklasse: {}\n    utbytte_utbetalt: {}\n", sitat(if klasse.is_empty() { "ordinære" } else { &klasse }), k(utbetalt * n / i_alt));
+        ut += &format!("    antall_aksjer: {n}\n    aksjeklasse: {}\n", sitat(if klasse.is_empty() { "ordinære" } else { &klasse }));
+        if !har_utbytte {
+            ut += "    utbytte_utbetalt: 0\n";
+        }
         let innbetalt = tekst(&a["innbetalt_kapital_per_aksje"]);
         if innbetalt.is_empty() {
             return Err(tr!("selskap.yaml: aksjonæren {navn} mangler innbetalt_kapital_per_aksje.", navn));
         }
         ut += &format!("    innbetalt_kapital_per_aksje: {innbetalt}\n");
     }
-    if utbetalt > 0 {
-        let oppgi = || tr!("Det ble utbetalt {belop} i utbytte i {aar}. Oppgi datoen generalforsamlingen vedtok det utbyttet: den skal i aksjonærregisteroppgaven.", belop = kr(utbetalt), aar);
-        let dato = inn.utbytte_vedtaksdato.as_deref().filter(|d| !d.trim().is_empty()).ok_or_else(oppgi)?;
-        let d = iso(dato).ok_or_else(|| tr!("«{dato}» er ikke en dato. {oppgi}", dato, oppgi = oppgi()))?;
-        if chrono::Datelike::year(&d) != aar {
-            return Err(tr!("Vedtaksdatoen {dato} ligger ikke i {aar}. Utbytte som ble utbetalt i {aar} må være vedtatt i {aar}: se etter om feil protokoll er brukt.", dato = d.format("%d.%m.%Y"), aar));
+    if har_utbytte {
+        // Vedtatt i året uten avsetning går fra årets egenkapital. Fjorårets forslag gjorde det i fjor.
+        let uten_avsetning = g.tall("utbytte_vedtatt_i_aaret");
+        let sum: i64 = inn.vedtak.iter().map(|u| u.belop).sum();
+        if sum < uten_avsetning {
+            return Err(tr!("Det ble delt ut {belop} i utbytte vedtatt i {aar}. Oppgi datoen generalforsamlingen vedtok det: den skal i aksjonærregisteroppgaven.", belop = kr(uten_avsetning - sum), aar));
         }
-        ut += &format!("\nutbytte_vedtaksdato: {}\n", d.format("%Y-%m-%d"));
+        let aksjer: Vec<i64> = antall.iter().map(|(_, n)| *n).collect();
+        ut += &format!("\nutbytte_uten_avsetning: {}\nutbytte_vedtak:{}\n", k(uten_avsetning), if inn.vedtak.is_empty() { " []" } else { "" });
+        for u in &inn.vedtak {
+            let dato = u.dato.as_str();
+            let d = iso(dato).ok_or_else(|| tr!("«{dato}» er ikke en dato. Skriv den som DD.MM.ÅÅÅÅ.", dato))?;
+            if chrono::Datelike::year(&d) != aar {
+                return Err(tr!("Vedtaksdatoen {dato} ligger ikke i {aar}. Aksjonærregisteroppgaven for {aar} har med utbytte vedtatt i {aar}: se etter om feil protokoll er brukt. Er datoen riktig, avklar med regnskapsfører.", dato = d.format("%d.%m.%Y"), aar));
+            }
+            let deler: Vec<String> = fordel(u.belop, &aksjer).into_iter().map(k).collect();
+            ut += &format!("  - vedtaksdato: {}\n    belop: {}\n    per_aksjonaer: [{}]\n", d.format("%Y-%m-%d"), k(u.belop), deler.join(", "));
+        }
+        if let Some(o) = &inn.oppgitt {
+            ut += &format!("# Datoen eieren oppga for et vedtak Ekorn ikke fant datoen til.\n{}: {}\n", o.felt(), o.dato());
+        }
     }
     Ok(ut)
 }

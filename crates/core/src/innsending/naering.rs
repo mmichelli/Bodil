@@ -180,16 +180,14 @@ pub fn egenkapitalavstemming(r: &Aarsregnskap) -> (i64, i64, Vec<(&'static str, 
     } else if annen < 0 {
         let mut rest = annen.abs();
         // Årets avsetning reduserer egenkapitalen nå, og forklarer nedgangen først.
-        let avsatt = rest.min(heltall(b.avsatt_utbytte).max(0));
+        let avsatt = rest.min(heltall(r.utbytte_foreslaatt).max(0));
         if avsatt > 0 {
             fradrag.push(("avsattEllerForventetUtbytte", avsatt));
         }
         rest -= avsatt;
-        // En utbetaling som gjør opp fjorårets avsetning rører ikke egenkapitalen (SSV-5813).
-        // Bare utbytte vedtatt i året utover den er tilleggsutbytte.
-        let fjoraarets_avsetning = heltall(fjor.avsatt_utbytte).max(0);
-        let vedtatt_i_aar = (heltall(r.utbytte_utbetalt).max(0) - fjoraarets_avsetning).max(0);
-        let utbytte = rest.min(vedtatt_i_aar);
+        // En utbetaling som gjør opp en tidligere avsetning rører ikke egenkapitalen (SSV-5813).
+        // Bare utbytte vedtatt i året uten avsetning er tilleggsutbytte, betalt eller ikke.
+        let utbytte = rest.min(heltall(r.utbytte_uten_avsetning).max(0));
         if utbytte > 0 {
             fradrag.push(("tilleggsutbytte", utbytte));
         }
@@ -393,10 +391,24 @@ pub(super) fn laan_fra_aksjonaer(b: &Balanse, konfig: &SkattemeldingKonfig) -> O
     konfig.laan_fra_aksjonaer.or((b.laan_fra_aksjonaer > 0.0).then_some(b.laan_fra_aksjonaer))
 }
 
-/// Lån fra aksjonær er en ytelse mellom aksjonær og selskap, og må spesifiseres.
-fn andre_forhold(rot: &mut El, b: &Balanse, konfig: &SkattemeldingKonfig) {
-    if let Some(saldo) = laan_fra_aksjonaer(b, konfig) {
-        rot.barn("andreForhold").barn("ytelseFraAksjonaerDeltakerEllerNaerstaaende").barn("laan").tekst("laanesaldoVedUtgangAvInntektsaar", heltall(saldo).to_string());
+/// Om selskapet og aksjonærene har hatt ytelser mellom seg som skattemeldingen skal ha med.
+pub(super) fn har_ytelse(r: &Aarsregnskap, konfig: &SkattemeldingKonfig) -> bool {
+    laan_fra_aksjonaer(&r.balanse, konfig).is_some() || heltall(r.utbytte_vedtatt) > 0
+}
+
+/// Utbytte vedtatt i året er en ytelse fra selskapet til aksjonærene, og et lån fra aksjonær er
+/// en ytelse den andre veien. Begge må spesifiseres.
+fn andre_forhold(rot: &mut El, r: &Aarsregnskap, konfig: &SkattemeldingKonfig) {
+    if !har_ytelse(r, konfig) {
+        return;
+    }
+    let forhold = rot.barn("andreForhold");
+    let vedtatt = heltall(r.utbytte_vedtatt);
+    if vedtatt > 0 {
+        forhold.barn("ytelseFraSelskapEllerSelskapetsDatterselskap").tekst("totaltUtdeltUtbytteVedUtgangAvInntektsaar", vedtatt.to_string());
+    }
+    if let Some(saldo) = laan_fra_aksjonaer(&r.balanse, konfig) {
+        forhold.barn("ytelseFraAksjonaerDeltakerEllerNaerstaaende").barn("laan").tekst("laanesaldoVedUtgangAvInntektsaar", heltall(saldo).to_string());
     }
 }
 
@@ -415,7 +427,7 @@ pub fn generer(r: &Aarsregnskap, partsnummer: u64, konfig: &SkattemeldingKonfig,
     permanente_forskjeller(&mut rot, &r.resultat, konfig, &beregning, skjema);
     virksomhet(&mut rot, r);
     egenkapitalavstemming_element(&mut rot, r);
-    andre_forhold(&mut rot, &r.balanse, konfig);
+    andre_forhold(&mut rot, r, konfig);
     // Ekorn fører selskaper uten revisor.
     rot.tekst("skalBekreftesAvRevisor", "false");
     Ok(rot.skriv())

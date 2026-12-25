@@ -11,6 +11,7 @@ Ekorn fører etter en bevisst minimal, låst bokføringsmodell. Den dekker det e
 | Penger ut til eier, opp til utestående avsatt utbytte | Reduserer avsatt utbytte (gjeld), ikke egenkapital. Flagges hvis selskapet også har lån fra aksjonær |
 | Penger ut til eier, bekreftet som nedbetaling, opp til utestående lån fra aksjonær | Reduserer lån fra aksjonær (gjeld), ikke egenkapital |
 | Penger ut til eier utover det | Flagges: nedbetaling av lån fra aksjonær, utbytte vedtatt i året, lån til aksjonær, eller tilbakebetaling av kapital |
+| Utbytte vedtatt av generalforsamlingen i året, og ikke betalt per 31.12 (ikke en banktransaksjon) | Avsatt utbytte (kortsiktig gjeld), reduserer egenkapitalen i året det ble vedtatt. Krever dekning i balansen i sist godkjente årsregnskap (aksjeloven § 8-1), og betalingsdagen kan ikke være senere enn seks måneder etter vedtaket (§ 8-3). Protokollen er påkrevd bilag. Betalingen året etter gjør opp gjelden. Er det gjort om til et lån, er flere slike utbytter ubetalt, eller bygger det på en mellombalanse (§ 8-2 a), er det utenfor modellen: flagg og stopp |
 | Renteinntekt fra banken | Andre finansinntekter (fullt skattepliktig) |
 | Renter belastet av banken på kontoen (debetrenter) | Rentekostnader |
 | Penger inn fra et annet selskap, bekreftet som lån | Andre langsiktige lån (gjeld) |
@@ -43,9 +44,21 @@ Utbytte er den ene posten som ikke kommer fra bankeksporten, fordi den er en bes
 
 Det gjør protokollen til et ekte bilag: den vedtar noe som ennå ikke er utbetalt, og alt er datert når det faktisk skjer. Den gamle modellen, der utbyttet ble bokført når pengene forlot konto, tvang protokollen til å «vedta» en utdeling som hadde skjedd et år tidligere.
 
-Datoen for generalforsamlingen i protokollen brukes igjen året etter. Når det avsatte utbyttet utbetales, rapporteres vedtaksdatoen i aksjonærregisteroppgaven, og `ekorn config` henter den fra fjorårets `protokoll.md`. Skriv derfor den faktiske møtedatoen i protokollen.
+Datoen for generalforsamlingen i protokollen brukes igjen året etter. Da går det avsatte utbyttet i aksjonærregisteroppgaven med vedtaksdatoen, enten det er betalt eller ikke, og `ekorn config` henter den fra fjorårets `protokoll.md`. Skriv derfor den faktiske møtedatoen i protokollen.
 
 Går det likevel penger til eier uten en avsetning å dekke dem med, gjetter ikke Ekorn. Den spør om det er en nedbetaling av lån fra aksjonær, et utbytte vedtatt i løpet av året på grunnlag av fjorårets godkjente regnskap (da kreves et bilag datert senest på betalingsdagen, og Ekorn lager det ikke i ettertid), et lån til aksjonær, eller en tilbakebetaling av innbetalt kapital.
+
+### Flere utbytter, og utbytte som ikke er betalt
+
+Aksjonærregisteroppgaven skal ha et utbytte det året generalforsamlingen vedtok det, også når det ikke er betalt. `ekorn config` samler derfor alle vedtakene i året: styrets forslag for fjoråret, med datoen fra fjorårets `protokoll.md`, og det som ble vedtatt i løpet av året, med datoene fra veiviseren. Hvert vedtak står for seg i oppgaven med sin dato og sitt beløp, delt på aksjonærene etter antall aksjer (aksjeloven § 4-1).
+
+Det første året i Ekorn finnes ingen `protokoll.md` fra året før. Skyldte selskapet utbytte 01.01, spør veiviseren når det ble vedtatt. Ble det vedtatt før året, hører det til en tidligere oppgave.
+
+Styrets forslag for i fjor er det ordinære utbyttet, og det står alt avsatt. Derfor godtar ikke Ekorn et ordinært utbytte som nytt når det finnes et forslag, og heller ikke et nytt utbytte med samme dato som det avsatte. Gjelder én betaling både det avsatte og et nytt utbytte, deles den. En betaling føres mot det avsatte uten spørsmål bare når beløpet er hele resten, et helt vedtak eller nøyaktig én eiers del. Ellers spør veiviseren.
+
+Et utbytte som ble vedtatt i året og ikke var betalt 31.12, står ikke i bankeksporten. Veiviseren spør om det til slutt. Det føres som avsatt utbytte, og betalingen året etter gjør opp gjelden.
+
+Viser banken at én eier har fått mer enn aksjene gir rett til, sier `ekorn config` fra, men stopper ikke: én eier kan ha fått pengene for flere.
 
 ## Lån fra aksjonær
 

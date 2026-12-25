@@ -67,7 +67,10 @@ pub struct Lopende {
     pub rente: i64,
     pub gevinst: i64,
     pub tap: i64,
+    /// Utbytte vedtatt i året, både betalt og ubetalt.
     pub vedtatt: i64,
+    /// Den delen av `vedtatt` som ikke er betalt per 31.12.
+    pub vedtatt_ubetalt: i64,
     pub utbetalt: i64,
     /// Fjorårets betalbar skatt som ikke kreves inn (under 100 kr), ført mot skattekostnaden.
     pub ikke_krevd: i64,
@@ -91,6 +94,7 @@ pub struct Fjor {
     pub skatt_ikke_krevd: i64,
     pub aarsresultat: i64,
     pub vedtatt: i64,
+    pub vedtatt_ubetalt: i64,
     pub utbetalt: i64,
     pub avsetning: i64,
 }
@@ -159,7 +163,11 @@ pub enum Hendelse {
     InnskuddEier { belop: i64 },
     NedbetalingLaan { belop: i64 },
     UtbetalingAvsetning { belop: i64 },
+    /// Utbytte vedtatt i året og betalt fra kontoen.
     UtbytteVedtatt { belop: i64 },
+    /// Utbytte vedtatt i året som ikke er betalt per 31.12. Ingen banktransaksjon:
+    /// protokollen fra generalforsamlingen er bilaget.
+    UtbytteVedtattUbetalt { belop: i64 },
     /// `andel` er eierandelen i hundredels prosent (2500 = 25 %).
     UtbytteMottatt { belop: i64, andel: i64 },
     Renteinntekt { belop: i64 },
@@ -192,6 +200,7 @@ impl Hendelse {
             Self::NedbetalingLaan { .. } => "nedbetaling_laan",
             Self::UtbetalingAvsetning { .. } => "utbetaling_avsetning",
             Self::UtbytteVedtatt { .. } => "utbytte_vedtatt",
+            Self::UtbytteVedtattUbetalt { .. } => "utbytte_vedtatt_ubetalt",
             Self::UtbytteMottatt { .. } => "utbytte_mottatt",
             Self::Renteinntekt { .. } => "renteinntekt",
             Self::Debetrente { .. } => "debetrente",
@@ -209,7 +218,7 @@ impl Hendelse {
         }
     }
 
-    /// Beløpet i banken. Årsavslutningen og skatt som ikke kreves inn har ingen banktransaksjon.
+    /// Beløpet i banken. `None` for hendelsene som ikke er en banktransaksjon.
     pub fn belop(&self) -> Option<i64> {
         match self {
             Self::InnskuddEier { belop }
@@ -227,14 +236,14 @@ impl Hendelse {
             | Self::LaanFraSelskap { belop }
             | Self::NedbetalingSelskapslaan { belop }
             | Self::RenterSelskapslaan { belop } => Some(*belop),
-            Self::SkattIkkeKrevd { .. } | Self::RenterLagtTilLaan { .. } | Self::Aarsslutt { .. } => None,
+            Self::SkattIkkeKrevd { .. } | Self::RenterLagtTilLaan { .. } | Self::UtbytteVedtattUbetalt { .. } | Self::Aarsslutt { .. } => None,
         }
     }
 
     /// Beløpet hendelsen gjelder når den ikke går gjennom banken.
     pub fn belop_utenfor_bank(&self) -> Option<i64> {
         match self {
-            Self::SkattIkkeKrevd { belop } | Self::RenterLagtTilLaan { belop } => Some(*belop),
+            Self::SkattIkkeKrevd { belop } | Self::RenterLagtTilLaan { belop } | Self::UtbytteVedtattUbetalt { belop } => Some(*belop),
             _ => None,
         }
     }
@@ -316,8 +325,8 @@ impl Tilstand {
         r.utb_fritatt + r.utb_datter_sjablon + r.utb_andre + r.fin + r.gevinst - r.tap - r.drift - r.rente
     }
 
-    /// Utbytte vedtatt i året reduserer egenkapitalen i utbetalingsåret. Skatt som ikke
-    /// kreves inn, øker den.
+    /// Utbytte vedtatt i året reduserer egenkapitalen det året, også når det ikke er betalt.
+    /// Skatt som ikke kreves inn, øker den.
     pub fn egenkapital(&self) -> i64 {
         self.bal.aksjekapital + self.bal.overkurs + self.bal.annen_ek + self.resultat_hittil() + self.res.ikke_krevd - self.res.vedtatt
     }
@@ -380,6 +389,7 @@ impl Tilstand {
             NedbetalingLaan { belop } => vec![vec![(2250, belop), (1920, -belop)]],
             UtbetalingAvsetning { belop } => vec![vec![(2800, belop), (1920, -belop)]],
             UtbytteVedtatt { belop } => vec![vec![(2050, belop), (1920, -belop)]],
+            UtbytteVedtattUbetalt { belop } => vec![vec![(2050, belop), (2800, -belop)]],
             UtbytteMottatt { belop, andel } => vec![vec![(1920, belop), (if andel >= 2000 { 8000 } else { 8071 }, -belop)]],
             Renteinntekt { belop } => vec![vec![(1920, belop), (8050, -belop)]],
             Debetrente { belop } => vec![vec![(8150, belop), (1920, -belop)]],
@@ -438,6 +448,14 @@ impl Tilstand {
                 bal.bank -= belop;
                 res.vedtatt += belop;
                 res.utbetalt += belop;
+            }
+            UtbytteVedtattUbetalt { belop } => {
+                if belop <= 0 || res.vedtatt + belop > self.fri_ek_sist {
+                    return None;
+                }
+                bal.avsatt += belop;
+                res.vedtatt += belop;
+                res.vedtatt_ubetalt += belop;
             }
             UtbytteMottatt { belop, andel } => {
                 if andel <= 0 || andel > 10_000 {
@@ -561,6 +579,7 @@ impl Tilstand {
                     skatt_ikke_krevd: self.res.ikke_krevd,
                     aarsresultat: self.aarsresultat(u),
                     vedtatt: self.res.vedtatt,
+                    vedtatt_ubetalt: self.res.vedtatt_ubetalt,
                     utbetalt: self.res.utbetalt,
                     avsetning,
                 };
@@ -674,6 +693,7 @@ impl Tilstand {
             ("underskudd_til_fremfoering_neste_aar", self.fremfoert),
             ("utbytte_utbetalt", f.utbetalt),
             ("utbytte_vedtatt_i_aaret", f.vedtatt),
+            ("utbytte_vedtatt_ubetalt", f.vedtatt_ubetalt),
             ("avsatt_for_aaret", f.avsetning),
         ]
     }

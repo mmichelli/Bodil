@@ -538,6 +538,11 @@ pub struct Veiviser {
     pub merknader: Vec<String>,
     /// Det som må eller bør dokumenteres med et bilag, utledet av det som er ført.
     pub bilag: Vec<Bilagskrav>,
+    /// Utbyttene generalforsamlingen vedtok i løpet av året, ett element per linje de er ført på.
+    pub vedtak: Vec<crate::dokumenter::Vedtak>,
+    /// Det første året i Ekorn: det som ble vedtatt i året av utbyttet som sto avsatt 01.01.
+    /// `None` når det ikke er spurt om.
+    pub avsatt_vedtatt: Option<Vec<crate::dokumenter::Utbytte>>,
     /// Id-ene til svarene en assistent har gitt, og eieren ikke har bekreftet.
     pub assistent: Vec<String>,
 }
@@ -644,7 +649,8 @@ fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, automatisk: bool, vedtak: O
         UtbytteMottatt { .. } => (tr!("Utbyttemelding eller protokoll fra selskapet som delte ut"), tr!("Anbefalt: viser at innbetalingen er utbytte, og hvilket år det gjelder."), false),
         // Avsetningen ble vedtatt i fjorårets protokoll. Skatt som ikke kreves inn er ikke en
         // banklinje: skatteoppgjøret kreves i steget om skatteoppgjøret.
-        UtbetalingAvsetning { .. } | Aarsslutt { .. } | SkattIkkeKrevd { .. } => return None,
+        // Et vedtatt og ubetalt utbytte er heller ikke det: protokollen kreves i steget om det.
+        UtbetalingAvsetning { .. } | UtbytteVedtattUbetalt { .. } | Aarsslutt { .. } | SkattIkkeKrevd { .. } => return None,
     };
     Some(Bilagskrav { id: id.into(), gjelder: format!("{} {} ({})", dato_no(&l.dato), l.beskrivelse, kr(l.belop)), dokument, hvorfor, paakrevd })
 }
@@ -744,6 +750,7 @@ fn betegnelse(h: &Hendelse) -> String {
         NedbetalingLaan { .. } => tr!("Lån fra aksjonær (nedbetaling)"),
         UtbetalingAvsetning { .. } => tr!("Avsatt utbytte (utbetaling)"),
         UtbytteVedtatt { .. } => tr!("Utbytte vedtatt i året"),
+        UtbytteVedtattUbetalt { .. } => tr!("Utbytte vedtatt i året, ikke betalt"),
         UtbytteMottatt { andel, .. } if andel >= 2000 => tr!("Utbytte fra datterselskap og tilknyttet selskap ({prosent} %)", prosent = prosent(andel)),
         UtbytteMottatt { andel, .. } => tr!("Utbytte fra andre aksjer ({prosent} %)", prosent = prosent(andel)),
         Renteinntekt { .. } => tr!("Andre finansinntekter"),
@@ -768,8 +775,9 @@ fn betegnelse(h: &Hendelse) -> String {
 
 /// Kontrollerer hva slags utbytte et vedtak i året var, mot datoen årsregnskapet for
 /// fjoråret ble godkjent. Et svar fra før Ekorn spurte om dette (uten «slag») godtas: da
-/// sier verken loggen eller protokollen noe om det.
-fn utbyttevedtak(svar: Option<&Svar>, aar: &str, vedtak: &str) -> Result<(), String> {
+/// sier verken loggen eller protokollen noe om det. `forslag_fjor` er styrets forslag for fjoråret:
+/// det er det ordinære utbyttet, og står alt avsatt.
+fn utbyttevedtak(svar: Option<&Svar>, aar: &str, vedtak: &str, forslag_fjor: i64) -> Result<(), String> {
     let Some(svar) = svar else { return Ok(()) };
     let (slag, godkjent) = (svar.felt.get("slag").map(String::as_str), svar.felt.get("fjor_godkjent"));
     if slag.is_none() && godkjent.is_none() {
@@ -784,14 +792,91 @@ fn utbyttevedtak(svar: Option<&Svar>, aar: &str, vedtak: &str) -> Result<(), Str
         return Err(tr!("Årsregnskapet for {fjoraar} ble godkjent {godkjent}, etter vedtaket {vedtak}. Et utbytte i løpet av året bygger på sist godkjente årsregnskap (aksjeloven § 8-1), og det var da regnskapet for året før. Det fører ikke Ekorn: avklar med regnskapsfører.", fjoraar, godkjent = dato_no(&godkjent), vedtak = dato_no(vedtak)));
     }
     match slag {
+        Some("ordinaert") if forslag_fjor > 0 => Err(tr!("Det ordinære utbyttet for {fjoraar} er styrets forslag på {forslag}, og det står alt som avsatt utbytte. Ekorn har det med, betalt eller ikke, så det skal ikke føres en gang til. Er det dette utbyttet du mener, velg «Utbetaling av utbyttet som ble avsatt i fjor» på banklinja, eller «Nei» i sjekklista.", fjoraar, forslag = kr(forslag_fjor))),
         Some("ordinaert") if godkjent != vedtak => Err(tr!("Et ordinært utbytte vedtas på den generalforsamlingen som godkjenner årsregnskapet (aksjeloven § 5-5). Du har oppgitt {godkjent} for godkjenningen og {vedtak} for vedtaket. Ble utbyttet vedtatt på en senere generalforsamling, er det et tilleggsutbytte.", godkjent = dato_no(&godkjent), vedtak = dato_no(vedtak))),
         Some("ordinaert" | "tillegg") => Ok(()),
         _ => Err(tr!("Velg om utbyttet var ordinært utbytte for {fjoraar} eller et tilleggsutbytte.", fjoraar)),
     }
 }
 
+/// Vedtaket eieren har oppgitt i feltene til et svar.
+fn vedtak_fra(svar: &Svar, belop: i64) -> Option<crate::dokumenter::Vedtak> {
+    Some(crate::dokumenter::Vedtak { belop, dato: iso_dato(svar.felt.get("vedtaksdato")?)?, slag: svar.felt.get("slag").cloned(), fjor_godkjent: svar.felt.get("fjor_godkjent").and_then(|d| iso_dato(d)) })
+}
+
+/// Feltene som sier når et utbytte ble vedtatt, og hva slags utbytte det var.
+fn vedtaksfelt(fjoraar: i32) -> Vec<Felt> {
+    vec![
+        Felt { id: "vedtaksdato".into(), ledetekst: tr!("Datoen generalforsamlingen vedtok utbyttet"), slag: Feltslag::Dato, valgfritt: false },
+        Felt {
+            id: "slag".into(),
+            ledetekst: tr!("Hva slags utbytte var det?"),
+            slag: Feltslag::Valg(vec![
+                ("ordinaert".into(), tr!("Ordinært utbytte for {fjoraar}, vedtatt da årsregnskapet for {fjoraar} ble godkjent", fjoraar)),
+                ("tillegg".into(), tr!("Tilleggsutbytte, vedtatt senere på grunnlag av årsregnskapet for {fjoraar}", fjoraar)),
+            ]),
+            valgfritt: false,
+        },
+        Felt { id: "fjor_godkjent".into(), ledetekst: tr!("Datoen generalforsamlingen godkjente årsregnskapet for {fjoraar}", fjoraar), slag: Feltslag::Dato, valgfritt: false },
+    ]
+}
+
+/// Det som ble vedtatt i året av utbyttet som sto avsatt 01.01, ifølge svaret. `betalt` er
+/// utbetalingene mot avsetningen, og `vedtak` utbyttene som er ført som vedtatt i året.
+fn avsatt_vedtatt(svar: &Svar, aar: i32, avsatt: i64, betalt: &[(&str, i64)], vedtak: &[crate::dokumenter::Vedtak]) -> Result<Option<crate::dokumenter::Utbytte>, String> {
+    let belop = match svar.valg.as_str() {
+        "foer" => return Ok(None),
+        "noe" => svar.belop("belop").filter(|b| (1..avsatt).contains(b)).ok_or_else(|| tr!("Oppgi hvor mye av {avsatt} som ble vedtatt i {aar}: mer enn 0 og mindre enn hele beløpet.", avsatt = kr(avsatt), aar))?,
+        _ => avsatt,
+    };
+    let dato = svar.felt.get("vedtaksdato").and_then(|d| iso_dato(d)).ok_or_else(|| tr!("Oppgi datoen generalforsamlingen vedtok utbyttet (DD.MM.ÅÅÅÅ). Den står i protokollen."))?;
+    if !dato.starts_with(&format!("{aar}-")) {
+        return Err(tr!("Vedtaket er datert {vedtak}, som ikke er i {aar}. Her gjelder det bare utbytte vedtatt i {aar}.", vedtak = dato_no(&dato), aar));
+    }
+    if vedtak.iter().any(|v| v.dato == dato) {
+        return Err(tr!("Du har også ført et utbytte vedtatt {dato} som nytt utbytte i {aar}. Er det utbyttet som sto avsatt 01.01, er det ført to ganger: ta tilbake det svaret, og svar at utbetalingen gjelder det avsatte utbyttet. Var det to utbytter på samme møte, avklar med regnskapsfører.", dato = dato_no(&dato), aar));
+    }
+    // Det som er betalt før møtet, må være dekket av det som ble vedtatt tidligere.
+    let mut sum = 0;
+    for (dag, b) in betalt.iter().filter(|(dag, _)| *dag < dato.as_str()) {
+        sum += b;
+        if sum > avsatt - belop {
+            return Err(tr!("Vedtaket er datert {vedtak}, etter utbetalingen {utbetalt}. Et utbytte må være vedtatt før det betales ut (aksjeloven § 8-2). Var det ikke vedtatt da, er utbetalingen noe annet: avklar med regnskapsfører.", vedtak = dato_no(&dato), utbetalt = dato_no(dag)));
+        }
+    }
+    Ok(Some(crate::dokumenter::Utbytte { dato, belop }))
+}
+
+/// Et utbytte vedtatt i året som ikke var betalt 31.12: vedtaket, og om betalingsdagen er etter
+/// 31.12. `Err` er en melding til brukeren.
+fn ubetalt_vedtak(svar: &Svar, aar: i32, tilstand: &Tilstand, forslag_fjor: i64) -> Result<(crate::dokumenter::Vedtak, bool), String> {
+    let belop = svar.belop("belop").filter(|b| *b > 0).ok_or_else(|| tr!("Oppgi hvor mye av utbyttet som ikke var betalt 31.12, som et beløp i kroner over 0."))?;
+    let vedtak = vedtak_fra(svar, belop).ok_or_else(|| tr!("Oppgi datoen generalforsamlingen vedtok utbyttet (DD.MM.ÅÅÅÅ). Den står i protokollen."))?;
+    if !vedtak.dato.starts_with(&format!("{aar}-")) {
+        return Err(tr!("Vedtaket er datert {vedtak}, som ikke er i {aar}. Her gjelder det bare utbytte vedtatt i {aar}.", vedtak = dato_no(&vedtak.dato), aar));
+    }
+    utbyttevedtak(Some(svar), &aar.to_string(), &vedtak.dato, forslag_fjor)?;
+    let forfall = svar.felt.get("betalingsdag").and_then(|d| iso_dato(d)).ok_or_else(|| tr!("Oppgi dagen utbyttet skulle betales (DD.MM.ÅÅÅÅ). Den står i protokollen."))?;
+    if forfall < vedtak.dato {
+        return Err(tr!("Betalingsdagen {forfall} er før vedtaket {vedtak}. Se etter i protokollen.", forfall = dato_no(&forfall), vedtak = dato_no(&vedtak.dato)));
+    }
+    let seneste = chrono::NaiveDate::parse_from_str(&vedtak.dato, "%Y-%m-%d").ok().and_then(|d| d.checked_add_months(chrono::Months::new(6)));
+    if seneste.is_some_and(|s| forfall > s.format("%Y-%m-%d").to_string()) {
+        return Err(tr!("Betalingsdagen {forfall} er mer enn seks måneder etter vedtaket {vedtak}, og det kan den ikke være (aksjeloven § 8-3). Se etter i protokollen, og avklar med regnskapsfører hvis den sier det.", forfall = dato_no(&forfall), vedtak = dato_no(&vedtak.dato)));
+    }
+    if tilstand.utfoer(&Hendelse::UtbytteVedtattUbetalt { belop }).is_none() {
+        return Err(tr!("Ved forrige årsavslutning hadde selskapet {fri} å dele ut, og {delt} av det er alt delt ut i {aar}. {belop} til har ikke dekning (aksjeloven § 8-1). Se etter i protokollen, og avklar med regnskapsfører hvis beløpet er riktig.", fri = kr(tilstand.fri_ek_sist), delt = kr(tilstand.res.vedtatt), aar, belop = kr(belop)));
+    }
+    let ikke_forfalt = !forfall.starts_with(&format!("{aar}-"));
+    Ok((vedtak, ikke_forfalt))
+}
+
 struct Regler<'a> {
     selskap: &'a Selskap,
+    /// Styrets forslag til utbytte for fjoråret, som sto avsatt 01.01.
+    forslag_fjor: i64,
+    /// Utbytte som kan bli betalt under ett: alt som sto avsatt 01.01, og hvert av fjorårets vedtak.
+    avsatte: [i64; 3],
 }
 
 /// Hva reglene sier om en banklinje i en gitt tilstand.
@@ -806,6 +891,11 @@ struct Vurdering {
 }
 
 impl Regler<'_> {
+    /// Om et beløp er hele resten av det avsatte utbyttet, et helt vedtak, eller nøyaktig én eiers del.
+    fn gjoer_opp_avsetningen(&self, belop: i64, rest: i64) -> bool {
+        belop == rest || self.avsatte.iter().any(|sum| *sum == belop || crate::dokumenter::fordel(*sum, &self.selskap.aksjer).contains(&belop))
+    }
+
     fn eierposter_i(&self, tekst: &str) -> Vec<usize> {
         self.selskap.eierposter.iter().enumerate().filter(|(_, p)| !p.selskap.is_empty() && tekst.contains(&norm(&p.selskap))).map(|(i, _)| i).collect()
     }
@@ -890,7 +980,7 @@ impl Regler<'_> {
             "selskapslaan_inn" => vec![LaanFraSelskap { belop }],
             "selskapslaan_ned" => vec![NedbetalingSelskapslaan { belop }],
             "selskapslaan_rente" => vec![RenterSelskapslaan { belop }],
-            "vedtatt" => {
+            "vedtatt" | "delt_vedtatt" => {
                 let dato = svar.and_then(|s| s.felt.get("vedtaksdato")).and_then(|d| iso_dato(d)).ok_or_else(|| tr!("Oppgi datoen generalforsamlingen vedtok utbyttet (DD.MM.ÅÅÅÅ). Den står i protokollen."))?;
                 if !dato.starts_with(&format!("{}-", &l.dato[..4])) {
                     return Err(tr!("Vedtaket er datert {vedtak}, som ikke er i {aar}. «Utbytte vedtatt i år» gjelder et vedtak gjort i samme år som utbetalingen. Ble utbyttet vedtatt da fjorårets regnskap ble godkjent, er det utbetaling av avsatt utbytte.", vedtak = dato_no(&dato), aar = &l.dato[..4]));
@@ -898,8 +988,14 @@ impl Regler<'_> {
                 if dato > l.dato {
                     return Err(tr!("Vedtaket er datert {vedtak}, etter utbetalingen {utbetalt}. Et utbytte må være vedtatt før det betales ut (aksjeloven § 8-2). Var det ikke vedtatt da, er utbetalingen noe annet: avklar med regnskapsfører.", vedtak = dato_no(&dato), utbetalt = dato_no(&l.dato)));
                 }
-                utbyttevedtak(svar, &l.dato[..4], &dato)?;
-                vec![UtbytteVedtatt { belop }]
+                utbyttevedtak(svar, &l.dato[..4], &dato, self.forslag_fjor)?;
+                if valgt == "vedtatt" {
+                    return Ok(vec![UtbytteVedtatt { belop }]);
+                }
+                let avsatt = svar.and_then(|s| s.belop("belop")).filter(|a| (0..belop).contains(a)).ok_or_else(|| tr!("Oppgi hvor mye av {belop} som gjelder utbyttet som sto avsatt 01.01: 0 eller mer, og mindre enn hele beløpet.", belop = kr(belop)))?;
+                let mut ut = vec![UtbytteVedtatt { belop: belop - avsatt }];
+                ut.extend((avsatt > 0).then_some(UtbetalingAvsetning { belop: avsatt }));
+                ut
             }
             "delt" => {
                 let utbytte = svar.and_then(|s| s.belop("belop")).filter(|u| *u > 0 && *u < belop).ok_or_else(|| tr!("Oppgi hvor mye av {belop} som er utbytte: mer enn 0 og mindre enn hele beløpet.", belop = kr(belop)))?;
@@ -920,7 +1016,8 @@ impl Regler<'_> {
         }
         match valgt {
             "salg" if b.datter + b.tilknyttet + b.andre == 0 => return Some(tr!("Selskapet har ingen aksjer i balansen å selge.")),
-            "salg" | "kjop" | "delt" => return None, // avhenger av feltene, kontrolleres når svaret kommer
+            "vedtatt" if b.avsatt > 0 && belop > b.avsatt => return Some(tr!("Selskapet skylder fortsatt {avsatt} av utbyttet som sto avsatt 01.01, og utbetalingen er større enn det. Velg «Delt: noe gjelder det avsatte utbyttet, resten er vedtatt i år», også når alt er vedtatt i år: skriv da 0 på det avsatte.", avsatt = kr(b.avsatt))),
+            "salg" | "kjop" | "delt" | "delt_vedtatt" => return None, // avhenger av feltene, kontrolleres når svaret kommer
             _ => {}
         }
         let hendelser = if valgt == "vedtatt" { vec![Hendelse::UtbytteVedtatt { belop }] } else { self.hendelser(l, valgt, None).ok()? };
@@ -985,18 +1082,14 @@ impl Regler<'_> {
                 &tr!("Reduserer egenkapitalen i år og går i aksjonærregisteroppgaven. Generalforsamlingen må ha vedtatt utbyttet før det ble betalt ut, og protokollen fra det møtet er bilaget."),
             );
             let fjoraar = l.dato[..4].parse::<i32>().unwrap_or(0) - 1;
-            vedtatt.felt.push(Felt { id: "vedtaksdato".into(), ledetekst: tr!("Datoen generalforsamlingen vedtok utbyttet"), slag: Feltslag::Dato, valgfritt: false });
-            vedtatt.felt.push(Felt {
-                id: "slag".into(),
-                ledetekst: tr!("Hva slags utbytte var det?"),
-                slag: Feltslag::Valg(vec![
-                    ("ordinaert".into(), tr!("Ordinært utbytte for {fjoraar}, vedtatt da årsregnskapet for {fjoraar} ble godkjent", fjoraar)),
-                    ("tillegg".into(), tr!("Tilleggsutbytte, vedtatt senere på grunnlag av årsregnskapet for {fjoraar}", fjoraar)),
-                ]),
-                valgfritt: false,
-            });
-            vedtatt.felt.push(Felt { id: "fjor_godkjent".into(), ledetekst: tr!("Datoen generalforsamlingen godkjente årsregnskapet for {fjoraar}", fjoraar), slag: Feltslag::Dato, valgfritt: false });
+            vedtatt.felt.extend(vedtaksfelt(fjoraar));
             alle.push(vedtatt);
+            if b.avsatt > 0 {
+                let mut delt = valg("delt_vedtatt", &tr!("Delt: noe gjelder det avsatte utbyttet, resten er vedtatt i år"), &tr!("Føres som to linjer: en del mot avsetningen, resten som utbytte vedtatt i år."));
+                delt.felt.push(belopsfelt("belop", &tr!("Hvor mye gjelder utbyttet som sto avsatt 01.01?")));
+                delt.felt.extend(vedtaksfelt(fjoraar));
+                alle.push(delt);
+            }
             alle.push(utenfor("vedtak_ukjent", &tr!("Utbytte, men jeg finner ikke vedtaket eller protokollen er ikke skrevet"), &tr!("Et utbytte må være vedtatt av generalforsamlingen før det betales ut (aksjeloven § 8-2), og protokollen fra det møtet er bilaget. Finn protokollen og datoen, og svar på nytt. Skriv ikke en protokoll nå med en tidligere dato. Ble det ikke vedtatt noe, er utbetalingen ikke et lovlig utbytte: avklar med regnskapsfører. Året stopper til dette er avklart.")));
             alle.push(utenfor("laan_til_eier", &tr!("Lån fra selskapet til deg"), &tr!("Et lån til aksjonær er utenfor det Ekorn fører, og har egne skatteregler. Året stopper, og en regnskapsfører må føre det.")));
             alle.push(utenfor("kapital_tilbake", &tr!("Tilbakebetaling av innbetalt kapital"), &tr!("Krever egne vedtak og er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")));
@@ -1088,6 +1181,8 @@ impl Regler<'_> {
                 alle.push(utenfor("loenn", &tr!("Lønn, honorar eller annen betaling til deg"), &tr!("Lønn og honorar skal meldes til Skatteetaten og gir skattetrekk og arbeidsgiveravgift. Det er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.")));
                 if b.avsatt > 0 && b.laan > 0 {
                     hjelp.push(tr!("Selskapet har både avsatt utbytte og lån fra deg, så utbetalingen kan være begge deler. Utbytte er skattepliktig for deg og går i aksjonærregisteroppgaven. En nedbetaling av lån gjør ikke det."));
+                } else if b.avsatt > 0 && belop <= b.avsatt && !(self.gjoer_opp_avsetningen(belop, b.avsatt) && !har(&tekst, &["tillegg", "ekstra"])) {
+                    hjelp.push(tr!("Selskapet skylder {avsatt} av utbyttet som sto avsatt 01.01. Ekorn kan ikke se om utbetalingen er en del av det, eller et nytt utbytte vedtatt i år. Det nye skal i aksjonærregisteroppgaven med sin egen dato, så se etter i protokollen.", avsatt = kr(b.avsatt)));
                 } else if b.avsatt > 0 && belop <= b.avsatt {
                     auto = Some(("avsetning", tr!("Penger ut til eier, opp til utestående avsatt utbytte, gjør opp avsetningen. Selskapet har ikke lån fra aksjonær.")));
                 } else {
@@ -1406,7 +1501,9 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     }
 
     // Banklinjene, i datorekkefølge.
-    let regler = Regler { selskap: &g.selskap };
+    let forslag_fjor = fjor.as_ref().and_then(|f| crate::regnskap::tall(&f.utbytte, 1, "avsatt for året")).unwrap_or(0);
+    let ubetalt_fjor = fjor.as_ref().and_then(crate::spor::vedtatt_ubetalt).unwrap_or(0);
+    let regler = Regler { selskap: &g.selskap, forslag_fjor, avsatte: [aapning.avsatt, forslag_fjor, ubetalt_fjor] };
     let mut tilstand = Tilstand::ny(&aapning);
     let mut bank: Vec<(&Banklinje, String)> = g.bank.iter().zip(linje_ider(&g.bank)).collect();
     bank.sort_by(|a, b| a.0.dato.cmp(&b.0.dato));
@@ -1498,6 +1595,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                         Hendelse::Salg { kost, kategori, .. } => tr!("Kostprisen {kost} er større enn det som står på linjen ({linja}). Sjekk kostprisen i kjøpsavtalen.", kost = kr(*kost), linja = kr(tilstand.bal.eierposter(*kategori))),
                         Hendelse::UtbetalingAvsetning { belop } => tr!("Utbyttedelen {del} er større enn utestående avsatt utbytte ({avsatt}). Oppgi et lavere beløp.", del = kr(*belop), avsatt = kr(tilstand.bal.avsatt)),
                         Hendelse::NedbetalingLaan { belop } => tr!("Nedbetalingsdelen {del} er større enn utestående lån fra aksjonær ({laan}). Oppgi et høyere beløp for utbyttet.", del = kr(*belop), laan = kr(tilstand.bal.laan)),
+                        Hendelse::UtbytteVedtatt { belop } => tr!("Ved forrige årsavslutning hadde selskapet {fri} å dele ut, og {delt} av det er alt delt ut i {aar}. {belop} til har ikke dekning (aksjeloven § 8-1). Se etter i protokollen, og avklar med regnskapsfører hvis beløpet er riktig.", fri = kr(tilstand.fri_ek_sist), delt = kr(tilstand.res.vedtatt), aar, belop = kr(*belop)),
                         _ => tr!("Ekorn kan ikke føre dette valget slik regnskapet står nå. Velg et annet svar. Er svaret riktig, avklar med regnskapsfører."),
                     };
                     spoer!(Spoersmaal { feil: Some(feil), ..s })
@@ -1505,7 +1603,8 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             }
         }
         // Et utbytte vedtatt i året merkes med hva slags utbytte det var, når eieren har sagt det.
-        let utbytteslag = svar.as_ref().filter(|s| s.valg == "vedtatt").and_then(|s| s.felt.get("slag")).cloned();
+        let vedtatt_belop = hendelser.iter().find_map(|h| if let Hendelse::UtbytteVedtatt { belop } = h { Some(*belop) } else { None });
+        let utbytteslag = svar.as_ref().filter(|_| vedtatt_belop.is_some()).and_then(|s| s.felt.get("slag")).cloned();
         let merk = |h: &Hendelse, tekst: String| match (h, utbytteslag.as_deref()) {
             (Hendelse::UtbytteVedtatt { .. }, Some("ordinaert")) => format!("{tekst} ({})", tr!("ordinært utbytte for {fjoraar}", fjoraar)),
             (Hendelse::UtbytteMottatt { .. }, _) if solgt_ned => tekst.replacen("%)", &format!("%, {})", tr!("eide ikke mer 31.12")), 1),
@@ -1535,7 +1634,9 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                 _ => {}
             }
         }
-        let vedtaksdato = svar.as_ref().filter(|s| s.valg == "vedtatt").and_then(|s| s.felt.get("vedtaksdato")).and_then(|d| iso_dato(d));
+        let vedtatt = svar.as_ref().zip(vedtatt_belop).and_then(|(s, belop)| vedtak_fra(s, belop));
+        let vedtaksdato = vedtatt.as_ref().map(|v| v.dato.clone());
+        vv.vedtak.extend(vedtatt);
         if let Some(k) = hendelser.iter().find_map(|h| bilagskrav(&s.id, l, h, automatisk, vedtaksdato.as_deref())) {
             vv.bilag.push(k);
         }
@@ -1682,6 +1783,10 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         ],
     );
     // Det som ikke står i bankfila, og som ville gitt feil tall uten at Ekorn kunne se det.
+    let mut utbytte_ubetalt = valg("utbytte_ubetalt", &tr!("Ikke noe av dette, men dere vedtok i {aar} et utbytte som ikke var betalt ut 31.12", aar), &tr!("Står som avsatt utbytte per 31.12 og reduserer egenkapitalen i {aar}. Det går i aksjonærregisteroppgaven for {aar}, fordi det ble vedtatt da. Styrets forslag hører ikke hjemme her: forslaget for {fjoraar} er alt med, betalt eller ikke, og forslaget for {aar} spør Ekorn om til slutt.", aar, fjoraar));
+    utbytte_ubetalt.felt.push(belopsfelt("belop", &tr!("Beløpet som ikke var betalt 31.12")));
+    utbytte_ubetalt.felt.extend(vedtaksfelt(fjoraar));
+    utbytte_ubetalt.felt.push(Felt { id: "betalingsdag".into(), ledetekst: tr!("Dagen utbyttet skal betales, ifølge protokollen"), slag: Feltslag::Dato, valgfritt: false });
     let utenfor_ekorn = Spoersmaal {
         lov: vec!["sktl 2-38".into(), "sktl 6-24".into(), "rskl 5-3".into(), "asl 7-6".into()],
         ..enkelt(
@@ -1693,18 +1798,20 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                 tr!("– Selskapet har betalt megler, advokat eller annen rådgiver for å kjøpe eller selge aksjer. De kostnadene gir ikke fradrag (skatteloven § 6-24)."),
                 tr!("– Et selskap dere eier aksjer i, vedtok i {aar} et utbytte som ikke var kommet inn på kontoen 31.12.", aar),
                 tr!("– Et selskap dere eier aksjer i, er gått konkurs eller blir avviklet, eller aksjene har falt i verdi og ventes ikke å ta seg opp igjen (regnskapsloven § 5-3)."),
+                tr!("– Dere vedtok i {aar} to eller flere utbytter som ikke var betalt 31.12, eller et ekstraordinært utbytte på grunnlag av en mellombalanse (aksjeloven § 8-2 a).", aar),
                 tr!("– Aksjer er solgt uten at hele salgssummen var betalt 31.12, eller til en pris som avhenger av noe som skjer senere."),
                 tr!("– Selskapet har fått konsernbidrag, eller fått tilbake innbetalt kapital fra et selskap det eier aksjer i."),
                 tr!("– Etter stiftelsen har noen kjøpt, solgt, arvet eller fått aksjer i selskapet i {aar}, eller antallet aksjer eller aksjekapitalen er endret.", aar),
-                tr!("– Generalforsamlingen vedtok i {aar} et tilleggsutbytte eller ekstraordinært utbytte som ikke var betalt ut 31.12.", aar),
                 tr!("– Selskapet har revisor, eller har ikke besluttet å unnlate revisjon (aksjeloven § 7-6). Ekorn sender årsregnskapet som ikke revidert. Enhetsregisteret viser om selskapet har revisor."),
             ],
             vec![
                 valg("nei", &tr!("Nei, ingenting av dette"), &tr!("Da føres året slik bankfila og svarene dine viser.")),
+                utbytte_ubetalt,
                 utenfor("ja", &tr!("Ja, minst én av dem"), &tr!("Det er utenfor det Ekorn fører i dag. Året stopper, og en regnskapsfører må føre det.")),
             ],
         )
     };
+    let mut ikke_forfalt = 0;
     for s in [kontoer, utenfor_ekorn] {
         let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
         if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
@@ -1715,7 +1822,29 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             vv.merknader = merknader.vist;
             return Ok(vv);
         }
-        vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: svartekst(&s, &svar), grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
+        let mut utfall = svartekst(&s, &svar);
+        if svar.valg == "utbytte_ubetalt" {
+            let (vedtak, senere) = match ubetalt_vedtak(&svar, aar, &tilstand, forslag_fjor) {
+                Ok(v) => v,
+                Err(feil) => spoer!(Spoersmaal { feil: Some(feil), ..s }),
+            };
+            let (dato, belop) = (dato_no(&vedtak.dato), vedtak.belop);
+            if let Some((neste, _)) = tilstand.utfoer(&Hendelse::UtbytteVedtattUbetalt { belop }) {
+                tilstand = neste;
+            }
+            ikke_forfalt += if senere { belop } else { 0 };
+            utfall = tr!("Utbytte på {belop}, vedtatt {dato} og ikke betalt 31.12.", belop = kr(belop), dato);
+            etter_svar.push(format!("Utbytte på {}, vedtatt {dato}: ført som «Utbytte vedtatt i året, ikke betalt» etter svar i veiviseren.", kr(belop)));
+            vv.bilag.push(Bilagskrav {
+                id: s.id.clone(),
+                gjelder: format!("Utbytte vedtatt {dato}, ikke betalt per 31.12.{aar} ({})", kr(belop)),
+                dokument: tr!("Protokoll fra generalforsamlingen som vedtok utbyttet ({dato})", dato),
+                hvorfor: tr!("Utbytte vedtas av generalforsamlingen, og vedtaket skal stå i en signert protokoll (aksjeloven § 5-16 og § 8-2). Den er bilaget for gjelden til eierne."),
+                paakrevd: true,
+            });
+            vv.vedtak.push(vedtak);
+        }
+        vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall, grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
     }
 
     // Lånet fra eier: langsiktig eller kortsiktig gjeld avhenger av vilkårene.
@@ -1940,7 +2069,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         tr!("Det er lovens øvre grense, ikke et råd. Selskapet har {bank} i banken, og skal ha nok igjen til å betale regningene sine.", bank = kr(b.bank)),
     ];
     if tilstand.res.vedtatt > 0 {
-        hjelp.insert(0, tr!("Utbyttet på {belop} som ble vedtatt i {aar}, er alt betalt og ført. Dette gjelder et nytt utbytte, som betales i {neste}.", belop = kr(tilstand.res.vedtatt), aar, neste = aar + 1));
+        hjelp.insert(0, tr!("Utbyttet på {belop} som ble vedtatt i {aar}, er alt ført. Dette gjelder et nytt utbytte, som betales i {neste}.", belop = kr(tilstand.res.vedtatt), aar, neste = aar + 1));
     }
     let s = Spoersmaal {
         lov: vec!["asl 8-1".into(), "asl 8-2".into()],
@@ -1969,8 +2098,50 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         merknader.legg(|| tr!("Styret foreslår {belop} i utbytte, men selskapet har {ledig} i banken når regninger, skatt og tidligere utbytte er betalt. Hvordan skal det betales, og er det nok igjen til å drive selskapet? Et utbytte skal bare deles ut når selskapet har forsvarlig egenkapital og likviditet etterpå (aksjeloven § 8-1 fjerde ledd).", belop = kr(avsetning), ledig = kr(ledig.max(0))));
     }
 
+    // Det første året i Ekorn finnes ingen protokoll fra Ekorn: når ble det avsatte utbyttet vedtatt?
+    if fjor.is_none() && aapning.avsatt > 0 {
+        vv.steg_i_alt += 1;
+        let dato = || Felt { id: "vedtaksdato".into(), ledetekst: tr!("Datoen generalforsamlingen vedtok utbyttet"), slag: Feltslag::Dato, valgfritt: false };
+        let mut i_aar = valg("i_aar", &tr!("I {aar}, alt på ett møte", aar), &tr!("Hele beløpet går i aksjonærregisteroppgaven for {aar}, betalt eller ikke.", aar));
+        i_aar.felt.push(dato());
+        let mut noe = valg("noe", &tr!("Noe av det i {aar}, resten før", aar), &tr!("Bare det som ble vedtatt i {aar}, går i oppgaven for {aar}. Resten hører til oppgaven for året det ble vedtatt.", aar));
+        noe.felt.push(belopsfelt("belop", &tr!("Hvor mye ble vedtatt i {aar}?", aar)));
+        noe.felt.push(dato());
+        let s = Spoersmaal {
+            lov: vec!["asl 5-5".into(), "asl 8-2".into()],
+            ..enkelt(
+                "utbytte_aapning",
+                tr!("Utbyttet fra før Ekorn"),
+                tr!("Selskapet skyldte {belop} i utbytte 01.01.{aar}. Når vedtok generalforsamlingen det?", belop = kr(aapning.avsatt), aar),
+                vec![tr!("Datoen står i protokollen fra generalforsamlingen. Aksjonærregisteroppgaven skal ha et utbytte det året det ble vedtatt, også når det betales senere.")],
+                vec![
+                    i_aar,
+                    valg("foer", &tr!("Før {aar}", aar), &tr!("Da hører det til oppgaven for året det ble vedtatt. Se etter at det står i den.")),
+                    noe,
+                    utenfor("annet", &tr!("Etter {aar}, eller på flere møter i {aar}", aar), &tr!("Det er utenfor det Ekorn fører i dag. Året stopper, og en regnskapsfører må føre det.")),
+                ],
+            )
+        };
+        let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
+        if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
+            let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
+            let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
+            vv.utenfor = Some(format!("{hva}\n\n{videre}"));
+            vv.utenfor_svar = Some(s.id.clone());
+            vv.merknader = merknader.vist;
+            return Ok(vv);
+        }
+        let betalt: Vec<(&str, i64)> = logg.iter().filter(|(_, _, _, som)| *som == sprak::med(Sprak::Nb, || betegnelse(&Hendelse::UtbetalingAvsetning { belop: 0 }))).map(|(dato, _, belop, _)| (dato.as_str(), belop.abs())).collect();
+        let vedtatt = match avsatt_vedtatt(&svar, aar, aapning.avsatt, &betalt, &vv.vedtak) {
+            Ok(v) => v,
+            Err(feil) => spoer!(Spoersmaal { feil: Some(feil), ..s }),
+        };
+        let utfall = vedtatt.as_ref().map_or_else(|| svartekst(&s, &svar), |u| tr!("Utbytte på {belop}, vedtatt {dato}.", belop = kr(u.belop), dato = dato_no(&u.dato)));
+        vv.avsatt_vedtatt = Some(vedtatt.into_iter().collect());
+        vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall, grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
+    }
+
     // Stilles til slutt, så svarene og bilagskravene i år som alt er ført, er de samme.
-    let mut ikke_forfalt = 0;
     if ubetalt_utbytte > 0 {
         let s = Spoersmaal {
             lov: vec!["sktl 4-3".into(), "asl 8-3".into()],
@@ -1982,6 +2153,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                 vec![
                     valg("forfalt", &tr!("Senest 31.12.{aar}", aar), &tr!("Utbyttet er forfalt, og trekkes fra som gjeld i formuesverdien.")),
                     valg("senere", &tr!("Etter 31.12.{aar}", aar), &tr!("Utbyttet er ikke forfalt ennå, og trekkes ikke fra i formuesverdien.")),
+                    utenfor("laan", &tr!("Det er gjort om til lån fra eierne"), &tr!("Da er det ikke lenger utbytte selskapet skylder, men et lån, og omgjøringen må føres. Det gjør ikke Ekorn ennå.")),
                     utenfor("ikke_vedtatt", &tr!("Generalforsamlingen vedtok det aldri"), &tr!("Da skylder ikke selskapet pengene, og avsetningen må føres tilbake. Det fører ikke Ekorn.")),
                 ],
             )
@@ -1996,14 +2168,14 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             return Ok(vv);
         }
         if svar.valg == "senere" {
-            ikke_forfalt = ubetalt_utbytte;
+            ikke_forfalt += ubetalt_utbytte;
         }
         vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: svartekst(&s, &svar), grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
     }
     let foer = tilstand.clone();
     let Some((slutt, _)) = tilstand.utfoer(&Hendelse::Aarsslutt { ubetalt: sum_ubetalt, avsetning }) else {
         vv.utenfor = Some(tr!(
-            "Året kan ikke avsluttes: utbyttet som er vedtatt og utbetalt i året ({utbytte}) gir negativ fri egenkapital per 31.12 ({fri}). Utdelingen kan være ulovlig (aksjeloven §§ 8-1 og 3-7). Avklar med regnskapsfører.",
+            "Året kan ikke avsluttes: utbyttet som er vedtatt i året ({utbytte}) gir negativ fri egenkapital per 31.12 ({fri}). Utdelingen kan være ulovlig (aksjeloven §§ 8-1 og 3-7). Avklar med regnskapsfører.",
             utbytte = kr(foer.res.vedtatt),
             fri = kr(fri_ek)
         ));
@@ -2155,14 +2327,19 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
     }
     ut += &en("**Underskudd til fremføring neste år**", slutt.fremfoert);
     ut += &format!("\n## Utbytte\n{hode1}");
+    let vedtatt_betalt = f.vedtatt - f.vedtatt_ubetalt;
     for (navn, v) in [
         ("Utestående avsatt utbytte 01.01", aap.avsatt),
-        ("Utbetalt i året mot den avsetningen", f.utbetalt - f.vedtatt),
-        ("Utbytte vedtatt og utbetalt i året (uten forutgående avsetning)", f.vedtatt),
+        ("Utbetalt i året mot den avsetningen", f.utbetalt - vedtatt_betalt),
+        ("Utbytte vedtatt og utbetalt i året (uten forutgående avsetning)", vedtatt_betalt),
         ("Avsatt for året (styrets forslag, vedtas i protokollen)", f.avsetning),
         ("**Utestående avsatt utbytte 31.12**", b.avsatt),
     ] {
         ut += &en(navn, v);
+    }
+    // Ikke en banklinje: hendelsen leses herfra (spor::VEDTATT_UBETALT_RAD).
+    if f.vedtatt_ubetalt > 0 {
+        ut += &en("Utbytte vedtatt i året, ikke betalt per 31.12", f.vedtatt_ubetalt);
     }
     // Leses av dokumenter::config (spor::IKKE_FORFALT_RAD).
     if ikke_forfalt > 0 {
