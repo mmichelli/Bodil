@@ -22,7 +22,7 @@ def c(slug, text):
 
 
 MODEL_EN = [
-    ("Money in from the owner", "A shareholder loan (lån fra aksjonær), which is a liability: the company owes you the money. If the text at the bank suggests a capital increase or a further contribution of capital (tilleggsinnbetaling), the app asks you what it was"),
+    ("Money in from the owner", "A shareholder loan (lån fra aksjonær), which is a liability, when the text at the bank says loan or you confirm it: the company then owes you the money. Otherwise the app asks whether it was a loan or equity. It does not book a capital increase or a further contribution of capital (tilleggsinnbetaling), and the year stops there"),
     ("A dividend received from a shareholding (a block of shares the company owns)", "Finance income. With an ownership share of 20 % or more it is booked as a dividend from a subsidiary, and otherwise as a dividend from other shares"),
     ("Money out to the owner, up to the dividend payable that has not yet been paid", "Reduces the dividend payable (avsatt utbytte), which is a liability, and leaves equity untouched. If the company also has a shareholder loan, you are asked whether the payment was a dividend or a repayment of the loan"),
     ("Money out to the owner that you confirm is a repayment, up to what the company still owes you", "Reduces the shareholder loan, which is a liability, and leaves equity untouched"),
@@ -47,7 +47,9 @@ BILAG_EN = [
     ("Payment of tax", "The tax settlement", "required"),
     ("Tax under 100 kr that is not collected", "The tax settlement", "required"),
     ("The money in the bank account on 31 December", "The bank’s annual statement (årsoppgaven)", "required"),
-    ("Money you have lent the company", "The loan agreement", "recommended"),
+    ("Money you have lent the company", "The loan agreement", "required"),
+    ("The opening balance and last year’s figures, when you have typed them in yourself", "Last year’s annual accounts, as they were filed", "required"),
+    ("A loss carried forward that you have typed in yourself", "Last year’s tax return, as it was filed", "required"),
     ("A dividend the company has received", "The dividend statement from the company that paid it", "recommended"),
 ]
 
@@ -86,7 +88,7 @@ chapter("aret-steg-for-steg", "The whole year, in the right order",
 <li><strong>Work out the tax.</strong> In a quiet year it is usually zero. {c("skatt-og-underskudd", "Tax, and losses from earlier years")}.</li>
 <li><strong>Have someone who knows the subject look it over</strong>, especially in the first year. {c("sporsmal-til-regnskapsforer", "What to ask your accountant")}.</li>
 <li><strong>File the shareholder register return</strong> (aksjonærregisteroppgaven) by 31 January. If you have not managed to do the whole year by then, you at least need to know who owned the shares and what dividend has been paid out.</li>
-<li><strong>File the tax return</strong> (skattemeldingen) by 31 May. It needs the tax value of the shares (formuesverdien), which is their value for tax purposes, and you get it on form RF-1088 from each company you own shares in.</li>
+<li><strong>File the tax return</strong> (skattemeldingen) by 31 May. It needs the tax value of the shares (formuesverdien), which is their value for tax purposes, and you find it in the shareholder statement (aksjeoppgaven, RF-1088) from Skatteetaten.</li>
 <li><strong>Hold the general meeting</strong> (generalforsamlingen) by 30 June. There you approve the accounts and decide on any dividend, and you write minutes of it. {c("protokollen", "The general meeting and its minutes")}.</li>
 <li><strong>Send the annual accounts</strong> (årsregnskapet) to the Register of Company Accounts (Regnskapsregisteret) no later than one month after they have been adopted, and before 1 August.</li>
 <li><strong>Lock the year and keep it.</strong> The accounts and the supporting documents must be available to produce for five years. {c("lasing-og-oppbevaring", "Locking and keeping the year")}.</li>
@@ -117,7 +119,7 @@ chapter("tre-innsendinger-og-frister", "What to file, and when",
 <p>This is where your national identity number (fødselsnummer) is needed, and it is the only reason the number is in the accounts folder at all.</p>
 <h2>The tax return, 31 May</h2>
 <p>The company must file a tax return with information about its wealth, income and deductions (skatteforvaltningsloven § 8-2). For a limited company the business specification (næringsspesifikasjonen) is part of it: an attachment that sets out the accounts in the way Skatteetaten wants them. In a quiet year it shows a small loss, which the company carries forward to later years. {c("skatt-og-underskudd", "How the tax is worked out")}.</p>
-<p>The tax return also needs the <strong>tax value of the shares</strong> the company owns, and that cannot be read from the bank. You will find it on form RF-1088 from each company you own shares in, and it often arrives only some way into the winter.</p>
+<p>The tax return also needs the <strong>tax value of the shares</strong> the company owns, and that cannot be read from the bank. You will find it in the shareholder statement (aksjeoppgaven, RF-1088), which Skatteetaten sends to shareholders, and it often arrives only some way into the winter. If the value is not there, ask the company you own shares in.</p>
 <h2>The general meeting, 30 June</h2>
 <p>Within six months of the end of the financial year, the company must hold its ordinary general meeting, the meeting that approves the annual accounts and decides whether a dividend is to be paid (aksjeloven, the Limited Liability Companies Act, § 5-5). Regnskapsloven, the Accounting Act, says the same from the other side: the annual accounts must be adopted no later than six months after the end of the financial year (§ 3-1). {c("protokollen", "About the general meeting and its minutes")}.</p>
 <h2>The annual accounts, 31 July</h2>
@@ -204,7 +206,7 @@ chapter("datterselskap-eller-andre-aksjer", "The shares the company owns",
         ["Reads the ownership share from <code>selskap.yaml</code>, the file with the company’s details: more than 50 % is booked as a subsidiary, 20 % or more as an associate, and the rest as other shares. At exactly 50 %, or when the ownership share is missing, it asks.",
          "Moves an associate out of other shares in a previous year that was booked before the line existed, in the comparative figures as well.",
          "Lets you override it when the votes do not follow the ownership share, or when control follows from an agreement.",
-         "Tells you when a shareholding that has been sold is foreign.",
+         "Asks at the end of the year whether the company owns, or has owned during the year, shares in a foreign company, and stops the year when the answer is yes.",
          "Asks for the agreement or the contract note as a supporting document when shares are bought or sold."],
         ["Control or significant influence that follows from an agreement, or from voting rights that do not follow the ownership share.", "Writing down a shareholding that has fallen permanently in value. The app does not book that.", "Foreign shareholdings."],
         [("asl", "1-3", "groups and controlling influence"), ("rskl", "1-3", "groups under the Accounting Act"), ("rskl", "1-4", "associates"), ("rskl", "3-2", "small groups may choose not to prepare group accounts"),
@@ -225,7 +227,7 @@ chapter("bilag", "Supporting documents: the papers behind the figures",
 <li><strong>The invoice from Brønnøysund</strong> and other public fees. An invoice like that is not a bank fee, and needs a supporting document of its own.</li>
 <li><strong>The loan agreement</strong> when you have put money into the company. Write it the same day.</li>
 <li><strong>The minutes</strong> behind a dividend. They must be dated before the money was transferred.</li>
-<li><strong>RF-1088</strong> from the companies you own shares in. It is the form that shows the tax value of the shares (formuesverdien).</li>
+<li><strong>The shareholder statement (aksjeoppgaven, RF-1088)</strong> from Skatteetaten. It gives the tax value of the shares (formuesverdien).</li>
 </ul>
 <h2>How long to keep it</h2>
 <p>The annual accounts, the specifications, and the documentation of what has been booked and of the balance sheet must be kept for five years after the end of the financial year. Agreements that concern the business, and correspondence containing material additional information, must be kept for three years and six months (bokføringsloven § 13). The material must be kept in order, protected against destruction, loss and alteration, and be possible to read and print throughout the period.</p>
@@ -257,10 +259,10 @@ chapter("lan-fra-eier", "When you lend the company money",
 <p>The board must approve agreements between the company and a shareholder in which what the company provides has a fair value of more than 2.5 % of the balance sheet total in the most recently approved annual accounts, and it must prepare a statement on the agreement. Among the exceptions are agreements in which what the company provides is worth less than 100 000 kr, and agreements made in the ordinary course of business on ordinary terms (aksjeloven § 3-8). Whether your loan agreement is covered is a question for an accountant.</p>
 <h2>Interest on the loan</h2>
 <p>The loan can be interest-free or bear interest. Interest to the owner is outside the model, so {NAME} stops at it and asks you.</p>""",
-        ["Books money in from you as a shareholder loan, and tells you when the text at the bank suggests a capital increase.",
+        ["Books money in from you as a shareholder loan when the text at the bank says loan or you confirm it, and otherwise asks whether it was a loan or equity.",
          "Asks what a payment was when the company both has a dividend payable and owes you money.",
          "Blocks a repayment that is larger than the loan.",
-         "Recommends the loan agreement as a supporting document.",
+         "Requires the loan agreement as a supporting document.",
          "Stops the guide in the app at a loan from the company to you."],
         ["Whether the agreement must be dealt with by the board under aksjeloven § 3-8.", "Interest on the loan, and your tax on the interest.", "Anything that looks like a loan from the company to you or to those close to you."],
         [("asl", "8-7", "credit to shareholders"), ("asl", "3-6", "what counts as a distribution"), ("asl", "3-8", "agreements with shareholders"), ("sktl", "10-11", "credit to a personal shareholder is treated as a dividend, fourth ledd")])
@@ -353,13 +355,13 @@ chapter("skatt-og-underskudd", "Tax, and losses from earlier years",
 <h2>Expenses that may not be deductible</h2>
 <p>{NAME} deducts all operating expenses. Payments to the public authorities, such as late-filing fees and coercive fines, are not always deductible. Payments like these are marked, and whether they are deductible is a question for your accountant.</p>
 <h2>The value of the shares</h2>
-<p>The tax return must also include the tax value (formuesverdi) of the shares the company owns, which is their value for tax purposes. It is on form RF-1088 from each company, and cannot be worked out from the bank.</p>""",
+<p>The tax return must also include the tax value (formuesverdi) of the shares the company owns, which is their value for tax purposes. It is in the shareholder statement (aksjeoppgaven, RF-1088) from Skatteetaten, and cannot be worked out from the bank.</p>""",
         ["Asks about losses carried forward in the first year, and carries them on from year to year.",
          "Works out the tax by the calculation above, and shows each step in the review file.",
          "Shows the calculated tax beside the tax expense booked, when the files for the tax return are made.",
          "Writes the tax return in whole kroner, and rejects a balance sheet that does not balance.",
          "Marks payments to the public authorities that have been booked as expenses."],
-        ["The tax rate for the year.", "Whether fees and fines paid to the public authorities are deductible.", "Losses carried forward, when you take over from someone else.", "The tax value, if you have not received RF-1088."],
+        ["The tax rate for the year.", "Whether fees and fines paid to the public authorities are deductible.", "Losses carried forward, when you take over from someone else.", "The tax value, if it is not in the shareholder statement (RF-1088)."],
         [("sktl", "14-6", "carrying losses forward"), ("sktl", "2-38", "three per cent of dividends"), ("rskl", "6-1", "the tax expense as a line of its own"), ("sktfvl", "8-2", "the tax return")])
 
 chapter("arsregnskapet", "The annual accounts",
@@ -582,7 +584,7 @@ GLOSS_EN = [
     ("Bundet egenkapital (restricted equity)", "The share capital, and the other equity that cannot be paid out as a dividend."),
     ("Datterselskap (subsidiary)", "A company over which the holding company has a controlling influence, usually because it has the majority of the votes."),
     ("Eierpost (shareholding)", "A block of shares the holding company owns in another company."),
-    ("Formuesverdi (tax value)", "The value for tax purposes of the shares the company owns. It is on form RF-1088 from each company."),
+    ("Formuesverdi (tax value)", "The value for tax purposes of the shares the company owns. It is in the shareholder statement (aksjeoppgaven, RF-1088) from Skatteetaten."),
     ("Fremførbart underskudd (losses carried forward)", "Tax losses from earlier years, which are deducted on the day the company has taxable income."),
     ("Fri egenkapital (distributable equity)", "What can be paid out. In a small company it is in practice share premium and other equity, as long as the total does not become negative."),
     ("Fritaksmetoden (the participation exemption)", "The rule under which a company is exempt from tax on share gains and dividends (skatteloven § 2-38)."),
@@ -592,7 +594,7 @@ GLOSS_EN = [
     ("Passivt holdingselskap (passive holding company)", "A company that owns shares in other companies and otherwise has only bank charges and bank interest."),
     ("Protokoll (minutes)", "The written record of what the general meeting has decided."),
     ("RF-1028", "The tax return for companies."),
-    ("RF-1088", "The form a limited company uses to report the value of its shares. As an owner of the shares, you need figures from it."),
+    ("RF-1088", "The shareholder statement (aksjeoppgaven), which Skatteetaten sends to every shareholder. As an owner of the shares, you take the tax value from it."),
     ("RR-0002", "The form on which the annual accounts are sent to Regnskapsregisteret."),
     ("SAF-T", "The standard format for handing over the accounts electronically, as a single file."),
     ("Sjablonregelen, tre prosent (the three per cent rule)", "The rule that three per cent of an exempt dividend is taxable all the same, except in a group where the ownership share is above 90 %."),

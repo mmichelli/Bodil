@@ -19,7 +19,7 @@ Ekorn fører etter en bevisst minimal, låst bokføringsmodell. Den dekker det e
 | Renter långiveren har lagt til lånet (ikke en banktransaksjon) | Rentekostnader, med andre langsiktige lån som motpost |
 | Renter på lån i banken, til eier eller til Skatteetaten | Flagges: et lån i banken er utenfor modellen; ellers hvilket lån, og om renten er fradragsberettiget |
 | Alle andre utbetalinger | Driftskostnad (typisk bankgebyrer) |
-| Kjøp av eierpost | Finansielle anleggsmidler til kostpris (fra `selskap.yaml`): aksjer i datterselskap eller andre aksjer |
+| Kjøp av eierpost | Finansielle anleggsmidler til kostpris (fra `selskap.yaml`): aksjer i datterselskap, investeringer i tilknyttet selskap eller andre aksjer |
 | Kjøp av andeler i et fond, eller penger flyttet til en konto hos en megler (for eksempel Nordnet) | Flagg og stopp. Fritaksmetoden gjelder bare aksjeandelen i et fond (skatteloven § 10-20), og pengene hos megleren er en konto til |
 | Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst eller tap ved realisasjon av aksjer. Utbetalingen når et selskap er oppløst, er også oppgjør for aksjene og ikke utbytte (skatteloven § 10-37) |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), ikke en kostnad |
@@ -29,7 +29,7 @@ Ingen andre kontoer, ingen inntekter utover utbytte fra eierposter, renter fra b
 
 ## Datterselskap eller andre aksjer
 
-Eierpostene står til kostpris, men på én av to linjer i balansen. Skillet er **kontroll**: et selskap er datterselskap når holdingselskapet har bestemmende innflytelse over det, og det har det alltid med flertallet av stemmene eller rett til å velge eller avsette flertallet av styret (regnskapsloven § 1-3, aksjeloven § 1-3 andre ledd). Ekorn leser det av `eierandel_prosent` i `selskap.yaml`: over 50 % er datterselskap, under 50 % er andre aksjer. Avviker stemmene fra eierandelen, eller følger kontrollen av en avtale, setter du `datterselskap: true` eller `false` på eierposten. Ved nøyaktig 50 % flagger Ekorn og spør.
+Eierpostene står til kostpris, men på én av tre linjer i balansen. Skillet er **kontroll**: et selskap er datterselskap når holdingselskapet har bestemmende innflytelse over det, og det har det alltid med flertallet av stemmene eller rett til å velge eller avsette flertallet av styret (regnskapsloven § 1-3, aksjeloven § 1-3 andre ledd). Ekorn leser det av `eierandel_prosent` i `selskap.yaml`: over 50 % er datterselskap, 20 % eller mer er tilknyttet selskap (betydelig innflytelse, regnskapsloven § 1-4), og resten er andre aksjer. Avviker stemmene fra eierandelen, eller følger kontrollen av en avtale, setter du `datterselskap: true` eller `false` på eierposten. Ved nøyaktig 50 % flagger Ekorn og spør.
 
 Linjen er ikke bare kosmetikk. Årsregnskapet oppgir selskapet som morselskap i årsregnskapet når det har aksjer i datterselskap, så et heleid datterselskap ført som andre aksjer gir feil opplysning. Små foretak trenger likevel ikke konsernregnskap (regnskapsloven § 3-2), så datterselskapet står fortsatt bare til kostpris.
 
@@ -51,7 +51,7 @@ Går det likevel penger til eier uten en avsetning å dekke dem med, gjetter ikk
 
 Penger inn fra eier føres som lån fra aksjonær når teksten sier lån og navngir eieren, ellers spør Ekorn. En nedbetaling av lånet reduserer gjelden igjen. Begge deler er bevegelser i en gjeldspost og rører verken resultat eller egenkapital. Nedbetalingen gjettes likevel ikke på når den kan forveksles med utbytte: har selskapet både utestående avsatt utbytte og lån fra aksjonær, er en utbetaling til eier tvetydig, og bare brukeren vet hva den var. Forskjellen betyr noe for eieren, fordi utbytte er skattepliktig og går i aksjonærregisteroppgaven, mens en nedbetaling av lån ikke er det. Derfor spør Ekorn i stedet for å la avsetningen dekke utbetalingen først.
 
-Er en innbetaling fra eier egentlig en kapitalforhøyelse, krever den vedtak i generalforsamlingen og registrering i Foretaksregisteret (aksjeloven kapittel 10), og den endrer aksjekapitalen i stedet for gjelden. Ekorn fører innbetalinger som lån med mindre beskrivelsen tyder på noe annet, og flagger da i stedet for å gjette.
+Er en innbetaling fra eier egentlig en kapitalforhøyelse, krever den vedtak i generalforsamlingen og registrering i Foretaksregisteret (aksjeloven kapittel 10), og den endrer aksjekapitalen i stedet for gjelden. Ekorn fører en innbetaling som lån bare når teksten sier lån eller du bekrefter det. Ellers spør veiviseren om det var lån eller egenkapital, og en kapitalforhøyelse eller tilleggsinnbetaling er utenfor modellen.
 
 ## Lån fra selskap
 
@@ -67,11 +67,11 @@ Renteinntekter fra banken er vanlig kapitalinntekt for selskapet. De omfattes ik
 
 Skatten fastsettes og betales året etter, så den står som **betalbar skatt** i balansen per 31.12. Betalingen året etter reduserer den gjelden og er ikke en ny kostnad. Ved eierandel over 90 % er utbyttet fullt skattefritt, og skattekostnaden blir 0. Grensen er *mer enn* 90 % (konsern etter sktl. § 10-4), så nøyaktig 90 % gir 3 %-sjablon. Grensen gjelder uavhengig av om eierposten er datterselskap i balansen.
 
-Selges en eierpost, er gevinsten skattefri og tapet ikke fradragsberettiget under fritaksmetoden, og 3 %-sjablonen gjelder ikke gevinst. Gevinst og tap står derfor i resultatet, men holdes utenfor skatteberegningen. Er det solgte selskapet utenlandsk, flagger Ekorn det. `ekorn config` fører beløpene til egne felt for gevinst og tap ved realisasjon av aksjer, og skatteberegningen for skattemeldingen holder dem utenfor på samme måte. Brukeren må selv fjerne eller redusere eierposten i `selskap.yaml`.
+Selges en eierpost, er gevinsten skattefri og tapet ikke fradragsberettiget under fritaksmetoden, og 3 %-sjablonen gjelder ikke gevinst. Gevinst og tap står derfor i resultatet, men holdes utenfor skatteberegningen. Ekorn regner selskapene du eier som norske. Ved årets slutt spør veiviseren om selskapet eier, eller har eid i året, aksjer i et utenlandsk selskap, og stopper året når svaret er ja: da må en regnskapsfører føre det. `ekorn config` fører beløpene til egne felt for gevinst og tap ved realisasjon av aksjer, og skatteberegningen for skattemeldingen holder dem utenfor på samme måte. Eierposten blir stående i `selskap.yaml`, for åpningsbalansen bygger på den: er hele posten solgt, settes `solgt_aar` på den.
 
 ## Flagg, ikke gjett
 
-Alt som ikke entydig passer modellen blir **flagget, ikke gjettet**. Claude stopper og spør ved blant annet:
+Alt som ikke entydig passer modellen blir **flagget, ikke gjettet**. Ekorn stopper og spør ved blant annet:
 
 - transaksjoner som ikke passer en rad over,
 - uvanlig store poster,
@@ -80,7 +80,7 @@ Alt som ikke entydig passer modellen blir **flagget, ikke gjettet**. Claude stop
 - penger ut til eier som kan være både utbytte og nedbetaling av lån fra aksjonær,
 - penger inn fra eier som ser ut som en kapitalforhøyelse eller tilleggsinnbetaling.
 
-Balansen skal alltid gå opp: sum eiendeler = sum egenkapital og gjeld. Gjør den ikke det, finner Claude årsaken før det går videre.
+Balansen skal alltid gå opp: sum eiendeler = sum egenkapital og gjeld. Gjør den ikke det, skal årsaken finnes før noe går videre.
 
 ## Mappestruktur
 

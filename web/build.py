@@ -32,12 +32,14 @@ DOCS = REPO + "/blob/main/docs/"  # the docs on GitHub: maskinporten.md, lagring
 # What the app does on the network, said the same way everywhere.  Long form for
 # the pages about privacy, short form for the promise at the foot of each page.
 NET_NO = ("Regnskapet ligger i en mappe på maskinen din. Appen kontakter ingen av seg selv, bare når du ber om det: "
-          "når du sender inn til myndighetene, henter årets transaksjoner fra banken Folio, lager kopier på lagringsstedene dine, "
-          "eller henter lovtekst fra Lovdata. "
+          "når du søker opp selskapet i Brønnøysundregistrene, henter årets transaksjoner fra banken Folio, sender inn til myndighetene, "
+          "lager kopier på lagringsstedene dine, eller henter lovtekst fra Lovdata. "
+          "Har du bedt om at arbeidskopien holdes oppdatert, sender appen den til lagringsstedene mens du arbeider. "
           "Du trenger ingen konto, og ingenting du gjør, blir sporet.")
 NET_EN = ("The books live in a folder on your computer. The app contacts nothing on its own, only when you ask it to: "
-          "to submit to the authorities, to fetch the year's transactions from Folio if that is your bank, to copy the year "
-          "to your storage places, or to fetch the text of a law from Lovdata. "
+          "to look the company up in Brønnøysundregistrene, to fetch the year's transactions from Folio if that is your bank, "
+          "to submit to the authorities, to copy the year to your storage places, or to fetch the text of a law from Lovdata. "
+          "If you have asked it to keep the working copy up to date, it sends that copy to your storage places while you work. "
           "You need no account, and nothing you do is tracked.")
 
 SLUG = {

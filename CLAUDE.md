@@ -14,6 +14,8 @@ Du sender **ingenting** selv. Innsendingen gjøres av eieren: i Ekorn (`ekorn se
 
 Kun passive holdingselskaper: selskaper som eier aksjer i andre selskaper og ellers bare har bankkostnader og bankrenter (og eventuelt mottar utbytte). Driftsselskaper er utenfor scope. Møter du noe som ikke passer den låste modellen under, **flagg det og spør** i stedet for å gjette.
 
+Noe ser du ikke i bankeksporten, og det gir feil tall hvis ingen spør. Veiviseren spør om det til slutt (sjekklista «Det Ekorn ikke fører»), og «ja» stopper året. Fører du selv, spør eieren om det samme før du går videre: aksjer i et utenlandsk selskap, megler eller rådgiver betalt for kjøp eller salg av aksjer, utbytte et eid selskap har vedtatt men ikke betalt, konkurs eller varig verdifall i en eierpost, salg der ikke hele summen er betalt, konsernbidrag eller tilbakebetalt kapital, nye eiere eller endret aksjekapital, tilleggsutbytte som ikke er betalt ut, og revisjon.
+
 ## Låst bokføringsmodell
 
 | Hendelse i bankeksporten | Bokføres som |

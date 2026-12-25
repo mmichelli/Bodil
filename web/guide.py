@@ -28,7 +28,7 @@ def box(title, items, cls=""):
 
 
 MODEL = [
-    ("Penger inn fra eier", "Lån fra aksjonær, altså gjeld: selskapet skylder deg pengene. Tyder teksten i banken på en kapitalforhøyelse eller en tilleggsinnbetaling, spør appen deg hva det var"),
+    ("Penger inn fra eier", "Lån fra aksjonær, altså gjeld, når teksten i banken sier lån eller du bekrefter det: da skylder selskapet deg pengene. Ellers spør appen om det var lån eller egenkapital. En kapitalforhøyelse eller en tilleggsinnbetaling fører den ikke, og da stopper året"),
     ("Utbytte mottatt fra en eierpost (en aksjepost selskapet eier)", "Finansinntekt. Ved en eierandel på 20 % eller mer føres det som utbytte fra datterselskap, ellers som utbytte fra andre aksjer"),
     ("Penger ut til eier, opp til det avsatte utbyttet som ennå ikke er betalt", "Reduserer det avsatte utbyttet, som er gjeld, og rører ikke egenkapitalen. Har selskapet også lån fra aksjonær, blir du spurt om utbetalingen var utbytte eller nedbetaling av lånet"),
     ("Penger ut til eier som du bekrefter er nedbetaling, opp til det selskapet fortsatt skylder deg", "Reduserer lånet fra aksjonær, som er gjeld, og rører ikke egenkapitalen"),
@@ -53,7 +53,9 @@ BILAG = [
     ("Betaling av skatt", "Skatteoppgjøret", "påkrevd"),
     ("Skatt under 100 kr som ikke kreves inn", "Skatteoppgjøret", "påkrevd"),
     ("Pengene på bankkontoen 31.12", "Årsoppgaven fra banken", "påkrevd"),
-    ("Penger du har lånt selskapet", "Låneavtalen", "anbefalt"),
+    ("Penger du har lånt selskapet", "Låneavtalen", "påkrevd"),
+    ("Åpningsbalansen og fjorårets tall, når du har skrevet dem inn selv", "Fjorårets årsregnskap, slik det ble sendt inn", "påkrevd"),
+    ("Fremførbart underskudd du har skrevet inn selv", "Fjorårets skattemelding, slik den ble levert", "påkrevd"),
     ("Utbytte selskapet har mottatt", "Utbyttemeldingen fra selskapet som betalte", "anbefalt"),
 ]
 
@@ -88,7 +90,7 @@ chapter("aret-steg-for-steg", "Hele året, i riktig rekkefølge",
 <li><strong>Regn ut skatten.</strong> I et stille år blir den som regel null. {c("skatt-og-underskudd", "Skatten, og underskudd fra tidligere år")}.</li>
 <li><strong>La en som kan faget, se over</strong>, særlig det første året. {c("sporsmal-til-regnskapsforer", "Hva du spør regnskapsføreren om")}.</li>
 <li><strong>Lever aksjonærregisteroppgaven</strong> innen 31. januar. Har du ikke rukket å føre hele året da, trenger du i det minste å vite hvem som eide aksjene, og hvilket utbytte som er delt ut.</li>
-<li><strong>Lever skattemeldingen</strong> innen 31. mai. Den trenger formuesverdien av aksjene, altså deres skattemessige verdi, som du får i skjemaet RF-1088 fra hvert selskap du eier aksjer i.</li>
+<li><strong>Lever skattemeldingen</strong> innen 31. mai. Den trenger formuesverdien av aksjene, altså deres skattemessige verdi, som står i aksjeoppgaven (RF-1088) fra Skatteetaten.</li>
 <li><strong>Hold generalforsamling</strong> innen 30. juni. Der godkjenner du regnskapet og vedtar eventuelt utbytte, og du skriver protokoll over det. {c("protokollen", "Generalforsamlingen og protokollen")}.</li>
 <li><strong>Send årsregnskapet</strong> til Regnskapsregisteret senest én måned etter at det er fastsatt, og før 1. august.</li>
 <li><strong>Lås året og ta vare på det.</strong> Regnskapet og bilagene skal kunne legges fram i fem år. {c("lasing-og-oppbevaring", "Å låse og ta vare på året")}.</li>
@@ -127,7 +129,7 @@ chapter("tre-innsendinger-og-frister", "Hva som skal leveres, og når",
 <p>Det er her fødselsnummeret ditt trengs, og det er den eneste grunnen til at det i det hele tatt ligger i regnskapsmappa.</p>
 <h2>Skattemeldingen, 31. mai</h2>
 <p>Selskapet skal levere en skattemelding med opplysninger om formue, inntekt og fradrag (skatteforvaltningsloven § 8-2). For et aksjeselskap hører næringsspesifikasjonen med, et vedlegg der regnskapet settes opp slik Skatteetaten vil ha det. I et stille år viser den et lite underskudd, som selskapet tar med seg til senere år. {c("skatt-og-underskudd", "Slik regnes skatten")}.</p>
-<p>Skattemeldingen trenger også <strong>formuesverdien av aksjene</strong> selskapet eier, og den kan ikke leses ut av banken. Du finner den i RF-1088 fra hvert selskap du eier aksjer i, og den kommer gjerne først et stykke ut på vinteren.</p>
+<p>Skattemeldingen trenger også <strong>formuesverdien av aksjene</strong> selskapet eier, og den kan ikke leses ut av banken. Du finner den i aksjeoppgaven (RF-1088), som Skatteetaten sender aksjonærene, og den kommer gjerne først et stykke ut på vinteren. Står ikke verdien der, spør du selskapet du eier aksjer i.</p>
 <h2>Generalforsamlingen, 30. juni</h2>
 <p>Innen seks måneder etter at regnskapsåret er slutt, skal selskapet holde ordinær generalforsamling, møtet som godkjenner årsregnskapet og avgjør om det skal deles ut utbytte (aksjeloven § 5-5). Regnskapsloven sier det samme fra den andre siden: årsregnskapet skal fastsettes senest seks måneder etter regnskapsårets slutt (§ 3-1). {c("protokollen", "Om generalforsamlingen og protokollen")}.</p>
 <h2>Årsregnskapet, 31. juli</h2>
@@ -214,7 +216,7 @@ chapter("datterselskap-eller-andre-aksjer", "Aksjene selskapet eier",
         ["Leser eierandelen fra <code>selskap.yaml</code>, fila med opplysningene om selskapet: over 50 % føres som datterselskap, 20 % eller mer som tilknyttet selskap, og resten som andre aksjer. Ved nøyaktig 50 %, eller når eierandelen mangler, spør den.",
          "Flytter et tilknyttet selskap ut av andre aksjer i et fjorår som ble ført før linjen fantes, også i sammenligningstallene.",
          "Lar deg overstyre når stemmene ikke følger eierandelen, eller når kontrollen følger av en avtale.",
-         "Sier fra når en aksjepost som er solgt, er utenlandsk.",
+         "Spør ved årets slutt om selskapet eier, eller har eid i året, aksjer i et utenlandsk selskap, og stopper året når svaret er ja.",
          "Ber om avtalen eller sluttseddelen som bilag ved kjøp og salg."],
         ["Kontroll eller betydelig innflytelse som følger av en avtale, eller av stemmerett som ikke følger eierandelen.", "Nedskrivning av en aksjepost som har falt varig i verdi. Det fører ikke appen.", "Utenlandske aksjeposter."],
         [("asl", "1-3", "konsern og bestemmende innflytelse"), ("rskl", "1-3", "konsern etter regnskapsloven"), ("rskl", "1-4", "tilknyttet selskap"), ("rskl", "3-2", "små konsern kan unnlate konsernregnskap"),
@@ -235,7 +237,7 @@ chapter("bilag", "Bilag: dokumentene bak tallene",
 <li><strong>Fakturaen fra Brønnøysund</strong> og andre offentlige gebyrer. En slik faktura er ikke et bankgebyr, og trenger sitt eget bilag.</li>
 <li><strong>Låneavtalen</strong> når du har satt inn penger i selskapet. Skriv den samme dag.</li>
 <li><strong>Protokollen</strong> bak et utbytte. Den skal være datert før pengene ble overført.</li>
-<li><strong>RF-1088</strong> fra selskapene du eier aksjer i. Det er skjemaet som viser formuesverdien av aksjene.</li>
+<li><strong>Aksjeoppgaven (RF-1088)</strong> fra Skatteetaten. Der står formuesverdien av aksjene.</li>
 </ul>
 <h2>Hvor lenge du skal ta vare på det</h2>
 <p>Årsregnskapet, spesifikasjonene og dokumentasjonen av det som er bokført og av balansen, skal oppbevares i fem år etter at regnskapsåret er slutt. Avtaler som gjelder virksomheten, og korrespondanse med vesentlig tilleggsinformasjon, skal oppbevares i tre år og seks måneder (bokføringsloven § 13). Materialet skal være ordnet, sikret mot ødeleggelse, tap og endring, og kunne leses og skrives ut i hele perioden.</p>
@@ -267,10 +269,10 @@ chapter("lan-fra-eier", "Når du låner selskapet penger",
 <p>Styret skal godkjenne avtaler mellom selskapet og en aksjeeier der det selskapet yter, har en virkelig verdi på over 2,5 % av balansesummen i sist godkjente årsregnskap, og det skal utarbeide en redegjørelse for avtalen. Blant unntakene er avtaler der selskapets ytelse er under 100 000 kr, og avtaler som inngås som ledd i vanlig virksomhet på vanlige vilkår (aksjeloven § 3-8). Om din låneavtale er omfattet, er et spørsmål for en regnskapsfører.</p>
 <h2>Rente på lånet</h2>
 <p>Lånet kan være rentefritt eller ha rente. Renter til eier er utenfor modellen, så {NAME} stopper ved dem og spør deg.</p>""",
-        ["Fører penger inn fra deg som lån fra aksjonær, og sier fra når teksten i banken tyder på en kapitalforhøyelse.",
+        ["Fører penger inn fra deg som lån fra aksjonær når teksten i banken sier lån eller du bekrefter det, og spør ellers om det var lån eller egenkapital.",
          "Spør hva en utbetaling var, når selskapet både har avsatt utbytte og skylder deg penger.",
          "Sperrer en nedbetaling som er større enn lånet.",
-         "Anbefaler låneavtalen som bilag.",
+         "Krever låneavtalen som bilag.",
          "Stopper veiviseren ved lån fra selskapet til deg."],
         ["Om avtalen må behandles av styret etter aksjeloven § 3-8.", "Rente på lånet, og din skatt av renten.", "Alt som ligner et lån fra selskapet til deg eller dine nærstående."],
         [("asl", "8-7", "kreditt til aksjeeiere"), ("asl", "3-6", "hva som regnes som utdeling"), ("asl", "3-8", "avtaler med aksjeeiere"), ("sktl", "10-11", "kreditt til personlig aksjonær regnes som utbytte, fjerde ledd")])
@@ -363,13 +365,13 @@ chapter("skatt-og-underskudd", "Skatten, og underskudd fra tidligere år",
 <h2>Kostnader som kanskje ikke gir fradrag</h2>
 <p>{NAME} trekker fra alle driftskostnader. Betalinger til det offentlige, som forsinkelsesgebyr og tvangsmulkt, gir ikke alltid fradrag. Slike betalinger blir merket, og om de gir fradrag, er et spørsmål for regnskapsføreren.</p>
 <h2>Verdien av aksjene</h2>
-<p>Skattemeldingen skal også ha med formuesverdien av aksjene selskapet eier, altså deres skattemessige verdi. Den står i RF-1088 fra hvert selskap, og kan ikke regnes ut fra banken.</p>""",
+<p>Skattemeldingen skal også ha med formuesverdien av aksjene selskapet eier, altså deres skattemessige verdi. Den står i aksjeoppgaven (RF-1088) fra Skatteetaten, og kan ikke regnes ut fra banken.</p>""",
         ["Spør om fremførbart underskudd det første året, og fører det videre fra år til år.",
          "Regner ut skatten etter regnestykket over, og viser hvert steg i gjennomgangen.",
          "Viser beregnet skatt ved siden av ført skattekostnad når filene til skattemeldingen lages.",
          "Fører skattemeldingen i hele kroner, og avviser en balanse som ikke går opp.",
          "Merker betalinger til det offentlige som er ført som kostnad."],
-        ["Skattesatsen for året.", "Om gebyrer og mulkt til det offentlige gir fradrag.", "Fremførbart underskudd når du tar over etter noen andre.", "Formuesverdien, hvis du ikke har fått RF-1088."],
+        ["Skattesatsen for året.", "Om gebyrer og mulkt til det offentlige gir fradrag.", "Fremførbart underskudd når du tar over etter noen andre.", "Formuesverdien, hvis den ikke står i aksjeoppgaven (RF-1088)."],
         [("sktl", "14-6", "fremføring av underskudd"), ("sktl", "2-38", "tre prosent av utbytte"), ("rskl", "6-1", "skattekostnad som egen linje"), ("sktfvl", "8-2", "skattemeldingen")])
 
 chapter("arsregnskapet", "Årsregnskapet",
@@ -592,7 +594,7 @@ GLOSS = [
     ("Bundet egenkapital", "Aksjekapitalen og den andre egenkapitalen som ikke kan deles ut som utbytte."),
     ("Datterselskap", "Et selskap holdingselskapet har bestemmende innflytelse over, som regel fordi det har flertallet av stemmene."),
     ("Eierpost", "En aksjepost holdingselskapet eier i et annet selskap."),
-    ("Formuesverdi", "Den skattemessige verdien av aksjene selskapet eier. Den står i RF-1088 fra hvert selskap."),
+    ("Formuesverdi", "Den skattemessige verdien av aksjene selskapet eier. Den står i aksjeoppgaven (RF-1088) fra Skatteetaten."),
     ("Fremførbart underskudd", "Skattemessig underskudd fra tidligere år, som trekkes fra den dagen selskapet får skattepliktig inntekt."),
     ("Fri egenkapital", "Det som kan deles ut. I et lite selskap er det i praksis overkurs og annen egenkapital, så lenge summen ikke blir negativ."),
     ("Fritaksmetoden", "Regelen om at et selskap er fritatt for skatt på aksjegevinster og utbytte (skatteloven § 2-38)."),
@@ -602,7 +604,7 @@ GLOSS = [
     ("Passivt holdingselskap", "Et selskap som eier aksjer i andre selskaper og ellers bare har bankkostnader og bankrenter."),
     ("Protokoll", "Det skriftlige referatet av det generalforsamlingen har besluttet."),
     ("RF-1028", "Skattemeldingen for selskaper."),
-    ("RF-1088", "Skjemaet et aksjeselskap bruker til å oppgi verdien av aksjene sine. Som eier av aksjene trenger du tall derfra."),
+    ("RF-1088", "Aksjeoppgaven, som Skatteetaten sender hver aksjonær. Som eier av aksjene henter du formuesverdien derfra."),
     ("RR-0002", "Skjemaet årsregnskapet sendes til Regnskapsregisteret på."),
     ("SAF-T", "Standardformatet for å utlevere regnskapet elektronisk, som én fil."),
     ("Sjablonregelen (tre prosent)", "Regelen om at tre prosent av fritatt utbytte likevel er skattepliktig, unntatt i konsern der eierandelen er over 90 %."),

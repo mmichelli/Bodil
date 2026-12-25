@@ -6,12 +6,14 @@ use std::path::Path;
 
 use ekorn_core::kjerne::{self, Svarutfall};
 
+mod felles;
+
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");
 
 fn svar(rot: &Path, valg: &str, felt: &[(&str, &str)]) {
     let s = kjerne::veiviser_naa(rot, 2025).unwrap().neste.expect("et spørsmål venter");
-    match kjerne::veiviser_svar(rot, 2025, &s, valg, felt).unwrap() {
+    match felles::forbi_sjekklista(rot, 2025, kjerne::veiviser_svar(rot, 2025, &s, valg, felt).unwrap()) {
         Svarutfall::Lagret(_) => {}
         Svarutfall::Avvist(f) => panic!("avvist: {f}"),
     }

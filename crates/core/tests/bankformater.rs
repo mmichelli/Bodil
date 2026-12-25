@@ -221,3 +221,13 @@ fn paa_engelsk_er_merknadene_engelske_og_fila_som_skrives_den_samme() {
     assert_eq!(saft_nb, saft_en);
     assert!(merknader.iter().any(|m| m.starts_with("Account 1920 in the SAF-T file adds up")), "{merknader:?}");
 }
+
+/// Kontoutskriften lastet ned som regneark eller PDF: meldingen sier hva fila er, og viser
+/// ikke uleselige tegn fra innholdet.
+#[test]
+fn et_regneark_eller_en_pdf_er_ikke_en_bankeksport() {
+    for (innhold, slag) in [("PK\u{3}\u{4}\u{14}\u{0}[Content_Types].xml", "Excel"), ("%PDF-1.4\n1 0 obj", "PDF"), ("\u{d0}\u{cf}\u{11}\u{e0}Workbook", "Excel")] {
+        let e = ekorn_core::veiviser::les_bankeksport(innhold, 2025).unwrap_err();
+        assert!(e.contains(slag) && e.contains("CSV") && !e.contains("Content_Types") && !e.contains("obj"), "{e}");
+    }
+}

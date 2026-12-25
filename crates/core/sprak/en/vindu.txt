@@ -1403,8 +1403,8 @@ en: Ekorn cannot submit the tax return yet. It is filed from accounting or year-
 nb: Lås først når året er sendt inn og bekreftet. En lås kan ikke angres, og Ekorn kan ikke føre en rettelse av et låst år ennå.
 en: Lock the year only once it is submitted and confirmed. A lock cannot be undone, and Ekorn can't book a correction to a locked year yet.
 
-nb: Ett tall står ikke i regnskapet: formuesverdien av aksjene selskapet eier per 31.12.{aar}, i {poster}. Verdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem. Skriv verdien av alle aksjene til sammen: verdien per aksje ganger antallet. Kostprisen er ikke formuesverdien. Vet du den ikke ennå, skriv «vet ikke»: aksjonærregisteroppgaven trenger den ikke.
-en: One figure isn't in the accounts: the tax value of the shares the company owns on 31.12.{aar}, in {poster}. The value per share is on the share statement (RF-1088) from each of them. Enter the value of all the shares together: the value per share times the number of shares. The cost price isn't the tax value. If you don't know it yet, type "don't know": the shareholder register return doesn't need it.
+nb: Ett tall står ikke i regnskapet: formuesverdien av aksjene selskapet eier per 31.12.{aar}, i {poster}. Verdien per aksje står i aksjeoppgaven (RF-1088) fra Skatteetaten. Skriv verdien av alle aksjene til sammen: verdien per aksje ganger antallet. Kostprisen er ikke formuesverdien. Vet du den ikke ennå, skriv «vet ikke»: aksjonærregisteroppgaven trenger den ikke.
+en: One figure isn't in the accounts: the tax value of the shares the company owns on 31.12.{aar}, in {poster}. The value per share is on the share statement (RF-1088) from the Tax Administration. Enter the value of all the shares together: the value per share times the number of shares. The cost price isn't the tax value. If you don't know it yet, type "don't know": the shareholder register return doesn't need it.
 
 nb: {dok}: lastet opp {dag}. Levert først når du har trykket «Send inn» i Altinn.
 en: {dok}: uploaded {dag}. Not filed until you have pressed "Send inn" in Altinn.

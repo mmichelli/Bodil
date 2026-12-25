@@ -19,9 +19,9 @@ Nettstedet forklarer mer enn denne fila: **[ekorn.michelli.no](https://ekorn.mic
 
 ## Hvem det er for
 
-**Passer:** et aksjeselskap som eier aksjer i andre selskaper og ellers bare har en bankkonto: bankgebyrer, bankrenter, noen få regninger, kanskje mottatt utbytte, lån fra eier og utbytte til eier.
+**Passer:** et aksjeselskap som eier aksjer i andre selskaper og ellers bare har en bankkonto: bankgebyrer, bankrenter, noen få regninger, kanskje mottatt utbytte, rentefritt lån fra eier og utbytte til eier.
 
-**Passer ikke:** selskaper med ansatte, salg eller merverdiavgift, lån i banken eller kassekreditt, lån fra selskapet til eier, eller andre eiendeler enn aksjer og bank (eiendom, utlån, fond). Ekorn stopper og sier fra når den møter noe den ikke kan føre. Den gjetter ikke. [Sjekk om selskapet passer](https://ekorn.michelli.no/passer-det/).
+**Passer ikke:** selskaper med ansatte, salg eller merverdiavgift, lån i banken eller kassekreditt, mer enn én bankkonto, lån fra selskapet til eier, lån fra eier med rente, utenlandske aksjer, eller andre eiendeler enn aksjer og bank (eiendom, utlån, fond). Ekorn stopper og sier fra når den møter noe den ikke kan føre. Den gjetter ikke. [Sjekk om selskapet passer](https://ekorn.michelli.no/passer-det/).
 
 ## Et år i sju steg
 
@@ -49,7 +49,7 @@ Ferdige nedlastinger ligger under [Releases](https://github.com/mmichelli/ekorn/
 
 Terminalprogrammet alene finnes også for Mac (Apple silicon) og Windows.
 
-Hver fil bygges på GitHub fra taggen og får en signert attest. Kontroller fila før du åpner den, med `gh attestation verify <fil> --repo mmichelli/Ekorn --source-ref refs/tags/v<versjon>`. Sjekksummen (`.sha256`) ved siden av sier bare at nedlastingen kom hel fram: den som kunne bytte ut fila, kunne bytte ut sjekksummen også.
+Hver fil bygges på GitHub fra taggen og får en signert attest. Kontroller fila før du åpner den, med `gh attestation verify <fil> --repo mmichelli/Ekorn --source-ref refs/tags/v<versjon>`. Kommandoen krever GitHubs kommandolinjeprogram `gh`, innlogget med en gratis GitHub-konto. Sjekksummen (`.sha256`) ved siden av sier bare at nedlastingen kom hel fram: den som kunne bytte ut fila, kunne bytte ut sjekksummen også.
 
 Vil du bygge selv, trenger du [Rust](https://rustup.rs):
 
@@ -70,7 +70,7 @@ Så: `ekorn foer 2025 --bank <fila fra banken>`, og følg det appen sier. `ekorn
 
 Ekorn sender aksjonærregisteroppgaven, årsregnskapet og skattemeldingen selv: `ekorn send <år> aksjonaerregister|aarsregnskap|skattemelding`, eller «Send inn» i vinduet. Prøv mot myndighetenes testmiljø først. Den ekte innsendingen er åpen bak en port: du ser nøyaktig hva som sendes, og skriver selskapets organisasjonsnummer for å bekrefte. Årsregnskapet signerer du etterpå i Altinn med BankID, og skattemeldingen sender du der med «Send inn». Kommer ikke svaret på siste steg fram, sier Ekorn at det er usikkert og ber deg se i Altinn-innboksen.
 
-Første gang trenger selskapet et oppsett hos Maskinporten: en nøkkel (lager Ekorn), en klient i Digdirs selvbetjening, og for skattemeldingen en systembruker i Altinn. Nøkkelen tar minutter. Resten venter på godkjenninger, og hvor lang tid de tar, avhenger av dem: begynn i god tid før fristen. Se [docs/maskinporten.md](docs/maskinporten.md) ([in English](docs/maskinporten.en.md)). Til oppsettet er klart, kan skattemeldingen og årsregnskapet leveres i Altinn.
+Første gang trenger selskapet et oppsett hos Maskinporten: en nøkkel (lager Ekorn), en klient i Digdirs selvbetjening, og for skattemeldingen en systembruker i Altinn. Nøkkelen tar minutter. Resten venter på godkjenninger, og hvor lang tid de tar, avhenger av dem: begynn i god tid før fristen. Se [docs/maskinporten.md](docs/maskinporten.md) ([in English](docs/maskinporten.en.md)). Blir ikke oppsettet klart i tide, kan du levere årsregnskapet selv i Altinn. Skattemeldingen og aksjonærregisteroppgaven kan bare sendes fra et regnskapsprogram, så de to må en regnskapsfører levere for deg det året.
 
 ## Lagring
 
@@ -93,7 +93,7 @@ Når et år er låst, legger Ekorn krypterte kopier ([age](https://age-encryptio
 
 ## Personvern
 
-- Regnskapet ligger i en mappe på maskinen din, og føres uten nett. Appen kontakter ingen av seg selv, bare når du ber om det: når du sender inn til myndighetene, lager kopier på lagringsstedene dine, eller henter lovtekst fra Lovdata. Ingen konto, ingen sporing.
+- Regnskapet ligger i en mappe på maskinen din, og føres uten nett. Appen kontakter ingen av seg selv, bare når du ber om det: når du søker opp selskapet i Brønnøysundregistrene, henter årets transaksjoner fra banken Folio, sender inn til myndighetene, lager kopier på lagringsstedene dine, eller henter lovtekst fra Lovdata. Har du bedt om at arbeidskopien holdes oppdatert, sender appen den til lagringsstedene mens du arbeider. Ingen konto, ingen sporing.
 - Fødselsnummer står bare i `selskap.yaml`, `<år>/config.yaml` og aksjonærregisterfilene. De er unntatt fra git, og fødselsnummer skrives aldri i regnskapet, protokollen, loggen eller gjennomgangen.
 - Bilag og bankeksport er også unntatt fra git, men blir med i låsen og i den krypterte kopien.
 - Kopiene krypteres med [age](https://age-encryption.org) og en nøkkel som bare du har, før de forlater maskinen. Mister du både maskinen og nøkkelen, kan ingen lese kopiene: skriv ut gjenopprettingsarket.

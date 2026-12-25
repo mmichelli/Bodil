@@ -15,4 +15,4 @@ Verktøyet leveres «som det er», uten noen form for garanti.
 
 ## Lisens
 
-Utgitt under MIT-lisensen. Se [LICENSE](https://github.com/olefredrik/Bodil/blob/main/LICENSE) for fullstendig tekst. MIT betyr at du fritt kan bruke, endre og dele koden, men at den leveres uten garanti og uten ansvar for utfallet av bruken.
+Utgitt under MIT-lisensen. Se [LICENSE](https://github.com/mmichelli/Ekorn/blob/main/LICENSE) for fullstendig tekst. MIT betyr at du fritt kan bruke, endre og dele koden, men at den leveres uten garanti og uten ansvar for utfallet av bruken.

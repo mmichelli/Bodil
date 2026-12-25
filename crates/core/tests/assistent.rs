@@ -8,6 +8,8 @@ use std::path::Path;
 
 use ekorn_core::kjerne::{self, Svarutfall};
 
+mod felles;
+
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");
 
@@ -27,7 +29,7 @@ const SVAR: [(&str, &[(&str, &str)]); 10] = [
 fn svar(rot: &Path, valg: &str, felt: &[(&str, &str)], assistent: bool) {
     let s = kjerne::veiviser_naa(rot, 2025).unwrap().neste.expect("et spørsmål venter");
     let utfall = if assistent { kjerne::veiviser_svar_fra_assistent(rot, 2025, &s, valg, felt) } else { kjerne::veiviser_svar(rot, 2025, &s, valg, felt) };
-    if let Svarutfall::Avvist(f) = utfall.unwrap() {
+    if let Svarutfall::Avvist(f) = felles::forbi_sjekklista(rot, 2025, utfall.unwrap()) {
         panic!("avvist: {f}");
     }
 }

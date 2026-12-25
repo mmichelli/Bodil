@@ -55,7 +55,7 @@ Linja øverst sier hvem som kan lese kopiene: «Ingen kan lese dem uten nøkkele
 
 **Skriv ut et nytt ark etter oppgraderingen til 1.6.1.** Et ark fra 1.5.0 kan mangle signeringsnøkkelen, og ingen ark før 1.6.1 har tilgangen til S3-stedene. Lagring og `ekorn doktor` sier fra til du har gjort det, og igjen når du legger til et nytt sted på nett.
 
-I vinduet kan du også trykke **Kopier nøkkelen** og lime den inn i passordbehandleren din som et sikkert notat. Utklippstavla tømmes etter ett minutt, og når du lukker Lagring. På Linux legger vinduet dessuten en kopi i maskinens nøkkelring (GNOME Keyring, KWallet), og tilbyr å hente den tilbake hvis nøkkelfila blir borte. Den kopien ligger på samme maskin, så den erstatter ikke arket eller passordbehandleren. Legg aldri nøkkelen sammen med kopiene.
+I vinduet kan du også trykke **Kopier nøkkelen** og lime den inn i passordbehandleren din som et sikkert notat. Utklippstavla tømmes etter ett minutt, og når du lukker Lagring. Vinduet legger dessuten en kopi i maskinens nøkkelring (GNOME Keyring eller KWallet på Linux, Nøkkelring på Mac, Legitimasjonsbehandling på Windows), og tilbyr å hente den tilbake hvis nøkkelfila blir borte. Den kopien ligger på samme maskin, så den erstatter ikke arket eller passordbehandleren. Legg aldri nøkkelen sammen med kopiene.
 
 ## Det du ser
 

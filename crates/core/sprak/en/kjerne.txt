@@ -144,8 +144,8 @@ en: Note: {aar}/protokoll.md is missing or has no meeting date, so the adoption 
 nb: config.yaml kan ikke leses: {e}
 en: config.yaml cannot be read: {e}
 
-nb: Filene til skattemeldingen er ikke skrevet: de trenger partsnummeret, Skatteetatens nummer for selskapet. Det står i den forhåndsutfylte skattemeldingen. Lag dem med: ekorn innsending {aar} --partsnummer <nummer>
-en: The tax return files were not written: they need the party number (partsnummer), the Norwegian Tax Administration's number for the company. It is on the pre-filled tax return. Make them with: ekorn innsending {aar} --partsnummer <number>
+nb: Skattemeldingen er kontrollert, og du trenger ikke gjøre mer her. Når du sender den (ekorn send {aar} skattemelding), henter Ekorn partsnummeret, Skatteetatens nummer for selskapet, selv. Vil du ha filene på disk før du sender, og har nummeret: ekorn innsending {aar} --partsnummer <nummer>
+en: The tax return has been checked, and there is nothing more to do here. When you send it (ekorn send {aar} skattemelding), Ekorn fetches the party number (partsnummer), the Norwegian Tax Administration's number for the company, itself. If you want the files on disk before you send, and have the number: ekorn innsending {aar} --partsnummer <number>
 
 nb: Er feilen i selskap.yaml eller regnskapet, rett den der. Lag så tallgrunnlaget på nytt (ekorn config {aar}) og filene igjen (ekorn innsending {aar}). config.yaml oppdateres ikke av seg selv.
 en: If the error is in selskap.yaml or the accounts, correct it there. Then make the figures again (ekorn config {aar}) and the files again (ekorn innsending {aar}). config.yaml is not updated by itself.
@@ -155,6 +155,9 @@ en: shareholder {nr}
 
 nb: {navn}: fødselsnummeret er ikke gyldig. Det har 11 siffer, og kontrollsifrene må stemme. Se etter en skrivefeil.
 en: {navn}: the national identity number (fødselsnummer) is not valid. It has 11 digits, and the check digits must match. Look for a typo.
+
+nb: {navn} har samme fødselsnummer som {foerste}. Hver aksjonær står én gang, med alle aksjene sine.
+en: {navn} has the same national identity number (fødselsnummer) as {foerste}. Each shareholder is listed once, with all their shares.
 
 nb: Aksjene summerer ikke til aksjekapitalen: antall_aksjer × innbetalt_kapital_per_aksje gir {innbetalt} for alle aksjonærene, men aksjekapitalen er {aksjekapital}. Rett antall_aksjer eller innbetalt_kapital_per_aksje.
 en: The shares do not add up to the share capital: antall_aksjer × innbetalt_kapital_per_aksje gives {innbetalt} for all shareholders, but the share capital is {aksjekapital}. Correct antall_aksjer or innbetalt_kapital_per_aksje.
@@ -395,8 +398,23 @@ en: your answer in the guide
 nb: Utbyttet som ble utbetalt i {aar} ble vedtatt på generalforsamlingen som godkjente regnskapet for {fjor}, men {fjor}/protokoll.md finnes ikke eller mangler møtedato. Oppgi datoen: ekorn config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>
 en: The dividend paid out in {aar} was decided at the general meeting that approved the accounts for {fjor}, but {fjor}/protokoll.md is missing or has no meeting date. Give the date: ekorn config {aar} --vedtaksdato <DD.MM.YYYY>
 
-nb: I {aar} er det utbetalt utbytte etter to vedtak med ulik dato ({en} og {to}). Aksjonærregisteroppgaven har ett datofelt. Avklar med regnskapsfører hvilken dato som skal brukes, og oppgi den med --vedtaksdato.
-en: In {aar}, dividends were paid out under two decisions with different dates ({en} and {to}). The shareholder register return has one date field. Check with your accountant which date to use, and give it with --vedtaksdato.
+nb: I {aar} er det utbetalt utbytte etter to vedtak med ulik dato ({en} og {to}). Hver utdeling skal stå for seg i aksjonærregisteroppgaven, med sin dato og sitt beløp, og Ekorn skriver bare én. {videre}
+en: In {aar}, dividends were paid out under two decisions with different dates ({en} and {to}). Each distribution has its own entry in the shareholder register return, with its own date and amount, and Ekorn writes only one. {videre}
+
+nb: En regnskapsfører må derfor lage innsendingen for {aar}. Regnskapet er ført, og du kan gi det videre med ekorn gjennomgang {aar}. Ingenting er skrevet.
+en: An accountant therefore has to prepare the filings for {aar}. The books are done, and you can hand them over with ekorn review {aar}. Nothing has been written.
+
+nb: Av utbyttet som sto avsatt 01.01.{aar} er {ubetalt} ikke betalt ut i {aar}. Aksjonærregisteroppgaven skal ha med et utbytte det året generalforsamlingen vedtok det, også når det ikke er betalt, og Ekorn tar det først med når det betales. {videre}
+en: Of the dividend payable at 1 January {aar}, {ubetalt} was not paid out in {aar}. The shareholder register return must include a dividend in the year the general meeting declared it, even when it has not been paid, and Ekorn only includes it when it is paid. {videre}
+
+nb: Av utbyttet som sto avsatt 01.01.{aar} var {eldre} vedtatt før {aar}, og det er betalt utbytte mot avsetningen i {aar}. Aksjonærregisteroppgaven skal ha med et utbytte det året generalforsamlingen vedtok det, og Ekorn kan ikke skille de to. {videre}
+en: Of the dividend payable at 1 January {aar}, {eldre} was declared before {aar}, and dividend has been paid against that balance in {aar}. The shareholder register return must include a dividend in the year the general meeting declared it, and Ekorn cannot tell the two apart. {videre}
+
+nb: datoen du oppga
+en: the date you gave
+
+nb: Utbyttet ble betalt ut {utbetalt}, men generalforsamlingen vedtok det {vedtak} ifølge {hvor}. Et utbytte må være vedtatt før det betales ut (aksjeloven § 8-2). Ble møtet holdt tidligere, oppgi datoen det ble holdt: ekorn config {aar} --vedtaksdato <DD.MM.ÅÅÅÅ>. Ble pengene betalt før vedtaket, er utbetalingen noe annet enn utbytte: avklar med regnskapsfører. Ingenting er skrevet.
+en: The dividend was paid out on {utbetalt}, but the general meeting declared it on {vedtak} according to {hvor}. A dividend must be declared before it is paid out (aksjeloven, the Companies Act, § 8-2). If the meeting was held earlier, give the date it was held: ekorn config {aar} --vedtaksdato <DD.MM.YYYY>. If the money was paid before the decision, the payment is something other than a dividend: check with your accountant. Nothing has been written.
 
 nb: Intern feil: config.yaml kan ikke leses tilbake ({e}). Ingenting er skrevet.
 en: Internal error: config.yaml cannot be read back ({e}). Nothing was written.
@@ -730,6 +748,20 @@ en: The model does not allow this event here.
 nb: selskap.yaml kan ikke leses: {e}
 en: selskap.yaml cannot be read: {e}
 
+nb: selskap.yaml kan ikke leses: noe er galt ved linje {linje}. Se på innrykket (mellomrom, ikke tabulator, og like langt inn som linjene rundt) og at linja har formen navn: verdi. ({e})
+en: selskap.yaml cannot be read: something is wrong at line {linje}. Look at the indentation (spaces, not tabs, and as far in as the lines around it) and check that the line has the form name: value. ({e})
+
+nb: selskap.yaml må rettes:
+    - {feil}
+en: selskap.yaml needs correcting:
+    - {feil}
+
+nb: {felt} er skrevet «{skrevet}», og kan ikke leses som et beløp. Skriv kroner med bare siffer, for eksempel 85000. Øre skrives med punktum: 85000.50.
+en: {felt} is written "{skrevet}", and cannot be read as an amount. Write kroner with digits only, for example 85000. Write decimals with a full stop: 85000.50.
+
+nb: {felt} er skrevet «{skrevet}», og kan ikke leses som en prosent. Skriv bare tallet, for eksempel 40 eller 33.3.
+en: {felt} is written "{skrevet}", and cannot be read as a percentage. Write the number only, for example 40 or 33.3.
+
 nb: regnskap.md mangler overskriften «# Regnskap <år>, <selskapsnavn>».
 en: regnskap.md is missing the heading "# Regnskap <year>, <company name>".
 
@@ -843,6 +875,15 @@ en: selskap.yaml has no styreleder (chair of the board).
 
 nb: Det ble utbetalt {belop} i utbytte som ble vedtatt i løpet av {aar}. Protokollen må si når det ble vedtatt: oppgi datoen i vedtaket. Ekorn lager ikke det vedtaket i ettertid.
 en: {belop} was paid out as dividend decided during {aar}. The minutes must say when it was decided: give the date of the decision. Ekorn does not create that decision after the fact.
+
+nb: selskap.yaml: selskap.innbetalt_overkurs kan ikke være negativ.
+en: selskap.yaml: selskap.innbetalt_overkurs cannot be negative.
+
+nb: selskap.yaml: selskap.innbetalt_overkurs skal være hele kroner, med bare siffer.
+en: selskap.yaml: selskap.innbetalt_overkurs must be whole kroner, digits only.
+
+nb: Balansen har overkursfond ({belop}), men selskap.yaml sier ikke hvor mye overkurs aksjonærene har betalt inn. Aksjonærregisteroppgaven skal ha det tallet (post 6), også når overkursen senere er brukt til noe, og uten det ville Ekorn sendt 0. Skriv det i selskap.yaml, under selskap: innbetalt_overkurs: <kroner>. Tallet står i stiftelsesdokumentet, i vedtak om kapitalforhøyelse og i aksjonærregisteroppgaven for i fjor. Er selskapet stiftet i år, skal innbetalt_kapital_per_aksje hos hver aksjonær være pålydende pluss overkurs per aksje. Kjør så ekorn config {aar} på nytt. Ingenting er skrevet.
+en: The balance sheet has a share premium reserve ({belop}), but selskap.yaml does not say how much share premium the shareholders have paid in. The shareholder register return needs that figure (item 6), even when the premium has since been used for something, and without it Ekorn would have sent 0. Write it in selskap.yaml, under selskap: innbetalt_overkurs: <kroner>. The figure is in the memorandum of association, in any resolution to increase the share capital, and in last year's shareholder register return. If the company was founded this year, innbetalt_kapital_per_aksje for each shareholder must be the nominal value plus the premium per share. Then run ekorn config {aar} again. Nothing has been written.
 
 nb: selskap.yaml mangler selskap.kontakt_epost. Skatteetaten sender tilbakemeldingen på aksjonærregisteroppgaven dit.
 en: selskap.yaml has no selskap.kontakt_epost. The Norwegian Tax Administration (Skatteetaten) sends its response to the shareholder register return there.
@@ -1059,8 +1100,8 @@ en: Two kinds of letter arrive when something isn't filed on time:
 nb: «{hva}» er ikke et av brevene Ekorn kjenner. Skriv ekorn brev gebyr eller ekorn brev tvangsmulkt.
 en: "{hva}" isn't a letter Ekorn knows. Type ekorn letter gebyr or ekorn letter tvangsmulkt.
 
-nb: Formuesverdien av aksjene selskapet eier per 31.12.{aar} mangler, og config.yaml er ikke skrevet. Den gjelder {poster}: verdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem, eller du kan spørre selskapet. Finnes tallet ikke ennå, vent med config: bilag, gjennomgang og protokoll kan gjøres først. Oppgi det så med ekorn config {aar} --formuesverdi <kroner>.
-en: The tax value of the shares the company owns on 31.12.{aar} is missing, so config.yaml hasn't been written. It covers {poster}: the value per share is on the share statement (RF-1088) from each of them, or you can ask the company. If the figure isn't out yet, leave config for now: the supporting documents, review and minutes can come first. Then give it with ekorn config {aar} --formuesverdi <kroner>.
+nb: Formuesverdien av aksjene selskapet eier per 31.12.{aar} mangler, og config.yaml er ikke skrevet. Den gjelder {poster}: verdien per aksje står i aksjeoppgaven (RF-1088), som Skatteetaten sender aksjonærene, eller du kan spørre selskapet du eier aksjer i. Finnes tallet ikke ennå, vent med config: bilag, gjennomgang og protokoll kan gjøres først. Oppgi det så med ekorn config {aar} --formuesverdi <kroner>.
+en: The tax value of the shares the company owns on 31.12.{aar} is missing, so config.yaml hasn't been written. It covers {poster}: the value per share is on the share statement (RF-1088), which the Tax Administration sends to shareholders, or you can ask the company you own shares in. If the figure isn't out yet, leave config for now: the supporting documents, review and minutes can come first. Then give it with ekorn config {aar} --formuesverdi <kroner>.
 
 nb: Selskapet eier ingen aksjer per 31.12.{aar}, så formuesverdien av aksjer er 0.
 en: The company owns no shares on 31.12.{aar}, so the tax value of shares is 0.

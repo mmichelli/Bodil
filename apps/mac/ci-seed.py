@@ -86,6 +86,7 @@ def svar_for(q, aar, saldo):
         "fjor": {"valg": "tall", "felt": {"andre_driftskostnader": "100"}},
         "fremfoert_kontroll": {"valg": "stemmer"},
         "kontoer": {"valg": "nei"},
+        "utenfor_ekorn": {"valg": "nei"},
         "laan": {"valg": "langsiktig"},
         "saldo": {"valg": "oppgi", "felt": {"belop": str(saldo)}},
         "ubetalte": {"valg": "ingen"},

@@ -119,7 +119,7 @@ hent_ekorn() {
 	fil="ekorn-$EKORN_VERSJON-linux-x86_64"
 	tmp=$(mktemp -d)
 	curl --proto =https --tlsv1.2 -fsSL -o "$tmp/$fil.tar.gz" "https://github.com/$EKORN_REPO/releases/download/$EKORN_VERSJON/$fil.tar.gz" ||
-		{ rm -rf "$tmp"; stopp "Fant ikke $fil.tar.gz i utgivelsen $EKORN_VERSJON."; }
+		{ rm -rf "$tmp"; stopp "Fant ikke $fil.tar.gz i utgivelsen $EKORN_VERSJON. Er den ikke gitt ut ennå (se github.com/$EKORN_REPO/releases), kjør med forrige utgave: EKORN_VERSJON=v<forrige> ./sett-opp.sh ..."; }
 	if [ -n "$EKORN_SHA256" ]; then
 		echo "$EKORN_SHA256  $tmp/$fil.tar.gz" | sha256sum -c - >/dev/null 2>&1 ||
 			{ rm -rf "$tmp"; stopp "$fil.tar.gz har ikke sjekksummen i EKORN_SHA256."; }

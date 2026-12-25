@@ -42,7 +42,7 @@ Deretter: last ned fjorårets transaksjoner som CSV fra nettbanken, og start vei
 
 Ekorn trenger ikke git. Men legger du mappa i et **privat** git-repo, får du historikk over hva regnskapet sa når, og en kopi utenfor maskinen.
 
-Det er trygt fordi det sensitive holdes utenfor fra start. Kopier `.gitignore` fra Ekorn-repoet til mappa di, og behold den som den er: den holder `selskap.yaml`, `<år>/config.yaml`, aksjonærregisterfilene, nøkler, bilag og bankeksporten ute. Sjekk med `git status` før første push. Repoet må være privat: også uten fødselsnummer er regnskapstall private.
+Det er trygt fordi det sensitive holdes utenfor fra start. `ekorn start` lager en `.gitignore` i mappa. Behold den som den er: den holder `selskap.yaml`, `<år>/config.yaml`, aksjonærregisterfilene, nøkler, bilag og bankeksporten ute. Sjekk med `git status` før første push. Repoet må være privat: også uten fødselsnummer er regnskapstall private.
 
 Uansett valg: **bilagene skal oppbevares i fem år**, og de ligger ikke i git. Kopiene på lagringsstedene (`ekorn lager`) tar med alt, også bilag og bankeksport. Se [Lagring](lagring.md).
 

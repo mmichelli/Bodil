@@ -738,7 +738,7 @@ pub const TEKSTER: &[(&str, &str)] = &[
     ("protokoll.felt", "Møtedato (DD.MM.ÅÅÅÅ)"),
     ("protokoll.knapp", "Lag protokollen"),
     ("tallgrunnlag.tittel", "Tallgrunnlag for {aar}"),
-    ("tallgrunnlag.tekst", "Ett tall står ikke i regnskapet: formuesverdien av aksjene selskapet eier per 31.12.{aar}, i {poster}. Verdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem. Skriv verdien av alle aksjene til sammen: verdien per aksje ganger antallet. Kostprisen er ikke formuesverdien. Vet du den ikke ennå, skriv «vet ikke»: aksjonærregisteroppgaven trenger den ikke."),
+    ("tallgrunnlag.tekst", "Ett tall står ikke i regnskapet: formuesverdien av aksjene selskapet eier per 31.12.{aar}, i {poster}. Verdien per aksje står i aksjeoppgaven (RF-1088) fra Skatteetaten. Skriv verdien av alle aksjene til sammen: verdien per aksje ganger antallet. Kostprisen er ikke formuesverdien. Vet du den ikke ennå, skriv «vet ikke»: aksjonærregisteroppgaven trenger den ikke."),
     ("tallgrunnlag.felt", "Formuesverdi i kroner"),
     ("tallgrunnlag.knapp", "Lag tallgrunnlaget"),
     ("laas.tittel", "Låse {aar}?"),

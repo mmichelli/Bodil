@@ -552,6 +552,9 @@ en: The tax return: deadline {frist}
 nb: Årsregnskapet til Regnskapsregisteret: frist {frist}
 en: The annual accounts to the Register of Company Accounts: deadline {frist}
 
+nb: Send inn, ett dokument om gangen: ekorn send {aar} <dokument> (første gang: docs/maskinporten.md)
+en: Send them in, one document at a time: ekorn send {aar} <document> (first time: docs/maskinporten.en.md)
+
 nb: Lås året når alt er sendt inn og bekreftet: ekorn laas {aar}
 en: Lock the year when everything is submitted and confirmed: ekorn lock {aar}
 
@@ -863,10 +866,10 @@ nb: Ta vare på begge nøkkelfilene: den over låser opp kopiene, og {signering}
 en: Keep both key files: the one above unlocks the copies, and {signering} shows that they are yours. Print the sheet with both (ekorn lager gjenopprettingsark), and put it somewhere safe. If you lose the first, no backed-up years can be read.
 
 nb: Formuesverdien av aksjene selskapet eier per 31.12.{a}: {poster}. Den skal i skattemeldingen.
-  Verdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem. Gang den med antallet aksjer, og legg sammen for alle aksjene selskapet eier.
+  Verdien per aksje står i aksjeoppgaven (RF-1088), som Skatteetaten sender aksjonærene. Du kan også spørre selskapet du eier aksjer i. Gang den med antallet aksjer, og legg sammen for alle aksjene selskapet eier.
   Kostprisen er ikke formuesverdien. Vet du den ikke ennå, skriv «vet ikke»: aksjonærregisteroppgaven trenger den ikke, og kan sendes først.
 en: The tax value of the shares the company owns on 31.12.{a}: {poster}. It goes in the tax return.
-  The value per share is on the share statement (RF-1088) from each of them. Multiply it by the number of shares, and add up all the shares the company owns.
+  The value per share is on the share statement (RF-1088), which the Tax Administration sends to shareholders. You can also ask the company you own shares in. Multiply it by the number of shares, and add up all the shares the company owns.
   The cost price isn't the tax value. If you don't know it yet, type "don't know": the shareholder register return doesn't need it, and can be sent first.
 
 nb: Å låse {a} kan ikke angres. Gjør det først når året er sendt inn og bekreftet:

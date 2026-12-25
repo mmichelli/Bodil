@@ -19,6 +19,7 @@ selskap:
                                      # oppgir ellers 1. januar som stiftelsestidspunkt.
                                      # Står i Enhetsregisteret (brreg.no)
   aksjekapital: 30000                # NOK, fra stiftelsesdokumentene
+  # innbetalt_overkurs: 0            # NOK. Bare når aksjonærene har betalt inn overkurs. Trengs når balansen har overkursfond
   tinginnskudd_ved_stiftelse: 0      # Valgfri. Den delen av aksjekapitalen som ble skutt
                                      # inn som ting i stedet for penger, typisk aksjer i et
                                      # annet selskap. Vanlig ved etablering av en

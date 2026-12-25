@@ -32,7 +32,7 @@ STATUS = [
     ("The Linux app with a window (GTK 4 and libadwaita)", "Done"),
     ("An app with a window for Mac and Windows", "Done. The Mac app needs macOS 14 or later, and the Windows app runs on Windows 10 and 11. They have the same screens as the Linux app and read the same files"),
     ("Ready-made downloads", "On Releases on GitHub from version 1.6.1: an installer for Windows, a disk image for Mac and a package for Linux, each with a signed attestation to check the file against. The apps are not signed with Apple or Microsoft, so the computer asks whether you trust them the first time you open them"),
-    ("Submitting from the app", "Done for the shareholder register return, the annual accounts and the tax return, from the terminal (<code>ekorn send</code>) and from the window (“Submit”). Send to the authorities’ test environment the first time. The real submission opens once you have seen what will be sent and typed in the company’s organisation number. First you must do a one-off set-up with Maskinporten, the government service that lets a program log in to the authorities on the company’s behalf. You complete the annual accounts and the tax return in Altinn with BankID"),
+    ("Submitting from the app", "Built for the shareholder register return, the annual accounts and the tax return, from the terminal (<code>ekorn send</code>) and from the window (“Submit”). It has been tried against recorded replies from the authorities’ services, but no one has yet made a real filing with it. So send to the authorities’ test environment the first time. The real submission opens once you have seen what will be sent and typed in the company’s organisation number. First you must do a one-off set-up with Maskinporten, the government service that lets a program log in to the authorities on the company’s behalf. You complete the annual accounts and the tax return in Altinn with BankID"),
     ("Backups", "Done. Each locked year is copied, encrypted, to at least three storage places of your choosing (folders, S3 storage in Norway or a friend’s storage place). The copies are checked every year, and you get a sheet that explains how to get them back"),
     ("The note on shares in the annual accounts", "Made and sent with the annual accounts when the company owns “other shares” (andre aksjer)"),
     ("Operating companies with employees, sales or VAT", "Outside what {N} does, and not coming"),
@@ -61,17 +61,17 @@ def check():
         ("Does the company sell anything or send invoices, or is it registered for VAT?",
          "Then it is an operating company. {N} has no accounts for sales or VAT, and never will.",
          "If the answer is yes, {N} does not fit. If it is no, go on."),
-        ("Does the company have a bank loan or an overdraft facility, or was its account overdrawn on 31 December?",
-         "Debt to the bank cannot be booked in {N}, and if the account is overdrawn at the end of the year, the guide stops.",
+        ("Does the company have a bank loan, an overdraft facility or more than one account, or was its account overdrawn on 31 December?",
+         "Debt to the bank cannot be booked in {N}, and if the account is overdrawn at the end of the year, the guide stops. {N} also keeps the books for one bank account only, so a savings account or an account with a broker stops the year in the same way.",
          "If the answer is yes, you should use an accountant. If it is no, go on."),
         ("Has the company lent money to you or to someone close to you?",
-         "A loan from the company to a shareholder is governed by rules of its own in both aksjeloven (the Limited Liability Companies Act) and skatteloven (the Tax Act), and the guide stops when it meets one. A loan the other way, from you to the company, {N} books in the ordinary way.",
+         "A loan from the company to a shareholder is governed by rules of its own in both aksjeloven (the Limited Liability Companies Act) and skatteloven (the Tax Act), and the guide stops when it meets one. A loan the other way, from you to the company, {N} books when it is interest-free. If it carries interest, the guide stops.",
          "If the answer is yes, you should use an accountant. If it is no, go on."),
         ("Does the company own anything besides shareholdings and money in the bank?",
          "Property, loans to others, fund units and other investments cannot be booked. {N} knows only shares in subsidiaries, investments in associated companies, other shares and money in the bank.",
          "If the answer is yes, you should use an accountant. If it is no, go on."),
         ("Has anything happened to the company’s capital this year, or are its shares foreign?",
-         "An increase in share capital, a repayment of paid-in capital, a merger and a demerger each need resolutions of their own, and foreign shares can fall outside the participation exemption (fritaksmetoden), the rule that exempts a company’s income from shares from tax. In either case {N} tells you and stops.",
+         "An increase in share capital, a repayment of paid-in capital, a merger and a demerger each need resolutions of their own, and foreign shares can fall outside the participation exemption (fritaksmetoden), the rule that exempts a company’s income from shares from tax. {N} books neither. Where a company is resident is not in the bank file, so the guide asks you at the end of the year and stops when the answer is yes.",
          "If the answer is yes, you should use an accountant. If it is no, the company fits."),
     ]
     items = "".join(f'<li><h3>{q}</h3><p>{why}</p><p class="yes">{yes}</p></li>' for q, why, yes in qs)
@@ -214,7 +214,7 @@ def faq():
         ("Which banks does it work with?", "Any bank that lets you download the transactions as a CSV file. The app reads files that use commas or semicolons, Norwegian dates and amounts, and either a single amount column or separate columns for money in and money out. If it does not recognise the columns, it tells you which ones it found."),
         ("How do I know it is right?", f"{NAME} books only the events on a short, fixed list, and every figure is checked against that list before anything is written. The files for the authorities are checked against the schemas published by Skatteetaten and Brønnøysundregistrene, and the tests compare them with reference files for the same figures. None of this replaces a person who knows accounting looking it over."),
         ("What if something in the year does not fit?", "Then the guide stops and says why. Your answers are saved, and <code>ekorn review</code> (<code>gjennomgang</code>) makes what an accountant needs to keep the books for the year."),
-        ("What if I find a mistake after the year is locked?", f"A locked year is never changed. The mistake is corrected instead with an entry, and its supporting document, in the year that is still open. If the mistake affects something that has been submitted, take it to an accountant. {ge('lasing-og-oppbevaring', 'Locking and keeping the year')}."),
+        ("What if I find a mistake after the year is locked?", f"A locked year is never changed. The mistake is corrected in the year that is still open, but the guide cannot book that correction yet, so take it to an accountant. If the mistake affects something that has been submitted, what was filed has to be corrected as well. {ge('lasing-og-oppbevaring', 'Locking and keeping the year')}."),
         ("What if the project stops?", "Your year is a folder of files you can read without the app: the accounts and the minutes as text, the supporting documents as they were, and the general ledger as SAF-T, a standard format that other systems can read. Nothing is locked inside the app."),
         ("Who makes it?", f"{NAME} is a Norwegian open-source project, and the work is done in the open on {a(REPO, 'GitHub')}. It builds on ideas and code from {a(UPSTREAM, 'olefredrik/Bodil')}. Bug reports and ideas are gratefully received there. {a(e('credits'), 'Credits')}."),
     ]
@@ -238,7 +238,7 @@ def send():
 <section class="more"><h2>First to the test environment, then for real</h2>{facts([
     ("The test environment", "The authorities have a test environment with made-up companies and people, where nothing you send has any consequences. Try it there first, and confirm by typing <code>send</code>. Never use a real national identity number in the test environment."),
     ("The real submission", "The real submission opens only once certain conditions are met. The year must have been checked without discrepancies and must not be locked, the minutes and the required supporting documents must be in place, and <code>selskap.yaml</code> must not contain example data. The app says plainly that this is the real submission and cannot be taken back, and you confirm by typing in the company’s organisation number."),
-    ("Why the test environment comes first", "Your company has its own set-up at Maskinporten and Altinn, and a mistake there only shows itself when something is sent. So send to the test environment the first time, and you will see that everything works for your company before anything goes for real."),
+    ("Why the test environment comes first", "Your company has its own set-up at Maskinporten and Altinn, and a mistake there only shows itself when something is sent. So send to the test environment the first time, and you will see that the files are accepted before anything goes for real. The test environment has a client of its own and uses made-up companies, so it does not show that the set-up for your own company is right."),
 ])}</section>
 <section class="more"><h2>The last step is yours</h2>{facts([
     ("The shareholder register return", "{N} sends and confirms this on its own, and the return has been filed once Skatteetaten has accepted the confirmation."),
@@ -254,7 +254,7 @@ def send():
 <li><strong>A system user in Altinn</strong>, approved for the company, which the tax return needs. You set this up yourself in Altinn, because {NAME} cannot do it for you.</li>
 <li><strong>The key</strong>, which {NAME} makes for you with <code>ekorn maskinporten nokkel</code>. <code>ekorn maskinporten test</code> then tries the log-in without sending anything.</li>
 </ul>
-<p><strong>How long it takes:</strong> the key and the test are done in a few minutes. The rest waits on others, namely the terms of use at Digdir, the access from Skatteetaten and the system user in Altinn, and how long it takes depends on when the approvals arrive. So start well before the deadline. If the set-up is not ready in time, you can file the tax return and the annual accounts yourself in Altinn that year, but the shareholder register return can only be sent from accounting software.</p>
+<p><strong>How long it takes:</strong> the key and the test are done in a few minutes. The rest waits on others, namely the terms of use at Digdir, the access from Skatteetaten and the system user in Altinn, and how long it takes depends on when the approvals arrive. So start well before the deadline. If the set-up is not ready in time, you can file the annual accounts yourself in Altinn that year. The tax return and the shareholder register return can only be sent from accounting software, so an accountant would have to file those two for you.</p>
 <p>The whole set-up is described step by step in {a(DOCS + "maskinporten.en.md", "the set-up guide")}.</p>
 </div></section>
 <section class="more"><h2>After you have sent</h2>{facts([
@@ -354,7 +354,7 @@ def private():
     ("Only where it has to be", "Your national identity number (fødselsnummer) is in <code>selskap.yaml</code>, in the file with the figures for the submission (<code>&lt;year&gt;/config.yaml</code>) and in the files for the shareholder register, because the shareholder register return (aksjonærregisteroppgaven) requires it."),
     ("Nowhere else", "It is not written in the accounts, the minutes, the log or the review file for your accountant."),
     ("Kept out of git", "If you use git, the <code>.gitignore</code> file from <code>ekorn start</code> keeps the sensitive files, the supporting documents and the bank file out of it."),
-    ("Supporting documents are checked", "A file that contains a national identity number from <code>selskap.yaml</code> is not accepted as a supporting document."),
+    ("Text files are checked", "A text file in which a national identity number from <code>selskap.yaml</code> is written as eleven digits in a row is not accepted as a supporting document. The app cannot read a PDF or an office file in that way, so look those over yourself."),
 ])}</section>
 <section class="more"><h2>When something leaves the computer</h2>{facts([
     ("When you submit from the app", f"The files go straight from your computer to Skatteetaten and Altinn, through Maskinporten. The shareholder register return must have the national identity number, so it is sent there. The Maskinporten key is kept in <code>~/.config/ekorn/</code> and never in the accounts folder. {a(e('send'), 'Submitting')}."),
@@ -365,7 +365,7 @@ def private():
     ("When you look up the law", "<code>ekorn law</code> (<code>lov</code>) fetches the text of the law from Lovdata’s open data and puts it in the folder. Lovdata receives a request for the file, but nothing about the company."),
     ("If you use an AI assistant", "The assistant then reads whatever you let it read, and that goes on to the assistant’s provider. The app needs no assistant."),
 ])}</section>
-<section class="more"><h2>The key is your responsibility</h2><div><p>The copies can be read only with the key you make with <code>ekorn ny-nokkel</code>. If you lose both the computer and the key, nobody can read the copies, not even us. Print the recovery sheet (<code>ekorn lager gjenopprettingsark</code>) and keep it somewhere safe, but never with the copies. In the window you can also copy the key to your password manager, and the clipboard is cleared again after a minute. On Linux the app also puts a copy in the computer’s own keyring. That saves you if the key file is deleted, but not if you lose the computer.</p>
+<section class="more"><h2>The key is your responsibility</h2><div><p>The copies can be read only with the key you make with <code>ekorn ny-nokkel</code>. If you lose both the computer and the key, nobody can read the copies, not even us. Print the recovery sheet (<code>ekorn lager gjenopprettingsark</code>) and keep it somewhere safe, but never with the copies. In the window you can also copy the key to your password manager, and the clipboard is cleared again after a minute. The app also puts a copy in the computer’s own keyring. That saves you if the key file is deleted, but not if you lose the computer.</p>
 <p>This site sets no cookies and does no tracking.</p></div></section>""" + closing("en")
 
 
@@ -396,7 +396,7 @@ def limits():
 <li>It does not send a complaint about a tax assessment that Skatteetaten has made at its own discretion. You file that complaint yourself in Altinn.</li>
 <li>The note on shares, which is required when the company owns “other shares”, is a short standard note with cost price and book value. You cannot write more than that in it from the app.</li>
 <li>It does not set up the system user in Altinn that the tax return needs. You do that yourself in Altinn.</li>
-<li>The first submission should go to the test environment, so that you see everything works for your company before you send for real.</li>
+<li>Submitting has been tried against recorded replies from the authorities’ services, but no one has yet made a real filing with it. The first submission should therefore go to the test environment, so that you see the files are accepted before you send for real.</li>
 <li>The logic behind the buttons in the window is covered by automated tests, but the buttons themselves are not. If the window behaves oddly, you can do the same thing in the terminal.</li>
 </ul></div></section>
 <section class="more"><h2>What is not settled yet</h2><div>
@@ -448,8 +448,8 @@ def terms():
 <section class="more"><h2>The licence</h2><div><p>{NAME} is released under the {a(REPO + "/blob/main/LICENSE", "MIT licence")}. You are free to use, change and share the code. The code taken from Wenche, and the schemas from Skatteetaten, have licences of their own in {a(REPO + "/tree/main/LISENSER", "LISENSER/")}.</p></div></section>
 <section class="more"><h2>No warranty</h2><div><p>The software is provided “as is”, without warranty of any kind and without liability for the outcome of its use. That applies to the texts on this site as well: the guide is not accounting, tax or legal advice.</p></div></section>
 <section class="more"><h2>Your responsibility</h2><div><p>You are responsible for your company’s accounts and for what you submit to the authorities, so check everything before you submit it. {a(e("limits"), "Limits and responsibility")}.</p></div></section>
-<section class="more"><h2>Your data</h2><div><p>The app stores everything in the folder you choose, and contacts no one until you ask it to, which is when you submit, make copies in your storage places or fetch the text of a law. We have no service, no account and no copy of anything at all. {a(e("private"), "Privacy")}.</p></div></section>
-<section class="more"><h2>Other services</h2><div><p>Maskinporten, Altinn, Skatteetaten, Lovdata, the storage places you choose, your bank and any AI assistant you use are services run by others, with terms of their own.</p></div></section>""" + closing("en")
+<section class="more"><h2>Your data</h2><div><p>The app stores everything in the folder you choose, and contacts no one until you ask it to, which is when you look the company up in Brønnøysundregistrene, fetch transactions from the bank Folio, submit, make copies in your storage places or fetch the text of a law, and when you have asked it to keep the working copy up to date. We have no service, no account and no copy of anything at all. {a(e("private"), "Privacy")}.</p></div></section>
+<section class="more"><h2>Other services</h2><div><p>Maskinporten, Altinn, Skatteetaten, Brønnøysundregistrene, Lovdata, the storage places you choose, your bank and any AI assistant you use are services run by others, with terms of their own.</p></div></section>""" + closing("en")
 
 
 # ---- The alternatives -------------------------------------------------------------

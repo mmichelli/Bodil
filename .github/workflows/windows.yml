@@ -28,6 +28,8 @@ jobs:
     timeout-minutes: 60
     env:
       TAG: ${{ github.event.release.tag_name }}
+      # Som i nedlasting.yml: lagringsstedet «Ekorns lagringssted» peker på. Tom: knappen vises ikke.
+      EKORN_STANDARD_LAGER: ${{ vars.EKORN_STANDARD_LAGER }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -156,3 +158,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" fil/* --clobber --repo "$GITHUB_REPOSITORY"
+      # README og nettstedet lenker til «latest». Utgivelsen blir det først når alle filene er lagt
+      # ved: til da peker lenkene på forrige utgave, som har filene sine.
+      - name: Siste utgivelse når alle filene er med
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          har=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          for f in linux-x86_64.tar.gz mac-arm64.tar.gz mac.dmg windows-setup.exe windows-x86_64.zip; do
+            for n in "ekorn-$TAG-$f" "ekorn-$TAG-$f.sha256"; do
+              grep -qxF "$n" <<<"$har" || { echo "$n mangler ennå: $TAG er ikke merket som siste utgivelse."; exit 0; }
+            done
+          done
+          siste=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)
+          if [ -n "$siste" ] && [ "$(printf '%s\n%s\n' "$siste" "$TAG" | sort -V | tail -1)" != "$TAG" ]; then
+            echo "$siste er nyere enn $TAG, og står som siste utgivelse."; exit 0
+          fi
+          gh release edit "$TAG" --latest --repo "$GITHUB_REPOSITORY"

@@ -35,7 +35,7 @@ fn konsern_id(i: usize) -> String {
 
 /// Stegene ved årsslutt: andre kontoer, saldoen, ubetalte regninger og utbytte for året.
 /// Spørsmålet om lånet fra eier kommer i tillegg når selskapet har et slikt lån 31.12.
-const ARSSLUTT_STEG: usize = 4;
+const ARSSLUTT_STEG: usize = 5;
 
 /// Utbetalinger over dette føres ikke som kostnad uten at brukeren har sett på dem.
 const STOR_POST: i64 = 25_000 * 100;
@@ -228,6 +228,11 @@ pub fn camt053_til_csv(xml: &str, aar: i32) -> Result<(String, Vec<String>), Str
 /// kan leses entydig er en feil med linjenummer: en linje hoppes aldri over i stillhet.
 pub fn les_bankeksport(csv: &str, aar: i32) -> Result<Vec<Banklinje>, String> {
     let csv = csv.trim_start_matches('\u{feff}');
+    // Et regneark eller en PDF er ikke tekst, og første «linje» ville blitt uleselige tegn.
+    let start = csv.trim_start();
+    if let Some(slag) = [("PK\u{3}\u{4}", "Excel"), ("%PDF", "PDF"), ("\u{d0}\u{cf}\u{11}", "Excel")].iter().find(|(m, _)| start.starts_with(m)).map(|(_, s)| *s) {
+        return Err(tr!("Dette er en {slag}-fil, ikke en CSV-fil. Last ned transaksjonene på nytt i nettbanken og velg CSV (noen banker kaller det «tekstfil» eller «semikolonseparert»).", slag));
+    }
     let mut linjer = csv.lines().enumerate().filter(|(_, l)| !l.trim().is_empty());
     let Some((_, hode)) = linjer.next() else { return Err(tr!("Bankeksporten er tom. Last ned transaksjonene for året fra nettbanken på nytt.")) };
     let skille = if hode.contains(';') { ';' } else { ',' };
@@ -631,7 +636,7 @@ fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, automatisk: bool, vedtak: O
         Kjop { .. } => (tr!("Kjøpsavtale eller sluttseddel for aksjene"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kostprisen brukes også til å regne ut gevinst eller tap den dagen aksjene selges."), true),
         Salg { .. } => (tr!("Salgsavtale eller sluttseddel for aksjene"), b10(), true),
         SkattBetalt { .. } => (tr!("Skatteoppgjøret eller kravet fra Skatteetaten"), b10(), true),
-        InnskuddEier { .. } | NedbetalingLaan { .. } => (tr!("Låneavtale mellom deg og selskapet"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene gikk inn eller ut, men ikke at de er et lån. Avtalen viser det, og vilkårene: rente, og når lånet skal betales tilbake. Én avtale kan dekke alle linjene om lånet."), true),
+        InnskuddEier { .. } | NedbetalingLaan { .. } => (tr!("Låneavtale mellom deg og selskapet"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene gikk inn eller ut, men ikke at de er et lån. Avtalen viser det, og vilkårene: rente, og når lånet skal betales tilbake. Én avtale kan dekke alle linjene om lånet. Finnes det ingen skriftlig avtale, skriv den nå, slik lånet faktisk er avtalt, og dater den dagen du signerer. Ikke dater den tilbake."), true),
         RenterSelskapslaan { .. } => (tr!("Renteoppgaven eller fakturaen fra långiveren"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene gikk ut, men ikke at de var renter på lånet. Oppgaven fra långiveren viser det."), true),
         // Låneavtalen kreves én gang, i steget om lånet ved årets slutt. Rentene som er
         // lagt til lånet, er ikke en banklinje: oppgaven fra långiveren kreves der.
@@ -656,7 +661,7 @@ pub struct Grunnlag {
 
 // --- Reglene -------------------------------------------------------------------------
 
-fn dato_no(iso: &str) -> String {
+pub(crate) fn dato_no(iso: &str) -> String {
     match iso.split('-').collect::<Vec<_>>().as_slice() {
         [aa, mm, dd] => format!("{dd}.{mm}.{aa}"),
         _ => iso.to_string(),
@@ -1666,7 +1671,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         });
         vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: tr!("Skatten for {fjoraar} ({rest}) kreves ikke inn, og går ut mot årets skattekostnad.", fjoraar, rest = kr(rest)), grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
     }
-    let s = enkelt(
+    let kontoer = enkelt(
         "kontoer",
         tr!("Andre bankkontoer"),
         tr!("Har selskapet andre bankkontoer enn den bankeksporten er fra? Tenk også på sparekonto, valutakonto, kontoer i andre banker og en konto hos Nordnet eller en annen megler."),
@@ -1676,16 +1681,42 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             utenfor("ja", &tr!("Ja, selskapet har flere kontoer"), &tr!("En konto til, også en som står med 0, er utenfor det Ekorn fører i dag. Året stopper, og en regnskapsfører må føre det.")),
         ],
     );
-    let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
-    if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
-        let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
-        let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
-        vv.utenfor = Some(format!("{hva}\n\n{videre}"));
-        vv.utenfor_svar = Some(s.id.clone());
-        vv.merknader = merknader.vist;
-        return Ok(vv);
+    // Det som ikke står i bankfila, og som ville gitt feil tall uten at Ekorn kunne se det.
+    let utenfor_ekorn = Spoersmaal {
+        lov: vec!["sktl 2-38".into(), "sktl 6-24".into(), "rskl 5-3".into(), "asl 7-6".into()],
+        ..enkelt(
+            "utenfor_ekorn",
+            tr!("Det Ekorn ikke fører"),
+            tr!("Gjelder noe av dette for {aar}? Les hele lista før du svarer. Ekorn kan ikke se noe av det i bankfila, og tallene blir feil hvis det er med uten at du sier fra.", aar),
+            vec![
+                tr!("– Selskapet eier, eller har i løpet av året eid, aksjer i et utenlandsk selskap. Reglene for skatt på utbytte og gevinst er andre enn for norske aksjer (skatteloven § 2-38)."),
+                tr!("– Selskapet har betalt megler, advokat eller annen rådgiver for å kjøpe eller selge aksjer. De kostnadene gir ikke fradrag (skatteloven § 6-24)."),
+                tr!("– Et selskap dere eier aksjer i, vedtok i {aar} et utbytte som ikke var kommet inn på kontoen 31.12.", aar),
+                tr!("– Et selskap dere eier aksjer i, er gått konkurs eller blir avviklet, eller aksjene har falt i verdi og ventes ikke å ta seg opp igjen (regnskapsloven § 5-3)."),
+                tr!("– Aksjer er solgt uten at hele salgssummen var betalt 31.12, eller til en pris som avhenger av noe som skjer senere."),
+                tr!("– Selskapet har fått konsernbidrag, eller fått tilbake innbetalt kapital fra et selskap det eier aksjer i."),
+                tr!("– Etter stiftelsen har noen kjøpt, solgt, arvet eller fått aksjer i selskapet i {aar}, eller antallet aksjer eller aksjekapitalen er endret.", aar),
+                tr!("– Generalforsamlingen vedtok i {aar} et tilleggsutbytte eller ekstraordinært utbytte som ikke var betalt ut 31.12.", aar),
+                tr!("– Selskapet har revisor, eller har ikke besluttet å unnlate revisjon (aksjeloven § 7-6). Ekorn sender årsregnskapet som ikke revidert. Enhetsregisteret viser om selskapet har revisor."),
+            ],
+            vec![
+                valg("nei", &tr!("Nei, ingenting av dette"), &tr!("Da føres året slik bankfila og svarene dine viser.")),
+                utenfor("ja", &tr!("Ja, minst én av dem"), &tr!("Det er utenfor det Ekorn fører i dag. Året stopper, og en regnskapsfører må føre det.")),
+            ],
+        )
+    };
+    for s in [kontoer, utenfor_ekorn] {
+        let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
+        if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
+            let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
+            let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
+            vv.utenfor = Some(format!("{hva}\n\n{videre}"));
+            vv.utenfor_svar = Some(s.id.clone());
+            vv.merknader = merknader.vist;
+            return Ok(vv);
+        }
+        vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: svartekst(&s, &svar), grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
     }
-    vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: svartekst(&s, &svar), grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
 
     // Lånet fra eier: langsiktig eller kortsiktig gjeld avhenger av vilkårene.
     let mut laan_kortsiktig = false;
@@ -2300,7 +2331,7 @@ pub fn steg_forklaring(vv: &Veiviser) -> String {
     let (i_alt, n) = (vv.steg_i_alt, vv.banklinjer);
     let slutt = ARSSLUTT_STEG + usize::from(vv.laansteg) + usize::from(vv.skattesteg) + usize::from(vv.selskapslaansteg);
     let fjor = i_alt.saturating_sub(n + slutt);
-    let deler: Vec<String> = [(vv.skattesteg, tr!("skatteoppgjøret for fjoråret")), (true, tr!("andre bankkontoer")), (vv.laansteg, tr!("lånet fra deg")), (vv.selskapslaansteg, tr!("lånet fra selskapet")), (true, tr!("saldoen 31.12")), (true, tr!("ubetalte regninger"))].into_iter().filter(|(med, _)| *med).map(|(_, del)| del).collect();
+    let deler: Vec<String> = [(vv.skattesteg, tr!("skatteoppgjøret for fjoråret")), (true, tr!("andre bankkontoer")), (true, tr!("det Ekorn ikke fører")), (vv.laansteg, tr!("lånet fra deg")), (vv.selskapslaansteg, tr!("lånet fra selskapet")), (true, tr!("saldoen 31.12")), (true, tr!("ubetalte regninger"))].into_iter().filter(|(med, _)| *med).map(|(_, del)| del).collect();
     let liste = tr!("{foran} og {siste}", foran = deler.join(", "), siste = tr!("utbytte"));
     let steg = match (fjor, n) {
         (0, 1) => tr!("Veiviseren har {i_alt} steg: 1 linje i bankeksporten, og {slutt} til slutt ({liste}).", i_alt, slutt, liste),
