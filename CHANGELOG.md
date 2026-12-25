@@ -21,6 +21,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   `ekorn innsending <år>`. Ekorn sier fra når det trengs. Veiviseren kan spørre på nytt om en
   utbetaling som er en del av fjorårets utbytte, eller om et ordinært utbytte som alt sto avsatt.
 - **Det første året i Ekorn, når selskapet skyldte utbytte 01.01:** veiviseren spør når det ble vedtatt.
+- **Et utbytte som var dekket av overkursen:** året stopper nå. Avklar med regnskapsfører om det var
+  tilbakebetaling av innskutt kapital. Det er ikke utbytte, og skal oppgis på en annen måte.
 - **Et år som er sendt, men ikke låst:** lås det med 1.7.0 før du oppgraderer. Ellers må filene lages
   på nytt før året kan låses, og de er da ikke helt like de du sendte.
 - **Et år som er låst,** endres ikke.
@@ -59,6 +61,18 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - To utbytter i året som begge står ubetalt 31.12, og ekstraordinært utbytte på grunnlag av en
   mellombalanse, står i sjekklista over det Ekorn ikke fører.
 - Et utbytte som er gjort om til lån fra eierne, føres ikke ennå. Veiviseren spør og stopper.
+
+### Overkurs
+
+- **Selskapsskjemaet har felt for overkurs,** både det som står i balansen og det aksjonærene har betalt
+  inn i alt. Hentes åpningsbalansen fra Regnskapsregisteret, settes overkursen inn. Før måtte den
+  skrives i `selskap.yaml` for hånd.
+- **Utbytte dekkes ikke av overkursen.** Får aksjonærene tilbake det de har skutt inn, er det ikke
+  utbytte (skatteloven § 10-11). Tidligere førte Ekorn det som utbytte og viste et udekket tap ved
+  siden av overkursen. Nå stopper veiviseren og forklarer hvorfor.
+- **Et feltnavn Ekorn ikke kjenner** under `aapningsbalanse` nevnes når balansen ikke går opp.
+
+### Formatet
 
 I `config.yaml` står vedtakene nå i `utbytte_vedtak`. En eldre `config.yaml` med
 `utbytte_vedtaksdato` leses som før.

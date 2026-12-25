@@ -255,7 +255,8 @@ pub struct Tilstand {
     pub res: Lopende,
     /// Fremførbart underskudd 01.01.
     pub fremfoert: i64,
-    /// Fri egenkapital i sist avsluttede balanse (asl. § 8-1).
+    /// Det som kan deles ut etter sist avsluttede balanse (asl. § 8-1): opptjent egenkapital.
+    /// Overkursen er ikke med, for tilbakebetaling av den er ikke utbytte (sktl. § 10-11).
     pub fri_ek_sist: i64,
     /// Betalbar skatt 01.01: skatten for fjoråret, før noe er betalt.
     pub skatt_ib: i64,
@@ -306,7 +307,7 @@ impl Tilstand {
             bal: Balanse { bank: a.bank, datter: a.datter, tilknyttet: a.tilknyttet, andre: a.andre, aksjekapital: a.aksjekapital, overkurs: a.overkurs, annen_ek: a.annen_ek, laan: a.laan, andre_laan: a.andre_laan, lev: a.lev, skatt: a.skatt, avsatt: a.avsatt },
             res: Lopende::default(),
             fremfoert: a.fremfoert,
-            fri_ek_sist: a.overkurs + a.annen_ek,
+            fri_ek_sist: a.annen_ek,
             skatt_ib: a.skatt,
             fjor: Fjor::default(),
             aar_nr: 0,
@@ -559,8 +560,10 @@ impl Tilstand {
                 }
                 let skatt = self.skattekostnad(u);
                 let ny_ek = self.bal.annen_ek + self.aarsresultat(u) - avsetning - self.res.vedtatt;
-                // Utdeling krever fri egenkapital >= 0 etterpå (asl. § 8-1).
-                if (avsetning > 0 || self.res.vedtatt > 0) && self.bal.overkurs + ny_ek < 0 {
+                // Utdeling krever fri egenkapital >= 0 etterpå (asl. § 8-1). En avsetning dekkes
+                // ikke av overkursen. Et utbytte vedtatt i året hadde dekning da det ble vedtatt:
+                // et tap etterpå kan stå mot overkursen.
+                if (avsetning > 0 && ny_ek < 0) || (self.res.vedtatt > 0 && self.bal.overkurs + ny_ek < 0) {
                     return None;
                 }
                 let s = self.skl_inntekt(u);
@@ -584,7 +587,7 @@ impl Tilstand {
                     avsetning,
                 };
                 t.fremfoert = self.fremfoert_kroner() - if s < 0 { s } else { self.anvendt(u) };
-                t.fri_ek_sist = self.bal.overkurs + ny_ek;
+                t.fri_ek_sist = ny_ek;
                 t.bal.annen_ek = ny_ek;
                 t.bal.lev += u;
                 t.bal.skatt += skatt;
@@ -648,7 +651,7 @@ impl Tilstand {
             ("HovedbokStemmer", hovedbok),
             ("IngenNegativePoster", b.laan >= 0 && b.andre_laan >= 0 && b.lev >= 0 && b.skatt >= 0 && b.avsatt >= 0 && b.datter >= 0 && b.tilknyttet >= 0 && b.andre >= 0 && self.fremfoert >= 0),
             ("VedtattHarDekning", r.vedtatt <= 0 || r.vedtatt <= self.fri_ek_sist),
-            ("UtdelingHarDekning", !(f.avsetning > 0 || f.vedtatt > 0) || self.fri_ek_sist >= 0),
+            ("UtdelingHarDekning", (f.avsetning <= 0 || self.fri_ek_sist >= 0) && (f.vedtatt <= 0 || b.overkurs + self.fri_ek_sist >= 0)),
             ("IngenSkattMedUnderskudd", f.skattekostnad <= 0 || self.fremfoert == 0),
             ("SkattKreverInntekt", f.skattekostnad <= 0 || f.skl_inntekt > f.anvendt),
             ("IkkeKrevdUnder100", r.ikke_krevd <= 0 || (r.ikke_krevd <= self.skatt_ib && self.skatt_ib < 100 * KRONE)),

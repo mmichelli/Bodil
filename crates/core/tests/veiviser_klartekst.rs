@@ -117,6 +117,33 @@ fn sperret_utbytte_forklares_uten_faguttrykk() {
     assert!(nb.contains("bare 15 000 kr igjen å dele ut") && nb.contains("16 000 kr"), "{nb}");
 }
 
+/// Overkurs er innskutt av aksjonærene: Ekorn fører ikke utbytte av den, og sier hvorfor.
+#[test]
+fn overkurs_er_ikke_med_i_det_som_kan_deles_ut() {
+    let selskap = SELSKAP.replace("overkursfond: 0 ", "overkursfond: 40000 ").replace("laan_fra_aksjonaer: 50000 ", "laan_fra_aksjonaer: 10000 ");
+    let bank = BANK.replace("Utbytte til aksjonaer,-10000", "Utbytte til aksjonaer,-16000");
+    let s = kjor(&mut grunnlag(&selskap, &bank), FJOR).neste.unwrap();
+    let sperret = s.valg.iter().find(|x| x.id == "vedtatt").unwrap().sperret.clone().unwrap();
+    assert!(sperret.contains("bare 15 000 kr igjen å dele ut") && sperret.contains("Overkursen på 40 000 kr") && sperret.contains("§ 10-11"), "{sperret}");
+    // Utbytte for året: grensen er opptjent egenkapital, og overkursen nevnes for seg.
+    let mut g = grunnlag(&selskap, BANK);
+    kjor(&mut g, FJOR);
+    let s = loop {
+        let s = v::kjor(&g).unwrap().neste.expect("spørsmålet om utbytte for året");
+        let (valg, felt): (&str, &[(&str, &str)]) = match s.id.as_str() {
+            "utbytte" => break s,
+            "kontoer" | "utenfor_ekorn" => ("nei", &[]),
+            "ubetalte" => ("ingen", &[]),
+            "saldo" => ("oppgi", &[("belop", "67413")]),
+            "laan_vilkaar" => ("langsiktig", &[]),
+            _ => (s.valg.iter().find(|x| x.sperret.is_none() && !x.utenfor && x.felt.is_empty()).unwrap_or_else(|| panic!("{}: {:?}", s.id, s.valg)).id.as_str(), &[]),
+        };
+        g.svar.legg_til(Svar::ny(&s, valg, felt));
+    };
+    let hjelp = s.hjelp.join(" ");
+    assert!(hjelp.contains("Overkursen på 40 000 kr") && hjelp.contains("§ 10-11") && !hjelp.contains("lovens øvre grense"), "{hjelp}");
+}
+
 #[test]
 fn ubetalt_regning_forklares_i_klartekst() {
     let mut g = grunnlag(SELSKAP, BANK);

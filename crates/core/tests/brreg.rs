@@ -191,9 +191,20 @@ fn aapningsbalansen_fylles_fra_aarsregnskapet_uten_aa_gjette_paa_gjelden() {
     let f = vs::fyll_regnskap(&mut s, &r);
     assert_eq!((s.laan_fra_aksjonaer, s.avsatt_utbytte, s.betalbar_skatt, s.leverandoergjeld), (0, 0, 0, 0));
     assert!(f.sjekk.is_empty(), "{:?}", f.sjekk);
-    // Innskutt egenkapital som ikke er aksjekapitalen, settes ikke inn: forskjellen sies.
+    // Innskutt egenkapital utover aksjekapitalen er overkurs, og settes inn. Den kan også være
+    // annen innskutt egenkapital, så det sies.
     let mut s = Skjema { aksjekapital: 20_000, ..Skjema::default() };
     let f = vs::fyll_regnskap(&mut s, &r);
-    assert_eq!(s.aksjekapital, 20_000);
-    assert!(f.sjekk.iter().any(|m| m.contains("overkurs")), "{:?}", f.sjekk);
+    assert_eq!((s.aksjekapital, s.overkursfond), (20_000, 10_000));
+    assert!(f.endret.contains(&("overkursfond", "10000".to_string())), "{:?}", f.endret);
+    assert!(f.sjekk.iter().any(|m| m.contains("overkurs") && m.contains("10 000 kr")), "{:?}", f.sjekk);
+    // Hentes tallene på nytt med riktig aksjekapital, står ikke den gamle overkursen igjen.
+    s.aksjekapital = 30_000;
+    vs::fyll_regnskap(&mut s, &r);
+    assert_eq!(s.overkursfond, 0);
+    // Er aksjekapitalen større enn innskutt egenkapital, er noe galt, og ingenting settes inn.
+    let mut s = Skjema { aksjekapital: 40_000, ..Skjema::default() };
+    let f = vs::fyll_regnskap(&mut s, &r);
+    assert_eq!(s.overkursfond, 0);
+    assert!(f.sjekk.iter().any(|m| m.contains("40 000 kr") && m.contains("30 000 kr")), "{:?}", f.sjekk);
 }

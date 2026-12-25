@@ -32,6 +32,11 @@ pub struct Skjema {
     pub antall_aksjer: i64,
     pub aksjonaerer: Vec<Aksjonaer>,
     pub bankinnskudd: i64,
+    /// Overkurs: det aksjonærene har skutt inn utover aksjekapitalen, slik det står i balansen.
+    pub overkursfond: i64,
+    /// Overkursen aksjonærene har betalt inn i alt, til aksjonærregisteroppgaven. 0 når eieren
+    /// ikke har fylt den inn: da spør `ekorn config`.
+    pub innbetalt_overkurs: i64,
     pub annen_egenkapital: i64,
     pub laan_fra_aksjonaer: i64,
     /// Lån fra et annet selskap, med renter som er lagt til lånet.
@@ -120,6 +125,8 @@ pub fn les_fil(rot: &Path) -> Option<Skjema> {
         antall_aksjer: aksjonaerer.iter().map(|a| a.antall_aksjer).sum(),
         aksjonaerer,
         bankinnskudd: tall(&aap["bankinnskudd"]),
+        overkursfond: tall(&aap["overkursfond"]),
+        innbetalt_overkurs: tall(&sel["innbetalt_overkurs"]),
         annen_egenkapital: tall(&aap["annen_egenkapital"]),
         laan_fra_aksjonaer: tall(&aap["laan_fra_aksjonaer"]),
         andre_langsiktige_laan: tall(&aap["andre_langsiktige_laan"]),
@@ -268,6 +275,11 @@ pub fn feil(s: &Skjema) -> Vec<(String, String)> {
             legg("laangiver_org_nummer", tr!("Skriv organisasjonsnummeret til långiveren: 9 siffer med riktig kontrollsiffer. Det står på låneavtalen og i Enhetsregisteret."));
         }
     }
+    for (id, belop) in [("overkursfond", s.overkursfond), ("innbetalt_overkurs", s.innbetalt_overkurs)] {
+        if belop < 0 {
+            legg(id, tr!("Overkursen kan ikke være mindre enn 0. Et underskudd står i annen egenkapital, med minus foran."));
+        }
+    }
     if s.andre_langsiktige_laan < 0 {
         legg("andre_langsiktige_laan", tr!("Lånet kan ikke være mindre enn 0."));
     }
@@ -295,7 +307,7 @@ pub fn feil(s: &Skjema) -> Vec<(String, String)> {
 /// bankinnskuddet og eierpostene som ikke er kjøpt i et år Ekorn fører.
 pub fn aapning_sider(s: &Skjema) -> (i64, i64) {
     let eiendeler = s.bankinnskudd + s.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).map(|p| p.kostpris).sum::<i64>();
-    let ek_gjeld = s.aksjekapital + s.annen_egenkapital + s.laan_fra_aksjonaer + s.andre_langsiktige_laan + s.avsatt_utbytte + s.betalbar_skatt + s.leverandoergjeld;
+    let ek_gjeld = s.aksjekapital + s.overkursfond + s.annen_egenkapital + s.laan_fra_aksjonaer + s.andre_langsiktige_laan + s.avsatt_utbytte + s.betalbar_skatt + s.leverandoergjeld;
     (eiendeler, ek_gjeld)
 }
 
@@ -334,6 +346,20 @@ fn sett(linjer: &mut [String], seksjon: &str, nokkel: &str, verdi: &str, komment
     let Some(start) = linjer.iter().position(|l| l.split('#').next().unwrap_or_default().trim_end() == format!("{seksjon}:")) else { return };
     let slutt = linjer.iter().enumerate().skip(start + 1).find(|(_, l)| !l.is_empty() && !l.starts_with(' ') && !l.starts_with('#')).map_or(linjer.len(), |(i, _)| i);
     sett_i(&mut linjer[start + 1..slutt], nokkel, verdi, kommentar);
+}
+
+/// Setter et felt som kan mangle i seksjonen. Mangler linja, legges den inn rett foran `foer`,
+/// og er `verdi` `None`, tas den ut.
+fn sett_eller_legg(linjer: &mut Vec<String>, seksjon: &str, nokkel: &str, foer: &str, verdi: Option<i64>) {
+    let er = |l: &String, k: &str| l.strip_prefix("  ").is_some_and(|l| l.starts_with(&format!("{k}:")));
+    let Some(verdi) = verdi else { return linjer.retain(|l| !er(l, nokkel)) };
+    if linjer.iter().any(|l| er(l, nokkel)) {
+        return sett(linjer, seksjon, nokkel, &verdi.to_string(), None);
+    }
+    let start = linjer.iter().position(|l| l.split('#').next().unwrap_or_default().trim_end() == format!("{seksjon}:")).unwrap_or(linjer.len());
+    if let Some(i) = linjer[start..].iter().position(|l| er(l, foer)) {
+        linjer.insert(start + i, format!("  {nokkel}: {verdi}"));
+    }
 }
 
 fn sitat(t: &str) -> String {
@@ -382,6 +408,8 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
         }
         linjer.splice(start..slutt, nye);
     }
+    sett_eller_legg(&mut linjer, "selskap", "innbetalt_overkurs", "aksjekapital", (s.innbetalt_overkurs != 0).then_some(s.innbetalt_overkurs));
+    sett_eller_legg(&mut linjer, "aapningsbalanse", "overkursfond", "annen_egenkapital", Some(s.overkursfond));
     for (k, v) in [("bankinnskudd", s.bankinnskudd), ("annen_egenkapital", s.annen_egenkapital), ("laan_fra_aksjonaer", s.laan_fra_aksjonaer), ("andre_langsiktige_laan", s.andre_langsiktige_laan), ("avsatt_utbytte", s.avsatt_utbytte), ("betalbar_skatt", s.betalbar_skatt), ("leverandoergjeld", s.leverandoergjeld)] {
         sett(&mut linjer, "aapningsbalanse", k, &v.to_string(), None);
     }

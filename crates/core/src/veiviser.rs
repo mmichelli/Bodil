@@ -563,6 +563,17 @@ pub struct Bilagskrav {
     pub paakrevd: bool,
 }
 
+/// Når selskapet har overkurs: hvorfor den ikke er regnet med i det som kan deles ut.
+fn overkurs_ikke_med(overkurs: i64) -> Option<String> {
+    (overkurs > 0).then(|| tr!("Overkursen på {overkurs} er ikke med. Aksjonærene har skutt den inn, og får de den tilbake, er det ikke uten videre utbytte for dem (skatteloven § 10-11). Det fører ikke Ekorn: avklar med regnskapsfører.", overkurs = kr(overkurs)))
+}
+
+/// Et utbytte vedtatt i året som ikke har dekning i sist godkjente årsregnskap.
+fn uten_dekning(tilstand: &Tilstand, belop: i64, aar: i32) -> String {
+    let grunn = tr!("Ved forrige årsavslutning hadde selskapet {fri} å dele ut, og {delt} av det er alt delt ut i {aar}. {belop} til har ikke dekning (aksjeloven § 8-1). Se etter i protokollen, og avklar med regnskapsfører hvis beløpet er riktig.", fri = kr(tilstand.fri_ek_sist), delt = kr(tilstand.res.vedtatt), aar, belop = kr(belop));
+    [Some(grunn), overkurs_ikke_med(tilstand.bal.overkurs)].into_iter().flatten().collect::<Vec<_>>().join(" ")
+}
+
 /// Hvilket felt i `aapningsbalanse` et avvik trolig gjelder. Gjeld fra i fjor som er lagt inn
 /// uten at egenkapitalen er satt ned like mye, er den vanligste feilen.
 fn aapning_hint(a: &crate::modell::Aapning, avvik: i64, fjoraar: i32) -> String {
@@ -865,7 +876,7 @@ fn ubetalt_vedtak(svar: &Svar, aar: i32, tilstand: &Tilstand, forslag_fjor: i64)
         return Err(tr!("Betalingsdagen {forfall} er mer enn seks måneder etter vedtaket {vedtak}, og det kan den ikke være (aksjeloven § 8-3). Se etter i protokollen, og avklar med regnskapsfører hvis den sier det.", forfall = dato_no(&forfall), vedtak = dato_no(&vedtak.dato)));
     }
     if tilstand.utfoer(&Hendelse::UtbytteVedtattUbetalt { belop }).is_none() {
-        return Err(tr!("Ved forrige årsavslutning hadde selskapet {fri} å dele ut, og {delt} av det er alt delt ut i {aar}. {belop} til har ikke dekning (aksjeloven § 8-1). Se etter i protokollen, og avklar med regnskapsfører hvis beløpet er riktig.", fri = kr(tilstand.fri_ek_sist), delt = kr(tilstand.res.vedtatt), aar, belop = kr(belop)));
+        return Err(uten_dekning(tilstand, belop, aar));
     }
     let ikke_forfalt = !forfall.starts_with(&format!("{aar}-"));
     Ok((vedtak, ikke_forfalt))
@@ -1040,6 +1051,7 @@ impl Regler<'_> {
                     deler.push(tr!("Av det er {delt} allerede delt ut i år.", delt = kr(tilstand.res.vedtatt)));
                 }
                 deler.push(tr!("Derfor kan ikke {belop} føres som utbytte vedtatt i år: et slikt utbytte må dekkes av det som var igjen i sist godkjente årsregnskap, ikke av årets resultat (aksjeloven § 8-1).", belop));
+                deler.extend(overkurs_ikke_med(b.overkurs));
                 deler.push(if b.laan > 0 { tr!("Var det nedbetaling av lånet selskapet har fra deg, velg det. Ellers: snakk med en regnskapsfører.") } else { tr!("Snakk med en regnskapsfører om hva utbetalingen var.") });
                 deler.join(" ")
             }
@@ -1366,7 +1378,8 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             tr!("Åpningsbalansen går ikke opp: eiendeler er {eiendeler}, egenkapital og gjeld er {ek_gjeld}. Rett {fjoraar}/regnskap.md før året føres. Er fjoråret låst, er fila endret etter låsingen: ekorn kontroller viser hva, og fila skal da legges tilbake slik den var.", eiendeler, ek_gjeld, fjoraar)
         } else {
             let grunn = tr!("Åpningsbalansen går ikke opp: eiendeler er {eiendeler}, egenkapital og gjeld er {ek_gjeld}. Fyll inn åpningsbalansen («Fyll inn åpningsbalansen» på oversikten, eller aapningsbalanse og eierposter i selskap.yaml) før året føres.", eiendeler, ek_gjeld);
-            format!("{grunn} {}", aapning_hint(&aapning, avvik, fjoraar))
+            let hint = g.selskap.ukjente_felt().unwrap_or_else(|| aapning_hint(&aapning, avvik, fjoraar));
+            format!("{grunn} {hint}")
         });
     }
 
@@ -1595,7 +1608,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                         Hendelse::Salg { kost, kategori, .. } => tr!("Kostprisen {kost} er større enn det som står på linjen ({linja}). Sjekk kostprisen i kjøpsavtalen.", kost = kr(*kost), linja = kr(tilstand.bal.eierposter(*kategori))),
                         Hendelse::UtbetalingAvsetning { belop } => tr!("Utbyttedelen {del} er større enn utestående avsatt utbytte ({avsatt}). Oppgi et lavere beløp.", del = kr(*belop), avsatt = kr(tilstand.bal.avsatt)),
                         Hendelse::NedbetalingLaan { belop } => tr!("Nedbetalingsdelen {del} er større enn utestående lån fra aksjonær ({laan}). Oppgi et høyere beløp for utbyttet.", del = kr(*belop), laan = kr(tilstand.bal.laan)),
-                        Hendelse::UtbytteVedtatt { belop } => tr!("Ved forrige årsavslutning hadde selskapet {fri} å dele ut, og {delt} av det er alt delt ut i {aar}. {belop} til har ikke dekning (aksjeloven § 8-1). Se etter i protokollen, og avklar med regnskapsfører hvis beløpet er riktig.", fri = kr(tilstand.fri_ek_sist), delt = kr(tilstand.res.vedtatt), aar, belop = kr(*belop)),
+                        Hendelse::UtbytteVedtatt { belop } => uten_dekning(&tilstand, *belop, aar),
                         _ => tr!("Ekorn kan ikke føre dette valget slik regnskapet står nå. Velg et annet svar. Er svaret riktig, avklar med regnskapsfører."),
                     };
                     spoer!(Spoersmaal { feil: Some(feil), ..s })
@@ -2055,19 +2068,31 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     };
     vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: "ubetalte".into(), tittel: s.tittel.clone(), utfall, grunn: ditt_svar(), automatisk: false, linje: None, valgt: None, spoersmaal: None });
 
-    let fri_ek = tilstand.bal.overkurs + tilstand.bal.annen_ek + tilstand.aarsresultat(sum_ubetalt) - tilstand.res.vedtatt;
+    let overkurs = tilstand.bal.overkurs;
+    let fri_ek = tilstand.bal.annen_ek + tilstand.aarsresultat(sum_ubetalt) - tilstand.res.vedtatt;
     let mut belop = valg("belop", &tr!("Ja, styret foreslår utbytte"), &tr!("Avsettes som gjeld per 31.12 og reduserer egenkapitalen i år. Generalforsamlingen vedtar det når den godkjenner årsregnskapet."));
     belop.felt.push(belopsfelt("belop", &tr!("Utbytte for året")));
     if fri_ek <= 0 {
-        belop.sperret = Some(tr!("Fri egenkapital etter årets resultat er {fri}. Det er ikke noe å dele ut (aksjeloven § 8-1).", fri = kr(fri_ek)));
+        belop.sperret = Some(match overkurs_ikke_med(overkurs) {
+            Some(m) => format!("{} {m}", tr!("Opptjent egenkapital etter årets resultat er {fri}. Det er ikke noe overskudd å dele ut.", fri = kr(fri_ek))),
+            None => tr!("Fri egenkapital etter årets resultat er {fri}. Det er ikke noe å dele ut (aksjeloven § 8-1).", fri = kr(fri_ek)),
+        });
     }
     // Loven setter en øvre grense for utbyttet. Den sier ikke at pengene finnes.
     let b = &tilstand.bal;
     let ledig = b.bank - b.lev - b.skatt - b.avsatt - sum_ubetalt;
-    let mut hjelp = vec![
-        tr!("Årsresultatet er {resultat}. Fri egenkapital etter årets resultat er {fri}: mer enn det kan ikke deles ut (aksjeloven § 8-1).", resultat = kr(tilstand.aarsresultat(sum_ubetalt)), fri = kr(fri_ek)),
-        tr!("Det er lovens øvre grense, ikke et råd. Selskapet har {bank} i banken, og skal ha nok igjen til å betale regningene sine.", bank = kr(b.bank)),
-    ];
+    let resultat = kr(tilstand.aarsresultat(sum_ubetalt));
+    let mut hjelp = match overkurs_ikke_med(overkurs) {
+        Some(m) => vec![
+            tr!("Årsresultatet er {resultat}. Opptjent egenkapital etter årets resultat er {fri}, og Ekorn fører ikke et større utbytte enn det.", resultat, fri = kr(fri_ek)),
+            m,
+            tr!("Det er en øvre grense, ikke et råd. Selskapet har {bank} i banken, og skal ha nok igjen til å betale regningene sine.", bank = kr(b.bank)),
+        ],
+        None => vec![
+            tr!("Årsresultatet er {resultat}. Fri egenkapital etter årets resultat er {fri}: mer enn det kan ikke deles ut (aksjeloven § 8-1).", resultat, fri = kr(fri_ek)),
+            tr!("Det er lovens øvre grense, ikke et råd. Selskapet har {bank} i banken, og skal ha nok igjen til å betale regningene sine.", bank = kr(b.bank)),
+        ],
+    };
     if tilstand.res.vedtatt > 0 {
         hjelp.insert(0, tr!("Utbyttet på {belop} som ble vedtatt i {aar}, er alt ført. Dette gjelder et nytt utbytte, som betales i {neste}.", belop = kr(tilstand.res.vedtatt), aar, neste = aar + 1));
     }
@@ -2085,7 +2110,13 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     let avsetning = if svar.valg == "belop" {
         match svar.belop("belop").filter(|b| *b > 0) {
             Some(b) if b <= fri_ek => b,
-            Some(b) => spoer!(Spoersmaal { feil: Some(tr!("{belop} har ikke dekning: fri egenkapital etter årets resultat er {fri} (aksjeloven § 8-1). Velg et lavere beløp, eller svar nei.", belop = kr(b), fri = kr(fri_ek))), ..s }),
+            Some(b) => {
+                let feil = match overkurs_ikke_med(overkurs) {
+                    Some(m) => format!("{} {m}", tr!("{belop} er mer enn Ekorn kan føre: opptjent egenkapital etter årets resultat er {fri}. Velg et lavere beløp, eller svar nei.", belop = kr(b), fri = kr(fri_ek))),
+                    None => tr!("{belop} har ikke dekning: fri egenkapital etter årets resultat er {fri} (aksjeloven § 8-1). Velg et lavere beløp, eller svar nei.", belop = kr(b), fri = kr(fri_ek)),
+                };
+                spoer!(Spoersmaal { feil: Some(feil), ..s })
+            }
             None => spoer!(Spoersmaal { feil: Some(tr!("Oppgi et beløp over 0, eller svar nei.")), ..s }),
         }
     } else {
@@ -2177,7 +2208,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         vv.utenfor = Some(tr!(
             "Året kan ikke avsluttes: utbyttet som er vedtatt i året ({utbytte}) gir negativ fri egenkapital per 31.12 ({fri}). Utdelingen kan være ulovlig (aksjeloven §§ 8-1 og 3-7). Avklar med regnskapsfører.",
             utbytte = kr(foer.res.vedtatt),
-            fri = kr(fri_ek)
+            fri = kr(overkurs + fri_ek)
         ));
         vv.merknader = merknader.vist;
         return Ok(vv);
