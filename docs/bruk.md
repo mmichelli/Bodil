@@ -46,7 +46,9 @@ Det som er bokført skal kunne dokumenteres (bokføringsloven § 10). Ekorn utle
 | Kjøp eller salg av aksjer | Avtale eller sluttseddel | påkrevd |
 | Betaling av skatt | Skatteoppgjøret | påkrevd |
 | Bankinnskuddet 31.12 | Årsoppgaven fra banken | påkrevd |
-| Lån fra deg til selskapet | Låneavtale | anbefalt |
+| Lån fra deg til selskapet | Låneavtale. Finnes det ingen skriftlig, skriver du den nå og daterer den dagen du signerer | påkrevd |
+| Åpningsbalansen og fjorårets tall, når du har skrevet dem inn selv | Fjorårets årsregnskap, slik det ble sendt inn | påkrevd |
+| Fremførbart underskudd du har skrevet inn selv | Fjorårets skattemelding, slik den ble levert | påkrevd |
 | Utbytte mottatt | Utbyttemelding fra selskapet | anbefalt |
 
 Bankgebyrer og bankrenter er dokumentert av bankens egne utskrifter. Du trenger ingen kontokoder: dem setter Ekorn.
@@ -103,7 +105,7 @@ ekorn ny-nokkel                          # én gang: lag krypteringsnøkkelen
 ekorn lager                              # velg minst tre lagringssteder, og lag kopiene
 ```
 
-Et låst år endres aldri. Låsen har sjekksummen av hver fil, og `ekorn kontroller` oppdager enhver endring. En feil i et låst år rettes med et bilag i det åpne året, se [Arbeidsflyt og låsing](arbeidsflyt.md). Mister du både maskinen og nøkkelen, kan ingen lese kopiene: skriv ut gjenopprettingsarket (`ekorn lager gjenopprettingsark`). Se [Lagring](lagring.md).
+Et låst år endres aldri. Låsen har sjekksummen av hver fil, og `ekorn kontroller` oppdager enhver endring. En feil i et låst år rettes i det åpne året. Den rettelsen kan veiviseren ikke føre ennå, så ta den med en regnskapsfører, se [Arbeidsflyt og låsing](arbeidsflyt.md). Mister du både maskinen og nøkkelen, kan ingen lese kopiene: skriv ut gjenopprettingsarket (`ekorn lager gjenopprettingsark`). Se [Lagring](lagring.md).
 
 ## Når noe ikke stemmer
 

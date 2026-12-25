@@ -361,9 +361,13 @@ fn main() {
                 println!("{}\n", tr!("{navn} · {mappe}", navn, mappe = rot.display()));
             }
             // Det som må rettes i selskap.yaml, før veiviseren stopper på det.
+            let mut maa_rettes = false;
             if rot.join("selskap.yaml").exists() {
                 match kjerne::selskap_klart(&rot) {
-                    Err(feil) => println!("{feil}\n"),
+                    Err(feil) => {
+                        maa_rettes = true;
+                        println!("{feil}\n");
+                    }
                     Ok(s) => {
                         if let Some(merk) = kjerne::eksempeldata(&s) {
                             println!("{merk}\n");
@@ -387,7 +391,7 @@ fn main() {
             } else if let Some(m) = kjerne::aapning_uferdig(&rot, kjerne::aapningsaar(&rot)).filter(|_| aarene.is_empty()) {
                 // Ingen årskort ennå: det som står i veien, sies her.
                 println!("{m}\n");
-            } else if aarene.is_empty() {
+            } else if aarene.is_empty() && !maa_rettes {
                 println!("{}", tr!("Selskapet er på plass. Neste steg: last ned transaksjonene for året fra nettbanken som CSV, og kjør\n  ekorn foer <år> --bank <fila fra banken>"));
                 println!();
             }
@@ -854,7 +858,7 @@ fn main() {
                 None => {
                     let poster = kjerne::aksjeposter_i_aar(&rot, a).unwrap_or_default().join(", ");
                     println!("{}\n", tr!("Tallgrunnlaget for innsendingen lages fra det kontrollerte regnskapet. Ett tall står ikke der:"));
-                    println!("{}\n", tr!("Formuesverdien av aksjene selskapet eier per 31.12.{a}: {poster}. Den skal i skattemeldingen.\nVerdien per aksje står i aksjeoppgaven (RF-1088) fra hvert av dem. Gang den med antallet aksjer, og legg sammen for alle aksjene selskapet eier.\nKostprisen er ikke formuesverdien. Vet du den ikke ennå, skriv «vet ikke»: aksjonærregisteroppgaven trenger den ikke, og kan sendes først.", a, poster));
+                    println!("{}\n", tr!("Formuesverdien av aksjene selskapet eier per 31.12.{a}: {poster}. Den skal i skattemeldingen.\nVerdien per aksje står i aksjeoppgaven (RF-1088), som Skatteetaten sender aksjonærene. Du kan også spørre selskapet du eier aksjer i. Gang den med antallet aksjer, og legg sammen for alle aksjene selskapet eier.\nKostprisen er ikke formuesverdien. Vet du den ikke ennå, skriv «vet ikke»: aksjonærregisteroppgaven trenger den ikke, og kan sendes først.", a, poster));
                     loop {
                         match spoer(&format!("{} ", tr!("Formuesverdien av aksjene (kroner):"))) {
                             None => break None,

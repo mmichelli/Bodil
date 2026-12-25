@@ -51,6 +51,9 @@ en: National identity number (11 digits)
 nb: Fødselsnummeret har 11 siffer, men kontrollsifrene stemmer ikke. Se etter en skrivefeil.
 en: The national identity number has 11 digits, but the check digits don't match. Look for a typo.
 
+nb: Dette er samme fødselsnummer som hos {navn}. Hver aksjonær står én gang, med alle aksjene sine.
+en: This is the same national identity number as {navn} has. Each shareholder is listed once, with all their shares.
+
 nb: Heller fylle inn fila selv? Lag bare malen
 en: Rather fill in the file yourself? Make only the template
 

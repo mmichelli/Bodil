@@ -5,12 +5,14 @@ use std::path::Path;
 
 use ekorn_core::kjerne::{self, Svarutfall};
 
+mod felles;
+
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");
 
 fn svar(rot: &Path, valg: &str, felt: &[(&str, &str)]) -> Svarutfall {
     let s = kjerne::veiviser_naa(rot, 2025).unwrap().neste.expect("et spørsmål venter");
-    kjerne::veiviser_svar(rot, 2025, &s, valg, felt).unwrap()
+    felles::forbi_sjekklista(rot, 2025, kjerne::veiviser_svar(rot, 2025, &s, valg, felt).unwrap())
 }
 
 fn ok(u: Svarutfall) {
@@ -217,6 +219,25 @@ fn vedtaksdato_til_config_kan_ikke_motsi_svaret_i_veiviseren() {
     let e = kjerne::skriv_config(rot, 2025, Some(0), Some("2025-07-01")).unwrap_err();
     assert!(e.contains("2025-06-01") && e.contains("veiviseren"), "{e}");
     kjerne::skriv_config(rot, 2025, Some(0), Some("01.06.2025")).unwrap();
+}
+
+/// Datoen for utbyttevedtaket rettes i veiviseren etter at tallgrunnlaget er laget. Da er
+/// config.yaml utdatert: aksjonærregisteroppgaven ville ellers fått den gamle datoen.
+#[test]
+fn rettet_vedtaksdato_gjoer_tallgrunnlaget_utdatert() {
+    let t = foert(&gyldig());
+    let rot = t.path();
+    kjerne::skriv_config(rot, 2025, Some(0), None).unwrap();
+    assert_eq!(kjerne::config_avvik(rot, 2025), None);
+    let sti = rot.join("2025/svar.yaml");
+    let svar = fs::read_to_string(&sti).unwrap();
+    assert!(svar.contains("2025-06-01"), "{svar}");
+    fs::write(&sti, svar.replace("2025-06-01", "2025-06-10")).unwrap();
+    kjerne::veiviser_skriv(rot, 2025, false, "2026-12-18").unwrap();
+    let grunn = kjerne::config_avvik(rot, 2025).expect("datoen i config.yaml er den gamle");
+    assert!(grunn.contains("ekorn config 2025"), "{grunn}");
+    kjerne::skriv_config(rot, 2025, Some(0), None).unwrap();
+    assert_eq!(kjerne::config_avvik(rot, 2025), None);
 }
 
 #[test]

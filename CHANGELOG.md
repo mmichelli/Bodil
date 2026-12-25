@@ -13,11 +13,68 @@ sender Ekorn selv, og Wenche er ikke lenger en del av verktøyet.
 
 ## [1.7.0]
 
+Første utgave etter 1.6.1. Det som var planlagt som 1.6.2, ble ikke gitt ut for seg og står nederst
+her.
+
+### Oppgraderer du fra 1.6.1 eller eldre
+
+- **Et år som ikke er sendt inn:** kjør `ekorn foer <år>` først. Veiviseren har fått ett nytt
+  spørsmål til slutt, en sjekkliste over det Ekorn ikke fører, og noen år får ett til. Lag så
+  filene på nytt med `ekorn config <år>` og `ekorn innsending <år>`.
+- **Et år som er låst:** Ekorn endrer det ikke. Kontrollen kan si at skatten er regnet på den gamle
+  måten. Det er en opplysning, ikke en feil du skal rette i mappa.
+- **Har du sendt inn en skattemelding laget med 1.5.0 til 1.6.1,** og selskapet hadde foreslått
+  utbytte, skatt å betale eller ingen aksjer 31.12, kan formuen bak aksjene være oppgitt feil. Se på
+  tallene sammen med en regnskapsfører, og få levert endret skattemelding hvis de er feil.
+
+### Ekorn spør om det den ikke kan se, og stopper heller enn å sende noe galt
+
+Fem gjennomganger av 1.7.0 før utgivelse fant tilfeller der Ekorn førte året og laget filene uten
+et ord, selv om tallene ble feil. De fleste gjelder noe som ikke står i bankfila. Ekorn fører dem
+fortsatt ikke, men sier nå fra og stopper, slik at en regnskapsfører kan ta året.
+
+- **Ny sjekkliste til slutt i veiviseren: «Det Ekorn ikke fører».** Ett spørsmål med ni punkter:
+  aksjer i et utenlandsk selskap, megler eller rådgiver betalt for kjøp eller salg av aksjer,
+  utbytte et selskap du eier i har vedtatt men ikke betalt, konkurs eller varig verdifall, salg der
+  ikke hele summen er betalt, konsernbidrag eller tilbakebetalt kapital, nye eiere eller endret
+  aksjekapital, tilleggsutbytte som ikke er betalt ut, og revisjon. Svarer du ja, stopper året.
+  Tidligere ble alt dette ført som om det ikke fantes: et selskap med revisor fikk for eksempel
+  årsregnskapet sendt som «ikke revidert».
+- **Overkurs.** Har balansen overkursfond, må `selskap.yaml` si hvor mye overkurs aksjonærene har
+  betalt inn (`selskap: innbetalt_overkurs`). Uten tallet lager ikke `ekorn config` filene.
+  Tidligere sto innbetalt overkurs som 0 i aksjonærregisteroppgaven.
+- **Avsatt utbytte som ikke er betalt i året.** Aksjonærregisteroppgaven skal ha utbyttet det året
+  det ble vedtatt. Ekorn tar det med når det betales, så `ekorn config` stopper når noe av
+  avsetningen står ubetalt 31.12, og året etter når det betales. Tidligere manglet utbyttet i
+  oppgaven det ene året og kom med feil dato det neste.
+- **Utbytte betalt før generalforsamlingen.** Er utbetalingen datert før møtet i fjorårets
+  protokoll, stopper `ekorn config` og viser til aksjeloven § 8-2. Ble møtet holdt tidligere enn
+  protokollen sier, oppgir du datoen med `--vedtaksdato`.
+- **To utbyttevedtak i ett år** kunne slås sammen til én utdeling med `--vedtaksdato`. Det går
+  ikke lenger: hver utdeling skal stå for seg i oppgaven, og Ekorn skriver bare én.
+- **To aksjonærer med samme fødselsnummer** godtas ikke lenger, verken i skjemaet eller i
+  `selskap.yaml`.
+- **Et tall i `selskap.yaml` som ikke kan leses** («45 000», «45000 kr», «45000,50», «45.000»,
+  «25 %») stopper med navnet på feltet. Tidligere ble det lest som 0, eller som 45.
+  Organisasjonsnummeret kan skrives med mellomrom.
+- **Feil innrykk i `selskap.yaml`:** meldingen sier hvilken linje, og `ekorn` skriver ikke lenger
+  «Selskapet er på plass» rett etter en feil.
+- **Rettet vedtaksdato:** rettes datoen for et utbyttevedtak i veiviseren etter at `ekorn config`
+  er kjørt, sier Ekorn at tallgrunnlaget er utdatert. Tidligere sto den gamle datoen igjen.
+- **Lån fra deg til selskapet:** veiviseren sier hva du gjør når det ikke finnes en skriftlig
+  avtale (skriv den nå, og dater den dagen du signerer).
+- **Feil filtype som bankfil:** en Excel- eller PDF-fil gir en melding om å velge CSV, ikke
+  uleselige tegn.
+- **Skattemeldingen:** `ekorn innsending` ber ikke lenger om partsnummeret. Ekorn henter det selv
+  når du sender.
+- **Aksjeoppgaven (RF-1088)** kommer fra Skatteetaten, ikke fra selskapene du eier aksjer i, slik
+  appen og veiledningen sa.
+- **Utgivelsen:** en ny utgave merkes ikke som «siste» før alle nedlastingene er lagt ved, så
+  nedlastingslenkene aldri peker på en utgave uten filer.
+
 ### Rettet: tall og opplysninger i skattemeldingen
 
-Feilene fantes i alle versjoner der Ekorn lager skattemeldingen selv. Har du laget filene for et år
-som ikke er sendt inn, lager du dem på nytt med `ekorn config <år>` og `ekorn innsending <år>`.
-Sier Ekorn at regnskapet ikke lenger er det veiviseren gir, kjører du `ekorn foer <år>` først.
+Feilene fantes i alle versjoner der Ekorn lager skattemeldingen selv.
 
 - **Formuen bak aksjene er med også når selskapet ikke eier aksjer 31.12**, eller aksjene er verdt
   0 kroner. Før falt hele formuesdelen bort, også pengene i banken.
@@ -125,8 +182,6 @@ Sier Ekorn at regnskapet ikke lenger er det veiviseren gir, kjører du `ekorn fo
 - **Svaret etter låsing er kort**, i alle appene: hvor mange filer som bare finnes ett sted, i stedet
   for navnet på hver av dem. Navnene står i `laast.json`.
 - **Er maskinen satt til mindre bevegelse, står alt stille.** Du venter aldri på en bevegelse.
-
-## [1.6.2]
 
 ### Ett lagringssted er ikke nok, heller ikke Ekorns eget
 
@@ -999,8 +1054,7 @@ Første versjonerte utgave.
 
 **Testet mot Wenche ≥ 0.24.0.**
 
-[1.7.0]: https://github.com/mmichelli/Ekorn/compare/v1.6.2...v1.7.0
-[1.6.2]: https://github.com/mmichelli/Ekorn/compare/v1.6.1...v1.6.2
+[1.7.0]: https://github.com/mmichelli/Ekorn/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/mmichelli/Ekorn/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/mmichelli/Ekorn/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/mmichelli/Ekorn/releases/tag/v1.5.0

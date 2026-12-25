@@ -247,6 +247,10 @@ pub fn feil(s: &Skjema) -> Vec<(String, String)> {
             });
         } else if !crate::innsending::aksjonaerregister::fnr_modulus11_ok(&fnr) {
             legg(&id("fodselsnummer"), tr!("Fødselsnummeret har 11 siffer, men kontrollsifrene stemmer ikke. Se etter en skrivefeil."));
+        } else if let Some(j) = s.aksjonaerer[..i].iter().position(|b| uten_mellomrom(&b.fodselsnummer) == fnr) {
+            let foerste = s.aksjonaerer[j].navn.trim();
+            let navn = if foerste.is_empty() { tr!("aksjonær {nr}", nr = j + 1) } else { foerste.to_string() };
+            legg(&id("fodselsnummer"), tr!("Dette er samme fødselsnummer som hos {navn}. Hver aksjonær står én gang, med alle aksjene sine.", navn));
         }
         if a.antall_aksjer <= 0 {
             legg(&id("antall_aksjer"), tr!("Skriv hvor mange aksjer aksjonæren eier, for eksempel 150."));

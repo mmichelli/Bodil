@@ -6,6 +6,8 @@ use std::path::Path;
 use ekorn_core::kjerne::{self, Sendes, Svarutfall};
 use ekorn_core::sending::{maskinporten, Foresporsel, Miljo, Svar, Transport};
 
+mod felles;
+
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");
 const FNR: &str = "24847799354";
@@ -30,7 +32,7 @@ fn sett(rot: &Path, hva: Sendes, miljo: Miljo) -> String {
 
 fn svar(rot: &Path, valg: &str, felt: &[(&str, &str)]) {
     let s = kjerne::veiviser_naa(rot, 2025).unwrap().neste.expect("et spørsmål venter");
-    if let Svarutfall::Avvist(f) = kjerne::veiviser_svar(rot, 2025, &s, valg, felt).unwrap() {
+    if let Svarutfall::Avvist(f) = felles::forbi_sjekklista(rot, 2025, kjerne::veiviser_svar(rot, 2025, &s, valg, felt).unwrap()) {
         panic!("avvist: {f}");
     }
 }

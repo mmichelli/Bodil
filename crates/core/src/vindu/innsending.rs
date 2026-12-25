@@ -513,6 +513,7 @@ mod tester {
         svar(rot, "laan_inn", &[]);
         svar(rot, "vedtatt", &[("vedtaksdato", "2025-06-01"), ("slag", "ordinaert"), ("fjor_godkjent", "2025-06-01")]);
         svar(rot, "nei", &[]);
+        svar(rot, "nei", &[]);
         svar(rot, "langsiktig", &[]);
         svar(rot, "oppgi", &[("belop", "67413")]);
         svar(rot, "ingen", &[]);

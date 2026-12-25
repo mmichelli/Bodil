@@ -1,6 +1,6 @@
 # Appen
 
-Ekorn har en app som viser hvor hvert regnskapsår står, hva som er neste steg, og når fristene er. Veiviseren fører året, og resten av stegene (bilag, gjennomgang, protokoll, tallgrunnlag, filer, låsing og kryptert kopi) er knapper på årskortet. Appen er skrevet i Rust og bruker plattformens eget grensesnitt. Den er ikke en nettside i et vindu, og ingenting går ut av maskinen uten at du ber om det: søket i Brønnøysundregistrene, innsendingen og kopiene til lagringsstedene.
+Ekorn har en app som viser hvor hvert regnskapsår står, hva som er neste steg, og når fristene er. Veiviseren fører året, og resten av stegene (bilag, gjennomgang, protokoll, tallgrunnlag, filer, låsing og kryptert kopi) er knapper på årskortet. Appen er skrevet i Rust og bruker plattformens eget grensesnitt. Den er ikke en nettside i et vindu, og ingenting går ut av maskinen uten at du ber om det: søket i Brønnøysundregistrene, transaksjonene fra banken Folio, innsendingen, kopiene til lagringsstedene og lovteksten fra Lovdata.
 
 ![Appen på Linux](app.png)
 

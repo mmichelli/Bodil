@@ -220,6 +220,33 @@ fn flere_aksjonaerer_kommer_i_fila_og_aksjene_maa_gaa_opp() {
     assert!(skjema::feil(&s).iter().any(|(f, _)| f == "aksjonaerer"));
 }
 
+/// Samme fødselsnummer på to aksjonærer er en skrivefeil: oppgaven ville vist én person to
+/// ganger. Meldingen navngir den andre aksjonæren, aldri nummeret.
+#[test]
+fn to_aksjonaerer_kan_ikke_ha_samme_fodselsnummer() {
+    let t = tempfile::tempdir().unwrap();
+    let mut s = jonas();
+    s.aksjonaerer = vec![
+        Aksjonaer { navn: "Jonas Fjell".into(), fodselsnummer: FNR.into(), antall_aksjer: 150 },
+        Aksjonaer { navn: "Kari Fjell".into(), fodselsnummer: "248477 99354".into(), antall_aksjer: 150 },
+    ];
+    let feil = skjema::feil(&s);
+    let (_, m) = feil.iter().find(|(f, _)| f == "aksjonaer.1.fodselsnummer").expect("samme nummer to ganger");
+    assert!(m.contains("Jonas Fjell") && !m.contains(FNR), "{m}");
+    assert!(!feil.iter().any(|(f, _)| f == "aksjonaer.0.fodselsnummer"), "{feil:?}");
+    // Skrevet rett i fila stopper det samme før året føres.
+    s.aksjonaerer[1].fodselsnummer = "15876510089".into();
+    assert!(skjema::feil(&s).is_empty(), "{:?}", skjema::feil(&s));
+    skjema::skriv(t.path(), &s).unwrap();
+    kjerne::selskap_klart(t.path()).unwrap();
+    let fil = t.path().join("selskap.yaml");
+    let yaml = fs::read_to_string(&fil).unwrap();
+    assert!(yaml.contains("15876510089"), "{yaml}");
+    fs::write(&fil, yaml.replace("15876510089", FNR)).unwrap();
+    let e = kjerne::selskap_klart(t.path()).unwrap_err();
+    assert!(e.contains("Kari Fjell") && e.contains("Jonas Fjell") && !e.contains(FNR), "{e}");
+}
+
 #[test]
 fn et_nummer_med_feil_lengde_sier_hvor_mange_siffer_som_er_skrevet() {
     let mut s = jonas();

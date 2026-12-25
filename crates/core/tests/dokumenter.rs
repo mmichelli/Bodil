@@ -7,6 +7,8 @@ use std::fs;
 use ekorn_core::dokumenter::{self as d, ConfigInn};
 use ekorn_core::kjerne;
 
+mod felles;
+
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const MD: &str = include_str!("../../../tests/fixtures/regnskap/regnskap.2025.md");
 const GOLDEN: &str = include_str!("../../../tests/fixtures/config.golden.yaml");
@@ -151,7 +153,7 @@ fn protokollen_krever_en_moetedato_etter_aarets_slutt() {
 
 fn svar(rot: &std::path::Path, aar: i32, valg: &str, felt: &[(&str, &str)]) {
     let s = kjerne::veiviser_naa(rot, aar).unwrap().neste.expect("et spørsmål venter");
-    match kjerne::veiviser_svar(rot, aar, &s, valg, felt).unwrap() {
+    match felles::forbi_sjekklista(rot, aar, kjerne::veiviser_svar(rot, aar, &s, valg, felt).unwrap()) {
         kjerne::Svarutfall::Lagret(_) => {}
         kjerne::Svarutfall::Avvist(f) => panic!("{}: {f}", s.id),
     }
@@ -159,12 +161,16 @@ fn svar(rot: &std::path::Path, aar: i32, valg: &str, felt: &[(&str, &str)]) {
 
 /// 2025 med en ubetalt regning og 5 000 i avsatt utbytte, så 2026 der det betales ut.
 fn to_aar() -> tempfile::TempDir {
+    to_aar_med(SELSKAP)
+}
+
+fn to_aar_med(selskap: &str) -> tempfile::TempDir {
     let t = tempfile::tempdir().unwrap();
     let rot = t.path();
     fs::create_dir(rot.join("2025")).unwrap();
     // Eksempelfila har et fødselsnummer med ugyldige kontrollsifre, med vilje. Innsendingen
     // avviser det, så her brukes det syntetiske nummeret fra fasiten.
-    fs::write(rot.join("selskap.yaml"), SELSKAP.replace("01010112345", "24847799354")).unwrap();
+    fs::write(rot.join("selskap.yaml"), selskap.replace("01010112345", "24847799354")).unwrap();
     fs::write(rot.join("2025/bankeksport.csv"), include_str!("../../../bankeksport.example.csv")).unwrap();
     for (valg, felt) in [
         ("ingen", &[][..]),
@@ -231,6 +237,82 @@ fn aar_to_henter_vedtaksdatoen_fra_fjoraarets_protokoll() {
     let e = kjerne::skriv_config(rot, 2026, Some(0), None).unwrap_err();
     assert!(e.contains("2025/protokoll.md"), "{e}");
     assert!(kjerne::skriv_config(rot, 2026, Some(0), Some("2026-05-20")).is_ok());
+}
+
+/// År to etter `to_aar`: regningen betales, og så det som står i `resten` av bankfila.
+fn aar_2026(rot: &std::path::Path, resten: &str, svarene: &[(&str, &[(&str, &str)])]) {
+    kjerne::skriv_protokoll(rot, 2025, "2026-05-20").unwrap();
+    fs::create_dir(rot.join("2026")).unwrap();
+    fs::write(rot.join("2026/bankeksport.csv"), format!("dato,beskrivelse,belop\n2026-01-20,Tall AS faktura,-1000\n{resten}")).unwrap();
+    svar(rot, 2026, "leverandor", &[]);
+    for (valg, felt) in svarene {
+        svar(rot, 2026, valg, felt);
+    }
+    let k = kjerne::veiviser_skriv(rot, 2026, false, "2027-01-10").unwrap();
+    assert!(k.avvik.is_empty(), "{:?}", k.avvik);
+}
+
+/// Aksjonærregisteroppgaven skal ha utbyttet det året det ble vedtatt, også når det ikke er
+/// betalt. Ekorn fører det når det betales, så et avsatt utbytte som står ubetalt 31.12 ville
+/// manglet i oppgaven uten et ord.
+#[test]
+fn avsatt_utbytte_som_ikke_er_betalt_i_aaret_stopper_tallgrunnlaget() {
+    let t = to_aar();
+    let rot = t.path();
+    aar_2026(rot, "", &[("nei", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "66413")]), ("ingen", &[]), ("ingen", &[]), ("forfalt", &[])]);
+    let e = kjerne::skriv_config(rot, 2026, Some(0), None).unwrap_err();
+    assert!(e.contains("5 000 kr") && e.contains("ikke betalt ut") && e.contains("regnskapsfører") && e.contains("Ingenting er skrevet"), "{e}");
+    assert!(!rot.join("2026/config.yaml").exists());
+}
+
+/// Betalt før generalforsamlingen ifølge protokollen: datoen i oppgaven ville ligget etter
+/// utbetalingen. Var møtet tidligere enn protokollen sier, kan eieren oppgi datoen.
+#[test]
+fn utbytte_betalt_foer_generalforsamlingen_stopper_tallgrunnlaget() {
+    let t = to_aar();
+    let rot = t.path();
+    aar_2026(rot, "2026-04-01,Utbytte til Kari Nordmann,-5000\n", &[("avsetning", &[]), ("nei", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "61413")]), ("ingen", &[]), ("ingen", &[])]);
+    let e = kjerne::skriv_config(rot, 2026, Some(0), None).unwrap_err();
+    assert!(e.contains("01.04.2026") && e.contains("20.05.2026") && e.contains("§ 8-2") && e.contains("--vedtaksdato"), "{e}");
+    let e = kjerne::skriv_config(rot, 2026, Some(0), Some("20.05.2026")).unwrap_err();
+    assert!(e.contains("§ 8-2"), "{e}");
+    kjerne::skriv_config(rot, 2026, Some(0), Some("15.03.2026")).unwrap();
+}
+
+/// To vedtak med ulik dato er to utdelinger. Oppgaven Ekorn skriver har én, så året stopper,
+/// også når eieren oppgir en dato.
+#[test]
+fn to_utbyttevedtak_i_ett_aar_kan_ikke_slaas_sammen_med_en_oppgitt_dato() {
+    let t = to_aar();
+    let rot = t.path();
+    aar_2026(
+        rot,
+        "2026-07-01,Utbytte til Kari Nordmann,-5000\n2026-11-15,Utbytte til Kari Nordmann,-2000\n",
+        &[("avsetning", &[]), ("vedtatt", &[("vedtaksdato", "2026-11-01"), ("slag", "tillegg"), ("fjor_godkjent", "2026-05-20")]), ("nei", &[]), ("langsiktig", &[]), ("oppgi", &[("belop", "59413")]), ("ingen", &[]), ("ingen", &[])],
+    );
+    for dato in [None, Some("01.11.2026"), Some("20.05.2026")] {
+        let e = kjerne::skriv_config(rot, 2026, Some(0), dato).unwrap_err();
+        assert!(e.contains("to vedtak") && e.contains("regnskapsfører") && !e.contains("oppgi den med"), "{dato:?}: {e}");
+    }
+}
+
+/// Overkursfond i balansen: oppgaven skal ha innbetalt overkurs (post 6), og den står ikke i
+/// regnskapet. Uten tallet i selskap.yaml stopper Ekorn og spør, i stedet for å sende 0.
+#[test]
+fn overkurs_i_balansen_krever_innbetalt_overkurs_i_selskap_yaml() {
+    let med_overkurs = SELSKAP.replace("annen_egenkapital: 15000", "annen_egenkapital: 5000\n  overkursfond: 10000");
+    assert_ne!(med_overkurs, SELSKAP);
+    let t = to_aar_med(&med_overkurs);
+    let e = kjerne::skriv_config(t.path(), 2025, Some(5_000_000), None).unwrap_err();
+    assert!(e.contains("innbetalt_overkurs") && e.contains("10 000 kr") && e.contains("Ingenting er skrevet"), "{e}");
+    let t = to_aar_med(&med_overkurs.replace("  aksjekapital: 30000", "  innbetalt_overkurs: 10000\n  aksjekapital: 30000"));
+    kjerne::skriv_config(t.path(), 2025, Some(5_000_000), None).unwrap();
+    let c = fs::read_to_string(t.path().join("2025/config.yaml")).unwrap();
+    assert!(c.contains("  innbetalt_overkurs: 10000\n"), "{c}");
+    // Uten overkurs i balansen spørres det ikke, og feltet skrives ikke.
+    let t = to_aar();
+    kjerne::skriv_config(t.path(), 2025, Some(5_000_000), None).unwrap();
+    assert!(!fs::read_to_string(t.path().join("2025/config.yaml")).unwrap().contains("innbetalt_overkurs"));
 }
 
 #[test]

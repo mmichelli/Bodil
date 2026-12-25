@@ -25,6 +25,7 @@ selskap:                             # the company
                                      # 1 January as the founding date.
                                      # It is in the Register of Business Enterprises (brreg.no)
   aksjekapital: 30000                # share capital in NOK, from the founding documents
+  # innbetalt_overkurs: 0            # NOK. Only when the shareholders have paid in share premium. Needed when the balance sheet has a share premium reserve
   tinginnskudd_ved_stiftelse: 0      # contribution in kind at founding. Optional. The part of
                                      # the share capital paid in as assets instead of money,
                                      # typically shares in another company. Common when a

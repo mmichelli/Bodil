@@ -30,6 +30,7 @@ fn selvsvar(s: &v::Spoersmaal) -> Option<&'static str> {
     match s.id.as_str() {
         "fremfoert_kontroll" => Some("stemmer"),
         "kontoer" => Some("nei"),
+        "utenfor_ekorn" => Some("nei"),
         "laan" => Some("langsiktig"),
         _ if s.gjelder.ends_with("Innskudd fra eier") => Some("laan_inn"),
         _ => None,
@@ -1019,6 +1020,28 @@ fn vilkaarene_for_laanet_avgjoer_om_det_er_kortsiktig_gjeld() {
     svar.extend_from_slice(&[("kontoer", "nei", &[]), ("laan", "rente", &[])]);
     let (vv, _) = kjor(grunnlag(2025, SELSKAP, BANK, None), &svar);
     assert!(vv.utenfor.unwrap().contains("regnskapsfører"));
+}
+
+/// Det Ekorn ikke kan se i bankfila, og som ville gitt feil tall uten et ord: utenlandske
+/// aksjer, kostnader ved kjøp og salg av aksjer, revisjon og resten av lista. Eieren spørres,
+/// og «ja» stopper året.
+#[test]
+fn det_ekorn_ikke_foerer_spoerres_det_om_og_ja_stopper_aaret() {
+    let mut svar = EKSEMPEL[..3].to_vec();
+    svar.push(("utenfor_ekorn", "ja", &[]));
+    let (vv, mut g) = kjor(grunnlag(2025, SELSKAP, BANK, None), &svar);
+    let stopp = vv.utenfor.expect("ja stopper året");
+    assert!(stopp.contains("regnskapsfører") && stopp.contains("ingenting er gått tapt"), "{stopp}");
+    assert_eq!(vv.utenfor_svar.as_deref(), Some("utenfor_ekorn"));
+    // Uten svaret er det dette spørsmålet som står for tur, med hele lista.
+    g.svar.0.pop();
+    let vv = v::kjor(&g).unwrap();
+    let s = vv.neste.as_ref().expect("spørsmålet om det Ekorn ikke fører");
+    assert_eq!(s.id, "utenfor_ekorn");
+    let alt = format!("{} {}", s.tekst, s.hjelp.join(" "));
+    for ord in ["utenlandsk", "megler", "konkurs", "revisor", "konsernbidrag", "§ 6-24", "§ 7-6"] {
+        assert!(alt.contains(ord), "mangler «{ord}»: {alt}");
+    }
 }
 
 #[test]

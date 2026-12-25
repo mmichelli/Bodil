@@ -9,6 +9,8 @@ use base64::Engine;
 use ekorn_core::kjerne::{self, Sendes, Sendestatus, Svarutfall};
 use ekorn_core::sending::{maskinporten, skattemelding, tilstand, Foresporsel, Miljo, Svar, Transport};
 
+mod felles;
+
 const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 const BANK: &str = include_str!("../../../bankeksport.example.csv");
 const FNR: &str = "24847799354";
@@ -72,7 +74,7 @@ const INSTANS: &str = r#"{"id":"50001234/9f1c2d3e-0000-4000-8000-000000000001","
 
 fn svar_veiviser(rot: &Path, valg: &str, felt: &[(&str, &str)]) {
     let s = kjerne::veiviser_naa(rot, 2025).unwrap().neste.expect("et spørsmål venter");
-    if let Svarutfall::Avvist(f) = kjerne::veiviser_svar(rot, 2025, &s, valg, felt).unwrap() {
+    if let Svarutfall::Avvist(f) = felles::forbi_sjekklista(rot, 2025, kjerne::veiviser_svar(rot, 2025, &s, valg, felt).unwrap()) {
         panic!("avvist: {f}");
     }
 }

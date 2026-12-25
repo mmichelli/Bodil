@@ -23,7 +23,7 @@ Et holdingselskap som bare eier aksjer og har en bankkonto, må likevel føre re
 
 -   **Den holder alt hos deg**
 
-    Regnskapet ligger i en mappe på maskinen din. Appen kontakter ingen av seg selv, bare når du ber om det: når du sender inn til myndighetene, lager kopier på lagringsstedene dine, eller henter lovtekst fra Lovdata. Ingen konto, ingen sporing. Fødselsnummer skrives aldri i regnskapet, protokollen eller loggen.
+    Regnskapet ligger i en mappe på maskinen din. Appen kontakter ingen av seg selv, bare når du ber om det: når du søker opp selskapet i Brønnøysundregistrene, henter årets transaksjoner fra banken Folio, sender inn til myndighetene, lager kopier på lagringsstedene dine, eller henter lovtekst fra Lovdata. Har du bedt om at arbeidskopien holdes oppdatert, sender appen den til lagringsstedene mens du arbeider. Ingen konto, ingen sporing. Fødselsnummer skrives aldri i regnskapet, protokollen eller loggen.
 
 </div>
 

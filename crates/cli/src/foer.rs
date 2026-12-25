@@ -161,7 +161,8 @@ fn gjenstaar(rot: &Path, aar: i32, vv: &Veiviser) -> String {
     ut += &format!("       {}\n", tr!("Aksjonærregisteroppgaven: frist {frist}", frist = frist("Aksjonærregister")));
     ut += &format!("       {}\n", tr!("Skattemeldingen: frist {frist}", frist = frist("Skattemeldingen")));
     ut += &format!("       {}\n", tr!("Årsregnskapet til Regnskapsregisteret: frist {frist}", frist = frist("Årsregnskapet")));
-    ut += &format!("  5. {}\n", tr!("Lås året når alt er sendt inn og bekreftet: ekorn laas {aar}", aar));
+    ut += &format!("  5. {}\n", tr!("Send inn, ett dokument om gangen: ekorn send {aar} <dokument> (første gang: docs/maskinporten.md)", aar));
+    ut += &format!("  6. {}\n", tr!("Lås året når alt er sendt inn og bekreftet: ekorn laas {aar}", aar));
     // Navnet på nøkkeltallet kan være oversatt; skatten står uansett på samme plass i lista.
     let skattekostnad = ["Skattekostnad", "Tax expense"].map(String::from).into_iter().chain([ekorn_core::sprak::tr("Skattekostnad")]).collect::<Vec<_>>();
     if let Some((_, skatt)) = vv.noekkeltall.iter().find(|(n, v)| skattekostnad.contains(n) && *v > 0) {

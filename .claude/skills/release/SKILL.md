@@ -77,9 +77,15 @@ Etter ja:
 ```bash
 git checkout main && git pull
 git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z
-gh release create vX.Y.Z --title "vX.Y.Z" \
+gh release create vX.Y.Z --title "vX.Y.Z" --latest=false \
   --notes-file <(awk '/^## \[X\.Y\.Z\]/{f=1; next} f&&(/^## \[/||/^\[.*\]:/){exit} f{print}' CHANGELOG.md)
 ```
+
+`--latest=false` fordi README og nettstedet lenker til «latest»: utgivelsen har ingen filer før
+byggene er ferdige og godkjent. Arbeidsflytene merker den som siste utgivelse selv når alle ti
+filene er lagt ved (steget «Siste utgivelse når alle filene er med»). Kontroller til slutt med
+`gh release view --json tagName`. Står forrige utgave der fortsatt, mangler en fil: se hvilken med
+`gh release view vX.Y.Z --json assets --jq '.assets[].name'`.
 
 Filene legges ikke ved før eieren har godkjent det: be eieren åpne kjøringene av «Nedlastinger»,
 «Mac» og «Windows» under Actions og trykke «Review deployments» når byggene er ferdige. Godkjenn

@@ -76,7 +76,7 @@ first = entry(
      ]),
      ("Start in February", [
         ("February is better than July", "Nobody is good at something they do once a year, least of all a fortnight before the deadline. The bank’s year-end statement arrives in January, and from then on you have what you need to do the year at leisure."),
-        ("The share value comes later", "The tax return needs the tax value of the shares (formuesverdien), which is given in RF-1088, the statement you receive from each company you own shares in. You can do the books long before it arrives."),
+        ("The share value comes later", "The tax return needs the tax value of the shares (formuesverdien), which is given in RF-1088, the shareholder statement (aksjeoppgaven) that Skatteetaten sends to shareholders. You can do the books long before it arrives."),
         ("Have someone look over the first year", f"The first year is the one where an accountant has most to add, because a checked year becomes the template for all those that follow. {a(e('review'), 'How to do it with a single file')}."),
      ])],
     ["<code>ekorn start</code> creates <code>selskap.yaml</code>, the file that holds the company’s fixed details. It explains every field, including how to enter shares that were put into the company when it was set up.",
@@ -192,7 +192,7 @@ loan = entry(
         ("A loan to you is something else", "The company may give credit to a shareholder only within what it could distribute as dividend, and against satisfactory security (aksjeloven § 8-7, the Limited Liability Companies Act). For a shareholder who is a person, such credit is taxed as dividend (skatteloven § 10-11, fourth paragraph, the Tax Act)."),
         ("Larger agreements", "Agreements between the company and a shareholder in which what the company provides is worth more than 2.5 % of the balance-sheet total must be approved by the board with a written statement, with exceptions that include agreements under 100 000 kr (aksjeloven § 3-8)."),
      ])],
-    ["The app books money in from the owner as a loan from the shareholder (lån fra aksjonær), and tells you if the text suggests an increase in share capital.",
+    ["The app books money in from the owner as a loan from the shareholder (lån fra aksjonær) when the bank text says loan or you confirm it, and otherwise asks whether it was a loan or equity.",
      "It asks what a payment out was when it could be more than one thing, instead of treating it as payment of last year’s dividend payable (avsatt utbytte) without asking.",
      "It blocks a repayment larger than what the company actually owes you.",
      "It stops on a loan from the company to you and on repayment of capital, and an accountant must then do the books for the year.",

@@ -16,7 +16,7 @@ The authorities do not let a program in unless the company has given it a key. T
 
 ## How long it takes
 
-Ekorn’s part, making the key and testing the log-in, takes minutes. The rest waits on others: the company accepting Digdir’s terms of use, Skatteetaten giving the company access to the shareholder register, and a system user being approved for the company in Altinn. How long those approvals take depends on them, and Ekorn cannot promise anything about it. Start well before your first deadline. If a deadline is close and the set-up is not ready, file the tax return and the annual accounts yourself in Altinn this year.
+Ekorn’s part, making the key and testing the log-in, takes minutes. The rest waits on others: the company accepting Digdir’s terms of use, Skatteetaten giving the company access to the shareholder register, and a system user being approved for the company in Altinn. How long those approvals take depends on them, and Ekorn cannot promise anything about it. Start well before your first deadline. If a deadline is close and the set-up is not ready, you can file the annual accounts yourself in Altinn this year. The tax return and the shareholder register return can only be sent from accounting software, so an accountant would have to file those two for you.
 
 ## What you need
 

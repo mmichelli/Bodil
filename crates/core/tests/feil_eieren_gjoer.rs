@@ -57,7 +57,38 @@ fn utbytte_foeres_fortsatt_uten_spoersmaal() {
     for _ in 0..4 {
         let s = v::kjor(&g).unwrap().neste.expect("årsslutten gjenstår");
         assert!(!s.tekst.contains("Utbytte Fjordheim"), "{}", s.tekst);
-        let valg = match s.id.as_str() { "fremfoert_kontroll" => "stemmer", "kontoer" => "nei", "fremfoert" | "fjor" => "ingen", _ => break };
+        let valg = match s.id.as_str() { "fremfoert_kontroll" => "stemmer", "kontoer" | "utenfor_ekorn" => "nei", "fremfoert" | "fjor" => "ingen", _ => break };
         g.svar.legg_til(Svar::ny(&s, valg, &[]));
     }
+}
+
+/// Et beløp i selskap.yaml skrevet med mellomrom, «kr», komma eller punktum som tusenskille ble
+/// lest som 0 eller som en tusendel, uten et ord. Nå stopper Ekorn og navngir feltet.
+#[test]
+fn et_tall_i_selskap_yaml_som_ikke_kan_leses_stopper_med_feltets_navn() {
+    for (fra, til, felt) in [
+        ("bankinnskudd: 45000 ", "bankinnskudd: 45 000 ", "aapningsbalanse.bankinnskudd"),
+        ("bankinnskudd: 45000 ", "bankinnskudd: 45000 kr ", "aapningsbalanse.bankinnskudd"),
+        ("bankinnskudd: 45000 ", "bankinnskudd: 45000,50 ", "aapningsbalanse.bankinnskudd"),
+        ("bankinnskudd: 45000 ", "bankinnskudd: 45.000 ", "aapningsbalanse.bankinnskudd"),
+        ("aksjekapital: 30000 ", "aksjekapital: 30.000 ", "selskap.aksjekapital"),
+        ("kostpris: 50000", "kostpris: 50 000", "kostpris"),
+        ("eierandel_prosent: 25", "eierandel_prosent: 25 %", "eierandel_prosent"),
+        ("eierandel_prosent: 25", "eierandel_prosent: 25,0", "eierandel_prosent"),
+    ] {
+        assert!(SELSKAP.contains(fra), "{fra}");
+        let e = Selskap::les(&SELSKAP.replace(fra, til)).expect_err(til);
+        assert!(e.contains(felt), "{til}: {e}");
+        assert!(e.contains("Fjordheim Teknologi AS") || !felt.contains("pris") && !felt.contains("prosent"), "{til}: {e}");
+    }
+    // Øre med punktum, negative tall og en prosent med desimaler leses som før.
+    let s = Selskap::les(&SELSKAP.replace("bankinnskudd: 45000 ", "bankinnskudd: 45000.50 ").replace("annen_egenkapital: 15000 ", "annen_egenkapital: -15000 ").replace("eierandel_prosent: 25", "eierandel_prosent: 33.333")).unwrap();
+    assert_eq!((s.aapning.bank, s.aapning.annen_ek), (4_500_050, -1_500_000));
+}
+
+/// Feil innrykk i selskap.yaml: meldingen sier hvilken linje, ikke bare det YAML-leseren sier.
+#[test]
+fn en_selskap_yaml_med_feil_innrykk_sier_hvilken_linje() {
+    let e = Selskap::les(&SELSKAP.replace("  aksjekapital: 30000", "      aksjekapital: 30000")).unwrap_err();
+    assert!(e.contains("linje 21"), "{e}");
 }

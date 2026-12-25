@@ -374,6 +374,23 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
         ut += &format!("  stiftelsesdato: \"{}\"\n", d.format("%Y-%m-%d"));
     }
     ut += &format!("  aksjekapital: {}\n", k(g.tall("aksjekapital")));
+    // Innbetalt overkurs (post 6 i aksjonærregisteroppgaven) står ikke i regnskapet: overkursfondet
+    // kan være brukt til noe siden. Har balansen overkurs, må eieren oppgi tallet.
+    let innbetalt_overkurs = &g.yaml["selskap"]["innbetalt_overkurs"];
+    let overkursfond = g.tall("overkursfond").max(g.selskap.aapning.overkurs);
+    match innbetalt_overkurs.as_i64() {
+        Some(kroner) if kroner >= 0 => ut += &format!("  innbetalt_overkurs: {kroner}\n"),
+        Some(_) => return Err(tr!("selskap.yaml: selskap.innbetalt_overkurs kan ikke være negativ.")),
+        None if !innbetalt_overkurs.is_badvalue() && !innbetalt_overkurs.is_null() => return Err(tr!("selskap.yaml: selskap.innbetalt_overkurs skal være hele kroner, med bare siffer.")),
+        None if overkursfond > 0 => {
+            return Err(tr!(
+                "Balansen har overkursfond ({belop}), men selskap.yaml sier ikke hvor mye overkurs aksjonærene har betalt inn. Aksjonærregisteroppgaven skal ha det tallet (post 6), også når overkursen senere er brukt til noe, og uten det ville Ekorn sendt 0. Skriv det i selskap.yaml, under selskap: innbetalt_overkurs: <kroner>. Tallet står i stiftelsesdokumentet, i vedtak om kapitalforhøyelse og i aksjonærregisteroppgaven for i fjor. Er selskapet stiftet i år, skal innbetalt_kapital_per_aksje hos hver aksjonær være pålydende pluss overkurs per aksje. Kjør så ekorn config {aar} på nytt. Ingenting er skrevet.",
+                belop = crate::regnskap::kr(overkursfond),
+                aar
+            ));
+        }
+        None => {}
+    }
     let ting = g.yaml["selskap"]["tinginnskudd_ved_stiftelse"].as_i64().unwrap_or(0);
     if foerste_aar && ting > 0 {
         ut += &format!("  tinginnskudd_ved_stiftelse: {ting}\n");

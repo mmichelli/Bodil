@@ -236,10 +236,64 @@ fn for_stort_beloep() -> String {
     tr!("selskap.yaml har et beløp som er større enn Ekorn regner med (13 sifre i kroner). Kontroller fila.")
 }
 
+/// Et tall i selskap.yaml som ikke kan leses, ville blitt 0 uten et ord: «45 000», «45000 kr»,
+/// «45000,50». «45.000» ville blitt 45. `None` når tallet er greit eller ikke er fylt inn.
+fn uleselig_tall(y: &Yaml, belop: bool) -> Option<String> {
+    let t = match y {
+        Yaml::Integer(_) | Yaml::Null | Yaml::BadValue => return None,
+        Yaml::Real(s) | Yaml::String(s) => s.trim(),
+        _ => return Some("…".into()),
+    };
+    let uten_fortegn = t.strip_prefix('-').unwrap_or(t);
+    let (hele, des) = uten_fortegn.split_once('.').unwrap_or((uten_fortegn, ""));
+    let siffer = |d: &str| d.bytes().all(|b| b.is_ascii_digit());
+    let ok = t.is_empty() || (!hele.is_empty() && siffer(hele) && siffer(des) && !(t.contains('.') && des.is_empty()) && !(belop && des.len() > 2));
+    (!ok).then(|| t.to_string())
+}
+
+/// Tallene i selskap.yaml som ikke kan leses, med navnet på feltet.
+fn tallfeil(rot: &Yaml) -> Vec<String> {
+    let mut feil = Vec::new();
+    let mut sjekk = |felt: String, y: &Yaml, belop: bool| {
+        if let Some(skrevet) = uleselig_tall(y, belop) {
+            feil.push(if belop {
+                tr!("{felt} er skrevet «{skrevet}», og kan ikke leses som et beløp. Skriv kroner med bare siffer, for eksempel 85000. Øre skrives med punktum: 85000.50.", felt, skrevet)
+            } else {
+                tr!("{felt} er skrevet «{skrevet}», og kan ikke leses som en prosent. Skriv bare tallet, for eksempel 40 eller 33.3.", felt, skrevet)
+            });
+        }
+    };
+    sjekk("selskap.aksjekapital".into(), &rot["selskap"]["aksjekapital"], true);
+    sjekk("selskap.innbetalt_overkurs".into(), &rot["selskap"]["innbetalt_overkurs"], true);
+    for felt in ["bankinnskudd", "overkursfond", "annen_egenkapital", "laan_fra_aksjonaer", "andre_langsiktige_laan", "leverandoergjeld", "betalbar_skatt", "avsatt_utbytte"] {
+        sjekk(format!("aapningsbalanse.{felt}"), &rot["aapningsbalanse"][felt], true);
+    }
+    for (i, p) in rot["eierposter"].as_vec().map(Vec::as_slice).unwrap_or_default().iter().enumerate() {
+        let navn = Some(tekst(&p["selskap"])).filter(|n| !n.trim().is_empty()).unwrap_or_else(|| (i + 1).to_string());
+        sjekk(format!("eierposter ({navn}): kostpris"), &p["kostpris"], true);
+        sjekk(format!("eierposter ({navn}): eierandel_prosent"), &p["eierandel_prosent"], false);
+    }
+    feil
+}
+
+/// Linja YAML-leseren stoppet på, når den sier det («… at byte 458 line 11 column 13»).
+fn linje_i_yamlfeil(e: &str) -> Option<&str> {
+    let rest = e.rsplit_once(" line ")?.1;
+    let slutt = rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len());
+    Some(&rest[..slutt]).filter(|l| !l.is_empty())
+}
+
 impl Selskap {
     pub fn les(yaml: &str) -> Result<Self, String> {
-        let dok = crate::yaml::last(yaml).map_err(|e| tr!("selskap.yaml kan ikke leses: {e}", e))?;
+        let dok = crate::yaml::last(yaml).map_err(|e| match linje_i_yamlfeil(&e) {
+            Some(linje) => tr!("selskap.yaml kan ikke leses: noe er galt ved linje {linje}. Se på innrykket (mellomrom, ikke tabulator, og like langt inn som linjene rundt) og at linja har formen navn: verdi. ({e})", linje, e),
+            None => tr!("selskap.yaml kan ikke leses: {e}", e),
+        })?;
         let Some(rot) = dok.first() else { return Ok(Self::default()) };
+        let tallfeil = tallfeil(rot);
+        if !tallfeil.is_empty() {
+            return Err(tr!("selskap.yaml må rettes:\n  - {feil}", feil = tallfeil.join("\n  - ")));
+        }
         let (s, a) = (&rot["selskap"], &rot["aapningsbalanse"]);
         let for_stort = std::cell::Cell::new(false);
         let tall = |y: &Yaml| {
@@ -266,7 +320,8 @@ impl Selskap {
         let aksjekapital = kr(&s["aksjekapital"]);
         let selskap = Self {
             navn: tekst(&s["navn"]),
-            org_nummer: tekst(&s["org_nummer"]),
+            // «927 000 342» er samme nummer som 927000342.
+            org_nummer: tekst(&s["org_nummer"]).split_whitespace().collect(),
             aksjekapital,
             stiftelsesaar: aarstall(&s["stiftelsesaar"]),
             forretningsadresse: tekst(&s["forretningsadresse"]),

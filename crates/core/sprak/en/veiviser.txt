@@ -63,6 +63,9 @@ en: The bank statement has no booked entries.
 nb: Bankeksporten er tom. Last ned transaksjonene for året fra nettbanken på nytt.
 en: The bank export is empty. Download the year's transactions from online banking again.
 
+nb: Dette er en {slag}-fil, ikke en CSV-fil. Last ned transaksjonene på nytt i nettbanken og velg CSV (noen banker kaller det «tekstfil» eller «semikolonseparert»).
+en: This is a {slag} file, not a CSV file. Download the transactions again from your online bank and choose CSV (some banks call it "text file" or "semicolon separated").
+
 nb: Bankeksporten mangler en kolonne for {hva}. Første linje er «{forste}». Ekorn leser «dato», «beskrivelse» (eller «tekst», «forklaring») og «belop» (eller én kolonne for inn og én for ut).
 en: The bank export has no column for {hva}. The first line is "{forste}". Ekorn reads "dato", "beskrivelse" (or "tekst", "forklaring") and "belop" (or one column for money in and one for money out).
 
@@ -844,8 +847,53 @@ en: Every balance sheet item must be documented when the annual accounts are pre
 nb: Andre bankkontoer
 en: Other bank accounts
 
-nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene gikk inn eller ut, men ikke at de er et lån. Avtalen viser det, og vilkårene: rente, og når lånet skal betales tilbake. Én avtale kan dekke alle linjene om lånet.
-en: Everything in the books must be documented (bokføringsloven, the Bookkeeping Act, § 10). The bank statement shows that the money went in or out, but not that it is a loan. The agreement shows that, and its terms: interest, and when the loan is to be repaid. One agreement can cover every line about the loan.
+nb: Det Ekorn ikke fører
+en: What Ekorn does not handle
+
+nb: Gjelder noe av dette for {aar}? Les hele lista før du svarer. Ekorn kan ikke se noe av det i bankfila, og tallene blir feil hvis det er med uten at du sier fra.
+en: Does any of this apply to {aar}? Read the whole list before you answer. Ekorn cannot see any of it in the bank file, and the figures will be wrong if it applies and you do not say so.
+
+nb: – Selskapet eier, eller har i løpet av året eid, aksjer i et utenlandsk selskap. Reglene for skatt på utbytte og gevinst er andre enn for norske aksjer (skatteloven § 2-38).
+en: – The company owns, or has owned during the year, shares in a foreign company. The tax rules for dividends and gains differ from those for Norwegian shares (skatteloven, the Taxation Act, § 2-38).
+
+nb: – Selskapet har betalt megler, advokat eller annen rådgiver for å kjøpe eller selge aksjer. De kostnadene gir ikke fradrag (skatteloven § 6-24).
+en: – The company has paid a broker, lawyer or other adviser to buy or sell shares. Those costs are not deductible (skatteloven, the Taxation Act, § 6-24).
+
+nb: – Et selskap dere eier aksjer i, vedtok i {aar} et utbytte som ikke var kommet inn på kontoen 31.12.
+en: – A company you own shares in declared a dividend in {aar} that had not reached the account by 31 December.
+
+nb: – Et selskap dere eier aksjer i, er gått konkurs eller blir avviklet, eller aksjene har falt i verdi og ventes ikke å ta seg opp igjen (regnskapsloven § 5-3).
+en: – A company you own shares in has gone bankrupt or is being wound up, or the shares have lost value and are not expected to recover (regnskapsloven, the Accounting Act, § 5-3).
+
+nb: – Aksjer er solgt uten at hele salgssummen var betalt 31.12, eller til en pris som avhenger av noe som skjer senere.
+en: – Shares were sold without the whole price being paid by 31 December, or at a price that depends on something that happens later.
+
+nb: – Selskapet har fått konsernbidrag, eller fått tilbake innbetalt kapital fra et selskap det eier aksjer i.
+en: – The company has received a group contribution (konsernbidrag), or had paid-in capital returned from a company it owns shares in.
+
+nb: – Etter stiftelsen har noen kjøpt, solgt, arvet eller fått aksjer i selskapet i {aar}, eller antallet aksjer eller aksjekapitalen er endret.
+en: – Since the company was founded, someone has bought, sold, inherited or been given shares in the company in {aar}, or the number of shares or the share capital has changed.
+
+nb: – Generalforsamlingen vedtok i {aar} et tilleggsutbytte eller ekstraordinært utbytte som ikke var betalt ut 31.12.
+en: – The general meeting declared an additional or extraordinary dividend in {aar} that had not been paid out by 31 December.
+
+nb: – Selskapet har revisor, eller har ikke besluttet å unnlate revisjon (aksjeloven § 7-6). Ekorn sender årsregnskapet som ikke revidert. Enhetsregisteret viser om selskapet har revisor.
+en: – The company has an auditor, or has not resolved to do without an audit (aksjeloven, the Companies Act, § 7-6). Ekorn files the annual accounts as unaudited. The Register of Business Enterprises (Enhetsregisteret) shows whether the company has an auditor.
+
+nb: Nei, ingenting av dette
+en: No, none of this
+
+nb: Da føres året slik bankfila og svarene dine viser.
+en: Then the year is booked as the bank file and your answers show.
+
+nb: Ja, minst én av dem
+en: Yes, at least one of them
+
+nb: Det er utenfor det Ekorn fører i dag. Året stopper, og en regnskapsfører må føre det.
+en: That is outside what Ekorn handles today. The year stops, and an accountant has to do it.
+
+nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene gikk inn eller ut, men ikke at de er et lån. Avtalen viser det, og vilkårene: rente, og når lånet skal betales tilbake. Én avtale kan dekke alle linjene om lånet. Finnes det ingen skriftlig avtale, skriv den nå, slik lånet faktisk er avtalt, og dater den dagen du signerer. Ikke dater den tilbake.
+en: Everything in the books must be documented (bokføringsloven, the Bookkeeping Act, § 10). The bank statement shows that the money went in or out, but not that it is a loan. The agreement shows that, and its terms: interest, and when the loan is to be repaid. One agreement can cover every line about the loan. If there is no written agreement, write it now, as the loan was actually agreed, and date it the day you sign. Do not backdate it.
 
 nb: Datoen generalforsamlingen godkjente årsregnskapet for {fjoraar}
 en: The date the general meeting approved the annual accounts for {fjoraar}
@@ -1218,6 +1266,9 @@ en: At the start of {aar} the company owed {laangiver} {laan}. How much interest
 
 nb: andre bankkontoer
 en: other bank accounts
+
+nb: det Ekorn ikke fører
+en: what Ekorn does not handle
 
 nb: lånet fra deg
 en: the loan from you
