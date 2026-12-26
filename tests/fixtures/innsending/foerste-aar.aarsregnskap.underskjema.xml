@@ -4,6 +4,7 @@
          xmlns="http://schema.brreg.no/regnsys/aarsregnskap_vanlig/underskjema"
          dataFormatId="758"
          dataFormatVersion="51980"
+         versjon="1.1"
          tjenestehandling="aarsregnskap_vanlig_underskjema"
          tjeneste="regnskap">
   <Rapport-RR0002U>

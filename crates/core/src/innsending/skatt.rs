@@ -63,7 +63,9 @@ pub fn beregn_skatt(r: &Resultatregnskap, konfig: &SkattemeldingKonfig) -> Skatt
     let ikke_fradrag_tap = if konfig.anvend_fritaksmetoden && tap > 0.0 { tap } else { 0.0 };
 
     // Grunnlaget er postene før skatt: skattekostnaden er ikke fradragsberettiget (§ 6-1).
-    let brutto = r.driftsresultat() + skattepliktig_utbytte + r.andre_finansinntekter + gevinst - fritatt_gevinst - (r.sum_finanskostnader() - ikke_fradrag_tap);
+    // Nedskrivning av børsnoterte aksjer er ikke et realisert tap og gir ikke fradrag, og
+    // reverseringen er ikke inntekt: verdien av aksjene teller først når de selges.
+    let brutto = r.driftsresultat() + skattepliktig_utbytte + r.andre_finansinntekter + gevinst - fritatt_gevinst - (r.sum_finanskostnader() - ikke_fradrag_tap - r.nedskrivning_av_markedsbaserte_aksjer);
 
     // Skattemeldingen har underskuddet uten øre.
     let fremfoert = konfig.underskudd_til_fremfoering.trunc();

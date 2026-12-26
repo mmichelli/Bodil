@@ -203,10 +203,10 @@ impl Terning {
     }
 }
 
-/// Bytter ut hvert tall i regnskapet og skatteseksjonen i golden-configen med en verdi fra
+/// Bytter ut hvert tall i regnskapet og skatteseksjonen i en config med en verdi fra
 /// en liste med kantverdier: null, øre som runder hver vei, negative tall, og beløp som er
 /// større enn et 32-bits heltall.
-fn kanttilfelle(t: &mut Terning) -> String {
+fn kanttilfelle(t: &mut Terning, grunnlag: &str) -> String {
     const VERDIER: [&str; 14] = ["0", "0", "0", "1", "-1", "0.49", "0.5", "1.5", "-0.5", "125", "-50000", "12500", "2147483648", "999999999999"];
     let mut ut = String::new();
     let mut seksjon = "";
@@ -214,7 +214,7 @@ fn kanttilfelle(t: &mut Terning) -> String {
     // kroner. Resten blir stående i ubalanse, og skal avvises.
     let balanser = t.kast(5) != 0;
     let (mut eiendeler, mut ek_og_gjeld, mut side) = (0.0, 0.0, "");
-    for linje in golden().lines() {
+    for linje in grunnlag.lines() {
         if !linje.starts_with(' ') && !linje.starts_with('#') && linje.contains(':') {
             seksjon = ["resultatregnskap", "balanse", "skattemelding"].into_iter().find(|s| linje.starts_with(&format!("{s}:"))).unwrap_or("");
         }
@@ -284,13 +284,24 @@ fn regnefeil(ns: &str) -> Vec<String> {
 /// melding, aldri bygges.
 #[test]
 fn kanttilfeller_er_enten_avvist_eller_gyldige_etter_skjemaet() {
+    proev_kanttilfeller(&golden(), 20261218, 100, 200);
+}
+
+/// Det samme for et år med børsnoterte aksjer på konto hos megler: nedskrivning, reversering,
+/// aksjene i balansen, innskuddet hos megleren og markedsverdien får også kantverdier.
+#[test]
+fn kanttilfeller_med_megler_er_enten_avvist_eller_gyldige_etter_skjemaet() {
+    proev_kanttilfeller(&les(&rot().join("tests/fixtures/config.megler.yaml")), 20261226, 300, 60);
+}
+
+fn proev_kanttilfeller(grunnlag: &str, froe: u64, minst_avvist: usize, minst_bygget: usize) {
     let paakrevd = std::env::var("EKORN_XSD").is_ok_and(|v| v == "1");
     let har_xmllint = Command::new("xmllint").arg("--version").output().is_ok();
     assert!(har_xmllint || !paakrevd, "EKORN_XSD=1, men xmllint er ikke installert");
     let tmp = tempfile::tempdir().unwrap();
-    let mut t = Terning(20261218);
+    let mut t = Terning(froe);
     let (mut bygget, mut avvist) = (0, 0);
-    let tilfeller: Vec<String> = (0..400).map(|_| kanttilfelle(&mut t)).collect();
+    let tilfeller: Vec<String> = (0..400).map(|_| kanttilfelle(&mut t, grunnlag)).collect();
     for (skjema, ns_xsd, sm_xsd) in [
         (Skjema::Aar2025, "naeringsspesifikasjon_v6_ekstern.xsd", "skattemeldingUpersonlig_v5_ekstern.xsd"),
         (Skjema::Aar2026, "naeringsspesifikasjon_v7_ekstern.xsd", "skattemeldingUpersonlig_v6_ekstern.xsd"),
@@ -332,8 +343,8 @@ fn kanttilfeller_er_enten_avvist_eller_gyldige_etter_skjemaet() {
         }
     }
     eprintln!("kanttilfeller: {bygget} bygget, {avvist} avvist");
-    assert!(avvist >= 100, "for få tilfeller ble avvist: {avvist}");
-    assert!(bygget >= 200, "for få tilfeller ble bygget til at letingen sier noe: {bygget}");
+    assert!(avvist >= minst_avvist, "for få tilfeller ble avvist: {avvist}");
+    assert!(bygget >= minst_bygget, "for få tilfeller ble bygget til at letingen sier noe: {bygget}");
 }
 
 // --- Kodelistene ---------------------------------------------------------------------

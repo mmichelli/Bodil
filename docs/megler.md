@@ -2,8 +2,6 @@
 
 Har selskapet en konto hos en megler med aksjer i norske børsnoterte selskaper, fører Ekorn den fra en fil med årets bevegelser der, ved siden av bankfila. Regnskapsreglene står i [modellen](modellen.md#børsnoterte-aksjer).
 
-**Innsendingen lages ikke for et slikt år ennå.** Ekorn fører året, kontrollerer det og lager pakken til regnskapsføreren, men `ekorn config` stopper: skattemeldingen og årsregnskapet har egne felt for børsnoterte aksjer som Ekorn ikke fyller ut i denne versjonen.
-
 ## Fila
 
 Ekorn leser ikke meglerens egen eksport. Du lager en CSV med seks kolonner fra oversikten over transaksjoner hos megleren, én linje per bevegelse:
@@ -53,6 +51,27 @@ Til slutt i året spør veiviseren om tre ting:
 
 To bilag kreves: oversikten fra megleren over alle transaksjonene i året, og oppgaven over innskudd og beholdning 31.12.
 
+## Innsendingen
+
+`ekorn config <år>` og `ekorn innsending <år>` virker som for andre år. Dette er det som er særskilt for et år med konto hos megler:
+
+| | Årsregnskapet | Næringsspesifikasjonen |
+|---|---|---|
+| Aksjene, til det de står til i balansen | Markedsbaserte aksjer, under investeringer blant omløpsmidlene | 1810 |
+| Innskuddet hos megleren | Egen linje under bankinnskudd, kontanter og lignende | 1920, sammen med banken |
+| Nedskrivning | Nedskrivning av finansielle eiendeler | 8115 |
+| Reversering av nedskrivning, også den som løses opp når nedskrevne aksjer selges | Annen finansinntekt, på egen linje | 8079 |
+| Gevinst og tap ved salg | Som for andre aksjer | 8074 og 8174 |
+| Utbytte | Utbytte fra andre aksjer | 8090 |
+
+- **Skatten.** Nedskrivningen gir ikke fradrag, og reverseringen er ikke inntekt. De står som permanente forskjeller i næringsspesifikasjonen, sammen med gevinst, tap og utbytte (fritaksmetoden, skatteloven § 2-38). Av utbyttet er 3 % skattepliktig.
+- **Formuen bak aksjene i selskapet.** De børsnoterte aksjene teller med markedsverdien 31.12, ikke med det de står til i balansen (skatteloven § 4-12). Ekorn henter tallet fra regnskapet. Formuesverdien `ekorn config` spør om, gjelder bare aksjer som ikke er børsnoterte.
+- **Notene.** Noten om de børsnoterte aksjene står i `regnskap.md`. Den sendes ikke med: Ekorn sender det skjemaet har felt for, som for de andre notene.
+- **Salg av aksjer som er skrevet ned.** Gevinsten eller tapet regnes mot kostprisen, og nedskrivningen på de solgte aksjene føres tilbake på linja for reversering. Summen er den samme som om tapet var regnet mot den nedskrevne verdien, og skatten er uendret.
+- **Uten fritaksmetoden** lager Ekorn ikke skattemeldingen for et år med konto hos megler.
+
+Linjene i årsregnskapet er kontrollert mot skjemaet Brønnøysund oppgir, og skattemeldingen mot Skatteetatens skjema og kodelister. Regnestykkene Brønnøysund kontrollerer når årsregnskapet kommer inn, står ikke i skjemaet.
+
 ## Året etter
 
 `regnskap.md` har beholdningen 31.12 under «Børsnoterte aksjer», med hvert kjøp som fortsatt står der. Neste år starter derfra, og trenger en ny `megler.csv` for det året.
@@ -81,6 +100,7 @@ Skjemaet for selskapet i vinduet har ikke felt for dette. Legg linjene inn i `se
 
 - Utenlandske verdipapirer (et ISIN-nummer som ikke begynner på `NO`), fond og annet enn aksjer.
 - Splitt, fusjon, emisjon, tegningsretter og annet som endrer antall aksjer uten et kjøp eller salg.
+- Tilbakebetaling av innbetalt kapital fra et selskap du eier aksjer i. Den er ikke utbytte: den reduserer kostprisen, og Ekorn fører den ikke. Skriv den ikke som `utbytte` i fila.
 - Deler av en aksje.
 - En overføring som bare står ett sted, eller som krysser årsskiftet.
 - Kreditt hos megleren.

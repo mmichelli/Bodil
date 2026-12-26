@@ -2089,8 +2089,13 @@ fn skriv_config_med(rot: &Path, aar: i32, formuesverdi: Option<i64>, vedtaksdato
     trygt::skriv_privat(rot, &sti, tekst.as_bytes()).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/config.yaml"), e))?;
     let mut linjer = vec![if erstatter { tr!("Tallgrunnlaget er skrevet til {aar}/config.yaml, og erstatter det som lå der. Fila inneholder fødselsnummer og skal ikke i git.", aar) } else { tr!("Tallgrunnlaget er skrevet til {aar}/config.yaml. Fila inneholder fødselsnummer og skal ikke i git.", aar) }];
     linjer.extend(trygt::les(rot, "selskap.yaml").ok().and_then(|t| spor::Selskap::les(&t).ok()).and_then(|s| eksempeldata(&s)));
-    if poster.is_empty() {
-        linjer.push(tr!("Selskapet eier ingen aksjer per 31.12.{aar}, så formuesverdien av aksjer er 0.", aar));
+    // Børsnoterte aksjer teller i formuen med markedsverdien fra regnskapet, ikke med et tall eieren oppgir her.
+    let boers = spor::markedsverdi_boers(&r).ok().filter(|m| *m > 0).map(crate::regnskap::kr);
+    match (poster.is_empty(), boers) {
+        (true, None) => linjer.push(tr!("Selskapet eier ingen aksjer per 31.12.{aar}, så formuesverdien av aksjer er 0.", aar)),
+        (true, Some(belop)) => linjer.push(tr!("Selskapet eier bare børsnoterte aksjer per 31.12.{aar}. De teller i formuen med markedsverdien fra regnskapet ({belop}), så formuesverdien av andre aksjer er 0.", aar, belop)),
+        (false, Some(belop)) => linjer.push(tr!("De børsnoterte aksjene teller i formuen med markedsverdien fra regnskapet ({belop}). Formuesverdien du oppgir, gjelder bare de andre aksjene.", belop)),
+        (false, None) => {}
     }
     // Aksjer er sjelden verdt under en tidel av kostprisen: da er det gjerne verdien av én aksje.
     let kostpris = kostpris_aksjer(&r.balanse);

@@ -226,7 +226,7 @@ fn beholdningen_det_foerste_aaret_kommer_fra_selskap_yaml() {
 }
 
 #[test]
-fn stegene_telles_og_innsendingen_lages_ikke_ennaa() {
+fn stegene_telles() {
     let mut g = grunnlag(2026, SELSKAP, BANK, Some(MEGLER), None);
     let start = v::kjor(&g).unwrap();
     let vv = kjor(&mut g, SVAR_2026);
@@ -239,10 +239,6 @@ fn stegene_telles_og_innsendingen_lages_ikke_ennaa() {
     if std::env::var("EKORN_VIS_MD").is_ok() {
         println!("{md}");
     }
-    // Skjemaene har ikke postene for børsnoterte aksjer ennå: da lages ikke config.yaml.
-    let inn = ekorn_core::dokumenter::ConfigInn { formuesverdi_aksjer: Some(0), ..Default::default() };
-    let feil = ekorn_core::dokumenter::config(md, SELSKAP, &inn).unwrap_err();
-    assert!(feil.contains("børsnoterte aksjer"), "{feil}");
 }
 
 #[test]

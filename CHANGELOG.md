@@ -23,6 +23,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - **Det første året i Ekorn, når selskapet skyldte utbytte 01.01:** veiviseren spør når det ble vedtatt.
 - **Et utbytte som var dekket av overkursen:** året stopper nå. Avklar med regnskapsfører om det var
   tilbakebetaling av innskutt kapital. Det er ikke utbytte, og skal oppgis på en annen måte.
+- **Et år som ikke er sendt inn:** lag filene til årsregnskapet på nytt med `ekorn innsending <år>`.
+  Underskjemaet har fått en opplysning skjemaet krever, og rentekostnadene har byttet linje.
 - **Et år som er sendt, men ikke låst:** lås det med 1.7.0 før du oppgraderer. Ellers må filene lages
   på nytt før året kan låses, og de er da ikke helt like de du sendte.
 - **Et år som er låst,** endres ikke.
@@ -84,8 +86,13 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   ikke skattepliktig inntekt.
 - **Året stopper** på fond og utenlandske verdipapirer, på en overføring som bare står ett sted, og på
   et kjøp for mer enn det som står hos megleren.
-- **Innsendingen lages ikke for et slikt år ennå:** `ekorn config` stopper og sier hvorfor. Pakken til
-  regnskapsføreren har fila fra megleren og viser hva som er ført fra den.
+- **Innsendingen lages for et år med konto hos megler.** I årsregnskapet står aksjene som
+  markedsbaserte aksjer blant omløpsmidlene, innskuddet hos megleren på egen linje under bankinnskudd,
+  nedskrivningen som nedskrivning av finansielle eiendeler og reverseringen som annen finansinntekt. I
+  næringsspesifikasjonen brukes 1810, 1920, 8115 og 8079, og nedskrivning og reversering står som
+  permanente forskjeller. Markedsverdien 31.12 teller i formuen bak aksjene i selskapet (skatteloven
+  § 4-12). Oversikten står i `docs/megler.md`.
+- Pakken til regnskapsføreren har fila fra megleren og viser hva som er ført fra den.
 - Reglene er sjekket i `tla/Ekorn.tla` med en egen modellsjekk (`MCMarked.cfg`), og
   `scripts/tla_sjekk.py` kjører et år med konto hos megler gjennom den.
 - Eier selskapet børsnoterte aksjer ved starten av det første året i Ekorn, står de i `selskap.yaml`
@@ -96,10 +103,29 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   andre kontoer har fått valget «en konto hos en megler», og stilles på nytt når fila er kommet.
 - Selskapsskjemaet regner med det som står hos megleren i `selskap.yaml` når åpningsbalansen summeres.
 
+### Årsregnskapet
+
+- **Rentekostnadene står som «Annen rentekostnad».** Tidligere sto de på linjen for renter til foretak
+  i samme konsern. Summene er de samme.
+- **Underskjemaet har `versjon="1.1"`,** som Brønnøysunds skjema krever.
+- Alt Ekorn skriver til Regnskapsregisteret kontrolleres nå i testene mot skjemaet tjenesten selv
+  oppgir (`skjema/aarsregnskap/`): hvert felt, rekkefølgen og feltnumrene.
+
+### Skattemeldingen
+
+- **Utbyttet i egenkapitalavstemmingen står med hele beløpet.** Har regnskapet øre, kan postene
+  rundet hver for seg avvike en krone eller to fra endringen i egenkapitalen. Den kronen ble før tatt
+  fra linja for avsatt utbytte. Nå står den for seg, som annen endring i egenkapitalen.
+
 ### Formatet
 
 I `config.yaml` står vedtakene nå i `utbytte_vedtak`. En eldre `config.yaml` med
 `utbytte_vedtaksdato` leses som før.
+
+Et år med konto hos megler har fem nye linjer i `config.yaml`: `reversering_av_nedskrivning` og
+`nedskrivning_av_markedsbaserte_aksjer` under finanspostene, `markedsbaserte_aksjer` og
+`innskudd_hos_megler` under omløpsmidlene, og `markedsverdi_boersnoterte_aksjer` under
+`skattemelding`. Andre år er uendret, og en `config.yaml` uten linjene leses som før.
 
 ## [1.7.0]
 

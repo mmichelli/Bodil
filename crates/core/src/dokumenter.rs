@@ -303,7 +303,10 @@ pub fn moetedato_i(protokoll: &str) -> Option<String> {
     iso(&dato).map(|d| d.format("%Y-%m-%d").to_string())
 }
 
-fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64) -> String {
+/// Linjene for børsnoterte aksjer er bare med når selskapet har en konto hos megler.
+const MEGLERLINJER: [&str; 4] = ["reversering_av_nedskrivning", "nedskrivning_av_markedsbaserte_aksjer", "markedsbaserte_aksjer", "innskudd_hos_megler"];
+
+fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, megler: bool) -> String {
     let linjer = [
         ("driftsinntekter:", None),
         ("  salgsinntekter: 0", None),
@@ -320,14 +323,17 @@ fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64) -> String {
         ("  andre_finanskostnader: 0", None),
         ("  gevinst_ved_realisasjon_av_aksjer: ", Some("gevinst_ved_realisasjon_av_aksjer")),
         ("  tap_ved_realisasjon_av_aksjer: ", Some("tap_ved_realisasjon_av_aksjer")),
+        ("  reversering_av_nedskrivning: ", Some("reversering_av_nedskrivning")),
+        ("  nedskrivning_av_markedsbaserte_aksjer: ", Some("nedskrivning_av_markedsbaserte_aksjer")),
         ("skattekostnad: ", Some("skattekostnad")),
     ];
-    linjer.iter().map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
+    let tom = |felt: Option<&str>| !megler && felt.is_some_and(|x| MEGLERLINJER.contains(&x));
+    linjer.iter().filter(|(_, felt)| !tom(*felt)).map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
 
 /// `kortsiktig`: lånet fra aksjonær står under kortsiktig gjeld i regnskap.md
 /// («Lån fra aksjonær (kortsiktig)»), og føres da som annen kortsiktig gjeld.
-fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool) -> String {
+fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool, megler: bool) -> String {
     let f = |k: &str| match k {
         "laan_fra_aksjonaer" if kortsiktig => 0,
         "annen_kortsiktig_gjeld" if kortsiktig => f("laan_fra_aksjonaer"),
@@ -343,7 +349,9 @@ fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool) -> Str
         ("    langsiktige_fordringer: 0", None),
         ("  omloepmidler:", None),
         ("    kortsiktige_fordringer: 0", None),
+        ("    markedsbaserte_aksjer: ", Some("markedsbaserte_aksjer")),
         ("    bankinnskudd: ", Some("bankinnskudd")),
+        ("    innskudd_hos_megler: ", Some("innskudd_hos_megler")),
         ("egenkapital_og_gjeld:", None),
         ("  egenkapital:", None),
         ("    aksjekapital: ", Some("aksjekapital")),
@@ -360,7 +368,7 @@ fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool) -> Str
         ("    annen_kortsiktig_gjeld: ", Some("annen_kortsiktig_gjeld")),
     ];
     // Linja for tilknyttet selskap er bare med når selskapet har slike aksjer.
-    let tom = |felt: Option<&str>| felt == Some("investeringer_i_tilknyttet_selskap") && f("investeringer_i_tilknyttet_selskap") == 0;
+    let tom = |felt: Option<&str>| (felt == Some("investeringer_i_tilknyttet_selskap") && f("investeringer_i_tilknyttet_selskap") == 0) || (!megler && felt.is_some_and(|x| MEGLERLINJER.contains(&x)));
     linjer.iter().filter(|(_, felt)| !tom(*felt)).map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
 
@@ -396,10 +404,6 @@ pub(crate) fn fordel(belop: i64, aksjer: &[i64]) -> Vec<i64> {
 fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: bool) -> Result<String, String> {
     let g = Grunnlag::les(md, selskap_yaml)?;
     let aar = g.aar;
-    // Skjemaene har egne poster for børsnoterte aksjer, og dem fyller Ekorn ikke ut ennå.
-    if spor::har_megler(&g.regnskap) {
-        return Err(tr!("Regnskapet for {aar} har børsnoterte aksjer på konto hos megler, i år eller i fjorårstallene. Ekorn fører dem, men lager ikke innsendingen for et slikt år ennå: postene i skattemeldingen og årsregnskapet mangler. Ingenting er skrevet.", aar));
-    }
     let formue = if uten_formuesverdi { Ok(crate::innsending::config::VENTER_PAA_TALL.to_string()) } else { inn.formuesverdi_aksjer.filter(|f| *f >= 0).map(k).ok_or_else(|| tr!("Formuesverdien av aksjene selskapet eier per 31.12 mangler, så tallgrunnlaget er ikke laget. Den står ikke i bankfila. Verdien per aksje fastsettes for selskapet du eier aksjer i, og står i aksjonærregisteroppgaven (RF-1086) det selskapet sender. Selskapet ditt finner den i aksjeoppgaven (RF-1088) i sin skattemelding, eller kan spørre det selskapet. Eier selskapet ingen aksjer, er den 0.\nHar du ikke tallet ennå, kan bilag, gjennomgang og protokoll gjøres først. Skriv det inn når du har det (ekorn config <år> --formuesverdi <kroner>).")) }?;
     let epost = g.selskapsfelt("kontakt_epost");
     if epost.is_empty() {
@@ -463,10 +467,11 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
         }
     }
     ut += "\nresultatregnskap:\n";
-    ut += &resultat_yaml("  ", &|f| g.tall(f));
+    let megler = spor::har_megler(&g.regnskap);
+    ut += &resultat_yaml("  ", &|f| g.tall(f), megler);
     ut += "\nbalanse:\n";
     let kortsiktig = md.contains("| Lån fra aksjonær (kortsiktig) |");
-    ut += &balanse_yaml("  ", &|f| g.tall(f), kortsiktig);
+    ut += &balanse_yaml("  ", &|f| g.tall(f), kortsiktig, megler);
 
     if !foerste_aar {
         let r = &g.regnskap;
@@ -480,6 +485,8 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
             "investeringer_i_tilknyttet_selskap" => a.tilknyttet,
             "andre_aksjer" => a.andre,
             "bankinnskudd" => a.bank,
+            "markedsbaserte_aksjer" => a.marked - a.marked_ned,
+            "innskudd_hos_megler" => a.megler,
             "aksjekapital" => a.aksjekapital,
             "overkursfond" => a.overkurs,
             "annen_egenkapital" => a.annen_ek,
@@ -492,9 +499,9 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
         };
         debug_assert!(BALANSELINJER.iter().any(|(f, _)| *f == "bankinnskudd"));
         ut += "\nforegaaende_aar:\n  resultatregnskap:\n";
-        ut += &resultat_yaml("    ", &fjor_resultat);
+        ut += &resultat_yaml("    ", &fjor_resultat, megler);
         ut += "  balanse:\n";
-        ut += &balanse_yaml("    ", &fjor_balanse, kortsiktig);
+        ut += &balanse_yaml("    ", &fjor_balanse, kortsiktig, megler);
     }
 
     // Eierandelen i selskapet utbyttet kom fra: en eierpost på 20 % eller mer hvis det
@@ -507,6 +514,10 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
         k(eierandel),
         formue
     );
+    if megler {
+        let marked = spor::markedsverdi_boers(&g.regnskap).map_err(|e| tr!("{aar}/regnskap.md: {e}", aar, e))?;
+        ut += &format!("  # Markedsverdien 31.12 av de børsnoterte aksjene, fra regnskapet. Den teller i formuen bak aksjene.\n  markedsverdi_boersnoterte_aksjer: {}\n", k(marked));
+    }
     // Det skattemeldingen trenger ut over balansen: et utbytte som ikke er forfalt, er ikke gjeld i
     // formuen, og et lån fra aksjonær oppgis også når det er kortsiktig eller betalt tilbake.
     let foreslaatt = g.tall("avsatt_for_aaret");

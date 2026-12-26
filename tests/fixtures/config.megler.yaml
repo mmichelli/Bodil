@@ -1,0 +1,132 @@
+# Tallgrunnlaget for innsendingen av 2026, laget av Ekorn 2.0.0 fra det kontrollerte regnskapet.
+# Fila inneholder fødselsnummer og skal ikke i git (den er unntatt i .gitignore).
+# Lag den på nytt med ekorn config 2026 i stedet for å rette tall her: tallene skal komme fra regnskapet.
+#
+# Se over før innsending:
+#   - formuesverdi_aksjer er tallet du oppga, fra aksjeoppgaven (RF-1088).
+#   - foregaaende_aar er lik fjorårets innsendte årsregnskap.
+#   - utbytte_vedtak er utbyttene generalforsamlingen vedtok i 2026, betalt eller ikke.
+#   - eierandel_for_fritaksmetoden er eierandelen i selskapet utbyttet kom fra.
+
+selskap:
+  navn: "Test Holding AS"
+  org_nummer: "999999999"
+  daglig_leder: "Kari Eier"
+  styreleder: "Kari Eier"
+  forretningsadresse: "Testgata 1, 0001 Oslo"
+  stiftelsesaar: 2020
+  stiftelsesdato: "2020-03-14"
+  aksjekapital: 30000
+  kontakt_epost: "kari@example.no"
+
+regnskapsaar: 2026
+
+resultatregnskap:
+  driftsinntekter:
+    salgsinntekter: 0
+    andre_driftsinntekter: 0
+  driftskostnader:
+    loennskostnader: 0
+    avskrivninger: 0
+    andre_driftskostnader: 399
+  finansposter:
+    utbytte_fra_datterselskap: 0
+    utbytte_fra_andre_aksjer: 400
+    andre_finansinntekter: 0
+    rentekostnader: 0
+    andre_finanskostnader: 0
+    gevinst_ved_realisasjon_av_aksjer: 988.40
+    tap_ved_realisasjon_av_aksjer: 0
+    reversering_av_nedskrivning: 0
+    nedskrivning_av_markedsbaserte_aksjer: 3017.40
+  skattekostnad: 0
+
+balanse:
+  eiendeler:
+    anleggsmidler:
+      aksjer_i_datterselskap: 0
+      andre_aksjer: 0
+      langsiktige_fordringer: 0
+    omloepmidler:
+      kortsiktige_fordringer: 0
+      markedsbaserte_aksjer: 15000
+      bankinnskudd: 54700
+      innskudd_hos_megler: 28272
+  egenkapital_og_gjeld:
+    egenkapital:
+      aksjekapital: 30000
+      overkursfond: 0
+      annen_egenkapital: 67972
+    langsiktig_gjeld:
+      laan_fra_aksjonaer: 0
+      andre_langsiktige_laan: 0
+    kortsiktig_gjeld:
+      leverandoergjeld: 0
+      betalbar_skatt: 0
+      skyldige_offentlige_avgifter: 0
+      avsatt_utbytte: 0
+      annen_kortsiktig_gjeld: 0
+
+foregaaende_aar:
+  resultatregnskap:
+    driftsinntekter:
+      salgsinntekter: 0
+      andre_driftsinntekter: 0
+    driftskostnader:
+      loennskostnader: 0
+      avskrivninger: 0
+      andre_driftskostnader: 0
+    finansposter:
+      utbytte_fra_datterselskap: 0
+      utbytte_fra_andre_aksjer: 0
+      andre_finansinntekter: 0
+      rentekostnader: 0
+      andre_finanskostnader: 0
+      gevinst_ved_realisasjon_av_aksjer: 0
+      tap_ved_realisasjon_av_aksjer: 0
+      reversering_av_nedskrivning: 0
+      nedskrivning_av_markedsbaserte_aksjer: 0
+    skattekostnad: 0
+  balanse:
+    eiendeler:
+      anleggsmidler:
+        aksjer_i_datterselskap: 0
+        andre_aksjer: 0
+        langsiktige_fordringer: 0
+      omloepmidler:
+        kortsiktige_fordringer: 0
+        markedsbaserte_aksjer: 0
+        bankinnskudd: 100000
+        innskudd_hos_megler: 0
+    egenkapital_og_gjeld:
+      egenkapital:
+        aksjekapital: 30000
+        overkursfond: 0
+        annen_egenkapital: 70000
+      langsiktig_gjeld:
+        laan_fra_aksjonaer: 0
+        andre_langsiktige_laan: 0
+      kortsiktig_gjeld:
+        leverandoergjeld: 0
+        betalbar_skatt: 0
+        skyldige_offentlige_avgifter: 0
+        avsatt_utbytte: 0
+        annen_kortsiktig_gjeld: 0
+
+skattemelding:
+  # Fremførbart underskudd fra tidligere år, per 01.01. Årets underskudd regner skattemeldingen ut selv.
+  underskudd_til_fremfoering: 0
+  anvend_fritaksmetoden: true
+  eierandel_for_fritaksmetoden: 100
+  boersnotert: false
+  formuesverdi_aksjer: 0
+  # Markedsverdien 31.12 av de børsnoterte aksjene, fra regnskapet. Den teller i formuen bak aksjene.
+  markedsverdi_boersnoterte_aksjer: 15000
+
+aksjonaerer:
+  - navn: "Kari Eier"
+    fodselsnummer: "24847799354"
+    antall_aksjer: 100
+    aksjeklasse: "ordinære"
+    utbytte_utbetalt: 0
+    innbetalt_kapital_per_aksje: 300

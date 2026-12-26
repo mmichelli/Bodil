@@ -1058,6 +1058,15 @@ en: The tax value of the shares the company owns on 31.12.{aar} is missing, so c
 nb: Selskapet eier ingen aksjer per 31.12.{aar}, så formuesverdien av aksjer er 0.
 en: The company owns no shares on 31.12.{aar}, so the tax value of shares is 0.
 
+nb: Selskapet eier bare børsnoterte aksjer per 31.12.{aar}. De teller i formuen med markedsverdien fra regnskapet ({belop}), så formuesverdien av andre aksjer er 0.
+en: The company owns only listed shares on 31.12.{aar}. They count toward the wealth value at the market value from the accounts ({belop}), so the tax value of other shares is 0.
+
+nb: De børsnoterte aksjene teller i formuen med markedsverdien fra regnskapet ({belop}). Formuesverdien du oppgir, gjelder bare de andre aksjene.
+en: The listed shares count toward the wealth value at the market value from the accounts ({belop}). The tax value you enter covers the other shares only.
+
+nb: {aar}/regnskap.md: {e}
+en: {aar}/regnskap.md: {e}
+
 nb: aksjene selskapet eier
 en: the shares the company owns
 
@@ -1473,9 +1482,6 @@ en: The file from the broker has a withdrawal of {belop} on {dato}, but the bank
 
 nb: Regnskapet for {aar} er ikke lenger det veiviseren gir: {filer} eller regnskapet for {fjor} er endret etter at regnskapet ble skrevet, regnskapet er rettet for hånd, eller Ekorn er oppdatert og fører noe annerledes nå.
 en: The accounts for {aar} are no longer what the guide gives: {filer}, or the accounts for {fjor} changed after the accounts were written, the accounts were edited by hand, or Ekorn has been updated and now books something differently.
-
-nb: Regnskapet for {aar} har børsnoterte aksjer på konto hos megler, i år eller i fjorårstallene. Ekorn fører dem, men lager ikke innsendingen for et slikt år ennå: postene i skattemeldingen og årsregnskapet mangler. Ingenting er skrevet.
-en: The accounts for {aar} have listed shares in an account at a broker, this year or in last year's figures. Ekorn books them, but does not yet produce the filings for such a year: the items in the tax return and the annual accounts are missing. Nothing has been written.
 
 nb: Salget «{beskrivelse}» mangler kostpris eller nedskrivning. Skriv dem i «Klassifisert som», for eksempel «Salg av børsnoterte aksjer (kostpris 50000, nedskrevet 0)».
 en: The sale "{beskrivelse}" lacks a cost or a write-down. Write them in "Klassifisert som", for example "Salg av børsnoterte aksjer (kostpris 50000, nedskrevet 0)".

@@ -51,9 +51,13 @@ pub struct Resultatregnskap {
     pub utbytte_fra_andre_aksjer: f64,
     pub andre_finansinntekter: f64,
     pub gevinst_ved_realisasjon_av_aksjer: f64,
+    /// Tidligere nedskrivning av børsnoterte aksjer som er tatt tilbake: annen finansinntekt.
+    pub reversering_av_nedskrivning: f64,
     pub rentekostnader: f64,
     pub andre_finanskostnader: f64,
     pub tap_ved_realisasjon_av_aksjer: f64,
+    /// Børsnoterte aksjer skrevet ned til markedsverdi 31.12 (regnskapsloven § 5-2).
+    pub nedskrivning_av_markedsbaserte_aksjer: f64,
     pub skattekostnad: f64,
 }
 
@@ -72,9 +76,11 @@ impl Resultatregnskap {
             utbytte_fra_andre_aksjer: k(self.utbytte_fra_andre_aksjer),
             andre_finansinntekter: k(self.andre_finansinntekter),
             gevinst_ved_realisasjon_av_aksjer: k(self.gevinst_ved_realisasjon_av_aksjer),
+            reversering_av_nedskrivning: k(self.reversering_av_nedskrivning),
             rentekostnader: k(self.rentekostnader),
             andre_finanskostnader: k(self.andre_finanskostnader),
             tap_ved_realisasjon_av_aksjer: k(self.tap_ved_realisasjon_av_aksjer),
+            nedskrivning_av_markedsbaserte_aksjer: k(self.nedskrivning_av_markedsbaserte_aksjer),
             skattekostnad: k(self.skattekostnad),
         }
     }
@@ -92,10 +98,10 @@ impl Resultatregnskap {
         self.utbytte_fra_datterselskap + self.utbytte_fra_andre_aksjer
     }
     pub fn sum_finansinntekter(&self) -> f64 {
-        self.sum_utbytte() + self.andre_finansinntekter + self.gevinst_ved_realisasjon_av_aksjer
+        self.sum_utbytte() + self.andre_finansinntekter + self.gevinst_ved_realisasjon_av_aksjer + self.reversering_av_nedskrivning
     }
     pub fn sum_finanskostnader(&self) -> f64 {
-        self.rentekostnader + self.andre_finanskostnader + self.tap_ved_realisasjon_av_aksjer
+        self.rentekostnader + self.andre_finanskostnader + self.tap_ved_realisasjon_av_aksjer + self.nedskrivning_av_markedsbaserte_aksjer
     }
     pub fn resultat_foer_skatt(&self) -> f64 {
         self.driftsresultat() + self.sum_finansinntekter() - self.sum_finanskostnader()
@@ -112,7 +118,11 @@ pub struct Balanse {
     pub andre_aksjer: f64,
     pub langsiktige_fordringer: f64,
     pub kortsiktige_fordringer: f64,
+    /// Børsnoterte aksjer på konto hos megler, til det laveste av kostpris og markedsverdi.
+    pub markedsbaserte_aksjer: f64,
     pub bankinnskudd: f64,
+    /// Penger som står på kontoen hos megleren.
+    pub innskudd_hos_megler: f64,
     pub aksjekapital: f64,
     pub overkursfond: f64,
     pub annen_egenkapital: f64,
@@ -137,7 +147,9 @@ impl Balanse {
             andre_aksjer: k(self.andre_aksjer),
             langsiktige_fordringer: k(self.langsiktige_fordringer),
             kortsiktige_fordringer: k(self.kortsiktige_fordringer),
+            markedsbaserte_aksjer: k(self.markedsbaserte_aksjer),
             bankinnskudd: k(self.bankinnskudd),
+            innskudd_hos_megler: k(self.innskudd_hos_megler),
             aksjekapital: k(self.aksjekapital),
             overkursfond: k(self.overkursfond),
             annen_egenkapital: k(self.annen_egenkapital),
@@ -159,7 +171,11 @@ impl Balanse {
         self.aksjer_i_datterselskap + self.investeringer_i_tilknyttet_selskap + self.andre_aksjer + self.langsiktige_fordringer
     }
     pub fn sum_omloepsmidler(&self) -> f64 {
-        self.kortsiktige_fordringer + self.bankinnskudd
+        self.kortsiktige_fordringer + self.markedsbaserte_aksjer + self.sum_bankinnskudd()
+    }
+    /// Banken og kontoen hos megleren: «Bankinnskudd, kontanter og lignende».
+    pub fn sum_bankinnskudd(&self) -> f64 {
+        self.bankinnskudd + self.innskudd_hos_megler
     }
     pub fn sum_eiendeler(&self) -> f64 {
         self.sum_anleggsmidler() + self.sum_omloepsmidler()
@@ -313,6 +329,9 @@ pub struct SkattemeldingKonfig {
     /// Formuesverdi av aksjene selskapet eier (RF-1088S post 209). 0 når selskapet ikke
     /// eier aksjer, `None` når den ikke er oppgitt.
     pub formuesverdi_aksjer: Option<f64>,
+    /// Markedsverdien 31.12 av de børsnoterte aksjene selskapet eier. `None` når den ikke er
+    /// oppgitt: da kan formuen bak aksjene ikke regnes ut for et selskap som eier slike.
+    pub markedsverdi_boersnoterte_aksjer: Option<f64>,
     /// Den delen av avsatt utbytte som er foreslått for året, og ikke vedtatt per 31.12.
     pub foreslaatt_utbytte: f64,
     /// Den delen av avsatt utbytte som er vedtatt før året, med betalingsdag etter 31.12.
@@ -328,7 +347,7 @@ pub struct SkattemeldingKonfig {
 
 impl Default for SkattemeldingKonfig {
     fn default() -> Self {
-        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, boersnotert: false, formuesverdi_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
+        SkattemeldingKonfig { underskudd_til_fremfoering: 0.0, anvend_fritaksmetoden: true, eierandel_for_fritaksmetoden: 100.0, boersnotert: false, formuesverdi_aksjer: None, markedsverdi_boersnoterte_aksjer: None, foreslaatt_utbytte: 0.0, utbytte_ikke_forfalt: 0.0, laan_fra_aksjonaer: None, samlet_verdi_bak_aksjene: None, naeringsspesifikasjonsposter: Vec::new() }
     }
 }
 
@@ -492,9 +511,11 @@ fn les_resultat(r: &Yaml, felt: &str) -> Result<Resultatregnskap, KonfigFeil> {
         utbytte_fra_andre_aksjer: t("finansposter", "utbytte_fra_andre_aksjer")?,
         andre_finansinntekter: t("finansposter", "andre_finansinntekter")?,
         gevinst_ved_realisasjon_av_aksjer: t("finansposter", "gevinst_ved_realisasjon_av_aksjer")?,
+        reversering_av_nedskrivning: t("finansposter", "reversering_av_nedskrivning")?,
         rentekostnader: t("finansposter", "rentekostnader")?,
         andre_finanskostnader: t("finansposter", "andre_finanskostnader")?,
         tap_ved_realisasjon_av_aksjer: t("finansposter", "tap_ved_realisasjon_av_aksjer")?,
+        nedskrivning_av_markedsbaserte_aksjer: t("finansposter", "nedskrivning_av_markedsbaserte_aksjer")?,
         skattekostnad: tall(hent(r, "skattekostnad"), &format!("{felt}.skattekostnad"))?,
     })
 }
@@ -512,7 +533,9 @@ fn les_balanse(b: &Yaml, felt: &str) -> Result<Balanse, KonfigFeil> {
         andre_aksjer: t(am, "andre_aksjer")?,
         langsiktige_fordringer: t(am, "langsiktige_fordringer")?,
         kortsiktige_fordringer: t(om, "kortsiktige_fordringer")?,
+        markedsbaserte_aksjer: t(om, "markedsbaserte_aksjer")?,
         bankinnskudd: t(om, "bankinnskudd")?,
+        innskudd_hos_megler: t(om, "innskudd_hos_megler")?,
         aksjekapital: t(ek, "aksjekapital")?,
         overkursfond: t(ek, "overkursfond")?,
         annen_egenkapital: t(ek, "annen_egenkapital")?,
@@ -768,6 +791,7 @@ fn les_skattekonfig(rot: &Yaml) -> Result<SkattemeldingKonfig, KonfigFeil> {
             y if y.as_str() == Some(VENTER_PAA_TALL) => return Err(KonfigFeil { melding: tr!("Formuesverdien av aksjene selskapet eier mangler, så skattemeldingen kan ikke lages ennå. Oppgi den når du har den: ekorn config <år>"), felt: "skattemelding.formuesverdi_aksjer".into() }),
             y => valgfritt_tall(y, "skattemelding.formuesverdi_aksjer")?,
         },
+        markedsverdi_boersnoterte_aksjer: valgfritt_tall(hent(sm, "markedsverdi_boersnoterte_aksjer"), "skattemelding.markedsverdi_boersnoterte_aksjer")?,
         foreslaatt_utbytte: tall(hent(sm, "foreslaatt_utbytte"), "skattemelding.foreslaatt_utbytte")?,
         utbytte_ikke_forfalt: tall(hent(sm, "utbytte_ikke_forfalt"), "skattemelding.utbytte_ikke_forfalt")?,
         laan_fra_aksjonaer: valgfritt_tall(hent(sm, "laan_fra_aksjonaer"), "skattemelding.laan_fra_aksjonaer")?,
