@@ -122,6 +122,11 @@ fn enkel(tag: &str, verdi: f64, orid_aarets: &str, orid_fjor: &str, fjor: f64) -
     format!(r#"<{tag}><aarets orid="{orid_aarets}">{iv}</aarets><fjoraarets orid="{orid_fjor}">{ifv}</fjoraarets></{tag}>"#)
 }
 
+/// Flere linjer på samme plass i skjemaet, hver på sin linje. De som er utelatt, tar ingen plass.
+fn flere(linjer: &[String]) -> String {
+    linjer.iter().filter(|l| !l.is_empty()).map(String::as_str).collect::<Vec<_>>().join("\n        ")
+}
+
 /// Sum- og resultatlinje. Sendes alltid, også når begge verdiene er 0.
 fn sum(tag: &str, verdi: f64, orid_aarets: &str, orid_fjor: &str, fjor: f64) -> String {
     format!(r#"<{tag}><aarets orid="{orid_aarets}">{}</aarets><fjoraarets orid="{orid_fjor}">{}</fjoraarets></{tag}>"#, heltall(verdi), heltall(fjor))
@@ -144,11 +149,17 @@ fn resultat_xml(l: &mut Linjer, r: &Resultatregnskap, f: &Resultatregnskap) -> S
         l.linje("investeringDatterforetakTilknyttetSelskap", r.utbytte_fra_datterselskap, "Utbytte fra datterselskap og tilknyttet selskap", "29004", "27934", "27935", f.utbytte_fra_datterselskap),
         l.linje("andreInvesteringer", r.utbytte_fra_andre_aksjer, "Utbytte fra andre aksjer", "29005", "27936", "27937", f.utbytte_fra_andre_aksjer),
         enkel("annenRenteinntekt", r.andre_finansinntekter, "150", "7030", f.andre_finansinntekter),
-        l.linje("annenFinansinntekt", r.gevinst_ved_realisasjon_av_aksjer, "Gevinst ved realisasjon av aksjer", "29006", "152", "7032", f.gevinst_ved_realisasjon_av_aksjer),
+        flere(&[
+            l.linje("annenFinansinntekt", r.gevinst_ved_realisasjon_av_aksjer, "Gevinst ved realisasjon av aksjer", "29006", "152", "7032", f.gevinst_ved_realisasjon_av_aksjer),
+            l.linje("annenFinansinntekt", r.reversering_av_nedskrivning, "Reversering av nedskrivning av markedsbaserte aksjer", "29006", "152", "7032", f.reversering_av_nedskrivning),
+        ]),
         sum("sumFinansinntekter", r.sum_finansinntekter(), "153", "7993", f.sum_finansinntekter()),
-        // «Annen rentekostnad». Linjen foran i skjemaet (rentekostnad, 7037) er renter til foretak
-        // i samme konsern, og dem fører Ekorn ikke.
-        enkel("annenRentekostnad", r.rentekostnader, "2216", "7039", f.rentekostnader),
+        flere(&[
+            l.linje("nedskrivningFinansielleEiendeler", r.nedskrivning_av_markedsbaserte_aksjer, "Nedskrivning av markedsbaserte aksjer", "29010", "7035", "7036", f.nedskrivning_av_markedsbaserte_aksjer),
+            // «Annen rentekostnad». Linjen foran i skjemaet (rentekostnad, 7037) er renter til
+            // foretak i samme konsern, og dem fører Ekorn ikke.
+            enkel("annenRentekostnad", r.rentekostnader, "2216", "7039", f.rentekostnader),
+        ]),
         l.linje("annenFinanskostnad", andre_fk, "Andre finanskostnader", "29011", "156", "7041", f_andre_fk),
         sum("sumFinanskostnader", r.sum_finanskostnader(), "17130", "17131", f.sum_finanskostnader()),
         sum("resultatFoerSkattekostnad", r.resultat_foer_skatt(), "167", "7042", f.resultat_foer_skatt()),
@@ -216,9 +227,19 @@ fn eiendeler_xml(l: &mut Linjer, b: &Balanse, f: &Balanse) -> String {
         sum("sumOmloepsmidler", b.sum_omloepsmidler(), "194", "7126", f.sum_omloepsmidler()),
         l.linje("andreFordringer", b.kortsiktige_fordringer, "Kortsiktige fordringer", "29028", "282", "7112", f.kortsiktige_fordringer),
         sum("sumFordringer", b.kortsiktige_fordringer, "80", "8015", f.kortsiktige_fordringer),
-        l.linje("bankinnskuddKontanter", b.bankinnskudd, "Bankinnskudd", "29031", "786", "8019", f.bankinnskudd),
-        sum("sumBankinnskuddKontanter", b.bankinnskudd, "29042", "29043", f.bankinnskudd),
+        flere(&[
+            l.linje("bankinnskuddKontanter", b.bankinnskudd, "Bankinnskudd", "29031", "786", "8019", f.bankinnskudd),
+            l.linje("bankinnskuddKontanter", b.innskudd_hos_megler, "Innskudd hos megler", "29031", "786", "8019", f.innskudd_hos_megler),
+        ]),
+        sum("sumBankinnskuddKontanter", b.sum_bankinnskudd(), "29042", "29043", f.sum_bankinnskudd()),
     ];
+    // Børsnoterte aksjer er omløpsmidler: «Investeringer», foran bankinnskuddene. Gruppen er
+    // bare med når selskapet har eller hadde slike aksjer.
+    let aksjer = enkel("markedsbaserteAksjer", b.markedsbaserte_aksjer, "7117", "7118", f.markedsbaserte_aksjer);
+    let investering = match aksjer.is_empty() {
+        true => String::new(),
+        false => format!("<investering>\n            {aksjer}\n            {}\n          </investering>\n          ", sum("sumInvesteringer", b.markedsbaserte_aksjer, "6601", "8018", f.markedsbaserte_aksjer)),
+    };
     format!(
         "
     <balanseAnleggsmidlerOmloepsmidler>
@@ -241,7 +262,7 @@ fn eiendeler_xml(l: &mut Linjer, b: &Balanse, f: &Balanse) -> String {
           </fordringer>
         </balanseOmloepsmidlerVarerFordringer>
         <balanseOmloepsmidlerInvesteringerBankinnskuddKontanter>
-          <bankinnskuddKontanter>
+          {investering}<bankinnskuddKontanter>
             {}
             {}
           </bankinnskuddKontanter>
@@ -477,6 +498,25 @@ pub fn valider(r: &Aarsregnskap) -> Vec<String> {
     }
     feil.extend(valider_periode(r));
     feil.extend(valider_tinginnskudd(r));
+    feil.extend(valider_megler(r));
+    feil
+}
+
+/// Postene for børsnoterte aksjer og kontoen hos megleren er aldri negative: en nedskrivning
+/// som går andre veien er en reversering, og kontoen hos megleren kan ikke stå i minus.
+pub fn valider_megler(r: &Aarsregnskap) -> Vec<String> {
+    let mut feil = Vec::new();
+    for (hvor, res, b) in [("", &r.resultat, &r.balanse), ("foregaaende_aar.", &r.fjor_resultat, &r.fjor_balanse)] {
+        let poster = [
+            ("resultatregnskap.finansposter.reversering_av_nedskrivning", res.reversering_av_nedskrivning),
+            ("resultatregnskap.finansposter.nedskrivning_av_markedsbaserte_aksjer", res.nedskrivning_av_markedsbaserte_aksjer),
+            ("balanse.eiendeler.omloepmidler.markedsbaserte_aksjer", b.markedsbaserte_aksjer),
+            ("balanse.eiendeler.omloepmidler.innskudd_hos_megler", b.innskudd_hos_megler),
+        ];
+        for (felt, verdi) in poster.into_iter().filter(|(_, v)| *v < 0.0) {
+            feil.push(tr!("{felt} er negativ ({belop} NOK). Det kan posten ikke være. Lag tallgrunnlaget på nytt: ekorn config <år>", felt = format!("{hvor}{felt}"), belop = nok(verdi, false)));
+        }
+    }
     feil
 }
 

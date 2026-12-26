@@ -92,7 +92,35 @@ pub fn formue_inputs(r: &Aarsregnskap, konfig: &SkattemeldingKonfig, aarets_skat
         return Some((heltall(overstyrt).max(0) + gjeld, gjeld));
     }
     let aksjer = konfig.formuesverdi_aksjer?;
-    Some((heltall(aksjer + b.bankinnskudd + b.kortsiktige_fordringer + b.langsiktige_fordringer), gjeld))
+    // Børsnoterte aksjer teller med kursverdien 31.12, uten rabatt (skatteloven § 4-12 første og
+    // sjuende ledd), ikke med det de står til i balansen.
+    let boersnoterte = konfig.markedsverdi_boersnoterte_aksjer.unwrap_or(0.0);
+    Some((heltall(aksjer + boersnoterte + b.sum_bankinnskudd() + b.kortsiktige_fordringer + b.langsiktige_fordringer), gjeld))
+}
+
+/// Det skattemeldingen krever av et år med børsnoterte aksjer. Tom liste betyr at den kan bygges.
+fn valider_boersnoterte(r: &Aarsregnskap, konfig: &SkattemeldingKonfig) -> Vec<String> {
+    let (res, bokfoert) = (&r.resultat, r.balanse.markedsbaserte_aksjer);
+    let mut feil = super::aarsregnskap::valider_megler(r);
+    if konfig.markedsverdi_boersnoterte_aksjer.is_some_and(|m| m < 0.0) {
+        feil.push(tr!("skattemelding.markedsverdi_boersnoterte_aksjer er negativ. Det kan en markedsverdi ikke være. Lag tallgrunnlaget på nytt: ekorn config <år>"));
+    }
+    // Uten fritaksmetoden er nedskrivningen en midlertidig forskjell som gir utsatt skatt, og
+    // gevinst og tap er skattepliktige. Det regner Ekorn ikke.
+    if !konfig.anvend_fritaksmetoden && (bokfoert != 0.0 || res.nedskrivning_av_markedsbaserte_aksjer != 0.0 || res.reversering_av_nedskrivning != 0.0) {
+        feil.push(tr!("Regnskapet har børsnoterte aksjer, og skattemelding.anvend_fritaksmetoden er satt til false. Ekorn lager bare skattemeldingen for børsnoterte aksjer som er omfattet av fritaksmetoden (skatteloven § 2-38). Avklar med regnskapsfører."));
+    }
+    if bokfoert > 0.0 && konfig.samlet_verdi_bak_aksjene.is_none() && konfig.formuesverdi_aksjer.is_some() {
+        match konfig.markedsverdi_boersnoterte_aksjer {
+            None => feil.push(tr!("skattemelding.markedsverdi_boersnoterte_aksjer mangler. Balansen har børsnoterte aksjer, og formuen bak aksjene i selskapet regnes med markedsverdien av dem 31.12. Lag tallgrunnlaget på nytt: ekorn config <år>")),
+            // Aksjene står til det laveste av kostpris og markedsverdi, så markedsverdien er aldri lavere.
+            Some(marked) if marked.round_ties_even() < bokfoert => {
+                feil.push(tr!("skattemelding.markedsverdi_boersnoterte_aksjer er {marked} kr, lavere enn det aksjene står til i balansen ({bokfoert} kr). Aksjene står til det laveste av kostpris og markedsverdi, så det kan ikke stemme. Lag tallgrunnlaget på nytt: ekorn config <år>", marked = heltall(marked), bokfoert = heltall(bokfoert)));
+            }
+            Some(_) => {}
+        }
+    }
+    feil
 }
 
 /// `<tag><beloep><beloepSomHeltall>1</beloepSomHeltall></beloep></tag>`, uten erOverstyrt.
@@ -215,6 +243,10 @@ fn bygg_med(skjema: Option<Skjema>, yaml: &str, partsnummer: u64, dokument_id: O
     let (eiendeler, ek_og_gjeld) = (heltall(r.balanse.sum_eiendeler()), heltall(r.balanse.sum_egenkapital() + r.balanse.sum_langsiktig_gjeld() + r.balanse.sum_kortsiktig_gjeld()));
     if eiendeler != ek_og_gjeld {
         return Err(vec![tr!("Balansen går ikke opp i hele kroner: sum eiendeler er {eiendeler} kr, sum egenkapital og gjeld er {ek_og_gjeld} kr. Skatteetaten avviser en næringsspesifikasjon der de to ikke er like.", eiendeler, ek_og_gjeld)]);
+    }
+    let feil = valider_boersnoterte(&r, &konfig);
+    if !feil.is_empty() {
+        return Err(feil);
     }
     let skjema = match skjema {
         Some(s) => s,

@@ -673,3 +673,18 @@ en: The files in {aar}/innsending cannot be made from {aar}/config.yaml:
 
 nb: {aar}/innsending/{fil} er ikke det tallgrunnlaget i {aar}/config.yaml gir: fila er endret eller lagt til etter at Ekorn laget den. Lag filene på nytt: ekorn innsending {aar}
 en: {aar}/innsending/{fil} is not what the figures in {aar}/config.yaml give: the file was changed or added after Ekorn made the files. Make them again: ekorn innsending {aar}
+
+nb: Regnskapet har børsnoterte aksjer, og skattemelding.anvend_fritaksmetoden er satt til false. Ekorn lager bare skattemeldingen for børsnoterte aksjer som er omfattet av fritaksmetoden (skatteloven § 2-38). Avklar med regnskapsfører.
+en: The accounts have listed shares, and skattemelding.anvend_fritaksmetoden is set to false. Ekorn only produces the tax return for listed shares covered by the participation exemption (Tax Act § 2-38). Check with an accountant.
+
+nb: skattemelding.markedsverdi_boersnoterte_aksjer mangler. Balansen har børsnoterte aksjer, og formuen bak aksjene i selskapet regnes med markedsverdien av dem 31.12. Lag tallgrunnlaget på nytt: ekorn config <år>
+en: skattemelding.markedsverdi_boersnoterte_aksjer is missing. The balance sheet has listed shares, and the wealth value behind the company's shares uses their market value on 31.12. Build the figures again: ekorn config <year>
+
+nb: skattemelding.markedsverdi_boersnoterte_aksjer er {marked} kr, lavere enn det aksjene står til i balansen ({bokfoert} kr). Aksjene står til det laveste av kostpris og markedsverdi, så det kan ikke stemme. Lag tallgrunnlaget på nytt: ekorn config <år>
+en: skattemelding.markedsverdi_boersnoterte_aksjer is {marked} kr, lower than the carrying amount of the shares in the balance sheet ({bokfoert} kr). The shares are carried at the lower of cost and market value, so that cannot be right. Build the figures again: ekorn config <year>
+
+nb: {felt} er negativ ({belop} NOK). Det kan posten ikke være. Lag tallgrunnlaget på nytt: ekorn config <år>
+en: {felt} is negative ({belop} NOK). That item cannot be. Build the figures again: ekorn config <year>
+
+nb: skattemelding.markedsverdi_boersnoterte_aksjer er negativ. Det kan en markedsverdi ikke være. Lag tallgrunnlaget på nytt: ekorn config <år>
+en: skattemelding.markedsverdi_boersnoterte_aksjer is negative. A market value cannot be. Build the figures again: ekorn config <year>

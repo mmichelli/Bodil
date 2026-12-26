@@ -452,6 +452,15 @@ pub fn har_megler(r: &Regnskap) -> bool {
     !r.boers.is_empty() || rader.iter().any(|(tabell, rad)| [1, 2].iter().any(|kol| tall(tabell, *kol, rad).is_some_and(|v| v != 0)))
 }
 
+/// Markedsverdien 31.12 av de børsnoterte aksjene, summert over «Beholdning 31.12».
+pub fn markedsverdi_boers(r: &Regnskap) -> Result<i64, String> {
+    let mut sum = 0;
+    for rad in r.beholdning.iter().filter(|rad| rad.first().is_some_and(|c| crate::megler::gyldig_isin(c))) {
+        sum += rad.get(4).and_then(|c| til_ore(c)).filter(|v| *v >= 0).ok_or_else(|| tr!("raden for {isin} under «{tabell}» kan ikke leses.", isin = rad[0], tabell = "Beholdning 31.12"))?;
+    }
+    Ok(sum)
+}
+
 /// Beholdningen hos megleren 31.12, slik regnskap.md har den: partiene, og det hvert
 /// verdipapir er skrevet ned med.
 pub fn beholdning(r: &Regnskap) -> Result<(Vec<Parti>, Vec<(String, i64)>), String> {

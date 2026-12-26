@@ -5,116 +5,12 @@
 use std::path::{Path, PathBuf};
 
 use ekorn_core::innsending::{aarsregnskap, config};
-use serde_json::Value;
+
+mod brreg_skjema;
+use brreg_skjema::{avvik, skjema};
 
 fn rot() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-fn skjema(navn: &str) -> Value {
-    let fil = rot().join("skjema/aarsregnskap").join(navn);
-    serde_json::from_str(&std::fs::read_to_string(&fil).unwrap_or_else(|e| panic!("{}: {e}", fil.display()))).unwrap()
-}
-
-/// Typen etter `#/$defs/`.
-fn type_i<'a>(spes: &'a Value) -> Option<&'a str> {
-    spes.get("$ref").or_else(|| spes.get("items").and_then(|i| i.get("$ref"))).and_then(Value::as_str).map(|r| r.trim_start_matches("#/$defs/"))
-}
-
-/// Egenskapene til en type i skjemaets rekkefølge, og navnene som er påkrevd.
-fn egenskaper<'a>(defs: &'a Value, navn: &str) -> (Vec<(&'a str, &'a Value)>, Vec<&'a str>) {
-    let t = &defs[navn];
-    let blokker: Vec<&Value> = std::iter::once(t).chain(t.get("allOf").and_then(Value::as_array).into_iter().flatten()).collect();
-    let mut alle = Vec::new();
-    let mut krav = Vec::new();
-    for b in blokker {
-        alle.extend(b.get("properties").and_then(Value::as_object).into_iter().flatten().map(|(k, v)| (k.as_str(), v)));
-        krav.extend(b.get("required").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str));
-    }
-    (alle, krav)
-}
-
-fn er_attributt(spes: &Value) -> bool {
-    spes.get("@xsdAttribute").and_then(Value::as_bool).unwrap_or(false)
-}
-
-fn sjekk_element(n: roxmltree::Node, type_navn: &str, defs: &Value, sti: &str, feil: &mut Vec<String>) {
-    let (alle, krav) = egenskaper(defs, type_navn);
-    for a in n.attributes() {
-        // Altinn legger selv en rad-id på rader som kan gjentas. Den står ikke i skjemaet.
-        if a.name() == "altinnRowId" {
-            continue;
-        }
-        match alle.iter().find(|(k, s)| *k == a.name() && er_attributt(s)) {
-            None => feil.push(format!("{sti}: attributtet {} finnes ikke i skjemaet", a.name())),
-            Some((_, s)) => {
-                if let Some(fast) = s.get("const").and_then(Value::as_str).filter(|fast| *fast != a.value()) {
-                    feil.push(format!("{sti}: {}=\"{}\", skjemaet har \"{fast}\"", a.name(), a.value()));
-                }
-            }
-        }
-    }
-    for (k, s) in &alle {
-        if er_attributt(s) && krav.contains(k) && n.attribute(*k).is_none() {
-            feil.push(format!("{sti}: attributtet {k} mangler"));
-        }
-    }
-    let barn: Vec<roxmltree::Node> = n.children().filter(|b| b.is_element()).collect();
-    let elementer: Vec<(&str, &Value)> = alle.iter().filter(|(k, s)| !er_attributt(s) && *k != "value").copied().collect();
-    if alle.iter().any(|(k, _)| *k == "value") || elementer.is_empty() {
-        // Et felt med en verdi: tekst, og ingen elementer under.
-        if !barn.is_empty() {
-            feil.push(format!("{sti}: har elementer under seg, men er et felt med en verdi"));
-        }
-        if let Some((_, s)) = alle.iter().find(|(k, _)| *k == "value") {
-            let verdi = n.text().unwrap_or("");
-            let heltall = type_i(s).map(|t| &defs[t]).is_some_and(|t| t.get("type").and_then(Value::as_str) == Some("integer"));
-            if heltall && verdi.parse::<i64>().is_err() {
-                feil.push(format!("{sti}: «{verdi}» er ikke et helt tall"));
-            }
-        }
-        return;
-    }
-    let mut forrige = 0;
-    let mut sett: Vec<&str> = Vec::new();
-    for b in &barn {
-        let navn = b.tag_name().name();
-        let Some(plass) = elementer.iter().position(|(k, _)| *k == navn) else {
-            feil.push(format!("{sti}: elementet {navn} finnes ikke her i skjemaet"));
-            continue;
-        };
-        let spes = elementer[plass].1;
-        if plass < forrige {
-            feil.push(format!("{sti}: {navn} står etter {}, skjemaet har det foran", elementer[forrige].0));
-        }
-        forrige = forrige.max(plass);
-        let kan_gjentas = spes.get("type").and_then(Value::as_str) == Some("array");
-        if sett.contains(&navn) && !kan_gjentas {
-            feil.push(format!("{sti}: {navn} står flere ganger, men kan bare stå én gang"));
-        }
-        sett.push(navn);
-        if let Some(t) = type_i(spes) {
-            sjekk_element(*b, t, defs, &format!("{sti}/{navn}"), feil);
-        }
-    }
-    for k in krav {
-        if elementer.iter().any(|(e, _)| *e == k) && !sett.contains(&k) {
-            feil.push(format!("{sti}: elementet {k} mangler"));
-        }
-    }
-}
-
-/// Alt som er galt med dokumentet etter skjemaet. Tom liste betyr at det følger skjemaet.
-fn avvik(xml: &str, skjema: &Value) -> Vec<String> {
-    let dok = roxmltree::Document::parse(xml).unwrap();
-    let rot = dok.root_element();
-    let mut feil = Vec::new();
-    let navnerom = skjema["@xsdSchemaAttributes"]["TargetNamespace"].as_str().unwrap();
-    if rot.tag_name().name() != skjema["@xsdRootElement"].as_str().unwrap() || rot.tag_name().namespace() != Some(navnerom) {
-        feil.push(format!("roten er {:?}", rot.tag_name()));
-    }
-    sjekk_element(rot, type_i(&skjema["oneOf"][0]).unwrap(), &skjema["$defs"], "melding", &mut feil);
-    feil
 }
 
 fn configer() -> Vec<(String, String)> {
@@ -145,7 +41,7 @@ fn xml<'a>(filer: &'a [(String, String)], slutt: &str) -> &'a str {
 fn alt_ekorn_skriver_foelger_broennoeysunds_skjema() {
     let (hoved, under) = (skjema("RR0002H_M.schema.json"), skjema("RR0002U_M.schema.json"));
     let configer = configer();
-    assert!(configer.len() >= 9, "{} configer", configer.len());
+    assert!(configer.len() >= 10, "{} configer", configer.len());
     for (navn, yaml) in &configer {
         let f = filer(yaml);
         assert_eq!(avvik(xml(&f, "_hovedskjema.xml"), &hoved), Vec::<String>::new(), "{navn}, hovedskjema");
@@ -186,4 +82,34 @@ fn rentekostnadene_staar_som_annen_rentekostnad() {
     assert!(under.contains(r#"<annenRentekostnad><aarets orid="2216">250</aarets><fjoraarets orid="7039">"#), "{under}");
     assert!(!under.contains("<rentekostnad>"), "{under}");
     assert_eq!(avvik(&under, &skjema("RR0002U_M.schema.json")), Vec::<String>::new());
+}
+
+/// Linjer som er 0 begge år, utelates. Skjemaet skal følges uansett hvilke som faller bort:
+/// hvert tall i regnskapet får en tilfeldig verdi, også 0 og negative, i et år med megler.
+#[test]
+fn skjemaet_foelges_uansett_hvilke_linjer_som_faller_bort() {
+    let under = skjema("RR0002U_M.schema.json");
+    let (_, grunnlag) = configer().into_iter().find(|(n, _)| n == "config.megler.yaml").unwrap();
+    let (regnskap, resten) = grunnlag.split_once("\nskattemelding:").unwrap();
+    const VERDIER: [&str; 8] = ["0", "0", "0", "0", "125", "3017.40", "-50", "0.5"];
+    let mut froe: u64 = 20261226;
+    let mut med_investering = 0;
+    for nr in 0..300 {
+        let mut yaml = String::new();
+        for linje in regnskap.lines() {
+            match linje.split_once(": ") {
+                Some((noekkel, verdi)) if linje.starts_with("    ") && verdi.parse::<f64>().is_ok() => {
+                    froe = froe.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                    yaml += &format!("{noekkel}: {}\n", VERDIER[((froe >> 33) as usize) % VERDIER.len()]);
+                }
+                _ => yaml += &format!("{linje}\n"),
+            }
+        }
+        yaml += &format!("skattemelding:{resten}");
+        let r = config::les_aarsregnskap(&yaml).unwrap_or_else(|e| panic!("tilfelle {nr}: {}", e.melding));
+        let xml = aarsregnskap::underskjema(&r.i_hele_kroner(), &mut || "rad".to_string());
+        assert_eq!(avvik(&xml, &under), Vec::<String>::new(), "tilfelle {nr}:\n{yaml}");
+        med_investering += usize::from(xml.contains("<investering>"));
+    }
+    assert!((50..250).contains(&med_investering), "{med_investering} av 300 har investeringer");
 }

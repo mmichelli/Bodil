@@ -2,8 +2,6 @@
 
 Har selskapet en konto hos en megler med aksjer i norske børsnoterte selskaper, fører Ekorn den fra en fil med årets bevegelser der, ved siden av bankfila. Regnskapsreglene står i [modellen](modellen.md#børsnoterte-aksjer).
 
-**Innsendingen lages ikke for et slikt år ennå.** Ekorn fører året, kontrollerer det og lager pakken til regnskapsføreren, men `ekorn config` stopper: skattemeldingen og årsregnskapet har egne felt for børsnoterte aksjer som Ekorn ikke fyller ut i denne versjonen.
-
 ## Fila
 
 Ekorn leser ikke meglerens egen eksport. Du lager en CSV med seks kolonner fra oversikten over transaksjoner hos megleren, én linje per bevegelse:
@@ -52,6 +50,26 @@ Til slutt i året spør veiviseren om tre ting:
 3. Markedsverdien 31.12 av hvert verdipapir, fra oppgaven fra megleren. Er den lavere enn det aksjene står til, skrives de ned. Er den høyere, føres en tidligere nedskrivning tilbake, høyst opp til kostprisen.
 
 To bilag kreves: oversikten fra megleren over alle transaksjonene i året, og oppgaven over innskudd og beholdning 31.12.
+
+## Innsendingen
+
+`ekorn config <år>` og `ekorn innsending <år>` virker som for andre år. Dette er det som er særskilt for et år med konto hos megler:
+
+| | Årsregnskapet | Næringsspesifikasjonen |
+|---|---|---|
+| Aksjene, til det de står til i balansen | Markedsbaserte aksjer, under investeringer blant omløpsmidlene | 1810 |
+| Innskuddet hos megleren | Egen linje under bankinnskudd, kontanter og lignende | 1920, sammen med banken |
+| Nedskrivning | Nedskrivning av finansielle eiendeler | 8115 |
+| Reversering av nedskrivning | Annen finansinntekt, på egen linje | 8079 |
+| Gevinst og tap ved salg | Som for andre aksjer | 8074 og 8174 |
+| Utbytte | Utbytte fra andre aksjer | 8090 |
+
+- **Skatten.** Nedskrivningen gir ikke fradrag, og reverseringen er ikke inntekt. De står som permanente forskjeller i næringsspesifikasjonen, sammen med gevinst, tap og utbytte (fritaksmetoden, skatteloven § 2-38). Av utbyttet er 3 % skattepliktig.
+- **Formuen bak aksjene i selskapet.** De børsnoterte aksjene teller med markedsverdien 31.12, ikke med det de står til i balansen (skatteloven § 4-12). Ekorn henter tallet fra regnskapet. Formuesverdien `ekorn config` spør om, gjelder bare aksjer som ikke er børsnoterte.
+- **Notene.** Noten om de børsnoterte aksjene står i `regnskap.md`. Den sendes ikke med: Ekorn sender det skjemaet har felt for, som for de andre notene.
+- **Uten fritaksmetoden** lager Ekorn ikke skattemeldingen for et år med børsnoterte aksjer.
+
+Linjene i årsregnskapet er kontrollert mot skjemaet Brønnøysund oppgir, og skattemeldingen mot Skatteetatens skjema og kodelister. Regnestykkene Brønnøysund kontrollerer når årsregnskapet kommer inn, står ikke i skjemaet.
 
 ## Året etter
 

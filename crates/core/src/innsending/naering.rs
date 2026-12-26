@@ -30,16 +30,21 @@ pub(crate) fn standardposter(r: &Aarsregnskap) -> Vec<NaeringsPost> {
         // samme kode som SAF-T-fila bruker for konto 8050. (Wenche bruker 8079.)
         post("finansinntekt", "8050", res.andre_finansinntekter),
         post("finansinntekt", "8074", res.gevinst_ved_realisasjon_av_aksjer),
+        // Reversering av nedskrivning er annen finansinntekt, som i årsregnskapet.
+        post("finansinntekt", "8079", res.reversering_av_nedskrivning),
         post("finanskostnad", "8150", res.rentekostnader),
         post("finanskostnad", "8179", res.andre_finanskostnader),
         post("finanskostnad", "8174", res.tap_ved_realisasjon_av_aksjer),
+        post("finanskostnad", "8115", res.nedskrivning_av_markedsbaserte_aksjer),
         post("skattekostnad", "8300", res.skattekostnad),
         post("balanseverdiForAnleggsmiddel", "1313", b.aksjer_i_datterselskap),
         post("balanseverdiForAnleggsmiddel", "1332", b.investeringer_i_tilknyttet_selskap),
         post("balanseverdiForAnleggsmiddel", "1350", b.andre_aksjer),
         post("balanseverdiForAnleggsmiddel", "1390", b.langsiktige_fordringer),
         post("balanseverdiForOmloepsmiddel", "1570", b.kortsiktige_fordringer),
-        post("balanseverdiForOmloepsmiddel", "1920", b.bankinnskudd),
+        post("balanseverdiForOmloepsmiddel", "1810", b.markedsbaserte_aksjer),
+        // Innskuddet hos megleren står sammen med banken: hver kode kan bare stå én gang.
+        post("balanseverdiForOmloepsmiddel", "1920", b.sum_bankinnskudd()),
         post("egenkapital", "2000", b.aksjekapital),
         post("egenkapital", "2020", b.overkursfond),
         post("egenkapital", if b.annen_egenkapital >= 0.0 { "2050" } else { "2080" }, b.annen_egenkapital.abs()),
@@ -320,6 +325,14 @@ fn permanente_forskjeller(rot: &mut El, res: &Resultatregnskap, konfig: &Skattem
     }
     if beregning.ikke_fradragsberettiget_tap_aksjer > 0.0 {
         tillegg.push(("regnskapsmessigTapVedRealisasjonAvFinansielleInstrumenter", beregning.ikke_fradragsberettiget_tap_aksjer));
+    }
+    // Børsnoterte aksjer skrevet ned til markedsverdi: nedskrivningen gir ikke fradrag, og
+    // reverseringen er ikke inntekt. Gevinst og tap er fritatt (§ 2-38), så forskjellen snur aldri.
+    if res.nedskrivning_av_markedsbaserte_aksjer > 0.0 {
+        tillegg.push(("regnskapsmessigNedskrivningPaaFinansielleInstrumenter", res.nedskrivning_av_markedsbaserte_aksjer));
+    }
+    if res.reversering_av_nedskrivning > 0.0 {
+        fradrag.push(("reverseringAvRegnskapsmessigNedskrivningPaaFinansielleInstrumenter", res.reversering_av_nedskrivning));
     }
     if tillegg.is_empty() && fradrag.is_empty() {
         return;
