@@ -961,9 +961,6 @@ en: Money from you to the company is either a loan, which the company must repay
 nb: Regnskapet fører denne kontoen, og saldoen kontrolleres mot banken.
 en: The accounts cover this account, and the balance is checked against the bank.
 
-nb: Regnskapet skal ha med alle kontoene selskapet har. Ekorn fører én bankkonto. Årsoppgaven fra banken viser alle kontoene selskapet har der.
-en: The accounts must include every account the company holds. Ekorn keeps the books for one bank account. The annual statement from the bank shows every account the company holds there.
-
 nb: Rentefritt, og kan kreves tilbake når som helst eller skal betales innen ett år
 en: Interest-free, and can be demanded back at any time or is to be repaid within a year
 
@@ -1612,9 +1609,6 @@ en: Ekorn books shares in Norwegian companies that are traded on a stock exchang
 nb: Ekorn sammenligner det med det linjene i fila fra megleren gir. Stemmer de ikke, føres ikke året.
 en: Ekorn compares it with what the lines in the file from the broker give. If they do not match, the year is not booked.
 
-nb: En konto hos en megler med aksjer i norske børsnoterte selskaper fører Ekorn når fila med bevegelsene der er lagt ved: ekorn foer {aar} --megler <fil>. Gjør det før du svarer her.
-en: Ekorn books an account at a broker holding shares in Norwegian listed companies once the file with the movements there has been added: ekorn foer {aar} --megler <file>. Do that before you answer here.
-
 nb: En nedskrivning er en kostnad i regnskapet, men gir ikke fradrag i skatten. Stiger kursen igjen, føres nedskrivningen tilbake, aldri til mer enn kostprisen.
 en: A write-down is a cost in the accounts, but is not deductible for tax. If the price rises again, the write-down is reversed, never to more than cost.
 
@@ -1743,3 +1737,29 @@ en: {svar} does not match the cash on 01.01 ({aapning}) and the lines in the fil
 
 nb: «Markedsbaserte aksjer» i {fjoraar}/regnskap.md er {bokfoert}, men «Partier 31.12» og «Beholdning 31.12» der gir {beholdning}. Rett {fjoraar}/regnskap.md før året føres.
 en: "Markedsbaserte aksjer" in {fjoraar}/regnskap.md is {bokfoert}, but "Partier 31.12" and "Beholdning 31.12" there give {beholdning}. Correct {fjoraar}/regnskap.md before the year is booked.
+
+nb: Dette skjer nå:
+  - Svarene dine er lagret, og ingenting er gått tapt.
+  - Legg ved fila med bevegelsene hos megleren i {aar}: ekorn foer {aar} --megler <fil>. Da går veiviseren videre.
+  - Er det noe annet enn aksjer i norske børsnoterte selskaper på kontoen, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.
+  - Var svaret feil, ta det tilbake og svar på nytt.
+en: What happens now:
+  - Your answers are saved, and nothing is lost.
+  - Add the file with the movements at the broker in {aar}: ekorn foer {aar} --megler <file>. The guide then carries on.
+  - If the account holds anything other than shares in Norwegian listed companies, your accountant must do the books for {aar}. Give them what Ekorn has worked out so far: ekorn review {aar}.
+  - If the answer was wrong, take it back and answer again.
+
+nb: Du svarte «{svar}». {forklaring}
+en: You answered "{svar}". {forklaring}
+
+nb: {dato} «{tekst}» ({belop}) er besvart med «{svar}». {forklaring}
+en: {dato} "{tekst}" ({belop}) was answered with "{svar}". {forklaring}
+
+nb: Ekorn fører kontoen når fila med bevegelsene hos megleren er lagt ved (ekorn foer <år> --megler <fil>). Uten den stopper året, og en regnskapsfører må føre det.
+en: Ekorn books the account once the file with the movements at the broker has been added (ekorn foer <year> --megler <file>). Without it the year stops, and an accountant has to do the books.
+
+nb: Ja, en konto hos en megler med aksjer i norske børsnoterte selskaper
+en: Yes, an account at a broker with shares in Norwegian listed companies
+
+nb: Regnskapet skal ha med alle kontoene selskapet har. Ekorn fører én bankkonto, og én konto hos en megler når fila med bevegelsene der er lagt ved. Årsoppgaven fra banken viser alle kontoene selskapet har der.
+en: The accounts must include every account the company holds. Ekorn keeps the books for one bank account, and for one account at a broker once the file with the movements there has been added. The annual statement from the bank shows every account the company holds there.

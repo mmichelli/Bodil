@@ -434,6 +434,10 @@ impl App {
                 let (rot, aar) = self.aapent(&r)?;
                 self.kvitter("foer", Some(aar), steg::bank(&rot, aar, &sti(&r)?))
             }
+            "veiviser_megler" => {
+                let (rot, aar) = self.aapent(&r)?;
+                self.kvitter("foer", Some(aar), steg::megler(&rot, aar, &sti(&r)?))
+            }
             "veiviser_svar" => {
                 let (rot, aar) = self.aapent(&r)?;
                 // Spørsmålet slik kjernen har det nå: det er det svaret gjelder.

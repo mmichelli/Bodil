@@ -34,6 +34,8 @@ Beløpet skrives uten fortegn: typen sier om pengene gikk inn eller ut. Skillete
 ekorn foer 2026 --bank ~/Nedlastinger/kontoutskrift.csv --megler ~/Nedlastinger/megler.csv
 ```
 
+I vinduet ber veiviseren om fila når den trengs: når selskapet hadde noe hos megleren ved inngangen til året, når du svarer at penger på en banklinje er flyttet til en megler, og når du svarer at selskapet har en konto hos en megler på spørsmålet om andre kontoer. Da viser den «Velg fila fra megleren …», og går videre når fila er lagt inn. Fra terminalen stopper året på det samme svaret til fila er lagt ved, og spørsmålet om andre kontoer stilles på nytt etterpå, siden det da gjelder begge kontoene.
+
 Ekorn kopierer fila inn i `2026/megler.csv` og lar originalen stå. Kan den ikke leses, legges den ikke inn, og meldingen sier hvilken linje som er feil. Som bankfila ligger den ikke i git, men den blir med i låsen og i den krypterte kopien.
 
 ## Det Ekorn gjør med den
@@ -72,6 +74,8 @@ boersnoterte_aksjer:
 ```
 
 Kostprisen minus nedskrivningen er det aksjene sto til i balansen. Kjøpsdatoen avgjør hvilke aksjer som selges først.
+
+Skjemaet for selskapet i vinduet har ikke felt for dette. Legg linjene inn i `selskap.yaml` selv: skjemaet lar dem stå når det lagres på nytt, og regner dem med når det summerer åpningsbalansen.
 
 ## Det som stopper året
 

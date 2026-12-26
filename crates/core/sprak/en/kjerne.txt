@@ -1518,3 +1518,6 @@ en: "Kostpris 31.12" minus "Nedskrevet 31.12" under "Børsnoterte aksjer" is {op
 
 nb: «{hva}» under «Børsnoterte aksjer» er {oppgitt}, men {kilde} gir {gir}.
 en: "{hva}" under "Børsnoterte aksjer" is {oppgitt}, but {kilde} gives {gir}.
+
+nb: Veiviseren venter på fila med bevegelsene hos megleren i {aar} (ekorn foer {aar} --megler <fil>).
+en: The guide is waiting for the file with the movements at the broker in {aar} (ekorn foer {aar} --megler <file>).

@@ -588,7 +588,8 @@ fn tilfeldige_aar_gir_alltid_et_kontrollert_regnskap_eller_et_tydelig_stopp() {
     }
     eprintln!("tilfeldige år: {ferdige} ferdige ({toaar} i år to), {stoppet} stoppet utenfor modellen, {spoersmaal} spørsmål");
     // Runde 6 la til spørsmål (andre kontoer, vilkår for lånet) som kan stoppe året, så færre kommer til år to.
-    assert!(ferdige >= 300 && toaar >= 40 && stoppet >= 100, "{ferdige} {toaar} {stoppet}");
+    // Spørsmålet om andre kontoer har siden fått et valg til som stopper (konto hos megler uten fila derfra).
+    assert!(ferdige >= 300 && toaar >= 30 && stoppet >= 100, "{ferdige} {toaar} {stoppet}");
 }
 
 

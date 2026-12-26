@@ -34,16 +34,18 @@ struct Veiviser: View {
             switch inn["slag"].t {
             case "laast":
                 Varsel(tekst: inn["tekst"].t, klasse: "success", tittel: inn["tittel"].s)
-            case "bank":
+            case "bank", "megler":
+                // Fila fra banken, eller fila fra megleren når året ikke kan føres uten den.
                 Kort {
                     Text(inn["tittel"].t).font(look.h3).foregroundStyle(look.blekk)
                     Tekst(inn["tekst"].t)
                     Label { Tekst(inn["lokalt"].t, dempet: true, liten: true) } icon: { Image(systemName: "lock.fill").foregroundStyle(look.dempet) }
                     Knapp(navn: inn["knapp"].t, framhevet: true, ikon: "doc.badge.plus") {
                         if let url = Panel.fil(inn["dialog"].t, typer: [.commaSeparatedText, .plainText, .text]) {
-                            core.send("veiviser_bank", ["aar": aar, "path": url.path])
+                            core.send(inn["slag"].t == "megler" ? "veiviser_megler" : "veiviser_bank", ["aar": aar, "path": url.path])
                         }
                     }
+                    if inn["ta_tilbake"].finnes { AngreKnapp(a: inn["ta_tilbake"], aar: aar) }
                 }
             case "kan_ikke_starte":
                 Varsel(tekst: inn["feil"].t, klasse: "error", tittel: inn["tittel"].s)

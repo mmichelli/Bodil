@@ -90,6 +90,11 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   `scripts/tla_sjekk.py` kjører et år med konto hos megler gjennom den.
 - Eier selskapet børsnoterte aksjer ved starten av det første året i Ekorn, står de i `selskap.yaml`
   (`boersnoterte_aksjer` og `innskudd_hos_megler`).
+- **I vinduet ber veiviseren om fila fra megleren når den trengs,** med «Velg fila fra megleren …»:
+  når det sto noe hos megleren ved årets start, og når du svarer at penger er flyttet til en megler
+  eller at selskapet har en konto der. Året står til fila er lagt inn, og går så videre. Spørsmålet om
+  andre kontoer har fått valget «en konto hos en megler», og stilles på nytt når fila er kommet.
+- Selskapsskjemaet regner med det som står hos megleren i `selskap.yaml` når åpningsbalansen summeres.
 
 ### Formatet
 

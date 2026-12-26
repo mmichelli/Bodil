@@ -1414,3 +1414,24 @@ en: "{verdi}" isn't an amount. Enter the tax value in kroner, for example 50000,
 
 nb: Året er sendt inn og låst, og endres ikke. Er noe feil: det som er levert, rettes hos dem som fikk det, og regnskapet i det åpne året. Ekorn kan ikke føre en slik rettelse ennå: spør en regnskapsfører.
 en: The year is submitted and locked, and does not change. If something is wrong: what was filed is corrected with whoever received it, and the accounts are corrected in the open year. Ekorn can't book that correction yet: ask an accountant.
+
+nb: Hent bevegelsene fra megleren
+en: Get the movements from the broker
+
+nb: Selskapet hadde {belop} hos megler 01.01.{aar}, i innskudd og børsnoterte aksjer. Skjedde det ingenting der i {aar}, skal fila bare ha overskriften.
+en: The company had {belop} at the broker on 01.01.{aar}, in cash and listed shares. If nothing happened there in {aar}, the file has only the heading line.
+
+nb: Ekorn fører kontoen hos megleren fra en fil med bevegelsene der i {aar}: innskudd, uttak, kjøp, salg, utbytte, renter og gebyr, én linje for hver. Lag fila fra oversikten over transaksjoner hos megleren, og velg den her. Oppsettet står i docs/megler.md. Ekorn fører bare aksjer i norske børsnoterte selskaper: er det noe annet på kontoen, må en regnskapsfører føre året.
+en: Ekorn books the account at the broker from a file with the movements there in {aar}: deposits, withdrawals, purchases, sales, dividends, interest and fees, one line for each. Make the file from the list of transactions at the broker, and choose it here. The layout is in docs/megler.md. Ekorn only books shares in Norwegian listed companies: if the account holds anything else, an accountant has to do the books for the year.
+
+nb: Velg fila fra megleren …
+en: Choose the broker file …
+
+nb: Fila fra megleren
+en: The broker file
+
+nb: Velger du dette, ber Ekorn om fila med bevegelsene hos megleren før veiviseren går videre.
+en: If you choose this, Ekorn asks for the file with the movements at the broker before the guide carries on.
+
+nb: Eiendelene har med {belop} hos megler, slik det står i selskap.yaml.
+en: The assets include {belop} at the broker, as it stands in selskap.yaml.

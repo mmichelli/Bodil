@@ -138,7 +138,9 @@ impl Skjemaet {
 
     /// Summen av åpningsbalansen: dempet når den går opp, som en advarsel når den ikke gjør det.
     fn oppdater_sum(&self) {
-        let (s, _) = self.les(false);
+        let (mut s, _) = self.les(false);
+        // Det som står hos megler, står i fila og ikke i feltene.
+        ekorn_core::skjema::fyll_fra_fil(&self.rot, &mut s);
         let (tekst, opp) = vs::balanse(&s);
         vis_tekst(&self.sum, &tekst, Some(if opp { "dim-label" } else { "warning" }));
     }

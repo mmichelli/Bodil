@@ -222,3 +222,120 @@ fn et_stopp_paa_megler_loeses_naar_fila_legges_ved() {
     svar_alle(rot);
     assert!(kjerne::veiviser_skriv(rot, 2026, false, "2027-02-01").unwrap().avvik.is_empty());
 }
+
+// --- Vinduet ---------------------------------------------------------------------------
+
+use ekorn_core::utseende::Utseende;
+use ekorn_core::vindu::steg;
+use ekorn_core::vindu::veiviser::{self as vv, Innhold};
+
+/// Svarer `valg` på spørsmålet som venter.
+fn svar(rot: &Path, valg: &str) {
+    let s = kjerne::veiviser_naa(rot, 2026).unwrap().neste.expect("et spørsmål venter");
+    assert!(matches!(kjerne::veiviser_svar(rot, 2026, &s, valg, &[]).unwrap(), Svarutfall::Lagret(_)), "{} {valg}", s.id);
+}
+
+#[test]
+fn vinduet_ber_om_fila_naar_eieren_svarer_megler() {
+    let t = mappe();
+    let rot = t.path();
+    let u = Utseende::default();
+    svar(rot, "ingen");
+    svar(rot, "ingen");
+    // Valget stopper ikke året for godt i vinduet, og sier det. Et fond gjør det.
+    match vv::side(rot, 2026, &u).innhold {
+        Innhold::Spoersmaal(q) => {
+            let advarsel = |id: &str| q.valg.iter().find(|v| v.id == id).and_then(|v| v.utenfor.clone()).unwrap_or_default();
+            assert!(advarsel("megler").contains("fila med bevegelsene hos megleren"), "{}", advarsel("megler"));
+            assert!(advarsel("fond").contains("regnskapsfører"), "{}", advarsel("fond"));
+        }
+        annet => panic!("{annet:?}"),
+    }
+    svar(rot, "megler");
+    let naa = kjerne::veiviser_naa(rot, 2026).unwrap();
+    assert!(naa.trenger_megler && naa.utenfor.is_some());
+    // Oversikten sier at året venter på fila, ikke at det er utenfor det Ekorn fører.
+    let neste = kjerne::status(rot, 2026).neste.unwrap_or_default();
+    assert!(neste.contains("venter på fila med bevegelsene hos megleren") && neste.contains("--megler"), "{neste}");
+    let grunn = naa.utenfor.unwrap();
+    assert!(grunn.contains("ekorn foer 2026 --megler <fil>") && !grunn.contains("kan derfor ikke føre"), "{grunn}");
+    match vv::side(rot, 2026, &u).innhold {
+        Innhold::Megler { tekst, ta_tilbake, .. } => {
+            assert!(tekst.contains("docs/megler.md") && !tekst.contains("ekorn foer"), "{tekst}");
+            assert!(ta_tilbake.is_some(), "svaret kan tas tilbake");
+        }
+        annet => panic!("{annet:?}"),
+    }
+    // En fil som ikke kan brukes, legges ikke inn, og siden står.
+    assert!(steg::megler(rot, 2026, &rot.join("2026/bankeksport.csv")).is_err());
+    assert!(matches!(vv::side(rot, 2026, &u).innhold, Innhold::Megler { .. }));
+    fs::write(rot.join("m.csv"), MEGLER).unwrap();
+    let kvittering = steg::megler(rot, 2026, &rot.join("m.csv")).unwrap();
+    assert!(kvittering.contains("6 linjer") && kvittering.contains("m.csv"), "{kvittering}");
+    match vv::side(rot, 2026, &u).innhold {
+        Innhold::Spoersmaal(q) => assert_eq!(q.id, "kontoer"),
+        annet => panic!("{annet:?}"),
+    }
+}
+
+#[test]
+fn vinduet_ber_om_fila_naar_det_sto_noe_hos_megleren_ved_inngangen() {
+    let t = tempfile::tempdir().unwrap();
+    let rot = t.path();
+    let u = Utseende::default();
+    let selskap = SELSKAP.replace("bankinnskudd: 100000\n  annen_egenkapital: 70000", "bankinnskudd: 50000\n  innskudd_hos_megler: 2000\n  annen_egenkapital: 30000")
+        + "boersnoterte_aksjer:\n  - isin: NO0010096985\n    navn: Equinor\n    kjopt: 2024-05-01\n    antall: 100\n    kostpris: 10000\n    nedskrevet: 2000\n";
+    fs::write(rot.join("selskap.yaml"), &selskap).unwrap();
+    fs::create_dir(rot.join("2026")).unwrap();
+    fs::write(rot.join("2026/bankeksport.csv"), "dato,beskrivelse,belop\n2026-03-31,Gebyr nettbank,-300\n").unwrap();
+    match vv::side(rot, 2026, &u).innhold {
+        Innhold::Megler { tekst, ta_tilbake, .. } => {
+            assert!(tekst.contains("10 000 kr hos megler 01.01.2026") && tekst.contains("bare ha overskriften"), "{tekst}");
+            assert!(ta_tilbake.is_none());
+        }
+        annet => panic!("{annet:?}"),
+    }
+    let neste = kjerne::status(rot, 2026).neste.unwrap_or_default();
+    assert!(neste.contains("venter på fila med bevegelsene hos megleren"), "{neste}");
+    // Skjedde det ingenting hos megleren i året, har fila bare overskriften.
+    fs::write(rot.join("m.csv"), "dato;type;verdipapir;isin;antall;belop\n").unwrap();
+    steg::megler(rot, 2026, &rot.join("m.csv")).unwrap();
+    assert!(matches!(vv::side(rot, 2026, &u).innhold, Innhold::Spoersmaal(_)));
+}
+
+#[test]
+fn en_konto_hos_megler_kan_oppgis_paa_spoersmaalet_om_andre_kontoer() {
+    let t = mappe();
+    let rot = t.path();
+    fs::write(rot.join("2026/bankeksport.csv"), "dato,beskrivelse,belop\n2026-03-31,Gebyr nettbank,-300\n").unwrap();
+    fs::write(rot.join("m.csv"), "dato;type;verdipapir;isin;antall;belop\n").unwrap();
+    svar(rot, "ingen");
+    svar(rot, "ingen");
+    assert_eq!(kjerne::veiviser_naa(rot, 2026).unwrap().neste.unwrap().id, "kontoer");
+    svar(rot, "megler");
+    assert!(kjerne::veiviser_naa(rot, 2026).unwrap().trenger_megler);
+    assert!(matches!(vv::side(rot, 2026, &Utseende::default()).innhold, Innhold::Megler { ta_tilbake: Some(_), .. }));
+    // Med fila på plass gjelder spørsmålet de to kontoene, og stilles på nytt.
+    kjerne::veiviser_hent_megler(rot, 2026, &rot.join("m.csv")).unwrap();
+    let naa = kjerne::veiviser_naa(rot, 2026).unwrap();
+    assert!(!naa.trenger_megler && naa.utenfor.is_none());
+    let s = naa.neste.unwrap();
+    assert_eq!(s.id, "kontoer");
+    assert!(s.valg.iter().all(|v| v.id != "megler") && s.tekst.contains("kontoen hos megleren"), "{}", s.tekst);
+}
+
+#[test]
+fn et_nei_om_andre_kontoer_gjelder_ikke_etter_at_fila_er_lagt_ved() {
+    let t = mappe();
+    let rot = t.path();
+    fs::write(rot.join("2026/bankeksport.csv"), "dato,beskrivelse,belop\n2026-03-31,Gebyr nettbank,-300\n").unwrap();
+    svar(rot, "ingen");
+    svar(rot, "ingen");
+    svar(rot, "nei");
+    assert_ne!(kjerne::veiviser_naa(rot, 2026).unwrap().neste.unwrap().id, "kontoer");
+    fs::write(rot.join("m.csv"), "dato;type;verdipapir;isin;antall;belop\n").unwrap();
+    kjerne::veiviser_hent_megler(rot, 2026, &rot.join("m.csv")).unwrap();
+    let naa = kjerne::veiviser_naa(rot, 2026).unwrap();
+    assert_eq!(naa.neste.unwrap().id, "kontoer");
+    assert!(naa.merknader.iter().any(|m| m.contains("kontoer")), "{:?}", naa.merknader);
+}

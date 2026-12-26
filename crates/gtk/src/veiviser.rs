@@ -102,7 +102,8 @@ pub fn tegn(ui: &Rc<Ui>) {
             side.legg(&etikett(tekst, &[]));
             side.knapper(&[alle_aar()]);
         }
-        Innhold::Bank { tittel, tekst, lokalt, knapp, dialog, filter } => tegn_bank(ui, tittel, tekst, lokalt, knapp, dialog, filter),
+        Innhold::Bank { tittel, tekst, lokalt, knapp, dialog, filter } => tegn_fil(ui, tittel, tekst, lokalt, knapp, dialog, filter, steg::bank, None),
+        Innhold::Megler { tittel, tekst, lokalt, knapp, dialog, filter, ta_tilbake } => tegn_fil(ui, tittel, tekst, lokalt, knapp, dialog, filter, steg::megler, ta_tilbake.as_ref()),
         Innhold::KanIkkeStarte { tittel, feil } => {
             side.legg(&etikett(tittel, &["section"]));
             side.legg(&melding(feil, true));
@@ -133,6 +134,7 @@ fn sidenavn(innhold: &Innhold) -> String {
     match innhold {
         Innhold::Laast { .. } => "laast".into(),
         Innhold::Bank { .. } => "bank".into(),
+        Innhold::Megler { .. } => "megler".into(),
         Innhold::KanIkkeStarte { .. } => "kan-ikke-starte".into(),
         Innhold::Utenfor { .. } => "utenfor".into(),
         Innhold::Spoersmaal(s) => format!("{} {}", s.id, s.tekst),
@@ -140,7 +142,10 @@ fn sidenavn(innhold: &Innhold) -> String {
     }
 }
 
-fn tegn_bank(ui: &Rc<Ui>, tittel: &str, tekst: &str, lokalt: &str, knapp: &str, dialog: &str, filter: &str) {
+/// Siden som ber om en fil: fila fra banken, eller fila fra megleren. `hent` legger den inn i
+/// året, og `ta_tilbake` er svaret som ba om den.
+#[allow(clippy::too_many_arguments)]
+fn tegn_fil(ui: &Rc<Ui>, tittel: &str, tekst: &str, lokalt: &str, knapp: &str, dialog: &str, filter: &str, hent: fn(&std::path::Path, i32, &std::path::Path) -> Result<String, String>, ta_tilbake: Option<&Angre>) {
     let side = &ui.veiviser;
     side.legg(&etikett(tittel, &["section"]));
     side.legg(&etikett(tekst, &[]));
@@ -158,12 +163,15 @@ fn tegn_bank(ui: &Rc<Ui>, tittel: &str, tekst: &str, lokalt: &str, knapp: &str, 
         let u2 = u.clone();
         d.open(Some(&u.win), gio::Cancellable::NONE, move |valgt| {
             if let Some(sti) = valgt.ok().and_then(|f| f.path()) {
-                kvitter(&u2, steg::bank(&u2.rot, u2.aar.get(), &sti));
+                kvitter(&u2, hent(&u2.rot, u2.aar.get(), &sti));
             }
         });
     });
     *ui.svarknapp.borrow_mut() = Some(velg.clone());
-    side.knapper(&[alle_aar(), velg]);
+    let mut knapper = vec![alle_aar()];
+    knapper.extend(ta_tilbake.map(|a| angreknapp(ui, a)));
+    knapper.push(velg);
+    side.knapper(&knapper);
 }
 
 /// Et trykk hvor som helst på kortet velger svaret, og setter markøren i det første feltet.

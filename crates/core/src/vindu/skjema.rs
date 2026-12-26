@@ -206,6 +206,8 @@ pub fn les(verdi: Leser, aksjonaerer: &[Leser], poster: &[Leser]) -> (Skjema, Ve
         betalbar_skatt: tall(verdi("betalbar_skatt"), "betalbar_skatt".into()),
         leverandoergjeld: tall(verdi("leverandoergjeld"), "leverandoergjeld".into()),
         eierposter: Vec::new(),
+        // Leses fra fila, ikke fra feltene: `skjema::fyll_fra_fil`.
+        hos_megler: 0,
     };
     for (i, a) in aksjonaerer.iter().enumerate() {
         let antall_aksjer = tall(a("antall_aksjer"), format!("aksjonaer.{i}.antall_aksjer"));
@@ -237,7 +239,7 @@ pub fn les(verdi: Leser, aksjonaerer: &[Leser], poster: &[Leser]) -> (Skjema, Ve
 /// er det som står i fila.
 pub fn feil(rot: &Path, verdi: Leser, aksjonaerer: &[Leser], poster: &[Leser]) -> (Skjema, Vec<(String, String)>) {
     let (mut s, mut feil) = les(verdi, aksjonaerer, poster);
-    skjema::fyll_lagrede_fnr(rot, &mut s);
+    skjema::fyll_fra_fil(rot, &mut s);
     feil.extend(skjema::feil(&s));
     (s, feil)
 }
@@ -278,10 +280,15 @@ pub fn feilmelding(feil: &[(String, String)]) -> Option<String> {
 /// står det kort, ved feltene.
 pub fn balanse(s: &Skjema) -> (String, bool) {
     let (eiendeler, ek_gjeld) = skjema::aapning_sider(s);
-    match skjema::aapning_avvik(s) {
-        None => (tr!("Eiendeler {e} = egenkapital og gjeld {g}. Balansen går opp.", e = kr(eiendeler * 100), g = kr(ek_gjeld * 100)), true),
+    let (mut tekst, gaar_opp) = match skjema::aapning_avvik(s) {
+        None => (tr!("Eiendeler {e} = egenkapital og gjeld {g}. Balansen går opp.", e = kr(eiendeler), g = kr(ek_gjeld)), true),
         Some(m) => (m, false),
+    };
+    // Det som står hos megler, har ikke et felt i skjemaet: si at det er regnet med.
+    if s.hos_megler != 0 {
+        tekst = format!("{tekst} {}", tr!("Eiendelene har med {belop} hos megler, slik det står i selskap.yaml.", belop = kr(s.hos_megler)));
     }
+    (tekst, gaar_opp)
 }
 
 /// Lagrer selskapet: skriver selskap.yaml fra malen og husker mappa.

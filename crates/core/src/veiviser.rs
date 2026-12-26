@@ -524,6 +524,8 @@ pub struct Veiviser {
     pub utenfor: Option<String>,
     /// Svaret som stoppet året, når stoppet skyldes et svar som kan tas tilbake.
     pub utenfor_svar: Option<String>,
+    /// Året står fordi fila fra megleren mangler: legges den ved, går veiviseren videre.
+    pub trenger_megler: bool,
     /// Antall steg i alt (banklinjer og spørsmål ved årsslutt).
     pub steg_i_alt: usize,
     /// Antall linjer i bankeksporten, ett steg hver.
@@ -1322,6 +1324,33 @@ const FJORLINJER: [(&str, &str); 8] = [
     ("skattekostnad", crate::n_!("Skattekostnad")),
 ];
 
+/// Det som skjer når året står fordi fila fra megleren mangler.
+fn uten_meglerfil(aar: i32) -> String {
+    tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Legg ved fila med bevegelsene hos megleren i {aar}: ekorn foer {aar} --megler <fil>. Da går veiviseren videre.\n- Er det noe annet enn aksjer i norske børsnoterte selskaper på kontoen, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar)
+}
+
+/// Det selskapet hadde hos megler ved inngangen til året (innskuddet og aksjene til bokført
+/// verdi), når fila fra megleren ikke er lagt inn. Da føres ikke året før fila er der.
+/// `None` når fila er der, når det ikke sto noe hos megler, og når fjoråret ikke kan leses.
+pub fn hos_megler_uten_fil(g: &Grunnlag) -> Option<i64> {
+    if g.megler.is_some() {
+        return None;
+    }
+    let (innskudd, kost, nedskrevet) = match g.fjor_md.as_deref() {
+        Some(md) => {
+            let fjor = spor::les_regnskap(md).ok()?;
+            let (partier, nedskrevet) = spor::beholdning(&fjor).ok()?;
+            let p = Portefolje::ny(partier, nedskrevet).ok()?;
+            (spor::rapportert(&fjor).into_iter().find(|(k, _)| *k == "innskudd_hos_megler").map_or(0, |(_, v)| v), p.kost(), p.nedskrevet())
+        }
+        None => {
+            let a = &g.selskap.aapning;
+            (a.megler, a.marked, a.marked_ned)
+        }
+    };
+    (innskudd != 0 || kost != 0).then_some(innskudd + kost - nedskrevet)
+}
+
 fn enkelt(id: &str, tittel: String, tekst: String, hjelp: Vec<String>, valg: Vec<Valg>) -> Spoersmaal {
     Spoersmaal { id: id.into(), gjelder: String::new(), tittel, tekst, hjelp, lov: Vec::new(), valg, feil: None }
 }
@@ -1706,8 +1735,14 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             (None, None) => spoer!(s),
         };
         if let Some(v) = s.valg.iter().find(|v| v.id == valgt && v.utenfor) {
-            let hva = tr!("{dato} «{tekst}» ({belop}) er besvart med «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", dato = dato_no(&l.dato), tekst = l.beskrivelse, belop = kr(l.belop), svar = v.tekst, forklaring = v.forklaring, aar);
-            let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
+            vv.trenger_megler = valgt == "megler" && !regler.megler;
+            let (hva, videre) = if vv.trenger_megler {
+                (tr!("{dato} «{tekst}» ({belop}) er besvart med «{svar}». {forklaring}", dato = dato_no(&l.dato), tekst = l.beskrivelse, belop = kr(l.belop), svar = v.tekst, forklaring = v.forklaring), uten_meglerfil(aar))
+            } else {
+                let hva = tr!("{dato} «{tekst}» ({belop}) er besvart med «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", dato = dato_no(&l.dato), tekst = l.beskrivelse, belop = kr(l.belop), svar = v.tekst, forklaring = v.forklaring, aar);
+                let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
+                (hva, videre)
+            };
             vv.utenfor = Some(format!("{hva}\n\n{videre}"));
             vv.utenfor_svar = Some(s.id.clone());
             vv.merknader = merknader.vist;
@@ -1919,7 +1954,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         vv.ferdige.push(Ferdig { flagg: None, forklaring: None, id: s.id.clone(), tittel: s.tittel.clone(), utfall: tr!("Skatten for {fjoraar} ({rest}) kreves ikke inn, og går ut mot årets skattekostnad.", fjoraar, rest = kr(rest)), grunn: ditt_svar(), automatisk: false, linje: None, valgt: Some(svar.valg.clone()), spoersmaal: Some(s.clone()) });
     }
     let med_megler = g.megler.is_some();
-    let kontoer = enkelt(
+    let mut kontoer = enkelt(
         "kontoer",
         tr!("Andre bankkontoer"),
         if med_megler {
@@ -1930,20 +1965,20 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         if med_megler {
             vec![tr!("Regnskapet skal ha med alle kontoene selskapet har. Ekorn fører én bankkonto og én konto hos megler. Årsoppgavene fra banken og megleren viser alle kontoene selskapet har der.")]
         } else {
-            vec![
-                tr!("Regnskapet skal ha med alle kontoene selskapet har. Ekorn fører én bankkonto. Årsoppgaven fra banken viser alle kontoene selskapet har der."),
-                tr!("En konto hos en megler med aksjer i norske børsnoterte selskaper fører Ekorn når fila med bevegelsene der er lagt ved: ekorn foer {aar} --megler <fil>. Gjør det før du svarer her.", aar),
-            ]
+            vec![tr!("Regnskapet skal ha med alle kontoene selskapet har. Ekorn fører én bankkonto, og én konto hos en megler når fila med bevegelsene der er lagt ved. Årsoppgaven fra banken viser alle kontoene selskapet har der.")]
         },
-        vec![
-            if med_megler {
-                valg("nei", &tr!("Nei, bare disse to kontoene"), &tr!("Regnskapet fører disse to kontoene, og begge kontrolleres mot årsoppgavene."))
-            } else {
-                valg("nei", &tr!("Nei, bare denne kontoen"), &tr!("Regnskapet fører denne kontoen, og saldoen kontrolleres mot banken."))
-            },
-            utenfor("ja", &tr!("Ja, selskapet har flere kontoer"), &tr!("En konto til, også en som står med 0, er utenfor det Ekorn fører i dag. Året stopper, og en regnskapsfører må føre det.")),
-        ],
+        Vec::new(),
     );
+    if med_megler {
+        // Med fila fra megleren gjelder spørsmålet de to kontoene: et svar gitt før den kom, står ikke.
+        kontoer.gjelder = "megler".into();
+        kontoer.valg.push(valg("nei", &tr!("Nei, bare disse to kontoene"), &tr!("Regnskapet fører disse to kontoene, og begge kontrolleres mot årsoppgavene.")));
+    } else {
+        kontoer.valg.push(valg("nei", &tr!("Nei, bare denne kontoen"), &tr!("Regnskapet fører denne kontoen, og saldoen kontrolleres mot banken.")));
+        kontoer.valg.push(utenfor("megler", &tr!("Ja, en konto hos en megler med aksjer i norske børsnoterte selskaper"), &tr!("Ekorn fører kontoen når fila med bevegelsene hos megleren er lagt ved (ekorn foer <år> --megler <fil>). Uten den stopper året, og en regnskapsfører må føre det.")));
+    }
+    kontoer.valg.push(utenfor("ja", &tr!("Ja, selskapet har flere kontoer"), &tr!("En konto til, også en som står med 0, er utenfor det Ekorn fører i dag. Året stopper, og en regnskapsfører må føre det.")));
+
     // Det som ikke står i bankfila, og som ville gitt feil tall uten at Ekorn kunne se det.
     let mut utbytte_ubetalt = valg("utbytte_ubetalt", &tr!("Ikke noe av dette, men dere vedtok i {aar} et utbytte som ikke var betalt ut 31.12", aar), &tr!("Står som avsatt utbytte per 31.12 og reduserer egenkapitalen i {aar}. Det går i aksjonærregisteroppgaven for {aar}, fordi det ble vedtatt da. Styrets forslag hører ikke hjemme her: forslaget for {fjoraar} er alt med, betalt eller ikke, og forslaget for {aar} spør Ekorn om til slutt.", aar, fjoraar));
     utbytte_ubetalt.felt.push(belopsfelt("belop", &tr!("Beløpet som ikke var betalt 31.12")));
@@ -1977,8 +2012,14 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     for s in [kontoer, utenfor_ekorn] {
         let Some(svar) = gyldig(&s, &mut merknader) else { spoer!(s) };
         if let Some(v) = s.valg.iter().find(|v| v.id == svar.valg && v.utenfor) {
-            let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
-            let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
+            vv.trenger_megler = svar.valg == "megler" && !med_megler;
+            let (hva, videre) = if vv.trenger_megler {
+                (tr!("Du svarte «{svar}». {forklaring}", svar = v.tekst, forklaring = v.forklaring), uten_meglerfil(aar))
+            } else {
+                let hva = tr!("Du svarte «{svar}». {forklaring} Ekorn kan derfor ikke føre {aar} for deg.", svar = v.tekst, forklaring = v.forklaring, aar);
+                let videre = tr!("Dette skjer nå:\n- Svarene dine er lagret, og ingenting er gått tapt.\n- Er svaret riktig, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.\n- Var svaret feil, ta det tilbake og svar på nytt.", aar);
+                (hva, videre)
+            };
             vv.utenfor = Some(format!("{hva}\n\n{videre}"));
             vv.utenfor_svar = Some(s.id.clone());
             vv.merknader = merknader.vist;

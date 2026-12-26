@@ -16,6 +16,12 @@ pub fn bank(rot: &Path, aar: i32, fil: &Path) -> Result<String, String> {
     kjerne::veiviser_hent_bank(rot, aar, fil).map(|n| if n == 1 { tr!("1 linje er hentet fra {fil}.", fil = navn, aar) } else { tr!("{n} linjer er hentet fra {fil}.", n, fil = navn, aar) })
 }
 
+/// Henter fila fra megleren inn i året.
+pub fn megler(rot: &Path, aar: i32, fil: &Path) -> Result<String, String> {
+    let navn = fil.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    kjerne::veiviser_hent_megler(rot, aar, fil).map(|n| if n == 1 { tr!("1 linje er hentet fra {fil}.", fil = navn, aar) } else { tr!("{n} linjer er hentet fra {fil}.", n, fil = navn, aar) })
+}
+
 /// Hvordan et svar i veiviseren gikk.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Svar {

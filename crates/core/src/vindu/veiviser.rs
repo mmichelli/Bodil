@@ -108,6 +108,9 @@ pub enum Innhold {
     Laast { tittel: String, tekst: String },
     /// Fila fra banken mangler: velg den (`veiviser_hent_bank` med stien).
     Bank { tittel: String, tekst: String, lokalt: String, knapp: String, dialog: String, filter: String },
+    /// Fila fra megleren mangler, og året føres ikke uten den: velg den (`steg::megler` med
+    /// stien). `ta_tilbake` når det er et svar som ber om den.
+    Megler { tittel: String, tekst: String, lokalt: String, knapp: String, dialog: String, filter: String, ta_tilbake: Option<Angre> },
     KanIkkeStarte { tittel: String, feil: String },
     /// Et svar har ført året utenfor det Ekorn fører.
     Utenfor { tittel: String, grunn: String, ta_tilbake: Option<Angre> },
@@ -159,8 +162,15 @@ fn spoersmaal(vv: &Veiviser, s: &crate::veiviser::Spoersmaal, u: &Utseende) -> S
             id: v.id.clone(),
             tekst: v.tekst.clone(),
             forklaring: v.forklaring.clone(),
-            // Advarslene på et valg er Ekorns egne, og står alltid.
-            utenfor: v.utenfor.then(|| tr!("Velger du dette, stopper veiviseren: det er utenfor det Ekorn kan føre, og en regnskapsfører må føre året.")),
+            // Advarslene på et valg er Ekorns egne, og står alltid. En konto hos megler stopper
+            // ikke året for godt når fila derfra ikke er lagt ved ennå.
+            utenfor: v.utenfor.then(|| {
+                if v.id == "megler" && vv.meglersteg == 0 {
+                    tr!("Velger du dette, ber Ekorn om fila med bevegelsene hos megleren før veiviseren går videre.")
+                } else {
+                    tr!("Velger du dette, stopper veiviseren: det er utenfor det Ekorn kan føre, og en regnskapsfører må føre året.")
+                }
+            }),
             sperret: v.sperret.as_ref().map(|grunn| tr!("Kan ikke velges: {grunn}", grunn)),
             felt: v
                 .felt
@@ -267,18 +277,32 @@ pub fn side(rot: &Path, aar: i32, u: &Utseende) -> Side {
             filter: t(u, "veiviser.bank.filter"),
         });
     }
+    let ta_tilbake = |svar: &Option<String>| svar.as_ref().map(|id| Angre { id: Some(id.clone()), knapp: t(u, "veiviser.ta_tilbake"), hjelp: t(u, "veiviser.angre.hjelp") });
+    let megler = |innledning: Option<String>, ta_tilbake: Option<Angre>| Innhold::Megler {
+        tittel: t(u, "veiviser.megler.tittel"),
+        tekst: innledning.into_iter().chain([tf(u, "veiviser.megler.tekst", &[("aar", &aar_tekst)])]).collect::<Vec<_>>().join("\n\n"),
+        lokalt: t(u, "veiviser.bank.lokalt"),
+        knapp: t(u, "veiviser.megler.velg"),
+        dialog: t(u, "veiviser.megler.dialog"),
+        filter: t(u, "veiviser.bank.filter"),
+        ta_tilbake,
+    };
     let vv = match kjerne::veiviser_naa(rot, aar) {
         Ok(vv) => vv,
-        Err(feil) => return enkel(Innhold::KanIkkeStarte { tittel: t(u, "veiviser.kan_ikke_starte"), feil }),
+        // Sto det noe hos megler 01.01, er det fila derfra som mangler.
+        Err(feil) => {
+            return enkel(match kjerne::hos_megler_uten_fil(rot, aar) {
+                Some(belop) => megler(Some(tf(u, "veiviser.megler.inngang", &[("belop", &crate::regnskap::kr(belop)), ("aar", &aar_tekst)])), None),
+                None => Innhold::KanIkkeStarte { tittel: t(u, "veiviser.kan_ikke_starte"), feil },
+            })
+        }
     };
     let gjort = vv.ferdige.len();
     let alt = vv.steg_i_alt.max(gjort + usize::from(vv.neste.is_some()));
-    let innhold = if let Some(grunn) = &vv.utenfor {
-        Innhold::Utenfor {
-            tittel: tr!("{aar} kan ikke føres med Ekorn slik det står", aar),
-            grunn: grunn.clone(),
-            ta_tilbake: vv.utenfor_svar.as_ref().map(|id| Angre { id: Some(id.clone()), knapp: t(u, "veiviser.ta_tilbake"), hjelp: t(u, "veiviser.angre.hjelp") }),
-        }
+    let innhold = if vv.trenger_megler {
+        megler(None, ta_tilbake(&vv.utenfor_svar))
+    } else if let Some(grunn) = &vv.utenfor {
+        Innhold::Utenfor { tittel: tr!("{aar} kan ikke føres med Ekorn slik det står", aar), grunn: grunn.clone(), ta_tilbake: ta_tilbake(&vv.utenfor_svar) }
     } else if let Some(s) = &vv.neste {
         Innhold::Spoersmaal(spoersmaal(&vv, s, u))
     } else {

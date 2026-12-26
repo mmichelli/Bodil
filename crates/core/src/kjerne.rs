@@ -94,11 +94,13 @@ pub fn status(rot: &Path, aar: i32) -> Aar {
         Some(match steg.iter().position(|s| !s.ferdig) {
             // Midt i veiviseren: si hvor langt den er kommet, eller at den er stoppet.
             Some(1) => match veiviser_naa(rot, aar) {
+                Ok(vv) if vv.trenger_megler => venter_paa_megler(aar),
                 Ok(vv) if vv.utenfor.is_some() => tr!("Veiviseren har stoppet: {aar} kan ikke føres i Ekorn slik det står. Veiviseren viser hvorfor (ekorn foer {aar}). Må en regnskapsfører føre året, lager gjennomgangen det de trenger (ekorn gjennomgang {aar}).", aar),
                 Ok(vv) if vv.ferdige.iter().any(|f| !f.automatisk) => match &vv.neste {
                     Some(s) => tr!("Fortsett veiviseren: {ferdige} av {i_alt} steg er ferdige, og neste er «{neste}» (ekorn foer {aar}).", aar, ferdige = vv.ferdige.len(), i_alt = vv.steg_i_alt.max(vv.ferdige.len() + 1), neste = s.tittel),
                     None => tr!("Alle spørsmål er besvart. Skriv regnskapet (ekorn foer {aar} --skriv).", aar),
                 },
+                Err(_) if hos_megler_uten_fil(rot, aar).is_some() => venter_paa_megler(aar),
                 _ => steg_hint(1, aar),
             },
             Some(3) if registeroppgave_foer_protokoll(rot, aar, crate::i_dag()) => {
@@ -887,6 +889,17 @@ fn les_nedlastet(rot: &Path, fil: &Path) -> Result<(String, String), String> {
         String::from_utf8(raa.clone()).unwrap_or_else(|_| raa.iter().map(|b| *b as char).collect())
     };
     Ok((tekst, vist))
+}
+
+/// Neste steg når året står til fila fra megleren er lagt inn.
+fn venter_paa_megler(aar: i32) -> String {
+    tr!("Veiviseren venter på fila med bevegelsene hos megleren i {aar} (ekorn foer {aar} --megler <fil>).", aar)
+}
+
+/// Det selskapet hadde hos megler ved inngangen til året, når fila fra megleren mangler og
+/// året derfor ikke kan føres ennå. `None` ellers, og når grunnlaget ikke kan leses.
+pub fn hos_megler_uten_fil(rot: &Path, aar: i32) -> Option<i64> {
+    veiviser_les(rot, aar).ok().and_then(|g| crate::veiviser::hos_megler_uten_fil(&g))
 }
 
 /// Legger fila med bevegelsene hos megleren på plass som `<år>/megler.csv`. Gir antall linjer.
