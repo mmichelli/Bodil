@@ -146,7 +146,9 @@ fn resultat_xml(l: &mut Linjer, r: &Resultatregnskap, f: &Resultatregnskap) -> S
         enkel("annenRenteinntekt", r.andre_finansinntekter, "150", "7030", f.andre_finansinntekter),
         l.linje("annenFinansinntekt", r.gevinst_ved_realisasjon_av_aksjer, "Gevinst ved realisasjon av aksjer", "29006", "152", "7032", f.gevinst_ved_realisasjon_av_aksjer),
         sum("sumFinansinntekter", r.sum_finansinntekter(), "153", "7993", f.sum_finansinntekter()),
-        enkel("rentekostnad", r.rentekostnader, "7037", "7038", f.rentekostnader),
+        // «Annen rentekostnad». Linjen foran i skjemaet (rentekostnad, 7037) er renter til foretak
+        // i samme konsern, og dem fører Ekorn ikke.
+        enkel("annenRentekostnad", r.rentekostnader, "2216", "7039", f.rentekostnader),
         l.linje("annenFinanskostnad", andre_fk, "Andre finanskostnader", "29011", "156", "7041", f_andre_fk),
         sum("sumFinanskostnader", r.sum_finanskostnader(), "17130", "17131", f.sum_finanskostnader()),
         sum("resultatFoerSkattekostnad", r.resultat_foer_skatt(), "167", "7042", f.resultat_foer_skatt()),
@@ -327,6 +329,7 @@ pub fn underskjema(r: &Aarsregnskap, rad_id: &mut dyn FnMut() -> String) -> Stri
          xmlns="http://schema.brreg.no/regnsys/aarsregnskap_vanlig/underskjema"
          dataFormatId="758"
          dataFormatVersion="51980"
+         versjon="1.1"
          tjenestehandling="aarsregnskap_vanlig_underskjema"
          tjeneste="regnskap">
   <Rapport-RR0002U>

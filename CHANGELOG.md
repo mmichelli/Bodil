@@ -23,6 +23,8 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - **Det første året i Ekorn, når selskapet skyldte utbytte 01.01:** veiviseren spør når det ble vedtatt.
 - **Et utbytte som var dekket av overkursen:** året stopper nå. Avklar med regnskapsfører om det var
   tilbakebetaling av innskutt kapital. Det er ikke utbytte, og skal oppgis på en annen måte.
+- **Et år som ikke er sendt inn:** lag filene til årsregnskapet på nytt med `ekorn innsending <år>`.
+  Underskjemaet har fått en opplysning skjemaet krever, og rentekostnadene har byttet linje.
 - **Et år som er sendt, men ikke låst:** lås det med 1.7.0 før du oppgraderer. Ellers må filene lages
   på nytt før året kan låses, og de er da ikke helt like de du sendte.
 - **Et år som er låst,** endres ikke.
@@ -95,6 +97,14 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   eller at selskapet har en konto der. Året står til fila er lagt inn, og går så videre. Spørsmålet om
   andre kontoer har fått valget «en konto hos en megler», og stilles på nytt når fila er kommet.
 - Selskapsskjemaet regner med det som står hos megleren i `selskap.yaml` når åpningsbalansen summeres.
+
+### Årsregnskapet
+
+- **Rentekostnadene står som «Annen rentekostnad».** Tidligere sto de på linjen for renter til foretak
+  i samme konsern. Summene er de samme.
+- **Underskjemaet har `versjon="1.1"`,** som Brønnøysunds skjema krever.
+- Alt Ekorn skriver til Regnskapsregisteret kontrolleres nå i testene mot skjemaet tjenesten selv
+  oppgir (`skjema/aarsregnskap/`): hvert felt, rekkefølgen og feltnumrene.
 
 ### Formatet
 
