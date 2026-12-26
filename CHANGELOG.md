@@ -257,8 +257,14 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   nye aksjekapitalen (aksjeloven § 8-1 første ledd). Ekorn regner derfor økningen i
   aksjekapitalen fra det som var igjen å dele ut i sist godkjente årsregnskap.
 - **Protokollen** viser aksjene og aksjekapitalen slik de er registrert på møtedatoen.
-- **Filene til myndighetene lages ikke** for et år med eller etter en kapitalforhøyelse.
-  Regnskapet er ført og kontrollert, og en regnskapsfører må sende inn.
+- **Aksjonærregisteroppgaven** for året med forhøyelsen har aksjene og kapitalen før og etter
+  (postene 1 til 6), de nye aksjene med datoen forhøyelsen ble registrert (post 9), og det hver
+  aksjonær betalte for sine, overkursen medregnet (post 23). Et utbytte vedtatt i året fordeles
+  etter aksjene den dagen det ble vedtatt. `config.yaml` har den nye seksjonen
+  `kapitalforhoyelse`.
+- **Skattemeldingen** forklarer økningen i egenkapitalen som kontantinnskudd.
+- **Stiftet og forhøyet samme år:** filene til myndighetene lages ikke. Regnskapet er ført og
+  kontrollert, og en regnskapsfører må sende inn.
 - **Utenfor fortsatt:** en forhøyelse som ikke er registrert i året den er betalt, nye
   aksjonærer, høyere pålydende, innskudd i annet enn penger, gjeld som gjøres om til aksjer,
   tilleggsinnbetaling uten nye aksjer, og tilbakebetaling av innskutt kapital. Svaret heter nå

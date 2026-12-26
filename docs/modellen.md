@@ -169,7 +169,11 @@ I veiviseren svarer du «Aksjeinnskudd ved kapitalforhøyelsen» på hver innbet
 
 Et utbytte i løpet av året bygger på sist godkjente årsregnskap, men det er den registrerte aksjekapitalen på beslutningstidspunktet som skal ha dekning (aksjeloven § 8-1 første ledd). Etter forhøyelsen regner Ekorn derfor økningen i aksjekapitalen fra det som var igjen å dele ut. Det er forsiktig: innskuddet selv regnes ikke som dekning. Mener regnskapsføreren at det kan deles ut mer, er det en vurdering Ekorn ikke gjør.
 
-Protokollen for året viser aksjene og aksjekapitalen slik de er registrert på møtedatoen. Filene til myndighetene lager Ekorn ikke for et år med eller etter en kapitalforhøyelse: aksjonærregisteroppgaven og skattemeldingen skal vise de nye aksjene og det som er skutt inn. Regnskapet er ført og kontrollert, og pakken til regnskapsfører (`ekorn regnskapsforer <år>`) har det de trenger.
+Protokollen for året viser aksjene og aksjekapitalen slik de er registrert på møtedatoen. Aksjonærregisteroppgaven for året har aksjene og kapitalen ved inngangen og utgangen av året (postene 1 til 6), de nye aksjene med datoen forhøyelsen ble registrert, pålydende og overkurs per aksje (post 9), og for hver aksjonær de nye aksjene og det de betalte for dem, overkursen medregnet (post 23). Et utbytte vedtatt i året fordeles etter aksjene den dagen det ble vedtatt: før forhøyelsen er registrert etter de gamle aksjene, etterpå etter de nye. Innbetalt overkurs (post 6) er `selskap.innbetalt_overkurs` i `selskap.yaml`, som skal stå slik den var før forhøyelsen, pluss overkursen i forhøyelsene. Skattemeldingen forklarer økningen i egenkapitalen som kontantinnskudd.
+
+Er selskapet stiftet samme år som kapitalen forhøyes, lager Ekorn ikke filene til myndighetene: da skal både stiftelsen og forhøyelsen stå i oppgaven. Regnskapet er ført og kontrollert, og pakken til regnskapsfører (`ekorn regnskapsforer <år>`) har det de trenger.
+
+Aksjonærenes formuesverdi av aksjene settes etter en kapitalforhøyelse ut fra verdien 1. januar året etter (skatteloven § 4-13). Det gjør Skatteetaten ut fra oppgaven og skattemeldingen: selskapet oppgir ikke noe eget for det.
 
 Dette stopper Ekorn: en forhøyelse som ikke er registrert i året den er betalt, nye aksjonærer, høyere pålydende på aksjene, innskudd i annet enn penger, gjeld som gjøres om til aksjer, tilleggsinnbetaling uten nye aksjer, flere forhøyelser i samme år, og tilbakebetaling av innskutt kapital.
 

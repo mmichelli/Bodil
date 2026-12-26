@@ -169,8 +169,9 @@ eierposter:
 
 # Share capital increases (optional). If the company issued new shares in a year you keep in
 # Ekorn, write the increase here. The share capital and the shares at the top of the file
-# stay as they were before it. An increase from before the first year you keep in Ekorn
-# does not belong here. Ekorn can do new shares with the same nominal value as the
+# stay as they were before it, and so does innbetalt_overkurs: Ekorn adds the premium in
+# the increase itself. An increase from before the first year you keep in Ekorn does not
+# belong here. Ekorn can do new shares with the same nominal value as the
 # old ones, taken by the shareholders above, paid for in money and registered in the
 # Register of Business Enterprises (Foretaksregisteret) the same year. The minutes and the
 # confirmation from the register are vouchers. See docs/modellen.md, "Kapitalforhøyelse".
