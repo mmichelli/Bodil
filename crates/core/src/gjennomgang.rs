@@ -142,7 +142,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
     );
     ut += &tabell(
         "| Post | 01.01 |",
-        [("Bankinnskudd", a.bank), ("Aksjer i datterselskap", a.datter), ("Investeringer i tilknyttet selskap", a.tilknyttet), ("Andre aksjer", a.andre), ("Aksjekapital", a.aksjekapital), ("Overkursfond", a.overkurs), ("Annen egenkapital", a.annen_ek), ("Lån fra aksjonær", a.laan), ("Andre langsiktige lån", a.andre_laan), ("Leverandørgjeld", a.lev), ("Betalbar skatt", a.skatt), ("Avsatt utbytte", a.avsatt), ("Fremførbart underskudd", a.fremfoert)].into_iter().map(|(n, v)| format!("| {n} | {} |", kr(v))),
+        [("Bankinnskudd", a.bank), ("Aksjer i datterselskap", a.datter), ("Investeringer i tilknyttet selskap", a.tilknyttet), ("Andre aksjer", a.andre), ("Aksjekapital", a.aksjekapital), ("Overkursfond", a.overkurs), ("Annen egenkapital", a.annen_ek), ("Lån fra aksjonær", a.laan), ("Andre langsiktige lån", a.andre_laan), ("Leverandørgjeld", a.lev), ("Betalbar skatt", a.skatt), ("Avsatt utbytte", a.avsatt), ("Fremførbart underskudd", a.fremfoert)].into_iter().chain((a.fordring != 0).then_some(("Kortsiktige fordringer (utbytte til gode)", a.fordring))).map(|(n, v)| format!("| {n} | {} |", kr(v))),
     );
 
     let tall = |k: &str| sjekk.beregnet.iter().find(|(n, _)| *n == k).map(|(_, v)| *v).unwrap_or(0);
@@ -248,7 +248,7 @@ pub fn eierandelfunn(sjekk: &spor::Sjekk, selskap: Option<&spor::Selskap>) -> Ve
     let prosent = |a: i64| if a % 100 == 0 { format!("{}", a / 100) } else { format!("{},{:02}", a / 100, a % 100).trim_end_matches('0').to_string() };
     let mut ut = Vec::new();
     for p in &sjekk.spor {
-        let crate::modell::Hendelse::UtbytteMottatt { andel: fast, .. } = p.hendelse else { continue };
+        let (crate::modell::Hendelse::UtbytteMottatt { andel: fast, .. } | crate::modell::Hendelse::UtbytteTilGode { andel: fast, .. }) = p.hendelse else { continue };
         let (dato, tekst, andel) = (&p.dato, &p.beskrivelse, prosent(fast));
         let Some(s) = selskap else {
             ut.push(tr!("Utbyttet «{tekst}» {dato} er ført med eierandel {andel} %, men selskap.yaml mangler, så eierandelen er ikke kontrollert.", tekst, dato, andel));

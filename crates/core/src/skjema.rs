@@ -52,6 +52,9 @@ pub struct Skjema {
     /// aksjene til bokført verdi. Skjemaet har ikke felt for det. Eieren skriver det i
     /// `selskap.yaml`, og det leses derfra når åpningsbalansen summeres ([`fyll_fra_fil`]).
     pub hos_megler: i64,
+    /// Utbytte selskapet hadde til gode ved inngangen, i øre (`utbytte_til_gode` i
+    /// `selskap.yaml`). Skjemaet har ikke felt for det, og det leses fra fila som `hos_megler`.
+    pub til_gode: i64,
 }
 
 /// En aksjonær per 31.12: en person, med fødselsnummer. Aksjene er ordinære aksjer.
@@ -144,7 +147,13 @@ pub fn les_fil(rot: &Path) -> Option<Skjema> {
             .map(|v| v.iter().map(|p| Eierpost { selskap: t(&p["selskap"]), org_nummer: t(&p["org_nummer"]), eierandel_prosent: t(&p["eierandel_prosent"]), kostpris: tall(&p["kostpris"]), kjopt_aar: aarstall(&p["kjopt_aar"]), solgt_aar: aarstall(&p["solgt_aar"]) }).collect())
             .unwrap_or_default(),
         hos_megler: hos_megler(&tekst),
+        til_gode: til_gode(&tekst),
     })
+}
+
+/// Utbyttet selskapet hadde til gode 01.01 i `selskap.yaml`, i øre.
+fn til_gode(tekst: &str) -> i64 {
+    crate::spor::Selskap::les(tekst).map_or(0, |s| s.aapning.fordring)
 }
 
 /// Innskuddet hos megler og de børsnoterte aksjene til bokført verdi i `selskap.yaml`, i øre.
@@ -161,6 +170,7 @@ pub fn fyll_fra_fil(rot: &Path, s: &mut Skjema) {
         return;
     }
     s.hos_megler = hos_megler(&tekst);
+    s.til_gode = til_gode(&tekst);
     let Some(dok) = crate::yaml::last(&tekst).ok().and_then(|d| d.into_iter().next()) else { return };
     let lagret: Vec<(String, String)> = dok["aksjonaerer"].as_vec().map(|v| v.iter().filter_map(|a| Some((a["navn"].as_str()?.trim().to_string(), a["fodselsnummer"].as_str()?.trim().to_string()))).collect()).unwrap_or_default();
     for a in s.aksjonaerer.iter_mut().filter(|a| a.fodselsnummer.trim().is_empty()) {
@@ -316,11 +326,12 @@ pub fn feil(s: &Skjema) -> Vec<(String, String)> {
 }
 
 /// Eiendelene og egenkapital og gjeld i åpningsbalansen, i øre. Eiendelene er bankinnskuddet,
-/// eierpostene som ikke er kjøpt i et år Ekorn fører, og det som står hos megler i fila.
+/// eierpostene som ikke er kjøpt i et år Ekorn fører, og det som står hos megler og som
+/// utbytte til gode i fila.
 pub fn aapning_sider(s: &Skjema) -> (i64, i64) {
     let eiendeler = s.bankinnskudd + s.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).map(|p| p.kostpris).sum::<i64>();
     let ek_gjeld = s.aksjekapital + s.overkursfond + s.annen_egenkapital + s.laan_fra_aksjonaer + s.andre_langsiktige_laan + s.avsatt_utbytte + s.betalbar_skatt + s.leverandoergjeld;
-    (eiendeler * 100 + s.hos_megler, ek_gjeld * 100)
+    (eiendeler * 100 + s.hos_megler + s.til_gode, ek_gjeld * 100)
 }
 
 /// Kort, til å stå ved åpningsbalansen, når den ikke går opp. Den stopper ikke lagringen,

@@ -856,9 +856,6 @@ en: – The company owns, or has owned during the year, shares in a foreign comp
 nb: – Selskapet har betalt megler, advokat eller annen rådgiver for å kjøpe eller selge aksjer. De kostnadene gir ikke fradrag (skatteloven § 6-24).
 en: – The company has paid a broker, lawyer or other adviser to buy or sell shares. Those costs are not deductible (skatteloven, the Taxation Act, § 6-24).
 
-nb: – Et selskap dere eier aksjer i, vedtok i {aar} et utbytte som ikke var kommet inn på kontoen 31.12.
-en: – A company you own shares in declared a dividend in {aar} that had not reached the account by 31 December.
-
 nb: – Et selskap dere eier aksjer i, er gått konkurs eller blir avviklet, eller aksjene har falt i verdi og ventes ikke å ta seg opp igjen (regnskapsloven § 5-3).
 en: – A company you own shares in has gone bankrupt or is being wound up, or the shares have lost value and are not expected to recover (regnskapsloven, the Accounting Act, § 5-3).
 
@@ -1817,3 +1814,63 @@ en: {kildeskatt} was withheld abroad on the year's dividends. It is part of the 
 
 nb: {papir} har et utenlandsk ISIN-nummer ({land}). Velg alternativet under, og bekreft der at selskapet hører hjemme i {land}.
 en: {papir} has a foreign ISIN ({land}). Choose the option below, and confirm there that the company is resident in {land}.
+
+nb: Føres som inntekt i {aar} og som «kortsiktige fordringer» per 31.12: utbytte er inntekt det året generalforsamlingen i selskapet vedtok det (skatteloven § 14-2). Når pengene kommer, er det ikke en ny inntekt. Protokollen fra den generalforsamlingen er bilaget. Har dere også selv vedtatt et utbytte som ikke var betalt ut 31.12, velg det svaret og oppgi utbyttet til gode der.
+en: Booked as income in {aar} and as "short-term receivables" at 31.12: a dividend is income in the year that company's general meeting decided it (skatteloven § 14-2). When the money arrives, it is not new income. The minutes of that general meeting are the voucher. If you also decided a dividend of your own that had not been paid out by 31.12, choose that answer and enter the dividend owed to the company there.
+
+nb: Har også {selskap} vedtatt et utbytte i {aar} som ikke var kommet inn 31.12? Beløpet (la stå tomt hvis ikke)
+en: Did {selskap} also decide a dividend in {aar} that had not come in by 31.12? The amount (leave empty if not)
+
+nb: Ikke noe av dette, men et selskap dere eier aksjer i, vedtok i {aar} et utbytte som ikke var kommet inn på kontoen 31.12
+en: None of these, but a company you own shares in decided a dividend in {aar} that had not reached the account by 31.12
+
+nb: Oppgi et beløp over 0 for minst ett selskap, eller velg et annet svar.
+en: Enter an amount above 0 for at least one company, or choose another answer.
+
+nb: Protokollen fra generalforsamlingen i {selskap} som vedtok utbyttet
+en: The minutes of the general meeting of {selskap} that decided the dividend
+
+nb: Selskapet har {fordring} i utbytte til gode fra tidligere år som ikke er betalt inn. Det står fortsatt i balansen, og skal ikke oppgis en gang til.
+en: The company is owed {fordring} in dividends from earlier years that haven't been paid in. That amount is still in the balance sheet, and should not be entered again.
+
+nb: Selskapet har {fordring} i utbytte til gode, og beløpet er {belop}. Innbetalingen kan ikke være større enn det selskapet har til gode. Er noe av beløpet et nytt utbytte, avklar med regnskapsfører.
+en: The company is owed {fordring} in dividends, and the amount is {belop}. The payment can't be larger than what the company is owed. If part of the amount is a new dividend, check with your accountant.
+
+nb: Selskapet har {fordring} i utbytte til gode, vedtatt et tidligere år og inntektsført da. Er dette den betalingen, velg utbytte selskapet hadde til gode. Er det et nytt utbytte, velg utbytte fra selskapet.
+en: The company is owed {fordring} in dividends, decided in an earlier year and booked as income then. If this is that payment, choose dividend the company was owed. If it is a new dividend, choose dividend from the company.
+
+nb: Selskapet har fortsatt {fordring} i utbytte til gode som ble vedtatt før {aar}. Kommer ikke pengene, er det et tap på fordringen. Det fører ikke Ekorn: avklar med regnskapsfører.
+en: The company is still owed {fordring} in dividends that were decided before {aar}. If the money doesn't come, that is a loss on the receivable. Ekorn doesn't book that: check with your accountant.
+
+nb: {selskap}: vedtatt i {aar} og ikke kommet inn 31.12 (0 hvis ingen)
+en: {selskap}: decided in {aar} and not received by 31.12 (0 if none)
+
+nb: Skriv utbyttet fra {selskap} som et beløp i kroner, 0 hvis det ikke er noe.
+en: Enter the dividend from {selskap} as an amount in kroner, 0 if there is none.
+
+nb: Utbytte selskapet hadde til gode
+en: Dividend the company was owed
+
+nb: Utbytte selskapet hadde til gode ({fordring} står igjen)
+en: Dividend the company was owed ({fordring} outstanding)
+
+nb: Utbyttet ble vedtatt et tidligere år og er inntektsført da. Innbetalingen reduserer «kortsiktige fordringer», og er ikke en ny inntekt.
+en: The dividend was decided in an earlier year and was booked as income then. The payment reduces "short-term receivables", and is not new income.
+
+nb: Utbytte til gode fra andre aksjer ({prosent} %)
+en: Dividend owed from other shares ({prosent} %)
+
+nb: Utbytte til gode fra datterselskap og tilknyttet selskap ({prosent} %)
+en: Dividend owed from subsidiary and associate ({prosent} %)
+
+nb: Utbytte til gode per 31.12: {sum}, inntekt i {aar}.
+en: Dividends owed to the company at 31.12: {sum}, income in {aar}.
+
+nb: Utbyttet står ikke i banken. Protokollen viser at det ble vedtatt i {aar}, og beløpet (bokføringsloven §§ 10 og 11).
+en: The dividend isn't in the bank. The minutes show that it was decided in {aar}, and the amount (Bookkeeping Act §§ 10 and 11).
+
+nb: Aksjer i et datterselskap er solgt i {aar}, og {selskap} har vedtatt et utbytte som ikke er betalt. Om det utbyttet er helt fritatt for skatt, avhenger av eierandelen 31.12. Det avgjør ikke Ekorn for et utbytte som ikke er betalt: avklar med regnskapsfører.
+en: Shares in a subsidiary were sold in {aar}, and {selskap} has decided a dividend that hasn't been paid. Whether that dividend is fully exempt from tax depends on the holding at 31.12. Ekorn doesn't decide that for a dividend that hasn't been paid: check with your accountant.
+
+nb: – Et selskap dere har aksjer i hos megleren, vedtok i {aar} et utbytte som ikke var kommet inn på kontoen hos megleren 31.12.
+en: – A company you hold shares in at the broker decided a dividend in {aar} that had not reached the broker account by 31.12.

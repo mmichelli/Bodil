@@ -447,6 +447,61 @@ def test_kildeskatt_som_ikke_stemmer_fanges() -> None:
     assert any("kildeskatt" in a.lower() for a in ut["avvik"]), ut["avvik"]
 
 
+FORDRING = ROT / "tests" / "fixtures" / "regnskap" / "regnskap.fordring.2027.md"
+
+
+def _fordring(endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året der et utbytte til gode kommer inn og et nytt står ubetalt,
+    slik veiviseren skriver det."""
+    tekst = FORDRING.read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        sti = Path(tmp) / "regnskap.md"
+        sti.write_text(tekst, encoding="utf-8")
+        return t.sjekk(sti, SELSKAP, _jar())
+
+
+def test_utbytte_til_gode_leses() -> None:
+    r = t.les_regnskap(FORDRING)
+    spor = t.bygg_spor(r, None)
+    assert [h["type"] for h in spor] == [
+        "fordring_innbetalt", "driftskostnad", "utbytte_til_gode", "aarsslutt"], spor
+    assert (spor[2]["belop"], spor[2]["andel"]) == (1500000, 1000), spor[2]
+    aap, _ = t.aapningsbalanse(r, None)
+    assert (aap["bank"], aap["fordring"], aap["andre"]) == (4910000, 2000000, 5000000), aap
+
+
+def test_utbytte_til_gode_er_inntekt_i_vedtaksaaret() -> None:
+    ut = _fordring()
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    # 20 000 kr fra i fjor kommer inn og er ikke inntekt en gang til. Bare årets 15 000 kr er.
+    assert (b["utbytte_fra_andre_aksjer"], b["kortsiktige_fordringer"]) == (1500000, 1500000), b
+    assert (b["bankinnskudd"], b["aarsresultat"], b["skattepliktig_utbytte"]) == (6820000, 1410000, 45000), b
+
+
+def test_utbytte_til_gode_som_ikke_stemmer_fanges() -> None:
+    # Mer inn enn selskapet har til gode: modellen nekter.
+    ut = _fordring([("| 20 000 | Utbytte selskapet hadde til gode |",
+                     "| 25 000 | Utbytte selskapet hadde til gode |")])
+    assert any("til gode" in a for a in ut["avvik"]), ut["avvik"]
+    # Balansen og seksjonen «Fordringer» sier ikke det samme.
+    ut = _fordring([("| **Utbytte til gode 31.12** | 15 000 |", "| **Utbytte til gode 31.12** | 10 000 |")])
+    assert any("Utbytte til gode 31.12" in a for a in ut["avvik"]), ut["avvik"]
+    # Et annet utbytte til gode enn det som er inntektsført.
+    rad = "| Vedtatt og ikke betalt 31.12: Fjordheim Teknologi AS (eierandel 10 %) | 15 000 |"
+    assert _fordring([(rad, rad.replace("| 15 000 |", "| 12 000 |"))])["avvik"]
+    # Uten eierandelen kan ikke utbyttet føres.
+    try:
+        _fordring([(rad, rad.replace(" (eierandel 10 %)", ""))])
+    except t.Feil as e:
+        assert "eierandelen" in str(e), e
+    else:
+        raise AssertionError("raden uten eierandel ble godtatt")
+
+
 MEGLER = ROT / "tests" / "fixtures" / "regnskap" / "regnskap.megler.2026.md"
 
 
@@ -512,7 +567,8 @@ def test_megler_gaar_gjennom_tlc() -> None:
 def main() -> int:
     uten_tlc = [test_belop_tolkes, test_klassifisering, test_feil_fortegn_og_ukjent_avvises,
                 test_eierandel_fra_selskap_yaml, test_spor_fra_fixture,
-                test_bilag_fra_loggen_brukes, test_selskapslaan_leses, test_megler_leses]
+                test_bilag_fra_loggen_brukes, test_selskapslaan_leses, test_megler_leses,
+                test_utbytte_til_gode_leses]
     med_tlc = [test_gyldig_aar_gaar_gjennom, test_feil_sluttall_fanges, test_feil_skatt_fanges,
                test_feilklassifisert_transaksjon_fanges, test_nedbetaling_over_laanet_nektes,
                test_utbytte_uten_dekning_nektes, test_avsetning_uten_dekning_nektes,
@@ -523,7 +579,9 @@ def main() -> int:
                test_utbytte_vedtatt_og_ikke_betalt,
                test_selskapslaan_gaar_gjennom_tlc, test_megler_gaar_gjennom_tlc,
                test_kildeskatt_er_skattekostnad_uten_fradrag,
-               test_kildeskatt_som_ikke_stemmer_fanges]
+               test_kildeskatt_som_ikke_stemmer_fanges,
+               test_utbytte_til_gode_er_inntekt_i_vedtaksaaret,
+               test_utbytte_til_gode_som_ikke_stemmer_fanges]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

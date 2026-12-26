@@ -48,6 +48,7 @@ KONTOER: dict[int, tuple[str, str, str]] = {
     1300: ("Aksjer i datterselskap", "balanseverdiForAnleggsmiddel", "1313"),
     1330: ("Investeringer i tilknyttet selskap", "balanseverdiForAnleggsmiddel", "1332"),
     1350: ("Andre aksjer", "balanseverdiForAnleggsmiddel", "1350"),
+    1570: ("Andre kortsiktige fordringer", "balanseverdiForOmloepsmiddel", "1570"),
     1810: ("Markedsbaserte aksjer", "balanseverdiForOmloepsmiddel", "1810"),
     1920: ("Bankinnskudd", "balanseverdiForOmloepsmiddel", "1920"),
     1930: ("Innskudd hos megler", "balanseverdiForOmloepsmiddel", "1920"),
@@ -87,7 +88,7 @@ BANKHENDELSER = {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning", "u
                  "salg", "skatt_betalt", "leverandor_betalt", "laan_fra_selskap",
                  "nedbetaling_selskapslaan", "renter_selskapslaan", "til_megler", "fra_megler",
                  "kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked",
-                 "rente_megler", "kostnad_megler"}
+                 "rente_megler", "kostnad_megler", "fordring_innbetalt"}
 # Hendelsene som er en linje i fila fra megleren, og ikke i bankeksporten.
 MEGLERHENDELSER = {"kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked",
                    "rente_megler", "kostnad_megler"}
@@ -101,6 +102,9 @@ HVORFOR = {
                                "balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år.",
     "utbytte_mottatt": "Eierandelen er ugyldig, eller året har utbytte fra eierposter på "
                        "20 % eller mer både over og på/under 90 %. Det skal flagges.",
+    "utbytte_til_gode": "Eierandelen er ugyldig, eller året har utbytte fra eierposter på "
+                        "20 % eller mer både over og på/under 90 %. Det skal flagges.",
+    "fordring_innbetalt": "Innbetalingen er større enn utbyttet selskapet har til gode.",
     "salg": "Kostprisen som går ut er større enn det som står på balanselinjen.",
     "skatt_betalt": "Betalingen er større enn betalbar skatt i balansen.",
     "skatt_ikke_krevd": "Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke "
@@ -216,6 +220,7 @@ BALANSELINJER = {
     "markedsbaserte_aksjer": "markedsbaserte aksjer",
     "bankinnskudd": "bankinnskudd",
     "innskudd_hos_megler": "innskudd hos megler",
+    "kortsiktige_fordringer": "kortsiktige fordringer",
     "sum_eiendeler": "sum eiendeler",
     "aksjekapital": "aksjekapital",
     "overkursfond": "overkursfond",
@@ -232,7 +237,7 @@ UTENFOR_MODELLEN = [
     ("resultat", "salgsinntekter"), ("resultat", "andre driftsinntekter"),
     ("resultat", "lønnskostnader"), ("resultat", "avskrivninger"),
     ("resultat", "andre finanskostnader"),
-    ("balanse", "langsiktige fordringer"), ("balanse", "kortsiktige fordringer"),
+    ("balanse", "langsiktige fordringer"),
     ("balanse", "skyldige offentlige avgifter"),
     ("balanse", "annen kortsiktig gjeld"),
 ]
@@ -257,6 +262,7 @@ def les_regnskap(sti: Path) -> dict:
         "utbytte": finn_seksjon(tab, "utbytte"),
         "ubetalte": finn_seksjon(tab, "ubetalte regninger"),
         "selskapslaan": finn_seksjon(tab, "lån fra selskap"),
+        "fordringer": finn_seksjon(tab, "fordringer"),
         "boers": finn_seksjon(tab, "børsnoterte aksjer"),
         "logg": finn_seksjon(tab, "transaksjonslogg"),
         "laan_kortsiktig": "| Lån fra aksjonær (kortsiktig) |" in tekst,
@@ -302,8 +308,7 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
     b = r["balanse"]
     fjor = {k: tall(b, 2, p) for k, p in BALANSELINJER.items()}
     if fjor["bankinnskudd"] is not None and fjor["aksjekapital"] is not None:
-        for navn in ("langsiktige fordringer", "kortsiktige fordringer",
-                     "skyldige offentlige avgifter",
+        for navn in ("langsiktige fordringer", "skyldige offentlige avgifter",
                      "annen kortsiktig gjeld"):
             if tall(b, 2, navn):
                 raise Feil(f"Åpningsbalansen har «{navn}» ulik 0. Det er utenfor modellen.")
@@ -319,6 +324,7 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
             "marked": tall(r["boers"], 1, "kostpris 01.01") or 0,
             "markedNed": tall(r["boers"], 1, "nedskrevet 01.01") or 0,
             "megler": fjor["innskudd_hos_megler"] or 0,
+            "fordring": fjor["kortsiktige_fordringer"] or 0,
         }
     else:
         if not selskap:
@@ -341,6 +347,7 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
             "marked": sum(kr(p.get("kostpris")) for p in selskap.get("boersnoterte_aksjer") or []),
             "markedNed": sum(kr(p.get("nedskrevet")) for p in selskap.get("boersnoterte_aksjer") or []),
             "megler": kr(a.get("innskudd_hos_megler")),
+            "fordring": kr(a.get("utbytte_til_gode")),
         }
         # Et regnskap uten linjen for tilknyttet selskap har slike eierposter under andre aksjer.
         if tall(b, 1, BALANSELINJER["investeringer_i_tilknyttet_selskap"]) is None:
@@ -405,6 +412,8 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
         return {"type": "laan_fra_selskap" if inn else "nedbetaling_selskapslaan", "belop": b}
     if "lån fra aksjonær" in k:
         return {"type": "innskudd_eier" if inn else "nedbetaling_laan", "belop": b}
+    if "hadde til gode" in k:
+        return krev(True, "fordring_innbetalt")
     if "utbytte fra" in k:
         h = krev(True, "utbytte_mottatt")
         h["andel"] = finn_andel(klass, beskrivelse, selskap)
@@ -505,6 +514,23 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
                           "dato": f"{aar}-12-31",
                           "beskrivelse": f"Renter for {aar} lagt til lånet fra selskap",
                           "bilag": f"Renteoppgaven fra långiveren for {aar}"})
+    # Utbytte en eierpost har vedtatt og ikke betalt, er ikke en banklinje. Det står under
+    # «Fordringer», én rad per eierpost, med eierandelen.
+    for rd in r["fordringer"]:
+        if not rd or not norm(rd[0]).startswith(TIL_GODE_RAD):
+            continue
+        til_gode = til_ore(rd[1]) if len(rd) > 1 else None
+        if not til_gode:
+            continue
+        m = re.search(r"eierandel\s+(\d+(?:[.,]\d+)?)\s*%", rd[0])
+        if not m:
+            raise Feil(f"«{rd[0]}» under Fordringer mangler eierandelen. "
+                       "Skriv den slik: (eierandel 25 %).")
+        hendelser.append({"type": "utbytte_til_gode", "belop": til_gode,
+                          "andel": int(Decimal(m.group(1).replace(",", ".")) * 100),
+                          "dato": f"{aar}-12-31", "beskrivelse": rd[0],
+                          "bilag": "Protokollen fra generalforsamlingen i selskapet som "
+                                   "vedtok utbyttet"})
     # Utbytte vedtatt i året som ikke er betalt, er ikke en banklinje. Det står under «Utbytte».
     utbytte = tall(r["utbytte"], 1, VEDTATT_UBETALT)
     if utbytte:
@@ -518,6 +544,10 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
                       "dato": f"{aar}-12-31", "beskrivelse": "Årsavslutning",
                       "bilag": f"Årsoppgjør {aar}"})
     return hendelser
+
+
+# Radene under «Fordringer» for utbytte en eierpost har vedtatt i året og ikke betalt.
+TIL_GODE_RAD = "vedtatt og ikke betalt 31.12"
 
 
 def skatt_ikke_krevd(r: dict) -> int | None:
@@ -571,6 +601,8 @@ def egenkontroll(r: dict, aap: dict) -> list[str]:
         ("Leverandørgjeld 01.01", tall(r["ubetalte"], 1, "leverandørgjeld 01.01"), aap["lev"]),
         ("Lån fra selskap 01.01", tall(r["selskapslaan"], 1, "lån fra selskap 01.01"),
          aap["andreLaan"]),
+        ("Utbytte til gode 01.01", tall(r["fordringer"], 1, "utbytte til gode 01.01"),
+         aap["fordring"]),
         ("Markedsbaserte aksjer 01.01", tall(r["balanse"], 2, "markedsbaserte aksjer"),
          aap["marked"] - aap["markedNed"]),
         ("Innskudd hos megler 01.01", tall(r["boers"], 1, "innskudd hos megler 01.01"),
@@ -579,6 +611,12 @@ def egenkontroll(r: dict, aap: dict) -> list[str]:
     for navn, oppgitt, aapning in par:
         if oppgitt is not None and oppgitt != aapning:
             avvik.append(f"«{navn}» er {kr(oppgitt)}, men åpningsbalansen har {kr(aapning)}.")
+    til_gode = tall(r["fordringer"], 1, "utbytte til gode 31.12")
+    if til_gode is not None:
+        i_balansen = tall(r["balanse"], 1, "kortsiktige fordringer") or 0
+        if til_gode != i_balansen:
+            avvik.append(f"«Utbytte til gode 31.12» er {kr(til_gode)}, men «Kortsiktige "
+                         f"fordringer» i balansen er {kr(i_balansen)}.")
     beregnet_skatt = tall(r["skatt"], 1, "beregnet skatt")
     skattekostnad = tall(r["resultat"], 1, "skattekostnad")
     ikke_krevd = skatt_ikke_krevd(r) or 0

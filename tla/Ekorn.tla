@@ -62,7 +62,8 @@ vars == <<bal, res, fremfoert, friEKSist, skattIB, fjor, aarNr, saldo, ub>>
 \*        kostpris minus nedskrivning
 \*   8079 Reversering av nedskrivning   8115 Nedskrivning av markedsbaserte
 \*        av markedsbaserte aksjer           aksjer til markedsverdi
-Kontoer == {1300, 1330, 1350, 1810, 1920, 1930, 2000, 2020, 2050, 2250, 2290, 2400, 2500,
+\*   1570 Andre kortsiktige fordringer (utbytte selskapet har til gode)
+Kontoer == {1300, 1330, 1350, 1570, 1810, 1920, 1930, 2000, 2020, 2050, 2250, 2290, 2400, 2500,
             2800, 7790, 8000, 8050, 8071, 8078, 8079, 8115, 8150, 8178, 8300, 8920, 8960}
 
 \* Eierpostene i balansen, etter rskl. § 1-3 og § 1-4: datterselskap ved kontroll
@@ -117,7 +118,7 @@ HeleKroner(n) ==
 \* bruke den regelen på markedsbaserte finansielle omløpsmidler (§ 5-8 andre ledd).
 Marked == bal.marked - bal.markedNed
 
-Eiendeler == bal.bank + bal.megler + bal.datter + bal.tilknyttet + bal.andre + Marked
+Eiendeler == bal.bank + bal.megler + bal.fordring + bal.datter + bal.tilknyttet + bal.andre + Marked
 
 \* Løpende resultat før skatt og før ubetalte regninger per 31.12.
 ResultatHittil ==
@@ -205,6 +206,11 @@ Bilag(h) ==
       [] h.type = "utbytte_mottatt" ->
             <<(1920 :> h.belop)
               @@ ((IF h.andel >= 2000 THEN 8000 ELSE 8071) :> -h.belop)>>
+      [] h.type = "utbytte_til_gode" ->
+            <<(1570 :> h.belop)
+              @@ ((IF h.andel >= 2000 THEN 8000 ELSE 8071) :> -h.belop)>>
+      [] h.type = "fordring_innbetalt" ->
+            <<(1920 :> h.belop) @@ (1570 :> -h.belop)>>
       [] h.type = "renteinntekt" ->
             <<(1920 :> h.belop) @@ (8050 :> -h.belop)>>
       [] h.type = "debetrente" ->
@@ -271,7 +277,7 @@ Init ==
     /\ bal = [bank |-> Aapning.bank, datter |-> Aapning.datter,
               tilknyttet |-> Aapning.tilknyttet, andre |-> Aapning.andre,
               marked |-> Aapning.marked, markedNed |-> Aapning.markedNed,
-              megler |-> Aapning.megler,
+              megler |-> Aapning.megler, fordring |-> Aapning.fordring,
               aksjekapital |-> Aapning.aksjekapital, overkurs |-> Aapning.overkurs,
               annenEK |-> Aapning.annenEK, laan |-> Aapning.laan,
               andreLaan |-> Aapning.andreLaan, lev |-> Aapning.lev,
@@ -287,6 +293,7 @@ Init ==
                    [] k = 1300 -> Aapning.datter
                    [] k = 1330 -> Aapning.tilknyttet
                    [] k = 1350 -> Aapning.andre
+                   [] k = 1570 -> Aapning.fordring
                    [] k = 1810 -> Aapning.marked - Aapning.markedNed
                    [] k = 1930 -> Aapning.megler
                    [] k = 2000 -> -Aapning.aksjekapital
@@ -357,11 +364,9 @@ UtbytteVedtattUbetalt(h) ==
 \*   under 20 %    andre aksjer, 3 %-sjablon
 \* Utbytte fra poster på 20 % eller mer både over og på/under 90 % i samme år
 \* flagges (config.yaml har ett felt for eierandelen).
-UtbytteMottatt(h) ==
-    /\ h.type = "utbytte_mottatt"
+UtbytteSomInntekt(h) ==
     /\ h.belop > 0
     /\ h.andel > 0 /\ h.andel <= 10000
-    /\ bal' = [bal EXCEPT !.bank = @ + h.belop]
     /\ \/ /\ h.andel > 9000
           /\ res.utbDatterSjablon = 0
           /\ res' = [res EXCEPT !.utbFritatt = @ + h.belop]
@@ -370,7 +375,33 @@ UtbytteMottatt(h) ==
           /\ res' = [res EXCEPT !.utbDatterSjablon = @ + h.belop]
        \/ /\ h.andel < 2000
           /\ res' = [res EXCEPT !.utbAndre = @ + h.belop]
+
+UtbytteMottatt(h) ==
+    /\ h.type = "utbytte_mottatt"
+    /\ UtbytteSomInntekt(h)
+    /\ bal' = [bal EXCEPT !.bank = @ + h.belop]
     /\ Uendret
+
+\* Utbytte en eierpost har vedtatt i året og ikke betalt per 31.12. Selskapet har
+\* fått «en ubetinget rett til ytelsen» når generalforsamlingen i eierposten har
+\* vedtatt utbyttet (skatteloven § 14-2 første ledd), og inntekten er opptjent
+\* (regnskapsloven § 4-1). Det er inntekt i vedtaksåret, etter de samme reglene som
+\* mottatt utbytte, og en fordring til pengene kommer. Ikke en banktransaksjon:
+\* protokollen fra generalforsamlingen i eierposten er bilaget.
+UtbytteTilGode(h) ==
+    /\ h.type = "utbytte_til_gode"
+    /\ UtbytteSomInntekt(h)
+    /\ bal' = [bal EXCEPT !.fordring = @ + h.belop]
+    /\ Uendret
+
+\* Utbyttet selskapet hadde til gode, kommer inn på kontoen. Det er ikke en ny
+\* inntekt, og aldri mer enn fordringen.
+FordringInnbetalt(h) ==
+    /\ h.type = "fordring_innbetalt"
+    /\ h.belop > 0
+    /\ h.belop <= bal.fordring
+    /\ bal' = [bal EXCEPT !.bank = @ + h.belop, !.fordring = @ - h.belop]
+    /\ UNCHANGED res /\ Uendret
 
 Renteinntekt(h) ==
     /\ h.type = "renteinntekt"
@@ -640,6 +671,8 @@ Modell(h) ==
     \/ UtbytteVedtatt(h)
     \/ UtbytteVedtattUbetalt(h)
     \/ UtbytteMottatt(h)
+    \/ UtbytteTilGode(h)
+    \/ FordringInnbetalt(h)
     \/ Renteinntekt(h)
     \/ Debetrente(h)
     \/ Driftskostnad(h)
@@ -696,6 +729,7 @@ HovedbokStemmer ==
     /\ saldo[1300] = bal.datter
     /\ saldo[1330] = bal.tilknyttet
     /\ saldo[1350] = bal.andre
+    /\ saldo[1570] = bal.fordring
     /\ saldo[1810] = Marked
     /\ saldo[1930] = bal.megler
     /\ -saldo[2000] = bal.aksjekapital
@@ -733,6 +767,7 @@ IngenNegativePoster ==
     /\ bal.laan >= 0 /\ bal.andreLaan >= 0 /\ bal.lev >= 0 /\ bal.skatt >= 0 /\ bal.avsatt >= 0
     /\ bal.datter >= 0 /\ bal.tilknyttet >= 0 /\ bal.andre >= 0
     /\ bal.megler >= 0
+    /\ bal.fordring >= 0
     /\ fremfoert >= 0
 
 \* Markedsbaserte aksjer står aldri over kostpris og aldri under null.
@@ -795,6 +830,21 @@ SelskapslaanBareRenterIResultat ==
 BetalingErIkkeKostnad ==
     [][(bal'.bank < bal.bank /\ (bal'.skatt < bal.skatt \/ bal'.lev < bal.lev))
            => res' = res]_vars
+
+\* Når en fordring betales inn, er det verken inntekt eller kostnad: pengene i
+\* banken øker med det fordringen går ned.
+InnbetaltFordringErIkkeInntekt ==
+    [][bal'.fordring < bal.fordring =>
+         /\ res' = res
+         /\ Egenkapital' = Egenkapital
+         /\ bal'.bank + bal'.fordring = bal.bank + bal.fordring]_vars
+
+\* En fordring oppstår bare som inntekt: egenkapitalen øker med det samme, og
+\* banken er urørt.
+FordringErInntekt ==
+    [][bal'.fordring > bal.fordring =>
+         /\ bal'.bank = bal.bank
+         /\ Egenkapital' - Egenkapital = bal'.fordring - bal.fordring]_vars
 
 \* Penger flyttet mellom banken og megleren er verken inntekt eller kostnad, og
 \* summen av de to kontoene er den samme.

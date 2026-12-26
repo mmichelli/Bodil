@@ -717,3 +717,65 @@ fn kildeskatt_staar_selv_om_underskuddet_dekker_inntekten() {
     assert_eq!((tall(&t, "skattekostnad"), tall(&t, "betalbar_skatt"), tall(&t, "anvendt_fremfoert_underskudd")), (15_000, 0, 3_000));
     assert_eq!(tall(&t, "underskudd_til_fremfoering_neste_aar"), 997_000);
 }
+
+/// Utbytte en eierpost har vedtatt i året, men ikke betalt per 31.12, er inntekt i året
+/// generalforsamlingen vedtok det (skatteloven § 14-2 første ledd, regnskapsloven § 4-1), og
+/// en fordring. Betalingen året etter er ikke en ny inntekt.
+#[test]
+fn utbytte_til_gode_er_inntekt_i_vedtaksaaret() {
+    let t = kjor(&[H::UtbytteTilGode { belop: 1_000_000, andel: 1000 }]);
+    assert_eq!((t.bal.bank, t.bal.fordring, t.res.utb_andre), (4_500_000, 1_000_000, 1_000_000));
+    let slutt = steg(&t, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!(tall(&slutt, "kortsiktige_fordringer"), 1_000_000);
+    assert_eq!(tall(&slutt, "utbytte_fra_andre_aksjer"), 1_000_000);
+    assert_eq!(tall(&slutt, "skattepliktig_utbytte"), 30_000);
+    assert_eq!(tall(&slutt, "sum_eiendeler"), tall(&slutt, "sum_egenkapital_og_gjeld"));
+    let betalt = steg(&slutt, H::FordringInnbetalt { belop: 1_000_000 });
+    assert_eq!((betalt.bal.bank, betalt.bal.fordring, betalt.res.utb_andre), (5_500_000, 0, 0));
+    let aaret_etter = steg(&betalt, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!((tall(&aaret_etter, "kortsiktige_fordringer"), tall(&aaret_etter, "utbytte_fra_andre_aksjer")), (0, 0));
+}
+
+/// Utbyttet til gode følger de samme reglene som mottatt utbytte: eierandelen avgjør linjen i
+/// resultatet og om tre prosent er skattepliktig.
+#[test]
+fn utbytte_til_gode_foelger_eierandelen() {
+    let datter = kjor(&[H::UtbytteTilGode { belop: 1_000_000, andel: 10_000 }]);
+    assert_eq!((datter.res.utb_fritatt, datter.res.utb_datter_sjablon, datter.res.utb_andre), (1_000_000, 0, 0));
+    // Fritatt og sjablon kan ikke blandes i ett år, heller ikke mellom mottatt og til gode.
+    assert!(datter.utfoer(&H::UtbytteMottatt { belop: 100, andel: 5000 }).is_none());
+    assert!(datter.utfoer(&H::UtbytteTilGode { belop: 100, andel: 5000 }).is_none());
+    let tilknyttet = kjor(&[H::UtbytteTilGode { belop: 1_000_000, andel: 2500 }]);
+    assert_eq!(tilknyttet.res.utb_datter_sjablon, 1_000_000);
+    let slutt = steg(&datter, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!((tall(&slutt, "utbytte_fra_datterselskap"), tall(&slutt, "skattepliktig_utbytte")), (1_000_000, 0));
+}
+
+#[test]
+fn fordring_har_vakter() {
+    let ny = Tilstand::ny(&aapning());
+    for (belop, andel) in [(0, 1000), (-1, 1000), (100, 0), (100, 10_001)] {
+        assert!(ny.utfoer(&H::UtbytteTilGode { belop, andel }).is_none(), "{belop} {andel}");
+    }
+    // Uten fordring er det ingenting å betale inn.
+    assert!(ny.utfoer(&H::FordringInnbetalt { belop: 100 }).is_none());
+    let t = kjor(&[H::UtbytteTilGode { belop: 1_000_000, andel: 1000 }]);
+    for belop in [0, -1, 1_000_001] {
+        assert!(t.utfoer(&H::FordringInnbetalt { belop }).is_none(), "{belop}");
+    }
+    // En del kan komme først, resten senere.
+    let del = steg(&t, H::FordringInnbetalt { belop: 400_000 });
+    assert_eq!((del.bal.bank, del.bal.fordring), (4_900_000, 600_000));
+    assert!(del.utfoer(&H::FordringInnbetalt { belop: 600_001 }).is_none());
+}
+
+/// En fordring fra før står i åpningsbalansen.
+#[test]
+fn fordring_i_aapningsbalansen() {
+    let a = Aapning { fordring: 500_000, annen_ek: 2_000_000, ..aapning() };
+    assert_eq!(a.eiendeler(), a.egenkapital_og_gjeld());
+    let t = Tilstand::ny(&a);
+    assert_eq!(t.brutt_invariant(), None);
+    let betalt = steg(&t, H::FordringInnbetalt { belop: 500_000 });
+    assert_eq!((betalt.bal.bank, betalt.bal.fordring), (5_000_000, 0));
+}
