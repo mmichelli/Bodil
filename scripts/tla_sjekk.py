@@ -108,9 +108,9 @@ UTLAANSSLAG = (
 MEGLERHENDELSER = {"kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked",
                    "rente_megler", "kostnad_megler"}
 
-KOSTPRIS_UT = ("Kostprisen som går ut er større enn det som står på balanselinjen. Er aksjer på "
-               "linjen skrevet ned, kan det som står igjen, ikke være skrevet ned med mer enn "
-               "kostprisen.")
+KOSTPRIS_UT = ("Kostprisen som går ut er større enn det som står på balanselinjen. Er aksjene "
+               "som selges skrevet ned, skal nedskrivningen på dem ut ved salget («Gått ut ved "
+               "salg» under «Nedskrivning av aksjer»).")
 HVORFOR = {
     "nedbetaling_laan": "Nedbetalingen er større enn utestående lån fra aksjonær.",
     "utbetaling_avsetning": "Utbetalingen er større enn utestående avsatt utbytte.",
@@ -350,17 +350,18 @@ def nedskrivningsrader(r: dict) -> list[dict]:
         if slag is None:
             raise Feil(f"«{navn}» under «Nedskrivning av aksjer» mangler linjen aksjene står "
                        "på. Skriv den slik: Navnet AS (andre aksjer).")
-        belop = [til_ore(c) for c in rd[1:5]]
-        if len(belop) != 4 or any(b is None for b in belop):
-            raise Feil(f"«{navn}» under «Nedskrivning av aksjer» skal ha fire beløp: nedskrevet "
-                       "01.01, nedskrevet i året, ført tilbake i året og nedskrevet 31.12.")
-        inn, ned, tilbake, ved_slutt = belop
-        if min(belop) < 0 or inn + ned - tilbake != ved_slutt:
+        belop = [til_ore(c) for c in rd[1:6]]
+        if len(belop) != 5 or any(b is None for b in belop):
+            raise Feil(f"«{navn}» under «Nedskrivning av aksjer» skal ha fem beløp: nedskrevet "
+                       "01.01, nedskrevet i året, ført tilbake i året, gått ut ved salg og "
+                       "nedskrevet 31.12.")
+        inn, ned, tilbake, salg, ved_slutt = belop
+        if min(belop) < 0 or inn + ned - tilbake - salg != ved_slutt:
             raise Feil(f"«{navn}» under «Nedskrivning av aksjer» går ikke opp: {kr(inn)} 01.01, "
-                       f"pluss {kr(ned)} skrevet ned, minus {kr(tilbake)} ført tilbake, er ikke "
-                       f"{kr(ved_slutt)}.")
+                       f"pluss {kr(ned)} skrevet ned, minus {kr(tilbake)} ført tilbake og "
+                       f"{kr(salg)} gått ut ved salg, er ikke {kr(ved_slutt)}.")
         ut.append({"selskap": navn[:navn.rfind("(")].strip(), "kategori": slag, "inn": inn,
-                   "ned": ned, "tilbake": tilbake})
+                   "ned": ned, "tilbake": tilbake, "salg": salg})
     return ut
 
 
@@ -673,6 +674,24 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
     # Aksjer som er skrevet ned, eller der nedskrivningen er ført tilbake, er ikke en banklinje.
     # Det står under «Nedskrivning av aksjer», én rad per selskap.
     for rd in nedskrivningsrader(r):
+        # Nedskrivningen på aksjer som er solgt, går ut rett før salget: da regnes gevinsten
+        # eller tapet mot kostprisen. Helst salget som navngir selskapet, ellers det første
+        # fra linjen.
+        if rd["salg"]:
+            salg = [i for i, h in enumerate(hendelser)
+                    if h["type"] in ("salg", "salg_paa_kreditt", "salg_delvis_betalt")
+                    and h["kategori"] == rd["kategori"]]
+            if not salg:
+                raise Feil(f"«{rd['selskap']}» under «Nedskrivning av aksjer» har {kr(rd['salg'])} "
+                           "som er gått ut ved salg, men regnskapet har ikke noe salg av aksjer "
+                           "fra den linjen i året.")
+            i = next((i for i in salg if norm(rd["selskap"]) in norm(hendelser[i]["beskrivelse"])),
+                     salg[0])
+            hendelser.insert(i, {"type": "reversering_eierpost", "belop": rd["salg"],
+                                 "kategori": rd["kategori"], "dato": hendelser[i]["dato"],
+                                 "bilag": hendelser[i]["bilag"],
+                                 "beskrivelse": "Nedskrivningen på de solgte aksjene i "
+                                                f"{rd['selskap']} ført tilbake"})
         felles = {"kategori": rd["kategori"], "dato": f"{aar}-12-31",
                   "bilag": "Grunnlaget for vurderingen av verdien av aksjene 31.12"}
         if rd["tilbake"]:

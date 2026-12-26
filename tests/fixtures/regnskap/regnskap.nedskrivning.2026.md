@@ -87,12 +87,12 @@ Ført med Ekorns veiviser fra `2026/bankeksport.csv`. Svarene står i `2026/svar
 | **Leverandørgjeld 31.12** | 0 |
 
 ## Nedskrivning av aksjer
-Aksjer i andre selskaper står til kostpris. De skrives ned til virkelig verdi når verdien har falt og fallet ikke ventes å gå over, og nedskrivningen føres tilbake når grunnen til den er borte (regnskapsloven § 5-3). Nedskrivningen gir ikke fradrag i skatten.
+Aksjer i andre selskaper står til kostpris. De skrives ned til virkelig verdi når verdien har falt og fallet ikke ventes å gå over, og nedskrivningen føres tilbake når grunnen til den er borte (regnskapsloven § 5-3). Selges aksjer som er skrevet ned, går nedskrivningen på dem ut ved salget, og gevinsten eller tapet regnes mot kostprisen. Nedskrivningen gir ikke fradrag i skatten.
 
-| Aksjer | Nedskrevet 01.01 | Nedskrevet i året | Ført tilbake i året | Nedskrevet 31.12 |
-|---|--:|--:|--:|--:|
-| Fjordheim Teknologi AS (andre aksjer) | 0 | 30 000 | 0 | 30 000 |
-| **Sum** | 0 | 30 000 | 0 | 30 000 |
+| Aksjer | Nedskrevet 01.01 | Nedskrevet i året | Ført tilbake i året | Gått ut ved salg | Nedskrevet 31.12 |
+|---|--:|--:|--:|--:|--:|
+| Fjordheim Teknologi AS (andre aksjer) | 0 | 30 000 | 0 | 0 | 30 000 |
+| **Sum** | 0 | 30 000 | 0 | 0 | 30 000 |
 
 ## Transaksjonslogg
 | Dato | Beskrivelse | Beløp | Klassifisert som |

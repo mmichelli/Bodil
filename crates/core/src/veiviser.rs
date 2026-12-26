@@ -911,6 +911,14 @@ struct Nedskrivning {
     ned: i64,
     /// Ført tilbake i året.
     tilbake: i64,
+    /// Gått ut i året fordi aksjene er solgt.
+    salg: i64,
+}
+
+impl Nedskrivning {
+    fn ved_slutt(&self) -> i64 {
+        self.inn + self.ned - self.tilbake - self.salg
+    }
 }
 
 /// Linjen i balansen eierposter av kategorien står på, slik den heter i regnskap.md.
@@ -922,11 +930,47 @@ fn eierpostlinje(k: Kategori) -> &'static str {
     }
 }
 
-/// Et salg fra en linje der aksjer er skrevet ned, fører ikke Ekorn: nedskrivningen på de
-/// solgte aksjene må ut sammen med kostprisen.
-fn salg_fra_nedskrevet_linje(b: &crate::modell::Balanse, kategori: Kategori, aar: i32) -> Option<String> {
-    let ned = b.nedskrevet(kategori);
-    (ned > 0).then(|| tr!("Aksjer på linjen «{linje}» er skrevet ned med {ned}. Et salg av aksjer fra en linje der noe er skrevet ned, fører ikke Ekorn: nedskrivningen på aksjene som er solgt, må ut sammen med kostprisen. En regnskapsfører må føre {aar}.", linje = eierpostlinje(kategori), ned = kr(ned), aar))
+/// Nedskrivningene på aksjer i andre selskaper gjennom året, etter nummeret i `eierposter`.
+#[derive(Default)]
+struct Nedskrevet {
+    /// Skrevet ned 01.01, fra fjorårets regnskap.
+    foer: BTreeMap<usize, i64>,
+    /// Gått ut i året fordi aksjene er solgt.
+    ut_ved_salg: BTreeMap<usize, i64>,
+}
+
+impl Nedskrevet {
+    /// Det eierposten er skrevet ned med nå.
+    fn naa(&self, i: usize) -> i64 {
+        self.foer.get(&i).copied().unwrap_or(0) - self.ut_ved_salg.get(&i).copied().unwrap_or(0)
+    }
+
+    /// Nedskrivningen på solgte aksjer er gått ut. Returnerer linjen til «Etter svar i veiviseren».
+    fn gaatt_ut(&mut self, i: usize, ut: i64, selskap: &str) -> String {
+        *self.ut_ved_salg.entry(i).or_default() += ut;
+        format!("Nedskrivningen på aksjene i {selskap} som ble solgt ({}), er ført tilbake ved salget. Gevinsten eller tapet er regnet mot kostprisen.", kr(ut))
+    }
+}
+
+/// Nedskrivningen som går ut når aksjer selges: samme del av eierpostens nedskrivning som av
+/// kostprisen, og hele når resten selges. `nytt` er salget, og `salg` salgene i året før det.
+/// `Ok(None)` når aksjene som selges, ikke er skrevet ned. `Err` når linjen har en nedskrivning
+/// og Ekorn ikke kan se hvilke aksjer som er solgt.
+fn nedskrivning_ut_ved_salg(g: &Grunnlag, b: &crate::modell::Balanse, salg: &[Salgslinje], nytt: &Salgslinje, nedskrevet: &Nedskrevet) -> Result<Option<(usize, i64)>, String> {
+    let (_, kategori, kost) = nytt;
+    if b.nedskrevet(*kategori) == 0 {
+        return Ok(None);
+    }
+    let alle: Vec<Salgslinje> = salg.iter().cloned().chain([nytt.clone()]).collect();
+    let solgte = g.selskap.solgte(g.aar, &alle);
+    let Some(i) = solgte.last().copied().flatten() else {
+        return Err(tr!("Aksjer på linjen «{linje}» er skrevet ned med {ned}, og Ekorn kan ikke se hvilke aksjer som er solgt: de som er skrevet ned, eller andre. Da vet ikke Ekorn om nedskrivningen skal ut. En regnskapsfører må føre {aar}.", linje = eierpostlinje(*kategori), ned = kr(b.nedskrevet(*kategori)), aar = g.aar));
+    };
+    let solgt_foer: i64 = solgte.iter().zip(salg).filter(|(post, _)| **post == Some(i)).map(|(_, (_, _, k))| k).sum();
+    let igjen = g.selskap.eierposter[i].kostpris - solgt_foer;
+    let ned = nedskrevet.naa(i);
+    let ut = if *kost >= igjen { ned } else { (i128::from(ned) * i128::from(*kost) / i128::from(igjen)) as i64 };
+    Ok((ut > 0).then_some((i, ut)))
 }
 
 /// Slaget eierpost, slik betegnelsene i transaksjonsloggen skriver det.
@@ -1743,7 +1787,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         }
     };
     // Det aksjene i hvert selskap var skrevet ned med 01.01, etter nummeret i eierposter.
-    let mut nedskrevet_foer: BTreeMap<usize, i64> = BTreeMap::new();
+    let mut ned_eierposter = Nedskrevet::default();
     if let Some(f) = &fjor {
         for rad in spor::nedskrivningsrader(f).map_err(|e| format!("{fjoraar}/regnskap.md: {e}"))?.into_iter().filter(|rad| rad.ut != 0) {
             let treff: Vec<usize> = g.selskap.eid_i(aar).filter(|(_, p)| p.kjopt_aar != Some(aar) && norm(&p.selskap) == norm(&rad.selskap)).map(|(i, _)| i).collect();
@@ -1754,7 +1798,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             if post.kategori()? != rad.kategori {
                 return Err(tr!("Aksjene i {selskap} er skrevet ned i {fjoraar}/regnskap.md, og sto da på en annen linje i balansen enn den eierandelen i selskap.yaml gir nå. Aksjer som bytter linje mens de er skrevet ned, fører ikke Ekorn. Avklar med regnskapsfører.", selskap = rad.selskap, fjoraar));
             }
-            let ned = nedskrevet_foer.entry(i).or_default();
+            let ned = ned_eierposter.foer.entry(i).or_default();
             *ned += rad.ut;
             if *ned > post.kostpris {
                 return Err(tr!("Aksjene i {selskap} er skrevet ned med {ned} i {fjoraar}/regnskap.md, men kostprisen i selskap.yaml er {kost}. Rett kostprisen i selskap.yaml, eller {fjoraar}/regnskap.md, før året føres.", selskap = rad.selskap, ned = kr(*ned), kost = kr(post.kostpris), fjoraar));
@@ -2092,15 +2136,23 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                 }
             }
         }
+        let mut ny = tilstand.clone();
+        // Selges aksjer som er skrevet ned, går nedskrivningen på dem ut først, som en
+        // tilbakeføring. Gevinsten eller tapet regnes så mot kostprisen.
+        let mut frigjort: Option<(usize, i64)> = None;
         for h in &hendelser {
-            if let Hendelse::Salg { kategori, .. } | Hendelse::SalgDelvisBetalt { kategori, .. } = h {
-                if let Some(feil) = salg_fra_nedskrevet_linje(&tilstand.bal, *kategori, aar) {
-                    spoer!(Spoersmaal { feil: Some(feil), ..s })
+            if let Hendelse::Salg { kost, kategori, .. } | Hendelse::SalgDelvisBetalt { kost, kategori, .. } = h {
+                match nedskrivning_ut_ved_salg(g, &ny.bal, &salg, &(l.beskrivelse.clone(), *kategori, *kost), &ned_eierposter) {
+                    Err(feil) => spoer!(Spoersmaal { feil: Some(feil), ..s }),
+                    Ok(None) => {}
+                    Ok(Some((i, ut))) => {
+                        if let Some((neste, _)) = ny.utfoer(&Hendelse::ReverseringEierpost { belop: ut, kategori: *kategori }) {
+                            ny = neste;
+                            frigjort = Some((i, ut));
+                        }
+                    }
                 }
             }
-        }
-        let mut ny = tilstand.clone();
-        for h in &hendelser {
             match ny.utfoer(h) {
                 Some((neste, _)) => ny = neste,
                 None => {
@@ -2131,6 +2183,9 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             _ => None,
         });
         tilstand = ny;
+        if let Some((i, ut)) = frigjort {
+            etter_svar.push(ned_eierposter.gaatt_ut(i, ut, &g.selskap.eierposter[i].selskap));
+        }
         let fortegn = l.belop.signum();
         for h in &hendelser {
             match h {
@@ -2453,14 +2508,20 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             let Some(belop) = svar.belop("salgssum").filter(|b| *b > 0) else {
                 spoer!(Spoersmaal { feil: Some(tr!("Oppgi salgssummen ifølge avtalen, som et beløp over 0.")), ..s })
             };
-            if let Some(feil) = salg_fra_nedskrevet_linje(&tilstand.bal, kategori, aar) {
-                spoer!(Spoersmaal { feil: Some(feil), ..s })
-            }
-            match tilstand.utfoer(&Hendelse::SalgPaaKreditt { belop, kost, kategori }) {
+            let rad = format!("Solgt og ikke betalt 31.12: {} ({}, kostpris {})", post.selskap, sprak::med(Sprak::Nb, || eierpostslag(kategori)), t(kost).replace(' ', ""));
+            // Er aksjene skrevet ned, går nedskrivningen på dem ut først, som ved et salg i banken.
+            let frigjort = match nedskrivning_ut_ved_salg(g, &tilstand.bal, &salg, &(rad.clone(), kategori, kost), &ned_eierposter) {
+                Ok(frigjort) => frigjort,
+                Err(feil) => spoer!(Spoersmaal { feil: Some(feil), ..s }),
+            };
+            let foer_salget = frigjort.and_then(|(_, ut)| tilstand.utfoer(&Hendelse::ReverseringEierpost { belop: ut, kategori })).map(|(neste, _)| neste);
+            match foer_salget.as_ref().unwrap_or(&tilstand).utfoer(&Hendelse::SalgPaaKreditt { belop, kost, kategori }) {
                 Some((neste, _)) => tilstand = neste,
                 None => spoer!(Spoersmaal { feil: Some(tr!("Kostprisen {kost} er større enn det som står på linjen ({linja}). Sjekk kostprisen i kjøpsavtalen.", kost = kr(kost), linja = kr(tilstand.bal.eierposter(kategori)))), ..s }),
             }
-            let rad = format!("Solgt og ikke betalt 31.12: {} ({}, kostpris {})", post.selskap, sprak::med(Sprak::Nb, || eierpostslag(kategori)), t(kost).replace(' ', ""));
+            if let (Some((i, ut)), true) = (frigjort, foer_salget.is_some()) {
+                etter_svar.push(ned_eierposter.gaatt_ut(i, ut, &post.selskap));
+            }
             salg.push((rad.clone(), kategori, kost));
             salgsdel.ubetalt = Some((rad, belop));
             etter_svar.push(format!("Salg av aksjene i {}, salgssum {}: ført i {aar} med «Kortsiktige fordringer» etter svar i veiviseren.", post.selskap, kr(belop)));
@@ -2565,7 +2626,8 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     // Verdien av aksjene i andre selskaper 31.12. De står til kostpris, og skrives ned når
     // verdien har falt og fallet ikke ventes å gå over (regnskapsloven § 5-3 tredje ledd).
     // Aksjer som er skrevet ned fra før, føres tilbake når grunnen til nedskrivningen er borte.
-    let ned_foer = |i: usize| nedskrevet_foer.get(&i).copied().unwrap_or(0);
+    // Det hver eierpost er skrevet ned med nå: fra 01.01, minus det som gikk ut ved salg i året.
+    let ned_foer = |i: usize| ned_eierposter.naa(i);
     let mut verdiendringer: BTreeMap<usize, (i64, i64)> = BTreeMap::new();
     let eid: Vec<(usize, &spor::Eierpost, i64)> = g.selskap.eierposter_31_12(aar, &salg).into_iter().filter(|(_, rest)| *rest > 0).filter_map(|(p, rest)| g.selskap.eierposter.iter().position(|e| std::ptr::eq(e, p)).map(|i| (i, p, rest))).collect();
     // Steget er talt med fra start. Er alle aksjene solgt i året, faller det bort.
@@ -2683,9 +2745,10 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     // Radene under «Nedskrivning av aksjer»: alt som var skrevet ned 01.01, og årets endringer.
     let mut nedskrivninger: Vec<Nedskrivning> = Vec::new();
     for (i, p) in g.selskap.eierposter.iter().enumerate() {
-        let (inn, (ned, tilbake)) = (ned_foer(i), verdiendringer.get(&i).copied().unwrap_or((0, 0)));
+        let (inn, salg) = (ned_eierposter.foer.get(&i).copied().unwrap_or(0), ned_eierposter.ut_ved_salg.get(&i).copied().unwrap_or(0));
+        let (ned, tilbake) = verdiendringer.get(&i).copied().unwrap_or((0, 0));
         if inn != 0 || ned != 0 || tilbake != 0 {
-            nedskrivninger.push(Nedskrivning { selskap: p.selskap.clone(), kategori: p.kategori()?, inn, ned, tilbake });
+            nedskrivninger.push(Nedskrivning { selskap: p.selskap.clone(), kategori: p.kategori()?, inn, ned, tilbake, salg });
         }
     }
 
@@ -3507,7 +3570,7 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         // Med aksjer i andre selskaper som er skrevet ned, gjelder raden mer enn de børsnoterte.
         if navn != NEDSKRIVNING_SKATT {
             ut += &en(navn, v);
-        } else if nedskrivninger.iter().any(|n| n.ned != 0 || n.tilbake != 0) {
+        } else if nedskrivninger.iter().any(|n| n.ned != 0 || n.tilbake != 0 || n.salg != 0) {
             ut += &en("Nedskrivning (−) / tilbakeføring (+) av aksjer, uten virkning for skatten", v);
         } else if med_megler {
             ut += &en(navn, v);
@@ -3616,12 +3679,12 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
     // Aksjer i andre selskaper som er skrevet ned. Nedskrivningen og tilbakeføringen er ikke
     // banklinjer, og leses herfra (spor::nedskrivningsrader). Neste år starter fra siste kolonne.
     if !nedskrivninger.is_empty() {
-        ut += "\n## Nedskrivning av aksjer\nAksjer i andre selskaper står til kostpris. De skrives ned til virkelig verdi når verdien har falt og fallet ikke ventes å gå over, og nedskrivningen føres tilbake når grunnen til den er borte (regnskapsloven § 5-3). Nedskrivningen gir ikke fradrag i skatten.\n\n| Aksjer | Nedskrevet 01.01 | Nedskrevet i året | Ført tilbake i året | Nedskrevet 31.12 |\n|---|--:|--:|--:|--:|\n";
+        ut += "\n## Nedskrivning av aksjer\nAksjer i andre selskaper står til kostpris. De skrives ned til virkelig verdi når verdien har falt og fallet ikke ventes å gå over, og nedskrivningen føres tilbake når grunnen til den er borte (regnskapsloven § 5-3). Selges aksjer som er skrevet ned, går nedskrivningen på dem ut ved salget, og gevinsten eller tapet regnes mot kostprisen. Nedskrivningen gir ikke fradrag i skatten.\n\n| Aksjer | Nedskrevet 01.01 | Nedskrevet i året | Ført tilbake i året | Gått ut ved salg | Nedskrevet 31.12 |\n|---|--:|--:|--:|--:|--:|\n";
         for n in nedskrivninger {
-            ut += &format!("| {} ({}) | {} | {} | {} | {} |\n", n.selskap.replace('|', "/"), sprak::med(Sprak::Nb, || eierpostslag(n.kategori)), t(n.inn), t(n.ned), t(n.tilbake), t(n.inn + n.ned - n.tilbake));
+            ut += &format!("| {} ({}) | {} | {} | {} | {} | {} |\n", n.selskap.replace('|', "/"), sprak::med(Sprak::Nb, || eierpostslag(n.kategori)), t(n.inn), t(n.ned), t(n.tilbake), t(n.salg), t(n.ved_slutt()));
         }
         let sum = |f: fn(&Nedskrivning) -> i64| t(nedskrivninger.iter().map(f).sum());
-        ut += &format!("| **Sum** | {} | {} | {} | {} |\n", sum(|n| n.inn), sum(|n| n.ned), sum(|n| n.tilbake), sum(|n| n.inn + n.ned - n.tilbake));
+        ut += &format!("| **Sum** | {} | {} | {} | {} | {} |\n", sum(|n| n.inn), sum(|n| n.ned), sum(|n| n.tilbake), sum(|n| n.salg), sum(Nedskrivning::ved_slutt));
     }
     // Kontoen hos megleren. Verdsettingen 31.12 er ikke en linje på en konto, og leses herfra
     // (spor::bygg_spor). Neste år starter fra partiene (spor::beholdning).
@@ -3745,11 +3808,12 @@ Lånene er ført til pålydende. Hele beløpet forfaller senere enn ett år ette
                 Ok(Kategori::Tilknyttet) => "tilknyttet selskap (regnskapsloven § 1-4)",
                 _ => "andre aksjer",
             };
-            if kostpris < p.kostpris {
-                return format!("- {}: kostpris {} etter at en del av aksjene er solgt i {aar}. Eierandelen var {} % før salget.", p.selskap, kr(kostpris), prosent(andel));
-            }
             // Aksjer som er skrevet ned, står til mindre enn kostprisen.
-            let ned: i64 = nedskrivninger.iter().filter(|n| n.selskap == p.selskap).map(|n| n.inn + n.ned - n.tilbake).sum();
+            let ned: i64 = nedskrivninger.iter().filter(|n| n.selskap == p.selskap).map(Nedskrivning::ved_slutt).sum();
+            if kostpris < p.kostpris {
+                let nedskrevet = if ned != 0 { format!(", skrevet ned med {} til {}", kr(ned), kr(kostpris - ned)) } else { String::new() };
+                return format!("- {}: kostpris {} etter at en del av aksjene er solgt i {aar}{nedskrevet}. Eierandelen var {} % før salget.", p.selskap, kr(kostpris), prosent(andel));
+            }
             if ned != 0 {
                 return format!("- {}: eierandel {} %, kostpris {}, skrevet ned med {} til {}, {slag}.", p.selskap, prosent(andel), kr(kostpris), kr(ned), kr(kostpris - ned));
             }
@@ -3767,7 +3831,7 @@ Lånene er ført til pålydende. Hele beløpet forfaller senere enn ett år ette
             kr(m.verdier.values().sum()),
             kr(b.marked - b.marked_ned),
             kr(f.nedskrevet - nedskrivninger.iter().map(|n| n.ned).sum::<i64>()),
-            kr(f.reversert - nedskrivninger.iter().map(|n| n.tilbake).sum::<i64>())
+            kr(f.reversert - nedskrivninger.iter().map(|n| n.tilbake + n.salg).sum::<i64>())
         );
         note("Børsnoterte aksjer", tekst);
     }

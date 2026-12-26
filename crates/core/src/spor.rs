@@ -68,7 +68,7 @@ fn hvorfor(h: &Hendelse) -> String {
         Hendelse::FordringInnbetalt { .. } => tr!("Innbetalingen er større enn utbyttet selskapet har til gode."),
         Hendelse::SalgssumInnbetalt { .. } => tr!("Innbetalingen er større enn salgssummen selskapet har til gode."),
         Hendelse::UtbytteMottatt { .. } | Hendelse::UtbytteTilGode { .. } => tr!("Eierandelen er ugyldig, eller året har utbytte fra eierposter på 20 % eller mer både over og på eller under 90 %. Det fører ikke Ekorn: avklar det med regnskapsfører."),
-        Hendelse::Salg { .. } | Hendelse::SalgPaaKreditt { .. } | Hendelse::SalgDelvisBetalt { .. } => tr!("Kostprisen som går ut er større enn det som står på balanselinjen. Er aksjer på linjen skrevet ned, kan det som står igjen, ikke være skrevet ned med mer enn kostprisen."),
+        Hendelse::Salg { .. } | Hendelse::SalgPaaKreditt { .. } | Hendelse::SalgDelvisBetalt { .. } => tr!("Kostprisen som går ut er større enn det som står på balanselinjen. Er aksjene som selges skrevet ned, skal nedskrivningen på dem ut ved salget («Gått ut ved salg» under «Nedskrivning av aksjer»)."),
         Hendelse::SkattBetalt { .. } => tr!("Betalingen er større enn betalbar skatt i balansen."),
         Hendelse::SkattIkkeKrevd { .. } => tr!("Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som står igjen. Avklar med regnskapsfører."),
         Hendelse::LeverandorBetalt { .. } => tr!("Betalingen er større enn leverandørgjelden i balansen."),
@@ -189,7 +189,7 @@ impl Selskap {
     /// Eierposten hvert salg gjelder: den teksten i banken navngir. Navngir den ingen, er det den
     /// eneste med den kostprisen, ellers den eneste på balanselinjen. `None` når det ikke kan
     /// avgjøres.
-    fn solgte(&self, aar: i32, salg: &[Salgslinje]) -> Vec<Option<usize>> {
+    pub fn solgte(&self, aar: i32, salg: &[Salgslinje]) -> Vec<Option<usize>> {
         let mut igjen: BTreeMap<usize, i64> = self.eid_i(aar).map(|(i, p)| (i, p.kostpris)).collect();
         let den_eneste = |v: Vec<usize>| if let [i] = v[..] { Some(i) } else { None };
         salg.iter()
@@ -437,6 +437,8 @@ pub struct Nedskrivningsrad {
     pub ned: i64,
     /// Ført tilbake i året.
     pub tilbake: i64,
+    /// Gått ut i året fordi aksjene er solgt.
+    pub salg: i64,
     /// Nedskrevet 31.12.
     pub ut: i64,
 }
@@ -468,14 +470,14 @@ pub fn nedskrivningsrader(r: &Regnskap) -> Result<Vec<Nedskrivningsrad>, String>
         let Some((selskap, kategori)) = linje_i_parentes(&navn) else {
             return Err(tr!("«{rad}» under «Nedskrivning av aksjer» mangler linjen aksjene står på. Skriv den slik: Navnet AS (andre aksjer).", rad = navn.trim()));
         };
-        let tall: Vec<i64> = (1..=4).filter_map(|i| rad.get(i).and_then(|c| til_ore(c))).collect();
-        let [inn, ned, tilbake, ved_slutt] = tall[..] else {
-            return Err(tr!("«{rad}» under «Nedskrivning av aksjer» skal ha fire beløp: nedskrevet 01.01, nedskrevet i året, ført tilbake i året og nedskrevet 31.12.", rad = navn.trim()));
+        let tall: Vec<i64> = (1..=5).filter_map(|i| rad.get(i).and_then(|c| til_ore(c))).collect();
+        let [inn, ned, tilbake, salg, ved_slutt] = tall[..] else {
+            return Err(tr!("«{rad}» under «Nedskrivning av aksjer» skal ha fem beløp: nedskrevet 01.01, nedskrevet i året, ført tilbake i året, gått ut ved salg og nedskrevet 31.12.", rad = navn.trim()));
         };
-        if inn < 0 || ned < 0 || tilbake < 0 || ved_slutt < 0 || inn + ned - tilbake != ved_slutt {
-            return Err(tr!("«{rad}» under «Nedskrivning av aksjer» går ikke opp: {inn} 01.01, pluss {ned} skrevet ned, minus {tilbake} ført tilbake, er ikke {ved_slutt}.", rad = navn.trim(), inn = kr(inn), ned = kr(ned), tilbake = kr(tilbake), ved_slutt = kr(ved_slutt)));
+        if [inn, ned, tilbake, salg, ved_slutt].iter().any(|v| *v < 0) || inn + ned - tilbake - salg != ved_slutt {
+            return Err(tr!("«{rad}» under «Nedskrivning av aksjer» går ikke opp: {inn} 01.01, pluss {ned} skrevet ned, minus {tilbake} ført tilbake og {salg} gått ut ved salg, er ikke {ved_slutt}.", rad = navn.trim(), inn = kr(inn), ned = kr(ned), tilbake = kr(tilbake), salg = kr(salg), ved_slutt = kr(ved_slutt)));
         }
-        ut.push(Nedskrivningsrad { selskap: selskap.to_string(), kategori, inn, ned, tilbake, ut: ved_slutt });
+        ut.push(Nedskrivningsrad { selskap: selskap.to_string(), kategori, inn, ned, tilbake, salg, ut: ved_slutt });
     }
     Ok(ut)
 }
@@ -524,6 +526,21 @@ fn megleravvik(r: &Regnskap) -> Vec<String> {
     }
     avvik.extend(ulik("Kostpris 31.12", kost, tabellen("Beholdning 31.12"), i_beholdningen));
     avvik
+}
+
+/// Nedskrivningen 31.12 mot eierpostene i selskap.yaml: aksjer som etter selskap.yaml ikke
+/// eies 31.12, kan ikke stå som skrevet ned. Da er nedskrivningen på aksjer som er solgt,
+/// blitt stående. Kostprisen i selskap.yaml brukes ikke: den rettes etter et delsalg.
+fn nedskrivning_mot_eierposter(r: &Regnskap, selskap: &Selskap) -> Result<Vec<String>, String> {
+    let eies = |p: &Eierpost| p.kjopt_aar.is_none_or(|k| k <= r.aar) && p.solgt_aar.is_none_or(|s| s > r.aar);
+    let mut avvik = Vec::new();
+    for rad in nedskrivningsrader(r)?.iter().filter(|rad| rad.ut != 0) {
+        let mut poster = selskap.eierposter.iter().filter(|p| norm(&p.selskap) == norm(&rad.selskap)).peekable();
+        if poster.peek().is_some() && !poster.any(eies) {
+            avvik.push(tr!("Aksjene i {selskap} er skrevet ned med {ned} 31.12 under «Nedskrivning av aksjer», men etter selskap.yaml er de solgt. Nedskrivningen på aksjer som er solgt, skal ut ved salget.", selskap = rad.selskap, ned = kr(rad.ut)));
+        }
+    }
+    Ok(avvik)
 }
 
 /// Om en av radene har et tall ulikt null, i år eller i sammenligningstallene.
@@ -911,6 +928,19 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
     // Aksjer som er skrevet ned, eller der nedskrivningen er ført tilbake, er ikke en banklinje.
     // Det står under «Nedskrivning av aksjer», én rad per selskap.
     for rad in nedskrivningsrader(r)? {
+        // Nedskrivningen på aksjer som er solgt, går ut rett før salget: da regnes gevinsten
+        // eller tapet mot kostprisen, og det som står igjen på linjen, er ikke skrevet ned
+        // med mer enn det kostet.
+        if rad.salg != 0 {
+            let er_salg = |p: &Post| matches!(p.hendelse, Hendelse::Salg { kategori, .. } | Hendelse::SalgPaaKreditt { kategori, .. } | Hendelse::SalgDelvisBetalt { kategori, .. } if kategori == rad.kategori);
+            // Helst salget som navngir selskapet, ellers det første fra linjen.
+            let navngir = |p: &Post| er_salg(p) && norm(&p.beskrivelse).contains(&norm(&rad.selskap));
+            let Some(i) = spor.iter().position(navngir).or_else(|| spor.iter().position(er_salg)) else {
+                return Err(tr!("«{selskap}» under «Nedskrivning av aksjer» har {belop} som er gått ut ved salg, men regnskapet har ikke noe salg av aksjer fra den linjen i året.", selskap = rad.selskap, belop = kr(rad.salg)));
+            };
+            let (dato, bilag) = (spor[i].dato.clone(), spor[i].bilag.clone());
+            spor.insert(i, Post { dato, beskrivelse: format!("Nedskrivningen på de solgte aksjene i {} ført tilbake", rad.selskap), bilag, hendelse: Hendelse::ReverseringEierpost { belop: rad.salg, kategori: rad.kategori } });
+        }
         let bilag = "Grunnlaget for vurderingen av verdien av aksjene 31.12";
         if rad.tilbake != 0 {
             spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: format!("Nedskrivningen av aksjene i {} ført tilbake", rad.selskap), bilag: bilag.into(), hendelse: Hendelse::ReverseringEierpost { belop: rad.tilbake, kategori: rad.kategori } });
@@ -1134,6 +1164,9 @@ pub fn sjekk(regnskap_md: &str, selskap: Option<&Selskap>) -> Result<Sjekk, Stri
     let (aapning, merknader) = aapningsbalanse(&r, selskap)?;
     let spor = bygg_spor(&r, selskap)?;
     let mut avvik = egenkontroll(&r, &aapning);
+    if let Some(selskap) = selskap {
+        avvik.extend(nedskrivning_mot_eierposter(&r, selskap)?);
+    }
     let mut tilstander = vec![Tilstand::ny(&aapning)];
     let mut journal = Vec::new();
     let mut feil = tilstander[0].brutt_invariant().map(|navn| (navn, tr!("i åpningsbalansen")));
