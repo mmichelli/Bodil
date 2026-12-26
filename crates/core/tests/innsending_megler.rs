@@ -2,12 +2,8 @@
 //! skattemeldingen med næringsspesifikasjonen og årsregnskapet. Året føres med veiviseren,
 //! som i megler_veiviser.rs, og tallene er syntetiske.
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
-
 use ekorn_core::dokumenter::{self as d, ConfigInn};
 use ekorn_core::innsending::config::{self, Resultatregnskap, SkattemeldingKonfig};
-use ekorn_core::innsending::kodelister::{self, Liste};
 use ekorn_core::innsending::skattemelding::{self as sm, Skjema};
 use ekorn_core::innsending::{aarsregnskap, skatt};
 use ekorn_core::megler::les_megler;
@@ -15,6 +11,9 @@ use ekorn_core::spor::Selskap;
 use ekorn_core::veiviser::{self as v, Grunnlag, Svar, Svarliste};
 
 mod brreg_skjema;
+mod innsending_felles;
+
+use innsending_felles::{kontroller, post, rot, sum, underskjema};
 
 const SELSKAP: &str = r#"
 selskap:
@@ -49,10 +48,6 @@ const MEGLER: &str = "dato;type;verdipapir;isin;antall;belop
 ";
 
 type Svarene<'a> = &'a [(&'a str, &'a str, &'a [(&'a str, &'a str)])];
-
-fn rot() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
 
 fn foer(aar: i32, bank: &str, megler: &str, fjor: Option<&str>, svar: Svarene) -> String {
     let mut g = Grunnlag { aar, selskap: Selskap::les(SELSKAP).unwrap(), bank: v::les_bankeksport(bank, aar).unwrap(), fjor_md: fjor.map(str::to_string), svar: Svarliste::default(), megler: Some(les_megler(megler, aar).unwrap()) };
@@ -143,62 +138,6 @@ fn nedskrivning_gir_ikke_fradrag_og_reversering_er_ikke_inntekt() {
 }
 
 /// Første beløp under `<tagg>` i næringsspesifikasjonen, 0 når taggen mangler.
-fn sum(xml: &str, tagg: &str) -> i64 {
-    let Some(start) = xml.find(&format!("<{tagg}><beloep><beloep>")) else { return 0 };
-    xml[start + tagg.len() + 2 + "<beloep><beloep>".len()..].split(".00<").next().unwrap().parse().unwrap()
-}
-
-/// Beløpet på posten med denne koden: i resultatregnskapet, i balansen eller blant de
-/// permanente forskjellene. Skatteetaten krever at id er lik koden.
-fn post(xml: &str, kode: &str) -> Option<i64> {
-    let dok = roxmltree::Document::parse(xml).unwrap();
-    let navn = |n: &roxmltree::Node, navn: &str| n.tag_name().name() == navn;
-    let el = dok.descendants().find(|n| n.children().any(|b| navn(&b, "id") && b.text() == Some(kode)))?;
-    let beloep = el.descendants().find(|n| navn(n, "beloep") && n.children().all(|b| b.is_text()))?;
-    beloep.text()?.strip_suffix(".00")?.parse().ok()
-}
-
-fn koder<'a>(xml: &'a str, tagg: &str) -> Vec<&'a str> {
-    let (start, slutt) = (format!("<{tagg}>"), format!("</{tagg}>"));
-    xml.split(&start).skip(1).filter_map(|d| d.split(&slutt).next()).filter(|k| !k.is_empty() && !k.contains('<')).collect()
-}
-
-/// Gyldig etter Skatteetatens skjema, med koder som finnes, og med regnestykkene Skatteetaten
-/// kontrollerer.
-fn kontroller(navn: &str, yaml: &str) -> sm::Bygg {
-    let har_xmllint = Command::new("xmllint").arg("--version").output().is_ok();
-    assert!(har_xmllint || !std::env::var("EKORN_XSD").is_ok_and(|v| v == "1"), "EKORN_XSD=1, men xmllint er ikke installert");
-    let tmp = tempfile::tempdir().unwrap();
-    let mut bygget = None;
-    for (skjema, ns_xsd, sm_xsd) in [(Skjema::Aar2025, "naeringsspesifikasjon_v6_ekstern.xsd", "skattemeldingUpersonlig_v5_ekstern.xsd"), (Skjema::Aar2026, "naeringsspesifikasjon_v7_ekstern.xsd", "skattemeldingUpersonlig_v6_ekstern.xsd")] {
-        let b = sm::bygg_etter(skjema, yaml, 123456, Some("dok-1"), false).unwrap_or_else(|e| panic!("{navn}: {e:?}"));
-        let ns = &b.naeringsspesifikasjon;
-        for (slag, innhold, xsd) in [("ns", ns, ns_xsd), ("sm", &b.skattemelding, sm_xsd)] {
-            if !har_xmllint {
-                continue;
-            }
-            let fil = tmp.path().join(format!("{slag}.xml"));
-            std::fs::write(&fil, innhold).unwrap();
-            let ut = Command::new("xmllint").arg("--noout").arg("--schema").arg(rot().join("skjema/skattemelding").join(xsd)).arg(&fil).output().unwrap();
-            assert!(ut.status.success(), "{navn}, {slag}, {skjema:?}: {}", String::from_utf8_lossy(&ut.stderr));
-        }
-        for kode in koder(ns, "resultatOgBalanseregnskapstype") {
-            assert!(kodelister::finnes(skjema, Liste::ResultatregnskapOgBalanse, kode), "{navn}: {kode} finnes ikke for {skjema:?}");
-        }
-        for (tagg, liste) in [("permanentForskjellstype", Liste::PermanentForskjellstype), ("egenkapitalendringstype", Liste::Egenkapitalendringstype)] {
-            for kode in koder(ns, tagg) {
-                assert!(kodelister::finnes(skjema, liste, kode), "{navn}: {kode} finnes ikke for {skjema:?}");
-            }
-        }
-        assert_eq!(sum(ns, "sumBalanseverdiForEiendel"), sum(ns, "sumGjeldOgEgenkapital"), "{navn}");
-        assert_eq!(sum(ns, "sumBalanseverdiForAnleggsmiddel") + sum(ns, "sumBalanseverdiForOmloepsmiddel"), sum(ns, "sumBalanseverdiForEiendel"), "{navn}");
-        assert_eq!(sum(ns, "utgaaendeEgenkapital"), sum(ns, "sumEgenkapital"), "{navn}");
-        assert_eq!(sum(ns, "aarsresultat") + sum(ns, "sumTilleggINaeringsinntekt") - sum(ns, "sumFradragINaeringsinntekt"), sum(ns, "skattemessigResultat"), "{navn}");
-        bygget = Some(b);
-    }
-    bygget.unwrap()
-}
-
 #[test]
 fn skattemeldingen_for_et_aar_med_nedskrivning() {
     let b = kontroller("2026", CONFIG_2026);
@@ -259,20 +198,6 @@ fn uten_fritaksmetoden_lages_ikke_skattemeldingen_for_boersnoterte_aksjer() {
     }
     let feil = sm::bygg(&solgt, 123456, None, false).unwrap_err().join("\n");
     assert!(feil.contains("fritaksmetoden"), "{feil}");
-}
-
-fn underskjema(yaml: &str) -> String {
-    let r = config::les_aarsregnskap(yaml).unwrap();
-    let mut n = 0;
-    let filer = aarsregnskap::bygg_filer(&r, "2028-01-02", &mut || {
-        n += 1;
-        format!("rad-{n}")
-    });
-    let hoved = &filer.iter().find(|(navn, _)| navn.ends_with("_hovedskjema.xml")).unwrap().1;
-    assert_eq!(brreg_skjema::avvik(hoved, &brreg_skjema::skjema("RR0002H_M.schema.json")), Vec::<String>::new());
-    let under = filer.into_iter().find(|(navn, _)| navn.ends_with("_underskjema.xml")).unwrap().1;
-    assert_eq!(brreg_skjema::avvik(&under, &brreg_skjema::skjema("RR0002U_M.schema.json")), Vec::<String>::new());
-    under
 }
 
 #[test]

@@ -502,6 +502,66 @@ def test_utbytte_til_gode_som_ikke_stemmer_fanges() -> None:
         raise AssertionError("raden uten eierandel ble godtatt")
 
 
+UTLAAN = ROT / "tests" / "fixtures" / "regnskap" / "regnskap.utlaan.2027.md"
+
+
+def _utlaan(endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året der selskapet har et lån til datterselskapet: det låner ut
+    mer, får avdrag og renter, og rentene som ikke er betalt, legges til lånet."""
+    tekst = UTLAAN.read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        sti = Path(tmp) / "regnskap.md"
+        sti.write_text(tekst, encoding="utf-8")
+        return t.sjekk(sti, SELSKAP, _jar())
+
+
+def test_utlaan_leses() -> None:
+    r = t.les_regnskap(UTLAAN)
+    spor = t.bygg_spor(r, None)
+    assert [(h["type"], h.get("kategori")) for h in spor] == [
+        ("laan_gitt", "datter"), ("driftskostnad", None), ("utlaan_nedbetalt", "datter"),
+        ("renter_utlaan", "datter"), ("skatt_betalt", None), ("renter_lagt_til_utlaan", "datter"),
+        ("aarsslutt", None)], spor
+    assert [h.get("belop") for h in spor[:6]] == [5000000, 90000, 10000000, 500000, 200200, 400000], spor
+    aap, _ = t.aapningsbalanse(r, None)
+    assert (aap["bank"], aap["utlaanDatter"], aap["utlaanTilknyttet"], aap["utlaanAndre"]) == (12310000, 18600000, 0, 0), aap
+
+
+def test_utlaan_er_en_fordring_og_rentene_er_inntekt() -> None:
+    ut = _utlaan()
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    # 186 000 + 50 000 - 100 000 + 4 000 i renter som er lagt til.
+    assert b["laan_til_foretak_i_samme_konsern"] == 14000000, b
+    assert (b["laan_til_tilknyttet_selskap"], b["andre_langsiktige_fordringer"]) == (0, 0), b
+    # Rentene er inntekt, betalt eller lagt til. Lånet og avdraget er det ikke.
+    assert (b["renteinntekt_fra_foretak_i_samme_konsern"], b["andre_finansinntekter"]) == (900000, 0), b
+    assert (b["bankinnskudd"], b["skattekostnad"], b["aarsresultat"]) == (17519800, 178200, 631800), b
+
+
+def test_utlaan_som_ikke_stemmer_fanges() -> None:
+    # Et avdrag som er større enn lånet: modellen nekter.
+    ut = _utlaan([("| 100 000 | Lån til datterselskap (nedbetaling) |",
+                   "| 300 000 | Lån til datterselskap (nedbetaling) |")])
+    assert any("lånt ut" in a for a in ut["avvik"]), ut["avvik"]
+    # Balansen og seksjonen «Lån til selskap» sier ikke det samme.
+    ut = _utlaan([("| **Lån til datterselskap 31.12** | 140 000 |", "| **Lån til datterselskap 31.12** | 150 000 |")])
+    assert any("Lån til datterselskap 31.12" in a for a in ut["avvik"]), ut["avvik"]
+    # Lånet 01.01 er ikke det fjoråret endte med.
+    ut = _utlaan([("| Lån til datterselskap 01.01 | 186 000 |", "| Lån til datterselskap 01.01 | 180 000 |")])
+    assert any("Lån til datterselskap 01.01" in a for a in ut["avvik"]), ut["avvik"]
+    # Andre renter lagt til lånet enn det resultatet og balansen bygger på.
+    rad = "| Renter lagt til lånet til datterselskap | 4 000 |"
+    assert _utlaan([(rad, rad.replace("| 4 000 |", "| 6 000 |"))])["avvik"]
+    # Et lån ført som en kostnad gir et annet resultat enn regnskapet viser.
+    assert _utlaan([("| Lån til datterselskap (utbetaling) |", "| Andre driftskostnader |")])["avvik"]
+    # Renter ført på linjen for et annet forhold til låntakeren.
+    assert _utlaan([("| Renter på lån til datterselskap |", "| Renter på lån til annet selskap |")])["avvik"]
+
+
 MEGLER = ROT / "tests" / "fixtures" / "regnskap" / "regnskap.megler.2026.md"
 
 
@@ -568,7 +628,7 @@ def main() -> int:
     uten_tlc = [test_belop_tolkes, test_klassifisering, test_feil_fortegn_og_ukjent_avvises,
                 test_eierandel_fra_selskap_yaml, test_spor_fra_fixture,
                 test_bilag_fra_loggen_brukes, test_selskapslaan_leses, test_megler_leses,
-                test_utbytte_til_gode_leses]
+                test_utbytte_til_gode_leses, test_utlaan_leses]
     med_tlc = [test_gyldig_aar_gaar_gjennom, test_feil_sluttall_fanges, test_feil_skatt_fanges,
                test_feilklassifisert_transaksjon_fanges, test_nedbetaling_over_laanet_nektes,
                test_utbytte_uten_dekning_nektes, test_avsetning_uten_dekning_nektes,
@@ -581,7 +641,9 @@ def main() -> int:
                test_kildeskatt_er_skattekostnad_uten_fradrag,
                test_kildeskatt_som_ikke_stemmer_fanges,
                test_utbytte_til_gode_er_inntekt_i_vedtaksaaret,
-               test_utbytte_til_gode_som_ikke_stemmer_fanges]
+               test_utbytte_til_gode_som_ikke_stemmer_fanges,
+               test_utlaan_er_en_fordring_og_rentene_er_inntekt,
+               test_utlaan_som_ikke_stemmer_fanges]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

@@ -28,6 +28,7 @@ pub(crate) fn standardposter(r: &Aarsregnskap) -> Vec<NaeringsPost> {
         post("finansinntekt", "8090", res.sum_utbytte()),
         // Ekorns andre finansinntekter er bare renter fra banken: 8050 «Annen renteinntekt»,
         // samme kode som SAF-T-fila bruker for konto 8050. (Wenche bruker 8079.)
+        post("finansinntekt", "8030", res.renteinntekt_fra_foretak_i_samme_konsern),
         post("finansinntekt", "8050", res.andre_finansinntekter),
         post("finansinntekt", "8074", res.gevinst_ved_realisasjon_av_aksjer),
         // Reversering av nedskrivning er annen finansinntekt, som i årsregnskapet.
@@ -38,7 +39,9 @@ pub(crate) fn standardposter(r: &Aarsregnskap) -> Vec<NaeringsPost> {
         post("finanskostnad", "8115", res.nedskrivning_av_markedsbaserte_aksjer),
         post("skattekostnad", "8300", res.skattekostnad),
         post("balanseverdiForAnleggsmiddel", "1313", b.aksjer_i_datterselskap),
+        post("balanseverdiForAnleggsmiddel", "1320", b.laan_til_foretak_i_samme_konsern),
         post("balanseverdiForAnleggsmiddel", "1332", b.investeringer_i_tilknyttet_selskap),
+        post("balanseverdiForAnleggsmiddel", "1340", b.laan_til_tilknyttet_selskap),
         post("balanseverdiForAnleggsmiddel", "1350", b.andre_aksjer),
         post("balanseverdiForAnleggsmiddel", "1390", b.langsiktige_fordringer),
         post("balanseverdiForOmloepsmiddel", "1570", b.kortsiktige_fordringer),

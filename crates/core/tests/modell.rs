@@ -779,3 +779,98 @@ fn fordring_i_aapningsbalansen() {
     let betalt = steg(&t, H::FordringInnbetalt { belop: 500_000 });
     assert_eq!((betalt.bal.bank, betalt.bal.fordring), (5_000_000, 0));
 }
+
+/// Et lån selskapet gir til et annet selskap er ikke en kostnad: pengene blir en fordring.
+/// Nedbetalingen er ikke en inntekt.
+#[test]
+fn laan_til_et_annet_selskap_er_en_fordring_og_ikke_en_kostnad() {
+    let t = kjor(&[H::LaanGitt { belop: 2_000_000, kategori: Kategori::Datter }]);
+    assert_eq!((t.bal.bank, t.bal.utlaan_datter, t.egenkapital()), (2_500_000, 2_000_000, 4_500_000));
+    let t = steg(&t, H::UtlaanNedbetalt { belop: 500_000, kategori: Kategori::Datter });
+    assert_eq!((t.bal.bank, t.bal.utlaan_datter, t.egenkapital()), (3_000_000, 1_500_000, 4_500_000));
+    let slutt = steg(&t, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!(tall(&slutt, "laan_til_foretak_i_samme_konsern"), 1_500_000);
+    assert_eq!(tall(&slutt, "aarsresultat"), 0);
+    assert_eq!(tall(&slutt, "sum_eiendeler"), tall(&slutt, "sum_egenkapital_og_gjeld"));
+}
+
+/// Forholdet til låntakeren avgjør linjen i balansen (rskl. § 6-2).
+#[test]
+fn utlaanet_staar_paa_linjen_for_forholdet_til_laantakeren() {
+    let t = kjor(&[
+        H::LaanGitt { belop: 300_000, kategori: Kategori::Datter },
+        H::LaanGitt { belop: 200_000, kategori: Kategori::Tilknyttet },
+        H::LaanGitt { belop: 100_000, kategori: Kategori::Andre },
+        H::Aarsslutt { ubetalt: 0, avsetning: 0 },
+    ]);
+    assert_eq!(tall(&t, "laan_til_foretak_i_samme_konsern"), 300_000);
+    assert_eq!(tall(&t, "laan_til_tilknyttet_selskap"), 200_000);
+    assert_eq!(tall(&t, "andre_langsiktige_fordringer"), 100_000);
+    assert_eq!(tall(&t, "bankinnskudd"), 3_900_000);
+    assert_eq!(tall(&t, "sum_eiendeler"), tall(&t, "sum_egenkapital_og_gjeld"));
+}
+
+/// Renter på lånet er inntekt, fullt skattepliktig, enten de er betalt inn eller lagt til
+/// lånet. Renter fra et datterselskap står på egen linje (rskl. § 6-1).
+#[test]
+fn renter_paa_utlaan_er_skattepliktig_inntekt() {
+    let t = kjor(&[
+        H::LaanGitt { belop: 2_000_000, kategori: Kategori::Datter },
+        H::RenterUtlaan { belop: 100_000, kategori: Kategori::Datter },
+        H::RenterLagtTilUtlaan { belop: 50_000, kategori: Kategori::Datter },
+    ]);
+    assert_eq!((t.bal.bank, t.bal.utlaan_datter, t.res.rente_konsern, t.res.fin), (2_600_000, 2_050_000, 150_000, 0));
+    let slutt = steg(&t, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!(tall(&slutt, "renteinntekt_fra_foretak_i_samme_konsern"), 150_000);
+    assert_eq!(tall(&slutt, "andre_finansinntekter"), 0);
+    assert_eq!(tall(&slutt, "skattepliktig_inntekt_foer_fradrag"), 150_000);
+    assert_eq!(tall(&slutt, "skattekostnad"), 33_000);
+    assert_eq!(tall(&slutt, "aarsresultat"), 117_000);
+    assert_eq!(tall(&slutt, "laan_til_foretak_i_samme_konsern"), 2_050_000);
+    assert_eq!(tall(&slutt, "sum_eiendeler"), tall(&slutt, "sum_egenkapital_og_gjeld"));
+
+    // Fra andre enn datterselskap står rentene sammen med de andre finansinntektene.
+    let t = kjor(&[
+        H::LaanGitt { belop: 2_000_000, kategori: Kategori::Tilknyttet },
+        H::RenterUtlaan { belop: 100_000, kategori: Kategori::Tilknyttet },
+        H::RenterLagtTilUtlaan { belop: 50_000, kategori: Kategori::Andre },
+    ]);
+    assert_eq!((t.res.rente_konsern, t.res.fin, t.bal.utlaan_tilknyttet, t.bal.utlaan_andre), (0, 150_000, 2_000_000, 50_000));
+}
+
+#[test]
+fn utlaan_har_vakter() {
+    let t = kjor(&[H::LaanGitt { belop: 1_000_000, kategori: Kategori::Andre }]);
+    // Aldri mer tilbake enn det som er lånt ut, og bare på linjen lånet står på.
+    assert!(t.utfoer(&H::UtlaanNedbetalt { belop: 1_000_001, kategori: Kategori::Andre }).is_none());
+    assert!(t.utfoer(&H::UtlaanNedbetalt { belop: 100, kategori: Kategori::Datter }).is_none());
+    assert!(t.utfoer(&H::UtlaanNedbetalt { belop: 1_000_000, kategori: Kategori::Andre }).is_some());
+    for h in [
+        H::LaanGitt { belop: 0, kategori: Kategori::Andre },
+        H::UtlaanNedbetalt { belop: 0, kategori: Kategori::Andre },
+        H::RenterUtlaan { belop: 0, kategori: Kategori::Andre },
+        H::RenterLagtTilUtlaan { belop: 0, kategori: Kategori::Andre },
+    ] {
+        assert!(t.utfoer(&h).is_none(), "{h:?}");
+    }
+}
+
+#[test]
+fn utlaan_i_aapningsbalansen() {
+    let a = Aapning { bank: 1_000_000, utlaan_datter: 3_000_000, utlaan_andre: 500_000, aksjekapital: 3_000_000, annen_ek: 1_500_000, ..Default::default() };
+    assert_eq!(a.eiendeler(), a.egenkapital_og_gjeld());
+    let t = Tilstand::ny(&a);
+    assert_eq!(t.brutt_invariant(), None);
+    let t = steg(&t, H::UtlaanNedbetalt { belop: 3_000_000, kategori: Kategori::Datter });
+    assert_eq!((t.bal.bank, t.bal.utlaan_datter, t.bal.utlaan_andre), (4_000_000, 0, 500_000));
+}
+
+/// Renteinntekter på utlån teller mot rentekostnadene når terskelen for avskjæring av
+/// rentefradraget prøves (skatteloven § 6-41).
+#[test]
+fn renter_paa_utlaan_teller_i_netto_rentekostnader() {
+    let over = kjor(&[H::Debetrente { belop: 600_000_000 }]);
+    assert!(over.utfoer(&H::Aarsslutt { ubetalt: 0, avsetning: 0 }).is_none());
+    let under = steg(&over, H::RenterUtlaan { belop: 200_000_000, kategori: Kategori::Datter });
+    assert!(under.utfoer(&H::Aarsslutt { ubetalt: 0, avsetning: 0 }).is_some());
+}

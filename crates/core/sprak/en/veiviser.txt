@@ -1874,3 +1874,186 @@ en: Shares in a subsidiary were sold in {aar}, and {selskap} has decided a divid
 
 nb: – Et selskap dere har aksjer i hos megleren, vedtok i {aar} et utbytte som ikke var kommet inn på kontoen hos megleren 31.12.
 en: – A company you hold shares in at the broker decided a dividend in {aar} that had not reached the broker account by 31.12.
+
+nb: datterselskap
+en: subsidiary
+
+nb: tilknyttet selskap
+en: associated company
+
+nb: annet selskap
+en: another company
+
+nb: Lån til {laantaker} (utbetaling)
+en: Loan to {laantaker} (paid out)
+
+nb: Lån til {laantaker} (nedbetaling)
+en: Loan to {laantaker} (repayment)
+
+nb: Renter på lån til {laantaker}
+en: Interest on loan to {laantaker}
+
+nb: Renter lagt til lånet til {laantaker}
+en: Interest added to the loan to {laantaker}
+
+nb: Renteberegningen eller fakturaen selskapet har sendt låntakeren
+en: The interest calculation or the invoice the company sent the borrower
+
+nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kontoutskriften viser at pengene kom inn, men ikke at de var renter på lånet. Renteberegningen viser det.
+en: Recorded information must be documented (Bookkeeping Act § 10). The bank statement shows that the money came in, but not that it was interest on the loan. The interest calculation shows that.
+
+nb: Aksjene i {selskap} er kjøpt i {aar}, og selskapet hadde {belop} i lån til andre selskaper 01.01. Sto lånet til {selskap} der, skal det flyttes til en annen linje i balansen nå. Det fører ikke Ekorn: en regnskapsfører må føre {aar}.
+en: The shares in {selskap} were bought in {aar}, and the company had {belop} in loans to other companies at 01.01. If the loan to {selskap} was among them, it now has to move to another line in the balance sheet. Ekorn doesn't keep books for that: an accountant has to do the books for {aar}.
+
+nb: Aksjene i {selskap} er solgt i {aar}, og selskapet står som låntaker i selskap.yaml. Et lån til et selskap som ikke lenger er et datterselskap eller et tilknyttet selskap, skal flyttes til en annen linje i balansen, og et lån som gjøres opp i salget, står ikke i bankeksporten. Ingen av delene fører Ekorn: en regnskapsfører må føre {aar}. Har selskapet ikke lånt {selskap} penger, tar du det ut av laantakere i selskap.yaml.
+en: The shares in {selskap} were sold in {aar}, and the company is listed as a borrower in selskap.yaml. A loan to a company that is no longer a subsidiary or an associated company has to move to another line in the balance sheet, and a loan settled as part of the sale isn't in the bank export. Ekorn doesn't keep books for either: an accountant has to do the books for {aar}. If the company hasn't lent {selskap} money, take it out of laantakere in selskap.yaml.
+
+nb: Avtalen viser at pengene er et lån, og vilkårene: rente, sikkerhet og når lånet skal betales tilbake (bokføringsloven § 10). Én avtale dekker alle linjene om lånet.
+en: The agreement shows that the money is a loan, and its terms: the interest, the security, and when the loan is to be repaid (Bookkeeping Act § 10). One agreement covers every line about the loan.
+
+nb: Balansen 01.01.{aar} har {belop} på linjen «{linje}», men ingen av låntakerne i selskap.yaml er et slikt selskap ({slag}). Skriv hvem selskapet har lånt penger til under laantakere i selskap.yaml, med selskap og org_nummer. Linjen følger eierposten med samme navn: over 50 % er datterselskap, 20 % eller mer er tilknyttet selskap. Har eierandelen endret seg siden lånet ble gitt, skal lånet flyttes til en annen linje, og det fører ikke Ekorn.
+en: The balance sheet at 01.01.{aar} has {belop} on the line "{linje}", but none of the borrowers in selskap.yaml is that kind of company ({slag}). Write who the company has lent money to under laantakere in selskap.yaml, with selskap and org_nummer. The line follows the holding with the same name: over 50 % is a subsidiary, 20 % or more is an associated company. If the ownership share has changed since the loan was given, the loan has to move to another line, and Ekorn doesn't keep books for that.
+
+nb: Da kan lånet måtte skrives ned (regnskapsloven § 5-3), og det fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
+en: The loan may then have to be written down (regnskapsloven § 5-3), which Ekorn doesn't keep books for. The year stops, and an accountant has to do the books for it.
+
+nb: Delt: noe er renter, resten er nedbetaling av lånet til {laantaker}
+en: Split: part is interest, the rest is repayment of the loan to {laantaker}
+
+nb: Det er ikke ført renter på lånet til {laantaker} i {aar}. Har selskapene samme eiere, eller eier selskapet aksjer i låntakeren, skal lånet ha vilkår som mellom uavhengige parter. Uten renter kan Skatteetaten fastsette inntekten ved skjønn, som om lånet hadde hatt markedsrente (skatteloven § 13-1). Avklar renten med regnskapsfører.
+en: No interest has been entered on the loan to {laantaker} in {aar}. If the companies have the same owners, or the company owns shares in the borrower, the loan must have the terms independent parties would agree. Without interest, the Norwegian Tax Administration (Skatteetaten) can set the income by estimate, as if the loan had carried a market rate (skatteloven § 13-1). Check the interest with your accountant.
+
+nb: Det er usikkert om låntakeren kan betale tilbake hele lånet
+en: It is uncertain whether the borrower can repay the whole loan
+
+nb: Det selskapet har til gode hos {laantaker} 31.12.{aar}
+en: What {laantaker} owes the company at 31.12.{aar}
+
+nb: Ekorn fører lånet som en langsiktig fordring til pålydende. Svarene under gjelder det Ekorn ikke fører.
+en: Ekorn enters the loan as a long-term receivable at face value. The answers below are for what Ekorn doesn't keep books for.
+
+nb: En fordring som skal betales tilbake innen ett år, kan ikke stå som anleggsmiddel (regnskapsloven § 5-1), og det fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
+en: A receivable that is to be repaid within one year can't be a fixed asset (regnskapsloven § 5-1), and Ekorn doesn't keep books for that. The year stops, and an accountant has to do the books for it.
+
+nb: Et lån mellom selskaper med samme eiere skal ha vilkår som mellom uavhengige parter. Uten renter kan Skatteetaten fastsette inntekten ved skjønn (skatteloven § 13-1).
+en: A loan between companies with the same owners must have the terms independent parties would agree. Without interest, the Norwegian Tax Administration (Skatteetaten) can set the income by estimate (skatteloven § 13-1).
+
+nb: Et slikt oppgjør står ikke i bankeksporten, og det fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
+en: A settlement like that isn't in the bank export, and Ekorn doesn't keep books for it. The year stops, and an accountant has to do the books for it.
+
+nb: Føres som renteinntekt, og er skattepliktig fullt ut.
+en: Entered as interest income. It is fully taxable.
+
+nb: Føres som to linjer: rentene som renteinntekt, resten mot lånet.
+en: Entered as two lines: the interest as interest income, the rest against the loan.
+
+nb: Føres som «{linje}» i balansen. Selskapet har pengene til gode, og det er ikke en kostnad. Låneavtalen er bilaget.
+en: Entered as "{linje}" in the balance sheet. The borrower owes the company the money, and it isn't a cost. The loan agreement is the supporting document.
+
+nb: Hele lånet, eller en del av det, skal betales tilbake innen ett år etter 31.12.{aar}
+en: The whole loan, or part of it, is to be repaid within one year after 31.12.{aar}
+
+nb: Hvor mye av beløpet er renter?
+en: How much of the amount is interest?
+
+nb: Kreditt til en aksjonær eller en aksjonærs nærstående kan bare gis innenfor det selskapet kan dele ut som utbytte, og mot betryggende sikkerhet (aksjeloven § 8-7). Det avgjør ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
+en: Credit to a shareholder or a shareholder's related parties can only be given within what the company could pay out as dividend, and against adequate security (aksjeloven, the Limited Liability Companies Act, § 8-7). Ekorn doesn't decide that. The year stops, and an accountant has to do the books for it.
+
+nb: Lån til {laantaker}
+en: Loan to {laantaker}
+
+nb: Låneavtalen med låntakeren
+en: The loan agreement with the borrower
+
+nb: Lånet er gjort opp, helt eller delvis, uten at pengene gikk over kontoen: ved motregning, ettergivelse eller omgjøring til aksjer
+en: The loan has been settled, in whole or in part, without the money going through the account: by set-off, by waiving it or by converting it to shares
+
+nb: Lånet til {laantaker}
+en: The loan to {laantaker}
+
+nb: Låntakeren er en aksjonær i selskapet, eller et selskap som en aksjonær eller en aksjonærs nære familie har bestemmende innflytelse over, og er ikke et datterselskap
+en: The borrower is a shareholder in the company, or a company controlled by a shareholder or a shareholder's close family, and is not a subsidiary
+
+nb: Låntakeren finnes ikke lenger i selskap.yaml. Velg et annet svar, eller legg låntakeren inn igjen.
+en: The borrower is no longer in selskap.yaml. Choose another answer, or put the borrower back in.
+
+nb: Nedbetaling av lånet til {laantaker}
+en: Repayment of the loan to {laantaker}
+
+nb: Nedbetalingsdelen {del} er større enn det selskapet har til gode på lånet ({laan}). Oppgi et høyere beløp for rentene.
+en: The repayment part {del} is larger than what the company is owed on the loan ({laan}). Enter a higher amount for the interest.
+
+nb: Oppgi hvor mye av {belop} som er renter: mer enn 0 og mindre enn hele beløpet.
+en: Enter how much of {belop} is interest: more than 0 and less than the whole amount.
+
+nb: Oppgi rentene og det selskapet har til gode
+en: Enter the interest and what the company is owed
+
+nb: Reduserer «{linje}» i balansen. Det er ikke en inntekt.
+en: Reduces "{linje}" in the balance sheet. It isn't income.
+
+nb: Renteberegningen for {aar}, og det selskapet har til gode 31.12, bekreftet av låntakeren
+en: The interest calculation for {aar}, and what the company is owed at 31.12, confirmed by the borrower
+
+nb: Rentene føres som renteinntekt, og lånet øker like mye. Beløpet selskapet har til gode, kontrolleres mot det Ekorn kommer fram til.
+en: The interest is entered as interest income, and the loan grows by the same amount. What the company is owed is checked against what Ekorn arrives at.
+
+nb: Rentene som er lagt til lånet, står ikke i banken. Beregningen dokumenterer dem, og bekreftelsen fra låntakeren dokumenterer det selskapet har til gode 31.12 (bokføringsloven §§ 10 og 11).
+en: The interest added to the loan isn't in the bank. The calculation documents it, and the borrower's confirmation documents what the company is owed at 31.12 (Bookkeeping Act §§ 10 and 11).
+
+nb: Renter lagt til lånet til {laantaker} i {aar} (0 hvis ingen)
+en: Interest added to the loan to {laantaker} in {aar} (0 if none)
+
+nb: Renter lagt til lånet: {renter}. Til gode 31.12: {saldo}, og stemmer med lånet.
+en: Interest added to the loan: {renter}. Owed at 31.12: {saldo}, which matches the loan.
+
+nb: Renter på lånet til {laantaker}
+en: Interest on the loan to {laantaker}
+
+nb: Renter som ikke betales til kontoen, men legges til lånet, står ikke i bankeksporten. De er likevel inntekt i {aar}, og skattepliktige fullt ut. Renteberegningen etter låneavtalen er bilaget.
+en: Interest that isn't paid into the account, but added to the loan, isn't in the bank export. It is still income in {aar}, and fully taxable. The interest calculation under the loan agreement is the supporting document.
+
+nb: Selskapet har lånt ut penger til {laantaker}. Hvor mye renter ble lagt til lånet i {aar} uten å bli betalt, og hvor mye har selskapet til gode 31.12.{aar}?
+en: The company has lent money to {laantaker}. How much interest was added to the loan in {aar} without being paid, and how much is the company owed at 31.12.{aar}?
+
+nb: Selskapet har lånt ut penger, så renter inn på kontoen kan komme fra banken eller fra låntakeren. Ekorn gjetter ikke.
+en: The company has lent money out, so interest coming into the account can be from the bank or from the borrower. Ekorn doesn't guess.
+
+nb: Selskapet har {laan} til gode på lånet, og beløpet er {belop}. En nedbetaling kan ikke være større enn lånet. Er noe av beløpet renter, velg delt.
+en: The company is owed {laan} on the loan, and the amount is {belop}. A repayment can't be larger than the loan. If part of the amount is interest, choose split.
+
+nb: Skriv det selskapet har til gode hos {laantaker} som et beløp i kroner, 0 eller mer, for eksempel 1025000.
+en: Enter what {laantaker} owes the company as an amount in kroner, 0 or more, for example 1025000.
+
+nb: Skriv rentene som er lagt til lånet til {laantaker} som et beløp i kroner, 0 eller mer, for eksempel 12500.
+en: Enter the interest added to the loan to {laantaker} as an amount in kroner, 0 or more, for example 12500.
+
+nb: Teksten navngir {laantaker}, som selskapet har lånt penger til. Låneavtalen viser hva betalingen var.
+en: The text names {laantaker}, which the company has lent money to. The loan agreement shows what the payment was.
+
+nb: andre langsiktige fordringer
+en: other long-term receivables
+
+nb: lån til foretak i samme konsern
+en: loans to group companies
+
+nb: lån til tilknyttet selskap
+en: loans to associated companies
+
+nb: lånet til selskapet
+en: the loan to the company
+
+nb: {saldo} til gode hos {laantaker} stemmer ikke med lånet 01.01 ({aapning}), linjene om lånet i bankeksporten og rentene du har oppgitt ({renter}). Les tallene en gang til i låneavtalen og renteberegningen. Er de riktige, mangler en linje om lånet i bankeksporten, en linje er ført som noe annet, eller lånet er gjort opp uten at pengene gikk over kontoen (velg det svaret).
+en: {saldo} owed by {laantaker} doesn't match the loan at 01.01 ({aapning}), the lines about the loan in the bank export and the interest you entered ({renter}). Read the figures in the loan agreement and the interest calculation once more. If they are right, a line about the loan is missing from the bank export, a line has been entered as something else, or the loan has been settled without the money going through the account (choose that answer).
+
+nb: Selskapet har {til_gode} til gode på lån til andre selskaper 31.12.{aar}, og har i {aar} lånt ut, fått tilbake og fått renter for {i_aaret} til sammen. Er låntakeren et selskap dere eier eller kontrollerer minst 50 prosent av, skal selskapet levere melding om kontrollerte transaksjoner når transaksjonene i året er 10 millioner kroner eller mer, eller mellomværendet 31.12 er 25 millioner kroner eller mer (skatteforvaltningsloven § 8-11 og skatteforvaltningsforskriften § 8-11-1). Den meldingen lager ikke Ekorn, og Ekorn kan derfor ikke føre {aar} for deg.
+en: The company is owed {til_gode} on loans to other companies on 31.12.{aar}, and in {aar} it lent, got back and received interest of {i_aaret} in all. If the borrower is a company you own or control at least 50 per cent of, the company must file a report on controlled transactions when the transactions in the year are 10 million kroner or more, or the balance owed on 31.12 is 25 million kroner or more (skatteforvaltningsloven § 8-11 and skatteforvaltningsforskriften § 8-11-1). Ekorn does not make that report, so Ekorn can't do the books for {aar} for you.
+
+nb: Dette skjer nå:
+  - Svarene dine er lagret, og ingenting er gått tapt.
+  - En regnskapsfører må føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.
+  - Er et beløp feil, rett svaret eller bankeksporten og kjør veiviseren igjen.
+en: What happens now:
+  - Your answers are saved, and nothing is lost.
+  - An accountant has to do the books for {aar}. Give them what Ekorn has worked out so far: ekorn review {aar}.
+  - If an amount is wrong, correct the answer or the bank export and run the wizard again.

@@ -70,6 +70,10 @@ aapningsbalanse:
   andre_langsiktige_laan: 0          # loan from another company at the start of the year
                                      # (with any interest added to the loan). The lender is
                                      # under laangivere below. 0 = no such loans
+  # laan_til_foretak_i_samme_konsern: 0  # optional. Loans the company had given on 01.01: to a
+  # laan_til_tilknyttet_selskap: 0       # subsidiary, to an associated company, or to another
+  # andre_langsiktige_fordringer: 0      # company (with any interest added to the loan). The
+                                     # borrower is under laantakere below
   avsatt_utbytte: 0                  # dividend payable: dividend decided in last year's accounts
                                      # and not yet paid out on 01.01. Paying it this year
                                      # settles this debt and does not reduce equity again
@@ -105,6 +109,16 @@ aapningsbalanse:
 laangivere: []
 #   - selskap: "Lender AS"
 #     org_nummer: "987654321"
+
+# Companies the company has lent money to (optional). Ekorn recognises bank lines to and
+# from them by name, and asks at the end of the year how much interest was added to the
+# loan and what the borrower owes on 31.12. If the borrower is also a shareholding below,
+# write the name the same way: the loan then stands as a loan to a subsidiary or to an
+# associated company. The loan agreement and the interest calculation are attachments.
+# Ekorn only keeps books for loans where nothing falls due in the coming year.
+laantakere: []
+#   - selskap: "Borrower AS"
+#     org_nummer: "912345678"
 
 # Shareholdings (eierposter) in other companies, at cost (financial fixed assets).
 # Change this only when you buy or sell. A holding that is sold stays here, with solgt_aar.

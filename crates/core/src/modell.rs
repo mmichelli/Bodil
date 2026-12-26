@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 /// Øre per krone. Avrunding til hel krone i skatteberegningen bruker denne.
 pub const KRONE: i64 = 100;
 
-pub const KONTOER: [u16; 27] = [1300, 1330, 1350, 1570, 1810, 1920, 1930, 2000, 2020, 2050, 2250, 2290, 2400, 2500, 2800, 7790, 8000, 8050, 8071, 8078, 8079, 8115, 8150, 8178, 8300, 8920, 8960];
+pub const KONTOER: [u16; 31] = [1300, 1320, 1330, 1340, 1350, 1390, 1570, 1810, 1920, 1930, 2000, 2020, 2050, 2250, 2290, 2400, 2500, 2800, 7790, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8150, 8178, 8300, 8920, 8960];
 
 /// Netto rentekostnader over dette er utenfor modellen: da kan rentefradraget avskjæres
 /// (skatteloven § 6-41 fjerde ledd, terskelbeløpet for selskap som ikke er i konsern).
@@ -35,6 +35,12 @@ pub struct Aapning {
     pub megler: i64,
     /// Utbytte selskapet har til gode fra eierposter (konto 1570).
     pub fordring: i64,
+    /// Lån til datterselskap (konto 1320, lån til foretak i samme konsern).
+    pub utlaan_datter: i64,
+    /// Lån til tilknyttet selskap (konto 1340).
+    pub utlaan_tilknyttet: i64,
+    /// Lån til andre selskaper (konto 1390, andre langsiktige fordringer).
+    pub utlaan_andre: i64,
     pub aksjekapital: i64,
     pub overkurs: i64,
     pub annen_ek: i64,
@@ -50,7 +56,7 @@ pub struct Aapning {
 impl Aapning {
     /// Sum eiendeler 01.01. Markedsbaserte aksjer står til kostpris minus nedskrivningen.
     pub fn eiendeler(&self) -> i64 {
-        self.bank + self.megler + self.fordring + self.marked - self.marked_ned + self.datter + self.tilknyttet + self.andre
+        self.bank + self.megler + self.fordring + self.marked - self.marked_ned + self.datter + self.tilknyttet + self.andre + self.utlaan_datter + self.utlaan_tilknyttet + self.utlaan_andre
     }
 
     /// Sum egenkapital og gjeld 01.01.
@@ -73,6 +79,11 @@ pub struct Balanse {
     pub megler: i64,
     /// Utbytte eierposter har vedtatt og ikke betalt (konto 1570, andre kortsiktige fordringer).
     pub fordring: i64,
+    /// Langsiktige lån til andre selskaper, på linjen for forholdet til låntakeren
+    /// (kontoene 1320, 1340 og 1390).
+    pub utlaan_datter: i64,
+    pub utlaan_tilknyttet: i64,
+    pub utlaan_andre: i64,
     pub aksjekapital: i64,
     pub overkurs: i64,
     /// Inngående verdi fram til årsavslutningen.
@@ -92,6 +103,8 @@ pub struct Lopende {
     pub utb_datter_sjablon: i64,
     pub utb_andre: i64,
     pub fin: i64,
+    /// Renter på lån til datterselskap: renteinntekt fra foretak i samme konsern (konto 8030).
+    pub rente_konsern: i64,
     pub rente: i64,
     pub gevinst: i64,
     pub tap: i64,
@@ -117,6 +130,7 @@ pub struct Fjor {
     pub utb_datter: i64,
     pub utb_andre: i64,
     pub fin: i64,
+    pub rente_konsern: i64,
     pub rente: i64,
     pub gevinst: i64,
     pub tap: i64,
@@ -164,9 +178,37 @@ impl Kategori {
             Self::Andre => 1350,
         }
     }
+
+    /// Kontoen et langsiktig lån til et selskap av kategorien står på (rskl. § 6-2): lån til
+    /// foretak i samme konsern, lån til tilknyttet selskap, ellers andre fordringer.
+    pub fn utlaanskonto(self) -> u16 {
+        match self {
+            Self::Datter => 1320,
+            Self::Tilknyttet => 1340,
+            Self::Andre => 1390,
+        }
+    }
+
+    /// Kontoen rentene på lånet inntektsføres på: renteinntekt fra foretak i samme konsern
+    /// for et datterselskap, ellers annen renteinntekt.
+    pub fn rentekonto(self) -> u16 {
+        match self {
+            Self::Datter => 8030,
+            Self::Tilknyttet | Self::Andre => 8050,
+        }
+    }
 }
 
 impl Aapning {
+    /// Det som er lånt ut til selskaper av kategorien 01.01.
+    pub fn utlaan(&self, k: Kategori) -> i64 {
+        match k {
+            Kategori::Datter => self.utlaan_datter,
+            Kategori::Tilknyttet => self.utlaan_tilknyttet,
+            Kategori::Andre => self.utlaan_andre,
+        }
+    }
+
     pub fn eierpost(&mut self, k: Kategori) -> &mut i64 {
         match k {
             Kategori::Datter => &mut self.datter,
@@ -191,6 +233,38 @@ impl Balanse {
             Kategori::Datter => &mut self.datter,
             Kategori::Tilknyttet => &mut self.tilknyttet,
             Kategori::Andre => &mut self.andre,
+        }
+    }
+
+    /// Det som er lånt ut til selskaper av kategorien.
+    pub fn utlaan(&self, k: Kategori) -> i64 {
+        match k {
+            Kategori::Datter => self.utlaan_datter,
+            Kategori::Tilknyttet => self.utlaan_tilknyttet,
+            Kategori::Andre => self.utlaan_andre,
+        }
+    }
+
+    fn utlaan_mut(&mut self, k: Kategori) -> &mut i64 {
+        match k {
+            Kategori::Datter => &mut self.utlaan_datter,
+            Kategori::Tilknyttet => &mut self.utlaan_tilknyttet,
+            Kategori::Andre => &mut self.utlaan_andre,
+        }
+    }
+
+    /// Sum langsiktige lån til andre selskaper.
+    pub fn utlaan_i_alt(&self) -> i64 {
+        self.utlaan_datter + self.utlaan_tilknyttet + self.utlaan_andre
+    }
+}
+
+impl Lopende {
+    /// Renteinntekten på et lån til et selskap av kategorien.
+    fn utlaansrente(&mut self, k: Kategori) -> &mut i64 {
+        match k {
+            Kategori::Datter => &mut self.rente_konsern,
+            Kategori::Tilknyttet | Kategori::Andre => &mut self.fin,
         }
     }
 }
@@ -231,6 +305,16 @@ pub enum Hendelse {
     /// Renter långiveren har lagt til lånet. Ingen banktransaksjon: oppgaven fra
     /// långiveren er bilaget.
     RenterLagtTilLaan { belop: i64 },
+    /// Lån gitt til et annet selskap, betalt fra kontoen. `kategori` er forholdet til
+    /// låntakeren: datterselskap, tilknyttet selskap eller et annet selskap.
+    LaanGitt { belop: i64, kategori: Kategori },
+    /// Låntakeren betaler ned på lånet.
+    UtlaanNedbetalt { belop: i64, kategori: Kategori },
+    /// Renter på lånet, betalt inn på kontoen.
+    RenterUtlaan { belop: i64, kategori: Kategori },
+    /// Renter som er lagt til lånet i stedet for å bli betalt. Ingen banktransaksjon:
+    /// låneavtalen og renteberegningen er bilaget.
+    RenterLagtTilUtlaan { belop: i64, kategori: Kategori },
     /// Penger flyttet fra bankkontoen til kontoen hos megleren.
     TilMegler { belop: i64 },
     /// Penger flyttet fra kontoen hos megleren til bankkontoen.
@@ -281,6 +365,10 @@ impl Hendelse {
             Self::NedbetalingSelskapslaan { .. } => "nedbetaling_selskapslaan",
             Self::RenterSelskapslaan { .. } => "renter_selskapslaan",
             Self::RenterLagtTilLaan { .. } => "renter_lagt_til_laan",
+            Self::LaanGitt { .. } => "laan_gitt",
+            Self::UtlaanNedbetalt { .. } => "utlaan_nedbetalt",
+            Self::RenterUtlaan { .. } => "renter_utlaan",
+            Self::RenterLagtTilUtlaan { .. } => "renter_lagt_til_utlaan",
             Self::TilMegler { .. } => "til_megler",
             Self::FraMegler { .. } => "fra_megler",
             Self::KjopMarked { .. } => "kjop_marked",
@@ -315,6 +403,9 @@ impl Hendelse {
             | Self::LaanFraSelskap { belop }
             | Self::NedbetalingSelskapslaan { belop }
             | Self::RenterSelskapslaan { belop }
+            | Self::LaanGitt { belop, .. }
+            | Self::UtlaanNedbetalt { belop, .. }
+            | Self::RenterUtlaan { belop, .. }
             | Self::TilMegler { belop }
             | Self::FraMegler { belop }
             | Self::KjopMarked { belop }
@@ -323,14 +414,14 @@ impl Hendelse {
             | Self::KildeskattMarked { belop }
             | Self::RenteMegler { belop }
             | Self::KostnadMegler { belop } => Some(*belop),
-            Self::SkattIkkeKrevd { .. } | Self::RenterLagtTilLaan { .. } | Self::UtbytteVedtattUbetalt { .. } | Self::UtbytteTilGode { .. } | Self::NedskrivningMarked { .. } | Self::ReverseringMarked { .. } | Self::Aarsslutt { .. } => None,
+            Self::SkattIkkeKrevd { .. } | Self::RenterLagtTilLaan { .. } | Self::RenterLagtTilUtlaan { .. } | Self::UtbytteVedtattUbetalt { .. } | Self::UtbytteTilGode { .. } | Self::NedskrivningMarked { .. } | Self::ReverseringMarked { .. } | Self::Aarsslutt { .. } => None,
         }
     }
 
     /// Beløpet hendelsen gjelder når den ikke går gjennom banken.
     pub fn belop_utenfor_bank(&self) -> Option<i64> {
         match self {
-            Self::SkattIkkeKrevd { belop } | Self::RenterLagtTilLaan { belop } | Self::UtbytteVedtattUbetalt { belop } | Self::UtbytteTilGode { belop, .. } | Self::NedskrivningMarked { belop } | Self::ReverseringMarked { belop } => Some(*belop),
+            Self::SkattIkkeKrevd { belop } | Self::RenterLagtTilLaan { belop } | Self::RenterLagtTilUtlaan { belop, .. } | Self::UtbytteVedtattUbetalt { belop } | Self::UtbytteTilGode { belop, .. } | Self::NedskrivningMarked { belop } | Self::ReverseringMarked { belop } => Some(*belop),
             _ => None,
         }
     }
@@ -387,11 +478,11 @@ pub(crate) struct SkattIOere {
 impl Tilstand {
     pub fn ny(a: &Aapning) -> Self {
         let mut saldo: Saldo = KONTOER.iter().map(|k| (*k, 0)).collect();
-        for (konto, v) in [(1920, a.bank), (1300, a.datter), (1330, a.tilknyttet), (1350, a.andre), (1570, a.fordring), (1810, a.marked - a.marked_ned), (1930, a.megler), (2000, -a.aksjekapital), (2020, -a.overkurs), (2050, -a.annen_ek), (2250, -a.laan), (2290, -a.andre_laan), (2400, -a.lev), (2500, -a.skatt), (2800, -a.avsatt)] {
+        for (konto, v) in [(1920, a.bank), (1300, a.datter), (1330, a.tilknyttet), (1350, a.andre), (1570, a.fordring), (1320, a.utlaan_datter), (1340, a.utlaan_tilknyttet), (1390, a.utlaan_andre), (1810, a.marked - a.marked_ned), (1930, a.megler), (2000, -a.aksjekapital), (2020, -a.overkurs), (2050, -a.annen_ek), (2250, -a.laan), (2290, -a.andre_laan), (2400, -a.lev), (2500, -a.skatt), (2800, -a.avsatt)] {
             saldo.insert(konto, v);
         }
         Self {
-            bal: Balanse { bank: a.bank, datter: a.datter, tilknyttet: a.tilknyttet, andre: a.andre, marked: a.marked, marked_ned: a.marked_ned, megler: a.megler, fordring: a.fordring, aksjekapital: a.aksjekapital, overkurs: a.overkurs, annen_ek: a.annen_ek, laan: a.laan, andre_laan: a.andre_laan, lev: a.lev, skatt: a.skatt, avsatt: a.avsatt },
+            bal: Balanse { bank: a.bank, datter: a.datter, tilknyttet: a.tilknyttet, andre: a.andre, marked: a.marked, marked_ned: a.marked_ned, megler: a.megler, fordring: a.fordring, utlaan_datter: a.utlaan_datter, utlaan_tilknyttet: a.utlaan_tilknyttet, utlaan_andre: a.utlaan_andre, aksjekapital: a.aksjekapital, overkurs: a.overkurs, annen_ek: a.annen_ek, laan: a.laan, andre_laan: a.andre_laan, lev: a.lev, skatt: a.skatt, avsatt: a.avsatt },
             res: Lopende::default(),
             fremfoert: a.fremfoert,
             fri_ek_sist: a.annen_ek,
@@ -404,13 +495,13 @@ impl Tilstand {
     }
 
     pub fn eiendeler(&self) -> i64 {
-        self.bal.bank + self.bal.megler + self.bal.fordring + self.bal.datter + self.bal.tilknyttet + self.bal.andre + self.bal.marked - self.bal.marked_ned
+        self.bal.bank + self.bal.megler + self.bal.fordring + self.bal.datter + self.bal.tilknyttet + self.bal.andre + self.bal.utlaan_i_alt() + self.bal.marked - self.bal.marked_ned
     }
 
     /// Løpende resultat før skatt og før ubetalte regninger per 31.12.
     fn resultat_hittil(&self) -> i64 {
         let r = &self.res;
-        r.utb_fritatt + r.utb_datter_sjablon + r.utb_andre + r.fin + r.gevinst + r.reversert - r.tap - r.nedskrevet - r.drift - r.rente
+        r.utb_fritatt + r.utb_datter_sjablon + r.utb_andre + r.fin + r.rente_konsern + r.gevinst + r.reversert - r.tap - r.nedskrevet - r.drift - r.rente
     }
 
     /// Utbytte vedtatt i året reduserer egenkapitalen det året, også når det ikke er betalt.
@@ -432,7 +523,7 @@ impl Tilstand {
     /// Renteinntekter fullt ut. Gevinst og tap på aksjer holdes utenfor, og det gjør nedskrivning av
     /// markedsbaserte aksjer og reversering av den: verdiendringen er ikke realisert. `u` = ubetalte regninger per 31.12.
     pub(crate) fn skl_inntekt(&self, u: i64) -> i64 {
-        self.skl_utbytte() + hele_kroner(self.res.fin) - hele_kroner(self.res.drift + u) - hele_kroner(self.res.rente)
+        self.skl_utbytte() + hele_kroner(self.res.fin) + hele_kroner(self.res.rente_konsern) - hele_kroner(self.res.drift + u) - hele_kroner(self.res.rente)
     }
 
     /// Fremført underskudd slik skattemeldingen har det: uten øre.
@@ -448,7 +539,7 @@ impl Tilstand {
     pub(crate) fn skatt_i_oere(&self, u: i64) -> SkattIOere {
         let r = &self.res;
         let skl_utbytte = rund_opp(3 * (r.utb_datter_sjablon + r.utb_andre), 100);
-        let skl_inntekt = skl_utbytte + r.fin - (r.drift + u) - r.rente;
+        let skl_inntekt = skl_utbytte + r.fin + r.rente_konsern - (r.drift + u) - r.rente;
         let anvendt = skl_inntekt.clamp(0, self.fremfoert);
         let skatt = rund_ned(22 * (skl_inntekt.max(0) - anvendt), 100);
         SkattIOere { skl_utbytte, skl_inntekt, anvendt, skatt, underskudd_neste: self.fremfoert - anvendt - skl_inntekt.min(0) }
@@ -497,6 +588,10 @@ impl Tilstand {
             NedbetalingSelskapslaan { belop } => vec![vec![(2290, belop), (1920, -belop)]],
             RenterSelskapslaan { belop } => vec![vec![(8150, belop), (1920, -belop)]],
             RenterLagtTilLaan { belop } => vec![vec![(8150, belop), (2290, -belop)]],
+            LaanGitt { belop, kategori } => vec![vec![(kategori.utlaanskonto(), belop), (1920, -belop)]],
+            UtlaanNedbetalt { belop, kategori } => vec![vec![(1920, belop), (kategori.utlaanskonto(), -belop)]],
+            RenterUtlaan { belop, kategori } => vec![vec![(1920, belop), (kategori.rentekonto(), -belop)]],
+            RenterLagtTilUtlaan { belop, kategori } => vec![vec![(kategori.utlaanskonto(), belop), (kategori.rentekonto(), -belop)]],
             TilMegler { belop } => vec![vec![(1930, belop), (1920, -belop)]],
             FraMegler { belop } => vec![vec![(1920, belop), (1930, -belop)]],
             KjopMarked { belop } => vec![vec![(1810, belop), (1930, -belop)]],
@@ -667,6 +762,36 @@ impl Tilstand {
                 bal.andre_laan += belop;
                 res.rente += belop;
             }
+            // Et lån til et annet selskap er ikke en kostnad: pengene blir en fordring.
+            LaanGitt { belop, kategori } => {
+                if belop <= 0 {
+                    return None;
+                }
+                bal.bank -= belop;
+                *bal.utlaan_mut(kategori) += belop;
+            }
+            // Nedbetalingen er ikke en inntekt, og aldri mer enn det som er lånt ut.
+            UtlaanNedbetalt { belop, kategori } => {
+                if belop <= 0 || belop > bal.utlaan(kategori) {
+                    return None;
+                }
+                bal.bank += belop;
+                *bal.utlaan_mut(kategori) -= belop;
+            }
+            RenterUtlaan { belop, kategori } => {
+                if belop <= 0 {
+                    return None;
+                }
+                bal.bank += belop;
+                *res.utlaansrente(kategori) += belop;
+            }
+            RenterLagtTilUtlaan { belop, kategori } => {
+                if belop <= 0 {
+                    return None;
+                }
+                *bal.utlaan_mut(kategori) += belop;
+                *res.utlaansrente(kategori) += belop;
+            }
             TilMegler { belop } => {
                 bal.bank -= belop;
                 bal.megler += belop;
@@ -748,7 +873,7 @@ impl Tilstand {
                     return None;
                 }
                 // Over terskelen kan rentefradraget avskjæres (skatteloven § 6-41).
-                if self.res.rente - self.res.fin > RENTETERSKEL {
+                if self.res.rente - self.res.fin - self.res.rente_konsern > RENTETERSKEL {
                     return None;
                 }
                 let skatt = self.skattekostnad(u);
@@ -765,6 +890,7 @@ impl Tilstand {
                     utb_datter: self.res.utb_fritatt + self.res.utb_datter_sjablon,
                     utb_andre: self.res.utb_andre,
                     fin: self.res.fin,
+                    rente_konsern: self.res.rente_konsern,
                     rente: self.res.rente,
                     gevinst: self.res.gevinst,
                     tap: self.res.tap,
@@ -823,6 +949,9 @@ impl Tilstand {
             && s[&1330] == b.tilknyttet
             && s[&1350] == b.andre
             && s[&1570] == b.fordring
+            && s[&1320] == b.utlaan_datter
+            && s[&1340] == b.utlaan_tilknyttet
+            && s[&1390] == b.utlaan_andre
             && s[&1810] == b.marked - b.marked_ned
             && s[&1930] == b.megler
             && -s[&2000] == b.aksjekapital
@@ -837,6 +966,7 @@ impl Tilstand {
             && -s[&8000] == r.utb_fritatt + r.utb_datter_sjablon
             && -s[&8071] == r.utb_andre
             && -s[&8050] == r.fin
+            && -s[&8030] == r.rente_konsern
             && s[&8150] == r.rente
             && -s[&8078] == r.gevinst
             && s[&8178] == r.tap
@@ -850,7 +980,7 @@ impl Tilstand {
             ("Proevebalanse", sum(s, 0) == 0),
             ("BalansenGaarOpp", self.eiendeler() == self.egenkapital() + self.gjeld()),
             ("HovedbokStemmer", hovedbok),
-            ("IngenNegativePoster", b.laan >= 0 && b.andre_laan >= 0 && b.lev >= 0 && b.skatt >= 0 && b.avsatt >= 0 && b.datter >= 0 && b.tilknyttet >= 0 && b.andre >= 0 && b.megler >= 0 && b.fordring >= 0 && self.fremfoert >= 0),
+            ("IngenNegativePoster", b.laan >= 0 && b.andre_laan >= 0 && b.lev >= 0 && b.skatt >= 0 && b.avsatt >= 0 && b.datter >= 0 && b.tilknyttet >= 0 && b.andre >= 0 && b.megler >= 0 && b.fordring >= 0 && b.utlaan_datter >= 0 && b.utlaan_tilknyttet >= 0 && b.utlaan_andre >= 0 && self.fremfoert >= 0),
             ("MarkedTilLavesteVerdi", b.marked_ned >= 0 && b.marked_ned <= b.marked),
             ("VedtattHarDekning", r.vedtatt <= 0 || r.vedtatt <= self.fri_ek_sist),
             ("UtdelingHarDekning", (f.avsetning <= 0 || self.fri_ek_sist >= 0) && (f.vedtatt <= 0 || b.overkurs + self.fri_ek_sist >= 0)),
@@ -876,6 +1006,9 @@ impl Tilstand {
             ("markedsbaserte_aksjer", b.marked - b.marked_ned),
             ("innskudd_hos_megler", b.megler),
             ("kortsiktige_fordringer", b.fordring),
+            ("laan_til_foretak_i_samme_konsern", b.utlaan_datter),
+            ("laan_til_tilknyttet_selskap", b.utlaan_tilknyttet),
+            ("andre_langsiktige_fordringer", b.utlaan_andre),
             ("sum_eiendeler", self.eiendeler()),
             ("aksjekapital", b.aksjekapital),
             ("overkursfond", b.overkurs),
@@ -891,6 +1024,7 @@ impl Tilstand {
             ("utbytte_fra_andre_aksjer", f.utb_andre),
             ("gevinst_ved_realisasjon_av_aksjer", f.gevinst),
             ("andre_finansinntekter", f.fin),
+            ("renteinntekt_fra_foretak_i_samme_konsern", f.rente_konsern),
             ("rentekostnader", f.rente),
             ("tap_ved_realisasjon_av_aksjer", f.tap),
             ("nedskrivning_av_markedsbaserte_aksjer", f.nedskrevet),

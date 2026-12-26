@@ -303,6 +303,9 @@ pub fn moetedato_i(protokoll: &str) -> Option<String> {
     iso(&dato).map(|d| d.format("%Y-%m-%d").to_string())
 }
 
+/// Linjene for lån til datterselskap og tilknyttet selskap er bare med når de har et beløp.
+const UTLAANSLINJER: [&str; 3] = ["laan_til_foretak_i_samme_konsern", "laan_til_tilknyttet_selskap", "renteinntekt_fra_foretak_i_samme_konsern"];
+
 /// Linjene for børsnoterte aksjer er bare med når selskapet har en konto hos megler.
 const MEGLERLINJER: [&str; 4] = ["reversering_av_nedskrivning", "nedskrivning_av_markedsbaserte_aksjer", "markedsbaserte_aksjer", "innskudd_hos_megler"];
 
@@ -318,6 +321,7 @@ fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, megler: bool) -> String
         ("finansposter:", None),
         ("  utbytte_fra_datterselskap: ", Some("utbytte_fra_datterselskap")),
         ("  utbytte_fra_andre_aksjer: ", Some("utbytte_fra_andre_aksjer")),
+        ("  renteinntekt_fra_foretak_i_samme_konsern: ", Some("renteinntekt_fra_foretak_i_samme_konsern")),
         ("  andre_finansinntekter: ", Some("andre_finansinntekter")),
         ("  rentekostnader: ", Some("rentekostnader")),
         ("  andre_finanskostnader: 0", None),
@@ -327,7 +331,7 @@ fn resultat_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, megler: bool) -> String
         ("  nedskrivning_av_markedsbaserte_aksjer: ", Some("nedskrivning_av_markedsbaserte_aksjer")),
         ("skattekostnad: ", Some("skattekostnad")),
     ];
-    let tom = |felt: Option<&str>| !megler && felt.is_some_and(|x| MEGLERLINJER.contains(&x));
+    let tom = |felt: Option<&str>| (!megler && felt.is_some_and(|x| MEGLERLINJER.contains(&x))) || felt.is_some_and(|x| UTLAANSLINJER.contains(&x) && f(x) == 0);
     linjer.iter().filter(|(_, felt)| !tom(*felt)).map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
 
@@ -344,9 +348,12 @@ fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool, megler
         ("eiendeler:", None),
         ("  anleggsmidler:", None),
         ("    aksjer_i_datterselskap: ", Some("aksjer_i_datterselskap")),
+        ("    laan_til_foretak_i_samme_konsern: ", Some("laan_til_foretak_i_samme_konsern")),
         ("    investeringer_i_tilknyttet_selskap: ", Some("investeringer_i_tilknyttet_selskap")),
+        ("    laan_til_tilknyttet_selskap: ", Some("laan_til_tilknyttet_selskap")),
         ("    andre_aksjer: ", Some("andre_aksjer")),
-        ("    langsiktige_fordringer: 0", None),
+        // Lån til andre selskaper enn datterselskap og tilknyttet selskap.
+        ("    langsiktige_fordringer: ", Some("andre_langsiktige_fordringer")),
         ("  omloepmidler:", None),
         ("    kortsiktige_fordringer: ", Some("kortsiktige_fordringer")),
         ("    markedsbaserte_aksjer: ", Some("markedsbaserte_aksjer")),
@@ -368,7 +375,7 @@ fn balanse_yaml(innrykk: &str, f: &dyn Fn(&str) -> i64, kortsiktig: bool, megler
         ("    annen_kortsiktig_gjeld: ", Some("annen_kortsiktig_gjeld")),
     ];
     // Linja for tilknyttet selskap er bare med når selskapet har slike aksjer.
-    let tom = |felt: Option<&str>| (felt == Some("investeringer_i_tilknyttet_selskap") && f("investeringer_i_tilknyttet_selskap") == 0) || (!megler && felt.is_some_and(|x| MEGLERLINJER.contains(&x)));
+    let tom = |felt: Option<&str>| (felt == Some("investeringer_i_tilknyttet_selskap") && f("investeringer_i_tilknyttet_selskap") == 0) || felt.is_some_and(|x| UTLAANSLINJER.contains(&x) && f(x) == 0) || (!megler && felt.is_some_and(|x| MEGLERLINJER.contains(&x)));
     linjer.iter().filter(|(_, felt)| !tom(*felt)).map(|(l, felt)| format!("{innrykk}{l}{}\n", felt.map(|x| k(f(x))).unwrap_or_default())).collect()
 }
 
@@ -488,6 +495,9 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
             "markedsbaserte_aksjer" => a.marked - a.marked_ned,
             "innskudd_hos_megler" => a.megler,
             "kortsiktige_fordringer" => a.fordring,
+            "laan_til_foretak_i_samme_konsern" => a.utlaan_datter,
+            "laan_til_tilknyttet_selskap" => a.utlaan_tilknyttet,
+            "andre_langsiktige_fordringer" => a.utlaan_andre,
             "aksjekapital" => a.aksjekapital,
             "overkursfond" => a.overkurs,
             "annen_egenkapital" => a.annen_ek,

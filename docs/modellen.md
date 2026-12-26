@@ -20,6 +20,10 @@ Ekorn fører etter en bevisst minimal, låst bokføringsmodell. Den dekker det e
 | Penger ut til långiveren, bekreftet som nedbetaling, opp til utestående lån fra selskap | Reduserer andre langsiktige lån (gjeld), ikke egenkapital |
 | Renter på lån fra selskap, betalt fra kontoen | Rentekostnader |
 | Renter långiveren har lagt til lånet (ikke en banktransaksjon) | Rentekostnader, med andre langsiktige lån som motpost |
+| Penger ut til et annet selskap, bekreftet som lån | Fordring: lån til foretak i samme konsern, lån til tilknyttet selskap eller andre langsiktige fordringer, etter forholdet til låntakeren |
+| Penger inn fra låntakeren, bekreftet som nedbetaling, opp til utestående lån | Reduserer fordringen, ikke en inntekt |
+| Renter på lån selskapet har gitt, betalt inn på kontoen | Finansinntekt: renteinntekt fra foretak i samme konsern fra et datterselskap, ellers andre finansinntekter |
+| Renter selskapet har lagt til lånet det har gitt (ikke en banktransaksjon) | Finansinntekt, med fordringen som motpost |
 | Renter på lån i banken, til eier eller til Skatteetaten | Flagges: et lån i banken er utenfor modellen; ellers hvilket lån, og om renten er fradragsberettiget |
 | Alle andre utbetalinger | Driftskostnad (typisk bankgebyrer) |
 | Kjøp av eierpost | Finansielle anleggsmidler til kostpris (fra `selskap.yaml`): aksjer i datterselskap, investeringer i tilknyttet selskap eller andre aksjer |
@@ -30,7 +34,7 @@ Ekorn fører etter en bevisst minimal, låst bokføringsmodell. Den dekker det e
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), ikke en kostnad |
 | Regning for regnskapsåret som er ubetalt per 31.12 (ikke en banktransaksjon) | Driftskostnad i året, med leverandørgjeld som motpost. Betalingen året etter reduserer leverandørgjelden og er ikke en ny kostnad |
 
-Ingen andre kontoer, ingen inntekter utover utbytte fra eierposter, renter fra banken og gevinst ved salg av aksjer. Resultatet blir normalt et lite underskudd lik driftskostnadene og rentekostnadene minus bankrentene, med mindre det er mottatt utbytte.
+Ingen andre kontoer, ingen inntekter utover utbytte fra eierposter, renter fra banken og på lån selskapet har gitt, og gevinst ved salg av aksjer. Resultatet blir normalt et lite underskudd lik driftskostnadene og rentekostnadene minus bankrentene, med mindre det er mottatt utbytte.
 
 ## Datterselskap eller andre aksjer
 
@@ -113,6 +117,25 @@ Har selskapet lånt penger av et annet selskap, for eksempel til å kjøpe aksje
 Ofte betales ikke rentene, men legges til lånet. Da står de ikke i bankeksporten. Ved årets slutt spør Ekorn hvor mye renter som er lagt til, og hva saldoen er 31.12 ifølge oppgaven fra långiveren. Rentene føres som rentekostnader med lånet som motpost, og saldoen skal stemme med det Ekorn kommer fram til. Oppgaven og låneavtalen er påkrevde bilag.
 
 Rentene gir fradrag og øker underskuddet til fremføring. Er netto rentekostnader over 5 millioner kroner i året, kan fradraget avskjæres etter skatteloven § 6-41, og da stopper Ekorn. Et lån som skal betales tilbake innen ett år, eller kan kreves tilbake når som helst, er kortsiktig gjeld og utenfor modellen. Det samme er et oppgjør uten bank: selger selskapet aksjer til långiveren og gjøres salget opp mot lånet, står verken salget eller nedbetalingen i bankeksporten, og Ekorn stopper året.
+
+## Lån til selskap
+
+Har selskapet lånt penger til et annet selskap, er det en fordring og ikke en kostnad. Låntakeren står i `selskap.yaml` under `laantakere`, og Ekorn spør hva en banklinje som navngir låntakeren var: et nytt lån, en nedbetaling, renter, eller avdrag og renter i samme betaling. Lånet står på en av tre linjer i balansen, etter forholdet til låntakeren: «Lån til foretak i samme konsern» når låntakeren er et datterselskap, «Lån til tilknyttet selskap» når det er et tilknyttet selskap, og «Andre langsiktige fordringer» ellers. Forholdet følger eierposten med samme navn i `selskap.yaml`.
+
+Rentene er inntekt og skattepliktige fullt ut, enten de er betalt inn på kontoen eller lagt til lånet. Renter fra et datterselskap står på egen linje, «Renteinntekt fra foretak i samme konsern». Ved årets slutt spør Ekorn hvor mye renter som er lagt til lånet, og hva låntakeren skylder 31.12, og saldoen skal stemme med det Ekorn kommer fram til. Låneavtalen og renteberegningen er påkrevde bilag. `regnskap.md` viser bevegelsen under «Lån til selskap», og noten sier at hele beløpet forfaller senere enn ett år etter regnskapsårets slutt (regnskapsloven § 7-40).
+
+Er det ikke renter på lånet i året, skriver Ekorn en merknad: har selskapene samme eiere, eller eier selskapet aksjer i låntakeren, kan Skatteetaten fastsette inntekten ved skjønn, som om lånet hadde hatt markedsrente (skatteloven § 13-1). Avklar renten med regnskapsfører.
+
+Var det første året i Ekorn et år der selskapet alt hadde lånt ut penger 01.01, står beløpet under `aapningsbalanse` i `selskap.yaml`, som `laan_til_foretak_i_samme_konsern`, `laan_til_tilknyttet_selskap` eller `andre_langsiktige_fordringer`.
+
+Dette stopper Ekorn:
+
+- **En del av lånet skal betales tilbake innen ett år.** Den delen kan ikke stå som anleggsmiddel (regnskapsloven § 5-1). Ekorn fører derfor bare lån der ingenting forfaller det neste året.
+- **Låntakeren er en aksjonær, eller et selskap en aksjonær eller aksjonærens nære familie har bestemmende innflytelse over,** og er ikke et datterselskap. Et søsterselskap er et slikt selskap (aksjeloven § 1-5). Kreditten kan da bare gis innenfor det selskapet kan dele ut som utbytte, og mot betryggende sikkerhet (aksjeloven § 8-7).
+- **Det er usikkert om låntakeren kan betale.** Da kan lånet måtte skrives ned (regnskapsloven § 5-3).
+- **Lånet er gjort opp uten at pengene gikk over kontoen:** motregning, ettergivelse eller omgjøring til aksjer.
+- **Selskapet har 25 millioner kroner eller mer til gode 31.12, eller har lånt ut, fått tilbake og fått renter for 10 millioner kroner eller mer i året.** Er låntakeren et selskap dere eier eller kontrollerer minst 50 prosent av, skal selskapet da levere melding om kontrollerte transaksjoner (skatteforvaltningsloven § 8-11 og skatteforvaltningsforskriften § 8-11-1). Den lager ikke Ekorn. Ekorn måler grensene mot alle lånene selskapet har gitt.
+- En nedbetaling som er større enn lånet, et lån til et selskap som ikke står under `laantakere`, og et lån til et selskap det er kjøpt eller solgt aksjer i samme år, slik at linjen i balansen ville byttet.
 
 ## Skatt
 

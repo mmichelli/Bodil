@@ -1611,3 +1611,9 @@ en: "{rad}" under Fordringer has no ownership share. Write it like this: (eieran
 
 nb: «Utbytte til gode 31.12» er {til_gode}, men «Kortsiktige fordringer» i balansen er {i_balansen}.
 en: "Utbytte til gode 31.12" is {til_gode}, but "Kortsiktige fordringer" in the balance sheet is {i_balansen}.
+
+nb: Nedbetalingen er større enn det selskapet har lånt ut på den linjen i balansen.
+en: The repayment is larger than what the company has lent out on that line in the balance sheet.
+
+nb: «Lån til {slag} 31.12» er {oppgitt}, men «{linje}» i balansen er {i_balansen}.
+en: "Lån til {slag} 31.12" is {oppgitt}, but "{linje}" in the balance sheet is {i_balansen}.

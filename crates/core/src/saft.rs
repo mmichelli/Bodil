@@ -6,10 +6,13 @@ use crate::spor::{Selskap, Sjekk};
 
 /// (konto, navn, GroupingCategory, GroupingCode). Kodene er fra Skatteetatens
 /// kodeliste for næringsspesifikasjonen (`skjema/saf-t/`).
-pub const KONTOPLAN: [(u16, &str, &str, &str); 27] = [
+pub const KONTOPLAN: [(u16, &str, &str, &str); 31] = [
     (1300, "Aksjer i datterselskap", "balanseverdiForAnleggsmiddel", "1313"),
+    (1320, "Lån til foretak i samme konsern", "balanseverdiForAnleggsmiddel", "1320"),
     (1330, "Investeringer i tilknyttet selskap", "balanseverdiForAnleggsmiddel", "1332"),
+    (1340, "Lån til tilknyttet selskap", "balanseverdiForAnleggsmiddel", "1340"),
     (1350, "Andre aksjer", "balanseverdiForAnleggsmiddel", "1350"),
+    (1390, "Andre langsiktige fordringer", "balanseverdiForAnleggsmiddel", "1390"),
     (1570, "Andre kortsiktige fordringer", "balanseverdiForOmloepsmiddel", "1570"),
     (1810, "Markedsbaserte aksjer", "balanseverdiForOmloepsmiddel", "1810"),
     (1920, "Bankinnskudd", "balanseverdiForOmloepsmiddel", "1920"),
@@ -24,6 +27,7 @@ pub const KONTOPLAN: [(u16, &str, &str, &str); 27] = [
     (2800, "Avsatt utbytte", "kortsiktigGjeld", "2800"),
     (7790, "Andre driftskostnader", "annenDriftskostnad", "7700"),
     (8000, "Utbytte fra datterselskap og tilknyttet selskap", "finansinntekt", "8090"),
+    (8030, "Renteinntekt fra foretak i samme konsern", "finansinntekt", "8030"),
     (8050, "Renteinntekter", "finansinntekt", "8050"),
     (8071, "Utbytte fra andre aksjer", "finansinntekt", "8090"),
     (8078, "Gevinst ved realisasjon av aksjer", "finansinntekt", "8074"),

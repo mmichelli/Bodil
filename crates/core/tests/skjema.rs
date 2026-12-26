@@ -425,3 +425,29 @@ fn skjemaet_regner_med_utbytte_til_gode_i_fila() {
     assert!(yaml.contains("utbytte_til_gode: 5000"), "{yaml}");
     assert_eq!(kjerne::aapning_uferdig(rot, 2025), None);
 }
+
+/// Et lån selskapet hadde gitt et annet selskap 01.01 står i fila, med låntakeren, og har
+/// ikke felt i skjemaet. Skjemaet regner det med i eiendelene, og lar begge stå når det lagres.
+#[test]
+fn skjemaet_regner_med_laan_selskapet_har_gitt_i_fila() {
+    let t = tempfile::tempdir().unwrap();
+    let rot = t.path();
+    skjema::skriv(rot, &jonas()).unwrap();
+    let yaml = fs::read_to_string(rot.join("selskap.yaml")).unwrap();
+    assert!(yaml.contains("\nlaantakere: []\n"), "{yaml}");
+    let med_laan = yaml.replace("\n  bankinnskudd:", "\n  andre_langsiktige_fordringer: 40000\n  bankinnskudd:").replace("\nlaantakere: []\n", "\nlaantakere:\n  - selskap: \"Nabo Eiendom AS\"\n    org_nummer: \"912345678\"\n");
+    fs::write(rot.join("selskap.yaml"), med_laan).unwrap();
+    let mut lest = skjema::les_fil(rot).expect("skjemaet leses fra fila");
+    assert_eq!(lest.utlaan, 4_000_000);
+    assert!(skjema::aapning_avvik(&lest).is_some(), "egenkapitalen mangler lånet");
+    lest.utlaan = 0;
+    lest.annen_egenkapital += 40_000;
+    skjema::fyll_fra_fil(rot, &mut lest);
+    assert_eq!(skjema::aapning_avvik(&lest), None);
+    let (tekst, opp) = ekorn_core::vindu::skjema::balanse(&lest);
+    assert!(opp && tekst.contains("40 000 kr i lån til andre selskaper"), "{tekst}");
+    skjema::skriv(rot, &lest).unwrap();
+    let yaml = fs::read_to_string(rot.join("selskap.yaml")).unwrap();
+    assert!(yaml.contains("andre_langsiktige_fordringer: 40000") && yaml.contains("laantakere:\n  - selskap: \"Nabo Eiendom AS\""), "{yaml}");
+    assert_eq!(kjerne::aapning_uferdig(rot, 2025), None);
+}
