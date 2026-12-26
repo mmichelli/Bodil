@@ -338,7 +338,7 @@ impl Selskap {
         for p in rot["boersnoterte_aksjer"].as_vec().into_iter().flatten() {
             let isin = tekst(&p["isin"]);
             let dato = crate::veiviser::iso_dato(&tekst(&p["kjopt"])).ok_or_else(|| tr!("selskap.yaml: «kjopt» for {isin} under boersnoterte_aksjer er ikke en dato. Skriv den som ÅÅÅÅ-MM-DD.", isin = isin.clone()))?;
-            boers.push(Parti { isin: isin.clone(), navn: tekst(&p["navn"]), dato, antall: p["antall"].as_i64().unwrap_or(0), kost: kr(&p["kostpris"]) });
+            boers.push(Parti { isin: isin.clone(), navn: tekst(&p["navn"]), dato, antall: crate::megler::les_antall(&tekst(&p["antall"])).unwrap_or(0), kost: kr(&p["kostpris"]) });
             let ned = kr(&p["nedskrevet"]);
             match boers_nedskrevet.iter_mut().find(|(i, _)| *i == isin) {
                 Some(x) => x.1 += ned,
@@ -432,7 +432,7 @@ fn megleravvik(r: &Regnskap) -> Vec<String> {
     for rad in r.beholdning.iter().filter(|rad| rad.first().is_some_and(|c| crate::megler::gyldig_isin(c))) {
         let isin = &rad[0];
         let celle = |kol: usize| rad.get(kol).and_then(|c| til_ore(c)).unwrap_or(0);
-        let (antall, kostpris, verdi, nedskrevet) = (rad.get(2).and_then(|c| c.parse::<i64>().ok()).unwrap_or(0), celle(3), celle(4), celle(5));
+        let (antall, kostpris, verdi, nedskrevet) = (rad.get(2).and_then(|c| crate::megler::les_antall(c)).unwrap_or(0), celle(3), celle(4), celle(5));
         let egne = || partier.iter().filter(|p| p.isin == *isin);
         i_beholdningen += kostpris;
         if antall != egne().map(|p| p.antall).sum::<i64>() || kostpris != egne().map(|p| p.kost).sum::<i64>() {
@@ -469,7 +469,7 @@ pub fn beholdning(r: &Regnskap) -> Result<(Vec<Parti>, Vec<(String, i64)>), Stri
     let mut partier = Vec::new();
     for rad in &r.partier {
         let Some(isin) = isin(rad) else { continue };
-        let les = || Some(Parti { isin: isin.clone(), navn: rad.get(1)?.clone(), dato: rad.get(2).filter(|d| er_dato(d))?.clone(), antall: rad.get(3)?.parse().ok()?, kost: til_ore(rad.get(4)?)? });
+        let les = || Some(Parti { isin: isin.clone(), navn: rad.get(1)?.clone(), dato: rad.get(2).filter(|d| er_dato(d))?.clone(), antall: crate::megler::les_antall(rad.get(3)?)?, kost: til_ore(rad.get(4)?)? });
         partier.push(les().ok_or_else(|| uleselig(&isin, "Partier 31.12"))?);
     }
     let mut nedskrevet = Vec::new();

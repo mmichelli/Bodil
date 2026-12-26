@@ -1157,13 +1157,13 @@ nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Kont
 en: What is entered in the books must be documented (Bookkeeping Act § 10). The bank statement shows that the money went out, but not that it was interest on the loan. The lender's statement shows that.
 
 nb: Det er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
-en: That is outside what Ekorn keeps books for. The year stops, and an accountant must do the books for it.
+en: That is outside what Ekorn keeps books for. The year stops, and an accountant has to do the books for it.
 
 nb: Ditt svar, kontrollert mot lånet.
 en: Your answer, checked against the loan.
 
 nb: Et slikt lån står under kortsiktig gjeld, og det fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
-en: A loan like that is short-term debt, which Ekorn doesn't keep books for. The year stops, and an accountant must do the books for it.
+en: A loan like that is short-term debt, which Ekorn doesn't keep books for. The year stops, and an accountant has to do the books for it.
 
 nb: Føres som «andre langsiktige lån». Selskapet skylder långiveren pengene, og rentene føres ved årets slutt.
 en: Entered as “other long-term loans”. The company owes the lender the money, and the interest is entered at the end of the year.
@@ -1292,7 +1292,7 @@ nb: Lånet er gjort opp, helt eller delvis, uten at pengene gikk over kontoen, f
 en: The loan has been settled, in full or in part, without the money going through the account, for example by the lender buying shares from the company
 
 nb: Et oppgjør ved motregning står ikke i bankeksporten, og et salg av aksjer til långiveren som gjøres opp mot lånet, fører ikke Ekorn. Året stopper, og en regnskapsfører må føre det.
-en: A settlement by set-off isn't in the bank export, and Ekorn doesn't keep books for a sale of shares to the lender that is settled against the loan. The year stops, and an accountant must do the books for it.
+en: A settlement by set-off isn't in the bank export, and Ekorn doesn't keep books for a sale of shares to the lender that is settled against the loan. The year stops, and an accountant has to do the books for it.
 
 nb: Bankeksporten har beløp som til sammen er større enn Ekorn regner med (13 sifre i kroner). Kontroller fila.
 en: The amounts in the bank export add up to more than Ekorn handles (13 digits in kroner). Check the file.
@@ -1349,7 +1349,7 @@ nb: Lånet går fra {foer} til {etter}. Vedtok generalforsamlingen et utbytte, v
 en: The loan goes from {foer} to {etter}. If the general meeting decided a dividend, choose dividend instead: it is taxable for you, and a repayment isn't.
 
 nb: Lønn og honorar skal meldes til Skatteetaten og gir skattetrekk og arbeidsgiveravgift. Det er utenfor det Ekorn fører. Året stopper, og en regnskapsfører må føre det.
-en: Pay and fees must be reported to the Tax Administration, with tax withheld and employer's contributions paid. That is outside what Ekorn does. The year stops here, and an accountant must do the books.
+en: Pay and fees must be reported to the Tax Administration, with tax withheld and employer's contributions paid. That is outside what Ekorn does. The year stops here, and an accountant has to do the books.
 
 nb: Lønn, honorar eller annen betaling til deg
 en: Pay, a fee or some other payment to you
@@ -1375,8 +1375,8 @@ en: Equity is {ek} on 31.12.{aar}. If equity is lower than is sound, the board m
 nb: Styret foreslår {belop} i utbytte, men selskapet har {ledig} i banken når regninger, skatt og tidligere utbytte er betalt. Hvordan skal det betales, og er det nok igjen til å drive selskapet? Et utbytte skal bare deles ut når selskapet har forsvarlig egenkapital og likviditet etterpå (aksjeloven § 8-1 fjerde ledd).
 en: The board proposes a dividend of {belop}, but the company has {ledig} in the bank once bills, tax and earlier dividends are paid. How will it be paid, and is there enough left to run the company? A dividend may only be paid if the company has sound equity and liquidity afterwards (aksjeloven § 8-1, fourth paragraph).
 
-nb: Fritaksmetoden gjelder bare aksjeandelen i et fond (skatteloven § 10-20), og den regner Ekorn ikke ut. Året stopper, og en regnskapsfører må føre det.
-en: The exemption method covers only the share portion of a fund (skatteloven § 10-20), and Ekorn doesn't work that out. The year stops, and an accountant has to do the books.
+nb: Andeler i et norsk aksjefond fører Ekorn når fila med kjøpene og salgene er lagt ved, som for en konto hos megler (ekorn foer <år> --megler <fil>). For andre fond gjelder fritaksmetoden bare aksjeandelen (skatteloven § 10-20), og den regner Ekorn ikke ut. Uten fila stopper året, og en regnskapsfører må føre det.
+en: Ekorn books units in a Norwegian equity fund once the file with the purchases and sales is attached, as for an account at a broker (ekorn foer <year> --megler <file>). For other funds the exemption method only covers the share portion (skatteloven § 10-20), and Ekorn does not work that out. Without the file the year stops, and an accountant has to do the books.
 
 nb: Har selskapet andre bankkontoer enn den bankeksporten er fra? Tenk også på sparekonto, valutakonto, kontoer i andre banker og en konto hos Nordnet eller en annen megler.
 en: Does the company have other bank accounts than the one the bank export is from? Think of savings accounts, currency accounts, accounts at other banks and an account at Nordnet or another broker.
@@ -1390,8 +1390,8 @@ en: Money moved to an account at Nordnet or another broker
 nb: Teksten tyder på et fond eller en konto hos en megler. Det er ikke kjøp av aksjer i et selskap, og skattlegges ikke likt.
 en: The text suggests a fund or an account at a broker. That is not buying shares in a company, and it is not taxed the same way.
 
-nb: Teksten tyder på et fond eller en konto hos en megler. Gevinst på et fond er bare skattefri for aksjeandelen i det (skatteloven § 10-20). Er det et fond, velg «Noe annet»: da stopper året, og en regnskapsfører må føre det.
-en: The text suggests a fund or an account at a broker. A gain on a fund is tax-free only for its share portion (skatteloven § 10-20). If it is a fund, choose “Something else”: the year then stops, and an accountant has to do the books.
+nb: Teksten tyder på et fond eller en konto hos en megler. Andeler i norske aksjefond og aksjer hos en megler fører Ekorn fra en fil med kjøpene og salgene (ekorn foer <år> --megler <fil>). For andre fond er gevinsten bare skattefri for aksjeandelen (skatteloven § 10-20): velg «Noe annet», så stopper året, og en regnskapsfører må føre det.
+en: The text suggests a fund or an account at a broker. Ekorn books units in Norwegian equity funds and shares at a broker from a file with the purchases and sales (ekorn foer <year> --megler <file>). For other funds the gain is only tax-free for the share portion (skatteloven § 10-20): choose "Something else", and the year stops and an accountant has to do the books.
 
 nb: Utbytte som ikke er betalt
 en: Unpaid dividend
@@ -1612,8 +1612,8 @@ en: Ekorn compares it with what the lines in the file from the broker give. If t
 nb: En nedskrivning er en kostnad i regnskapet, men gir ikke fradrag i skatten. Stiger kursen igjen, føres nedskrivningen tilbake, aldri til mer enn kostprisen.
 en: A write-down is a cost in the accounts, but is not deductible for tax. If the price rises again, the write-down is reversed, never to more than cost.
 
-nb: Er alt dette aksjer i norske aksjeselskaper og allmennaksjeselskaper? {liste}
-en: Are all of these shares in Norwegian limited companies (AS or ASA)? {liste}
+nb: Er alt dette aksjer i norske aksjeselskaper og allmennaksjeselskaper, eller andeler i norske aksjefond? {liste}
+en: Are all of these shares in Norwegian limited companies (AS or ASA), or units in Norwegian equity funds? {liste}
 
 nb: Er verdien lavere enn kostprisen, skrives aksjene ned til markedsverdien. Er den høyere, står de til kostpris.
 en: If the value is lower than cost, the shares are written down to market value. If it is higher, they stand at cost.
@@ -1623,9 +1623,6 @@ en: A company registered abroad is not Norwegian, even if the share is traded in
 
 nb: Fila fra megleren, {dato}: «{linje}» er på {belop}, men det står bare {saldo} på kontoen hos megleren. Mangler et innskudd eller et salg i fila, legg det inn. Står linjene på samme dag i feil rekkefølge, rett rekkefølgen. Et lån hos megleren er utenfor det Ekorn fører.
 en: The file from the broker, {dato}: "{linje}" is for {belop}, but there is only {saldo} in the account at the broker. If a deposit or a sale is missing from the file, add it. If lines on the same day are in the wrong order, correct the order. A loan from the broker is outside what Ekorn handles.
-
-nb: Fond, børshandlede fond (ETF), egenkapitalbevis, obligasjoner, tegningsretter og andre verdipapirer fører Ekorn ikke, selv om nummeret (ISIN) begynner på NO. For et fond gjelder fritaksmetoden bare aksjeandelen i fondet (skatteloven § 10-20).
-en: Ekorn does not book funds, exchange-traded funds (ETFs), equity certificates, bonds, subscription rights or other securities, even when the number (ISIN) starts with NO. For a fund, the exemption method covers only its share portion (skatteloven § 10-20).
 
 nb: Har selskapet andre kontoer enn bankkontoen bankeksporten er fra, og kontoen hos megleren fila derfra gjelder? Tenk også på sparekonto, valutakonto, kontoer i andre banker og kontoer hos andre meglere.
 en: Does the company have other accounts than the bank account the bank export is from, and the account at the broker that the file from there covers? Think of savings accounts, currency accounts, accounts at other banks and accounts at other brokers too.
@@ -1660,9 +1657,6 @@ en: Write-down of listed shares
 nb: Nei, bare disse to kontoene
 en: No, only these two accounts
 
-nb: Nei, noe av det er fond, andre verdipapirer eller aksjer i utenlandske selskaper
-en: No, some of it is funds, other securities or shares in foreign companies
-
 nb: Oppgaven fra megleren over innskudd og beholdning 31.12.{aar}
 en: The broker's statement of cash and holdings on 31.12.{aar}
 
@@ -1681,8 +1675,8 @@ en: The transfer is not in the file from the broker with the same amount within 
 nb: Oversikten fra megleren over alle transaksjonene i {aar}
 en: The broker's overview of all the transactions in {aar}
 
-nb: Pengene er fortsatt selskapets, på en konto til hos megleren. Har selskapet aksjer i norske børsnoterte selskaper der, fører Ekorn kontoen når fila med bevegelsene hos megleren er lagt ved (ekorn foer <år> --megler <fil>). Uten den stopper året, og en regnskapsfører må føre det.
-en: The money is still the company's, in another account at the broker. If the company holds shares in Norwegian listed companies there, Ekorn books the account once the file with the movements at the broker has been added (ekorn foer <year> --megler <file>). Without it the year stops, and an accountant has to do the books.
+nb: Pengene er fortsatt selskapets, på en konto til hos megleren. Har selskapet aksjer i norske børsnoterte selskaper eller andeler i norske aksjefond der, fører Ekorn kontoen når fila med bevegelsene hos megleren er lagt ved (ekorn foer <år> --megler <fil>). Uten den stopper året, og en regnskapsfører må føre det.
+en: The money is still the company's, in another account at the broker. If the company holds shares in Norwegian listed companies or units in Norwegian equity funds there, Ekorn books the account once the file with the movements at the broker has been added (ekorn foer <year> --megler <file>). Without it the year stops, and an accountant has to do the books.
 
 nb: Penger på kontoen hos megleren 31.12.{aar}
 en: Cash in the account at the broker on 31.12.{aar}
@@ -1763,3 +1757,36 @@ en: Yes, an account at a broker with shares in Norwegian listed companies
 
 nb: Regnskapet skal ha med alle kontoene selskapet har. Ekorn fører én bankkonto, og én konto hos en megler når fila med bevegelsene der er lagt ved. Årsoppgaven fra banken viser alle kontoene selskapet har der.
 en: The accounts must include every account the company holds. Ekorn keeps the books for one bank account, and for one account at a broker once the file with the movements there has been added. The annual statement from the bank shows every account the company holds there.
+
+nb: Andeler i norske aksjefond fører Ekorn når aksjeandelen i fondet har vært over 80 prosent ved inngangen til hvert år selskapet har eid andelene. Da gjelder fritaksmetoden hele gevinsten og utdelingen (skatteloven § 10-20). Aksjeandelen står i årsoppgaven fra fondet.
+en: Ekorn books units in Norwegian equity funds when the fund's share portion has been above 80 percent at the start of every year the company has held the units. The exemption method then covers the whole gain and distribution (skatteloven § 10-20). The share portion is on the annual statement from the fund.
+
+nb: Andre fond (kombinasjonsfond, rentefond, børshandlede fond og utenlandske fond), egenkapitalbevis, obligasjoner, tegningsretter og andre verdipapirer fører Ekorn ikke, selv om nummeret (ISIN) begynner på NO. For slike fond gjelder fritaksmetoden bare aksjeandelen.
+en: Ekorn does not book other funds (balanced funds, bond funds, exchange-traded funds and foreign funds), equity certificates, bonds, subscription rights or other securities, even when the number (ISIN) starts with NO. For such funds the exemption method only covers the share portion.
+
+nb: Alt er aksjer i norske selskaper eller andeler i norske aksjefond
+en: Everything is shares in Norwegian companies or units in Norwegian equity funds
+
+nb: Da fører Ekorn andelene som aksjene: gevinst er skattefri, tap gir ikke fradrag, og tre prosent av en utdeling er skattepliktig.
+en: Ekorn then books the units like the shares: gains are tax-free, losses are not deductible, and three percent of a distribution is taxable.
+
+nb: Aksje i norsk selskap
+en: Share in a Norwegian company
+
+nb: Andel i norsk aksjefond, med aksjeandel over 80 prosent hvert år selskapet har eid det
+en: Unit in a Norwegian equity fund, with a share portion above 80 percent every year the company has held it
+
+nb: Nei, noe av det er andre fond, andre verdipapirer eller aksjer i utenlandske selskaper
+en: No, some of it is other funds, other securities or shares in foreign companies
+
+nb: Velg hva {papir} er: aksje i norsk selskap, eller andel i norsk aksjefond.
+en: Choose what {papir} is: a share in a Norwegian company, or a unit in a Norwegian equity fund.
+
+nb: {papir} er kjøpt i deler av en andel ({antall}), og kan ikke være aksjer. Er det andeler i et norsk aksjefond med aksjeandel over 80 prosent, velg det. Ellers er det utenfor det Ekorn fører.
+en: {papir} was bought in fractions of a unit ({antall}), so it cannot be shares. If it is units in a Norwegian equity fund with a share portion above 80 percent, choose that. Otherwise it is outside what Ekorn books.
+
+nb: {papir}, {antall} andeler: verdi 31.12.{aar}
+en: {papir}, {antall} units: value on 31.12.{aar}
+
+nb: Hva var aksjene og andelene hos megleren verdt 31.12.{aar}, ifølge oppgaven derfra over beholdningen?
+en: What were the shares and units at the broker worth on 31.12.{aar}, according to the broker's statement of holdings?

@@ -103,6 +103,21 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   andre kontoer har fått valget «en konto hos en megler», og stilles på nytt når fila er kommet.
 - Selskapsskjemaet regner med det som står hos megleren i `selskap.yaml` når åpningsbalansen summeres.
 
+### Aksjefond
+
+- **Andeler i norske aksjefond føres sammen med aksjene hos megleren,** når aksjeandelen i fondet har
+  vært over 80 prosent ved inngangen til hvert år selskapet har eid andelene (skatteloven § 10-20).
+  Veiviseren spør hva hvert verdipapir er. Gevinst og tap følger fritaksmetoden, en utdeling er utbytte
+  med tre prosent skattepliktig, og andelene står til det laveste av kostpris og verdien 31.12.
+- **Fila fra megleren kan ha deler av en andel,** med inntil fire desimaler. Deler av en aksje stopper
+  fortsatt året.
+- **Andeler kjøpt rett fra bankkontoen** føres med et innskudd og et kjøp samme dag i fila
+  (`docs/megler.md`).
+- Kombinasjonsfond, rentefond, børshandlede fond og utenlandske fond er fortsatt utenfor, og stopper
+  året.
+- Andelene står sammen med aksjene på «Markedsbaserte aksjer». Se `docs/megler.md` om linja «Andre
+  markedsbaserte finansielle instrumenter».
+
 ### Årsregnskapet
 
 - **Rentekostnadene står som «Annen rentekostnad».** Tidligere sto de på linjen for renter til foretak
