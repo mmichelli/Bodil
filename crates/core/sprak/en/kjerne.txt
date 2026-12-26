@@ -1407,3 +1407,63 @@ en: The write-down is larger than what the listed shares stand at in the balance
 
 nb: Reverseringen er større enn det som er skrevet ned. Aksjene skrives ikke opp over kostpris (regnskapsloven § 5-2).
 en: The reversal is larger than the amount written down. The shares are not written up above cost (regnskapsloven § 5-2).
+
+nb: {hvor}: «{isin}» er ikke et gyldig ISIN-nummer. Det står på sluttseddelen og i oversikten hos megleren, og har tolv tegn (for eksempel NO0010096985).
+en: {hvor}: "{isin}" is not a valid ISIN. It is on the contract note and in the broker's overview, and has twelve characters (for example NO0010096985).
+
+nb: {hvor}: {isin} er et utenlandsk verdipapir. Ekorn fører bare aksjer i norske selskaper hos megleren: for utenlandske aksjer gjelder fritaksmetoden ikke alltid, og utbyttet kan være trukket for kildeskatt. Avklar med regnskapsfører.
+en: {hvor}: {isin} is a foreign security. Ekorn only handles shares in Norwegian companies at the broker: for foreign shares the exemption method does not always apply, and tax may have been withheld from the dividend. Check with your accountant.
+
+nb: Fila fra megleren er tom. Den skal ha en overskrift med kolonnene dato, type, verdipapir, isin, antall og belop.
+en: The broker file is empty. It needs a header with the columns dato, type, verdipapir, isin, antall and belop.
+
+nb: Fila fra megleren mangler kolonnen «{navn}». Første linje er «{forste}». Ekorn leser kolonnene dato, type, verdipapir, isin, antall og belop.
+en: The broker file has no "{navn}" column. The first line is "{forste}". Ekorn reads the columns dato, type, verdipapir, isin, antall and belop.
+
+nb: Fila fra megleren, linje {n}
+en: The broker file, line {n}
+
+nb: {hvor}: har {felt} felt, men overskriften har {kolonner}.
+en: {hvor}: has {felt} fields, but the header has {kolonner}.
+
+nb: {hvor}: datoen {dato} ligger utenfor {aar}. Fila for {aar} skal bare ha linjer fra {aar}.
+en: {hvor}: the date {dato} is outside {aar}. The file for {aar} should only have lines from {aar}.
+
+nb: {hvor}: «{slag}» fører ikke Ekorn. Typene er innskudd, uttak, kjop, salg, utbytte, gebyr og rente. Splitt, fusjon, emisjon, tegningsretter og annet som endrer antall aksjer uten et kjøp eller salg, må avklares med regnskapsfører.
+en: {hvor}: Ekorn does not handle "{slag}". The types are innskudd, uttak, kjop, salg, utbytte, gebyr and rente. A split, merger, share issue, subscription rights or anything else that changes the number of shares without a purchase or sale needs to be checked with your accountant.
+
+nb: {hvor}: «{verdi}» er ikke et gyldig beløp. Beløpet skrives uten fortegn og er større enn null: typen sier om pengene gikk inn eller ut.
+en: {hvor}: "{verdi}" is not a valid amount. Write the amount without a sign and greater than zero: the type says whether the money came in or went out.
+
+nb: {hvor}: antallet «{verdi}» har desimaler. Det er andeler i et fond, ikke aksjer, og fond fører ikke Ekorn ennå: fritaksmetoden gjelder bare aksjeandelen i fondet (skatteloven § 10-20).
+en: {hvor}: the quantity "{verdi}" has decimals. Those are units in a fund, not shares, and Ekorn does not handle funds yet: the exemption method only applies to the share part of the fund (skatteloven § 10-20).
+
+nb: {hvor}: et kjøp eller salg må ha antall aksjer, som et helt tall over null. Her står «{verdi}».
+en: {hvor}: a purchase or sale needs the number of shares, as a whole number above zero. It says "{verdi}".
+
+nb: Beholdningen 01.01, {isin}
+en: Holdings at 1 January, {isin}
+
+nb: {hvor}: et parti må ha et antall over null og en kostpris som ikke er negativ.
+en: {hvor}: a lot needs a quantity above zero and a cost that is not negative.
+
+nb: Beholdningen 01.01, {isin}: nedskrivningen ({ned}) er større enn kostprisen ({kost}), eller negativ.
+en: Holdings at 1 January, {isin}: the write-down ({ned}) is larger than the cost ({kost}), or negative.
+
+nb: Fila fra megleren, {dato}
+en: The broker file, {dato}
+
+nb: {hvor}: utbytte fra {isin}, som selskapet ikke har eid hos megleren. Mangler et kjøp i fila, eller i beholdningen 01.01?
+en: {hvor}: dividend from {isin}, which the company has not held at the broker. Is a purchase missing from the file, or from the holdings at 1 January?
+
+nb: {hvor}: salg av {solgt} aksjer i {isin}, men selskapet eier {eid}. Mangler et kjøp i fila, eller i beholdningen 01.01?
+en: {hvor}: sale of {solgt} shares in {isin}, but the company holds {eid}. Is a purchase missing from the file, or from the holdings at 1 January?
+
+nb: Markedsverdien 31.12 mangler for {isin} ({navn}). Den står i oppgaven fra megleren over beholdningen ved årets slutt.
+en: The market value at 31 December is missing for {isin} ({navn}). It is in the broker's statement of holdings at the end of the year.
+
+nb: Markedsverdien for {isin} kan ikke være negativ.
+en: The market value for {isin} cannot be negative.
+
+nb: Det er oppgitt en markedsverdi for {isin}, men selskapet eier ikke det verdipapiret 31.12.
+en: A market value is given for {isin}, but the company does not hold that security at 31 December.
