@@ -245,6 +245,29 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   formuesverdien av dem. Aksjenoten sier at investeringene skrives ned ved verdifall som ikke
   ventes å gå over.
 
+### Kapitalforhøyelse
+
+- **Nye aksjer betalt i penger føres:** en kapitalforhøyelse der aksjonærene selskapet alt har,
+  tegner nye aksjer med samme pålydende, betaler dem inn på kontoen og får forhøyelsen registrert
+  i Foretaksregisteret samme år. Forhøyelsen skrives i `selskap.yaml` under `kapitalendringer`
+  (`selskap.example.yaml` viser hvordan), og i veiviseren svarer du «Aksjeinnskudd ved
+  kapitalforhøyelsen» på innbetalingene. De føres som aksjekapital og overkurs, og summen skal
+  være hele forhøyelsen. Protokollen og bekreftelsen fra Foretaksregisteret er påkrevde bilag.
+- **Utbytte etter forhøyelsen:** et utbytte vedtatt senere i året skal også gi dekning for den
+  nye aksjekapitalen (aksjeloven § 8-1 første ledd). Ekorn regner derfor økningen i
+  aksjekapitalen fra det som var igjen å dele ut i sist godkjente årsregnskap.
+- **Protokollen** viser aksjene og aksjekapitalen slik de er registrert på møtedatoen.
+- **Filene til myndighetene lages ikke** for et år med eller etter en kapitalforhøyelse.
+  Regnskapet er ført og kontrollert, og en regnskapsfører må sende inn.
+- **Utenfor fortsatt:** en forhøyelse som ikke er registrert i året den er betalt, nye
+  aksjonærer, høyere pålydende, innskudd i annet enn penger, gjeld som gjøres om til aksjer,
+  tilleggsinnbetaling uten nye aksjer, og tilbakebetaling av innskutt kapital. Svaret heter nå
+  «Annet innskudd av egenkapital», og stopper året som før.
+- I modellen er dette hendelsen `kapitalforhoyelse`, med egenskapen
+  `InnskuttKapitalBareInnbetalt` i `tla/Ekorn.tla` (den erstatter `InnskuttKapitalFast`) og
+  modellsjekken `tla/MCKapital.cfg`. Med `selskap.yaml` holder kontrollen det som er ført, opp
+  mot forhøyelsen i fila.
+
 ### Aksjefond
 
 - **Andeler i norske aksjefond føres sammen med aksjene hos megleren,** når aksjeandelen i fondet har

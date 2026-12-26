@@ -190,7 +190,10 @@ pub fn protokoll(md: &str, selskap_yaml: &str, moetedato: &str, vedtak_i_aaret: 
             format!("Generalforsamlingen vedtok at årets underskudd på {} dekkes av annen egenkapital. Det avsettes ikke utbytte.", kr(-resultat))
         });
     }
-    let liste = g.aksjonaerer()?;
+    // Aksjene og aksjekapitalen slik de er registrert på møtedatoen: en kapitalforhøyelse
+    // gjelder fra den er registrert i Foretaksregisteret (aksjeloven § 10-10).
+    let moete_iso = dato.format("%Y-%m-%d").to_string();
+    let liste: Vec<(String, i64)> = g.aksjonaerer()?.into_iter().zip(g.selskap.aksjer_ved(&moete_iso)).map(|((navn, _), antall)| (navn, antall)).collect();
     let aksjonaerer: Vec<String> = liste.iter().map(|(navn, antall)| format!("- {navn}, {antall} aksjer")).collect();
     // Én aksjeeier: forenklet generalforsamling uten møte (aksjeloven §§ 5-7 og 5-7 a), signert
     // av styreleder. Flere: møte, med møteleder og en til som signerer (§§ 5-12 og 5-16).
@@ -244,7 +247,7 @@ Det forelå ingen øvrige saker.{hevet}\n\n\
         resultat = kr(resultat),
         punkt3 = punkt3.iter().map(|p| format!("- {p}")).collect::<Vec<_>>().join("\n"),
         hevet = if en { "" } else { " Møtet ble hevet." },
-        aksjekapital = kr(g.selskap.aksjekapital),
+        aksjekapital = kr(g.selskap.aksjekapital_ved(&moete_iso)),
         versjon = env!("CARGO_PKG_VERSION"),
     );
     Ok(med_kontrollkode(&tekst))
@@ -421,6 +424,11 @@ fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: 
         if g.selskapsfelt(felt).is_empty() {
             return Err(tr!("selskap.yaml mangler selskap.{felt}.", felt));
         }
+    }
+    // Etter en kapitalforhøyelse skal aksjonærregisteroppgaven og skattemeldingen vise de nye
+    // aksjene og det som er skutt inn. Det lager ikke Ekorn ennå, og da lages ingen av filene.
+    if let Some(k) = g.selskap.kapitalendringer.iter().find(|k| k.aar() <= aar) {
+        return Err(tr!("selskap.yaml har en kapitalforhøyelse som ble registrert {registrert}. Regnskapet for {aar} er ført og kontrollert, men Ekorn lager ikke filene til myndighetene for et år med eller etter en kapitalforhøyelse: aksjonærregisteroppgaven og skattemeldingen skal vise de nye aksjene og det som er skutt inn. En regnskapsfører må sende inn {aar}. Gi dem det Ekorn har kommet fram til: ekorn regnskapsforer {aar}.", registrert = crate::veiviser::dato_no(&k.registrert), aar));
     }
     let foerste_aar = g.selskap.stiftelsesaar == Some(aar);
     let stiftelsesdato = g.selskapsfelt("stiftelsesdato");
