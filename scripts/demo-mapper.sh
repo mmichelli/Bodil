@@ -70,6 +70,7 @@ svar() {
     '"valg":"vedtatt","felt":{"vedtaksdato":"2025-06-01","slag":"ordinaert","fjor_godkjent":"2025-06-01"}' \
     '"valg":"nei"' \
     '"valg":"nei"' \
+    '"valg":"ja"' \
     '"valg":"langsiktig"' \
     '"valg":"oppgi","felt":{"belop":"67413"}' \
     '"valg":"ingen"' \
