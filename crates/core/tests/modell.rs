@@ -676,3 +676,44 @@ fn utbytte_rente_og_gebyr_hos_megleren() {
     assert_eq!(tall(&slutt, "skattepliktig_inntekt_foer_fradrag"), 3_000 + 5_000 - 9_900);
     assert_eq!(tall(&slutt, "innskudd_hos_megler"), t.bal.megler);
 }
+
+/// Kildeskatt trukket i utlandet på et utbytte er skattekostnad. Den gir verken fradrag i
+/// inntekten eller i norsk skatt (skatteloven § 16-20 første ledd), og tre prosent regnes av
+/// hele utbyttet.
+#[test]
+fn kildeskatt_paa_utbytte_fra_utlandet_er_skattekostnad() {
+    let t = kjor(&[H::TilMegler { belop: 2_000_000 }, H::UtbytteMarked { belop: 100_000 }, H::KildeskattMarked { belop: 15_000 }]);
+    assert_eq!((t.bal.megler, t.res.utb_andre, t.res.kildeskatt), (2_085_000, 100_000, 15_000));
+    let slutt = steg(&t, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!(tall(&slutt, "skattepliktig_utbytte"), 3_000);
+    assert_eq!(tall(&slutt, "skattepliktig_inntekt_foer_fradrag"), 3_000);
+    assert_eq!(tall(&slutt, "kildeskatt"), 15_000);
+    // 22 % av 30 kr er 6,60 kr, rundet ned til 6 kr. Bare den er gjeld til Skatteetaten.
+    assert_eq!((tall(&slutt, "skattekostnad"), tall(&slutt, "betalbar_skatt")), (600 + 15_000, 600));
+    assert_eq!(tall(&slutt, "aarsresultat"), 100_000 - 15_600);
+}
+
+#[test]
+fn kildeskatt_har_vakter() {
+    let t = kjor(&[H::TilMegler { belop: 2_000_000 }, H::UtbytteMarked { belop: 100_000 }]);
+    for belop in [0, -1, 100_001] {
+        assert!(t.utfoer(&H::KildeskattMarked { belop }).is_none(), "{belop}");
+    }
+    // Aldri mer enn årets utbytte i alt.
+    let trukket = steg(&t, H::KildeskattMarked { belop: 60_000 });
+    assert!(trukket.utfoer(&H::KildeskattMarked { belop: 40_001 }).is_none());
+    steg(&trukket, H::KildeskattMarked { belop: 40_000 });
+    // Uten utbytte er det ingen kildeskatt.
+    assert!(kjor(&[H::TilMegler { belop: 2_000_000 }]).utfoer(&H::KildeskattMarked { belop: 100 }).is_none());
+}
+
+/// Et fremført underskudd fjerner den norske skatten, men ikke kildeskatten.
+#[test]
+fn kildeskatt_staar_selv_om_underskuddet_dekker_inntekten() {
+    let mut t = Tilstand::ny(&Aapning { fremfoert: 1_000_000, ..aapning() });
+    for h in [H::TilMegler { belop: 2_000_000 }, H::UtbytteMarked { belop: 100_000 }, H::KildeskattMarked { belop: 15_000 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }] {
+        t = steg(&t, h);
+    }
+    assert_eq!((tall(&t, "skattekostnad"), tall(&t, "betalbar_skatt"), tall(&t, "anvendt_fremfoert_underskudd")), (15_000, 0, 3_000));
+    assert_eq!(tall(&t, "underskudd_til_fremfoering_neste_aar"), 997_000);
+}

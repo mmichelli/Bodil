@@ -516,10 +516,18 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
         let (foert, beregnet) = (config::les_aarsregnskap(&yaml).map(|r| r.resultat.skattekostnad).unwrap_or(0.0), b.beregning.beregnet_skatt);
         // Fjorårets skatt under 100 kr som ikke kreves inn, er trukket fra skattekostnaden i
         // regnskapet, men er ikke en del av årets skatt (skattebetalingsforskriften § 10-4-1).
-        let ikke_krevd = trygt::les(rot, rot.join(aar.to_string()).join("regnskap.md")).ok().and_then(|md| spor::les_regnskap(&md).ok()).and_then(|r| spor::skatt_ikke_krevd(&r)).unwrap_or(0);
-        let foert_aarets = foert + ikke_krevd as f64 / 100.0;
+        // Kildeskatt trukket i utlandet på utbytte står også i skattekostnaden, og er heller
+        // ikke en del av årets norske skatt (skatteloven § 16-20 første ledd).
+        let regnskapet = trygt::les(rot, rot.join(aar.to_string()).join("regnskap.md")).ok().and_then(|md| spor::les_regnskap(&md).ok());
+        let ikke_krevd = regnskapet.as_ref().and_then(spor::skatt_ikke_krevd).unwrap_or(0);
+        let kildeskatt = regnskapet.as_ref().and_then(spor::kildeskatt).unwrap_or(0);
+        let foert_aarets = foert + (ikke_krevd - kildeskatt) as f64 / 100.0;
         let (beregnet, foert, foert_aarets) = (kr(beregnet), kr(foert), kr(foert_aarets));
-        if ikke_krevd != 0 {
+        if kildeskatt != 0 && ikke_krevd == 0 {
+            merknader.push(tr!("Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}: årets skatt og {kildeskatt} i kildeskatt trukket i utlandet.", beregnet, foert, kildeskatt = crate::regnskap::kr(kildeskatt)));
+        } else if kildeskatt != 0 {
+            merknader.push(tr!("Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}: årets skatt og {kildeskatt} i kildeskatt trukket i utlandet, minus {ikke_krevd} i skatt for fjoråret som ikke kreves inn.", beregnet, foert, kildeskatt = crate::regnskap::kr(kildeskatt), ikke_krevd = crate::regnskap::kr(ikke_krevd)));
+        } else if ikke_krevd != 0 {
             merknader.push(tr!("Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}: årets skatt minus {ikke_krevd} i skatt for fjoråret som ikke kreves inn.", beregnet, foert, ikke_krevd = crate::regnskap::kr(ikke_krevd)));
         } else {
             merknader.push(tr!("Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}.", beregnet, foert));

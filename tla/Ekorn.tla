@@ -81,12 +81,13 @@ RenteTerskel == 5000000
 NullRes == [drift |-> 0, utbFritatt |-> 0, utbDatterSjablon |-> 0, utbAndre |-> 0,
             fin |-> 0, rente |-> 0, gevinst |-> 0, tap |-> 0,
             vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, ikkeKrevd |-> 0,
-            nedskrevet |-> 0, reversert |-> 0]
+            nedskrevet |-> 0, reversert |-> 0, kildeskatt |-> 0]
 
 NullFjor == [drift |-> 0, utbDatter |-> 0, utbAndre |-> 0, fin |-> 0, rente |-> 0,
              gevinst |-> 0, tap |-> 0, nedskrevet |-> 0, reversert |-> 0,
              sklUtbytte |-> 0, sklInntekt |-> 0,
-             anvendt |-> 0, skattekostnad |-> 0, skattIkkeKrevd |-> 0, aarsresultat |-> 0,
+             anvendt |-> 0, skattekostnad |-> 0, skattIkkeKrevd |-> 0, kildeskatt |-> 0,
+             aarsresultat |-> 0,
              vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, avsetning |-> 0]
 
 Min(a, b) == IF a < b THEN a ELSE b
@@ -124,10 +125,10 @@ ResultatHittil ==
     + res.reversert - res.tap - res.nedskrevet - res.drift - res.rente
 
 \* Utbytte vedtatt i året reduserer egenkapitalen det året, også når det ikke er
-\* betalt. Skatt som ikke kreves inn, øker den.
+\* betalt. Skatt som ikke kreves inn, øker den, og kildeskatt reduserer den.
 Egenkapital ==
     bal.aksjekapital + bal.overkurs + bal.annenEK + ResultatHittil + res.ikkeKrevd
-    - res.vedtatt
+    - res.kildeskatt - res.vedtatt
 
 Gjeld == bal.laan + bal.andreLaan + bal.lev + bal.skatt + bal.avsatt
 
@@ -156,9 +157,10 @@ Anvendt(u) == IF SklInntekt(u) > 0 THEN Min(SklInntekt(u), FremfoertKroner) ELSE
 Skattekostnad(u) ==
     RundNed(22 * (IF SklInntekt(u) > 0 THEN SklInntekt(u) - Anvendt(u) ELSE 0), 100)
 
-\* Skattekostnaden i resultatregnskapet: årets skatt minus fjorårets skatt som
-\* ikke kreves inn. En permanent forskjell: skattepliktig inntekt endres ikke.
-SumSkattekostnad(u) == Skattekostnad(u) - res.ikkeKrevd
+\* Skattekostnaden i resultatregnskapet: årets skatt og kildeskatt trukket i
+\* utlandet, minus fjorårets skatt som ikke kreves inn. Permanente forskjeller:
+\* skattepliktig inntekt endres ikke.
+SumSkattekostnad(u) == Skattekostnad(u) + res.kildeskatt - res.ikkeKrevd
 
 Aarsresultat(u) == ResultatHittil - u - SumSkattekostnad(u)
 
@@ -244,6 +246,8 @@ Bilag(h) ==
               @@ (8079 :> -h.nedskrevet)>>
       [] h.type = "utbytte_marked" ->
             <<(1930 :> h.belop) @@ (8071 :> -h.belop)>>
+      [] h.type = "kildeskatt_marked" ->
+            <<(8300 :> h.belop) @@ (1930 :> -h.belop)>>
       [] h.type = "rente_megler" ->
             <<(1930 :> h.belop) @@ (8050 :> -h.belop)>>
       [] h.type = "kostnad_megler" ->
@@ -536,6 +540,20 @@ UtbytteMarked(h) ==
     /\ res' = [res EXCEPT !.utbAndre = @ + h.belop]
     /\ Uendret
 
+\* Kildeskatt trukket i utlandet på utbytte fra en aksje hos megleren. Utbyttet er
+\* ført med hele beløpet, og tre prosent regnes av det. Skatten er skattekostnad:
+\* «Det gis ikke fradrag for skatt betalt i fremmed stat av inntekt som er
+\* skattepliktig etter § 2-38 sjette ledd» (skatteloven § 16-20 første ledd).
+\* Aldri mer enn årets utbytte.
+KildeskattMarked(h) ==
+    /\ h.type = "kildeskatt_marked"
+    /\ h.belop > 0
+    /\ h.belop <= bal.megler
+    /\ res.kildeskatt + h.belop <= res.utbAndre
+    /\ bal' = [bal EXCEPT !.megler = @ - h.belop]
+    /\ res' = [res EXCEPT !.kildeskatt = @ + h.belop]
+    /\ Uendret
+
 RenteMegler(h) ==
     /\ h.type = "rente_megler"
     /\ h.belop > 0
@@ -604,6 +622,7 @@ Aarsslutt(h) ==
                        anvendt |-> Anvendt(u),
                        skattekostnad |-> SumSkattekostnad(u),
                        skattIkkeKrevd |-> res.ikkeKrevd,
+                       kildeskatt |-> res.kildeskatt,
                        aarsresultat |-> Aarsresultat(u),
                        vedtatt |-> res.vedtatt,
                        vedtattUbetalt |-> res.vedtattUbetalt,
@@ -638,6 +657,7 @@ Modell(h) ==
     \/ KjopMarked(h)
     \/ SalgMarked(h)
     \/ UtbytteMarked(h)
+    \/ KildeskattMarked(h)
     \/ RenteMegler(h)
     \/ KostnadMegler(h)
     \/ NedskrivningMarked(h)
@@ -695,7 +715,7 @@ HovedbokStemmer ==
     /\ saldo[8178] = res.tap
     /\ -saldo[8079] = res.reversert
     /\ saldo[8115] = res.nedskrevet
-    /\ saldo[8300] = -res.ikkeKrevd
+    /\ saldo[8300] = res.kildeskatt - res.ikkeKrevd
     /\ saldo[8920] = 0 /\ saldo[8960] = 0
 
 \* Et avsluttet år er disponert fullt ut: resultatkontoene går i null, og
@@ -728,11 +748,16 @@ UtdelingHarDekning ==
     /\ fjor.avsetning > 0 => friEKSist >= 0
     /\ fjor.vedtatt > 0 => bal.overkurs + friEKSist >= 0
 
-\* Skatt betales ikke så lenge det står fremførbart underskudd igjen.
-IngenSkattMedUnderskudd == fjor.skattekostnad > 0 => fremfoert = 0
+\* Norsk skatt betales ikke så lenge det står fremførbart underskudd igjen.
+\* Kildeskatten er trukket i utlandet uansett.
+IngenSkattMedUnderskudd == fjor.skattekostnad - fjor.kildeskatt > 0 => fremfoert = 0
 
-\* Skattekostnad forutsetter positiv skattepliktig inntekt.
-SkattKreverInntekt == fjor.skattekostnad > 0 => fjor.sklInntekt > fjor.anvendt
+\* Norsk skatt forutsetter positiv skattepliktig inntekt.
+SkattKreverInntekt ==
+    fjor.skattekostnad - fjor.kildeskatt > 0 => fjor.sklInntekt > fjor.anvendt
+
+\* Kildeskatten er trukket av årets utbytte, og er aldri større enn det.
+KildeskattUnderUtbytte == res.kildeskatt >= 0 /\ res.kildeskatt <= res.utbAndre
 
 \* Skatt som ikke kreves inn: aldri mer enn skatten 01.01, og bare når den var
 \* under 100 kr.

@@ -1790,3 +1790,30 @@ en: {papir}, {antall} units: value on 31.12.{aar}
 
 nb: Hva var aksjene og andelene hos megleren verdt 31.12.{aar}, ifølge oppgaven derfra over beholdningen?
 en: What were the shares and units at the broker worth on 31.12.{aar}, according to the broker's statement of holdings?
+
+nb: Aksje i et selskap som hører hjemme i {land}
+en: Share in a company resident in {land}
+
+nb: Aksjer i selskaper som hører hjemme i et annet EØS-land, fører Ekorn som norske aksjer: fritaksmetoden gjelder også for dem (skatteloven § 2-38 annet ledd a). Landkoden i ISIN-nummeret sier hvor verdipapiret er utstedt. Du bekrefter at selskapet hører hjemme i det landet.
+en: Ekorn books shares in companies resident in another EEA country like Norwegian shares: the exemption method covers them too (skatteloven § 2-38 second paragraph a). The country code in the ISIN says where the security was issued. You confirm that the company is resident in that country.
+
+nb: Alt er aksjer i selskaper i landet som står ved hvert av dem, eller andeler i norske aksjefond
+en: Everything is shares in companies in the country shown next to each, or units in Norwegian equity funds
+
+nb: Er alt dette aksjer i selskaper som hører hjemme i Norge eller et annet EØS-land, eller andeler i norske aksjefond? {liste}
+en: Are all of these shares in companies resident in Norway or another EEA country, or units in Norwegian equity funds? {liste}
+
+nb: Et depotbevis på en aksje i et selskap utenfor EØS (for eksempel et svensk depotbevis, SDR), et fond og et børshandlet fond med utenlandsk ISIN-nummer er ikke en aksje i et selskap i landet. Da er svaret nei.
+en: A depositary receipt (a Swedish SDR, for example) issued on a share in a company outside the EEA, a fund and an exchange-traded fund with a foreign ISIN are not shares in a company in that country. The answer is then no.
+
+nb: Har landet trukket kildeskatt av utbyttet, står utbyttet i fila med hele beløpet og kildeskatten på en egen linje. Kildeskatten gir ikke fradrag i norsk skatt (skatteloven § 16-20 første ledd).
+en: If the country has withheld tax on the dividend, the file has the dividend in full and the withholding tax on a line of its own. The withholding tax gives no deduction in Norwegian tax (skatteloven § 16-20 first paragraph).
+
+nb: Kildeskatt på utbytte fra utlandet
+en: Withholding tax on dividends from abroad
+
+nb: {kildeskatt} er trukket i kildeskatt i utlandet på årets utbytte. Den står i skattekostnaden, og gir verken fradrag i inntekten eller i norsk skatt (skatteloven § 16-20 første ledd). Har landet trukket mer enn skatteavtalen med Norge tillater, kan det overskytende søkes tilbake derfra. En slik tilbakebetaling fører Ekorn ikke: avklar den med regnskapsfører.
+en: {kildeskatt} was withheld abroad on the year's dividends. It is part of the tax expense, and gives no deduction in income or in Norwegian tax (skatteloven § 16-20 first paragraph). If the country withheld more than its tax treaty with Norway allows, the excess can be reclaimed from that country. Ekorn doesn't book such a refund: check it with your accountant.
+
+nb: {papir} har et utenlandsk ISIN-nummer ({land}). Velg alternativet under, og bekreft der at selskapet hører hjemme i {land}.
+en: {papir} has a foreign ISIN ({land}). Choose the option below, and confirm there that the company is resident in {land}.

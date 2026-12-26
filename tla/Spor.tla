@@ -73,6 +73,7 @@ Beregnet ==
      <<"reversering_av_nedskrivning", fjor.reversert>>,
      <<"skattekostnad", fjor.skattekostnad>>,
      <<"skatt_ikke_krevd", fjor.skattIkkeKrevd>>,
+     <<"kildeskatt", fjor.kildeskatt>>,
      <<"aarsresultat", fjor.aarsresultat>>,
      <<"skattepliktig_utbytte", fjor.sklUtbytte>>,
      <<"skattepliktig_inntekt_foer_fradrag", fjor.sklInntekt>>,

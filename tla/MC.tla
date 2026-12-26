@@ -65,6 +65,7 @@ MCMarkedHendelser ==
     \cup [type : {"til_megler"}, belop : {10}]
     \cup [type : {"fra_megler", "kostnad_megler", "reversering_marked"}, belop : {4}]
     \cup [type : {"utbytte_marked", "rente_megler"}, belop : {40}]
+    \cup [type : {"kildeskatt_marked"}, belop : {4}]
     \cup [type : {"salg_marked"}, belop : {1, 10}, kost : {4, 10}, nedskrevet : {0, 4}]
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 

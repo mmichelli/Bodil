@@ -1,6 +1,6 @@
 # Børsnoterte aksjer og aksjefond på konto hos megler
 
-Har selskapet en konto hos en megler med aksjer i norske børsnoterte selskaper eller andeler i norske aksjefond, fører Ekorn den fra en fil med årets bevegelser der, ved siden av bankfila. Regnskapsreglene står i [modellen](modellen.md#børsnoterte-aksjer).
+Har selskapet en konto hos en megler med børsnoterte aksjer i selskaper i Norge og andre EØS-land, eller andeler i norske aksjefond, fører Ekorn den fra en fil med årets bevegelser der, ved siden av bankfila. Regnskapsreglene står i [modellen](modellen.md#børsnoterte-aksjer).
 
 ## Fila
 
@@ -22,7 +22,8 @@ dato;type;verdipapir;isin;antall;belop
 | `uttak` | Penger fra megleren tilbake til bankkontoen | Det som gikk ut |
 | `kjop` | Kjøp av aksjer eller andeler. Trenger `isin` og `antall` | Det du betalte, med kurtasjen |
 | `salg` | Salg av aksjer eller andeler. Trenger `isin` og `antall` | Det du fikk, etter kurtasjen |
-| `utbytte` | Utbytte, eller utdeling fra et fond, satt inn på kontoen. Trenger `isin` | Det som kom inn |
+| `utbytte` | Utbytte, eller utdeling fra et fond, satt inn på kontoen. Trenger `isin` | Det som kom inn. Er det trukket kildeskatt i utlandet: hele utbyttet, før kildeskatten |
+| `kildeskatt` | Kildeskatt et annet land har trukket av utbyttet. Trenger `isin` | Det som ble trukket |
 | `rente` | Renter megleren har godskrevet kontoen | Det som kom inn |
 | `gebyr` | Gebyr megleren har trukket fra kontoen, utenom kurtasje | Det som gikk ut |
 
@@ -35,6 +36,23 @@ ekorn foer 2026 --bank ~/Nedlastinger/kontoutskrift.csv --megler ~/Nedlastinger/
 I vinduet ber veiviseren om fila når den trengs: når selskapet hadde noe hos megleren ved inngangen til året, når du svarer at penger på en banklinje er flyttet til en megler, og når du svarer at selskapet har en konto hos en megler på spørsmålet om andre kontoer. Da viser den «Velg fila fra megleren …», og går videre når fila er lagt inn. Fra terminalen stopper året på det samme svaret til fila er lagt ved, og spørsmålet om andre kontoer stilles på nytt etterpå, siden det da gjelder begge kontoene.
 
 Ekorn kopierer fila inn i `2026/megler.csv` og lar originalen stå. Kan den ikke leses, legges den ikke inn, og meldingen sier hvilken linje som er feil. Som bankfila ligger den ikke i git, men den blir med i låsen og i den krypterte kopien.
+
+## Aksjer i selskaper i andre EØS-land
+
+Fritaksmetoden gjelder også aksjer i selskaper som hører hjemme i et annet EØS-land (skatteloven § 2-38 annet ledd a), så Ekorn fører dem som de norske: gevinst er skattefri, tap gir ikke fradrag, og tre prosent av utbyttet er skattepliktig.
+
+- **Landene:** Sverige, Danmark, Finland, Island, Tyskland, Frankrike, Nederland, Belgia, Østerrike, Italia, Spania, Portugal, Hellas, Luxembourg, Polen, Tsjekkia, Slovakia, Slovenia og Kroatia. Lista er Ekorns egen: EØS-land der den alminnelige selskapsskatten ligger godt over to tredjedeler av den norske, så landet ikke er et lavskatteland (skatteloven § 10-63). For et lavskatteland i EØS gjelder fritaksmetoden bare når selskapet er reelt etablert der (§ 2-38 tredje ledd a), og det vurderer Ekorn ikke. Utenfor EØS gjelder den ikke for slike aksjer (§ 2-38 tredje ledd b til d).
+- **Du bekrefter landet.** Landkoden i ISIN-nummeret sier hvor verdipapiret er utstedt. Veiviseren spør om selskapet hører hjemme der. Et depotbevis (for eksempel et svensk SDR) på en aksje i et selskap utenfor EØS er ikke en aksje i et svensk selskap, og stopper året.
+- **Kildeskatt.** Har landet trukket skatt av utbyttet, skriver du utbyttet med hele beløpet og kildeskatten på en egen linje:
+
+  ```
+  2026-04-10;utbytte;Volvo B;SE0000115446;;1000
+  2026-04-10;kildeskatt;Volvo B;SE0000115446;;150
+  ```
+
+  Kildeskatten føres som skattekostnad. Den gir ikke fradrag i norsk skatt: «Det gis ikke fradrag for skatt betalt i fremmed stat av inntekt som er skattepliktig etter § 2-38 sjette ledd» (skatteloven § 16-20 første ledd). Ekorn trekker den heller ikke fra i inntekten. I skattemeldingen legges skattekostnaden til, slik at den ikke reduserer skattepliktig inntekt.
+- **Beløpene er i kroner,** slik megleren har ført dem på kontoen. En konto i annen valuta hos megleren er utenfor.
+- **For mye trukket kildeskatt** kan søkes tilbake fra landet når skatteavtalen med Norge gir lavere sats. En slik tilbakebetaling fører Ekorn ikke: avklar den med regnskapsfører.
 
 ## Andeler i aksjefond
 
@@ -72,6 +90,7 @@ To bilag kreves: oversikten fra megleren over alle transaksjonene i året, og op
 | Reversering av nedskrivning, også den som løses opp når nedskrevne aksjer selges | Annen finansinntekt, på egen linje | 8079 |
 | Gevinst og tap ved salg | Som for andre aksjer | 8074 og 8174 |
 | Utbytte | Utbytte fra andre aksjer | 8090 |
+| Kildeskatt trukket i utlandet på utbytte | Skattekostnad på ordinært resultat, sammen med årets skatt | 8300, og lagt til i inntekten som skattekostnad |
 
 - **Skatten.** Nedskrivningen gir ikke fradrag, og reverseringen er ikke inntekt. De står som permanente forskjeller i næringsspesifikasjonen, sammen med gevinst, tap og utbytte (fritaksmetoden, skatteloven § 2-38). Av utbyttet er 3 % skattepliktig.
 - **Formuen bak aksjene i selskapet.** De børsnoterte aksjene teller med markedsverdien 31.12, ikke med det de står til i balansen (skatteloven § 4-12). Ekorn henter tallet fra regnskapet. Formuesverdien `ekorn config` spør om, gjelder bare aksjer som ikke er børsnoterte.
@@ -107,7 +126,8 @@ Skjemaet for selskapet i vinduet har ikke felt for dette. Legg linjene inn i `se
 
 ## Det som stopper året
 
-- Utenlandske verdipapirer (et ISIN-nummer som ikke begynner på `NO`), andre fond enn norske aksjefond, og annet enn aksjer og andeler.
+- Verdipapirer fra land utenfor lista over (USA, Storbritannia, Sveits, Irland og andre), depotbevis, andre fond enn norske aksjefond, og annet enn aksjer og andeler.
+- Kildeskatt som er større enn årets utbytte fra verdipapiret, og kildeskatt på et norsk verdipapir.
 - Splitt, fusjon, emisjon, tegningsretter og annet som endrer antall aksjer uten et kjøp eller salg.
 - Tilbakebetaling av innbetalt kapital fra et selskap du eier aksjer i. Den er ikke utbytte: den reduserer kostprisen, og Ekorn fører den ikke. Skriv den ikke som `utbytte` i fila.
 - Deler av en aksje. Deler av en andel i et aksjefond går bra.

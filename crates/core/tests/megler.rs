@@ -46,7 +46,7 @@ fn en_eksport_med_nyeste_linje_foerst_snus() {
 #[test]
 fn det_ekorn_ikke_foerer_stopper_med_en_forklaring() {
     let feil = |linje: &str| les_megler(&fil(&[linje]), 2026).unwrap_err();
-    assert!(feil("2026-02-02;kjop;Apple;US0378331005;10;2500").contains("utenlandsk"), "{}", feil("2026-02-02;kjop;Apple;US0378331005;10;2500"));
+    assert!(feil("2026-02-02;kjop;Apple;US0378331005;10;2500").contains("landkoden US"), "{}", feil("2026-02-02;kjop;Apple;US0378331005;10;2500"));
     // Deler av en andel leses: veiviseren spør hva verdipapiret er. Mer enn fire desimaler er ikke et antall.
     assert_eq!(les_megler(&fil(&["2026-02-02;kjop;Fond;NO0010096985;10,5;2500"]), 2026).unwrap()[0].antall, 105_000);
     assert!(feil("2026-02-02;kjop;Fond;NO0010096985;10,55555;2500").contains("fire desimaler"));

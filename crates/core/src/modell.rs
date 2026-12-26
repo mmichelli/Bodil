@@ -102,6 +102,8 @@ pub struct Lopende {
     pub nedskrevet: i64,
     /// Tidligere nedskrivning som er reversert, eller gått ut ved salg.
     pub reversert: i64,
+    /// Kildeskatt trukket i utlandet på utbytte. Skattekostnad, uten fradrag i norsk skatt.
+    pub kildeskatt: i64,
 }
 
 /// Tallene fra sist avsluttede år.
@@ -119,9 +121,10 @@ pub struct Fjor {
     pub skl_utbytte: i64,
     pub skl_inntekt: i64,
     pub anvendt: i64,
-    /// Årets skatt minus fjorårets skatt som ikke kreves inn. Kan være negativ.
+    /// Årets skatt og kildeskatten, minus fjorårets skatt som ikke kreves inn. Kan være negativ.
     pub skattekostnad: i64,
     pub skatt_ikke_krevd: i64,
+    pub kildeskatt: i64,
     pub aarsresultat: i64,
     pub vedtatt: i64,
     pub vedtatt_ubetalt: i64,
@@ -230,6 +233,9 @@ pub enum Hendelse {
     SalgMarked { belop: i64, kost: i64, nedskrevet: i64 },
     /// Utbytte fra børsnoterte aksjer, inn på kontoen hos megleren.
     UtbytteMarked { belop: i64 },
+    /// Kildeskatt trukket i utlandet på utbytte fra en aksje hos megleren. Utbyttet er ført
+    /// med hele beløpet, og skatten går ut av kontoen hos megleren.
+    KildeskattMarked { belop: i64 },
     /// Renter på kontoen hos megleren.
     RenteMegler { belop: i64 },
     /// Gebyr megleren har trukket fra kontoen.
@@ -269,6 +275,7 @@ impl Hendelse {
             Self::KjopMarked { .. } => "kjop_marked",
             Self::SalgMarked { .. } => "salg_marked",
             Self::UtbytteMarked { .. } => "utbytte_marked",
+            Self::KildeskattMarked { .. } => "kildeskatt_marked",
             Self::RenteMegler { .. } => "rente_megler",
             Self::KostnadMegler { .. } => "kostnad_megler",
             Self::NedskrivningMarked { .. } => "nedskrivning_marked",
@@ -301,6 +308,7 @@ impl Hendelse {
             | Self::KjopMarked { belop }
             | Self::SalgMarked { belop, .. }
             | Self::UtbytteMarked { belop }
+            | Self::KildeskattMarked { belop }
             | Self::RenteMegler { belop }
             | Self::KostnadMegler { belop } => Some(*belop),
             Self::SkattIkkeKrevd { .. } | Self::RenterLagtTilLaan { .. } | Self::UtbytteVedtattUbetalt { .. } | Self::NedskrivningMarked { .. } | Self::ReverseringMarked { .. } | Self::Aarsslutt { .. } => None,
@@ -394,9 +402,9 @@ impl Tilstand {
     }
 
     /// Utbytte vedtatt i året reduserer egenkapitalen det året, også når det ikke er betalt.
-    /// Skatt som ikke kreves inn, øker den.
+    /// Skatt som ikke kreves inn, øker den, og kildeskatt reduserer den.
     pub fn egenkapital(&self) -> i64 {
-        self.bal.aksjekapital + self.bal.overkurs + self.bal.annen_ek + self.resultat_hittil() + self.res.ikke_krevd - self.res.vedtatt
+        self.bal.aksjekapital + self.bal.overkurs + self.bal.annen_ek + self.resultat_hittil() + self.res.ikke_krevd - self.res.kildeskatt - self.res.vedtatt
     }
 
     pub fn gjeld(&self) -> i64 {
@@ -440,10 +448,11 @@ impl Tilstand {
         rund_ned(22 * if s > 0 { s - self.anvendt(u) } else { 0 }, 100)
     }
 
-    /// Skattekostnaden i resultatregnskapet: årets skatt minus fjorårets skatt som ikke
-    /// kreves inn. En permanent forskjell: skattepliktig inntekt endres ikke.
+    /// Skattekostnaden i resultatregnskapet: årets skatt og kildeskatt trukket i utlandet,
+    /// minus fjorårets skatt som ikke kreves inn. Permanente forskjeller: skattepliktig
+    /// inntekt endres ikke.
     pub(crate) fn sum_skattekostnad(&self, u: i64) -> i64 {
-        self.skattekostnad(u) - self.res.ikke_krevd
+        self.skattekostnad(u) + self.res.kildeskatt - self.res.ikke_krevd
     }
 
     pub(crate) fn aarsresultat(&self, u: i64) -> i64 {
@@ -483,6 +492,7 @@ impl Tilstand {
                 vec![vec![(1930, belop), (1810, -(kost - nedskrevet)), if belop >= kost { (8078, -(belop - kost)) } else { (8178, kost - belop) }, (8079, -nedskrevet)]]
             }
             UtbytteMarked { belop } => vec![vec![(1930, belop), (8071, -belop)]],
+            KildeskattMarked { belop } => vec![vec![(8300, belop), (1930, -belop)]],
             RenteMegler { belop } => vec![vec![(1930, belop), (8050, -belop)]],
             KostnadMegler { belop } => vec![vec![(7790, belop), (1930, -belop)]],
             NedskrivningMarked { belop } => vec![vec![(8115, belop), (1810, -belop)]],
@@ -672,6 +682,14 @@ impl Tilstand {
                 bal.megler += belop;
                 res.utb_andre += belop;
             }
+            // Aldri mer enn årets utbytte: skatten er trukket av det (skatteloven § 16-20).
+            KildeskattMarked { belop } => {
+                if belop <= 0 || belop > bal.megler || res.kildeskatt + belop > res.utb_andre {
+                    return None;
+                }
+                bal.megler -= belop;
+                res.kildeskatt += belop;
+            }
             RenteMegler { belop } => {
                 bal.megler += belop;
                 res.fin += belop;
@@ -731,6 +749,7 @@ impl Tilstand {
                     anvendt: self.anvendt(u),
                     skattekostnad: self.sum_skattekostnad(u),
                     skatt_ikke_krevd: self.res.ikke_krevd,
+                    kildeskatt: self.res.kildeskatt,
                     aarsresultat: self.aarsresultat(u),
                     vedtatt: self.res.vedtatt,
                     vedtatt_ubetalt: self.res.vedtatt_ubetalt,
@@ -796,7 +815,7 @@ impl Tilstand {
             && s[&8178] == r.tap
             && -s[&8079] == r.reversert
             && s[&8115] == r.nedskrevet
-            && s[&8300] == -r.ikke_krevd
+            && s[&8300] == r.kildeskatt - r.ikke_krevd
             && s[&8920] == 0
             && s[&8960] == 0;
         let disponert = self.aar_nr == 0 || (sum(&self.ub, 3000) == 0 && sum(&self.ub, 0) == 0 && self.ub[&8300] == f.skattekostnad && self.ub[&8920] == f.avsetning && self.ub[&7790] == f.drift);
@@ -808,8 +827,9 @@ impl Tilstand {
             ("MarkedTilLavesteVerdi", b.marked_ned >= 0 && b.marked_ned <= b.marked),
             ("VedtattHarDekning", r.vedtatt <= 0 || r.vedtatt <= self.fri_ek_sist),
             ("UtdelingHarDekning", (f.avsetning <= 0 || self.fri_ek_sist >= 0) && (f.vedtatt <= 0 || b.overkurs + self.fri_ek_sist >= 0)),
-            ("IngenSkattMedUnderskudd", f.skattekostnad <= 0 || self.fremfoert == 0),
-            ("SkattKreverInntekt", f.skattekostnad <= 0 || f.skl_inntekt > f.anvendt),
+            ("IngenSkattMedUnderskudd", f.skattekostnad - f.kildeskatt <= 0 || self.fremfoert == 0),
+            ("SkattKreverInntekt", f.skattekostnad - f.kildeskatt <= 0 || f.skl_inntekt > f.anvendt),
+            ("KildeskattUnderUtbytte", r.kildeskatt >= 0 && r.kildeskatt <= r.utb_andre),
             ("IkkeKrevdUnder100", r.ikke_krevd <= 0 || (r.ikke_krevd <= self.skatt_ib && self.skatt_ib < 100 * KRONE)),
             ("AvsluttetAarErDisponert", disponert),
         ]
@@ -849,6 +869,7 @@ impl Tilstand {
             ("reversering_av_nedskrivning", f.reversert),
             ("skattekostnad", f.skattekostnad),
             ("skatt_ikke_krevd", f.skatt_ikke_krevd),
+            ("kildeskatt", f.kildeskatt),
             ("aarsresultat", f.aarsresultat),
             ("skattepliktig_utbytte", f.skl_utbytte),
             ("skattepliktig_inntekt_foer_fradrag", f.skl_inntekt),
