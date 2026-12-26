@@ -632,7 +632,7 @@ fn nedskrivning_til_markedsverdi_gir_ikke_fradrag_og_kan_reverseres_opp_til_kost
     assert!(ned.utfoer(&H::NedskrivningMarked { belop: 0 }).is_none());
     let aar1 = steg(&ned, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
     assert_eq!(tall(&aar1, "markedsbaserte_aksjer"), 1_100_000);
-    assert_eq!(tall(&aar1, "nedskrivning_av_markedsbaserte_aksjer"), 400_000);
+    assert_eq!(tall(&aar1, "nedskrivning_av_finansielle_eiendeler"), 400_000);
     // Skatten er 22 % av rentene på 1 000 kr. Nedskrivningen gir ikke fradrag.
     assert_eq!((tall(&aar1, "skattepliktig_inntekt_foer_fradrag"), tall(&aar1, "skattekostnad")), (100_000, 22_000));
     assert_eq!(tall(&aar1, "aarsresultat"), 100_000 - 400_000 - 22_000);
@@ -971,4 +971,78 @@ fn klassifisering_av_salg_med_salgssum_til_gode() {
     assert_eq!(k(100, "Utbytte selskapet hadde til gode").unwrap(), H::FordringInnbetalt { belop: 100 });
     assert!(k(-100, "Salgssum selskapet hadde til gode").is_err());
     assert!(k(100, "Salg av eierpost (andre aksjer, kostpris 50000, til gode)").is_err());
+}
+
+// --- Nedskrivning av aksjer i andre selskaper ----------------------------------
+
+#[test]
+fn aksjer_skrives_ned_til_virkelig_verdi_og_foeres_tilbake_hoeyst_til_kostpris() {
+    let t = kjor(&[H::Renteinntekt { belop: 100_000 }]);
+    // Aksjene kostet 50 000 kr og er verdt 20 000 kr: 30 000 kr skrives ned.
+    let ned = steg(&t, H::NedskrivningEierpost { belop: 3_000_000, kategori: Kategori::Andre });
+    assert_eq!((ned.bal.andre, ned.bal.ned_andre, ned.saldo[&1350], ned.saldo[&8115]), (5_000_000, 3_000_000, 2_000_000, 3_000_000));
+    assert_eq!((ned.egenkapital(), ned.eiendeler()), (t.egenkapital() - 3_000_000, t.eiendeler() - 3_000_000));
+    // Aldri under null, og bare på en linje som har aksjer.
+    assert!(ned.utfoer(&H::NedskrivningEierpost { belop: 2_000_001, kategori: Kategori::Andre }).is_none());
+    assert!(ned.utfoer(&H::NedskrivningEierpost { belop: 0, kategori: Kategori::Andre }).is_none());
+    assert!(ned.utfoer(&H::NedskrivningEierpost { belop: 1, kategori: Kategori::Datter }).is_none());
+    let aar1 = steg(&ned, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!((tall(&aar1, "andre_aksjer"), tall(&aar1, "nedskrivning_av_finansielle_eiendeler")), (2_000_000, 3_000_000));
+    // Nedskrivningen gir ikke fradrag: skatten er 22 % av rentene på 1 000 kr.
+    assert_eq!((tall(&aar1, "skattepliktig_inntekt_foer_fradrag"), tall(&aar1, "skattekostnad")), (100_000, 22_000));
+    assert_eq!(tall(&aar1, "aarsresultat"), 100_000 - 3_000_000 - 22_000);
+    assert_eq!(tall(&aar1, "sum_eiendeler"), tall(&aar1, "sum_egenkapital_og_gjeld"));
+
+    // Året etter er en del av grunnen borte: tilbake, men aldri over kostprisen.
+    assert!(aar1.utfoer(&H::ReverseringEierpost { belop: 3_000_001, kategori: Kategori::Andre }).is_none());
+    assert!(aar1.utfoer(&H::ReverseringEierpost { belop: 0, kategori: Kategori::Andre }).is_none());
+    assert!(aar1.utfoer(&H::ReverseringEierpost { belop: 1, kategori: Kategori::Tilknyttet }).is_none());
+    let opp = steg(&aar1, H::ReverseringEierpost { belop: 1_000_000, kategori: Kategori::Andre });
+    assert_eq!((opp.bal.andre, opp.bal.ned_andre, opp.saldo[&1350], opp.saldo[&8079]), (5_000_000, 2_000_000, 3_000_000, -1_000_000));
+    let aar2 = steg(&opp, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!((tall(&aar2, "andre_aksjer"), tall(&aar2, "reversering_av_nedskrivning")), (3_000_000, 1_000_000));
+    assert_eq!((tall(&aar2, "skattepliktig_inntekt_foer_fradrag"), tall(&aar2, "skattekostnad")), (0, 0), "tilbakeføringen er ikke skattepliktig");
+    assert_eq!(tall(&aar2, "aarsresultat"), 1_000_000);
+    assert_eq!(tall(&aar2, "sum_eiendeler"), tall(&aar2, "sum_egenkapital_og_gjeld"));
+}
+
+#[test]
+fn nedskrivningen_foelger_linjen_aksjene_staar_paa() {
+    let a = Aapning { bank: 1_000_000, datter: 4_000_000, tilknyttet: 3_000_000, andre: 2_000_000, aksjekapital: 3_000_000, annen_ek: 7_000_000, ..Default::default() };
+    let mut t = Tilstand::ny(&a);
+    for (kategori, konto, belop) in [(Kategori::Datter, 1300, 1_500_000), (Kategori::Tilknyttet, 1330, 1_000_000), (Kategori::Andre, 1350, 500_000)] {
+        let foer = t.saldo[&konto];
+        t = steg(&t, H::NedskrivningEierpost { belop, kategori });
+        assert_eq!(t.saldo[&konto], foer - belop, "{kategori:?}");
+    }
+    assert_eq!((t.bal.ned_datter, t.bal.ned_tilknyttet, t.bal.ned_andre), (1_500_000, 1_000_000, 500_000));
+    let slutt = steg(&t, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!((tall(&slutt, "aksjer_i_datterselskap"), tall(&slutt, "investeringer_i_tilknyttet_selskap"), tall(&slutt, "andre_aksjer")), (2_500_000, 2_000_000, 1_500_000));
+    assert_eq!(tall(&slutt, "nedskrivning_av_finansielle_eiendeler"), 3_000_000);
+    assert_eq!(tall(&slutt, "sum_eiendeler"), tall(&slutt, "sum_egenkapital_og_gjeld"));
+}
+
+#[test]
+fn aapningsbalansen_kan_ha_aksjer_som_er_skrevet_ned() {
+    let a = Aapning { ned_andre: 1_000_000, annen_ek: 500_000, ..aapning() };
+    let t = Tilstand::ny(&a);
+    assert_eq!((t.saldo[&1350], t.bal.andre, t.bal.ned_andre), (4_000_000, 5_000_000, 1_000_000));
+    assert_eq!(t.brutt_invariant(), None);
+    assert_eq!(t.eiendeler(), t.egenkapital() + t.gjeld());
+    assert_eq!(a.eiendeler(), 4_500_000 + 4_000_000);
+    // Mer nedskrevet enn kostprisen er ikke en gyldig åpningsbalanse.
+    let ugyldig = Tilstand::ny(&Aapning { ned_andre: 5_000_001, ..aapning() });
+    assert!(ugyldig.brutt_invariant().is_some());
+}
+
+#[test]
+fn et_salg_kan_ikke_etterlate_mer_nedskrivning_enn_kostpris() {
+    let ned = kjor(&[H::NedskrivningEierpost { belop: 3_000_000, kategori: Kategori::Andre }]);
+    // 30 000 kr er skrevet ned. Går det ut mer enn 20 000 kr i kostpris, ville resten stått under null.
+    assert!(ned.utfoer(&H::Salg { belop: 100, kost: 2_000_001, kategori: Kategori::Andre }).is_none());
+    assert!(ned.utfoer(&H::SalgPaaKreditt { belop: 100, kost: 2_000_001, kategori: Kategori::Andre }).is_none());
+    assert!(ned.utfoer(&H::SalgDelvisBetalt { belop: 100, til_gode: 100, kost: 2_000_001, kategori: Kategori::Andre }).is_none());
+    // Aksjer som ikke er skrevet ned, kan selges fra samme linje.
+    let s = steg(&ned, H::Salg { belop: 2_500_000, kost: 2_000_000, kategori: Kategori::Andre });
+    assert_eq!((s.bal.andre, s.bal.ned_andre, s.saldo[&1350], s.res.gevinst), (3_000_000, 3_000_000, 0, 500_000));
 }

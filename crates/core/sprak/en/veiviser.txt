@@ -856,8 +856,8 @@ en: – The company owns, or has owned during the year, shares in a foreign comp
 nb: – Selskapet har betalt megler, advokat eller annen rådgiver for å kjøpe eller selge aksjer. De kostnadene gir ikke fradrag (skatteloven § 6-24).
 en: – The company has paid a broker, lawyer or other adviser to buy or sell shares. Those costs are not deductible (skatteloven, the Taxation Act, § 6-24).
 
-nb: – Et selskap dere eier aksjer i, er gått konkurs eller blir avviklet, eller aksjene har falt i verdi og ventes ikke å ta seg opp igjen (regnskapsloven § 5-3).
-en: – A company you own shares in has gone bankrupt or is being wound up, or the shares have lost value and are not expected to recover (regnskapsloven, the Accounting Act, § 5-3).
+nb: – Et selskap dere eier aksjer i, er gått konkurs eller blir avviklet. Aksjer som har falt i verdi uten det, spør Ekorn om etterpå.
+en: – A company you own shares in has gone bankrupt or is being wound up. Ekorn asks afterwards about shares that have lost value without that happening.
 
 nb: – Aksjer er solgt til en pris som avhenger av noe som skjer senere, eller mot noe annet enn penger. Et salg der salgssummen ikke var betalt 31.12, har sitt eget svar under.
 en: – Shares were sold at a price that depends on something that happens later, or for something other than money. A sale where the price had not been paid by 31 December has its own answer below.
@@ -1648,8 +1648,8 @@ en: Purchases, sales, dividends and fees at the broker are not in the bank expor
 nb: Linje {nr} i fila fra megleren.
 en: Line {nr} in the file from the broker.
 
-nb: Nedskrivning av markedsbaserte aksjer
-en: Write-down of listed shares
+nb: Nedskrivning av finansielle eiendeler
+en: Write-down of financial assets
 
 nb: Nei, bare disse to kontoene
 en: No, only these two accounts
@@ -1684,8 +1684,8 @@ en: The accounts cover these two accounts, and both are checked against the annu
 nb: Regnskapet skal ha med alle kontoene selskapet har. Ekorn fører én bankkonto og én konto hos megler. Årsoppgavene fra banken og megleren viser alle kontoene selskapet har der.
 en: The accounts must include every account the company has. Ekorn books one bank account and one account at a broker. The annual statements from the bank and the broker show every account the company has there.
 
-nb: Reversering av nedskrivning av markedsbaserte aksjer
-en: Reversal of write-down of listed shares
+nb: Reversering av nedskrivning av finansielle eiendeler
+en: Reversal of write-down of financial assets
 
 nb: Samme beløp står i banken {dato} og i fila fra megleren: pengene er flyttet mellom selskapets egne kontoer.
 en: The same amount is in the bank on {dato} and in the file from the broker: the money was moved between the company's own accounts.
@@ -2159,3 +2159,99 @@ en: the sale price the company is owed
 
 nb: «Salgssum til gode 31.12» i {fjoraar}/regnskap.md er {salgssum}, men «Kortsiktige fordringer» der er {linje}. Rett {fjoraar}/regnskap.md før året føres.
 en: "Salgssum til gode 31.12" in {fjoraar}/regnskap.md is {salgssum}, but "Kortsiktige fordringer" there is {linje}. Correct {fjoraar}/regnskap.md before the year is booked.
+
+nb: Aksjer på linjen «{linje}» er skrevet ned med {ned}. Et salg av aksjer fra en linje der noe er skrevet ned, fører ikke Ekorn: nedskrivningen på aksjene som er solgt, må ut sammen med kostprisen. En regnskapsfører må føre {aar}.
+en: Shares on the line "{linje}" are written down by {ned}. Ekorn does not book a sale of shares from a line where something is written down: the write-down on the shares sold has to leave the books together with their cost price. An accountant must do the books for {aar}.
+
+nb: Nedskrivning av aksjer til virkelig verdi ({slag})
+en: Write-down of shares to fair value ({slag})
+
+nb: Nedskrivning av aksjer ført tilbake ({slag})
+en: Write-down of shares reversed ({slag})
+
+nb: Aksjene i {selskap} er skrevet ned med {ned} i {fjoraar}/regnskap.md, men Ekorn finner ikke akkurat én eierpost med det navnet i selskap.yaml. Sjekk navnet på eierposten der.
+en: The shares in {selskap} are written down by {ned} in {fjoraar}/regnskap.md, but Ekorn cannot find exactly one shareholding with that name in selskap.yaml. Check the name of the shareholding there.
+
+nb: Aksjene i {selskap} er skrevet ned i {fjoraar}/regnskap.md, og sto da på en annen linje i balansen enn den eierandelen i selskap.yaml gir nå. Aksjer som bytter linje mens de er skrevet ned, fører ikke Ekorn. Avklar med regnskapsfører.
+en: The shares in {selskap} are written down in {fjoraar}/regnskap.md, and stood on a different line of the balance sheet then than the ownership share in selskap.yaml gives now. Ekorn does not book shares that change line while they are written down. Check with an accountant.
+
+nb: Aksjene i {selskap} er skrevet ned med {ned} i {fjoraar}/regnskap.md, men kostprisen i selskap.yaml er {kost}. Rett kostprisen i selskap.yaml, eller {fjoraar}/regnskap.md, før året føres.
+en: The shares in {selskap} are written down by {ned} in {fjoraar}/regnskap.md, but the cost price in selskap.yaml is {kost}. Correct the cost price in selskap.yaml, or {fjoraar}/regnskap.md, before the year is booked.
+
+nb: Nei, oppgi hva aksjene er verdt
+en: No, enter what the shares are worth
+
+nb: Aksjene skrives ned til verdien du oppgir. Er aksjer som er skrevet ned fra før, verdt mer igjen, føres nedskrivningen tilbake, aldri til mer enn kostprisen.
+en: The shares are written down to the value you enter. If shares that are already written down are worth more again, the write-down is reversed, never to more than the cost price.
+
+nb: Aksjene i {selskap}, som står til {bokfoert}: verdien 31.12.{aar} (la stå tomt når de står som de skal)
+en: The shares in {selskap}, which stand at {bokfoert}: the value on 31.12.{aar} (leave empty when they stand as they should)
+
+nb: Ja, ingen av dem har falt i verdi på en måte som ikke ventes å gå over
+en: Yes, none of them has lost value in a way that is not expected to pass
+
+nb: Ja, ingen av dem har falt i verdi på en måte som ikke ventes å gå over, og aksjene som er skrevet ned fra før, er ikke verdt mer enn de står til
+en: Yes, none of them has lost value in a way that is not expected to pass, and the shares that are already written down are not worth more than they stand at
+
+nb: Aksjer i andre selskaper står i balansen til kostpris. Har verdien falt, og fallet ikke ventes å gå over, skal aksjene skrives ned til virkelig verdi (regnskapsloven § 5-3). Et fall som ventes å gå over, endrer ingenting, og aksjer skrives aldri opp over kostpris.
+en: Shares in other companies stand in the balance sheet at cost price. If the value has fallen, and the fall is not expected to pass, the shares must be written down to fair value (regnskapsloven, the Accounting Act, § 5-3). A fall that is expected to pass changes nothing, and shares are never written up above cost price.
+
+nb: Virkelig verdi er det aksjene kunne vært solgt for. Selskapets siste årsregnskap, prisen i en ny emisjon eller et salg av aksjer i selskapet sier noe om den.
+en: Fair value is what the shares could have been sold for. The company's latest annual accounts, the price in a new share issue or a sale of shares in the company say something about it.
+
+nb: En nedskrivning er en kostnad i regnskapet, men gir ikke fradrag i skatten, og det som føres tilbake senere, er ikke skattepliktig inntekt.
+en: A write-down is a cost in the accounts, but it is not deductible for tax, and what is reversed later is not taxable income.
+
+nb: Aksjene i {selskap} kostet {kost} og er skrevet ned med {ned}. Er grunnen til nedskrivningen borte, helt eller delvis, skal den føres tilbake.
+en: The shares in {selskap} cost {kost} and are written down by {ned}. If the reason for the write-down is gone, wholly or partly, it must be reversed.
+
+nb: Verdien av aksjene
+en: The value of the shares
+
+nb: Er aksjene selskapet eier i andre selskaper, verdt minst det de står til i balansen 31.12.{aar}?
+en: Are the shares the company owns in other companies worth at least what they stand at in the balance sheet on 31.12.{aar}?
+
+nb: Ingenting skrives ned eller føres tilbake.
+en: Nothing is written down or reversed.
+
+nb: Jeg vet ikke hva aksjene er verdt
+en: I don't know what the shares are worth
+
+nb: Aksjene skal vurderes når årsregnskapet lages (regnskapsloven § 5-3), og det kan ikke Ekorn gjøre for deg. Året stopper til verdien er avklart, for eksempel med regnskapsfører.
+en: The shares must be valued when the annual accounts are made (regnskapsloven, the Accounting Act, § 5-3), and Ekorn cannot do that for you. The year stops until the value is settled, for example with an accountant.
+
+nb: Eierpostene i selskap.yaml har kostpris {liste} på linjen «{linje}», men i regnskapet er kostprisen {balanse} der. Da vet ikke Ekorn hva aksjene i hvert selskap står til. Rett eierpostene i selskap.yaml (kjøp, salg og kostpris) før noe skrives ned.
+en: The shareholdings in selskap.yaml have a cost price of {liste} on the line "{linje}", but in the accounts the cost price there is {balanse}. Ekorn then does not know what the shares in each company stand at. Correct the shareholdings in selskap.yaml (purchases, sales and cost price) before anything is written down.
+
+nb: Skriv verdien av aksjene i {selskap} som et beløp i kroner, 0 eller mer.
+en: Enter the value of the shares in {selskap} as an amount in kroner, 0 or more.
+
+nb: Aksjene i {selskap} står til kostpris ({bokfoert}), og aksjer skrives ikke opp over kostpris (regnskapsloven § 5-3). La feltet stå tomt.
+en: The shares in {selskap} stand at cost price ({bokfoert}), and shares are not written up above cost price (regnskapsloven, the Accounting Act, § 5-3). Leave the field empty.
+
+nb: Aksjene i {selskap} står alt til {bokfoert}. La feltet stå tomt når verdien ikke er endret.
+en: The shares in {selskap} already stand at {bokfoert}. Leave the field empty when the value has not changed.
+
+nb: Ekorn kan ikke føre endringen for aksjene i {selskap}: det som står på linjen i balansen, stemmer ikke med eierpostene i selskap.yaml. Avklar med regnskapsfører.
+en: Ekorn cannot book the change for the shares in {selskap}: what stands on the line in the balance sheet does not match the shareholdings in selskap.yaml. Check with an accountant.
+
+nb: Aksjene i {selskap} skrives ned med {belop}, til {verdi}.
+en: The shares in {selskap} are written down by {belop}, to {verdi}.
+
+nb: {belop} av nedskrivningen på aksjene i {selskap} føres tilbake, så de står til {verdi}.
+en: {belop} of the write-down on the shares in {selskap} is reversed, so they stand at {verdi}.
+
+nb: Oppgi verdien for aksjene i minst ett selskap, eller svar at ingen av dem har falt i verdi.
+en: Enter the value of the shares in at least one company, or answer that none of them has lost value.
+
+nb: Grunnlaget for verdien av aksjene, for eksempel selskapets siste årsregnskap, en emisjonskurs eller en verdivurdering
+en: The basis for the value of the shares, for example the company's latest annual accounts, an issue price or a valuation
+
+nb: Nedskrivningen står ikke i banken. Balansepostene skal være dokumentert når årsregnskapet lages (bokføringsloven § 11), og grunnlaget viser hvorfor aksjene står til den verdien.
+en: The write-down is not in the bank. The items in the balance sheet must be documented when the annual accounts are made (bokføringsloven, the Bookkeeping Act, § 11), and the basis shows why the shares stand at that value.
+
+nb: verdien av aksjene
+en: the value of the shares
+
+nb: Aksjene i {selskap} står som flere eierposter i selskap.yaml. Da kan ikke Ekorn følge nedskrivningen fra år til år, og fører den ikke. En regnskapsfører må føre {aar}.
+en: The shares in {selskap} are several shareholdings in selskap.yaml. Ekorn then cannot follow the write-down from year to year, and does not book it. An accountant must do the books for {aar}.

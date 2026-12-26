@@ -31,6 +31,11 @@ pub struct Aapning {
     pub marked: i64,
     /// Det markedsbaserte aksjer er skrevet ned med, fra kostpris til markedsverdi.
     pub marked_ned: i64,
+    /// Det aksjene i andre selskaper er skrevet ned med, fra kostpris til virkelig verdi
+    /// (rskl. § 5-3). Linjene i balansen viser kostprisen minus nedskrivningen.
+    pub ned_datter: i64,
+    pub ned_tilknyttet: i64,
+    pub ned_andre: i64,
     /// Innskudd på konto hos megler (konto 1930).
     pub megler: i64,
     /// Utbytte selskapet har til gode fra eierposter (konto 1570).
@@ -56,9 +61,9 @@ pub struct Aapning {
 }
 
 impl Aapning {
-    /// Sum eiendeler 01.01. Markedsbaserte aksjer står til kostpris minus nedskrivningen.
+    /// Sum eiendeler 01.01. Aksjer står til kostpris minus nedskrivningen.
     pub fn eiendeler(&self) -> i64 {
-        self.bank + self.megler + self.fordring + self.salgssum + self.marked - self.marked_ned + self.datter + self.tilknyttet + self.andre + self.utlaan_datter + self.utlaan_tilknyttet + self.utlaan_andre
+        self.bank + self.megler + self.fordring + self.salgssum + self.marked - self.marked_ned + self.datter + self.tilknyttet + self.andre - self.ned_datter - self.ned_tilknyttet - self.ned_andre + self.utlaan_datter + self.utlaan_tilknyttet + self.utlaan_andre
     }
 
     /// Sum egenkapital og gjeld 01.01.
@@ -77,6 +82,12 @@ pub struct Balanse {
     pub marked: i64,
     /// Det markedsbaserte aksjer er skrevet ned med, fra kostpris til markedsverdi.
     pub marked_ned: i64,
+    /// Det aksjene i andre selskaper er skrevet ned med, fra kostpris til virkelig verdi
+    /// (rskl. § 5-3). `datter`, `tilknyttet` og `andre` er kostprisen: linjene i balansen
+    /// viser kostprisen minus nedskrivningen.
+    pub ned_datter: i64,
+    pub ned_tilknyttet: i64,
+    pub ned_andre: i64,
     /// Innskudd på konto hos megler (konto 1930).
     pub megler: i64,
     /// Utbytte eierposter har vedtatt og ikke betalt (konto 1570, andre kortsiktige fordringer).
@@ -120,7 +131,8 @@ pub struct Lopende {
     pub utbetalt: i64,
     /// Fjorårets betalbar skatt som ikke kreves inn (under 100 kr), ført mot skattekostnaden.
     pub ikke_krevd: i64,
-    /// Markedsbaserte aksjer skrevet ned til markedsverdi i året.
+    /// Aksjer skrevet ned i året: markedsbaserte aksjer til markedsverdi, og aksjer i andre
+    /// selskaper til virkelig verdi.
     pub nedskrevet: i64,
     /// Tidligere nedskrivning som er reversert, eller gått ut ved salg.
     pub reversert: i64,
@@ -221,6 +233,15 @@ impl Aapning {
             Kategori::Andre => &mut self.andre,
         }
     }
+
+    /// Det eierpostene av kategorien er skrevet ned med 01.01.
+    pub fn nedskrevet(&mut self, k: Kategori) -> &mut i64 {
+        match k {
+            Kategori::Datter => &mut self.ned_datter,
+            Kategori::Tilknyttet => &mut self.ned_tilknyttet,
+            Kategori::Andre => &mut self.ned_andre,
+        }
+    }
 }
 
 impl Balanse {
@@ -239,6 +260,28 @@ impl Balanse {
             Kategori::Tilknyttet => &mut self.tilknyttet,
             Kategori::Andre => &mut self.andre,
         }
+    }
+
+    /// Det eierpostene av kategorien er skrevet ned med.
+    pub fn nedskrevet(&self, k: Kategori) -> i64 {
+        match k {
+            Kategori::Datter => self.ned_datter,
+            Kategori::Tilknyttet => self.ned_tilknyttet,
+            Kategori::Andre => self.ned_andre,
+        }
+    }
+
+    fn nedskrevet_mut(&mut self, k: Kategori) -> &mut i64 {
+        match k {
+            Kategori::Datter => &mut self.ned_datter,
+            Kategori::Tilknyttet => &mut self.ned_tilknyttet,
+            Kategori::Andre => &mut self.ned_andre,
+        }
+    }
+
+    /// Det linjen i balansen viser: kostprisen minus nedskrivningen.
+    pub fn bokfoert(&self, k: Kategori) -> i64 {
+        self.eierposter(k) - self.nedskrevet(k)
     }
 
     /// Det som er lånt ut til selskaper av kategorien.
@@ -352,6 +395,13 @@ pub enum Hendelse {
     NedskrivningMarked { belop: i64 },
     /// Reversering av tidligere nedskrivning når kursen er oppe igjen, høyst til kostpris.
     ReverseringMarked { belop: i64 },
+    /// Aksjer i et annet selskap skrevet ned til virkelig verdi, når verdifallet ikke ventes å
+    /// være forbigående (rskl. § 5-3 tredje ledd). Ingen banktransaksjon: grunnlaget for
+    /// vurderingen er bilaget.
+    NedskrivningEierpost { belop: i64, kategori: Kategori },
+    /// Nedskrivningen ført tilbake når grunnlaget for den ikke lenger er til stede, høyst til
+    /// kostpris.
+    ReverseringEierpost { belop: i64, kategori: Kategori },
     Aarsslutt { ubetalt: i64, avsetning: i64 },
 }
 
@@ -396,6 +446,8 @@ impl Hendelse {
             Self::KostnadMegler { .. } => "kostnad_megler",
             Self::NedskrivningMarked { .. } => "nedskrivning_marked",
             Self::ReverseringMarked { .. } => "reversering_marked",
+            Self::NedskrivningEierpost { .. } => "nedskrivning_eierpost",
+            Self::ReverseringEierpost { .. } => "reversering_eierpost",
             Self::Aarsslutt { .. } => "aarsslutt",
         }
     }
@@ -433,14 +485,14 @@ impl Hendelse {
             | Self::KildeskattMarked { belop }
             | Self::RenteMegler { belop }
             | Self::KostnadMegler { belop } => Some(*belop),
-            Self::SkattIkkeKrevd { .. } | Self::RenterLagtTilLaan { .. } | Self::RenterLagtTilUtlaan { .. } | Self::UtbytteVedtattUbetalt { .. } | Self::UtbytteTilGode { .. } | Self::SalgPaaKreditt { .. } | Self::NedskrivningMarked { .. } | Self::ReverseringMarked { .. } | Self::Aarsslutt { .. } => None,
+            Self::SkattIkkeKrevd { .. } | Self::RenterLagtTilLaan { .. } | Self::RenterLagtTilUtlaan { .. } | Self::UtbytteVedtattUbetalt { .. } | Self::UtbytteTilGode { .. } | Self::SalgPaaKreditt { .. } | Self::NedskrivningMarked { .. } | Self::ReverseringMarked { .. } | Self::NedskrivningEierpost { .. } | Self::ReverseringEierpost { .. } | Self::Aarsslutt { .. } => None,
         }
     }
 
     /// Beløpet hendelsen gjelder når den ikke går gjennom banken.
     pub fn belop_utenfor_bank(&self) -> Option<i64> {
         match self {
-            Self::SkattIkkeKrevd { belop } | Self::RenterLagtTilLaan { belop } | Self::RenterLagtTilUtlaan { belop, .. } | Self::UtbytteVedtattUbetalt { belop } | Self::UtbytteTilGode { belop, .. } | Self::SalgPaaKreditt { belop, .. } | Self::NedskrivningMarked { belop } | Self::ReverseringMarked { belop } => Some(*belop),
+            Self::SkattIkkeKrevd { belop } | Self::RenterLagtTilLaan { belop } | Self::RenterLagtTilUtlaan { belop, .. } | Self::UtbytteVedtattUbetalt { belop } | Self::UtbytteTilGode { belop, .. } | Self::SalgPaaKreditt { belop, .. } | Self::NedskrivningMarked { belop } | Self::ReverseringMarked { belop } | Self::NedskrivningEierpost { belop, .. } | Self::ReverseringEierpost { belop, .. } => Some(*belop),
             _ => None,
         }
     }
@@ -497,11 +549,11 @@ pub(crate) struct SkattIOere {
 impl Tilstand {
     pub fn ny(a: &Aapning) -> Self {
         let mut saldo: Saldo = KONTOER.iter().map(|k| (*k, 0)).collect();
-        for (konto, v) in [(1920, a.bank), (1300, a.datter), (1330, a.tilknyttet), (1350, a.andre), (1570, a.fordring), (1575, a.salgssum), (1320, a.utlaan_datter), (1340, a.utlaan_tilknyttet), (1390, a.utlaan_andre), (1810, a.marked - a.marked_ned), (1930, a.megler), (2000, -a.aksjekapital), (2020, -a.overkurs), (2050, -a.annen_ek), (2250, -a.laan), (2290, -a.andre_laan), (2400, -a.lev), (2500, -a.skatt), (2800, -a.avsatt)] {
+        for (konto, v) in [(1920, a.bank), (1300, a.datter - a.ned_datter), (1330, a.tilknyttet - a.ned_tilknyttet), (1350, a.andre - a.ned_andre), (1570, a.fordring), (1575, a.salgssum), (1320, a.utlaan_datter), (1340, a.utlaan_tilknyttet), (1390, a.utlaan_andre), (1810, a.marked - a.marked_ned), (1930, a.megler), (2000, -a.aksjekapital), (2020, -a.overkurs), (2050, -a.annen_ek), (2250, -a.laan), (2290, -a.andre_laan), (2400, -a.lev), (2500, -a.skatt), (2800, -a.avsatt)] {
             saldo.insert(konto, v);
         }
         Self {
-            bal: Balanse { bank: a.bank, datter: a.datter, tilknyttet: a.tilknyttet, andre: a.andre, marked: a.marked, marked_ned: a.marked_ned, megler: a.megler, fordring: a.fordring, salgssum: a.salgssum, utlaan_datter: a.utlaan_datter, utlaan_tilknyttet: a.utlaan_tilknyttet, utlaan_andre: a.utlaan_andre, aksjekapital: a.aksjekapital, overkurs: a.overkurs, annen_ek: a.annen_ek, laan: a.laan, andre_laan: a.andre_laan, lev: a.lev, skatt: a.skatt, avsatt: a.avsatt },
+            bal: Balanse { bank: a.bank, datter: a.datter, tilknyttet: a.tilknyttet, andre: a.andre, ned_datter: a.ned_datter, ned_tilknyttet: a.ned_tilknyttet, ned_andre: a.ned_andre, marked: a.marked, marked_ned: a.marked_ned, megler: a.megler, fordring: a.fordring, salgssum: a.salgssum, utlaan_datter: a.utlaan_datter, utlaan_tilknyttet: a.utlaan_tilknyttet, utlaan_andre: a.utlaan_andre, aksjekapital: a.aksjekapital, overkurs: a.overkurs, annen_ek: a.annen_ek, laan: a.laan, andre_laan: a.andre_laan, lev: a.lev, skatt: a.skatt, avsatt: a.avsatt },
             res: Lopende::default(),
             fremfoert: a.fremfoert,
             fri_ek_sist: a.annen_ek,
@@ -514,7 +566,7 @@ impl Tilstand {
     }
 
     pub fn eiendeler(&self) -> i64 {
-        self.bal.bank + self.bal.megler + self.bal.fordring + self.bal.salgssum + self.bal.datter + self.bal.tilknyttet + self.bal.andre + self.bal.utlaan_i_alt() + self.bal.marked - self.bal.marked_ned
+        self.bal.bank + self.bal.megler + self.bal.fordring + self.bal.salgssum + self.bal.datter + self.bal.tilknyttet + self.bal.andre - self.bal.ned_datter - self.bal.ned_tilknyttet - self.bal.ned_andre + self.bal.utlaan_i_alt() + self.bal.marked - self.bal.marked_ned
     }
 
     /// Løpende resultat før skatt og før ubetalte regninger per 31.12.
@@ -633,6 +685,8 @@ impl Tilstand {
             KostnadMegler { belop } => vec![vec![(7790, belop), (1930, -belop)]],
             NedskrivningMarked { belop } => vec![vec![(8115, belop), (1810, -belop)]],
             ReverseringMarked { belop } => vec![vec![(1810, belop), (8079, -belop)]],
+            NedskrivningEierpost { belop, kategori } => vec![vec![(8115, belop), (kategori.konto(), -belop)]],
+            ReverseringEierpost { belop, kategori } => vec![vec![(kategori.konto(), belop), (8079, -belop)]],
             Aarsslutt { ubetalt: u, avsetning } => {
                 let skatt = self.skattekostnad(u);
                 let rest = self.aarsresultat(u) - avsetning;
@@ -733,8 +787,10 @@ impl Tilstand {
                 *bal.eierpost(kategori) += belop;
             }
             Salg { belop, kost, kategori } => {
+                // Det som står igjen på linjen, kan ikke være skrevet ned med mer enn kostprisen.
+                let ned = bal.nedskrevet(kategori);
                 let post = bal.eierpost(kategori);
-                if kost <= 0 || kost > *post {
+                if kost <= 0 || kost > *post - ned {
                     return None;
                 }
                 *post -= kost;
@@ -748,8 +804,9 @@ impl Tilstand {
             // Salget er gjennomført selv om kjøperen ikke har betalt: kostprisen går ut, og
             // gevinsten eller tapet føres nå. Det kjøperen skylder, er en fordring.
             SalgPaaKreditt { belop, kost, kategori } => {
+                let ned = bal.nedskrevet(kategori);
                 let post = bal.eierpost(kategori);
-                if belop <= 0 || kost <= 0 || kost > *post {
+                if belop <= 0 || kost <= 0 || kost > *post - ned {
                     return None;
                 }
                 *post -= kost;
@@ -761,8 +818,9 @@ impl Tilstand {
                 }
             }
             SalgDelvisBetalt { belop, til_gode, kost, kategori } => {
+                let ned = bal.nedskrevet(kategori);
                 let post = bal.eierpost(kategori);
-                if til_gode <= 0 || kost <= 0 || kost > *post {
+                if til_gode <= 0 || kost <= 0 || kost > *post - ned {
                     return None;
                 }
                 *post -= kost;
@@ -932,6 +990,23 @@ impl Tilstand {
                 bal.marked_ned -= belop;
                 res.reversert += belop;
             }
+            // Anleggsmidler skrives ned til virkelig verdi ved verdifall som ikke ventes å være
+            // forbigående (rskl. § 5-3 tredje ledd), aldri under null.
+            NedskrivningEierpost { belop, kategori } => {
+                if belop <= 0 || belop > bal.bokfoert(kategori) {
+                    return None;
+                }
+                *bal.nedskrevet_mut(kategori) += belop;
+                res.nedskrevet += belop;
+            }
+            // Tilbake når grunnlaget for nedskrivningen er borte, men aldri over kostpris.
+            ReverseringEierpost { belop, kategori } => {
+                if belop <= 0 || belop > bal.nedskrevet(kategori) {
+                    return None;
+                }
+                *bal.nedskrevet_mut(kategori) -= belop;
+                res.reversert += belop;
+            }
             Aarsslutt { ubetalt: u, avsetning } => {
                 if u < 0 || avsetning < 0 {
                     return None;
@@ -1009,9 +1084,9 @@ impl Tilstand {
         let (b, r, f, s) = (&self.bal, &self.res, &self.fjor, &self.saldo);
         let sum = |m: &Saldo, fra: u16| m.iter().filter(|(k, _)| **k >= fra).map(|(_, v)| v).sum::<i64>();
         let hovedbok = s[&1920] == b.bank
-            && s[&1300] == b.datter
-            && s[&1330] == b.tilknyttet
-            && s[&1350] == b.andre
+            && s[&1300] == b.datter - b.ned_datter
+            && s[&1330] == b.tilknyttet - b.ned_tilknyttet
+            && s[&1350] == b.andre - b.ned_andre
             && s[&1570] == b.fordring
             && s[&1575] == b.salgssum
             && s[&1320] == b.utlaan_datter
@@ -1047,6 +1122,7 @@ impl Tilstand {
             ("HovedbokStemmer", hovedbok),
             ("IngenNegativePoster", b.laan >= 0 && b.andre_laan >= 0 && b.lev >= 0 && b.skatt >= 0 && b.avsatt >= 0 && b.datter >= 0 && b.tilknyttet >= 0 && b.andre >= 0 && b.megler >= 0 && b.fordring >= 0 && b.salgssum >= 0 && b.utlaan_datter >= 0 && b.utlaan_tilknyttet >= 0 && b.utlaan_andre >= 0 && self.fremfoert >= 0),
             ("MarkedTilLavesteVerdi", b.marked_ned >= 0 && b.marked_ned <= b.marked),
+            ("EierposterHoeystTilKostpris", b.ned_datter >= 0 && b.ned_datter <= b.datter && b.ned_tilknyttet >= 0 && b.ned_tilknyttet <= b.tilknyttet && b.ned_andre >= 0 && b.ned_andre <= b.andre),
             ("VedtattHarDekning", r.vedtatt <= 0 || r.vedtatt <= self.fri_ek_sist),
             ("UtdelingHarDekning", (f.avsetning <= 0 || self.fri_ek_sist >= 0) && (f.vedtatt <= 0 || b.overkurs + self.fri_ek_sist >= 0)),
             ("IngenSkattMedUnderskudd", f.skattekostnad - f.kildeskatt <= 0 || self.fremfoert == 0),
@@ -1065,9 +1141,9 @@ impl Tilstand {
         let (b, f) = (&self.bal, &self.fjor);
         vec![
             ("bankinnskudd", b.bank),
-            ("aksjer_i_datterselskap", b.datter),
-            ("investeringer_i_tilknyttet_selskap", b.tilknyttet),
-            ("andre_aksjer", b.andre),
+            ("aksjer_i_datterselskap", b.datter - b.ned_datter),
+            ("investeringer_i_tilknyttet_selskap", b.tilknyttet - b.ned_tilknyttet),
+            ("andre_aksjer", b.andre - b.ned_andre),
             ("markedsbaserte_aksjer", b.marked - b.marked_ned),
             ("innskudd_hos_megler", b.megler),
             ("kortsiktige_fordringer", b.fordring + b.salgssum),
@@ -1092,7 +1168,7 @@ impl Tilstand {
             ("renteinntekt_fra_foretak_i_samme_konsern", f.rente_konsern),
             ("rentekostnader", f.rente),
             ("tap_ved_realisasjon_av_aksjer", f.tap),
-            ("nedskrivning_av_markedsbaserte_aksjer", f.nedskrevet),
+            ("nedskrivning_av_finansielle_eiendeler", f.nedskrevet),
             ("reversering_av_nedskrivning", f.reversert),
             ("skattekostnad", f.skattekostnad),
             ("skatt_ikke_krevd", f.skatt_ikke_krevd),

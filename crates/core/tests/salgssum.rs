@@ -77,7 +77,7 @@ const SVAR_2026: Svarene = &[
     ("fremfoert", "ingen", &[]),
     ("fjor", "ingen", &[]),
     ("kontoer", "nei", &[]),
-    ("utenfor_ekorn", "salg_ubetalt", &[("solgt", "0"), ("kostpris", "50000"), ("salgssum", "80000")]),
+    ("utenfor_ekorn", "salg_ubetalt", &[("solgt", "0"), ("kostpris", "50000"), ("salgssum", "80000")]), ("verdifall", "ja", &[]),
     ("salgssum", "ok", &[]),
     ("saldo", "oppgi", &[("belop", "49100")]),
     ("ubetalte", "ingen", &[]),
@@ -161,7 +161,7 @@ fn et_svar_uten_salgssum_eller_kostpris_tas_ikke_imot() {
 const SVAR_2027: Svarene = &[
     ("fremfoert", "ingen", &[]),
     ("kontoer", "nei", &[]),
-    ("utenfor_ekorn", "nei", &[]),
+    ("utenfor_ekorn", "nei", &[]), ("verdifall", "ja", &[]),
     ("saldo", "oppgi", &[("belop", "128200")]),
     ("ubetalte", "ingen", &[]),
     ("utbytte", "ingen", &[]),

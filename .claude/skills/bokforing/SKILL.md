@@ -47,6 +47,9 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst eller tap ved realisasjon av aksjer. Utbetalingen når et selskap er oppløst, er også oppgjør for aksjene og ikke utbytte (skatteloven § 10-37). Se «Salg av eierpost» under |
 | Salg av eierpost der hele eller en del av salgssummen ikke er betalt per 31.12 | Salget føres i salgsåret, med kortsiktige fordringer som motpost for det kjøperen skylder. Se «Salgssum til gode» under |
 | Penger inn fra kjøperen, bekreftet som betaling av salgssum selskapet hadde til gode, opp til fordringen | Reduserer kortsiktige fordringer. Ikke en ny gevinst. Se «Salgssum til gode» under |
+| Aksjer i et annet selskap som har falt i verdi, når fallet ikke ventes å gå over (ikke en banktransaksjon) | Nedskrivning av finansielle eiendeler (finanskostnad), ned til virkelig verdi, mot linjen aksjene står på. Endrer ikke skattepliktig inntekt. Se «Nedskrivning av aksjer» under |
+| Aksjer som er skrevet ned, og der grunnen til nedskrivningen er borte (ikke en banktransaksjon) | Reversering av nedskrivning av finansielle eiendeler (finansinntekt), høyst opp til kostprisen. Ikke skattepliktig inntekt |
+| Salg av aksjer fra en linje i balansen der aksjer er skrevet ned | Flagg og stopp. Nedskrivningen på aksjene som selges, må ut sammen med kostprisen, og det er utenfor modellen |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), er ikke en kostnad |
 | Betalbar skatt for fjoråret som ikke kreves inn (ikke en banktransaksjon) | Reduserer betalbar skatt mot årets skattekostnad. Se «Skatt som ikke kreves inn» under |
 
@@ -181,6 +184,19 @@ Eierposten står til kostpris. Ved salg fjernes kostprisen fra balanselinjen pos
 - `tap_ved_realisasjon_av_aksjer` = kostpris − salgssum, når positiv
 
 Uten denne linjen går ikke balansen opp når salgssummen avviker fra kostprisen.
+
+### Nedskrivning av aksjer
+
+Aksjer i andre selskaper er anleggsmidler og står til kostpris: «Anleggsmidler skal vurderes til anskaffelseskost» (regnskapsloven § 5-3 første ledd). Tredje ledd sier når de skal ned og opp igjen: «Anleggsmidler skal nedskrives til virkelig verdi ved verdifall som forventes ikke å være forbigående. Nedskrivningen skal reverseres i den utstrekning grunnlaget for nedskrivningen ikke lenger er til stede.» Hent teksten med `ekorn lov rskl 5-3` før du viser til den.
+
+**Spør alltid**, når selskapet eier aksjer i andre selskaper 31.12, om de er verdt minst det de står til. Du avgjør ikke verdien: eieren oppgir den, og grunnlaget (selskapets siste årsregnskap, en emisjonskurs eller en verdivurdering) er påkrevd bilag (bokføringsloven § 11). Vet ikke eieren hva aksjene er verdt, **flagg og stopp**.
+
+- En nedskrivning føres som `nedskrivning_av_finansielle_eiendeler` (finanskostnad) mot linjen aksjene står på. Linjen viser kostprisen minus det som er skrevet ned.
+- Er aksjer som er skrevet ned, verdt mer igjen, føres forskjellen tilbake som `reversering_av_nedskrivning` (finansinntekt), aldri til mer enn kostprisen. Aksjer som står til kostpris, skrives aldri opp.
+- Verken nedskrivningen eller tilbakeføringen endrer skattepliktig inntekt: verdiendringen er ikke realisert, og gevinst og tap på aksjene er utenfor skatten etter fritaksmetoden (skatteloven § 2-38). Under `## Skattemessig` står raden `Nedskrivning (−) / tilbakeføring (+) av aksjer, uten virkning for skatten`.
+- Ingen av delene er en banklinje. `regnskap.md` får seksjonen `## Nedskrivning av aksjer` med én rad per selskap, `| <selskap> (<andre aksjer, datterselskap eller tilknyttet selskap>) | Nedskrevet 01.01 | Nedskrevet i året | Ført tilbake i året | Nedskrevet 31.12 |`, og en rad `**Sum**`. Kontrollen leser årets hendelser og nedskrivningen 01.01 derfra, og neste år starter fra siste kolonne.
+
+**Flagg og stopp** når aksjer selges fra en linje i balansen der aksjer er skrevet ned (nedskrivningen på aksjene som selges, må ut sammen med kostprisen), når aksjer som er skrevet ned, bytter linje i balansen, når aksjene var skrevet ned før det første året i Ekorn, og når aksjene i selskapet som skal skrives ned, står som flere eierposter i `selskap.yaml` (nedskrivningen følges fra år til år på navnet).
 
 ### Salgssum til gode
 
