@@ -2160,8 +2160,8 @@ en: the sale price the company is owed
 nb: «Salgssum til gode 31.12» i {fjoraar}/regnskap.md er {salgssum}, men «Kortsiktige fordringer» der er {linje}. Rett {fjoraar}/regnskap.md før året føres.
 en: "Salgssum til gode 31.12" in {fjoraar}/regnskap.md is {salgssum}, but "Kortsiktige fordringer" there is {linje}. Correct {fjoraar}/regnskap.md before the year is booked.
 
-nb: Aksjer på linjen «{linje}» er skrevet ned med {ned}. Et salg av aksjer fra en linje der noe er skrevet ned, fører ikke Ekorn: nedskrivningen på aksjene som er solgt, må ut sammen med kostprisen. En regnskapsfører må føre {aar}.
-en: Shares on the line "{linje}" are written down by {ned}. Ekorn does not book a sale of shares from a line where something is written down: the write-down on the shares sold has to leave the books together with their cost price. An accountant must do the books for {aar}.
+nb: Aksjer på linjen «{linje}» er skrevet ned med {ned}, og Ekorn kan ikke se hvilke aksjer som er solgt: de som er skrevet ned, eller andre. Da vet ikke Ekorn om nedskrivningen skal ut. En regnskapsfører må føre {aar}.
+en: Shares on the line "{linje}" are written down by {ned}, and Ekorn cannot tell which shares were sold: the ones that are written down, or others. So Ekorn does not know whether the write-down should go out. An accountant has to do the books for {aar}.
 
 nb: Nedskrivning av aksjer til virkelig verdi ({slag})
 en: Write-down of shares to fair value ({slag})

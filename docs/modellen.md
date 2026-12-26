@@ -35,7 +35,7 @@ Ekorn fører etter en bevisst minimal, låst bokføringsmodell. Den dekker det e
 | Penger inn fra kjøperen, bekreftet som betaling av salgssum selskapet hadde til gode | Reduserer kortsiktige fordringer, ikke en ny gevinst |
 | Aksjer i et annet selskap som har falt i verdi, når fallet ikke ventes å gå over (ikke en banktransaksjon) | Nedskrivning av finansielle eiendeler (finanskostnad), ned til virkelig verdi, mot linjen aksjene står på. Endrer ikke skattepliktig inntekt. Se «Nedskrivning av aksjer» under |
 | Aksjer som er skrevet ned, og der grunnen til nedskrivningen er borte (ikke en banktransaksjon) | Reversering av nedskrivning av finansielle eiendeler (finansinntekt), høyst opp til kostprisen. Ikke skattepliktig inntekt |
-| Salg av aksjer fra en linje i balansen der aksjer er skrevet ned | Flagg og stopp. Nedskrivningen på aksjene som selges, må ut sammen med kostprisen, og det er utenfor modellen |
+| Salg av aksjer som er skrevet ned | Nedskrivningen på aksjene som selges, går ut ved salget, som reversering av nedskrivning: samme del av nedskrivningen som av kostprisen, og alt når resten selges. Gevinst eller tap regnes mot kostprisen, så summen er den samme som mot det aksjene sto til. Ingen av delene virker på skatten. Kan det ikke avgjøres om aksjene som selges, er de som er skrevet ned: flagg og stopp |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), ikke en kostnad |
 | Regning for regnskapsåret som er ubetalt per 31.12 (ikke en banktransaksjon) | Driftskostnad i året, med leverandørgjeld som motpost. Betalingen året etter reduserer leverandørgjelden og er ikke en ny kostnad |
 
@@ -121,11 +121,15 @@ Ekorn avgjør ikke hva aksjene er verdt. Grunnlaget for verdien er påkrevd bila
 
 `regnskap.md` viser hva aksjene i hvert selskap er skrevet ned med, under «Nedskrivning av aksjer», og notene sier både kostprisen og det aksjene står til. Balansen viser kostprisen minus nedskrivningen.
 
+Selger du aksjer som er skrevet ned, går nedskrivningen på dem ut ved salget, på linjen «Reversering av nedskrivning av finansielle eiendeler», og gevinsten eller tapet regnes mot kostprisen. Aksjer som kostet 50 000 kr, er skrevet ned til 20 000 kr og selges for 25 000 kr, gir et tap på 25 000 kr og en tilbakeføring på 30 000 kr: til sammen 5 000 kr, det samme som salgssummen minus det aksjene sto til. Selger du en del av aksjene, går samme del av nedskrivningen ut. Kolonnen «Gått ut ved salg» viser beløpet.
+
+Var aksjene skrevet ned før det første året du fører i Ekorn, sto de til mindre enn kostprisen i balansen du starter fra. Skriv både kostprisen og det de var skrevet ned med, under «Aksjer selskapet eier» (`nedskrevet` på eierposten i `selskap.yaml`). Da går åpningsbalansen opp med det aksjene sto til, og nedskrivningen kan føres tilbake senere eller gå ut ved et salg.
+
 Dette stopper Ekorn:
 
 - **Du vet ikke hva aksjene er verdt.** Verdien må avklares før året føres, for eksempel med regnskapsfører.
-- **Aksjer selges fra en linje i balansen der aksjer er skrevet ned.** Nedskrivningen på aksjene som selges, må ut sammen med kostprisen, og det fører ikke Ekorn ennå.
-- **Aksjene var skrevet ned før det første året i Ekorn,** eller aksjer som er skrevet ned, bytter linje i balansen fordi eierandelen er endret.
+- **Aksjer selges fra en linje i balansen der aksjer er skrevet ned, og Ekorn kan ikke se hvilke aksjer som er solgt.** Det skjer når teksten i banken ikke navngir selskapet og flere eierposter på linjen passer. Da vet ikke Ekorn om nedskrivningen skal ut.
+- **Aksjer som er skrevet ned, bytter linje i balansen** fordi eierandelen er endret.
 - **Aksjene i selskapet som skal skrives ned, står som flere eierposter i `selskap.yaml`.** Ekorn følger nedskrivningen fra år til år på navnet på selskapet.
 
 ## Børsnoterte aksjer

@@ -220,10 +220,22 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - `regnskap.md` har en ny seksjon, «Nedskrivning av aksjer», med det aksjene i hvert selskap er
   skrevet ned med 01.01 og 31.12 og årets endringer. Kontrollen leser hendelsene derfra, og notene
   sier både kostprisen og det aksjene står til.
-- **Året stopper** når aksjer selges fra en linje i balansen der aksjer er skrevet ned:
-  nedskrivningen på aksjene som selges, må ut sammen med kostprisen, og det fører ikke Ekorn ennå.
-  Aksjer som var skrevet ned før det første året i Ekorn, føres heller ikke, og heller ikke en
-  nedskrivning av aksjer som står som flere eierposter i samme selskap.
+- **Selges aksjer som er skrevet ned,** går nedskrivningen på dem ut ved salget, som reversering
+  av nedskrivning, og gevinsten eller tapet regnes mot kostprisen. Summen er den samme som
+  salgssummen minus det aksjene sto til. Ved et delsalg går samme del av nedskrivningen ut som
+  av kostprisen. Seksjonen «Nedskrivning av aksjer» har kolonnen «Gått ut ved salg», kontrollen
+  legger tilbakeføringen rett før salget, og med `selskap.yaml` godtar den ikke at aksjer som er
+  solgt, fortsatt står som skrevet ned. Egenskapen `SalgMaalesMotKostpris` i `tla/Ekorn.tla`
+  sier at et salg aldri rører nedskrivningen, og er modellsjekket (`tla/MCNedskrivning.cfg`).
+- **Året stopper** når aksjer selges fra en linje i balansen der aksjer er skrevet ned, og Ekorn
+  ikke kan se hvilke aksjer som er solgt. En nedskrivning av aksjer som står som flere eierposter
+  i samme selskap, føres heller ikke.
+- **Aksjer som var skrevet ned før det første året i Ekorn,** legges inn med kostprisen og det de
+  var skrevet ned med: feltet «Skrevet ned» under «Aksjer selskapet eier», eller `nedskrevet` på
+  eierposten i `selskap.yaml`. Åpningsbalansen regner med det aksjene sto til, og året starter
+  derfra. Stemmer ikke aksjene med anleggsmidlene i årsregnskapet fra Brønnøysund, sier skjemaet
+  at de kan være skrevet ned. Har `regnskap.md` ingen fjorårstall, holder kontrollen
+  nedskrivningen 01.01 opp mot `selskap.yaml`.
 - Gjennomgangen for regnskapsfører viser nedskrivningen og tilbakeføringen når det finnes noen.
 - **Endret:** linjen i resultatet heter nå «Nedskrivning av finansielle eiendeler», som i
   regnskapsloven § 6-1, og ikke «Nedskrivning av markedsbaserte aksjer». Tilbakeføringen heter

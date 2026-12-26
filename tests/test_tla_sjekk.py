@@ -601,12 +601,15 @@ def _utlaan(endringer: list[tuple[str, str]] = ()) -> dict:
 
 NEDSKRIVNING = {aar: ROT / "tests" / "fixtures" / "regnskap" / f"regnskap.nedskrivning.{aar}.md"
                 for aar in (2026, 2027)}
-NEDSKREVET_RAD = "| Fjordheim Teknologi AS (andre aksjer) | 0 | 30 000 | 0 | 30 000 |"
+NEDSKRIVNING["salg"] = ROT / "tests" / "fixtures" / "regnskap" / "regnskap.nedskrivning.salg.2027.md"
+NEDSKREVET_RAD = "| Fjordheim Teknologi AS (andre aksjer) | 0 | 30 000 | 0 | 0 | 30 000 |"
+SOLGT_NEDSKREVET_RAD = "| Fjordheim Teknologi AS (andre aksjer) | 30 000 | 0 | 0 | 30 000 | 0 |"
 
 
-def _nedskrivning(aar: int, endringer: list[tuple[str, str]] = ()) -> dict:
-    """Kjører sporsjekken på året aksjene i et annet selskap skrives ned (2026), eller året
-    etter, når en del av nedskrivningen føres tilbake (2027), slik veiviseren skriver dem."""
+def _nedskrivning(aar: int | str, endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året aksjene i et annet selskap skrives ned (2026), året etter,
+    når en del av nedskrivningen føres tilbake (2027), eller året etter når aksjene i stedet
+    selges ("salg"), slik veiviseren skriver dem."""
     tekst = NEDSKRIVNING[aar].read_text(encoding="utf-8")
     for gammel, ny in endringer:
         assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
@@ -659,17 +662,102 @@ def test_nedskrivning_som_ikke_stemmer_fanges() -> None:
     assert _nedskrivning(2026, [(NEDSKREVET_RAD, NEDSKREVET_RAD.replace("30 000", "25 000"))])["avvik"]
     # En rad som ikke går opp, som fører mer tilbake enn det som er skrevet ned, eller som
     # mangler linjen aksjene står på.
-    rad = "| Fjordheim Teknologi AS (andre aksjer) | 30 000 | 0 | 15 000 | 15 000 |"
+    rad = "| Fjordheim Teknologi AS (andre aksjer) | 30 000 | 0 | 15 000 | 0 | 15 000 |"
     for aar, gammel, ny, bit in [
-            (2026, NEDSKREVET_RAD, "| Fjordheim Teknologi AS (andre aksjer) | 0 | 30 000 | 0 | 20 000 |", "går ikke opp"),
-            (2027, rad, "| Fjordheim Teknologi AS (andre aksjer) | 30 000 | 0 | 35 000 | -5 000 |", "går ikke opp"),
-            (2026, NEDSKREVET_RAD, "| Fjordheim Teknologi AS | 0 | 30 000 | 0 | 30 000 |", "mangler linjen")]:
+            (2026, NEDSKREVET_RAD, "| Fjordheim Teknologi AS (andre aksjer) | 0 | 30 000 | 0 | 0 | 20 000 |", "går ikke opp"),
+            (2027, rad, "| Fjordheim Teknologi AS (andre aksjer) | 30 000 | 0 | 35 000 | 0 | -5 000 |", "går ikke opp"),
+            (2027, rad, "| Fjordheim Teknologi AS (andre aksjer) | 30 000 | 0 | 15 000 | 15 000 |", "fem beløp"),
+            (2027, rad, "| Fjordheim Teknologi AS (andre aksjer) | 30 000 | 0 | 0 | 15 000 | 15 000 |", "ikke noe salg"),
+            (2026, NEDSKREVET_RAD, "| Fjordheim Teknologi AS | 0 | 30 000 | 0 | 0 | 30 000 |", "mangler linjen")]:
         try:
             _nedskrivning(aar, [(gammel, ny)])
         except t.Feil as e:
             assert bit in str(e), e
         else:
             raise AssertionError(f"raden ble godtatt: {ny}")
+
+
+def test_salg_av_nedskrevne_aksjer_leses() -> None:
+    r = t.les_regnskap(NEDSKRIVNING["salg"])
+    spor = t.bygg_spor(r, None)
+    # Nedskrivningen på aksjene går ut rett før salget, på samme dag.
+    assert [h["type"] for h in spor] == ["driftskostnad", "reversering_eierpost", "salg", "aarsslutt"], spor
+    assert (spor[1]["belop"], spor[1]["kategori"], spor[1]["dato"]) == (3000000, "andre", spor[2]["dato"]), spor[1]
+    assert (spor[2]["belop"], spor[2]["kost"]) == (2500000, 5000000), spor[2]
+
+
+def test_salg_av_nedskrevne_aksjer_tar_nedskrivningen_med_seg() -> None:
+    ut = _nedskrivning("salg")
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    # Tapet mot kostprisen er 25 000 kr, og nedskrivningen på 30 000 kr er ført tilbake:
+    # til sammen 5 000 kr over det aksjene sto til. Ingen av delene virker på skatten.
+    assert (b["tap_ved_realisasjon_av_aksjer"], b["reversering_av_nedskrivning"], b["andre_aksjer"]) == (
+        2500000, 3000000, 0), b
+    assert (b["aarsresultat"], b["skattekostnad"]) == (410000, 0), b
+    assert ut["res"]["ib"][1350] == 2000000 and ut["res"].get("ub", {}).get(1350, 0) == 0, ut["res"]
+    # Ført tilbake 31.12 i stedet: da var aksjene fortsatt skrevet ned da de ble solgt.
+    feil = SOLGT_NEDSKREVET_RAD.replace("| 0 | 30 000 | 0 |", "| 30 000 | 0 | 0 |")
+    assert any("større enn det som står" in a for a in _nedskrivning("salg", [(SOLGT_NEDSKREVET_RAD, feil)])["avvik"])
+    # Nedskrivningen står igjen etter at aksjene er solgt.
+    feil = SOLGT_NEDSKREVET_RAD.replace("| 0 | 30 000 | 0 |", "| 0 | 0 | 30 000 |")
+    assert _nedskrivning("salg", [(SOLGT_NEDSKREVET_RAD, feil)])["avvik"]
+
+
+# Selskapet i tests/fixtures/regnskap/regnskap.nedskrivning.foerste.2026.md: aksjene i Fjordheim
+# kostet 50 000 kr og var skrevet ned med 30 000 kr før det første året i Ekorn. Syntetisk.
+SELSKAP_NEDSKREVET = """
+selskap:
+  navn: "Test Holding AS"
+  org_nummer: "999999999"
+  aksjekapital: 30000
+aapningsbalanse:
+  bankinnskudd: 50000
+  annen_egenkapital: 80000
+eierposter:
+  - selskap: "Fjordheim Teknologi AS"
+    org_nummer: "987654321"
+    eierandel_prosent: 10
+    kostpris: 50000
+    nedskrevet: 30000
+  - selskap: "Nordlys Drift AS"
+    org_nummer: "912345678"
+    eierandel_prosent: 60
+    kostpris: 40000
+"""
+
+
+def _foerste_aar(selskap: str = SELSKAP_NEDSKREVET, endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på et første år uten fjorårstall, der åpningsbalansen og
+    nedskrivningen 01.01 kommer fra selskap.yaml."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.nedskrivning.foerste.2026.md").read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(selskap, encoding="utf-8")
+        return t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+
+
+def test_aksjer_skrevet_ned_foer_det_foerste_aaret() -> None:
+    ut = _foerste_aar()
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    # Aksjene står til kostprisen minus nedskrivningen fra selskap.yaml, og året endrer den ikke.
+    assert (b["andre_aksjer"], b["aksjer_i_datterselskap"], b["aarsresultat"]) == (2000000, 4000000, -90000), b
+    assert ut["res"]["ib"][1350] == 2000000 and ut["res"]["ub"][1350] == 2000000, ut["res"]
+    # Regnskapet og selskap.yaml må si det samme om nedskrivningen 01.01.
+    rad = "| Fjordheim Teknologi AS (andre aksjer) | 30 000 | 0 | 0 | 0 | 30 000 |"
+    for selskap, endringer in [
+            (SELSKAP_NEDSKREVET, [(rad, rad.replace("30 000", "20 000"))]),
+            (SELSKAP_NEDSKREVET.replace("    nedskrevet: 30000\n", "").replace("80000", "110000"), [])]:
+        try:
+            _foerste_aar(selskap, endringer)
+        except t.Feil as e:
+            assert "fjordheim teknologi as" in str(e).lower() and "selskap.yaml" in str(e), e
+        else:
+            raise AssertionError("nedskrivningen 01.01 ble godtatt uten å stemme med selskap.yaml")
 
 
 def test_utlaan_leses() -> None:
@@ -783,7 +871,7 @@ def main() -> int:
                 test_eierandel_fra_selskap_yaml, test_spor_fra_fixture,
                 test_bilag_fra_loggen_brukes, test_selskapslaan_leses, test_megler_leses,
                 test_utbytte_til_gode_leses, test_utlaan_leses, test_salgssum_til_gode_leses,
-                test_nedskrivning_av_aksjer_leses]
+                test_nedskrivning_av_aksjer_leses, test_salg_av_nedskrevne_aksjer_leses]
     med_tlc = [test_gyldig_aar_gaar_gjennom, test_feil_sluttall_fanges, test_feil_skatt_fanges,
                test_feilklassifisert_transaksjon_fanges, test_nedbetaling_over_laanet_nektes,
                test_utbytte_uten_dekning_nektes, test_avsetning_uten_dekning_nektes,
@@ -802,7 +890,9 @@ def main() -> int:
                test_salgssum_til_gode_gir_gevinsten_i_salgsaaret,
                test_salgssum_som_ikke_stemmer_fanges,
                test_nedskrivning_av_aksjer_er_kostnad_uten_fradrag,
-               test_nedskrivning_som_ikke_stemmer_fanges]
+               test_nedskrivning_som_ikke_stemmer_fanges,
+               test_salg_av_nedskrevne_aksjer_tar_nedskrivningen_med_seg,
+               test_aksjer_skrevet_ned_foer_det_foerste_aaret]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

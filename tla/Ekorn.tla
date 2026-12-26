@@ -510,7 +510,9 @@ Kjop(h) ==
 \* Salg av eierpost. h.belop er salgssummen, h.kost kostprisen som går ut.
 \* Er aksjer på linjen skrevet ned, kan det som står igjen etter salget, ikke være
 \* skrevet ned med mer enn kostprisen: kostprisen som går ut, er høyst det linjen
-\* står til i balansen.
+\* står til i balansen. Nedskrivningen på aksjene som selges, går derfor ut først,
+\* som en egen hendelse (ReverseringEierpost), og gevinsten eller tapet måles mot
+\* kostprisen (SalgMaalesMotKostpris).
 Salg(h) ==
     /\ h.type = "salg"
     /\ h.belop > 0
@@ -1116,6 +1118,18 @@ NedskrivningErIkkeSkatt ==
          /\ bal'.bank = bal.bank /\ bal'.megler = bal.megler
          /\ bal'.datter = bal.datter /\ bal'.tilknyttet = bal.tilknyttet /\ bal'.andre = bal.andre
          /\ Egenkapital' = Egenkapital - (Nedskrevet' - Nedskrevet)]_vars
+
+\* Går kostpris ut av en eierpost, er det et salg: nedskrivningen står urørt, og
+\* egenkapitalen endres med det som kom inn og det som står til gode, minus
+\* kostprisen. Gevinsten eller tapet måles altså mot kostprisen også når aksjene er
+\* skrevet ned, og nedskrivningen går aldri ut gjennom salget.
+SalgMaalesMotKostpris ==
+    [][LET ut == (bal.datter + bal.tilknyttet + bal.andre)
+                 - (bal'.datter + bal'.tilknyttet + bal'.andre)
+       IN  ut > 0 =>
+             /\ Nedskrevet' = Nedskrevet
+             /\ Egenkapital' - Egenkapital
+                  = (bal'.bank - bal.bank) + (bal'.salgssum - bal.salgssum) - ut]_vars
 
 \* Aksjekapital og overkurs endres aldri (kapitalendringer er utenfor modellen).
 InnskuttKapitalFast ==

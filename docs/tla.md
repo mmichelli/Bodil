@@ -115,7 +115,7 @@ Slått opp i Norsk Lovtidend 18.12.2026. `lov.py` viser gjeldende tekst, så end
 - **Børsnoterte aksjer står aldri over kostpris og aldri under null**, og kontoen hos megleren står aldri i minus.
 - **Penger flyttet mellom banken og megleren, og kjøp av børsnoterte aksjer, er verken inntekt eller kostnad.**
 - **Nedskrivning og reversering endrer aldri skattepliktig inntekt**, og resultatet krone for krone.
-- **Aksjer i andre selskaper står aldri over kostpris og aldri under null.** En nedskrivning eller en tilbakeføring rører verken banken, kostprisen eller skattepliktig inntekt, og endrer egenkapitalen krone for krone. Et salg kan ikke etterlate mer nedskrivning enn kostpris på linjen.
+- **Aksjer i andre selskaper står aldri over kostpris og aldri under null.** En nedskrivning eller en tilbakeføring rører verken banken, kostprisen eller skattepliktig inntekt, og endrer egenkapitalen krone for krone. Et salg kan ikke etterlate mer nedskrivning enn kostpris på linjen. Et salg rører aldri nedskrivningen: gevinsten eller tapet måles mot kostprisen, og nedskrivningen på aksjene som selges, går ut som en tilbakeføring før salget.
 
 Modellsjekken prøver alle hendelsesforløp innenfor små grenser (to år, noen få hendelser per år, små beløp valgt for å treffe avrunding og tak):
 
