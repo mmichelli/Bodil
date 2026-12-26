@@ -410,3 +410,34 @@ fn programmet_leser_mappa_fra_miljoeet_og_slutter_ved_slutten_av_inn() {
     assert_eq!(linjer[0]["state"]["skjerm"]["navn"], "oversikt");
     assert_eq!(linjer[1]["ok"], false);
 }
+
+/// Sto det noe hos megler 01.01, ber veiviseren om fila derfra, og appen sender den inn med
+/// `veiviser_megler`.
+#[test]
+fn veiviseren_ber_om_fila_fra_megleren_og_tar_imot_den() {
+    let t = tempfile::tempdir().unwrap();
+    let rot = t.path().join("Regnskap");
+    fs::create_dir_all(rot.join("2025")).unwrap();
+    let _miljoe = MILJOE.lock().unwrap_or_else(|e| e.into_inner());
+    sandkasse(&rot);
+    let selskap = SELSKAP.replacen("bankinnskudd: 45000 ", "bankinnskudd: 43000\n  innskudd_hos_megler: 2000 ", 1);
+    assert!(selskap.contains("innskudd_hos_megler: 2000"));
+    fs::write(rot.join("selskap.yaml"), selskap).unwrap();
+    fs::write(rot.join("2025/bankeksport.csv"), BANK).unwrap();
+    let mut o = Okt::ny();
+    o.ok(json!({"cmd": "open", "path": rot}));
+    let s = o.ok(json!({"cmd": "vis", "skjerm": "veiviser", "aar": 2025}));
+    let innhold = &s["state"]["side"]["innhold"];
+    assert_eq!(innhold["slag"], "megler", "{innhold}");
+    assert!(innhold["tekst"].as_str().unwrap().contains("2 000 kr hos megler 01.01.2025"), "{innhold}");
+    assert!(innhold["ta_tilbake"].is_null() && !innhold["knapp"].as_str().unwrap().is_empty());
+    // Bankfila er ikke fila fra megleren: den legges ikke inn, og siden står.
+    let feil = o.feil(json!({"cmd": "veiviser_megler", "aar": 2025, "path": rot.join("2025/bankeksport.csv")}));
+    assert!(feil.contains("docs/megler.md"), "{feil}");
+    assert!(!rot.join("2025/megler.csv").exists());
+    let fil = t.path().join("megler.csv");
+    fs::write(&fil, "dato;type;verdipapir;isin;antall;belop\n2025-05-02;rente;;;;12\n").unwrap();
+    let s = o.ok(json!({"cmd": "veiviser_megler", "aar": 2025, "path": fil}));
+    assert!(rot.join("2025/megler.csv").exists());
+    spoersmaal(&s);
+}

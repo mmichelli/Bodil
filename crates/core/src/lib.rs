@@ -12,6 +12,7 @@ pub mod dokumenter;
 pub mod doktor;
 pub mod gjennomgang;
 pub mod kjerne;
+pub mod megler;
 pub mod modell;
 pub mod spor;
 pub mod sprak;

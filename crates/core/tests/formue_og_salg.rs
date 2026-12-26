@@ -16,7 +16,7 @@ type Felt<'a> = &'a [(&'a str, &'a str)];
 /// vanlige: ingen fremført underskudd, én konto, langsiktig lån, ingen ubetalte regninger.
 fn foer(aar: i32, selskap: &str, linjer: &[(&str, &str, i64)], fjor: Option<&str>, saldo: &str, svar: &[(&str, &str, Felt)]) -> Veiviser {
     let bank = linjer.iter().fold("dato,beskrivelse,belop\n".to_string(), |b, (dato, tekst, belop)| b + &format!("{aar}-{dato},{tekst},{belop}\n"));
-    let mut g = Grunnlag { aar, selskap: Selskap::les(selskap).unwrap(), bank: v::les_bankeksport(&bank, aar).unwrap(), fjor_md: fjor.map(str::to_string), svar: Svarliste::default() };
+    let mut g = Grunnlag { aar, selskap: Selskap::les(selskap).unwrap(), bank: v::les_bankeksport(&bank, aar).unwrap(), fjor_md: fjor.map(str::to_string), svar: Svarliste::default(), megler: None };
     for _ in 0..60 {
         let vv = v::kjor(&g).unwrap();
         let Some(s) = vv.neste.clone() else { return vv };
@@ -235,7 +235,7 @@ fn eierposter_som_ikke_stemmer_med_balansen_gir_en_merknad() {
 /// Hva veiviseren gjør med én linje inn på kontoen: valget den tar selv, eller None når den spør.
 fn tar_selv(tekst: &str) -> Option<String> {
     let bank = format!("dato,beskrivelse,belop\n2025-04-01,{tekst},400000\n");
-    let mut g = Grunnlag { aar: 2025, selskap: Selskap::les(SELSKAP).unwrap(), bank: v::les_bankeksport(&bank, 2025).unwrap(), fjor_md: None, svar: Svarliste::default() };
+    let mut g = Grunnlag { aar: 2025, selskap: Selskap::les(SELSKAP).unwrap(), bank: v::les_bankeksport(&bank, 2025).unwrap(), fjor_md: None, svar: Svarliste::default(), megler: None };
     for _ in 0..4 {
         let vv = v::kjor(&g).unwrap();
         if let Some(f) = vv.ferdige.iter().find(|f| f.id.starts_with("linje-")) {
@@ -268,7 +268,7 @@ fn oere_i_tallene_stopper_ikke_skattemeldingen() {
     // Fjordheim (25 %) er tilknyttet selskap, med egen kode i næringsspesifikasjonen.
     let felles = |bank: &str, svar: &[(&str, &str, Felt)]| {
         let bank_oere = format!("dato,beskrivelse,belop\n2025-02-01,Gebyr,{bank}\n");
-        let mut g = Grunnlag { aar: 2025, selskap: Selskap::les(SELSKAP).unwrap(), bank: v::les_bankeksport(&bank_oere, 2025).unwrap(), fjor_md: None, svar: Svarliste::default() };
+        let mut g = Grunnlag { aar: 2025, selskap: Selskap::les(SELSKAP).unwrap(), bank: v::les_bankeksport(&bank_oere, 2025).unwrap(), fjor_md: None, svar: Svarliste::default(), megler: None };
         for _ in 0..20 {
             let vv = v::kjor(&g).unwrap();
             let Some(s) = vv.neste.clone() else { return vv };
@@ -377,7 +377,7 @@ fn et_salg_som_er_borte_fra_banken_gir_ikke_sjablonen() {
     let selskap = Selskap::les(&datter()).unwrap();
     let hode = "dato,beskrivelse,belop\n2025-05-02,Utbytte Fjordheim Teknologi AS,1000000\n";
     let med = v::les_bankeksport(&format!("{hode}2025-11-10,Oppgjør salg aksjer Fjordheim Teknologi AS,80000\n"), 2025).unwrap();
-    let mut g = Grunnlag { aar: 2025, selskap, bank: med, fjor_md: None, svar: Svarliste::default() };
+    let mut g = Grunnlag { aar: 2025, selskap, bank: med, fjor_md: None, svar: Svarliste::default(), megler: None };
     let svar = |g: &mut Grunnlag, saldo: &str| loop {
         let vv = v::kjor(g).unwrap();
         let Some(s) = vv.neste.clone() else { return vv };
@@ -443,7 +443,7 @@ fn fondsandeler_og_penger_til_en_megler_er_ikke_kjoep_av_aksjer() {
 fn teksten_om_et_fond_gir_beskjed_baade_inn_og_ut() {
     for (linje, belop) in [("Innløsning KLP Obligasjon fond", 60_000), ("Kjøp KLP Obligasjon fond", -60_000)] {
         let bank = format!("dato,beskrivelse,belop\n2025-06-10,{linje},{belop}\n");
-        let mut g = Grunnlag { aar: 2025, selskap: Selskap::les(UTEN_EIERPOSTER).unwrap(), bank: v::les_bankeksport(&bank, 2025).unwrap(), fjor_md: None, svar: Svarliste::default() };
+        let mut g = Grunnlag { aar: 2025, selskap: Selskap::les(UTEN_EIERPOSTER).unwrap(), bank: v::les_bankeksport(&bank, 2025).unwrap(), fjor_md: None, svar: Svarliste::default(), megler: None };
         let s = loop {
             let s = v::kjor(&g).unwrap().neste.unwrap();
             if s.tekst.contains(linje) {

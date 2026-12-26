@@ -44,7 +44,7 @@ fn laan_fra_et_annet_selskap_krever_laangiveren_og_lagres_med_den() {
     s.laangiver = "Långiver Eiendom AS".into();
     s.laangiver_org_nummer = "911111128".into();
     assert!(skjema::feil(&s).is_empty(), "{:?}", skjema::feil(&s));
-    assert_eq!(skjema::aapning_sider(&s), (1_020_000, 1_020_000));
+    assert_eq!(skjema::aapning_sider(&s), (102_000_000, 102_000_000));
     skjema::skriv(t.path(), &s).unwrap();
     let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
     let selskap = Selskap::les(&yaml).unwrap();
@@ -172,7 +172,7 @@ fn en_uferdig_aapningsbalanse_er_et_aapent_punkt_til_den_gaar_opp() {
     // Et tomt fødselsnummer for en aksjonær som er lagret fra før, beholder det som står.
     let mut ny = lest.clone();
     ny.bankinnskudd = 30_000;
-    skjema::fyll_lagrede_fnr(rot, &mut ny);
+    skjema::fyll_fra_fil(rot, &mut ny);
     assert_eq!(ny.aksjonaerer[0].fodselsnummer, FNR);
     // Det eieren har lagt til i fila selv, står igjen etter at skjemaet er lagret på nytt.
     let yaml = fs::read_to_string(rot.join("selskap.yaml")).unwrap().replace("tinginnskudd_ved_stiftelse: 0 ", "tinginnskudd_ved_stiftelse: 5000 ");
@@ -307,7 +307,7 @@ fn overkurs_i_skjemaet_lagres_og_leses_tilbake() {
     let t = tempfile::tempdir().unwrap();
     let s = Skjema { bankinnskudd: 100_000, overkursfond: 60_000, innbetalt_overkurs: 65_000, annen_egenkapital: 10_000, ..jonas() };
     assert_eq!(skjema::feil(&s), []);
-    assert_eq!(skjema::aapning_sider(&s), (100_000, 100_000));
+    assert_eq!(skjema::aapning_sider(&s), (10_000_000, 10_000_000));
     skjema::skriv(t.path(), &s).unwrap();
     let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
     assert_eq!(Selskap::les(&yaml).unwrap().aapning.overkurs, 6_000_000);
@@ -363,4 +363,41 @@ fn overkurs_kommer_med_i_en_fil_fra_en_eldre_versjon() {
     let yaml = fs::read_to_string(&fil).unwrap();
     assert_eq!(Selskap::les(&yaml).unwrap().aapning.overkurs, 6_000_000, "{yaml}");
     assert!(kjerne::aapning_uferdig(t.path(), 2025).is_none());
+}
+
+/// Skjemaet har ikke felt for kontoen hos megleren: eieren skriver den i fila. Summen av
+/// åpningsbalansen regner den med, og den står igjen når skjemaet lagres på nytt.
+#[test]
+fn skjemaet_regner_med_det_som_staar_hos_megleren_i_fila() {
+    let t = tempfile::tempdir().unwrap();
+    let rot = t.path();
+    skjema::skriv(rot, &jonas()).unwrap();
+    let yaml = fs::read_to_string(rot.join("selskap.yaml")).unwrap();
+    assert_eq!(yaml.matches("\n  bankinnskudd:").count(), 1, "{yaml}");
+    let yaml = yaml.replace("\n  bankinnskudd:", "\n  innskudd_hos_megler: 2000\n  bankinnskudd:")
+        + "boersnoterte_aksjer:\n  - isin: NO0010096985\n    navn: Equinor\n    kjopt: 2024-05-01\n    antall: 100\n    kostpris: 10000.50\n    nedskrevet: 2000\n";
+    fs::write(rot.join("selskap.yaml"), &yaml).unwrap();
+    // 2 000 i innskudd og aksjer bokført til 8 000,50: med øre, og ikke i hele kroner.
+    let mut lest = skjema::les_fil(rot).expect("skjemaet leses fra fila");
+    assert_eq!(lest.hos_megler, 1_000_050);
+    let avvik = skjema::aapning_avvik(&lest).expect("egenkapitalen mangler det som står hos megleren");
+    assert!(avvik.contains("eiendeler 40 000,50 kr"), "{avvik}");
+    assert!(kjerne::aapning_uferdig(rot, 2025).is_some());
+    // Skjemaet slik vinduet leser det fra feltene, har ikke tallet før fila er lest.
+    lest.hos_megler = 0;
+    lest.annen_egenkapital = 10_000;
+    skjema::fyll_fra_fil(rot, &mut lest);
+    assert_eq!(lest.hos_megler, 1_000_050);
+    // 50 øre kan ikke skrives i skjemaet: da står avviket, og med hele kroner i fila går den opp.
+    assert!(skjema::aapning_avvik(&lest).is_some());
+    fs::write(rot.join("selskap.yaml"), yaml.replace("kostpris: 10000.50", "kostpris: 10000")).unwrap();
+    skjema::fyll_fra_fil(rot, &mut lest);
+    assert_eq!(skjema::aapning_avvik(&lest), None);
+    let (tekst, opp) = ekorn_core::vindu::skjema::balanse(&lest);
+    assert!(opp && tekst.contains("10 000 kr hos megler"), "{tekst}");
+    let k = skjema::skriv(rot, &lest).unwrap();
+    assert!(!k.linjer.iter().any(|l| l.contains("ikke ferdig")), "{:?}", k.linjer);
+    let yaml = fs::read_to_string(rot.join("selskap.yaml")).unwrap();
+    assert!(yaml.contains("innskudd_hos_megler: 2000") && yaml.contains("boersnoterte_aksjer:") && yaml.contains("annen_egenkapital: 10000"), "{yaml}");
+    assert_eq!(kjerne::aapning_uferdig(rot, 2025), None);
 }

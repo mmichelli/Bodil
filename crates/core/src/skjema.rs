@@ -48,6 +48,10 @@ pub struct Skjema {
     pub betalbar_skatt: i64,
     pub leverandoergjeld: i64,
     pub eierposter: Vec<Eierpost>,
+    /// Det selskapet hadde hos megler ved inngangen, i øre: innskuddet og de børsnoterte
+    /// aksjene til bokført verdi. Skjemaet har ikke felt for det. Eieren skriver det i
+    /// `selskap.yaml`, og det leses derfra når åpningsbalansen summeres ([`fyll_fra_fil`]).
+    pub hos_megler: i64,
 }
 
 /// En aksjonær per 31.12: en person, med fødselsnummer. Aksjene er ordinære aksjer.
@@ -99,7 +103,7 @@ pub fn kan_fylles(rot: &Path) -> bool {
 }
 
 /// Det som står i en `selskap.yaml` skjemaet har skrevet, til å åpne skjemaet igjen.
-/// Fødselsnumrene leses ikke inn: de står igjen i fila (se [`fyll_lagrede_fnr`]).
+/// Fødselsnumrene leses ikke inn: de står igjen i fila (se [`fyll_fra_fil`]).
 pub fn les_fil(rot: &Path) -> Option<Skjema> {
     let tekst = crate::trygt::les(rot, "selskap.yaml").ok()?;
     if !fra_skjemaet(&tekst) {
@@ -139,16 +143,24 @@ pub fn les_fil(rot: &Path) -> Option<Skjema> {
             .as_vec()
             .map(|v| v.iter().map(|p| Eierpost { selskap: t(&p["selskap"]), org_nummer: t(&p["org_nummer"]), eierandel_prosent: t(&p["eierandel_prosent"]), kostpris: tall(&p["kostpris"]), kjopt_aar: aarstall(&p["kjopt_aar"]), solgt_aar: aarstall(&p["solgt_aar"]) }).collect())
             .unwrap_or_default(),
+        hos_megler: hos_megler(&tekst),
     })
 }
 
-/// En aksjonær som er lagret fra før og har fødselsnummeret tomt i skjemaet, beholder det som
-/// står i fila. Gjelder bare en fil skjemaet har skrevet, og aksjonæren med samme navn.
-pub fn fyll_lagrede_fnr(rot: &Path, s: &mut Skjema) {
+/// Innskuddet hos megler og de børsnoterte aksjene til bokført verdi i `selskap.yaml`, i øre.
+fn hos_megler(tekst: &str) -> i64 {
+    crate::spor::Selskap::les(tekst).map_or(0, |s| s.aapning.megler + s.aapning.marked - s.aapning.marked_ned)
+}
+
+/// Det skjemaet ikke har felt for, hentet fra en fil skjemaet har skrevet før: fødselsnummeret
+/// til en aksjonær som er lagret fra før og står tomt i skjemaet (aksjonæren med samme navn),
+/// og det eieren har skrevet inn om kontoen hos megleren.
+pub fn fyll_fra_fil(rot: &Path, s: &mut Skjema) {
     let Ok(tekst) = crate::trygt::les(rot, "selskap.yaml") else { return };
     if !fra_skjemaet(&tekst) {
         return;
     }
+    s.hos_megler = hos_megler(&tekst);
     let Some(dok) = crate::yaml::last(&tekst).ok().and_then(|d| d.into_iter().next()) else { return };
     let lagret: Vec<(String, String)> = dok["aksjonaerer"].as_vec().map(|v| v.iter().filter_map(|a| Some((a["navn"].as_str()?.trim().to_string(), a["fodselsnummer"].as_str()?.trim().to_string()))).collect()).unwrap_or_default();
     for a in s.aksjonaerer.iter_mut().filter(|a| a.fodselsnummer.trim().is_empty()) {
@@ -161,7 +173,7 @@ pub fn fyll_lagrede_fnr(rot: &Path, s: &mut Skjema) {
 /// Om aksjonæren med dette navnet har et fødselsnummer lagret i fila fra før.
 pub fn har_lagret_fnr(rot: &Path, navn: &str) -> bool {
     let mut s = Skjema { aksjonaerer: vec![Aksjonaer { navn: navn.into(), ..Aksjonaer::default() }], ..Skjema::default() };
-    fyll_lagrede_fnr(rot, &mut s);
+    fyll_fra_fil(rot, &mut s);
     !s.aksjonaerer[0].fodselsnummer.is_empty()
 }
 
@@ -303,19 +315,19 @@ pub fn feil(s: &Skjema) -> Vec<(String, String)> {
     ut
 }
 
-/// Eiendelene og egenkapital og gjeld i åpningsbalansen, i hele kroner. Eiendelene er
-/// bankinnskuddet og eierpostene som ikke er kjøpt i et år Ekorn fører.
+/// Eiendelene og egenkapital og gjeld i åpningsbalansen, i øre. Eiendelene er bankinnskuddet,
+/// eierpostene som ikke er kjøpt i et år Ekorn fører, og det som står hos megler i fila.
 pub fn aapning_sider(s: &Skjema) -> (i64, i64) {
     let eiendeler = s.bankinnskudd + s.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).map(|p| p.kostpris).sum::<i64>();
     let ek_gjeld = s.aksjekapital + s.overkursfond + s.annen_egenkapital + s.laan_fra_aksjonaer + s.andre_langsiktige_laan + s.avsatt_utbytte + s.betalbar_skatt + s.leverandoergjeld;
-    (eiendeler, ek_gjeld)
+    (eiendeler * 100 + s.hos_megler, ek_gjeld * 100)
 }
 
 /// Kort, til å stå ved åpningsbalansen, når den ikke går opp. Den stopper ikke lagringen,
 /// men ingen år føres før den går opp.
 pub fn aapning_avvik(s: &Skjema) -> Option<String> {
     let (eiendeler, ek_gjeld) = aapning_sider(s);
-    (eiendeler != ek_gjeld).then(|| tr!("Går ikke opp ennå: eiendeler {e}, egenkapital og gjeld {g}.", e = kr(eiendeler * 100), g = kr(ek_gjeld * 100)))
+    (eiendeler != ek_gjeld).then(|| tr!("Går ikke opp ennå: eiendeler {e}, egenkapital og gjeld {g}.", e = kr(eiendeler), g = kr(ek_gjeld)))
 }
 
 /// Setter verdien til `nokkel` i linjene, og beholder kommentaren bak den. `kommentar`
@@ -493,7 +505,7 @@ pub fn skriv(rot: &Path, s: &Skjema) -> Result<Kontroll, String> {
     let mut linjer = vec![tr!("{navn} er lagret i selskap.yaml. Fila forklarer hvert felt.", navn = s.navn.trim())];
     let (eiendeler, ek_gjeld) = aapning_sider(s);
     if eiendeler != ek_gjeld {
-        linjer.push(tr!("Åpningsbalansen er ikke ferdig: eiendeler {e}, egenkapital og gjeld {g}. Ingen år føres før den går opp. Åpne skjemaet igjen fra oversikten når du har tallene.", e = kr(eiendeler * 100), g = kr(ek_gjeld * 100)));
+        linjer.push(tr!("Åpningsbalansen er ikke ferdig: eiendeler {e}, egenkapital og gjeld {g}. Ingen år føres før den går opp. Åpne skjemaet igjen fra oversikten når du har tallene.", e = kr(eiendeler), g = kr(ek_gjeld)));
     }
     let mut filer = vec![sti];
     if !rot.join(".gitignore").exists() {

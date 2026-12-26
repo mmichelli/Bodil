@@ -58,7 +58,7 @@ fn malen_sier_ikke_at_den_skal_kopieres_naar_start_alt_har_laget_den() {
 #[test]
 fn gitignore_for_regnskapsmappa_har_bare_det_brukeren_trenger() {
     // Alt den gamle fila holdt utenfor git av brukerens egne opplysninger, er med på begge språk.
-    let vern = ["selskap.yaml", "*/config.yaml", "aksjonaerregister_*.xml", "*.pem", ".env", "*/bilag/*", "!*/bilag/.gitkeep", "*/bankeksport.csv", "*/saf-t.xml", ".lovdata/", "frister.ics", "regnskapsforer-*/", "regnskapsforer-*.zip"];
+    let vern = ["selskap.yaml", "*/config.yaml", "aksjonaerregister_*.xml", "*.pem", ".env", "*/bilag/*", "!*/bilag/.gitkeep", "*/bankeksport.csv", "*/megler.csv", "*/saf-t.xml", ".lovdata/", "frister.ics", "regnskapsforer-*/", "regnskapsforer-*.zip"];
     for mal in [IGNORER_NB, IGNORER_EN] {
         let regler: Vec<&str> = mal.lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()).collect();
         assert_eq!(regler, vern, "{mal}");

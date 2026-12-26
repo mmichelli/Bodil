@@ -175,6 +175,9 @@ impl App {
         let innhold = match &s.innhold {
             Innhold::Laast { tittel, tekst } => json!({"slag": "laast", "tittel": tittel, "tekst": tekst}),
             Innhold::Bank { tittel, tekst, lokalt, knapp, dialog, filter } => json!({"slag": "bank", "tittel": tittel, "tekst": tekst, "lokalt": lokalt, "knapp": knapp, "dialog": dialog, "filter": filter}),
+            Innhold::Megler { tittel, tekst, lokalt, knapp, dialog, filter, ta_tilbake } => {
+                json!({"slag": "megler", "tittel": tittel, "tekst": tekst, "lokalt": lokalt, "knapp": knapp, "dialog": dialog, "filter": filter, "ta_tilbake": ta_tilbake.as_ref().map(angre)})
+            }
             Innhold::KanIkkeStarte { tittel, feil } => json!({"slag": "kan_ikke_starte", "tittel": tittel, "feil": feil}),
             Innhold::Utenfor { tittel, grunn, ta_tilbake } => json!({"slag": "utenfor", "tittel": tittel, "grunn": grunn, "ta_tilbake": ta_tilbake.as_ref().map(angre)}),
             Innhold::Spoersmaal(q) => json!({

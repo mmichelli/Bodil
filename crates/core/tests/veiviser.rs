@@ -11,7 +11,7 @@ const BANK: &str = include_str!("../../../bankeksport.example.csv");
 const FASIT: &str = include_str!("../../../tests/fixtures/regnskap/regnskap.2025.md");
 
 fn grunnlag(aar: i32, selskap: &str, bank: &str, fjor: Option<&str>) -> Grunnlag {
-    Grunnlag { aar, selskap: Selskap::les(selskap).unwrap(), bank: v::les_bankeksport(bank, aar).unwrap(), fjor_md: fjor.map(str::to_string), svar: Svarliste::default() }
+    Grunnlag { aar, selskap: Selskap::les(selskap).unwrap(), bank: v::les_bankeksport(bank, aar).unwrap(), fjor_md: fjor.map(str::to_string), svar: Svarliste::default(), megler: None }
 }
 
 /// Svarer på spørsmålene i tur og orden. Hvert svar er (id, valg, felt).
@@ -588,7 +588,8 @@ fn tilfeldige_aar_gir_alltid_et_kontrollert_regnskap_eller_et_tydelig_stopp() {
     }
     eprintln!("tilfeldige år: {ferdige} ferdige ({toaar} i år to), {stoppet} stoppet utenfor modellen, {spoersmaal} spørsmål");
     // Runde 6 la til spørsmål (andre kontoer, vilkår for lånet) som kan stoppe året, så færre kommer til år to.
-    assert!(ferdige >= 300 && toaar >= 40 && stoppet >= 100, "{ferdige} {toaar} {stoppet}");
+    // Spørsmålet om andre kontoer har siden fått et valg til som stopper (konto hos megler uten fila derfra).
+    assert!(ferdige >= 300 && toaar >= 30 && stoppet >= 100, "{ferdige} {toaar} {stoppet}");
 }
 
 

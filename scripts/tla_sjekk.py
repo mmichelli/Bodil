@@ -85,7 +85,10 @@ AARSSLUTT_TEKST = [
 BANKHENDELSER = {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning", "utbytte_vedtatt",
                  "utbytte_mottatt", "renteinntekt", "debetrente", "driftskostnad", "kjop",
                  "salg", "skatt_betalt", "leverandor_betalt", "laan_fra_selskap",
-                 "nedbetaling_selskapslaan", "renter_selskapslaan"}
+                 "nedbetaling_selskapslaan", "renter_selskapslaan", "til_megler", "fra_megler",
+                 "kjop_marked", "salg_marked", "utbytte_marked", "rente_megler", "kostnad_megler"}
+# Hendelsene som er en linje i fila fra megleren, og ikke i bankeksporten.
+MEGLERHENDELSER = {"kjop_marked", "salg_marked", "utbytte_marked", "rente_megler", "kostnad_megler"}
 
 HVORFOR = {
     "nedbetaling_laan": "Nedbetalingen er større enn utestående lån fra aksjonær.",
@@ -103,6 +106,13 @@ HVORFOR = {
                         "står igjen. Avklar med regnskapsfører.",
     "leverandor_betalt": "Betalingen er større enn leverandørgjelden i balansen.",
     "nedbetaling_selskapslaan": "Nedbetalingen er større enn utestående lån fra selskap.",
+    "fra_megler": "Uttaket er større enn det som står på kontoen hos megleren.",
+    "kjop_marked": "Kjøpet er større enn det som står på kontoen hos megleren.",
+    "kostnad_megler": "Gebyret er større enn det som står på kontoen hos megleren.",
+    "salg_marked": "Kostprisen eller nedskrivningen som går ut er større enn det som står "
+                   "i balansen, eller resten ville stått over kostpris.",
+    "nedskrivning_marked": "Aksjene kan ikke skrives ned til under null.",
+    "reversering_marked": "Det kan ikke føres tilbake mer enn det som er skrevet ned.",
     "aarsslutt": "Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt "
                  "i året) gir negativ fri egenkapital (aksjeloven § 8-1), eller netto "
                  "rentekostnader er over 5 millioner kroner, der rentefradraget kan "
@@ -189,6 +199,8 @@ RESULTATLINJER = {
     "andre_finansinntekter": "andre finansinntekter",
     "rentekostnader": "rentekostnader",
     "tap_ved_realisasjon_av_aksjer": "tap ved realisasjon",
+    "reversering_av_nedskrivning": "reversering av nedskrivning",
+    "nedskrivning_av_markedsbaserte_aksjer": "nedskrivning av markedsbaserte aksjer",
     "skattekostnad": "skattekostnad",
     "aarsresultat": "årsresultat",
 }
@@ -196,7 +208,9 @@ BALANSELINJER = {
     "aksjer_i_datterselskap": "aksjer i datterselskap",
     "investeringer_i_tilknyttet_selskap": "investeringer i tilknyttet selskap",
     "andre_aksjer": "andre aksjer",
+    "markedsbaserte_aksjer": "markedsbaserte aksjer",
     "bankinnskudd": "bankinnskudd",
+    "innskudd_hos_megler": "innskudd hos megler",
     "sum_eiendeler": "sum eiendeler",
     "aksjekapital": "aksjekapital",
     "overkursfond": "overkursfond",
@@ -238,6 +252,7 @@ def les_regnskap(sti: Path) -> dict:
         "utbytte": finn_seksjon(tab, "utbytte"),
         "ubetalte": finn_seksjon(tab, "ubetalte regninger"),
         "selskapslaan": finn_seksjon(tab, "lån fra selskap"),
+        "boers": finn_seksjon(tab, "børsnoterte aksjer"),
         "logg": finn_seksjon(tab, "transaksjonslogg"),
         "laan_kortsiktig": "| Lån fra aksjonær (kortsiktig) |" in tekst,
     }
@@ -295,8 +310,10 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
             "laan": fjor["laan_fra_aksjonaer"] or 0,
             "andreLaan": fjor["andre_langsiktige_laan"] or 0, "lev": fjor["leverandoergjeld"] or 0,
             "skatt": fjor["betalbar_skatt"] or 0, "avsatt": fjor["avsatt_utbytte"] or 0,
-            # Markedsbaserte aksjer og konto hos megler leses ikke av dette skriptet ennå.
-            "marked": 0, "markedNed": 0, "megler": 0,
+            # Kostpris og nedskrivning 01.01 står under «Børsnoterte aksjer».
+            "marked": tall(r["boers"], 1, "kostpris 01.01") or 0,
+            "markedNed": tall(r["boers"], 1, "nedskrevet 01.01") or 0,
+            "megler": fjor["innskudd_hos_megler"] or 0,
         }
     else:
         if not selskap:
@@ -316,7 +333,9 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
             "laan": kr(a.get("laan_fra_aksjonaer")), "andreLaan": kr(a.get("andre_langsiktige_laan")),
             "lev": kr(a.get("leverandoergjeld")),
             "skatt": kr(a.get("betalbar_skatt")), "avsatt": kr(a.get("avsatt_utbytte")),
-            "marked": 0, "markedNed": 0, "megler": 0,
+            "marked": sum(kr(p.get("kostpris")) for p in selskap.get("boersnoterte_aksjer") or []),
+            "markedNed": sum(kr(p.get("nedskrevet")) for p in selskap.get("boersnoterte_aksjer") or []),
+            "megler": kr(a.get("innskudd_hos_megler")),
         }
         # Et regnskap uten linjen for tilknyttet selskap har slike eierposter under andre aksjer.
         if tall(b, 1, BALANSELINJER["investeringer_i_tilknyttet_selskap"]) is None:
@@ -358,6 +377,19 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
                        f"{'inn' if inn else 'ut'}.")
         return {"type": typ, "belop": b}
 
+    # Kontoen hos megleren. Betegnelsene er de veiviseren skriver, og kjennes igjen på starten.
+    for start, retning_inn, typ in MEGLERBETEGNELSER:
+        if k.startswith(start):
+            return krev(retning_inn, typ)
+    if k.startswith("salg av børsnoterte aksjer"):
+        funnet = [re.search(ord_ + r"\s*:?\s*([\d\s\u00a0.,]*\d)", klass, re.IGNORECASE)
+                  for ord_ in ("kostpris", "nedskrevet")]
+        kost, nedskrevet = (til_ore(m.group(1)) if m else None for m in funnet)
+        if not kost or nedskrevet is None:
+            raise Feil(f"Salget «{beskrivelse}» mangler kostpris eller nedskrivning. Skriv dem i "
+                       "«Klassifisert som», f.eks. «Salg av børsnoterte aksjer (kostpris 50000, "
+                       "nedskrevet 0)».")
+        return {**krev(True, "salg_marked"), "kost": kost, "nedskrevet": nedskrevet}
     if "utbytte" in k and "vedtatt i" in k:
         return krev(False, "utbytte_vedtatt")
     if "avsatt utbytte" in k:
@@ -401,6 +433,16 @@ def klassifiser(belop: int, klass: str, beskrivelse: str, selskap: dict | None) 
                "betegnelsene i bokforing-skillen under «Transaksjonslogg».")
 
 
+# Betegnelsene for kontoen hos megleren: (starten av betegnelsen, om beløpet går inn, hendelsen).
+MEGLERBETEGNELSER = [
+    ("overføring til konto hos megler", False, "til_megler"),
+    ("overføring fra konto hos megler", True, "fra_megler"),
+    ("kjøp av børsnoterte aksjer", False, "kjop_marked"),
+    ("utbytte fra børsnoterte aksjer", True, "utbytte_marked"),
+    ("renter på konto hos megler", True, "rente_megler"),
+    ("gebyr hos megler", False, "kostnad_megler"),
+]
+
 # Raden under «Utbytte» for utbytte vedtatt i året som ikke er betalt.
 VEDTATT_UBETALT = "utbytte vedtatt i året, ikke betalt per 31.12"
 
@@ -423,10 +465,25 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
         h["bilag"] = rd[4].strip() if len(rd) > 4 else ""
         hendelser.append(h)
     hendelser.sort(key=lambda h: h["dato"])  # stabil: beholder rekkefølgen innen dagen
-    for n, h in enumerate(hendelser, start=1):
-        # Dokumentasjonshenvisning (bokføringsforskriften § 3-1): bilaget brukeren har
-        # oppgitt, ellers linjen i bankeksporten transaksjonen kommer fra.
-        h["bilag"] = h["bilag"] or f"Bankeksport {aar} nr. {n}"
+    # Dokumentasjonshenvisning (bokføringsforskriften § 3-1): bilaget brukeren har oppgitt,
+    # ellers linjen transaksjonen kommer fra. Banken og megleren nummereres hver for seg.
+    nr = {"Bankeksport": 0, "Megler": 0}
+    for h in hendelser:
+        kilde = "Megler" if h["type"] in MEGLERHENDELSER else "Bankeksport"
+        nr[kilde] += 1
+        h["bilag"] = h["bilag"] or f"{kilde} {aar} nr. {nr[kilde]}"
+
+    # Verdsettingen 31.12 er ikke en linje på en konto. Den står under «Børsnoterte aksjer».
+    for rad_, typ, beskrivelse in (
+            ("reversering 31.12", "reversering_marked",
+             "Reversering av nedskrivning av børsnoterte aksjer"),
+            ("nedskrivning 31.12", "nedskrivning_marked",
+             "Nedskrivning av børsnoterte aksjer til markedsverdi")):
+        verdsatt = tall(r["boers"], 1, rad_)
+        if verdsatt:
+            hendelser.append({"type": typ, "belop": verdsatt, "dato": f"{aar}-12-31",
+                              "beskrivelse": beskrivelse,
+                              "bilag": f"Oppgaven fra megleren over beholdningen 31.12.{aar}"})
 
     # Fjorårets skatt som ikke kreves inn, er ikke en banklinje. Den står under «Skattemessig».
     ikke_krevd = skatt_ikke_krevd(r)
@@ -502,6 +559,10 @@ def egenkontroll(r: dict, aap: dict) -> list[str]:
         ("Leverandørgjeld 01.01", tall(r["ubetalte"], 1, "leverandørgjeld 01.01"), aap["lev"]),
         ("Lån fra selskap 01.01", tall(r["selskapslaan"], 1, "lån fra selskap 01.01"),
          aap["andreLaan"]),
+        ("Markedsbaserte aksjer 01.01", tall(r["balanse"], 2, "markedsbaserte aksjer"),
+         aap["marked"] - aap["markedNed"]),
+        ("Innskudd hos megler 01.01", tall(r["boers"], 1, "innskudd hos megler 01.01"),
+         aap["megler"]),
     ]
     for navn, oppgitt, aapning in par:
         if oppgitt is not None and oppgitt != aapning:
@@ -529,7 +590,7 @@ def tla_verdi(v) -> str:
     return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-MODELLFELT = ("type", "belop", "andel", "kost", "kategori", "ubetalt", "avsetning")
+MODELLFELT = ("type", "belop", "andel", "kost", "nedskrevet", "kategori", "ubetalt", "avsetning")
 
 
 def tla_record(d: dict, felt=None) -> str:

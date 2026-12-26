@@ -7,7 +7,7 @@ const SELSKAP: &str = include_str!("../../../selskap.example.yaml");
 
 fn grunnlag(tekst: &str, belop: i64) -> Grunnlag {
     let bank = format!("dato,beskrivelse,belop\n2025-06-10,{tekst},{belop}\n");
-    Grunnlag { aar: 2025, selskap: Selskap::les(SELSKAP).unwrap(), bank: v::les_bankeksport(&bank, 2025).unwrap(), fjor_md: None, svar: Svarliste::default() }
+    Grunnlag { aar: 2025, selskap: Selskap::les(SELSKAP).unwrap(), bank: v::les_bankeksport(&bank, 2025).unwrap(), fjor_md: None, svar: Svarliste::default(), megler: None }
 }
 
 /// Spørsmålet om banklinja, og grunnlaget slik det er når det stilles.

@@ -234,17 +234,18 @@ pub fn kjor(rot: &Path, aar: i32, args: &[String], dato: &str) -> Result<Utfall,
     if let Some(m) = kjerne::aapning_uferdig(rot, aar).filter(|_| !rot.join(aar.to_string()).join("regnskap.md").exists()) {
         return Err(m);
     }
+    // Med --neste og --svar er standard ut bare JSON, så det som ellers sies der, går til standard feil.
+    let si = |melding: String| if har("--neste") || har("--svar") { eprintln!("{melding}") } else { println!("{melding}") };
     if let Some(i) = args.iter().position(|a| a == "--bank") {
         let fil = args.get(i + 1).ok_or_else(|| tr!("--bank trenger fila fra banken, for eksempel --bank ~/Nedlastinger/transaksjoner.csv. Ingenting er lagret."))?;
         let h = kjerne::veiviser_hent_bankfil(rot, aar, Path::new(fil))?;
-        // Med --neste og --svar er standard ut bare JSON.
         let lagt = if h.antall == 1 { tr!("1 linje er lagt i {aar}/bankeksport.csv. Fila fra banken står urørt.", aar) } else { tr!("{n} linjer er lagt i {aar}/bankeksport.csv. Fila fra banken står urørt.", n = h.antall, aar) };
-        let melding = format!("{lagt}\n{}", h.merknader.iter().map(|m| format!("{}\n", tr!("Merk: {m}", m))).collect::<String>());
-        if args.iter().any(|a| a == "--neste" || a == "--svar") {
-            eprintln!("{melding}");
-        } else {
-            println!("{melding}");
-        }
+        si(format!("{lagt}\n{}", h.merknader.iter().map(|m| format!("{}\n", tr!("Merk: {m}", m))).collect::<String>()));
+    }
+    if let Some(i) = args.iter().position(|a| a == "--megler") {
+        let fil = args.get(i + 1).ok_or_else(|| tr!("--megler trenger fila fra megleren, for eksempel --megler ~/Nedlastinger/megler.csv. Ingenting er lagret."))?;
+        let n = kjerne::veiviser_hent_megler(rot, aar, Path::new(fil))?;
+        si(if n == 1 { tr!("1 linje er lagt i {aar}/megler.csv. Fila fra megleren står urørt.", aar) } else { tr!("{n} linjer er lagt i {aar}/megler.csv. Fila fra megleren står urørt.", n, aar) });
     }
     let g = kjerne::veiviser_grunnlag(rot, aar)?;
     if let Some(i) = args.iter().position(|a| a == "--angre") {

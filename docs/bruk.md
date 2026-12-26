@@ -14,6 +14,8 @@ ekorn foer 2025 --bank ~/Nedlastinger/kontoutskrift.csv
 
 Ekorn kopierer fila inn i `2025/bankeksport.csv` og lar originalen stå. Den leser komma og semikolon, norske datoer og beløp, og både én beløpskolonne og egne kolonner for inn og ut. Kjenner den ikke igjen kolonnene, sier den hvilke den fant.
 
+Har selskapet børsnoterte aksjer på en konto hos en megler, trenger Ekorn også en fil med bevegelsene der: `--megler <fil>`. Oppsettet står i [megler.md](megler.md).
+
 ## 2. Svar på spørsmålene
 
 Veiviseren går gjennom året linje for linje. Det den kan avgjøre selv (bankgebyrer, renter, utbytte fra et selskap du eier) fører den, og viser hvilken regel som avgjorde det. Resten spør den om:

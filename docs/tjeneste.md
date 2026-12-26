@@ -178,6 +178,7 @@ angre = {svar, knapp, hjelp}          // → cmd veiviser_angre med svar
 |---|---|---|
 | `laast` | `tittel`, `tekst` | Viser det. Året er låst |
 | `bank` | `tittel`, `tekst`, `lokalt`, `knapp`, `dialog`, `filter` | Knappen åpner en filvelger (tittel `dialog`, filteret `filter`: CSV) og sender `veiviser_bank` |
+| `megler` | `tittel`, `tekst`, `lokalt`, `knapp`, `dialog`, `filter`, `ta_tilbake` | Fila fra megleren mangler, og året føres ikke uten den. Som `bank`, men knappen sender `veiviser_megler`. `ta_tilbake` er en `angre` når det er et svar som ber om fila, ellers `null` |
 | `kan_ikke_starte` | `tittel`, `feil` | Viser feilen |
 | `utenfor` | `tittel`, `grunn`, `ta_tilbake` | Året er utenfor det Ekorn fører. `ta_tilbake` er en `angre` |
 | `spoersmaal` | under | Spørsmålet |
@@ -405,6 +406,7 @@ Svarene fra stegene på årskortet står i `kort.melding` for året, og føres i
 | `cmd` | Felt | Hva |
 |---|---|---|
 | `veiviser_bank` | `aar`, `path` | Henter fila fra banken inn i året |
+| `veiviser_megler` | `aar`, `path` | Henter fila fra megleren inn i året (`docs/megler.md`) |
 | `veiviser_svar` | `aar`, `svar`, `valg`, `felt` | Svarer på spørsmålet `svar` (id-en) med `valg` og `felt: {id: tekst}`. Gir `ok: false` med grunnen når et felt er feil eller svaret ikke kan brukes: da er ingenting lagret, og skjemaet skal stå som det var med grunnen ved feltene |
 | `veiviser_angre` | `aar`, `svar`? | Tar tilbake svaret `svar`, eller det siste |
 | `veiviser_skriv` | `aar`, `erstatt`, `bekreftelse`, `avtrykk` | Skriver regnskapet og kontrollerer det. Har en assistent svart på noe, kommer dialogen `bekreft` først, og svarene bekreftes og regnskapet skrives når eieren har skrevet ordet, og svarene er de dialogen viste |

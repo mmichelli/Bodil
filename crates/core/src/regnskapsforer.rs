@@ -574,7 +574,7 @@ pub struct Pakke {
 /// Filene i årsmappa som er grunnlaget for året, i den rekkefølgen de står i pakken.
 fn grunnlagsfiler(rot: &Path, aar: i32) -> Vec<String> {
     let mappe = rot.join(aar.to_string());
-    let mut ut: Vec<String> = ["regnskap.md", "spesifikasjoner.md", "saf-t.xml", "protokoll.md", "svar.yaml", "bankeksport.csv", kjerne::BILAGSLISTE].iter().filter(|f| kjerne::er_vanlig_fil(&mappe.join(f))).map(|f| f.to_string()).collect();
+    let mut ut: Vec<String> = ["regnskap.md", "spesifikasjoner.md", "saf-t.xml", "protokoll.md", "svar.yaml", "bankeksport.csv", kjerne::MEGLERFIL, kjerne::BILAGSLISTE].iter().filter(|f| kjerne::er_vanlig_fil(&mappe.join(f))).map(|f| f.to_string()).collect();
     for under in ["bilag", "innsending"] {
         let mut navn: Vec<String> = std::fs::read_dir(mappe.join(under)).into_iter().flatten().flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_file())).map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| !n.starts_with('.')).collect();
         navn.sort();
@@ -663,6 +663,7 @@ fn csv(rader: Vec<Vec<String>>) -> Vec<u8> {
 
 /// Bankfila slik banken laget den, bare trygg i et regneark.
 const BANK_REGNEARK: &str = "bankeksport-regneark.csv";
+const MEGLER_REGNEARK: &str = "megler-regneark.csv";
 
 /// CSV-en `raa` med hver celle gjennom [`csv_felt`].
 fn csv_for_regneark(raa: &str) -> Vec<u8> {
@@ -836,7 +837,7 @@ fn readme(aar: i32, navn: &str, versjon: &str, i_dag: chrono::NaiveDate, filer: 
     let finnes = |f: &str| filer.iter().any(|(n, _)| n == f);
     let mut ut = format!("# Regnskapsåret {aar} for {navn}: til regnskapsføreren\n\nLaget av Ekorn {} den {}. Ekorn er et hjelpeverktøy som fører regnskapet for et passivt holdingselskap fra bankens transaksjoner og eierens svar. Denne pakken er laget for at du skal kunne se over året, si fra om det du vil ha endret, og eventuelt bekrefte at du har gått gjennom det.\n\n**Versjon:** `{versjon}`\n\nVersjonen er sjekksummen (sha256) av `{GRUNNLAGSINDEKS}`, som har sjekksummen av hver fil i grunnlaget. Bruk den når du merker året som gjennomgått: da ser Ekorn om noe er endret etterpå.\n\n", env!("CARGO_PKG_VERSION"), i_dag.format("%d.%m.%Y"));
     ut += "## Innhold\n\n";
-    let rader: [(&str, &str); 18] = [
+    let rader: [(&str, &str); 20] = [
         ("gjennomgang.md", "Start her: hva som bygger på eierens svar, hva reglene avgjorde, og funn."),
         ("regnskap.md", "Resultatregnskap, balanse, skattemessige tall og transaksjonslogg."),
         ("spesifikasjoner.md", "Spesifikasjonene bak tallene."),
@@ -850,6 +851,8 @@ fn readme(aar: i32, navn: &str, versjon: &str, i_dag: chrono::NaiveDate, filer: 
         ("svar.yaml", "Eierens svar i veiviseren, slik Ekorn lagret dem."),
         ("bankeksport.csv", "Transaksjonene fra banken, slik de ble lest inn. Dette er bilaget, og Ekorn endrer det ikke: teksten i det er skrevet av andre, og et regneark kan kjøre en celle som begynner med `=`, `+`, `-` eller `@` som en formel."),
         (BANK_REGNEARK, "Den samme fila, trygg å åpne i et regneark: slike celler har fått `'` foran."),
+        (kjerne::MEGLERFIL, "Bevegelsene på kontoen hos megleren, slik de ble lest inn: kjøp, salg, utbytte, gebyrer og overføringer."),
+        (MEGLER_REGNEARK, "Den samme fila fra megleren, trygg å åpne i et regneark."),
         ("bilag.yaml", "Lista Ekorn fører over bilagene, med sjekksum."),
         ("innsending/", "Filene til myndighetene (uten aksjonærregisterets underskjema, som har fødselsnummer)."),
         ("regnskapsforer.yaml", "Her svarer du. Se under."),
@@ -887,7 +890,10 @@ fn readme(aar: i32, navn: &str, versjon: &str, i_dag: chrono::NaiveDate, filer: 
         }
         ut += "\n";
     }
-    ut += "## Det Ekorn ikke har kontrollert\n\n- Bankens saldo: bankeksporten har ingen saldo eller kontonummer. Sammenlign saldoen 31.12 med bankens årsoppgave, og spør om selskapet har andre kontoer.\n- Åpningsbalansen mot fjorårets godkjente årsregnskap og skattemelding.\n- Selskapets opplysninger i Brønnøysundregistrene (aksjekapital, styre, om selskapet har valgt bort revisjon).\n- Eierens svar i veiviseren: om et innskudd er lån eller kapital, vilkårene for lån fra aksjonær, og hvilket år et utbytte gjelder.\n- Formuesverdien av aksjene (fra aksjeoppgaven RF-1088), og utsatt skatt.\n- Notene til årsregnskapet: Ekorn lager dem ikke.\n\n";
+    let megler = if finnes(kjerne::MEGLERFIL) { "- Kontoen hos megleren: innskuddet 31.12 og markedsverdien av hvert verdipapir er oppgitt av eieren. Sammenlign dem med oppgaven fra megleren, og se at verdipapirene er aksjer i norske selskaper.\n" } else { "" };
+    ut += "## Det Ekorn ikke har kontrollert\n\n- Bankens saldo: bankeksporten har ingen saldo eller kontonummer. Sammenlign saldoen 31.12 med bankens årsoppgave, og spør om selskapet har andre kontoer.\n- Åpningsbalansen mot fjorårets godkjente årsregnskap og skattemelding.\n- Selskapets opplysninger i Brønnøysundregistrene (aksjekapital, styre, om selskapet har valgt bort revisjon).\n- Eierens svar i veiviseren: om et innskudd er lån eller kapital, vilkårene for lån fra aksjonær, og hvilket år et utbytte gjelder.\n- Formuesverdien av aksjene (fra aksjeoppgaven RF-1088), og utsatt skatt.\n- Notene til årsregnskapet: Ekorn lager dem ikke.\n";
+    ut += megler;
+    ut += "\n";
     ut += &format!("## Slik svarer du\n\nSkriv i `regnskapsforer.yaml` i denne pakken, og send den tilbake til eieren. Eieren legger den inn med `ekorn regnskapsforer {aar} --legg-inn regnskapsforer.yaml`. Fila forklarer formatet, og lista over det du kan vise til står i den.\n\nHver merknad gjelder ett svar i veiviseren, ett bilag, én fil eller året generelt, og har status `ok`, `endre`, `mangler_dokument` eller `spørsmål`, en kommentar, og eventuelt et forslag til svar. Så lenge en merknad ikke er `ok`, lager ikke Ekorn filene til myndighetene og sender ingenting.\n\nNår du har gått gjennom året, skriv:\n\n```yaml\ngjennomgatt:\n  dato: \"ÅÅÅÅ-MM-DD\"\n  navn: \"Ditt navn\"\n  versjon: \"{versjon}\"\n```\n\nFormatet står i `docs/regnskapsforer.md` i Ekorn.\n");
     ut
 }
@@ -971,8 +977,13 @@ pub fn bygg_pakke(rot: &Path, aar: i32, i_dag: &str, med_fnr: bool) -> Result<Pa
         if har_fnr(&f, &innhold, &fnr) || i_bilaget == Some(Some(true)) {
             fnr_filer.push((f, innhold));
         } else {
-            if f == "bankeksport.csv" {
-                filer.push((BANK_REGNEARK.into(), csv_for_regneark(&String::from_utf8_lossy(&innhold))));
+            let for_regneark = match f.as_str() {
+                "bankeksport.csv" => Some(BANK_REGNEARK),
+                kjerne::MEGLERFIL => Some(MEGLER_REGNEARK),
+                _ => None,
+            };
+            if let Some(navn) = for_regneark {
+                filer.push((navn.into(), csv_for_regneark(&String::from_utf8_lossy(&innhold))));
             }
             filer.push((f, innhold));
         }

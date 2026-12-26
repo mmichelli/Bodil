@@ -961,9 +961,6 @@ en: Money from you to the company is either a loan, which the company must repay
 nb: Regnskapet fører denne kontoen, og saldoen kontrolleres mot banken.
 en: The accounts cover this account, and the balance is checked against the bank.
 
-nb: Regnskapet skal ha med alle kontoene selskapet har. Ekorn fører én bankkonto. Årsoppgaven fra banken viser alle kontoene selskapet har der.
-en: The accounts must include every account the company holds. Ekorn keeps the books for one bank account. The annual statement from the bank shows every account the company holds there.
-
 nb: Rentefritt, og kan kreves tilbake når som helst eller skal betales innen ett år
 en: Interest-free, and can be demanded back at any time or is to be repaid within a year
 
@@ -1387,9 +1384,6 @@ en: Does the company have other bank accounts than the one the bank export is fr
 nb: Kjøp av andeler i et fond
 en: Units bought in a fund
 
-nb: Pengene er fortsatt selskapets, på en konto til hos megleren. Ekorn fører én konto. Året stopper, og en regnskapsfører må føre det.
-en: The money is still the company's, in another account at the broker. Ekorn keeps the books for one account. The year stops, and an accountant has to do the books.
-
 nb: Penger flyttet til en konto hos Nordnet eller en annen megler
 en: Money moved to an account at Nordnet or another broker
 
@@ -1555,12 +1549,6 @@ en: That is an upper limit, not advice. The company has {bank} in the bank, and 
 nb: {belop} er mer enn Ekorn kan føre: opptjent egenkapital etter årets resultat er {fri}. Velg et lavere beløp, eller svar nei.
 en: {belop} is more than Ekorn can handle: retained equity after the year's result is {fri}. Choose a lower amount, or answer no.
 
-nb: Sluttseddel fra megleren
-en: Contract note from the broker
-
-nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Sluttseddelen viser hvilke aksjer, hvor mange, kursen og kurtasjen.
-en: Everything in the books must be documented (bokføringsloven § 10). The contract note shows which shares, how many, the price and the brokerage fee.
-
 nb: Overføring til konto hos megler
 en: Transfer to the broker account
 
@@ -1587,3 +1575,191 @@ en: Write-down of listed shares to market value
 
 nb: Reversering av nedskrivning av børsnoterte aksjer
 en: Reversal of write-down of listed shares
+
+nb: 01.01.{aar} sto det {saldo} der. Ekorn regner innskuddet 31.12 fra det og linjene i fila fra megleren. Stemmer det ikke med megleren, mangler en linje i fila, eller en linje står dobbelt.
+en: On 01.01.{aar} there was {saldo} there. Ekorn works out the cash on 31.12 from that and the lines in the file from the broker. If it does not match the broker, a line is missing from the file, or a line is there twice.
+
+nb: Aksjene er verdt {verdi} 31.12, og skrives ned med {ned}.
+en: The shares are worth {verdi} on 31.12, and are written down by {ned}.
+
+nb: Aksjene er verdt {verdi} 31.12, og {opp} av tidligere nedskrivning føres tilbake.
+en: The shares are worth {verdi} on 31.12, and {opp} of an earlier write-down is reversed.
+
+nb: Aksjene er verdt {verdi} 31.12. Ingenting skrives ned eller føres tilbake.
+en: The shares are worth {verdi} on 31.12. Nothing is written down or reversed.
+
+nb: Aksjene er verdt {verdi} 31.12. {ned} skrives ned, og {opp} av tidligere nedskrivning føres tilbake.
+en: The shares are worth {verdi} on 31.12. {ned} is written down, and {opp} of an earlier write-down is reversed.
+
+nb: Børsnoterte aksjer står i balansen til det laveste av kostprisen og markedsverdien 31.12 (regnskapsloven § 5-2). Ekorn vurderer hvert selskap for seg.
+en: Listed shares stand in the balance sheet at the lower of cost and market value on 31.12 (regnskapsloven § 5-2). Ekorn values each company separately.
+
+nb: Da fører Ekorn kjøp, salg og utbytte etter fritaksmetoden.
+en: Ekorn then books purchases, sales and dividends under the exemption method.
+
+nb: Det selskapet har hatt hos megleren
+en: What the company has held with the broker
+
+nb: Ditt svar, og det laveste av kostpris og markedsverdi for hvert selskap.
+en: Your answer, and the lower of cost and market value for each company.
+
+nb: Ekorn fører aksjer i norske selskaper som handles på børs. Gevinst er skattefri og tap gir ikke fradrag (fritaksmetoden, skatteloven § 2-38), og tre prosent av utbyttet er skattepliktig.
+en: Ekorn books shares in Norwegian companies that are traded on a stock exchange. A gain is tax-free and a loss is not deductible (the exemption method, skatteloven § 2-38), and three per cent of the dividend is taxable.
+
+nb: Ekorn sammenligner det med det linjene i fila fra megleren gir. Stemmer de ikke, føres ikke året.
+en: Ekorn compares it with what the lines in the file from the broker give. If they do not match, the year is not booked.
+
+nb: En nedskrivning er en kostnad i regnskapet, men gir ikke fradrag i skatten. Stiger kursen igjen, føres nedskrivningen tilbake, aldri til mer enn kostprisen.
+en: A write-down is a cost in the accounts, but is not deductible for tax. If the price rises again, the write-down is reversed, never to more than cost.
+
+nb: Er alt dette aksjer i norske aksjeselskaper og allmennaksjeselskaper? {liste}
+en: Are all of these shares in Norwegian limited companies (AS or ASA)? {liste}
+
+nb: Er verdien lavere enn kostprisen, skrives aksjene ned til markedsverdien. Er den høyere, står de til kostpris.
+en: If the value is lower than cost, the shares are written down to market value. If it is higher, they stand at cost.
+
+nb: Et selskap som er registrert i utlandet, er ikke norsk, selv om aksjen handles i Oslo.
+en: A company registered abroad is not Norwegian, even if the share is traded in Oslo.
+
+nb: Fila fra megleren, {dato}: «{linje}» er på {belop}, men det står bare {saldo} på kontoen hos megleren. Mangler et innskudd eller et salg i fila, legg det inn. Står linjene på samme dag i feil rekkefølge, rett rekkefølgen. Et lån hos megleren er utenfor det Ekorn fører.
+en: The file from the broker, {dato}: "{linje}" is for {belop}, but there is only {saldo} in the account at the broker. If a deposit or a sale is missing from the file, add it. If lines on the same day are in the wrong order, correct the order. A loan from the broker is outside what Ekorn handles.
+
+nb: Fond, børshandlede fond (ETF), egenkapitalbevis, obligasjoner, tegningsretter og andre verdipapirer fører Ekorn ikke, selv om nummeret (ISIN) begynner på NO. For et fond gjelder fritaksmetoden bare aksjeandelen i fondet (skatteloven § 10-20).
+en: Ekorn does not book funds, exchange-traded funds (ETFs), equity certificates, bonds, subscription rights or other securities, even when the number (ISIN) starts with NO. For a fund, the exemption method covers only its share portion (skatteloven § 10-20).
+
+nb: Har selskapet andre kontoer enn bankkontoen bankeksporten er fra, og kontoen hos megleren fila derfra gjelder? Tenk også på sparekonto, valutakonto, kontoer i andre banker og kontoer hos andre meglere.
+en: Does the company have other accounts than the bank account the bank export is from, and the account at the broker that the file from there covers? Think of savings accounts, currency accounts, accounts at other banks and accounts at other brokers too.
+
+nb: Hva var aksjene hos megleren verdt 31.12.{aar}, ifølge oppgaven derfra over beholdningen?
+en: What were the shares at the broker worth on 31.12.{aar}, according to the broker's statement of holdings?
+
+nb: Hvor mye penger sto på kontoen hos megleren 31.12.{aar}, ifølge årsoppgaven derfra? Verdien av aksjene skal ikke med.
+en: How much cash was in the account at the broker on 31.12.{aar}, according to the broker's annual statement? Leave out the value of the shares.
+
+nb: Innskuddet hos megleren 31.12 er {saldo}, og stemmer med megleren.
+en: The cash at the broker on 31.12 is {saldo}, and matches the broker.
+
+nb: Intern feil: linje {nr} i fila fra megleren kan ikke føres ({hendelse}). Ingenting er skrevet.
+en: Internal error: line {nr} in the file from the broker cannot be booked ({hendelse}). Nothing has been written.
+
+nb: Intern feil: verdsettingen av aksjene hos megleren kan ikke føres ({hendelse}). Ingenting er skrevet.
+en: Internal error: the valuation of the shares at the broker cannot be booked ({hendelse}). Nothing has been written.
+
+nb: Ja, alt er aksjer i norske selskaper
+en: Yes, all of it is shares in Norwegian companies
+
+nb: Kjøp, salg, utbytte og gebyrer hos megleren står ikke i bankeksporten. Oversikten fra megleren dokumenterer dem (bokføringsloven § 10).
+en: Purchases, sales, dividends and fees at the broker are not in the bank export. The broker's overview documents them (bokføringsloven § 10).
+
+nb: Linje {nr} i fila fra megleren.
+en: Line {nr} in the file from the broker.
+
+nb: Nedskrivning av markedsbaserte aksjer
+en: Write-down of listed shares
+
+nb: Nei, bare disse to kontoene
+en: No, only these two accounts
+
+nb: Nei, noe av det er fond, andre verdipapirer eller aksjer i utenlandske selskaper
+en: No, some of it is funds, other securities or shares in foreign companies
+
+nb: Oppgaven fra megleren over innskudd og beholdning 31.12.{aar}
+en: The broker's statement of cash and holdings on 31.12.{aar}
+
+nb: Oppgaven viser innskuddet og markedsverdien av aksjene 31.12, som balansen bygger på (bokføringsloven §§ 10 og 11).
+en: The statement shows the cash and the market value of the shares on 31.12, which the balance sheet is built on (bokføringsloven §§ 10 and 11).
+
+nb: Oppgi innskuddet
+en: Enter the cash balance
+
+nb: Oppgi markedsverdien
+en: Enter the market value
+
+nb: Overføringen står ikke i fila fra megleren med samme beløp innen fem dager. Mangler den der, legg den inn i fila. Gjelder den en annen megler eller en annen konto, er det utenfor det Ekorn fører: året stopper, og en regnskapsfører må føre det.
+en: The transfer is not in the file from the broker with the same amount within five days. If it is missing there, add it to the file. If it belongs to another broker or another account, that is outside what Ekorn handles: the year stops, and an accountant has to do the books.
+
+nb: Oversikten fra megleren over alle transaksjonene i {aar}
+en: The broker's overview of all the transactions in {aar}
+
+nb: Pengene er fortsatt selskapets, på en konto til hos megleren. Har selskapet aksjer i norske børsnoterte selskaper der, fører Ekorn kontoen når fila med bevegelsene hos megleren er lagt ved (ekorn foer <år> --megler <fil>). Uten den stopper året, og en regnskapsfører må føre det.
+en: The money is still the company's, in another account at the broker. If the company holds shares in Norwegian listed companies there, Ekorn books the account once the file with the movements at the broker has been added (ekorn foer <year> --megler <file>). Without it the year stops, and an accountant has to do the books.
+
+nb: Penger på kontoen hos megleren 31.12.{aar}
+en: Cash in the account at the broker on 31.12.{aar}
+
+nb: Regnskapet fører disse to kontoene, og begge kontrolleres mot årsoppgavene.
+en: The accounts cover these two accounts, and both are checked against the annual statements.
+
+nb: Regnskapet skal ha med alle kontoene selskapet har. Ekorn fører én bankkonto og én konto hos megler. Årsoppgavene fra banken og megleren viser alle kontoene selskapet har der.
+en: The accounts must include every account the company has. Ekorn books one bank account and one account at a broker. The annual statements from the bank and the broker show every account the company has there.
+
+nb: Reversering av nedskrivning av markedsbaserte aksjer
+en: Reversal of write-down of listed shares
+
+nb: Samme beløp står i banken {dato} og i fila fra megleren: pengene er flyttet mellom selskapets egne kontoer.
+en: The same amount is in the bank on {dato} and in the file from the broker: the money was moved between the company's own accounts.
+
+nb: Selskapet hadde {belop} hos megler 01.01.{aar}, i innskudd og børsnoterte aksjer. Legg ved fila med bevegelsene hos megleren i {aar}: ekorn foer {aar} --megler <fil>. Skjedde det ingenting der i året, skal fila bare ha overskriften.
+en: The company had {belop} at a broker on 01.01.{aar}, in cash and listed shares. Add the file with the movements at the broker in {aar}: ekorn foer {aar} --megler <file>. If nothing happened there during the year, the file has only the header line.
+
+nb: Skriv innskuddet som et beløp i kroner, for eksempel 67413 eller 67 413,50.
+en: Write the cash balance as an amount in kroner, for example 67413 or 67 413,50.
+
+nb: Skriv markedsverdien av {papir} 31.12 som et beløp i kroner, 0 eller mer.
+en: Write the market value of {papir} on 31.12 as an amount in kroner, 0 or more.
+
+nb: Skriv verdien i kroner for alle aksjene i selskapet, slik oppgaven fra megleren viser den 31.12.
+en: Write the value in kroner of all the shares in the company, as the broker's statement shows it on 31.12.
+
+nb: Stemmer kontoen hos megleren?
+en: Does the account at the broker match?
+
+nb: Svaret på {id} gjelder ikke lenger: grunnlaget det ble gitt på, er endret. Spørsmålet stilles på nytt.
+en: The answer to {id} no longer applies: what it was based on has changed. The question is asked again.
+
+nb: Veiviseren har {i_alt} steg: {fjor} spørsmål om fjoråret, {n} fra bankeksporten, {m} fra megleren, og {slutt} til slutt ({liste}).
+en: The guide has {i_alt} steps: {fjor} questions about last year, {n} from the bank export, {m} from the broker, and {slutt} at the end ({liste}).
+
+nb: Veiviseren har {i_alt} steg: {n} fra bankeksporten, {m} fra megleren, og {slutt} til slutt ({liste}).
+en: The guide has {i_alt} steps: {n} from the bank export, {m} from the broker, and {slutt} at the end ({liste}).
+
+nb: Verdien av aksjene 31.12
+en: The value of the shares on 31.12
+
+nb: kontoen hos megleren
+en: the account at the broker
+
+nb: {papir}, {antall} aksjer: verdi 31.12.{aar}
+en: {papir}, {antall} shares: value on 31.12.{aar}
+
+nb: {svar} stemmer ikke med innskuddet 01.01 ({aapning}) og linjene i fila fra megleren. Les tallet en gang til på årsoppgaven fra megleren. Er det riktig, mangler en linje i fila, eller en står dobbelt.
+en: {svar} does not match the cash on 01.01 ({aapning}) and the lines in the file from the broker. Read the figure once more on the broker's annual statement. If it is right, a line is missing from the file, or one is there twice.
+
+nb: «Markedsbaserte aksjer» i {fjoraar}/regnskap.md er {bokfoert}, men «Partier 31.12» og «Beholdning 31.12» der gir {beholdning}. Rett {fjoraar}/regnskap.md før året føres.
+en: "Markedsbaserte aksjer" in {fjoraar}/regnskap.md is {bokfoert}, but "Partier 31.12" and "Beholdning 31.12" there give {beholdning}. Correct {fjoraar}/regnskap.md before the year is booked.
+
+nb: Dette skjer nå:
+  - Svarene dine er lagret, og ingenting er gått tapt.
+  - Legg ved fila med bevegelsene hos megleren i {aar}: ekorn foer {aar} --megler <fil>. Da går veiviseren videre.
+  - Er det noe annet enn aksjer i norske børsnoterte selskaper på kontoen, må en regnskapsfører føre {aar}. Gi dem det Ekorn har kommet fram til så langt: ekorn gjennomgang {aar}.
+  - Var svaret feil, ta det tilbake og svar på nytt.
+en: What happens now:
+  - Your answers are saved, and nothing is lost.
+  - Add the file with the movements at the broker in {aar}: ekorn foer {aar} --megler <file>. The guide then carries on.
+  - If the account holds anything other than shares in Norwegian listed companies, your accountant must do the books for {aar}. Give them what Ekorn has worked out so far: ekorn review {aar}.
+  - If the answer was wrong, take it back and answer again.
+
+nb: Du svarte «{svar}». {forklaring}
+en: You answered "{svar}". {forklaring}
+
+nb: {dato} «{tekst}» ({belop}) er besvart med «{svar}». {forklaring}
+en: {dato} "{tekst}" ({belop}) was answered with "{svar}". {forklaring}
+
+nb: Ekorn fører kontoen når fila med bevegelsene hos megleren er lagt ved (ekorn foer <år> --megler <fil>). Uten den stopper året, og en regnskapsfører må føre det.
+en: Ekorn books the account once the file with the movements at the broker has been added (ekorn foer <year> --megler <file>). Without it the year stops, and an accountant has to do the books.
+
+nb: Ja, en konto hos en megler med aksjer i norske børsnoterte selskaper
+en: Yes, an account at a broker with shares in Norwegian listed companies
+
+nb: Regnskapet skal ha med alle kontoene selskapet har. Ekorn fører én bankkonto, og én konto hos en megler når fila med bevegelsene der er lagt ved. Årsoppgaven fra banken viser alle kontoene selskapet har der.
+en: The accounts must include every account the company holds. Ekorn keeps the books for one bank account, and for one account at a broker once the file with the movements there has been added. The annual statement from the bank shows every account the company holds there.

@@ -65,6 +65,17 @@ aapningsbalanse:
                                      # Normalt 0 for et selskap uten skattepliktig inntekt
   leverandoergjeld: 0                # Ubetalte regninger fra i fjor per 01.01. Betalingen i år
                                      # reduserer gjelden og er ikke en ny kostnad
+  # innskudd_hos_megler: 0           # Valgfri. Penger på konto hos megler 01.01
+
+# Børsnoterte aksjer på konto hos megler ved årets start (valgfri). Ett innslag per kjøp som
+# fortsatt står der: kjøpsdatoen avgjør hvilke aksjer som selges først. Se docs/megler.md.
+# boersnoterte_aksjer:
+#   - isin: "NO0010096985"
+#     navn: "Equinor"
+#     kjopt: "2024-05-01"
+#     antall: 100
+#     kostpris: 30029                # Det du betalte, med kurtasjen
+#     nedskrevet: 0                  # Det posten var skrevet ned med i balansen 31.12 året før
 
 # Selskap som har lånt selskapet penger (valgfri). Ekorn kjenner igjen banklinjer til og
 # fra dem på navnet, og spør ved årets slutt hvor mye renter som er lagt til lånet.

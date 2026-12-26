@@ -1,0 +1,88 @@
+# Børsnoterte aksjer på konto hos megler
+
+Har selskapet en konto hos en megler med aksjer i norske børsnoterte selskaper, fører Ekorn den fra en fil med årets bevegelser der, ved siden av bankfila. Regnskapsreglene står i [modellen](modellen.md#børsnoterte-aksjer).
+
+**Innsendingen lages ikke for et slikt år ennå.** Ekorn fører året, kontrollerer det og lager pakken til regnskapsføreren, men `ekorn config` stopper: skattemeldingen og årsregnskapet har egne felt for børsnoterte aksjer som Ekorn ikke fyller ut i denne versjonen.
+
+## Fila
+
+Ekorn leser ikke meglerens egen eksport. Du lager en CSV med seks kolonner fra oversikten over transaksjoner hos megleren, én linje per bevegelse:
+
+```
+dato;type;verdipapir;isin;antall;belop
+2026-02-02;innskudd;;;;50000
+2026-02-03;kjop;Equinor;NO0010096985;100;30029
+2026-05-20;utbytte;Equinor;NO0010096985;;400
+2026-06-30;gebyr;;;;99
+2026-09-01;salg;Equinor;NO0010096985;40;13000
+2026-11-01;uttak;;;;5000
+```
+
+| Type | Hva det er | Beløpet |
+|---|---|---|
+| `innskudd` | Penger fra selskapets bankkonto til kontoen hos megleren | Det som kom inn |
+| `uttak` | Penger fra megleren tilbake til bankkontoen | Det som gikk ut |
+| `kjop` | Kjøp av aksjer. Trenger `isin` og `antall` | Det du betalte, med kurtasjen |
+| `salg` | Salg av aksjer. Trenger `isin` og `antall` | Det du fikk, etter kurtasjen |
+| `utbytte` | Utbytte satt inn på kontoen. Trenger `isin` | Det som kom inn |
+| `rente` | Renter megleren har godskrevet kontoen | Det som kom inn |
+| `gebyr` | Gebyr megleren har trukket fra kontoen, utenom kurtasje | Det som gikk ut |
+
+Beløpet skrives uten fortegn: typen sier om pengene gikk inn eller ut. Skilletegnet er semikolon eller komma, datoen `ÅÅÅÅ-MM-DD` eller `DD.MM.ÅÅÅÅ`, og rekkefølgen kan være eldste eller nyeste først. Antallet er hele aksjer. Fila har bare linjer fra det året du fører, og en konto uten bevegelser i året har bare overskriften.
+
+```bash
+ekorn foer 2026 --bank ~/Nedlastinger/kontoutskrift.csv --megler ~/Nedlastinger/megler.csv
+```
+
+I vinduet ber veiviseren om fila når den trengs: når selskapet hadde noe hos megleren ved inngangen til året, når du svarer at penger på en banklinje er flyttet til en megler, og når du svarer at selskapet har en konto hos en megler på spørsmålet om andre kontoer. Da viser den «Velg fila fra megleren …», og går videre når fila er lagt inn. Fra terminalen stopper året på det samme svaret til fila er lagt ved, og spørsmålet om andre kontoer stilles på nytt etterpå, siden det da gjelder begge kontoene.
+
+Ekorn kopierer fila inn i `2026/megler.csv` og lar originalen stå. Kan den ikke leses, legges den ikke inn, og meldingen sier hvilken linje som er feil. Som bankfila ligger den ikke i git, men den blir med i låsen og i den krypterte kopien.
+
+## Det Ekorn gjør med den
+
+- **Overføringer** står både i banken og hos megleren. Ekorn finner linja i bankfila med samme beløp innen fem dager, og fører overføringen én gang. Finner den ikke paret, stopper året: pengene kan ha gått til eller fra en annen konto.
+- **Kjøp og salg** holdes orden på per verdipapir. Ved et salg går de eldste aksjene ut først (skatteloven § 10-36), og gevinsten eller tapet er det du fikk minus kostprisen deres.
+- **Utbytte, renter og gebyr** føres som i modellen. Utbytte får 3 %-sjablonen.
+- **Kontoen hos megleren kan ikke stå i minus.** Et kjøp for mer enn det som står der, stopper året: kreditt hos megleren er utenfor det Ekorn fører.
+
+Til slutt i året spør veiviseren om tre ting:
+
+1. Om alle verdipapirene er aksjer i norske aksjeselskaper eller allmennaksjeselskaper. Fond, egenkapitalbevis, obligasjoner og andre papirer fører Ekorn ikke, og året stopper.
+2. Hva som sto på kontoen hos megleren 31.12. Stemmer det ikke med det fila gir, stopper året til feilen er funnet.
+3. Markedsverdien 31.12 av hvert verdipapir, fra oppgaven fra megleren. Er den lavere enn det aksjene står til, skrives de ned. Er den høyere, føres en tidligere nedskrivning tilbake, høyst opp til kostprisen.
+
+To bilag kreves: oversikten fra megleren over alle transaksjonene i året, og oppgaven over innskudd og beholdning 31.12.
+
+## Året etter
+
+`regnskap.md` har beholdningen 31.12 under «Børsnoterte aksjer», med hvert kjøp som fortsatt står der. Neste år starter derfra, og trenger en ny `megler.csv` for det året.
+
+## Første året i Ekorn
+
+Eide selskapet børsnoterte aksjer ved årets start, står de i `selskap.yaml`, ett innslag per kjøp som fortsatt står der:
+
+```yaml
+aapningsbalanse:
+  innskudd_hos_megler: 2000        # penger på kontoen hos megleren 01.01
+boersnoterte_aksjer:
+  - isin: "NO0010096985"
+    navn: "Equinor"
+    kjopt: "2024-05-01"
+    antall: 100
+    kostpris: 30029                # det du betalte, med kurtasjen
+    nedskrevet: 0                  # det posten var skrevet ned med i balansen 31.12 året før
+```
+
+Kostprisen minus nedskrivningen er det aksjene sto til i balansen. Kjøpsdatoen avgjør hvilke aksjer som selges først.
+
+Skjemaet for selskapet i vinduet har ikke felt for dette. Legg linjene inn i `selskap.yaml` selv: skjemaet lar dem stå når det lagres på nytt, og regner dem med når det summerer åpningsbalansen.
+
+## Det som stopper året
+
+- Utenlandske verdipapirer (et ISIN-nummer som ikke begynner på `NO`), fond og annet enn aksjer.
+- Splitt, fusjon, emisjon, tegningsretter og annet som endrer antall aksjer uten et kjøp eller salg.
+- Deler av en aksje.
+- En overføring som bare står ett sted, eller som krysser årsskiftet.
+- Kreditt hos megleren.
+
+Da må en regnskapsfører føre året. `ekorn gjennomgang <år>` lager det de trenger.

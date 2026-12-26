@@ -888,3 +888,15 @@ en: "{annet}" is not something ekorn lager can do. Choose legg-til, bli-med, tes
 
 nb: Disse bilagene hørte til kopien, men ligger ikke i noen av lagringsstedene slik de var:
 en: These receipts belonged to the copy, but none of the storage places has them as they were:
+
+nb: --megler trenger fila fra megleren, for eksempel --megler ~/Nedlastinger/megler.csv. Ingenting er lagret.
+en: --megler needs the file from the broker, for example --megler ~/Downloads/megler.csv. Nothing was saved.
+
+nb: 1 linje er lagt i {aar}/megler.csv. Fila fra megleren står urørt.
+en: 1 line has been saved in {aar}/megler.csv. The file from the broker is untouched.
+
+nb: Hent inn fila med bevegelsene på kontoen hos megleren. Den legges i <år>/megler.csv.
+en: Import the file with the movements in the account at the broker. It is saved as <year>/megler.csv.
+
+nb: {n} linjer er lagt i {aar}/megler.csv. Fila fra megleren står urørt.
+en: {n} lines have been saved in {aar}/megler.csv. The file from the broker is untouched.

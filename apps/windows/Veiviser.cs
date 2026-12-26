@@ -42,9 +42,14 @@ public sealed partial class MainWindow
                 page.Children.Add(Ui.Bar(c.S("feil"), InfoBarSeverity.Error, c.S("tittel")));
                 break;
             case "bank":
-                page.Children.Add(Ui.Card(Ui.Stack(12,
+            case "megler":
+                // The bank file, or the broker file when the year cannot go on without it.
+                var command = c.S("slag") == "megler" ? "veiviser_megler" : "veiviser_bank";
+                var file = Ui.Stack(12,
                     Ui.H3(c.S("tittel")), Ui.Para(c.S("tekst")), Ui.Small(c.S("lokalt")),
-                    Ui.Button(c.S("knapp"), async () => { if (await PickFile(".csv", ".txt") is { } p) Run("veiviser_bank", Args(("aar", Year), ("path", p))); }, accent: true))));
+                    Ui.Button(c.S("knapp"), async () => { if (await PickFile(".csv", ".txt") is { } p) Run(command, Args(("aar", Year), ("path", p))); }, accent: true));
+                if (c?["ta_tilbake"] is { } undoFile) file.Children.Add(Undo(undoFile));
+                page.Children.Add(Ui.Card(file));
                 break;
             case "utenfor":
                 var out_ = Ui.Stack(12, Ui.H3(c.S("tittel")), Ui.Para(c.S("grunn")));

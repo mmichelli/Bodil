@@ -164,7 +164,7 @@ laangivere:
 const BANK: &str = "dato,beskrivelse,belop\n2025-03-31,Gebyr nettbank,-300\n2025-06-30,Långiver Eiendom AS,-5000\n";
 
 fn grunnlag() -> Grunnlag {
-    Grunnlag { aar: 2025, selskap: Selskap::les(SELSKAP).unwrap(), bank: v::les_bankeksport(BANK, 2025).unwrap(), fjor_md: None, svar: Svarliste::default() }
+    Grunnlag { aar: 2025, selskap: Selskap::les(SELSKAP).unwrap(), bank: v::les_bankeksport(BANK, 2025).unwrap(), fjor_md: None, svar: Svarliste::default(), megler: None }
 }
 
 /// Svarer på spørsmålene i tur og orden: (begynnelsen av id-en, valget, feltene).

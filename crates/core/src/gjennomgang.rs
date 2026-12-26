@@ -60,6 +60,12 @@ fn veiviserdel(vv: &veiviser::Veiviser) -> String {
     ut += "## Det reglene avgjorde\n\n";
     let auto: Vec<String> = vv.ferdige.iter().filter(|f| f.automatisk).filter_map(|f| f.linje.as_ref().map(|l| format!("| {} | {} | {} | {} | {} |", l.dato, l.beskrivelse, kr(l.belop).trim_end_matches(" kr"), f.utfall, f.grunn))).collect();
     ut += &if auto.is_empty() { "Ingen transaksjoner er ført uten spørsmål.\n\n".to_string() } else { tabell("| Dato | Tekst i banken | Beløp | Ført som | Regel |", auto) + "\n" };
+    // Kjøp, salg, utbytte, renter og gebyrer hos megleren står ikke i banken.
+    let megler: Vec<String> = vv.ferdige.iter().filter(|f| f.linje.is_none() && f.id.starts_with("megler-")).map(|f| format!("| {} | {} | {} |", f.tittel, f.utfall, f.grunn)).collect();
+    if !megler.is_empty() {
+        ut += "## Ført fra fila fra megleren\n\n";
+        ut += &(tabell("| Linje hos megleren | Ført som | Kilde |", megler) + "\n");
+    }
     ut
 }
 
@@ -224,7 +230,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
         }
     }
 
-    ut += IKKE_KONTROLLERT;
+    ut += &ikke_kontrollert(rot, aar);
 
     ut += "\n## Logg\n\nKommandoene eieren har kjørt for året, med filene som ble skrevet. Stiene er relative til regnskapsmappa.\n\n```\n";
     ut += &logg::vis_for_gjennomgang(rot, aar, 30);
@@ -268,6 +274,17 @@ const IKKE_KONTROLLERT: &str = "\n## Det Ekorn ikke kan kontrollere\n\n\
 - Formuesverdien av aksjene i skattemeldingen, som eieren oppgir selv.\n\
 - Om noe selskapet har gjort i året aldri gikk over bankkontoen.\n";
 
+/// Det samme for et år med konto hos megler.
+const IKKE_KONTROLLERT_MEGLER: &str = "\
+- At fila fra megleren er fullstendig. Innskuddet hos megleren 31.12 er oppgitt av eieren og sammenlignet med fila, men oppgaven fra megleren er ikke lest.\n\
+- Markedsverdien 31.12 av hvert verdipapir, som eieren har oppgitt. Den avgjør nedskrivningen (regnskapsloven § 5-2).\n\
+- At verdipapirene er aksjer i norske aksjeselskaper og allmennaksjeselskaper. Eieren har bekreftet det, og utbytte, gevinst og tap er regnet etter fritaksmetoden.\n";
+
+fn ikke_kontrollert(rot: &Path, aar: i32) -> String {
+    let megler = rot.join(aar.to_string()).join(kjerne::MEGLERFIL).exists();
+    format!("{IKKE_KONTROLLERT}{}", if megler { IKKE_KONTROLLERT_MEGLER } else { "" })
+}
+
 /// Oversikten for et år som ikke er ferdig ført: det veiviseren har kommet fram til så
 /// langt, og hvorfor den ikke er i mål. Det er dette en regnskapsfører får når året er
 /// utenfor det Ekorn fører.
@@ -287,13 +304,17 @@ fn uferdig(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
     ut += &veiviserdel(&vv);
     ut += "\n## Bankeksporten\n\n";
     ut += &tabell("| Dato | Tekst i banken | Beløp | Ført som |", g.bank.iter().map(|l| format!("| {} | {} | {} | {} |", l.dato, l.beskrivelse, kr(l.belop).trim_end_matches(" kr"), vv.ferdige.iter().find(|f| f.linje.as_ref().is_some_and(|x| x.nr == l.nr)).map(|f| f.utfall.as_str()).unwrap_or("ikke ført"))));
+    if let Some(megler) = &g.megler {
+        ut += "\n## Fila fra megleren\n\n";
+        ut += &tabell("| Dato | Linje hos megleren | Beløp |", megler.iter().map(|m| format!("| {} | {} | {} |", m.dato, m.beskrivelse(), kr(m.fortegn() * m.belop).trim_end_matches(" kr"))));
+    }
     let a = &g.selskap.aapning_for(g.aar);
     if g.fjor_md.is_none() {
         ut += &format!("\nÅpningsbalansen i selskap.yaml: bankinnskudd {}, aksjer {}, aksjekapital {}, annen egenkapital {}, lån fra aksjonær {}, andre langsiktige lån {}, avsatt utbytte {}.\n", kr(a.bank), kr(a.datter + a.tilknyttet + a.andre), kr(a.aksjekapital), kr(a.annen_ek), kr(a.laan), kr(a.andre_laan), kr(a.avsatt));
     } else {
         ut += &format!("\nÅpningsbalansen er utgående balanse i {}/regnskap.md.\n", aar - 1);
     }
-    ut += IKKE_KONTROLLERT;
+    ut += &ikke_kontrollert(rot, aar);
     ut += "\n## Logg\n\nKommandoene eieren har kjørt for året, med filene som ble skrevet. Stiene er relative til regnskapsmappa.\n\n```\n";
     ut += &logg::vis_for_gjennomgang(rot, aar, 30);
     ut += "```\n";

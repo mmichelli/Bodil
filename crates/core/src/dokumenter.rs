@@ -396,6 +396,10 @@ pub(crate) fn fordel(belop: i64, aksjer: &[i64]) -> Vec<i64> {
 fn config_med(md: &str, selskap_yaml: &str, inn: &ConfigInn, uten_formuesverdi: bool) -> Result<String, String> {
     let g = Grunnlag::les(md, selskap_yaml)?;
     let aar = g.aar;
+    // Skjemaene har egne poster for børsnoterte aksjer, og dem fyller Ekorn ikke ut ennå.
+    if spor::har_megler(&g.regnskap) {
+        return Err(tr!("Regnskapet for {aar} har børsnoterte aksjer på konto hos megler, i år eller i fjorårstallene. Ekorn fører dem, men lager ikke innsendingen for et slikt år ennå: postene i skattemeldingen og årsregnskapet mangler. Ingenting er skrevet.", aar));
+    }
     let formue = if uten_formuesverdi { Ok(crate::innsending::config::VENTER_PAA_TALL.to_string()) } else { inn.formuesverdi_aksjer.filter(|f| *f >= 0).map(k).ok_or_else(|| tr!("Formuesverdien av aksjene selskapet eier per 31.12 mangler, så tallgrunnlaget er ikke laget. Den står ikke i bankfila. Verdien per aksje fastsettes for selskapet du eier aksjer i, og står i aksjonærregisteroppgaven (RF-1086) det selskapet sender. Selskapet ditt finner den i aksjeoppgaven (RF-1088) i sin skattemelding, eller kan spørre det selskapet. Eier selskapet ingen aksjer, er den 0.\nHar du ikke tallet ennå, kan bilag, gjennomgang og protokoll gjøres først. Skriv det inn når du har det (ekorn config <år> --formuesverdi <kroner>).")) }?;
     let epost = g.selskapsfelt("kontakt_epost");
     if epost.is_empty() {

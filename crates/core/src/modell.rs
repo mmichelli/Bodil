@@ -45,6 +45,18 @@ pub struct Aapning {
     pub fremfoert: i64,
 }
 
+impl Aapning {
+    /// Sum eiendeler 01.01. Markedsbaserte aksjer står til kostpris minus nedskrivningen.
+    pub fn eiendeler(&self) -> i64 {
+        self.bank + self.megler + self.marked - self.marked_ned + self.datter + self.tilknyttet + self.andre
+    }
+
+    /// Sum egenkapital og gjeld 01.01.
+    pub fn egenkapital_og_gjeld(&self) -> i64 {
+        self.aksjekapital + self.overkurs + self.annen_ek + self.laan + self.andre_laan + self.lev + self.skatt + self.avsatt
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Balanse {
     pub bank: i64,

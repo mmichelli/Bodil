@@ -257,6 +257,11 @@ Tekster som **ikke** har id, og derfor ikke kan byttes: spørsmålene, valgene o
 | `veiviser.bank.velg` | Velg fila fra banken … |
 | `veiviser.bank.dialog` | Fila fra banken |
 | `veiviser.bank.filter` | CSV-filer |
+| `veiviser.megler.tittel` | Hent bevegelsene fra megleren |
+| `veiviser.megler.inngang` | Selskapet hadde {belop} hos megler 01.01.{aar}, i innskudd og børsnoterte aksjer. Skjedde det ingenting der i {aar}, skal fila bare ha overskriften. |
+| `veiviser.megler.tekst` | Ekorn fører kontoen hos megleren fra en fil med bevegelsene der i {aar}: innskudd, uttak, kjøp, salg, utbytte, renter og gebyr, én linje for hver. Lag fila fra oversikten over transaksjoner hos megleren, og velg den her. Oppsettet står i docs/megler.md. Ekorn fører bare aksjer i norske børsnoterte selskaper: er det noe annet på kontoen, må en regnskapsfører føre året. |
+| `veiviser.megler.velg` | Velg fila fra megleren … |
+| `veiviser.megler.dialog` | Fila fra megleren |
 | `veiviser.lov` | Lov: {lov} |
 | `veiviser.svar` | Svar |
 | `veiviser.svar.hjelp` | Lagre svaret og gå videre. Velg et alternativ først. |

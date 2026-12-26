@@ -460,6 +460,43 @@ fn bankfila_kan_hentes_inn_derfra_den_ligger() {
 }
 
 #[test]
+fn fila_fra_megleren_hentes_inn_sammen_med_bankfila() {
+    let t = tempfile::tempdir().unwrap();
+    fs::write(t.path().join("selskap.yaml"), SELSKAP).unwrap();
+    fs::write(t.path().join("b.csv"), BANK).unwrap();
+    fs::write(t.path().join("m.csv"), "dato;type;verdipapir;isin;antall;belop\n2025-06-30;rente;;;;10\n").unwrap();
+    // Uten fila etter flagget lagres ingenting.
+    let (kode, ut) = kjor(t.path(), &["foer", "2025", "--megler"], "");
+    assert_eq!(kode, 2, "{ut}");
+    assert!(ut.contains("--megler trenger fila fra megleren"), "{ut}");
+    // En fil som ikke er meglerens, legges ikke inn.
+    let (kode, ut) = kjor(t.path(), &["foer", "2025", "--megler", "b.csv"], "");
+    assert_eq!(kode, 2, "{ut}");
+    assert!(ut.contains("kan ikke brukes som fila fra megleren") && !t.path().join("2025/megler.csv").exists(), "{ut}");
+    let (kode, ut) = kjor(t.path(), &["foer", "2025", "--bank", "b.csv", "--megler", "m.csv"], "q\n");
+    assert_eq!(kode, 0, "{ut}");
+    assert!(ut.contains("7 linjer er lagt i 2025/bankeksport.csv") && ut.contains("1 linje er lagt i 2025/megler.csv"), "{ut}");
+    assert!(t.path().join("2025/megler.csv").exists() && t.path().join("m.csv").exists());
+    // Veiviseren teller med linjene hos megleren og spørsmålene om kontoen der.
+    let flytende = ut.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(flytende.contains("1 fra megleren") && flytende.contains("kontoen hos megleren"), "{ut}");
+    let (kode, ut) = kjor(t.path(), &["foer", "2025", "--megler", "m.csv"], "");
+    assert_eq!(kode, 2);
+    assert!(ut.contains("finnes fra før"), "{ut}");
+    // Med --neste er standard ut bare JSON.
+    let t2 = tempfile::tempdir().unwrap();
+    fs::write(t2.path().join("selskap.yaml"), SELSKAP).unwrap();
+    fs::write(t2.path().join("b.csv"), BANK).unwrap();
+    fs::write(t2.path().join("m.csv"), "dato;type;verdipapir;isin;antall;belop\n").unwrap();
+    let ut = Command::new(env!("CARGO_BIN_EXE_ekorn")).arg("--mappe").arg(t2.path()).args(["foer", "2025", "--bank", "b.csv", "--megler", "m.csv", "--neste"]).output().unwrap();
+    let json: serde_json::Value = serde_json::from_slice(&ut.stdout).expect("standard ut er JSON og ikke noe annet");
+    assert_eq!(json["tilstand"], "venter_paa_svar");
+    assert!(String::from_utf8_lossy(&ut.stderr).contains("0 linjer er lagt i 2025/megler.csv"));
+    let (_, hjelp) = kjor(t.path(), &["hjelp", "foer"], "");
+    assert!(hjelp.contains("--megler <fil>"), "{hjelp}");
+}
+
+#[test]
 fn et_aar_som_ikke_er_over_kan_ikke_foeres() {
     let t = mappe();
     let (kode, ut) = kjor(t.path(), &["foer", "2999"], "");
