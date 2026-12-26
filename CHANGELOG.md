@@ -111,6 +111,12 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - Alt Ekorn skriver til Regnskapsregisteret kontrolleres nå i testene mot skjemaet tjenesten selv
   oppgir (`skjema/aarsregnskap/`): hvert felt, rekkefølgen og feltnumrene.
 
+### Skattemeldingen
+
+- **Utbyttet i egenkapitalavstemmingen står med hele beløpet.** Har regnskapet øre, kan postene
+  rundet hver for seg avvike en krone eller to fra endringen i egenkapitalen. Den kronen ble før tatt
+  fra linja for avsatt utbytte. Nå står den for seg, som annen endring i egenkapitalen.
+
 ### Formatet
 
 I `config.yaml` står vedtakene nå i `utbytte_vedtak`. En eldre `config.yaml` med

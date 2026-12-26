@@ -143,6 +143,10 @@ fn balansegruppe(parent: &mut El, tag: &str, barn_tag: &str, poster: &[(f64, Str
     }
 }
 
+/// Det avrundingen til hele kroner høyst flytter mellom resultatet og egenkapitalen: hver post
+/// rundes for seg, så summen av dem kan avvike noen få kroner fra endringen i egenkapitalen.
+const AVRUNDING: i64 = 5;
+
 /// Egenkapitalavstemmingen: (inngående EK, utgående EK, tillegg, fradrag). Inngående pluss
 /// tillegg minus fradrag er alltid lik utgående. Det som ikke kan forklares, havner i
 /// `annenPositivEndringIEgenkapital` eller `annenNegativEndringIEgenkapital`.
@@ -183,21 +187,27 @@ pub fn egenkapitalavstemming(r: &Aarsregnskap) -> (i64, i64, Vec<(&'static str, 
     if annen > 0 {
         tillegg.push(("annenPositivEndringIEgenkapital", annen));
     } else if annen < 0 {
+        // Et utbytte forklarer høyst det egenkapitalen har falt med. Mangler det bare kronene
+        // avrundingen av hver post gir, står utbyttet likevel med hele beløpet.
+        let dekker = |rest: i64, belop: i64| if belop > rest && belop - rest <= AVRUNDING { belop } else { rest.min(belop) };
         let mut rest = annen.abs();
         // Årets avsetning reduserer egenkapitalen nå, og forklarer nedgangen først.
-        let avsatt = rest.min(heltall(r.utbytte_foreslaatt).max(0));
+        let avsatt = dekker(rest, heltall(r.utbytte_foreslaatt).max(0));
         if avsatt > 0 {
             fradrag.push(("avsattEllerForventetUtbytte", avsatt));
         }
         rest -= avsatt;
         // En utbetaling som gjør opp en tidligere avsetning rører ikke egenkapitalen (SSV-5813).
         // Bare utbytte vedtatt i året uten avsetning er tilleggsutbytte, betalt eller ikke.
-        let utbytte = rest.min(heltall(r.utbytte_uten_avsetning).max(0));
+        let utbytte = if rest > 0 { dekker(rest, heltall(r.utbytte_uten_avsetning).max(0)) } else { 0 };
         if utbytte > 0 {
             fradrag.push(("tilleggsutbytte", utbytte));
         }
-        if rest - utbytte > 0 {
-            fradrag.push(("annenNegativEndringIEgenkapital", rest - utbytte));
+        rest -= utbytte;
+        if rest > 0 {
+            fradrag.push(("annenNegativEndringIEgenkapital", rest));
+        } else if rest < 0 {
+            tillegg.push(("annenPositivEndringIEgenkapital", -rest));
         }
     }
     (inngaaende, utgaaende, tillegg, fradrag)

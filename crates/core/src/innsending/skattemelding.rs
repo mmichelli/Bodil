@@ -107,7 +107,9 @@ fn valider_boersnoterte(r: &Aarsregnskap, konfig: &SkattemeldingKonfig) -> Vec<S
     }
     // Uten fritaksmetoden er nedskrivningen en midlertidig forskjell som gir utsatt skatt, og
     // gevinst og tap er skattepliktige. Det regner Ekorn ikke.
-    if !konfig.anvend_fritaksmetoden && (bokfoert != 0.0 || res.nedskrivning_av_markedsbaserte_aksjer != 0.0 || res.reversering_av_nedskrivning != 0.0) {
+    // Markedsverdien står i tallgrunnlaget hvert år selskapet har en konto hos megler, også når alt er solgt.
+    let megler = konfig.markedsverdi_boersnoterte_aksjer.is_some() || bokfoert != 0.0 || res.nedskrivning_av_markedsbaserte_aksjer != 0.0 || res.reversering_av_nedskrivning != 0.0;
+    if !konfig.anvend_fritaksmetoden && megler {
         feil.push(tr!("Regnskapet har børsnoterte aksjer, og skattemelding.anvend_fritaksmetoden er satt til false. Ekorn lager bare skattemeldingen for børsnoterte aksjer som er omfattet av fritaksmetoden (skatteloven § 2-38). Avklar med regnskapsfører."));
     }
     if bokfoert > 0.0 && konfig.samlet_verdi_bak_aksjene.is_none() && konfig.formuesverdi_aksjer.is_some() {

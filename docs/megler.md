@@ -60,14 +60,15 @@ To bilag kreves: oversikten fra megleren over alle transaksjonene i året, og op
 | Aksjene, til det de står til i balansen | Markedsbaserte aksjer, under investeringer blant omløpsmidlene | 1810 |
 | Innskuddet hos megleren | Egen linje under bankinnskudd, kontanter og lignende | 1920, sammen med banken |
 | Nedskrivning | Nedskrivning av finansielle eiendeler | 8115 |
-| Reversering av nedskrivning | Annen finansinntekt, på egen linje | 8079 |
+| Reversering av nedskrivning, også den som løses opp når nedskrevne aksjer selges | Annen finansinntekt, på egen linje | 8079 |
 | Gevinst og tap ved salg | Som for andre aksjer | 8074 og 8174 |
 | Utbytte | Utbytte fra andre aksjer | 8090 |
 
 - **Skatten.** Nedskrivningen gir ikke fradrag, og reverseringen er ikke inntekt. De står som permanente forskjeller i næringsspesifikasjonen, sammen med gevinst, tap og utbytte (fritaksmetoden, skatteloven § 2-38). Av utbyttet er 3 % skattepliktig.
 - **Formuen bak aksjene i selskapet.** De børsnoterte aksjene teller med markedsverdien 31.12, ikke med det de står til i balansen (skatteloven § 4-12). Ekorn henter tallet fra regnskapet. Formuesverdien `ekorn config` spør om, gjelder bare aksjer som ikke er børsnoterte.
 - **Notene.** Noten om de børsnoterte aksjene står i `regnskap.md`. Den sendes ikke med: Ekorn sender det skjemaet har felt for, som for de andre notene.
-- **Uten fritaksmetoden** lager Ekorn ikke skattemeldingen for et år med børsnoterte aksjer.
+- **Salg av aksjer som er skrevet ned.** Gevinsten eller tapet regnes mot kostprisen, og nedskrivningen på de solgte aksjene føres tilbake på linja for reversering. Summen er den samme som om tapet var regnet mot den nedskrevne verdien, og skatten er uendret.
+- **Uten fritaksmetoden** lager Ekorn ikke skattemeldingen for et år med konto hos megler.
 
 Linjene i årsregnskapet er kontrollert mot skjemaet Brønnøysund oppgir, og skattemeldingen mot Skatteetatens skjema og kodelister. Regnestykkene Brønnøysund kontrollerer når årsregnskapet kommer inn, står ikke i skjemaet.
 
@@ -99,6 +100,7 @@ Skjemaet for selskapet i vinduet har ikke felt for dette. Legg linjene inn i `se
 
 - Utenlandske verdipapirer (et ISIN-nummer som ikke begynner på `NO`), fond og annet enn aksjer.
 - Splitt, fusjon, emisjon, tegningsretter og annet som endrer antall aksjer uten et kjøp eller salg.
+- Tilbakebetaling av innbetalt kapital fra et selskap du eier aksjer i. Den er ikke utbytte: den reduserer kostprisen, og Ekorn fører den ikke. Skriv den ikke som `utbytte` i fila.
 - Deler av en aksje.
 - En overføring som bare står ett sted, eller som krysser årsskiftet.
 - Kreditt hos megleren.

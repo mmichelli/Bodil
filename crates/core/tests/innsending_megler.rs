@@ -251,6 +251,14 @@ fn uten_fritaksmetoden_lages_ikke_skattemeldingen_for_boersnoterte_aksjer() {
     assert_ne!(uten, CONFIG_2026);
     let feil = sm::bygg(&uten, 123456, None, false).unwrap_err().join("\n");
     assert!(feil.contains("fritaksmetoden"), "{feil}");
+    // Også et år der alt er solgt og ingenting er skrevet ned: gevinsten og utbyttet ville blitt skattlagt fullt ut.
+    let mut solgt = uten.clone();
+    for (fra, til) in [("\n    nedskrivning_av_markedsbaserte_aksjer: 3017.40\n", "\n    nedskrivning_av_markedsbaserte_aksjer: 0\n"), ("\n      markedsbaserte_aksjer: 15000\n", "\n      markedsbaserte_aksjer: 0\n"), ("\n      innskudd_hos_megler: 28272\n", "\n      innskudd_hos_megler: 46289.40\n"), ("\n      annen_egenkapital: 67972\n", "\n      annen_egenkapital: 70989.40\n"), ("\n  markedsverdi_boersnoterte_aksjer: 15000\n", "\n  markedsverdi_boersnoterte_aksjer: 0\n")] {
+        assert_eq!(solgt.matches(fra).count(), 1, "{fra:?}");
+        solgt = solgt.replacen(fra, til, 1);
+    }
+    let feil = sm::bygg(&solgt, 123456, None, false).unwrap_err().join("\n");
+    assert!(feil.contains("fritaksmetoden"), "{feil}");
 }
 
 fn underskjema(yaml: &str) -> String {
@@ -318,4 +326,28 @@ fn filene_til_myndighetene_lages_og_kontrolleres() {
     for del in ["aarsregnskap_", "skattemelding_", "aksjonaerregister"] {
         assert!(navn.iter().any(|n| n.contains(del)), "mangler {del} i {navn:?}");
     }
+}
+
+/// Øre i postene gir en krone til eller fra når hver post rundes for seg. Den kronen skal ikke
+/// tas fra utbyttet: avsetningen står med det generalforsamlingen får foreslått.
+#[test]
+fn avrundingen_tas_ikke_fra_det_avsatte_utbyttet() {
+    let mut yaml = CONFIG_2026.to_string();
+    for (fra, til) in [
+        ("\n    utbytte_fra_andre_aksjer: 400\n", "\n    utbytte_fra_andre_aksjer: 400.40\n"),
+        ("\n    nedskrivning_av_markedsbaserte_aksjer: 3017.40\n", "\n    nedskrivning_av_markedsbaserte_aksjer: 0\n"),
+        ("\n      markedsbaserte_aksjer: 15000\n", "\n      markedsbaserte_aksjer: 18017.60\n"),
+        ("\n      innskudd_hos_megler: 28272\n", "\n      innskudd_hos_megler: 28272.20\n"),
+        ("\n      annen_egenkapital: 67972\n", "\n      annen_egenkapital: 60989.80\n"),
+        ("\n      avsatt_utbytte: 0\n", "\n      avsatt_utbytte: 10000\n"),
+        ("\n  markedsverdi_boersnoterte_aksjer: 15000\n", "\n  markedsverdi_boersnoterte_aksjer: 20000\n"),
+        ("\nskattemelding:\n", "\nskattemelding:\n  foreslaatt_utbytte: 10000\n"),
+    ] {
+        assert_eq!(yaml.matches(fra).count(), 1, "{fra:?}");
+        yaml = yaml.replacen(fra, til, 1);
+    }
+    let ns = sm::bygg_etter(Skjema::Aar2026, &yaml, 123_456, None, false).unwrap().naeringsspesifikasjon;
+    // Resultatet er 989,80 kr og egenkapitalen faller 9 010,20 kr: i hele kroner 989 og 9 010.
+    assert_eq!((post(&ns, "aaretsOverskudd"), post(&ns, "avsattEllerForventetUtbytte"), post(&ns, "2800")), (Some(989), Some(10000), Some(10000)), "{ns}");
+    assert_eq!((post(&ns, "annenPositivEndringIEgenkapital"), post(&ns, "annenNegativEndringIEgenkapital")), (Some(1), None));
 }
