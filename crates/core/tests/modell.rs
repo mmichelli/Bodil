@@ -545,3 +545,36 @@ fn transaksjon_utenfor_aaret_stopper_kontrollen() {
     let tekst = FIXTURE.replace("| 2025-01-15 | Gebyr kontohold", "| 2024-12-30 | Gebyr kontohold");
     assert!(sjekk(&tekst, None).unwrap_err().contains("utenfor 2025"));
 }
+
+// --- Overkurs -------------------------------------------------------------------
+
+/// 10 000 kr i opptjent egenkapital og 50 000 kr i overkurs.
+fn med_overkurs() -> Tilstand {
+    Tilstand::ny(&Aapning { bank: 9_000_000, aksjekapital: 3_000_000, overkurs: 5_000_000, annen_ek: 1_000_000, ..Default::default() })
+}
+
+/// Det aksjonærene har skutt inn, er ikke utbytte når det betales tilbake (skatteloven § 10-11).
+#[test]
+fn utbytte_dekkes_ikke_av_overkursen() {
+    let t = med_overkurs();
+    assert_eq!(t.fri_ek_sist, 1_000_000);
+    for h in [|belop: i64| H::UtbytteVedtatt { belop }, |belop: i64| H::UtbytteVedtattUbetalt { belop }] {
+        assert!(t.utfoer(&h(1_000_001)).is_none());
+        assert!(t.utfoer(&h(1_000_000)).is_some());
+    }
+    assert!(t.utfoer(&H::Aarsslutt { ubetalt: 0, avsetning: 1_000_001 }).is_none());
+    let (t, _) = t.utfoer(&H::Aarsslutt { ubetalt: 0, avsetning: 1_000_000 }).unwrap();
+    assert_eq!((t.bal.annen_ek, t.bal.overkurs, t.brutt_invariant()), (0, 5_000_000, None));
+}
+
+/// Et utbytte som hadde dekning da det ble vedtatt, stopper ikke året når kostnadene etterpå
+/// gir et udekket tap: overkursen dekker det, så fri egenkapital er ikke negativ.
+#[test]
+fn tap_etter_et_lovlig_utbytte_kan_staa_mot_overkursen() {
+    let (t, _) = med_overkurs().utfoer(&H::UtbytteVedtatt { belop: 1_000_000 }).unwrap();
+    let (t, _) = t.utfoer(&H::Driftskostnad { belop: 50_000 }).unwrap();
+    assert!(t.utfoer(&H::Aarsslutt { ubetalt: 0, avsetning: 1 }).is_none());
+    let (t, _) = t.utfoer(&H::Aarsslutt { ubetalt: 0, avsetning: 0 }).unwrap();
+    assert_eq!((t.bal.annen_ek, t.fri_ek_sist, t.brutt_invariant()), (-50_000, -50_000, None));
+    assert!(t.utfoer(&H::UtbytteVedtatt { belop: 1 }).is_none());
+}

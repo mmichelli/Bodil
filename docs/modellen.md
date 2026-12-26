@@ -60,6 +60,12 @@ Et utbytte som ble vedtatt i året og ikke var betalt 31.12, står ikke i bankek
 
 Viser banken at én eier har fått mer enn aksjene gir rett til, sier `ekorn config` fra, men stopper ikke: én eier kan ha fått pengene for flere.
 
+## Overkurs
+
+Overkurs er det aksjonærene har skutt inn utover aksjekapitalen. Den står i åpningsbalansen som `overkursfond`, og endres ikke i modellen: en kapitalforhøyelse eller en tilbakebetaling er utenfor. Aksjonærregisteroppgaven skal ha det som er betalt inn i alt (post 6), også når noe av overkursen er brukt siden. Det tallet står i `selskap.yaml` som `innbetalt_overkurs`.
+
+Aksjeloven regner overkurs som fri egenkapital, så selskapet kan dele den ut. Ekorn gjør det ikke. Får aksjonærene tilbake det de har skutt inn, er det ikke utbytte (skatteloven § 10-11 andre ledd), og det skal oppgis på en annen måte. Utbytte dekkes derfor bare av opptjent egenkapital, og et større beløp stopper med en forklaring. Et tap etter at et lovlig utbytte er delt ut, kan stå mot overkursen.
+
 ## Lån fra aksjonær
 
 Penger inn fra eier føres som lån fra aksjonær når teksten sier lån og navngir eieren, ellers spør Ekorn. En nedbetaling av lånet reduserer gjelden igjen. Begge deler er bevegelser i en gjeldspost og rører verken resultat eller egenkapital. Nedbetalingen gjettes likevel ikke på når den kan forveksles med utbytte: har selskapet både utestående avsatt utbytte og lån fra aksjonær, er en utbetaling til eier tvetydig, og bare brukeren vet hva den var. Forskjellen betyr noe for eieren, fordi utbytte er skattepliktig og går i aksjonærregisteroppgaven, mens en nedbetaling av lån ikke er det. Derfor spør Ekorn i stedet for å la avsetningen dekke utbetalingen først.
@@ -88,7 +94,7 @@ Alt som ikke entydig passer modellen blir **flagget, ikke gjettet**. Ekorn stopp
 
 - transaksjoner som ikke passer en rad over,
 - uvanlig store poster,
-- utbytte uten dekning i fri egenkapital (jf. aksjeloven § 8-1), som gjelder en avsetning like fullt som en utbetaling. Et utbytte vedtatt i løpet av året må ha dekning i sist godkjente årsregnskap, så årets resultat kan ikke dekke det,
+- utbytte uten dekning i opptjent egenkapital (jf. aksjeloven § 8-1), som gjelder en avsetning like fullt som en utbetaling. Et utbytte vedtatt i løpet av året må ha dekning i sist godkjente årsregnskap, så årets resultat kan ikke dekke det,
 - penger ut til eier uten en avsetning som dekker dem,
 - penger ut til eier som kan være både utbytte og nedbetaling av lån fra aksjonær,
 - penger inn fra eier som ser ut som en kapitalforhøyelse eller tilleggsinnbetaling.

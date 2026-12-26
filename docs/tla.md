@@ -103,7 +103,7 @@ Slått opp i Norsk Lovtidend 18.12.2026. `lov.py` viser gjeldende tekst, så end
 - **Balansen går opp**, også midt i året, og hovedbokens prøvebalanse går i null.
 - **Hovedboken stemmer med balansen** konto for konto.
 - **Ingen negative poster:** lån fra aksjonær, lån fra selskap, leverandørgjeld, betalbar skatt, avsatt utbytte, eierposter og fremførbart underskudd.
-- **Utbytte har dekning** i fri egenkapital (aksjeloven § 8-1), både en avsetning og et utbytte vedtatt i løpet av året.
+- **Utbytte har dekning** i opptjent egenkapital, uten overkursen (aksjeloven § 8-1, skatteloven § 10-11), både en avsetning og et utbytte vedtatt i løpet av året.
 - **Oppgjør av avsatt utbytte rører ikke egenkapitalen**, og bevegelser i lån fra aksjonær rører verken resultat eller egenkapital. Lån fra selskap endres bare av innbetaling og nedbetaling, som ikke rører resultat eller egenkapital, og av renter lagt til lånet, som er en rentekostnad like stor som økningen.
 - **Betaling av skatt og leverandørgjeld er ikke en ny kostnad.**
 - **Skatt betales ikke** så lenge det står fremførbart underskudd igjen.
@@ -128,7 +128,7 @@ Hver egenskap i modellen bygger på en bestemmelse du kan slå opp i gjeldende l
 
 | Regel i modellen | Hjemmel | Slå opp |
 |---|---|---|
-| Utbytte bare innenfor fri egenkapital, regnet fra sist godkjente balanse | Aksjeloven § 8-1 | `lov.py asl 8-1` |
+| Utbytte bare innenfor opptjent egenkapital, regnet fra sist godkjente balanse | Aksjeloven § 8-1 | `lov.py asl 8-1` |
 | Utbytte vedtas av generalforsamlingen etter styrets forslag | Aksjeloven § 8-2 | `lov.py asl 8-2` |
 | Ordinær generalforsamling innen seks måneder | Aksjeloven § 5-5 | `lov.py asl 5-5` |
 | Datterselskap ved bestemmende innflytelse | Regnskapsloven § 1-3 | `lov.py rskl 1-3` |

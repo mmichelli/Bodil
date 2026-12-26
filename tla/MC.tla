@@ -42,15 +42,16 @@ MCAapning == [bank |-> 30 + MCAndreLaan, datter |-> 0, tilknyttet |-> 0, andre |
 
 \* Utbytte til eierne har en egen sjekk (MCUtbytte.cfg): alle måtene et utbytte kan
 \* vedtas, avsettes og betales på, over to år. Et avsatt utbytte på 10 står ubetalt
-\* ved inngangen, og fri egenkapital er 12, så både betaling og dekning når taket.
+\* ved inngangen, og opptjent egenkapital er 12, så både betaling og dekning når taket.
+\* Overkursen på 10 skal ikke kunne deles ut, men kan dekke et tap etter utdelingen.
 MCUtbytteHendelser ==
          [type : {"utbetaling_avsetning", "utbytte_vedtatt", "utbytte_vedtatt_ubetalt"}, belop : {2, 10}]
     \cup [type : {"driftskostnad"}, belop : {10}]
     \cup [type : {"utbytte_mottatt"}, belop : {40}, andel : {9001}]
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 1, 10}]
 
-MCUtbytteAapning == [bank |-> 52, datter |-> 0, tilknyttet |-> 0, andre |-> 0, aksjekapital |-> 30,
-                     overkurs |-> 0, annenEK |-> 12, laan |-> 0, andreLaan |-> 0, lev |-> 0, skatt |-> 0,
+MCUtbytteAapning == [bank |-> 62, datter |-> 0, tilknyttet |-> 0, andre |-> 0, aksjekapital |-> 30,
+                     overkurs |-> 10, annenEK |-> 12, laan |-> 0, andreLaan |-> 0, lev |-> 0, skatt |-> 0,
                      avsatt |-> 10, fremfoert |-> 0]
 
 MCInit == Init /\ steg = 0

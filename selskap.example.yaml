@@ -43,6 +43,10 @@ aksjonaerer:
 # Ekorn åpningsbalansen fra fjorårets regnskap.md, og tallene her brukes ikke.
 aapningsbalanse:
   bankinnskudd: 45000                # Saldo 01.01
+  overkursfond: 0                    # Overkurs: det aksjonærene har skutt inn utover
+                                     # aksjekapitalen. 0 = ingen. Er den over 0, skal også
+                                     # innbetalt_overkurs stå under selskap over: det som er
+                                     # betalt inn i alt (post 6 i aksjonærregisteroppgaven)
   annen_egenkapital: 15000           # Akkumulert resultat fra tidligere år (negativ = underskudd).
                                      # Fri egenkapital her avgjør hvor mye utbytte som kan
                                      # vedtas i løpet av året (aksjeloven § 8-1). Tallet er

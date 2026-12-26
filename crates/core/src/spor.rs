@@ -52,14 +52,14 @@ fn hvorfor(h: &Hendelse) -> String {
     match h {
         Hendelse::NedbetalingLaan { .. } => tr!("Nedbetalingen er større enn utestående lån fra aksjonær."),
         Hendelse::UtbetalingAvsetning { .. } => tr!("Utbetalingen er større enn utestående avsatt utbytte."),
-        Hendelse::UtbytteVedtatt { .. } | Hendelse::UtbytteVedtattUbetalt { .. } => tr!("Utbyttet har ikke dekning i fri egenkapital i sist godkjente balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år."),
+        Hendelse::UtbytteVedtatt { .. } | Hendelse::UtbytteVedtattUbetalt { .. } => tr!("Utbyttet har ikke dekning i opptjent egenkapital i sist godkjente balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år. Utbytte av overkurs fører ikke Ekorn."),
         Hendelse::UtbytteMottatt { .. } => tr!("Eierandelen er ugyldig, eller året har utbytte fra eierposter på 20 % eller mer både over og på eller under 90 %. Det fører ikke Ekorn: avklar det med regnskapsfører."),
         Hendelse::Salg { .. } => tr!("Kostprisen som går ut er større enn det som står på balanselinjen."),
         Hendelse::SkattBetalt { .. } => tr!("Betalingen er større enn betalbar skatt i balansen."),
         Hendelse::SkattIkkeKrevd { .. } => tr!("Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som står igjen. Avklar med regnskapsfører."),
         Hendelse::LeverandorBetalt { .. } => tr!("Betalingen er større enn leverandørgjelden i balansen."),
         Hendelse::NedbetalingSelskapslaan { .. } => tr!("Nedbetalingen er større enn utestående lån fra selskap."),
-        Hendelse::Aarsslutt { .. } => tr!("Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt i året) gir negativ fri egenkapital (aksjeloven § 8-1), eller netto rentekostnader er over 5 millioner kroner, der rentefradraget kan avskjæres (skatteloven § 6-41). Avklar med regnskapsfører."),
+        Hendelse::Aarsslutt { .. } => tr!("Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt i året) har ikke dekning (aksjeloven § 8-1; utbytte av overkurs fører ikke Ekorn), eller netto rentekostnader er over 5 millioner kroner, der rentefradraget kan avskjæres (skatteloven § 6-41). Avklar med regnskapsfører."),
         _ => tr!("Modellen tillater ikke denne hendelsen her."),
     }
 }
@@ -125,6 +125,8 @@ pub struct Selskap {
     /// Antall aksjer hver av `eiere` har.
     pub aksjer: Vec<i64>,
     pub aapning: Aapning,
+    /// Felt i `aapningsbalanse` Ekorn ikke kjenner, og derfor ikke har regnet med.
+    pub ukjente_aapningsfelt: Vec<String>,
     pub eierposter: Vec<Eierpost>,
     /// Selskapene som har lånt selskapet penger: (navn, org.nr.).
     pub laangivere: Vec<(String, String)>,
@@ -145,6 +147,12 @@ fn sammenligningsaar(y: &Yaml) -> Result<Vec<i32>, String> {
 }
 
 impl Selskap {
+    /// Sier fra om felt i `aapningsbalanse` som ikke er regnet med, når balansen ikke går opp.
+    pub fn ukjente_felt(&self) -> Option<String> {
+        let ukjente = &self.ukjente_aapningsfelt;
+        (!ukjente.is_empty()).then(|| tr!("Ekorn kjenner ikke {felt} under aapningsbalanse i selskap.yaml, og har ikke regnet det med. Feltene heter {kjente}.", felt = ukjente.iter().map(|f| format!("«{f}»")).collect::<Vec<_>>().join(", "), kjente = AAPNINGSFELT.join(", ")))
+    }
+
     /// Eierpostene selskapet eide på et tidspunkt i året, med nummeret i `eierposter`.
     pub fn eid_i(&self, aar: i32) -> impl Iterator<Item = (usize, &Eierpost)> {
         self.eierposter.iter().enumerate().filter(move |(_, p)| p.kjopt_aar.is_none_or(|k| k <= aar) && p.solgt_aar.is_none_or(|s| s >= aar))
@@ -254,6 +262,9 @@ fn uleselig_tall(y: &Yaml, belop: bool) -> Option<String> {
     (!ok).then(|| t.to_string())
 }
 
+/// Feltene i `aapningsbalanse`.
+const AAPNINGSFELT: [&str; 8] = ["bankinnskudd", "overkursfond", "annen_egenkapital", "laan_fra_aksjonaer", "andre_langsiktige_laan", "leverandoergjeld", "betalbar_skatt", "avsatt_utbytte"];
+
 /// Tallene i selskap.yaml som ikke kan leses, med navnet på feltet.
 fn tallfeil(rot: &Yaml) -> Vec<String> {
     let mut feil = Vec::new();
@@ -268,7 +279,7 @@ fn tallfeil(rot: &Yaml) -> Vec<String> {
     };
     sjekk("selskap.aksjekapital".into(), &rot["selskap"]["aksjekapital"], true);
     sjekk("selskap.innbetalt_overkurs".into(), &rot["selskap"]["innbetalt_overkurs"], true);
-    for felt in ["bankinnskudd", "overkursfond", "annen_egenkapital", "laan_fra_aksjonaer", "andre_langsiktige_laan", "leverandoergjeld", "betalbar_skatt", "avsatt_utbytte"] {
+    for felt in AAPNINGSFELT {
         sjekk(format!("aapningsbalanse.{felt}"), &rot["aapningsbalanse"][felt], true);
     }
     for (i, p) in rot["eierposter"].as_vec().map(Vec::as_slice).unwrap_or_default().iter().enumerate() {
@@ -332,6 +343,7 @@ impl Selskap {
             aksjer: rot["aksjonaerer"].as_vec().map(|v| v.iter().filter(|e| !tekst(&e["navn"]).is_empty()).map(|e| e["antall_aksjer"].as_i64().unwrap_or(0)).collect()).unwrap_or_default(),
             eiere: rot["aksjonaerer"].as_vec().map(|v| v.iter().map(|e| (tekst(&e["navn"]), tekst(&e["org_nummer"]))).filter(|(n, _)| !n.is_empty()).collect()).unwrap_or_default(),
             aapning: Aapning { bank: kr(&a["bankinnskudd"]), datter, tilknyttet, andre, aksjekapital, overkurs: kr(&a["overkursfond"]), annen_ek: kr(&a["annen_egenkapital"]), laan: kr(&a["laan_fra_aksjonaer"]), andre_laan: kr(&a["andre_langsiktige_laan"]), lev: kr(&a["leverandoergjeld"]), skatt: kr(&a["betalbar_skatt"]), avsatt: kr(&a["avsatt_utbytte"]), fremfoert: 0 },
+            ukjente_aapningsfelt: a.as_hash().map(|h| h.keys().map(tekst).filter(|k| !AAPNINGSFELT.contains(&k.as_str())).collect()).unwrap_or_default(),
             eierposter,
             laangivere: rot["laangivere"].as_vec().map(|v| v.iter().map(|l| (tekst(&l["selskap"]), tekst(&l["org_nummer"]))).filter(|(n, _)| !n.trim().is_empty()).collect()).unwrap_or_default(),
             bare_sammenligning: sammenligningsaar(&rot["bare_sammenligning"])?,

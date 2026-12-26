@@ -295,3 +295,72 @@ fn skjemaet_lagres_ogsaa_paa_engelsk() {
     assert_eq!(selskap.navn, "Fjellbekk Invest AS");
     assert_eq!(selskap.org_nummer, ORGNR);
 }
+
+/// Overkurs fylles inn i skjemaet, teller i åpningsbalansen, og det aksjonærene har betalt inn
+/// følger med til aksjonærregisteroppgaven.
+#[test]
+fn overkurs_i_skjemaet_lagres_og_leses_tilbake() {
+    use ekorn_core::vindu::skjema as vs;
+    let balanse = vs::grupper().into_iter().find(|g| g.id == "balanse").unwrap();
+    let ider: Vec<&str> = balanse.felt.iter().map(|f| f.id).collect();
+    assert_eq!(ider[..4], ["bankinnskudd", "overkursfond", "innbetalt_overkurs", "annen_egenkapital"]);
+    let t = tempfile::tempdir().unwrap();
+    let s = Skjema { bankinnskudd: 100_000, overkursfond: 60_000, innbetalt_overkurs: 65_000, annen_egenkapital: 10_000, ..jonas() };
+    assert_eq!(skjema::feil(&s), []);
+    assert_eq!(skjema::aapning_sider(&s), (100_000, 100_000));
+    skjema::skriv(t.path(), &s).unwrap();
+    let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    assert_eq!(Selskap::les(&yaml).unwrap().aapning.overkurs, 6_000_000);
+    assert!(yaml.contains("\n  innbetalt_overkurs: 65000"), "{yaml}");
+    let lest = skjema::les_fil(t.path()).unwrap();
+    assert_eq!((lest.overkursfond, lest.innbetalt_overkurs), (60_000, 65_000));
+    let verdier = vs::feltverdier(&lest);
+    assert!(verdier.contains(&("overkursfond", "60000".into())) && verdier.contains(&("innbetalt_overkurs", "65000".into())), "{verdier:?}");
+}
+
+/// Uten tallet for innbetalt overkurs lagres skjemaet, men feltet skrives ikke som 0:
+/// `ekorn config` spør når det trengs.
+#[test]
+fn innbetalt_overkurs_som_mangler_blir_ikke_null() {
+    let t = tempfile::tempdir().unwrap();
+    skjema::skriv(t.path(), &Skjema { bankinnskudd: 90_000, overkursfond: 60_000, ..jonas() }).unwrap();
+    let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    assert!(!yaml.lines().any(|l| l.trim_start().starts_with("innbetalt_overkurs:")), "{yaml}");
+}
+
+#[test]
+fn negativ_overkurs_er_en_feil() {
+    for s in [Skjema { overkursfond: -1, ..jonas() }, Skjema { innbetalt_overkurs: -1, ..jonas() }] {
+        assert_eq!(skjema::feil(&s).len(), 1, "{:?}", skjema::feil(&s));
+    }
+}
+
+/// Et feltnavn Ekorn ikke kjenner, ble lest som ingenting. Går balansen ikke opp, sies det
+/// hvilket felt det gjelder.
+#[test]
+fn ukjent_felt_i_aapningsbalansen_nevnes_naar_den_ikke_gaar_opp() {
+    let t = tempfile::tempdir().unwrap();
+    skjema::skriv(t.path(), &Skjema { bankinnskudd: 90_000, overkursfond: 60_000, ..jonas() }).unwrap();
+    let fil = t.path().join("selskap.yaml");
+    let yaml = fs::read_to_string(&fil).unwrap();
+    assert!(yaml.contains("  overkursfond: 60000"), "{yaml}");
+    fs::write(&fil, yaml.replace("  overkursfond: 60000", "  overkurs: 60000")).unwrap();
+    let m = kjerne::aapning_uferdig(t.path(), 2025).expect("balansen går ikke opp");
+    assert!(m.contains("«overkurs»") && m.contains("overkursfond"), "{m}");
+}
+
+/// En fil fra en eldre versjon av skjemaet har ikke linja for overkurs. Åpnes skjemaet igjen,
+/// skal overkursen inn i fila likevel.
+#[test]
+fn overkurs_kommer_med_i_en_fil_fra_en_eldre_versjon() {
+    let t = tempfile::tempdir().unwrap();
+    let s = Skjema { bankinnskudd: 90_000, ..jonas() };
+    skjema::skriv(t.path(), &s).unwrap();
+    let fil = t.path().join("selskap.yaml");
+    let uten: String = fs::read_to_string(&fil).unwrap().lines().filter(|l| !l.starts_with("  overkursfond:")).map(|l| format!("{l}\n")).collect();
+    fs::write(&fil, uten).unwrap();
+    skjema::skriv(t.path(), &Skjema { overkursfond: 60_000, innbetalt_overkurs: 60_000, ..s }).unwrap();
+    let yaml = fs::read_to_string(&fil).unwrap();
+    assert_eq!(Selskap::les(&yaml).unwrap().aapning.overkurs, 6_000_000, "{yaml}");
+    assert!(kjerne::aapning_uferdig(t.path(), 2025).is_none());
+}

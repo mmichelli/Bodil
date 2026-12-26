@@ -1539,3 +1539,18 @@ en: – In {aar} you decided on two or more dividends that had not been paid at 
 
 nb: Selskapet skylder {avsatt} av utbyttet som sto avsatt 01.01. Ekorn kan ikke se om utbetalingen er en del av det, eller et nytt utbytte vedtatt i år. Det nye skal i aksjonærregisteroppgaven med sin egen dato, så se etter i protokollen.
 en: The company owes {avsatt} of the dividend that was payable at 1 January. Ekorn cannot tell whether this payment is part of it, or a new dividend decided this year. A new one goes into the shareholder register return with its own date, so check the minutes.
+
+nb: Overkursen på {overkurs} er ikke med. Aksjonærene har skutt den inn, og får de den tilbake, er det ikke uten videre utbytte for dem (skatteloven § 10-11). Det fører ikke Ekorn: avklar med regnskapsfører.
+en: The share premium of {overkurs} is not included. The shareholders paid it in, and getting it back is not necessarily a dividend for them (skatteloven § 10-11). Ekorn does not handle that: check with an accountant.
+
+nb: Opptjent egenkapital etter årets resultat er {fri}. Det er ikke noe overskudd å dele ut.
+en: Retained equity after the year's result is {fri}. There is no profit to pay out.
+
+nb: Årsresultatet er {resultat}. Opptjent egenkapital etter årets resultat er {fri}, og Ekorn fører ikke et større utbytte enn det.
+en: The result for the year is {resultat}. Retained equity after the year's result is {fri}, and Ekorn does not handle a larger dividend than that.
+
+nb: Det er en øvre grense, ikke et råd. Selskapet har {bank} i banken, og skal ha nok igjen til å betale regningene sine.
+en: That is an upper limit, not advice. The company has {bank} in the bank, and must keep enough to pay its bills.
+
+nb: {belop} er mer enn Ekorn kan føre: opptjent egenkapital etter årets resultat er {fri}. Velg et lavere beløp, eller svar nei.
+en: {belop} is more than Ekorn can handle: retained equity after the year's result is {fri}. Choose a lower amount, or answer no.

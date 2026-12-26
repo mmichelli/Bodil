@@ -67,6 +67,8 @@ pub fn grupper() -> Vec<Gruppe> {
             beskrivelse: tr!("Tallene fra balansen i siste innsendte årsregnskap, altså per 31.12 året før det første året du fører i Ekorn. Årsregnskapet er offentlig hos Brønnøysundregistrene, så tallene kan hentes derfra, eller du kan spørre regnskapsføreren som sendte det inn. Ble selskapet stiftet i det første året, står bare aksjekapitalen her, som bankinnskudd. Tomt er 0. Har du ikke tallene nå, kan du lagre likevel og fylle dem inn senere."),
             felt: vec![
                 felt("bankinnskudd", tr!("Bankinnskudd"), "tall"),
+                felt("overkursfond", tr!("Overkurs, skutt inn utover aksjekapitalen (tomt hvis ingen)"), "tall"),
+                felt("innbetalt_overkurs", tr!("Overkurs aksjonærene har betalt inn i alt (post 6 i aksjonærregisteroppgaven for i fjor)"), "tall"),
                 felt("annen_egenkapital", tr!("Annen egenkapital (minus ved underskudd)"), "tall"),
                 felt("laan_fra_aksjonaer", tr!("Lån fra aksjonærene til selskapet, til sammen"), "tall"),
                 felt("andre_langsiktige_laan", tr!("Lån fra et annet selskap, med renter lagt til"), "tall"),
@@ -193,6 +195,8 @@ pub fn les(verdi: Leser, aksjonaerer: &[Leser], poster: &[Leser]) -> (Skjema, Ve
         antall_aksjer: tall(verdi("antall_aksjer"), "antall_aksjer".into()),
         aksjonaerer: Vec::new(),
         bankinnskudd: tall(verdi("bankinnskudd"), "bankinnskudd".into()),
+        overkursfond: tall(verdi("overkursfond"), "overkursfond".into()),
+        innbetalt_overkurs: tall(verdi("innbetalt_overkurs"), "innbetalt_overkurs".into()),
         annen_egenkapital: tall(verdi("annen_egenkapital"), "annen_egenkapital".into()),
         laan_fra_aksjonaer: tall(verdi("laan_fra_aksjonaer"), "laan_fra_aksjonaer".into()),
         andre_langsiktige_laan: tall(verdi("andre_langsiktige_laan"), "andre_langsiktige_laan".into()),
@@ -308,6 +312,8 @@ pub fn feltverdier(s: &Skjema) -> Vec<(&'static str, String)> {
         ("leder", s.leder.clone()),
         ("epost", s.epost.clone()),
         ("bankinnskudd", tall(s.bankinnskudd)),
+        ("overkursfond", tall(s.overkursfond)),
+        ("innbetalt_overkurs", tall(s.innbetalt_overkurs)),
         ("annen_egenkapital", tall(s.annen_egenkapital)),
         ("laan_fra_aksjonaer", tall(s.laan_fra_aksjonaer)),
         ("andre_langsiktige_laan", tall(s.andre_langsiktige_laan)),
@@ -451,15 +457,25 @@ pub fn fyll_regnskap(s: &mut Skjema, r: &brreg::Aarsregnskap) -> FraRegnskap {
         s.bankinnskudd = b;
         endret.push(("bankinnskudd", b.to_string()));
     }
-    // Aksjekapitalen er innskutt egenkapital uten overkurs. Står den alt, rører den ikke.
+    // Aksjekapitalen er innskutt egenkapital uten overkurs. Står den alt, rører den ikke, og
+    // resten er overkurs.
+    let gammel_overkurs = std::mem::take(&mut s.overkursfond);
     match r.innskutt_ek {
         Some(inn) if s.aksjekapital == 0 => {
             s.aksjekapital = inn;
             endret.push(("aksjekapital", inn.to_string()));
             sjekk.push(tr!("Aksjekapitalen er satt til innskutt egenkapital, {inn}. Har selskapet overkursfond, er aksjekapitalen mindre: se Enhetsregisteret.", inn = k(inn)));
         }
-        Some(inn) if inn != s.aksjekapital => sjekk.push(tr!("Innskutt egenkapital er {inn}, men aksjekapitalen er {ak}. Forskjellen på {f} er trolig overkursfond, som skjemaet ikke har et felt for. Avklar med regnskapsføreren.", inn = k(inn), ak = k(s.aksjekapital), f = k((inn - s.aksjekapital).abs()))),
-        _ => {}
+        Some(inn) if inn > s.aksjekapital => {
+            s.overkursfond = inn - s.aksjekapital;
+            sjekk.push(tr!("Innskutt egenkapital er {inn} og aksjekapitalen er {ak}, så {f} er satt inn som overkurs. Se i balansen at beløpet står på linja for overkurs, og ikke som annen innskutt egenkapital: det siste fører ikke Ekorn.", inn = k(inn), ak = k(s.aksjekapital), f = k(s.overkursfond)));
+        }
+        Some(inn) if inn < s.aksjekapital => sjekk.push(tr!("Innskutt egenkapital er {inn}, men aksjekapitalen er {ak}. Se etter i årsregnskapet og i Enhetsregisteret hva som er riktig, eller spør regnskapsføreren.", inn = k(inn), ak = k(s.aksjekapital))),
+        Some(_) => {}
+        None => s.overkursfond = gammel_overkurs,
+    }
+    if s.overkursfond != gammel_overkurs {
+        endret.push(("overkursfond", s.overkursfond.to_string()));
     }
     let annen = r.opptjent_ek.or_else(|| Some(r.sum_ek? - r.innskutt_ek?));
     if let Some(a) = annen {

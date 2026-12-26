@@ -32,7 +32,9 @@ VARIABLES
     bal,        \* balansen. annenEK er inngående verdi til årsavslutningen
     res,        \* årets løpende poster, nullstilles ved årsavslutning
     fremfoert,  \* fremførbart underskudd 01.01
-    friEKSist,  \* fri egenkapital i sist avsluttede balanse (asl. § 8-1)
+    friEKSist,  \* det som kan deles ut etter sist avsluttede balanse (asl. § 8-1):
+                \* opptjent egenkapital. Overkursen er innskutt av aksjonærene, og
+                \* tilbakebetaling av den er ikke utbytte (sktl. § 10-11 andre ledd)
     skattIB,    \* betalbar skatt 01.01: skatten for fjoråret, før noe er betalt
     fjor,       \* tallene fra sist avsluttede år, til kontroll mot regnskap.md
     aarNr,      \* antall avsluttede år
@@ -232,7 +234,7 @@ Init ==
               skatt |-> Aapning.skatt, avsatt |-> Aapning.avsatt]
     /\ res = NullRes
     /\ fremfoert = Aapning.fremfoert
-    /\ friEKSist = Aapning.overkurs + Aapning.annenEK
+    /\ friEKSist = Aapning.annenEK
     /\ skattIB = Aapning.skatt
     /\ fjor = NullFjor
     /\ aarNr = 0
@@ -441,14 +443,17 @@ Aarsslutt(h) ==
     /\ LET u       == h.ubetalt
            skatt   == Skattekostnad(u)
            nyEK    == bal.annenEK + Aarsresultat(u) - h.avsetning - res.vedtatt
-       IN  \* Utdeling krever fri egenkapital >= 0 etterpå (asl. § 8-1).
-           /\ (h.avsetning > 0 \/ res.vedtatt > 0) => bal.overkurs + nyEK >= 0
+       IN  \* Utdeling krever fri egenkapital >= 0 etterpå (asl. § 8-1). En avsetning
+           \* dekkes ikke av overkursen. Et utbytte vedtatt i året hadde dekning da
+           \* det ble vedtatt: et tap etterpå kan stå mot overkursen.
+           /\ h.avsetning > 0 => nyEK >= 0
+           /\ res.vedtatt > 0 => bal.overkurs + nyEK >= 0
            /\ bal' = [bal EXCEPT !.annenEK = nyEK,
                                  !.lev = @ + u,
                                  !.skatt = @ + skatt,
                                  !.avsatt = @ + h.avsetning]
            /\ fremfoert' = UnderskuddNeste(u)
-           /\ friEKSist' = bal.overkurs + nyEK
+           /\ friEKSist' = nyEK
            /\ skattIB' = bal.skatt + skatt
            /\ fjor' = [drift |-> Driftskost(u),
                        utbDatter |-> res.utbFritatt + res.utbDatterSjablon,
@@ -556,12 +561,15 @@ IngenNegativePoster ==
     /\ bal.datter >= 0 /\ bal.tilknyttet >= 0 /\ bal.andre >= 0
     /\ fremfoert >= 0
 
-\* Utbytte vedtatt i året overstiger aldri fri EK i sist godkjente balanse.
+\* Utbytte vedtatt i året overstiger aldri det som kunne deles ut etter sist
+\* godkjente balanse.
 VedtattHarDekning == res.vedtatt > 0 => res.vedtatt <= friEKSist
 
-\* Etter et år med utdeling (avsetning eller vedtatt i året) er fri EK >= 0.
+\* Etter et år med avsetning er opptjent EK >= 0. Etter et år med utbytte vedtatt
+\* i året er fri EK, med overkursen, >= 0.
 UtdelingHarDekning ==
-    (fjor.avsetning > 0 \/ fjor.vedtatt > 0) => friEKSist >= 0
+    /\ fjor.avsetning > 0 => friEKSist >= 0
+    /\ fjor.vedtatt > 0 => bal.overkurs + friEKSist >= 0
 
 \* Skatt betales ikke så lenge det står fremførbart underskudd igjen.
 IngenSkattMedUnderskudd == fjor.skattekostnad > 0 => fremfoert = 0

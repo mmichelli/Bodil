@@ -297,9 +297,6 @@ en: Fetched from the {aar} annual accounts in the Register of Company Accounts: 
 nb: Ingenting er lagret ennå. Rett feltene som er merket.
 en: Nothing has been saved yet. Correct the fields that are marked.
 
-nb: Innskutt egenkapital er {inn}, men aksjekapitalen er {ak}. Forskjellen på {f} er trolig overkursfond, som skjemaet ikke har et felt for. Avklar med regnskapsføreren.
-en: Paid-in equity is {inn}, but the share capital is {ak}. The difference of {f} is probably a share premium reserve, which the form has no field for. Check with the accountant.
-
 nb: Legg til den eller de som eier aksjene i selskapet.
 en: Add whoever owns the company's shares.
 
@@ -383,3 +380,18 @@ en: Enter the name of the company that lent the company the money.
 
 nb: Skriv organisasjonsnummeret til långiveren: 9 siffer med riktig kontrollsiffer. Det står på låneavtalen og i Enhetsregisteret.
 en: Enter the lender's organisation number: 9 digits with the right check digit. It is on the loan agreement and in the Central Coordinating Register for Legal Entities.
+
+nb: Overkurs, skutt inn utover aksjekapitalen (tomt hvis ingen)
+en: Share premium, paid in on top of the share capital (empty if none)
+
+nb: Overkurs aksjonærene har betalt inn i alt (post 6 i aksjonærregisteroppgaven for i fjor)
+en: Share premium the shareholders have paid in altogether (item 6 in last year's shareholder register return)
+
+nb: Overkursen kan ikke være mindre enn 0. Et underskudd står i annen egenkapital, med minus foran.
+en: Share premium can't be less than 0. A deficit goes in other equity, with a minus sign.
+
+nb: Innskutt egenkapital er {inn} og aksjekapitalen er {ak}, så {f} er satt inn som overkurs. Se i balansen at beløpet står på linja for overkurs, og ikke som annen innskutt egenkapital: det siste fører ikke Ekorn.
+en: Paid-in equity is {inn} and the share capital is {ak}, so {f} has been entered as share premium. Check in the balance sheet that the amount is on the line for share premium, not other paid-in equity: Ekorn does not handle the latter.
+
+nb: Innskutt egenkapital er {inn}, men aksjekapitalen er {ak}. Se etter i årsregnskapet og i Enhetsregisteret hva som er riktig, eller spør regnskapsføreren.
+en: Paid-in equity is {inn}, but the share capital is {ak}. Check the annual accounts and the Brønnøysund Register Centre to see which is right, or ask the accountant.

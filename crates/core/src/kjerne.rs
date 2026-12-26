@@ -799,6 +799,10 @@ pub fn aapningsaar(rot: &Path) -> i32 {
 /// for `aar` og ikke går opp. `None` når den går opp, når fjorårets regnskap gir den, når året
 /// er låst, eller når selskap.yaml ikke kan leses.
 pub fn aapning_ulik(rot: &Path, aar: i32) -> Option<(i64, i64)> {
+    aapning_med_selskap(rot, aar).map(|(sider, _)| sider)
+}
+
+fn aapning_med_selskap(rot: &Path, aar: i32) -> Option<((i64, i64), spor::Selskap)> {
     if laas::er_laast(rot, aar) || rot.join((aar - 1).to_string()).join("regnskap.md").exists() {
         return None;
     }
@@ -808,14 +812,15 @@ pub fn aapning_ulik(rot: &Path, aar: i32) -> Option<(i64, i64)> {
     }
     let a = s.aapning_for(aar);
     let (eiendeler, ek_gjeld) = (a.bank + a.datter + a.tilknyttet + a.andre, a.aksjekapital + a.overkurs + a.annen_ek + a.laan + a.andre_laan + a.lev + a.skatt + a.avsatt);
-    (eiendeler != ek_gjeld).then_some((eiendeler, ek_gjeld))
+    (eiendeler != ek_gjeld).then_some(((eiendeler, ek_gjeld), s))
 }
 
 /// Når åpningsbalansen i `selskap.yaml` ikke er ferdig for `aar`: hva som står, og hva som må
 /// til. Oversikten, `ekorn` og veiviseren sier det samme, og året føres ikke før den går opp.
 pub fn aapning_uferdig(rot: &Path, aar: i32) -> Option<String> {
-    let (eiendeler, ek_gjeld) = aapning_ulik(rot, aar)?;
-    Some(tr!("Åpningsbalansen er ikke ferdig: eiendeler {e}, egenkapital og gjeld {g}. {aar} føres ikke før den går opp. Fyll den inn med «Fyll inn åpningsbalansen» på oversikten, eller i aapningsbalanse i selskap.yaml. Tallene står i balansen i årsregnskapet for {fjor}.", e = crate::regnskap::kr(eiendeler), g = crate::regnskap::kr(ek_gjeld), aar, fjor = aar - 1))
+    let ((eiendeler, ek_gjeld), selskap) = aapning_med_selskap(rot, aar)?;
+    let hva = tr!("Åpningsbalansen er ikke ferdig: eiendeler {e}, egenkapital og gjeld {g}. {aar} føres ikke før den går opp. Fyll den inn med «Fyll inn åpningsbalansen» på oversikten, eller i aapningsbalanse i selskap.yaml. Tallene står i balansen i årsregnskapet for {fjor}.", e = crate::regnskap::kr(eiendeler), g = crate::regnskap::kr(ek_gjeld), aar, fjor = aar - 1);
+    Some([Some(hva), selskap.ukjente_felt()].into_iter().flatten().collect::<Vec<_>>().join(" "))
 }
 
 /// Sier fra når året er før selskapet ble stiftet.

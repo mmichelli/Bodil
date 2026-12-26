@@ -314,7 +314,7 @@ fn to_utbyttevedtak_i_ett_aar_staar_hver_for_seg() {
 /// regnskapet. Uten tallet i selskap.yaml stopper Ekorn og spør, i stedet for å sende 0.
 #[test]
 fn overkurs_i_balansen_krever_innbetalt_overkurs_i_selskap_yaml() {
-    let med_overkurs = SELSKAP.replace("annen_egenkapital: 15000", "annen_egenkapital: 5000\n  overkursfond: 10000");
+    let med_overkurs = SELSKAP.replace("laan_fra_aksjonaer: 50000", "laan_fra_aksjonaer: 40000").replace("overkursfond: 0 ", "overkursfond: 10000 ");
     assert_ne!(med_overkurs, SELSKAP);
     let t = to_aar_med(&med_overkurs);
     let e = kjerne::skriv_config(t.path(), 2025, Some(5_000_000), None).unwrap_err();

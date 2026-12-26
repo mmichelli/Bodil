@@ -15,7 +15,7 @@ Lager den ordinære generalforsamlingsprotokollen for et regnskapsår. Den godkj
 ## Regler før du skriver
 
 - **Protokollen vedtar avsetningen, ikke en utbetaling.** Utbytte for regnskapsåret står som `avsatt utbytte` i balansen per 31.12: styret har foreslått det, og generalforsamlingen vedtar det når den godkjenner årsregnskapet. Utbetalingen skjer etterpå og gjør bare opp gjeldsposten.
-- **Utbytte krever dekning.** Vedta bare avsetningen hvis fri egenkapital (`overkursfond + annen_egenkapital`) er ≥ 0 etter at den er trukket fra, jf. aksjeloven § 8-1. Er den negativ, stopp og be brukeren avklare før du skriver protokollen.
+- **Utbytte krever dekning.** Vedta bare avsetningen hvis opptjent egenkapital (`annen_egenkapital`) er ≥ 0 etter at den er trukket fra, jf. aksjeloven § 8-1. Overkurs regnes ikke med. Er den negativ, stopp og be brukeren avklare før du skriver protokollen.
 - **Utbytte som allerede er utbetalt i regnskapsåret skal ikke vedtas her.** Viser «Utbytte»-seksjonen et beløp under «vedtatt og utbetalt i året», ble det besluttet i løpet av året på grunnlag av fjorårets godkjente årsregnskap. Denne protokollen skrives etter at pengene forlot konto og kan ikke vedta dem i ettertid. Omtal utdelingen som et faktum, ikke som en beslutning, og bruk formuleringen i punkt 3 under. **Tilbakedater aldri** et vedtak, og ikke skriv en protokoll som gir inntrykk av å være bilaget for det. Mangler bilaget, si det til brukeren.
 - **Ved underskudd:** protokollen fastslår at årets underskudd dekkes av (føres mot) annen egenkapital, og at det ikke avsettes utbytte.
 - **Ved overskudd uten utbytte:** protokollen fastslår at årets overskudd overføres til annen egenkapital, og at det ikke avsettes utbytte.

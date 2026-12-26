@@ -53,6 +53,11 @@ aksjonaerer:
 # and the figures here are not used.
 aapningsbalanse:
   bankinnskudd: 45000                # bank deposit: the balance on 01.01
+  overkursfond: 0                    # share premium: what the shareholders have paid in on top
+                                     # of the share capital. 0 = none. If it is above 0,
+                                     # innbetalt_overkurs must also be under selskap above:
+                                     # the total paid in (item 6 in the shareholder register
+                                     # return)
   annen_egenkapital: 15000           # other equity: the accumulated result from earlier years
                                      # (negative = deficit). Free equity here decides how
                                      # much dividend can be decided during the year. The figure

@@ -132,8 +132,10 @@ pub fn tilfeldig_forloep(froe: u64, lengde: usize, per_steg: usize) -> (Aapning,
     // Betalbar skatt 01.01 under og over 100 kr, så skatt som ikke kreves inn prøves begge veier.
     const SKATT: [i64; 4] = [0, 6_300, 9_999, 10_000];
     let skatt = SKATT[t.neste(4) as usize];
-    let a = Aapning { bank: 3_000_000 + t.belop(), tilknyttet: 500_000, andre: 1_000_000, aksjekapital: 3_000_000, annen_ek: 500_000 + t.belop(), laan: 500_000, andre_laan: 700_000, skatt, ..Default::default() };
-    let a = Aapning { bank: a.aksjekapital + a.annen_ek + a.laan + a.andre_laan + a.skatt - a.tilknyttet - a.andre, ..a };
+    // Overkurs i noen av forløpene: den kan ikke deles ut.
+    let overkurs = [0, 200_000][t.neste(2) as usize];
+    let a = Aapning { tilknyttet: 500_000, andre: 1_000_000, aksjekapital: 3_000_000, overkurs, annen_ek: 500_000 + t.belop(), laan: 500_000, andre_laan: 700_000, skatt, ..Default::default() };
+    let a = Aapning { bank: a.aksjekapital + a.overkurs + a.annen_ek + a.laan + a.andre_laan + a.skatt - a.tilknyttet - a.andre, ..a };
     let (mut spor, mut tilstander, mut proever) = (Vec::new(), vec![Tilstand::ny(&a)], Vec::new());
     while spor.len() < lengde {
         let naa = tilstander.last().unwrap().clone();
