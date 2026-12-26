@@ -6,11 +6,13 @@ use crate::spor::{Selskap, Sjekk};
 
 /// (konto, navn, GroupingCategory, GroupingCode). Kodene er fra Skatteetatens
 /// kodeliste for næringsspesifikasjonen (`skjema/saf-t/`).
-pub const KONTOPLAN: [(u16, &str, &str, &str); 22] = [
+pub const KONTOPLAN: [(u16, &str, &str, &str); 26] = [
     (1300, "Aksjer i datterselskap", "balanseverdiForAnleggsmiddel", "1313"),
     (1330, "Investeringer i tilknyttet selskap", "balanseverdiForAnleggsmiddel", "1332"),
     (1350, "Andre aksjer", "balanseverdiForAnleggsmiddel", "1350"),
+    (1810, "Markedsbaserte aksjer", "balanseverdiForOmloepsmiddel", "1810"),
     (1920, "Bankinnskudd", "balanseverdiForOmloepsmiddel", "1920"),
+    (1930, "Innskudd hos megler", "balanseverdiForOmloepsmiddel", "1920"),
     (2000, "Aksjekapital", "egenkapital", "2000"),
     (2020, "Overkurs", "egenkapital", "2020"),
     (2050, "Annen egenkapital", "egenkapital", "2050"),
@@ -24,6 +26,8 @@ pub const KONTOPLAN: [(u16, &str, &str, &str); 22] = [
     (8050, "Renteinntekter", "finansinntekt", "8050"),
     (8071, "Utbytte fra andre aksjer", "finansinntekt", "8090"),
     (8078, "Gevinst ved realisasjon av aksjer", "finansinntekt", "8074"),
+    (8079, "Reversering av nedskrivning av markedsbaserte aksjer", "finansinntekt", "8079"),
+    (8115, "Nedskrivning av markedsbaserte aksjer", "finanskostnad", "8115"),
     (8150, "Rentekostnader", "finanskostnad", "8150"),
     (8178, "Tap ved realisasjon av aksjer", "finanskostnad", "8174"),
     (8300, "Skattekostnad", "skattekostnad", "8300"),

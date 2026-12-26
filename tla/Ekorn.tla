@@ -58,8 +58,12 @@ vars == <<bal, res, fremfoert, friEKSist, skattIB, fjor, aarNr, saldo, ub>>
 \*   8078 Gevinst ved salg av aksjer    8150 Rentekostnad
 \*   8178 Tap ved salg av aksjer        8300 Skattekostnad
 \*   8920 Avsatt utbytte (disponering)  8960 Overført annen egenkapital
-Kontoer == {1300, 1330, 1350, 1920, 2000, 2020, 2050, 2250, 2290, 2400, 2500, 2800,
-            7790, 8000, 8050, 8071, 8078, 8150, 8178, 8300, 8920, 8960}
+\*   1810 Markedsbaserte aksjer, til    1930 Innskudd på konto hos megler
+\*        kostpris minus nedskrivning
+\*   8079 Reversering av nedskrivning   8115 Nedskrivning av markedsbaserte
+\*        av markedsbaserte aksjer           aksjer til markedsverdi
+Kontoer == {1300, 1330, 1350, 1810, 1920, 1930, 2000, 2020, 2050, 2250, 2290, 2400, 2500,
+            2800, 7790, 8000, 8050, 8071, 8078, 8079, 8115, 8150, 8178, 8300, 8920, 8960}
 
 \* Eierpostene i balansen, etter rskl. § 1-3 og § 1-4: datterselskap ved kontroll
 \* (over 50 % av stemmene), tilknyttet selskap ved betydelig innflytelse (normalt
@@ -76,10 +80,12 @@ RenteTerskel == 5000000
 
 NullRes == [drift |-> 0, utbFritatt |-> 0, utbDatterSjablon |-> 0, utbAndre |-> 0,
             fin |-> 0, rente |-> 0, gevinst |-> 0, tap |-> 0,
-            vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, ikkeKrevd |-> 0]
+            vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, ikkeKrevd |-> 0,
+            nedskrevet |-> 0, reversert |-> 0]
 
 NullFjor == [drift |-> 0, utbDatter |-> 0, utbAndre |-> 0, fin |-> 0, rente |-> 0,
-             gevinst |-> 0, tap |-> 0, sklUtbytte |-> 0, sklInntekt |-> 0,
+             gevinst |-> 0, tap |-> 0, nedskrevet |-> 0, reversert |-> 0,
+             sklUtbytte |-> 0, sklInntekt |-> 0,
              anvendt |-> 0, skattekostnad |-> 0, skattIkkeKrevd |-> 0, aarsresultat |-> 0,
              vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, avsetning |-> 0]
 
@@ -104,12 +110,18 @@ HeleKroner(n) ==
 -----------------------------------------------------------------------------
 (* Avledede størrelser *)
 
-Eiendeler == bal.bank + bal.datter + bal.tilknyttet + bal.andre
+\* Markedsbaserte aksjer står til kostpris minus nedskrivning: den laveste av
+\* kostpris og markedsverdi. «Omløpsmidler skal vurderes til laveste av
+\* anskaffelseskost og virkelig verdi» (regnskapsloven § 5-2), og små foretak kan
+\* bruke den regelen på markedsbaserte finansielle omløpsmidler (§ 5-8 andre ledd).
+Marked == bal.marked - bal.markedNed
+
+Eiendeler == bal.bank + bal.megler + bal.datter + bal.tilknyttet + bal.andre + Marked
 
 \* Løpende resultat før skatt og før ubetalte regninger per 31.12.
 ResultatHittil ==
     res.utbFritatt + res.utbDatterSjablon + res.utbAndre + res.fin + res.gevinst
-    - res.tap - res.drift - res.rente
+    + res.reversert - res.tap - res.nedskrevet - res.drift - res.rente
 
 \* Utbytte vedtatt i året reduserer egenkapitalen det året, også når det ikke er
 \* betalt. Skatt som ikke kreves inn, øker den.
@@ -128,7 +140,10 @@ Driftskost(u) == res.drift + u
 SklUtbytte ==
     RundOpp(3 * (HeleKroner(res.utbDatterSjablon) + HeleKroner(res.utbAndre)), 100)
 
-\* Renteinntekter fullt ut. Gevinst og tap på aksjer holdes utenfor.
+\* Renteinntekter fullt ut. Gevinst og tap på aksjer holdes utenfor. Det gjør også
+\* nedskrivning av markedsbaserte aksjer og reversering av den: verdiendringen er
+\* ikke realisert, og gevinst og tap på aksjene er uansett utenfor (fritaksmetoden,
+\* skatteloven § 2-38).
 SklInntekt(u) ==
     SklUtbytte + HeleKroner(res.fin) - HeleKroner(Driftskost(u)) - HeleKroner(res.rente)
 
@@ -214,6 +229,29 @@ Bilag(h) ==
             <<(8150 :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "renter_lagt_til_laan" ->
             <<(8150 :> h.belop) @@ (2290 :> -h.belop)>>
+      [] h.type = "til_megler" ->
+            <<(1930 :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "fra_megler" ->
+            <<(1920 :> h.belop) @@ (1930 :> -h.belop)>>
+      [] h.type = "kjop_marked" ->
+            <<(1810 :> h.belop) @@ (1930 :> -h.belop)>>
+      \* Kontoen står til kostpris minus nedskrivning. Gevinst og tap regnes mot
+      \* kostprisen, og nedskrivningen på de solgte aksjene går ut som reversering.
+      [] h.type = "salg_marked" ->
+            <<(1930 :> h.belop) @@ (1810 :> -(h.kost - h.nedskrevet))
+              @@ (IF h.belop >= h.kost THEN 8078 :> -(h.belop - h.kost)
+                                       ELSE 8178 :> (h.kost - h.belop))
+              @@ (8079 :> -h.nedskrevet)>>
+      [] h.type = "utbytte_marked" ->
+            <<(1930 :> h.belop) @@ (8071 :> -h.belop)>>
+      [] h.type = "rente_megler" ->
+            <<(1930 :> h.belop) @@ (8050 :> -h.belop)>>
+      [] h.type = "kostnad_megler" ->
+            <<(7790 :> h.belop) @@ (1930 :> -h.belop)>>
+      [] h.type = "nedskrivning_marked" ->
+            <<(8115 :> h.belop) @@ (1810 :> -h.belop)>>
+      [] h.type = "reversering_marked" ->
+            <<(1810 :> h.belop) @@ (8079 :> -h.belop)>>
       [] h.type = "aarsslutt" ->
             LET u    == h.ubetalt
                 rest == Aarsresultat(u) - h.avsetning
@@ -228,6 +266,8 @@ Bilag(h) ==
 Init ==
     /\ bal = [bank |-> Aapning.bank, datter |-> Aapning.datter,
               tilknyttet |-> Aapning.tilknyttet, andre |-> Aapning.andre,
+              marked |-> Aapning.marked, markedNed |-> Aapning.markedNed,
+              megler |-> Aapning.megler,
               aksjekapital |-> Aapning.aksjekapital, overkurs |-> Aapning.overkurs,
               annenEK |-> Aapning.annenEK, laan |-> Aapning.laan,
               andreLaan |-> Aapning.andreLaan, lev |-> Aapning.lev,
@@ -243,6 +283,8 @@ Init ==
                    [] k = 1300 -> Aapning.datter
                    [] k = 1330 -> Aapning.tilknyttet
                    [] k = 1350 -> Aapning.andre
+                   [] k = 1810 -> Aapning.marked - Aapning.markedNed
+                   [] k = 1930 -> Aapning.megler
                    [] k = 2000 -> -Aapning.aksjekapital
                    [] k = 2020 -> -Aapning.overkurs
                    [] k = 2050 -> -Aapning.annenEK
@@ -433,6 +475,97 @@ RenterLagtTilLaan(h) ==
     /\ Uendret
 
 -----------------------------------------------------------------------------
+(* Børsnoterte aksjer på en konto hos en megler. Kontoen hos megleren er    *)
+(* selskapets penger, på linje med bankkontoen. Aksjene er omløpsmidler og  *)
+(* står til den laveste av kostpris og markedsverdi.                        *)
+
+\* Penger flyttet mellom bankkontoen og kontoen hos megleren: verken inntekt
+\* eller kostnad. Kontoen hos megleren går ikke i minus: kreditt hos megler er
+\* utenfor modellen.
+TilMegler(h) ==
+    /\ h.type = "til_megler"
+    /\ h.belop > 0
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop, !.megler = @ + h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+FraMegler(h) ==
+    /\ h.type = "fra_megler"
+    /\ h.belop > 0
+    /\ h.belop <= bal.megler
+    /\ bal' = [bal EXCEPT !.megler = @ - h.belop, !.bank = @ + h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+\* Kjøp til kostpris, med kurtasjen.
+KjopMarked(h) ==
+    /\ h.type = "kjop_marked"
+    /\ h.belop > 0
+    /\ h.belop <= bal.megler
+    /\ bal' = [bal EXCEPT !.megler = @ - h.belop, !.marked = @ + h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+\* Salg. h.belop er det som kom inn etter kurtasje, h.kost kostprisen til de
+\* solgte aksjene (først inn, først ut, skatteloven § 10-36) og h.nedskrevet
+\* det de var skrevet ned med. Gevinst og tap regnes mot kostprisen, og det
+\* som står igjen, kan ikke være skrevet ned med mer enn kostprisen sin.
+SalgMarked(h) ==
+    /\ h.type = "salg_marked"
+    /\ h.belop > 0
+    /\ h.kost > 0 /\ h.kost <= bal.marked
+    /\ h.nedskrevet >= 0 /\ h.nedskrevet <= h.kost /\ h.nedskrevet <= bal.markedNed
+    /\ bal.markedNed - h.nedskrevet <= bal.marked - h.kost
+    /\ bal' = [bal EXCEPT !.megler = @ + h.belop, !.marked = @ - h.kost,
+                          !.markedNed = @ - h.nedskrevet]
+    /\ res' = IF h.belop >= h.kost
+              THEN [res EXCEPT !.gevinst = @ + (h.belop - h.kost),
+                               !.reversert = @ + h.nedskrevet]
+              ELSE [res EXCEPT !.tap = @ + (h.kost - h.belop),
+                               !.reversert = @ + h.nedskrevet]
+    /\ Uendret
+
+\* Utbytte fra børsnoterte aksjer: andre aksjer, 3 %-sjablon.
+UtbytteMarked(h) ==
+    /\ h.type = "utbytte_marked"
+    /\ h.belop > 0
+    /\ bal' = [bal EXCEPT !.megler = @ + h.belop]
+    /\ res' = [res EXCEPT !.utbAndre = @ + h.belop]
+    /\ Uendret
+
+RenteMegler(h) ==
+    /\ h.type = "rente_megler"
+    /\ h.belop > 0
+    /\ bal' = [bal EXCEPT !.megler = @ + h.belop]
+    /\ res' = [res EXCEPT !.fin = @ + h.belop]
+    /\ Uendret
+
+KostnadMegler(h) ==
+    /\ h.type = "kostnad_megler"
+    /\ h.belop > 0
+    /\ h.belop <= bal.megler
+    /\ bal' = [bal EXCEPT !.megler = @ - h.belop]
+    /\ res' = [res EXCEPT !.drift = @ + h.belop]
+    /\ Uendret
+
+\* Nedskrivning til markedsverdi 31.12. Ingen banktransaksjon: oppgaven fra
+\* megleren over beholdning og kurser er bilaget. Aldri under null.
+NedskrivningMarked(h) ==
+    /\ h.type = "nedskrivning_marked"
+    /\ h.belop > 0
+    /\ bal.markedNed + h.belop <= bal.marked
+    /\ bal' = [bal EXCEPT !.markedNed = @ + h.belop]
+    /\ res' = [res EXCEPT !.nedskrevet = @ + h.belop]
+    /\ Uendret
+
+\* Reversering når kursen er oppe igjen: høyst det som er skrevet ned, så
+\* aksjene aldri står over kostpris.
+ReverseringMarked(h) ==
+    /\ h.type = "reversering_marked"
+    /\ h.belop > 0
+    /\ h.belop <= bal.markedNed
+    /\ bal' = [bal EXCEPT !.markedNed = @ - h.belop]
+    /\ res' = [res EXCEPT !.reversert = @ + h.belop]
+    /\ Uendret
+
+-----------------------------------------------------------------------------
 (* Årsavslutning: ubetalte regninger per 31.12, skatt, avsetning av utbytte. *)
 
 Aarsslutt(h) ==
@@ -460,6 +593,7 @@ Aarsslutt(h) ==
                        utbAndre |-> res.utbAndre,
                        fin |-> res.fin, rente |-> res.rente,
                        gevinst |-> res.gevinst, tap |-> res.tap,
+                       nedskrevet |-> res.nedskrevet, reversert |-> res.reversert,
                        sklUtbytte |-> SklUtbytte, sklInntekt |-> SklInntekt(u),
                        anvendt |-> Anvendt(u),
                        skattekostnad |-> SumSkattekostnad(u),
@@ -493,6 +627,15 @@ Modell(h) ==
     \/ NedbetalingSelskapslaan(h)
     \/ RenterSelskapslaan(h)
     \/ RenterLagtTilLaan(h)
+    \/ TilMegler(h)
+    \/ FraMegler(h)
+    \/ KjopMarked(h)
+    \/ SalgMarked(h)
+    \/ UtbytteMarked(h)
+    \/ RenteMegler(h)
+    \/ KostnadMegler(h)
+    \/ NedskrivningMarked(h)
+    \/ ReverseringMarked(h)
     \/ Aarsslutt(h)
 
 \* Modellen og hovedboken føres i samme steg. Ved årsavslutning tas
@@ -527,6 +670,8 @@ HovedbokStemmer ==
     /\ saldo[1300] = bal.datter
     /\ saldo[1330] = bal.tilknyttet
     /\ saldo[1350] = bal.andre
+    /\ saldo[1810] = Marked
+    /\ saldo[1930] = bal.megler
     /\ -saldo[2000] = bal.aksjekapital
     /\ -saldo[2020] = bal.overkurs
     /\ -saldo[2050] = bal.annenEK - res.vedtatt
@@ -542,6 +687,8 @@ HovedbokStemmer ==
     /\ saldo[8150] = res.rente
     /\ -saldo[8078] = res.gevinst
     /\ saldo[8178] = res.tap
+    /\ -saldo[8079] = res.reversert
+    /\ saldo[8115] = res.nedskrevet
     /\ saldo[8300] = -res.ikkeKrevd
     /\ saldo[8920] = 0 /\ saldo[8960] = 0
 
@@ -559,7 +706,11 @@ AvsluttetAarErDisponert ==
 IngenNegativePoster ==
     /\ bal.laan >= 0 /\ bal.andreLaan >= 0 /\ bal.lev >= 0 /\ bal.skatt >= 0 /\ bal.avsatt >= 0
     /\ bal.datter >= 0 /\ bal.tilknyttet >= 0 /\ bal.andre >= 0
+    /\ bal.megler >= 0
     /\ fremfoert >= 0
+
+\* Markedsbaserte aksjer står aldri over kostpris og aldri under null.
+MarkedTilLavesteVerdi == bal.markedNed >= 0 /\ bal.markedNed <= bal.marked
 
 \* Utbytte vedtatt i året overstiger aldri det som kunne deles ut etter sist
 \* godkjente balanse.
@@ -613,6 +764,30 @@ SelskapslaanBareRenterIResultat ==
 BetalingErIkkeKostnad ==
     [][(bal'.bank < bal.bank /\ (bal'.skatt < bal.skatt \/ bal'.lev < bal.lev))
            => res' = res]_vars
+
+\* Penger flyttet mellom banken og megleren er verken inntekt eller kostnad, og
+\* summen av de to kontoene er den samme.
+OverfoeringErIkkeResultat ==
+    [][(bal'.bank # bal.bank /\ bal'.megler # bal.megler) =>
+         /\ res' = res
+         /\ Egenkapital' = Egenkapital
+         /\ bal'.bank + bal'.megler = bal.bank + bal.megler]_vars
+
+\* Kjøp av markedsbaserte aksjer er ikke en kostnad: pengene hos megleren blir aksjer.
+KjopMarkedErIkkeKostnad ==
+    [][bal'.marked > bal.marked =>
+         /\ res' = res
+         /\ bal'.megler = bal.megler - (bal'.marked - bal.marked)]_vars
+
+\* Nedskrivning og reversering endrer resultatet krone for krone, men aldri
+\* skattepliktig inntekt, og de er ikke en bevegelse på noen konto.
+VerdiendringErIkkeSkatt ==
+    [][bal'.markedNed # bal.markedNed =>
+         /\ SklInntekt(0)' = SklInntekt(0)
+         /\ bal'.bank = bal.bank
+         /\ (bal'.marked = bal.marked =>
+               /\ bal'.megler = bal.megler
+               /\ Egenkapital' = Egenkapital - (bal'.markedNed - bal.markedNed))]_vars
 
 \* Aksjekapital og overkurs endres aldri (kapitalendringer er utenfor modellen).
 InnskuttKapitalFast ==

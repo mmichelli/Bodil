@@ -1395,3 +1395,15 @@ en: The dividend is not covered by retained equity in the last approved balance 
 
 nb: Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt i året) har ikke dekning (aksjeloven § 8-1; utbytte av overkurs fører ikke Ekorn), eller netto rentekostnader er over 5 millioner kroner, der rentefradraget kan avskjæres (skatteloven § 6-41). Avklar med regnskapsfører.
 en: The year cannot be closed: the distribution (dividend provided for, or decided during the year) is not covered (aksjeloven § 8-1; Ekorn does not handle dividends paid out of share premium), or net interest costs are above 5 million kroner, where the interest deduction may be limited (skatteloven § 6-41). Check with an accountant.
+
+nb: Beløpet er større enn det som står på kontoen hos megleren. Kreditt hos megler fører ikke Ekorn.
+en: The amount is larger than the balance on the broker account. Ekorn does not handle credit with a broker.
+
+nb: Kostprisen eller nedskrivningen som går ut, er større enn det børsnoterte aksjer står til i balansen.
+en: The cost or write-down being removed is larger than what listed shares stand at in the balance sheet.
+
+nb: Nedskrivningen er større enn det de børsnoterte aksjene står til i balansen.
+en: The write-down is larger than what the listed shares stand at in the balance sheet.
+
+nb: Reverseringen er større enn det som er skrevet ned. Aksjene skrives ikke opp over kostpris (regnskapsloven § 5-2).
+en: The reversal is larger than the amount written down. The shares are not written up above cost (regnskapsloven § 5-2).

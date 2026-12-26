@@ -662,6 +662,10 @@ fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, automatisk: bool, vedtak: O
         // banklinje: skatteoppgjøret kreves i steget om skatteoppgjøret.
         // Et vedtatt og ubetalt utbytte er heller ikke det: protokollen kreves i steget om det.
         UtbetalingAvsetning { .. } | UtbytteVedtattUbetalt { .. } | Aarsslutt { .. } | SkattIkkeKrevd { .. } => return None,
+        KjopMarked { .. } | SalgMarked { .. } => (tr!("Sluttseddel fra megleren"), tr!("Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Sluttseddelen viser hvilke aksjer, hvor mange, kursen og kurtasjen."), true),
+        // Megleren er selv motparten, og kontoutskriften derfra er dokumentasjonen. Nedskrivning og
+        // reversering er ikke en linje på en konto: oppgaven over beholdningen 31.12 kreves i steget om den.
+        TilMegler { .. } | FraMegler { .. } | UtbytteMarked { .. } | RenteMegler { .. } | KostnadMegler { .. } | NedskrivningMarked { .. } | ReverseringMarked { .. } => return None,
     };
     Some(Bilagskrav { id: id.into(), gjelder: format!("{} {} ({})", dato_no(&l.dato), l.beskrivelse, kr(l.belop)), dokument, hvorfor, paakrevd })
 }
@@ -780,6 +784,15 @@ fn betegnelse(h: &Hendelse) -> String {
         NedbetalingSelskapslaan { .. } => tr!("Lån fra selskap (nedbetaling)"),
         RenterSelskapslaan { .. } => tr!("Renter på lån fra selskap"),
         RenterLagtTilLaan { .. } => tr!("Renter lagt til lånet fra selskap"),
+        TilMegler { .. } => tr!("Overføring til konto hos megler"),
+        FraMegler { .. } => tr!("Overføring fra konto hos megler"),
+        KjopMarked { .. } => tr!("Kjøp av børsnoterte aksjer"),
+        SalgMarked { kost, nedskrevet, .. } => tr!("Salg av børsnoterte aksjer (kostpris {kost}, nedskrevet {ned})", kost = t(kost).replace(' ', ""), ned = t(nedskrevet).replace(' ', "")),
+        UtbytteMarked { .. } => tr!("Utbytte fra børsnoterte aksjer"),
+        RenteMegler { .. } => tr!("Renter på konto hos megler"),
+        KostnadMegler { .. } => tr!("Gebyr hos megler"),
+        NedskrivningMarked { .. } => tr!("Nedskrivning av børsnoterte aksjer til markedsverdi"),
+        ReverseringMarked { .. } => tr!("Reversering av nedskrivning av børsnoterte aksjer"),
         Aarsslutt { .. } => tr!("Årsavslutning"),
     }
 }
@@ -1361,7 +1374,7 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     let mut aapning = match &fjor {
         Some(_) => {
             let f = |k: &str| fjortall.get(k).copied().unwrap_or(0);
-            crate::modell::Aapning { bank: f("bankinnskudd"), datter: f("aksjer_i_datterselskap"), tilknyttet: f("investeringer_i_tilknyttet_selskap"), andre: f("andre_aksjer"), aksjekapital: f("aksjekapital"), overkurs: f("overkursfond"), annen_ek: f("annen_egenkapital"), laan: f("laan_fra_aksjonaer"), andre_laan: f("andre_langsiktige_laan"), lev: f("leverandoergjeld"), skatt: f("betalbar_skatt"), avsatt: f("avsatt_utbytte"), fremfoert: f("underskudd_til_fremfoering_neste_aar") }
+            crate::modell::Aapning { bank: f("bankinnskudd"), datter: f("aksjer_i_datterselskap"), tilknyttet: f("investeringer_i_tilknyttet_selskap"), andre: f("andre_aksjer"), aksjekapital: f("aksjekapital"), overkurs: f("overkursfond"), annen_ek: f("annen_egenkapital"), laan: f("laan_fra_aksjonaer"), andre_laan: f("andre_langsiktige_laan"), lev: f("leverandoergjeld"), skatt: f("betalbar_skatt"), avsatt: f("avsatt_utbytte"), fremfoert: f("underskudd_til_fremfoering_neste_aar"), ..Default::default() }
         }
         None => {
             for p in &g.selskap.eierposter {

@@ -36,7 +36,8 @@ MCHendelser ==
 
 \* Nystiftet selskap: aksjekapitalen står i banken. I sjekken av lån fra selskap har
 \* selskapet også lånt 1 av et annet selskap, så nedbetalingen kan treffe taket.
-MCAapning == [bank |-> 30 + MCAndreLaan, datter |-> 0, tilknyttet |-> 0, andre |-> 0, aksjekapital |-> 30,
+MCAapning == [bank |-> 30 + MCAndreLaan, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
+              marked |-> 0, markedNed |-> 0, megler |-> 0, aksjekapital |-> 30,
               overkurs |-> 0, annenEK |-> 0, laan |-> 0, andreLaan |-> MCAndreLaan, lev |-> 0, skatt |-> 0,
               avsatt |-> 0, fremfoert |-> 0]
 
@@ -50,9 +51,27 @@ MCUtbytteHendelser ==
     \cup [type : {"utbytte_mottatt"}, belop : {40}, andel : {9001}]
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 1, 10}]
 
-MCUtbytteAapning == [bank |-> 62, datter |-> 0, tilknyttet |-> 0, andre |-> 0, aksjekapital |-> 30,
+MCUtbytteAapning == [bank |-> 62, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
+                     marked |-> 0, markedNed |-> 0, megler |-> 0, aksjekapital |-> 30,
                      overkurs |-> 10, annenEK |-> 12, laan |-> 0, andreLaan |-> 0, lev |-> 0, skatt |-> 0,
                      avsatt |-> 10, fremfoert |-> 0]
+
+\* Børsnoterte aksjer har en egen sjekk (MCMarked.cfg). Selskapet har 10 hos megleren og
+\* aksjer med kostpris 14 som er skrevet ned med 4. Da når kjøp og gebyr taket på
+\* kontoen, nedskrivningen når null, reverseringen når kostprisen, og et salg kan
+\* etterlate en rest som er skrevet ned med mer enn den kostet: det skal nektes.
+MCMarkedHendelser ==
+         [type : {"kjop_marked", "nedskrivning_marked"}, belop : {4, 10}]
+    \cup [type : {"til_megler"}, belop : {10}]
+    \cup [type : {"fra_megler", "kostnad_megler", "reversering_marked"}, belop : {4}]
+    \cup [type : {"utbytte_marked", "rente_megler"}, belop : {40}]
+    \cup [type : {"salg_marked"}, belop : {1, 10}, kost : {4, 10}, nedskrevet : {0, 4}]
+    \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
+
+MCMarkedAapning == [bank |-> 20, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
+                    marked |-> 14, markedNed |-> 4, megler |-> 10, aksjekapital |-> 30,
+                    overkurs |-> 0, annenEK |-> 10, laan |-> 0, andreLaan |-> 0, lev |-> 0,
+                    skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
 MCInit == Init /\ steg = 0
 

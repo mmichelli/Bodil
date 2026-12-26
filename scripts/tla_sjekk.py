@@ -48,7 +48,9 @@ KONTOER: dict[int, tuple[str, str, str]] = {
     1300: ("Aksjer i datterselskap", "balanseverdiForAnleggsmiddel", "1313"),
     1330: ("Investeringer i tilknyttet selskap", "balanseverdiForAnleggsmiddel", "1332"),
     1350: ("Andre aksjer", "balanseverdiForAnleggsmiddel", "1350"),
+    1810: ("Markedsbaserte aksjer", "balanseverdiForOmloepsmiddel", "1810"),
     1920: ("Bankinnskudd", "balanseverdiForOmloepsmiddel", "1920"),
+    1930: ("Innskudd hos megler", "balanseverdiForOmloepsmiddel", "1920"),
     2000: ("Aksjekapital", "egenkapital", "2000"),
     2020: ("Overkurs", "egenkapital", "2020"),
     2050: ("Annen egenkapital", "egenkapital", "2050"),
@@ -62,6 +64,8 @@ KONTOER: dict[int, tuple[str, str, str]] = {
     8050: ("Renteinntekter", "finansinntekt", "8050"),
     8071: ("Utbytte fra andre aksjer", "finansinntekt", "8090"),
     8078: ("Gevinst ved realisasjon av aksjer", "finansinntekt", "8074"),
+    8079: ("Reversering av nedskrivning av markedsbaserte aksjer", "finansinntekt", "8079"),
+    8115: ("Nedskrivning av markedsbaserte aksjer", "finanskostnad", "8115"),
     8150: ("Rentekostnader", "finanskostnad", "8150"),
     8178: ("Tap ved realisasjon av aksjer", "finanskostnad", "8174"),
     8300: ("Skattekostnad", "skattekostnad", "8300"),
@@ -291,6 +295,8 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
             "laan": fjor["laan_fra_aksjonaer"] or 0,
             "andreLaan": fjor["andre_langsiktige_laan"] or 0, "lev": fjor["leverandoergjeld"] or 0,
             "skatt": fjor["betalbar_skatt"] or 0, "avsatt": fjor["avsatt_utbytte"] or 0,
+            # Markedsbaserte aksjer og konto hos megler leses ikke av dette skriptet ennå.
+            "marked": 0, "markedNed": 0, "megler": 0,
         }
     else:
         if not selskap:
@@ -310,6 +316,7 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
             "laan": kr(a.get("laan_fra_aksjonaer")), "andreLaan": kr(a.get("andre_langsiktige_laan")),
             "lev": kr(a.get("leverandoergjeld")),
             "skatt": kr(a.get("betalbar_skatt")), "avsatt": kr(a.get("avsatt_utbytte")),
+            "marked": 0, "markedNed": 0, "megler": 0,
         }
         # Et regnskap uten linjen for tilknyttet selskap har slike eierposter under andre aksjer.
         if tall(b, 1, BALANSELINJER["investeringer_i_tilknyttet_selskap"]) is None:
@@ -551,7 +558,7 @@ def skriv_modul(mappe: Path, aap: dict, spor: list[dict]) -> None:
         "    Spor <- d_Spor\n"
         "INVARIANTS\n"
         "    Proevebalanse\n    BalansenGaarOpp\n    HovedbokStemmer\n"
-        "    IngenNegativePoster\n    VedtattHarDekning\n    UtdelingHarDekning\n"
+        "    IngenNegativePoster\n    MarkedTilLavesteVerdi\n    VedtattHarDekning\n    UtdelingHarDekning\n"
         "    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n    IkkeKrevdUnder100\n"
         "    AvsluttetAarErDisponert\n    SporResultat\n",
         encoding="utf-8")
