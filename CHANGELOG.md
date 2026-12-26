@@ -204,6 +204,35 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
 - Salgssummen følger med til det som sendes inn på samme linjer som utbytte til gode: «Andre
   fordringer» i årsregnskapet, kode 1570 i næringsspesifikasjonen, og formuen i skattemeldingen.
 
+### Nedskrivning av aksjer i andre selskaper
+
+- **Ny regel i bokføringsmodellen: aksjer i andre selskaper som har falt i verdi, skrives ned til
+  virkelig verdi når fallet ikke ventes å gå over, og nedskrivningen føres tilbake når grunnen til
+  den er borte** (regnskapsloven § 5-3 tredje ledd). Før stoppet året. Nedskrivningen står mot
+  linjen aksjene står på, og verken den eller tilbakeføringen endrer skattepliktig inntekt.
+  Aksjer skrives aldri opp over kostpris. Regelen står i tabellen, i `tla/Ekorn.tla`
+  (`NedskrivningEierpost` og `ReverseringEierpost`, med invarianten `EierposterHoeystTilKostpris`
+  og egenskapen `NedskrivningErIkkeSkatt`) og i `modell.rs`, og er modellsjekket
+  (`tla/MCNedskrivning.cfg`).
+- Veiviseren spør hvert år selskapet eier aksjer i andre selskaper, om de er verdt minst det de
+  står til 31.12. Svarer eieren nei, oppgis verdien per selskap. Grunnlaget for verdien er da
+  påkrevd bilag. **Året stopper** når eieren ikke vet hva aksjene er verdt.
+- `regnskap.md` har en ny seksjon, «Nedskrivning av aksjer», med det aksjene i hvert selskap er
+  skrevet ned med 01.01 og 31.12 og årets endringer. Kontrollen leser hendelsene derfra, og notene
+  sier både kostprisen og det aksjene står til.
+- **Året stopper** når aksjer selges fra en linje i balansen der aksjer er skrevet ned:
+  nedskrivningen på aksjene som selges, må ut sammen med kostprisen, og det fører ikke Ekorn ennå.
+  Aksjer som var skrevet ned før det første året i Ekorn, føres heller ikke, og heller ikke en
+  nedskrivning av aksjer som står som flere eierposter i samme selskap.
+- Gjennomgangen for regnskapsfører viser nedskrivningen og tilbakeføringen når det finnes noen.
+- **Endret:** linjen i resultatet heter nå «Nedskrivning av finansielle eiendeler», som i
+  regnskapsloven § 6-1, og ikke «Nedskrivning av markedsbaserte aksjer». Tilbakeføringen heter
+  «Reversering av nedskrivning av finansielle eiendeler». Feltet i `config.yaml` heter
+  `nedskrivning_av_finansielle_eiendeler`. Et `regnskap.md` med det gamle navnet må føres på nytt.
+- Aksjer som er skrevet ned til null, eier selskapet fortsatt: `ekorn config` spør om
+  formuesverdien av dem. Aksjenoten sier at investeringene skrives ned ved verdifall som ikke
+  ventes å gå over.
+
 ### Aksjefond
 
 - **Andeler i norske aksjefond føres sammen med aksjene hos megleren,** når aksjeandelen i fondet har
@@ -239,7 +268,7 @@ I `config.yaml` står vedtakene nå i `utbytte_vedtak`. En eldre `config.yaml` m
 `utbytte_vedtaksdato` leses som før.
 
 Et år med konto hos megler har fem nye linjer i `config.yaml`: `reversering_av_nedskrivning` og
-`nedskrivning_av_markedsbaserte_aksjer` under finanspostene, `markedsbaserte_aksjer` og
+`nedskrivning_av_finansielle_eiendeler` under finanspostene, `markedsbaserte_aksjer` og
 `innskudd_hos_megler` under omløpsmidlene, og `markedsverdi_boersnoterte_aksjer` under
 `skattemelding`. Andre år er uendret, og en `config.yaml` uten linjene leses som før.
 

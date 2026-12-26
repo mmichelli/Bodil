@@ -165,14 +165,18 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 ("Andre finansinntekter", "andre_finansinntekter"),
                 ("Rentekostnader", "rentekostnader"),
                 ("Tap ved realisasjon av aksjer", "tap_ved_realisasjon_av_aksjer"),
+            ]
+            .into_iter()
+            // Aksjer som er skrevet ned eller ført tilbake, når det finnes noen.
+            .chain([("Reversering av nedskrivning av finansielle eiendeler", "reversering_av_nedskrivning"), ("Nedskrivning av finansielle eiendeler", "nedskrivning_av_finansielle_eiendeler")].into_iter().filter(|(_, k)| tall(k) != 0))
+            .chain([
                 ("Skattekostnad", "skattekostnad"),
                 ("Årsresultat", "aarsresultat"),
                 ("Bankinnskudd", "bankinnskudd"),
                 ("Aksjer i datterselskap", "aksjer_i_datterselskap"),
                 ("Investeringer i tilknyttet selskap", "investeringer_i_tilknyttet_selskap"),
                 ("Andre aksjer", "andre_aksjer"),
-            ]
-            .into_iter()
+            ])
             // Lånene selskapet har gitt, og rentene fra datterselskapet, når det finnes noen.
             .chain(UTLAANSLINJER.into_iter().chain([("Renteinntekt fra foretak i samme konsern", "renteinntekt_fra_foretak_i_samme_konsern")]).filter(|(_, k)| tall(k) != 0))
             .chain([

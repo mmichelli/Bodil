@@ -70,8 +70,8 @@ KONTOER: dict[int, tuple[str, str, str]] = {
     8050: ("Renteinntekter", "finansinntekt", "8050"),
     8071: ("Utbytte fra andre aksjer", "finansinntekt", "8090"),
     8078: ("Gevinst ved realisasjon av aksjer", "finansinntekt", "8074"),
-    8079: ("Reversering av nedskrivning av markedsbaserte aksjer", "finansinntekt", "8079"),
-    8115: ("Nedskrivning av markedsbaserte aksjer", "finanskostnad", "8115"),
+    8079: ("Reversering av nedskrivning av finansielle eiendeler", "finansinntekt", "8079"),
+    8115: ("Nedskrivning av finansielle eiendeler", "finanskostnad", "8115"),
     8150: ("Rentekostnader", "finanskostnad", "8150"),
     8178: ("Tap ved realisasjon av aksjer", "finanskostnad", "8174"),
     8300: ("Skattekostnad", "skattekostnad", "8300"),
@@ -108,6 +108,9 @@ UTLAANSSLAG = (
 MEGLERHENDELSER = {"kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked",
                    "rente_megler", "kostnad_megler"}
 
+KOSTPRIS_UT = ("Kostprisen som går ut er større enn det som står på balanselinjen. Er aksjer på "
+               "linjen skrevet ned, kan det som står igjen, ikke være skrevet ned med mer enn "
+               "kostprisen.")
 HVORFOR = {
     "nedbetaling_laan": "Nedbetalingen er større enn utestående lån fra aksjonær.",
     "utbetaling_avsetning": "Utbetalingen er større enn utestående avsatt utbytte.",
@@ -122,9 +125,14 @@ HVORFOR = {
     "fordring_innbetalt": "Innbetalingen er større enn utbyttet selskapet har til gode.",
     "utlaan_nedbetalt": "Nedbetalingen er større enn det selskapet har lånt ut på den linjen "
                         "i balansen.",
-    "salg": "Kostprisen som går ut er større enn det som står på balanselinjen.",
-    "salg_paa_kreditt": "Kostprisen som går ut er større enn det som står på balanselinjen.",
-    "salg_delvis_betalt": "Kostprisen som går ut er større enn det som står på balanselinjen.",
+    "salg": KOSTPRIS_UT,
+    "salg_paa_kreditt": KOSTPRIS_UT,
+    "salg_delvis_betalt": KOSTPRIS_UT,
+    "nedskrivning_eierpost": "Nedskrivningen er større enn det aksjene står til på "
+                             "balanselinjen.",
+    "reversering_eierpost": "Det som føres tilbake, er større enn det aksjene på balanselinjen "
+                            "er skrevet ned med. Aksjene skrives ikke opp over kostpris "
+                            "(regnskapsloven § 5-3).",
     "salgssum_innbetalt": "Innbetalingen er større enn salgssummen selskapet har til gode.",
     "skatt_betalt": "Betalingen er større enn betalbar skatt i balansen.",
     "skatt_ikke_krevd": "Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke "
@@ -230,7 +238,7 @@ RESULTATLINJER = {
     "rentekostnader": "rentekostnader",
     "tap_ved_realisasjon_av_aksjer": "tap ved realisasjon",
     "reversering_av_nedskrivning": "reversering av nedskrivning",
-    "nedskrivning_av_markedsbaserte_aksjer": "nedskrivning av markedsbaserte aksjer",
+    "nedskrivning_av_finansielle_eiendeler": "nedskrivning av finansielle eiendeler",
     "skattekostnad": "skattekostnad",
     "aarsresultat": "årsresultat",
 }
@@ -289,6 +297,7 @@ def les_regnskap(sti: Path) -> dict:
         "fordringer": finn_seksjon(tab, "fordringer"),
         "utlaan": finn_seksjon(tab, "lån til selskap"),
         "boers": finn_seksjon(tab, "børsnoterte aksjer"),
+        "nedskrivninger": finn_seksjon(tab, "nedskrivning av aksjer"),
         "logg": finn_seksjon(tab, "transaksjonslogg"),
         "laan_kortsiktig": "| Lån fra aksjonær (kortsiktig) |" in tekst,
     }
@@ -326,6 +335,38 @@ def kategori(post: dict) -> str:
     return "tilknyttet" if float(andel) >= 20 else "andre"
 
 
+def nedskrivningsrader(r: dict) -> list[dict]:
+    """Radene under «Nedskrivning av aksjer», én per selskap: linjen aksjene står på i
+    balansen, og det de er skrevet ned med fra kostpris (regnskapsloven § 5-3)."""
+    ut = []
+    for rd in r["nedskrivninger"]:
+        navn = rd[0].replace("*", "").strip() if rd else ""
+        if norm(navn) == "sum" or len(rd) < 2 or til_ore(rd[1]) is None:
+            continue
+        i_parentes = norm(navn)[norm(navn).rfind("("):] if "(" in navn else ""
+        slag = ("datter" if "datterselskap" in i_parentes else
+                "tilknyttet" if "tilknyttet selskap" in i_parentes else
+                "andre" if "andre aksjer" in i_parentes else None)
+        if slag is None:
+            raise Feil(f"«{navn}» under «Nedskrivning av aksjer» mangler linjen aksjene står "
+                       "på. Skriv den slik: Navnet AS (andre aksjer).")
+        belop = [til_ore(c) for c in rd[1:5]]
+        if len(belop) != 4 or any(b is None for b in belop):
+            raise Feil(f"«{navn}» under «Nedskrivning av aksjer» skal ha fire beløp: nedskrevet "
+                       "01.01, nedskrevet i året, ført tilbake i året og nedskrevet 31.12.")
+        inn, ned, tilbake, ved_slutt = belop
+        if min(belop) < 0 or inn + ned - tilbake != ved_slutt:
+            raise Feil(f"«{navn}» under «Nedskrivning av aksjer» går ikke opp: {kr(inn)} 01.01, "
+                       f"pluss {kr(ned)} skrevet ned, minus {kr(tilbake)} ført tilbake, er ikke "
+                       f"{kr(ved_slutt)}.")
+        ut.append({"selskap": navn[:navn.rfind("(")].strip(), "kategori": slag, "inn": inn,
+                   "ned": ned, "tilbake": tilbake})
+    return ut
+
+
+NEDFELT = {"datter": "nedDatter", "tilknyttet": "nedTilknyttet", "andre": "nedAndre"}
+
+
 def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
     """Åpningsbalansen 01.01, i øre. Fjorårskolonnen i regnskap.md hvis den har
     tall, ellers aapningsbalanse og eierposter i selskap.yaml."""
@@ -357,6 +398,11 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
             "utlaanTilknyttet": fjor["laan_til_tilknyttet_selskap"] or 0,
             "utlaanAndre": fjor["andre_langsiktige_fordringer"] or 0,
         }
+        # Linjene for aksjer viser kostprisen minus nedskrivningen. Nedskrivningen 01.01 står
+        # under «Nedskrivning av aksjer», og kostprisen er summen av de to.
+        for k, felt in NEDFELT.items():
+            aap[felt] = sum(rd["inn"] for rd in nedskrivningsrader(r) if rd["kategori"] == k)
+            aap[k] += aap[felt]
         if aap["salgssum"] < 0 or aap["salgssum"] > aap["fordring"]:
             raise Feil(f"«Salgssum til gode 01.01» under Fordringer er "
                        f"{aap['salgssum'] / ORE:g} kr, men «Kortsiktige fordringer» i "
@@ -366,6 +412,10 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
         if not selskap:
             raise Feil("regnskap.md har ingen fjorårstall i balansen, og selskap.yaml "
                        "finnes ikke. Åpningsbalansen kan ikke fastslås.")
+        if any(rd["inn"] for rd in nedskrivningsrader(r)):
+            raise Feil("«Nedskrivning av aksjer» har aksjer som var skrevet ned 01.01, men "
+                       "regnskap.md har ingen fjorårstall i balansen. Ekorn fører ikke aksjer "
+                       "som var skrevet ned før det første året.")
         merknader.append("Åpningsbalansen er hentet fra selskap.yaml (ingen fjorårstall "
                          "i regnskap.md).")
         a = selskap.get("aapningsbalanse") or {}
@@ -388,6 +438,7 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
             "utlaanDatter": kr(a.get("laan_til_foretak_i_samme_konsern")),
             "utlaanTilknyttet": kr(a.get("laan_til_tilknyttet_selskap")),
             "utlaanAndre": kr(a.get("andre_langsiktige_fordringer")),
+            "nedDatter": 0, "nedTilknyttet": 0, "nedAndre": 0,
         }
         # Et regnskap uten linjen for tilknyttet selskap har slike eierposter under andre aksjer.
         if tall(b, 1, BALANSELINJER["investeringer_i_tilknyttet_selskap"]) is None:
@@ -619,6 +670,19 @@ def bygg_spor(r: dict, selskap: dict | None) -> list[dict]:
         hendelser.append({"type": "salg_paa_kreditt", "belop": salgssum, "kost": kost,
                           "kategori": slag, "dato": f"{aar}-12-31", "beskrivelse": rd[0],
                           "bilag": "Avtalen om salget av aksjene"})
+    # Aksjer som er skrevet ned, eller der nedskrivningen er ført tilbake, er ikke en banklinje.
+    # Det står under «Nedskrivning av aksjer», én rad per selskap.
+    for rd in nedskrivningsrader(r):
+        felles = {"kategori": rd["kategori"], "dato": f"{aar}-12-31",
+                  "bilag": "Grunnlaget for vurderingen av verdien av aksjene 31.12"}
+        if rd["tilbake"]:
+            hendelser.append({"type": "reversering_eierpost", "belop": rd["tilbake"], **felles,
+                              "beskrivelse": f"Nedskrivningen av aksjene i {rd['selskap']} "
+                                             "ført tilbake"})
+        if rd["ned"]:
+            hendelser.append({"type": "nedskrivning_eierpost", "belop": rd["ned"], **felles,
+                              "beskrivelse": f"Aksjene i {rd['selskap']} skrevet ned til "
+                                             "virkelig verdi"})
     # Utbytte vedtatt i året som ikke er betalt, er ikke en banklinje. Det står under «Utbytte».
     utbytte = tall(r["utbytte"], 1, VEDTATT_UBETALT)
     if utbytte:
@@ -787,7 +851,8 @@ def skriv_modul(mappe: Path, aap: dict, spor: list[dict]) -> None:
         "    Spor <- d_Spor\n"
         "INVARIANTS\n"
         "    Proevebalanse\n    BalansenGaarOpp\n    HovedbokStemmer\n"
-        "    IngenNegativePoster\n    MarkedTilLavesteVerdi\n    VedtattHarDekning\n    UtdelingHarDekning\n"
+        "    IngenNegativePoster\n    MarkedTilLavesteVerdi\n    EierposterHoeystTilKostpris\n"
+        "    VedtattHarDekning\n    UtdelingHarDekning\n"
         "    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n    IkkeKrevdUnder100\n    KildeskattUnderUtbytte\n"
         "    AvsluttetAarErDisponert\n    SporResultat\n",
         encoding="utf-8")

@@ -33,6 +33,9 @@ Ekorn fører etter en bevisst minimal, låst bokføringsmodell. Den dekker det e
 | Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst eller tap ved realisasjon av aksjer. Utbetalingen når et selskap er oppløst, er også oppgjør for aksjene og ikke utbytte (skatteloven § 10-37) |
 | Salg av eierpost der hele eller en del av salgssummen ikke er betalt per 31.12 | Salget føres i salgsåret, med gevinst eller tap mot hele salgssummen, og det kjøperen skylder som kortsiktige fordringer |
 | Penger inn fra kjøperen, bekreftet som betaling av salgssum selskapet hadde til gode | Reduserer kortsiktige fordringer, ikke en ny gevinst |
+| Aksjer i et annet selskap som har falt i verdi, når fallet ikke ventes å gå over (ikke en banktransaksjon) | Nedskrivning av finansielle eiendeler (finanskostnad), ned til virkelig verdi, mot linjen aksjene står på. Endrer ikke skattepliktig inntekt. Se «Nedskrivning av aksjer» under |
+| Aksjer som er skrevet ned, og der grunnen til nedskrivningen er borte (ikke en banktransaksjon) | Reversering av nedskrivning av finansielle eiendeler (finansinntekt), høyst opp til kostprisen. Ikke skattepliktig inntekt |
+| Salg av aksjer fra en linje i balansen der aksjer er skrevet ned | Flagg og stopp. Nedskrivningen på aksjene som selges, må ut sammen med kostprisen, og det er utenfor modellen |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), ikke en kostnad |
 | Regning for regnskapsåret som er ubetalt per 31.12 (ikke en banktransaksjon) | Driftskostnad i året, med leverandørgjeld som motpost. Betalingen året etter reduserer leverandørgjelden og er ikke en ny kostnad |
 
@@ -105,6 +108,26 @@ Overkurs er det aksjonærene har skutt inn utover aksjekapitalen. Den står i å
 
 Aksjeloven regner overkurs som fri egenkapital, så selskapet kan dele den ut. Ekorn gjør det ikke. Får aksjonærene tilbake det de har skutt inn, er det ikke utbytte (skatteloven § 10-11 andre ledd), og det skal oppgis på en annen måte. Utbytte dekkes derfor bare av opptjent egenkapital, og et større beløp stopper med en forklaring. Et tap etter at et lovlig utbytte er delt ut, kan stå mot overkursen.
 
+### Nedskrivning av aksjer
+
+Aksjer i andre selskaper står til kostpris. Har verdien falt, og fallet ikke ventes å gå over, skal de skrives ned til virkelig verdi, og nedskrivningen skal føres tilbake når grunnen til den er borte (regnskapsloven § 5-3 tredje ledd). Et fall som ventes å gå over, endrer ingenting, og aksjer skrives aldri opp over kostpris.
+
+Veiviseren spør hvert år selskapet eier aksjer i andre selskaper, om de er verdt minst det de står til 31.12. Svarer du nei, oppgir du verdien for de selskapene det gjelder:
+
+- **Lavere enn det aksjene står til:** forskjellen er en nedskrivning, på linjen «Nedskrivning av finansielle eiendeler» i resultatet.
+- **Høyere enn det aksjer som er skrevet ned, står til:** forskjellen føres tilbake på linjen «Reversering av nedskrivning av finansielle eiendeler», høyst til kostprisen.
+
+Ekorn avgjør ikke hva aksjene er verdt. Grunnlaget for verdien er påkrevd bilag: selskapets siste årsregnskap, en emisjonskurs eller en verdivurdering. Verken nedskrivningen eller tilbakeføringen endrer skattepliktig inntekt: verdiendringen er ikke realisert, og gevinst og tap på aksjene er utenfor skatten etter fritaksmetoden (skatteloven § 2-38).
+
+`regnskap.md` viser hva aksjene i hvert selskap er skrevet ned med, under «Nedskrivning av aksjer», og notene sier både kostprisen og det aksjene står til. Balansen viser kostprisen minus nedskrivningen.
+
+Dette stopper Ekorn:
+
+- **Du vet ikke hva aksjene er verdt.** Verdien må avklares før året føres, for eksempel med regnskapsfører.
+- **Aksjer selges fra en linje i balansen der aksjer er skrevet ned.** Nedskrivningen på aksjene som selges, må ut sammen med kostprisen, og det fører ikke Ekorn ennå.
+- **Aksjene var skrevet ned før det første året i Ekorn,** eller aksjer som er skrevet ned, bytter linje i balansen fordi eierandelen er endret.
+- **Aksjene i selskapet som skal skrives ned, står som flere eierposter i `selskap.yaml`.** Ekorn følger nedskrivningen fra år til år på navnet på selskapet.
+
 ## Børsnoterte aksjer
 
 Veiviseren fører kontoen hos megleren fra en fil med årets bevegelser der (`<år>/megler.csv`, se [megler.md](megler.md)), og holder orden på beholdningen fra år til år. Hvordan året sendes inn, står i [megler.md](megler.md#innsendingen). Reglene gjelder børsnoterte aksjer i selskaper som hører hjemme i Norge eller i et annet EØS-land som ikke er lavskatteland, og andeler i norske aksjefond med aksjeandel over 80 % hvert år selskapet har eid dem. Andre fond, utenlandske aksjer, obligasjoner og kreditt hos megleren er utenfor.
@@ -118,7 +141,7 @@ Veiviseren fører kontoen hos megleren fra en fil med årets bevegelser der (`<�
 | Kildeskatt trukket i utlandet på utbyttet | Skattekostnad, ut av innskuddet hos megleren. Ikke fradrag i inntekten, og ikke i norsk skatt (skatteloven § 16-20 første ledd). Aldri mer enn årets utbytte |
 | Renter på kontoen hos megleren | Andre finansinntekter, fullt skattepliktig |
 | Gebyr megleren trekker fra kontoen | Andre driftskostnader |
-| Markedsverdien 31.12 er lavere enn det aksjene står til | Nedskrivning av markedsbaserte aksjer (finanskostnad), ned til markedsverdien. Ikke en banktransaksjon: oppgaven fra megleren over beholdning og kurser 31.12 er bilaget |
+| Markedsverdien 31.12 er lavere enn det aksjene står til | Nedskrivning av finansielle eiendeler (finanskostnad), ned til markedsverdien. Ikke en banktransaksjon: oppgaven fra megleren over beholdning og kurser 31.12 er bilaget |
 | Markedsverdien 31.12 er høyere enn det nedskrevne aksjer står til | Reversering av nedskrivningen (finansinntekt), høyst opp til kostprisen |
 
 Aksjene står altså til den laveste av kostpris og markedsverdi: «Omløpsmidler skal vurderes til laveste av anskaffelseskost og virkelig verdi» (regnskapsloven § 5-2), og små foretak kan bruke den regelen på markedsbaserte finansielle omløpsmidler i stedet for virkelig verdi (§ 5-8 andre ledd). De skrives aldri opp over kostpris.
