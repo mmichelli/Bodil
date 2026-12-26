@@ -584,6 +584,8 @@ pub fn skriv_innsending(rot: &Path, aar: i32, til: Option<&Path>, partsnummer: O
 
 /// Fila med svarene i veiviseren.
 pub const SVARFIL: &str = "svar.yaml";
+/// Fila med bevegelsene på kontoen hos megleren, i årsmappa. Finnes bare når selskapet har en slik konto.
+pub const MEGLERFIL: &str = "megler.csv";
 pub const VEIVISERMERKE: &str = "Ført med Ekorns veiviser";
 
 /// Leser det veiviseren trenger for året: `selskap.yaml`, `<år>/bankeksport.csv`,
@@ -671,7 +673,8 @@ pub fn selskap_klart(rot: &Path) -> Result<spor::Selskap, String> {
     Ok(selskap)
 }
 
-/// Alt veiviseren bygger på for året: selskapet, bankeksporten, svarene og fjoråret.
+/// Alt veiviseren bygger på for året: selskapet, bankeksporten, fila fra megleren når den
+/// finnes, svarene og fjoråret.
 pub fn veiviser_les(rot: &Path, aar: i32) -> Result<crate::veiviser::Grunnlag, String> {
     use crate::veiviser::{les_bankeksport, Grunnlag, Svarliste};
     let selskap = selskap_klart(rot)?;
@@ -702,7 +705,8 @@ pub fn veiviser_les(rot: &Path, aar: i32) -> Result<crate::veiviser::Grunnlag, S
         Some(t) => Svarliste::fra_yaml(&t).map_err(|e| tr!("{aar}/{fil} kan ikke leses: {e}", aar, fil = SVARFIL, e))?,
         None => Svarliste::default(),
     };
-    Ok(Grunnlag { aar, selskap, bank, fjor_md, svar })
+    let megler = trygt::les_om_finnes(rot, format!("{aar}/{MEGLERFIL}"))?.map(|t| crate::megler::les_megler(&t, aar)).transpose()?;
+    Ok(Grunnlag { aar, selskap, bank, fjor_md, svar, megler })
 }
 
 /// Lagrer svarene i `<år>/svar.yaml`.
@@ -737,7 +741,8 @@ pub fn veiviser_avvik(rot: &Path, aar: i32, md: &str) -> Option<String> {
     if !md.contains(VEIVISERMERKE) {
         return har_svar(rot, aar).then(|| tr!("{aar} har svar fra veiviseren ({aar}/svar.yaml), men {aar}/regnskap.md er ikke skrevet av den. Fila er endret eller byttet ut, så Ekorn kan ikke si at regnskapet følger av svarene dine. Skriv regnskapet på nytt fra svarene (ekorn foer {aar} --skriv --overskriv). Fører du året for hånd, flytt {aar}/svar.yaml ut av mappa.", aar));
     }
-    let hva = tr!("Regnskapet for {aar} er ikke lenger det veiviseren gir: bankfila, svarene eller regnskapet for {fjor} er endret etter at regnskapet ble skrevet, regnskapet er rettet for hånd, eller Ekorn er oppdatert og fører noe annerledes nå.", aar, fjor = aar - 1);
+    let filer = if rot.join(aar.to_string()).join(MEGLERFIL).exists() { tr!("bankfila, fila fra megleren, svarene") } else { tr!("bankfila, svarene") };
+    let hva = tr!("Regnskapet for {aar} er ikke lenger det veiviseren gir: {filer} eller regnskapet for {fjor} er endret etter at regnskapet ble skrevet, regnskapet er rettet for hånd, eller Ekorn er oppdatert og fører noe annerledes nå.", aar, filer, fjor = aar - 1);
     let gjoer = tr!("Åpne veiviseren (ekorn foer {aar}) for å se hva som er endret, og skriv regnskapet på nytt.", aar);
     // Er bare svarene endret etter at regnskapet ble skrevet (typisk et svar som er angret),
     // sies det rett ut, uten de andre mulige grunnene.
@@ -745,7 +750,7 @@ pub fn veiviser_avvik(rot: &Path, aar: i32, md: &str) -> Option<String> {
     let mappe = rot.join(aar.to_string());
     let skrevet = endret(mappe.join("regnskap.md"));
     let etter = |sti: std::path::PathBuf| endret(sti).zip(skrevet).is_some_and(|(e, s)| e > s);
-    let bare_svarene = etter(mappe.join(SVARFIL)) && !etter(mappe.join("bankeksport.csv")) && !etter(rot.join((aar - 1).to_string()).join("regnskap.md")) && !etter(rot.join("selskap.yaml"));
+    let bare_svarene = etter(mappe.join(SVARFIL)) && !etter(mappe.join("bankeksport.csv")) && !etter(mappe.join(MEGLERFIL)) && !etter(rot.join((aar - 1).to_string()).join("regnskap.md")) && !etter(rot.join("selskap.yaml"));
     let grunnlag = veiviser_les(rot, aar);
     // Svaret som stopper året, med tittelen: fra veiviseren, eller banklinja i svar.yaml.
     let stopper = |vv: &crate::veiviser::Veiviser| {
@@ -811,7 +816,7 @@ fn aapning_med_selskap(rot: &Path, aar: i32) -> Option<((i64, i64), spor::Selska
         return None;
     }
     let a = s.aapning_for(aar);
-    let (eiendeler, ek_gjeld) = (a.bank + a.datter + a.tilknyttet + a.andre, a.aksjekapital + a.overkurs + a.annen_ek + a.laan + a.andre_laan + a.lev + a.skatt + a.avsatt);
+    let (eiendeler, ek_gjeld) = (a.eiendeler(), a.egenkapital_og_gjeld());
     (eiendeler != ek_gjeld).then_some(((eiendeler, ek_gjeld), s))
 }
 
@@ -865,6 +870,46 @@ pub struct Hentet {
     pub merknader: Vec<String>,
 }
 
+/// Teksten i en fil eieren har lastet ned, og stien slik den vises. UTF-16 og Windows-1252 leses også.
+fn les_nedlastet(rot: &Path, fil: &Path) -> Result<(String, String), String> {
+    // En sti som finnes der kommandoen kjøres brukes som den er. Ellers leses den fra regnskapsmappa.
+    let fil = if fil.is_absolute() || fil.exists() { fil.to_path_buf() } else { rot.join(fil) };
+    let vist = fil.display().to_string();
+    let raa = trygt::les_byte(rot, trygt::oppgitt(&fil)).map_err(|e| trygt::lesefeil(&e, || if e.kind() == std::io::ErrorKind::NotFound { tr!("Fant ikke fila {fil}. Ingenting er lagt inn.", fil = vist) } else { tr!("Kunne ikke lese {fil}. Ingenting er lagt inn.", fil = vist) }))?;
+    // UTF-16 med merke først, så UTF-8. Norske banker eksporterer ofte i Windows-1252: det
+    // leses som Latin-1 når det ikke er UTF-8.
+    let utf16 = |stor: bool| String::from_utf16_lossy(&raa[2..].as_chunks::<2>().0.iter().map(|b| if stor { u16::from_be_bytes([b[0], b[1]]) } else { u16::from_le_bytes([b[0], b[1]]) }).collect::<Vec<u16>>());
+    let tekst = if raa.starts_with(&[0xff, 0xfe]) {
+        utf16(false)
+    } else if raa.starts_with(&[0xfe, 0xff]) {
+        utf16(true)
+    } else {
+        String::from_utf8(raa.clone()).unwrap_or_else(|_| raa.iter().map(|b| *b as char).collect())
+    };
+    Ok((tekst, vist))
+}
+
+/// Legger fila med bevegelsene hos megleren på plass som `<år>/megler.csv`. Gir antall linjer.
+/// Fila leses først: kan den ikke leses som årets fil fra megleren, legges ingenting inn. En
+/// fil som finnes fra før overskrives aldri.
+pub fn veiviser_hent_megler(rot: &Path, aar: i32, fil: &Path) -> Result<usize, String> {
+    if laas::er_laast(rot, aar) {
+        return Err(tr!("{aar} er låst, og får ingen ny fil fra megleren.", aar));
+    }
+    if let Some(grunn) = foer_stiftelse(rot, aar) {
+        return Err(grunn);
+    }
+    let maal = rot.join(aar.to_string()).join(MEGLERFIL);
+    if maal.exists() {
+        return Err(tr!("{aar}/megler.csv finnes fra før, og Ekorn skriver ikke over den. Skal den byttes, slett eller flytt den først.", aar));
+    }
+    let (tekst, vist) = les_nedlastet(rot, fil)?;
+    let linjer = crate::megler::les_megler(&tekst, aar).map_err(|e| tr!("{fil} kan ikke brukes som fila fra megleren for {aar}. {e} Oppsettet står i docs/megler.md. Fila fra megleren er ikke lagt inn.", fil = vist, aar, e))?;
+    trygt::lag_mappe(rot, aar.to_string()).map_err(|e| tr!("Kunne ikke lage mappa {fil}: {e}", fil = aar, e))?;
+    trygt::skriv(rot, &maal, tekst).map_err(|e| tr!("Kunne ikke skrive {fil}: {e}", fil = format!("{aar}/megler.csv"), e))?;
+    Ok(linjer.len())
+}
+
 /// Legger en fil fra banken på plass som `<år>/bankeksport.csv`. Gir antall linjer.
 pub fn veiviser_hent_bank(rot: &Path, aar: i32, fil: &Path) -> Result<usize, String> {
     veiviser_hent_bankfil(rot, aar, fil).map(|h| h.antall)
@@ -884,20 +929,7 @@ pub fn veiviser_hent_bankfil(rot: &Path, aar: i32, fil: &Path) -> Result<Hentet,
     if maal.exists() {
         return Err(tr!("{aar}/bankeksport.csv finnes fra før, og Ekorn skriver ikke over den. Skal den byttes, slett eller flytt den først.", aar));
     }
-    // En sti som finnes der kommandoen kjøres brukes som den er. Ellers leses den fra regnskapsmappa.
-    let fil = if fil.is_absolute() || fil.exists() { fil.to_path_buf() } else { rot.join(fil) };
-    let vist = fil.display().to_string();
-    let raa = trygt::les_byte(rot, trygt::oppgitt(&fil)).map_err(|e| trygt::lesefeil(&e, || if e.kind() == std::io::ErrorKind::NotFound { tr!("Fant ikke fila {fil}. Ingenting er lagt inn.", fil = vist) } else { tr!("Kunne ikke lese {fil}. Ingenting er lagt inn.", fil = vist) }))?;
-    // UTF-16 med merke først, så UTF-8. Norske banker eksporterer ofte i Windows-1252: det
-    // leses som Latin-1 når det ikke er UTF-8.
-    let utf16 = |stor: bool| String::from_utf16_lossy(&raa[2..].as_chunks::<2>().0.iter().map(|b| if stor { u16::from_be_bytes([b[0], b[1]]) } else { u16::from_le_bytes([b[0], b[1]]) }).collect::<Vec<u16>>());
-    let tekst = if raa.starts_with(&[0xff, 0xfe]) {
-        utf16(false)
-    } else if raa.starts_with(&[0xfe, 0xff]) {
-        utf16(true)
-    } else {
-        String::from_utf8(raa.clone()).unwrap_or_else(|_| raa.iter().map(|b| *b as char).collect())
-    };
+    let (tekst, vist) = les_nedlastet(rot, fil)?;
     // En kontoutskrift i camt.053 gjøres om til Ekorns egen bankeksport. Fila fra banken står urørt.
     // Det samme gjelder SAF-T fra et regnskapssystem, og bankenes egne CSV-oppsett.
     let (tekst, merknader) = if crate::veiviser::er_xml(&tekst) {

@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use crate::modell::Hendelse;
 use crate::regnskap::{kr, norm, til_ore};
 use crate::tr;
-use crate::veiviser::{csv_felt, dato_no, iso_dato};
+use crate::veiviser::{csv_felt, dato_no, iso_dato, Banklinje};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Slag {
@@ -147,7 +147,8 @@ pub fn les_megler(csv: &str, aar: i32) -> Result<Vec<Meglerlinje>, String> {
             kontroller_isin(&felt[k_isin], &hvor)?;
         }
         let antall = if matches!(slag, Slag::Kjop | Slag::Salg) { antall(&felt[k_antall], &hvor)? } else { 0 };
-        ut.push(Meglerlinje { nr: 0, dato, slag, verdipapir: felt[k_papir].clone(), isin: if gjelder_papir { felt[k_isin].clone() } else { String::new() }, antall, belop });
+        let verdipapir = felt[k_papir].replace('|', "/").split_whitespace().collect::<Vec<_>>().join(" ");
+        ut.push(Meglerlinje { nr: 0, dato, slag, verdipapir, isin: if gjelder_papir { felt[k_isin].clone() } else { String::new() }, antall, belop });
     }
     // Mange meglere lister det nyeste først. Da snus fila, så linjer på samme dag kommer i den
     // rekkefølgen de skjedde, før alt sorteres på dato.
@@ -160,6 +161,77 @@ pub fn les_megler(csv: &str, aar: i32) -> Result<Vec<Meglerlinje>, String> {
         l.nr = i + 1;
     }
     Ok(ut)
+}
+
+impl Meglerlinje {
+    /// Om linja øker det som står på kontoen hos megleren.
+    pub fn inn_hos_megler(&self) -> bool {
+        matches!(self.slag, Slag::Innskudd | Slag::Salg | Slag::Utbytte | Slag::Rente)
+    }
+
+    /// Fortegnet i transaksjonsloggen. En overføring står der slik banken viser den: et
+    /// innskudd hos megleren er penger ut av bankkontoen.
+    pub fn fortegn(&self) -> i64 {
+        let overfoering = matches!(self.slag, Slag::Innskudd | Slag::Uttak);
+        if self.inn_hos_megler() != overfoering { 1 } else { -1 }
+    }
+
+    /// Linja slik den står i transaksjonsloggen i regnskap.md. Alltid bokmål.
+    pub fn beskrivelse(&self) -> String {
+        let papir = if self.verdipapir.is_empty() { self.isin.clone() } else { format!("{} ({})", self.verdipapir, self.isin) };
+        match self.slag {
+            Slag::Innskudd => "Innskudd hos megleren".into(),
+            Slag::Uttak => "Uttak fra megleren".into(),
+            Slag::Kjop => format!("Kjøp {} {papir}", self.antall),
+            Slag::Salg => format!("Salg {} {papir}", self.antall),
+            Slag::Utbytte => format!("Utbytte {papir}"),
+            Slag::Gebyr => "Gebyr hos megleren".into(),
+            Slag::Rente => "Renter fra megleren".into(),
+        }
+    }
+}
+
+/// Så mange dager kan det gå mellom at en overføring står i banken og hos megleren.
+pub const OVERFOERINGSDAGER: i64 = 5;
+
+/// Dagene mellom to ISO-datoer. En dato som ikke kan leses, er aldri nær nok.
+fn dager_mellom(a: &str, b: &str) -> i64 {
+    let dato = |iso: &str| chrono::NaiveDate::parse_from_str(iso, "%Y-%m-%d").ok();
+    dato(a).zip(dato(b)).map_or(i64::MAX, |(a, b)| (a - b).num_days().abs())
+}
+
+/// Finner banklinja hvert innskudd og uttak hos megleren hører sammen med: samme beløp,
+/// motsatt vei, og høyst [`OVERFOERINGSDAGER`] dager unna. Svaret har én plass per linje fra
+/// megleren, med plassen i `bank` for overføringene. En overføring uten banklinje er en feil:
+/// pengene kom da ikke fra, eller gikk ikke til, kontoen Ekorn fører.
+pub fn par_overfoeringer(bank: &[Banklinje], linjer: &[Meglerlinje]) -> Result<Vec<Option<usize>>, String> {
+    let mut eldste_foerst: Vec<usize> = (0..bank.len()).collect();
+    eldste_foerst.sort_by(|a, b| bank[*a].dato.cmp(&bank[*b].dato));
+    let mut brukt = vec![false; bank.len()];
+    let mut par = Vec::new();
+    for m in linjer {
+        let i_banken = match m.slag {
+            Slag::Innskudd => -m.belop,
+            Slag::Uttak => m.belop,
+            _ => {
+                par.push(None);
+                continue;
+            }
+        };
+        // Den eldste ledige linja først, så en senere overføring på samme beløp også finner sin.
+        let funnet = eldste_foerst.iter().copied().find(|i| !brukt[*i] && bank[*i].belop == i_banken && dager_mellom(&bank[*i].dato, &m.dato) <= OVERFOERINGSDAGER);
+        let Some(i) = funnet else {
+            let (belop, dato, dager) = (kr(m.belop), dato_no(&m.dato), OVERFOERINGSDAGER);
+            return Err(if m.slag == Slag::Innskudd {
+                tr!("Fila fra megleren har et innskudd på {belop} {dato}, men bankeksporten har ingen betaling ut på samme beløp innen {dager} dager. Gikk pengene fra selskapets bankkonto, mangler linja i bankeksporten. Kom de fra et annet sted, eller ble de sendt året før, er det utenfor det Ekorn fører.", belop, dato, dager)
+            } else {
+                tr!("Fila fra megleren har et uttak på {belop} {dato}, men bankeksporten har ingen innbetaling på samme beløp innen {dager} dager. Gikk pengene til selskapets bankkonto, mangler linja i bankeksporten. Gikk de et annet sted, eller kom de fram året etter, er det utenfor det Ekorn fører.", belop, dato, dager)
+            });
+        };
+        brukt[i] = true;
+        par.push(Some(i));
+    }
+    Ok(par)
 }
 
 /// Antall aksjer: et helt tall over null. Desimaler betyr andeler i et fond.
@@ -217,6 +289,16 @@ impl Portefolje {
 
     pub fn antall(&self, isin: &str) -> i64 {
         self.0.get(isin).map(Beholdning::antall).unwrap_or(0)
+    }
+
+    /// Alle verdipapirene selskapet har eid hos megleren: (ISIN, navn).
+    pub fn verdipapirer(&self) -> Vec<(String, String)> {
+        self.0.iter().map(|(isin, b)| (isin.clone(), b.navn.clone())).collect()
+    }
+
+    /// Det selskapet eier nå: (ISIN, navn, antall, kostpris, nedskrevet).
+    pub fn eid(&self) -> Vec<(String, String, i64, i64, i64)> {
+        self.0.iter().filter(|(_, b)| b.antall() > 0).map(|(isin, b)| (isin.clone(), b.navn.clone(), b.antall(), b.kost(), b.nedskrevet)).collect()
     }
 
     /// Partiene selskapet eier nå, per verdipapir og eldste først.

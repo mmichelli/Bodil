@@ -22,7 +22,7 @@ Ekorn fører etter en bevisst minimal, låst bokføringsmodell. Den dekker det e
 | Alle andre utbetalinger | Driftskostnad (typisk bankgebyrer) |
 | Kjøp av eierpost | Finansielle anleggsmidler til kostpris (fra `selskap.yaml`): aksjer i datterselskap, investeringer i tilknyttet selskap eller andre aksjer |
 | Kjøp av andeler i et fond, eller penger flyttet til en konto hos en megler (for eksempel Nordnet) | Flagg og stopp. Fritaksmetoden gjelder bare aksjeandelen i et fond (skatteloven § 10-20), og pengene hos megleren er en konto til |
-| Børsnoterte norske aksjer på en konto hos en megler | Modellen har reglene (`docs/modellen.md`, «Børsnoterte aksjer»): pengene hos megleren er innskudd, aksjene står til den laveste av kostpris og markedsverdi (rskl. § 5-2, og § 5-8 andre ledd for små foretak), og nedskrivning og reversering endrer ikke skattepliktig inntekt. Appen fører dem ikke ennå: flagg og stopp til den gjør det |
+| Børsnoterte norske aksjer på en konto hos en megler | Modellen har reglene (`docs/modellen.md`, «Børsnoterte aksjer»): pengene hos megleren er innskudd, aksjene står til den laveste av kostpris og markedsverdi (rskl. § 5-2, og § 5-8 andre ledd for små foretak), og nedskrivning og reversering endrer ikke skattepliktig inntekt. Føres med veiviseren fra fila med bevegelsene hos megleren (`<år>/megler.csv`, `docs/megler.md`), som holder orden på beholdningen. Fører Claude selv og møter en konto hos megler: flagg og stopp, og be eieren føre året med veiviseren. Oversikten fra megleren over årets transaksjoner og oppgaven over innskudd og beholdning 31.12 er påkrevde bilag. Fond, utenlandske verdipapirer, kreditt hos megleren, og splitt, emisjon og annet som endrer antall aksjer uten kjøp eller salg, er utenfor modellen: flagg og stopp. Innsendingen lages ikke for et slikt år ennå |
 | Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst eller tap ved realisasjon av aksjer. Utbetalingen når et selskap er oppløst, er også oppgjør for aksjene og ikke utbytte (skatteloven § 10-37) |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), ikke en kostnad |
 | Regning for regnskapsåret som er ubetalt per 31.12 (ikke en banktransaksjon) | Driftskostnad i året, med leverandørgjeld som motpost. Betalingen året etter reduserer leverandørgjelden og er ikke en ny kostnad |
@@ -69,7 +69,7 @@ Aksjeloven regner overkurs som fri egenkapital, så selskapet kan dele den ut. E
 
 ## Børsnoterte aksjer
 
-Reglene under står i modellen (`tla/Ekorn.tla` og `crates/core/src/modell.rs`) og er sjekket der. **Appen fører dem ikke ennå:** veiviseren stopper fortsatt på penger flyttet til en megler, til den kan lese kontoen hos megleren og holde orden på beholdningen. Reglene gjelder aksjer i norske selskaper som er notert på børs. Fond, utenlandske aksjer, obligasjoner og kreditt hos megleren er utenfor.
+Veiviseren fører kontoen hos megleren fra en fil med årets bevegelser der (`<år>/megler.csv`, se [megler.md](megler.md)), og holder orden på beholdningen fra år til år. Innsendingen lages ikke for et slikt år ennå. Reglene gjelder aksjer i norske selskaper som er notert på børs. Fond, utenlandske aksjer, obligasjoner og kreditt hos megleren er utenfor.
 
 | Hendelse | Føres som |
 |---|---|

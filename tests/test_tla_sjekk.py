@@ -409,10 +409,72 @@ def test_selskapslaan_gaar_gjennom_tlc() -> None:
         assert any("Andre langsiktige lån" in a for a in ut["avvik"]), ut["avvik"]
 
 
+MEGLER = ROT / "tests" / "fixtures" / "regnskap" / "regnskap.megler.2026.md"
+
+
+def _megler(endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året med konto hos megler, slik veiviseren skriver det."""
+    tekst = MEGLER.read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        sti = Path(tmp) / "regnskap.md"
+        sti.write_text(tekst, encoding="utf-8")
+        return t.sjekk(sti, SELSKAP, _jar())
+
+
+def test_megler_leses() -> None:
+    r = t.les_regnskap(MEGLER)
+    spor = t.bygg_spor(r, None)
+    assert [h["type"] for h in spor] == [
+        "til_megler", "kjop_marked", "driftskostnad", "utbytte_marked", "kostnad_megler",
+        "salg_marked", "fra_megler", "nedskrivning_marked", "aarsslutt"], [h["type"] for h in spor]
+    salg = next(h for h in spor if h["type"] == "salg_marked")
+    assert (salg["belop"], salg["kost"], salg["nedskrevet"]) == (1300000, 1201160, 0), salg
+    # Banken og megleren nummereres hver for seg.
+    assert [h["bilag"] for h in spor[:4]] == [
+        "Bankeksport 2026 nr. 1", "Megler 2026 nr. 1", "Bankeksport 2026 nr. 2", "Megler 2026 nr. 2"]
+    aap, _ = t.aapningsbalanse(r, None)
+    assert (aap["bank"], aap["megler"], aap["marked"], aap["markedNed"]) == (10000000, 0, 0, 0), aap
+
+
+def test_megler_gaar_gjennom_tlc() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        sti = Path(tmp) / "regnskap.md"
+        sti.write_text(MEGLER.read_text(encoding="utf-8"), encoding="utf-8")
+        ut = t.sjekk(sti, SELSKAP, _jar())
+        assert ut["avvik"] == [], ut["avvik"]
+        # Hovedboken for året er gyldig SAF-T, med kontoene for megleren og aksjene der.
+        for versjon in ("1.30", "1.40"):
+            fil = _saft(ut, versjon, tmp)
+            assert t.kontroller_saft(fil, 2026) == [], t.kontroller_saft(fil, 2026)
+            gyldig, melding = t.valider_xsd(fil, versjon)
+            assert gyldig in (None, True), melding
+            xml = fil.read_text(encoding="utf-8")
+            for konto in ("1810", "1930", "8115"):
+                assert f"<AccountID>{konto}</AccountID>" in xml, konto
+    b = ut["res"]["beregnet"]
+    assert (b["markedsbaserte_aksjer"], b["innskudd_hos_megler"]) == (1500000, 2827200), b
+    assert b["nedskrivning_av_markedsbaserte_aksjer"] == 301740, b
+    # Nedskrivningen er ikke med i skatten: underskuddet er gebyrene minus 3 % av utbyttet.
+    assert b["underskudd_til_fremfoering_neste_aar"] == 38700, b
+    # Et annet beløp i nedskrivningen, eller i kostprisen som går ut ved salget, gir andre tall.
+    for fra, til in [("| Nedskrivning 31.12 | 3 017,40 |", "| Nedskrivning 31.12 | 3 000 |"),
+                     ("(kostpris 12011,60, nedskrevet 0)", "(kostpris 13011,60, nedskrevet 0)")]:
+        assert _megler([(fra, til)])["avvik"], fra
+    # Modellen nekter et kjøp som er større enn det som står hos megleren.
+    ut = _megler([("| -30 029 | Kjøp av børsnoterte aksjer |", "| -50 001 | Kjøp av børsnoterte aksjer |")])
+    assert any("kontoen hos megleren" in a for a in ut["avvik"]), ut["avvik"]
+    # Og en nedskrivning til under null.
+    ut = _megler([("| Nedskrivning 31.12 | 3 017,40 |", "| Nedskrivning 31.12 | 19 000 |")])
+    assert any("under null" in a for a in ut["avvik"]), ut["avvik"]
+
+
 def main() -> int:
     uten_tlc = [test_belop_tolkes, test_klassifisering, test_feil_fortegn_og_ukjent_avvises,
                 test_eierandel_fra_selskap_yaml, test_spor_fra_fixture,
-                test_bilag_fra_loggen_brukes, test_selskapslaan_leses]
+                test_bilag_fra_loggen_brukes, test_selskapslaan_leses, test_megler_leses]
     med_tlc = [test_gyldig_aar_gaar_gjennom, test_feil_sluttall_fanges, test_feil_skatt_fanges,
                test_feilklassifisert_transaksjon_fanges, test_nedbetaling_over_laanet_nektes,
                test_utbytte_uten_dekning_nektes, test_avsetning_uten_dekning_nektes,
@@ -421,7 +483,7 @@ def main() -> int:
                test_saft_med_leverandorgjeld, test_skatteetatens_eksempelfiler,
                test_skatt_som_ikke_kreves_inn, test_tilknyttet_selskap,
                test_utbytte_vedtatt_og_ikke_betalt,
-               test_selskapslaan_gaar_gjennom_tlc]
+               test_selskapslaan_gaar_gjennom_tlc, test_megler_gaar_gjennom_tlc]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

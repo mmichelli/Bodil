@@ -11,7 +11,7 @@ const BANK: &str = include_str!("../../../bankeksport.example.csv");
 type Svarsett<'a> = (&'a str, &'a str, &'a [(&'a str, &'a str)]);
 
 fn grunnlag(selskap: &str, bank: &str) -> Grunnlag {
-    Grunnlag { aar: 2025, selskap: Selskap::les(selskap).unwrap(), bank: v::les_bankeksport(bank, 2025).unwrap(), fjor_md: None, svar: Svarliste::default() }
+    Grunnlag { aar: 2025, selskap: Selskap::les(selskap).unwrap(), bank: v::les_bankeksport(bank, 2025).unwrap(), fjor_md: None, svar: Svarliste::default(), megler: None }
 }
 
 fn kjor(g: &mut Grunnlag, svar: &[Svarsett]) -> Veiviser {

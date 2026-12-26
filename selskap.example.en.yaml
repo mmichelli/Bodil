@@ -78,6 +78,19 @@ aapningsbalanse:
   leverandoergjeld: 0                # accounts payable: last year's unpaid bills on 01.01.
                                      # Paying them this year reduces the debt and is not a
                                      # new cost
+  # innskudd_hos_megler: 0           # cash with the broker on 01.01. Optional
+
+# Listed shares in an account with a broker at the start of the year (optional). One entry
+# per purchase still held: the purchase date decides which shares are sold first. See
+# docs/megler.md.
+# boersnoterte_aksjer:
+#   - isin: "NO0010096985"
+#     navn: "Equinor"
+#     kjopt: "2024-05-01"            # date bought
+#     antall: 100                    # number of shares
+#     kostpris: 30029                # cost: what you paid, including the brokerage fee
+#     nedskrevet: 0                  # written down: by how much the holding was written down
+#                                    # in the balance sheet on 31.12 the year before
 
 # Companies that have lent the company money (optional). Ekorn recognises bank lines to
 # and from them by name, and asks at the end of the year how much interest was added to

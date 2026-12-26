@@ -196,9 +196,6 @@ en: {aar}/{fil} cannot be read: {e}
 nb: {aar} er låst, og svarene endres ikke.
 en: {aar} is locked, and the answers are not changed.
 
-nb: Regnskapet for {aar} er ikke lenger det veiviseren gir: bankfila, svarene eller regnskapet for {fjor} er endret etter at regnskapet ble skrevet, regnskapet er rettet for hånd, eller Ekorn er oppdatert og fører noe annerledes nå.
-en: The accounts for {aar} are no longer what the guide gives: the bank file, the answers, or the accounts for {fjor} changed after the accounts were written, the accounts were edited by hand, or Ekorn has been updated and now books something differently.
-
 nb: Åpne veiviseren (ekorn foer {aar}) for å se hva som er endret, og skriv regnskapet på nytt.
 en: Open the guide (ekorn guide {aar}) to see what changed, and write the accounts again.
 
@@ -1467,3 +1464,57 @@ en: The market value for {isin} cannot be negative.
 
 nb: Det er oppgitt en markedsverdi for {isin}, men selskapet eier ikke det verdipapiret 31.12.
 en: A market value is given for {isin}, but the company does not hold that security at 31 December.
+
+nb: Fila fra megleren har et innskudd på {belop} {dato}, men bankeksporten har ingen betaling ut på samme beløp innen {dager} dager. Gikk pengene fra selskapets bankkonto, mangler linja i bankeksporten. Kom de fra et annet sted, eller ble de sendt året før, er det utenfor det Ekorn fører.
+en: The file from the broker has a deposit of {belop} on {dato}, but the bank export has no payment out of the same amount within {dager} days. If the money came from the company's bank account, the line is missing from the bank export. If it came from somewhere else, or was sent the year before, that is outside what Ekorn handles.
+
+nb: Fila fra megleren har et uttak på {belop} {dato}, men bankeksporten har ingen innbetaling på samme beløp innen {dager} dager. Gikk pengene til selskapets bankkonto, mangler linja i bankeksporten. Gikk de et annet sted, eller kom de fram året etter, er det utenfor det Ekorn fører.
+en: The file from the broker has a withdrawal of {belop} on {dato}, but the bank export has no payment in of the same amount within {dager} days. If the money went to the company's bank account, the line is missing from the bank export. If it went somewhere else, or arrived the year after, that is outside what Ekorn handles.
+
+nb: Regnskapet for {aar} er ikke lenger det veiviseren gir: {filer} eller regnskapet for {fjor} er endret etter at regnskapet ble skrevet, regnskapet er rettet for hånd, eller Ekorn er oppdatert og fører noe annerledes nå.
+en: The accounts for {aar} are no longer what the guide gives: {filer}, or the accounts for {fjor} changed after the accounts were written, the accounts were edited by hand, or Ekorn has been updated and now books something differently.
+
+nb: Regnskapet for {aar} har børsnoterte aksjer på konto hos megler, i år eller i fjorårstallene. Ekorn fører dem, men lager ikke innsendingen for et slikt år ennå: postene i skattemeldingen og årsregnskapet mangler. Ingenting er skrevet.
+en: The accounts for {aar} have listed shares in an account at a broker, this year or in last year's figures. Ekorn books them, but does not yet produce the filings for such a year: the items in the tax return and the annual accounts are missing. Nothing has been written.
+
+nb: Salget «{beskrivelse}» mangler kostpris eller nedskrivning. Skriv dem i «Klassifisert som», for eksempel «Salg av børsnoterte aksjer (kostpris 50000, nedskrevet 0)».
+en: The sale "{beskrivelse}" lacks a cost or a write-down. Write them in "Klassifisert som", for example "Salg av børsnoterte aksjer (kostpris 50000, nedskrevet 0)".
+
+nb: bankfila, fila fra megleren, svarene
+en: the bank file, the file from the broker, the answers
+
+nb: bankfila, svarene
+en: the bank file, the answers
+
+nb: raden for {isin} under «{tabell}» kan ikke leses.
+en: the row for {isin} under "{tabell}" cannot be read.
+
+nb: selskap.yaml: «kjopt» for {isin} under boersnoterte_aksjer er ikke en dato. Skriv den som ÅÅÅÅ-MM-DD.
+en: selskap.yaml: "kjopt" for {isin} under boersnoterte_aksjer is not a date. Write it as YYYY-MM-DD.
+
+nb: tabellen «{navn}»
+en: the table "{navn}"
+
+nb: {aar} er låst, og får ingen ny fil fra megleren.
+en: {aar} is locked, and gets no new file from the broker.
+
+nb: {aar}/megler.csv finnes fra før, og Ekorn skriver ikke over den. Skal den byttes, slett eller flytt den først.
+en: {aar}/megler.csv already exists, and Ekorn does not write over it. To replace it, delete or move it first.
+
+nb: {fil} kan ikke brukes som fila fra megleren for {aar}. {e} Oppsettet står i docs/megler.md. Fila fra megleren er ikke lagt inn.
+en: {fil} cannot be used as the file from the broker for {aar}. {e} The layout is described in docs/megler.md. The file from the broker has not been added.
+
+nb: {isin} står ikke til det laveste av kostpris ({kost}) og markedsverdi ({verdi}): nedskrevet er {ned}.
+en: {isin} does not stand at the lower of cost ({kost}) and market value ({verdi}): the write-down is {ned}.
+
+nb: {isin}: antall og kostpris under «Beholdning 31.12» stemmer ikke med «Partier 31.12».
+en: {isin}: the number and cost under "Beholdning 31.12" do not match "Partier 31.12".
+
+nb: «Innskudd hos megler 31.12» under «Børsnoterte aksjer» er {oppgitt}, men «Innskudd hos megler» i balansen er {bokfoert}.
+en: "Innskudd hos megler 31.12" under "Børsnoterte aksjer" is {oppgitt}, but "Innskudd hos megler" in the balance sheet is {bokfoert}.
+
+nb: «Kostpris 31.12» minus «Nedskrevet 31.12» under «Børsnoterte aksjer» er {oppgitt}, men «Markedsbaserte aksjer» i balansen er {bokfoert}.
+en: "Kostpris 31.12" minus "Nedskrevet 31.12" under "Børsnoterte aksjer" is {oppgitt}, but "Markedsbaserte aksjer" in the balance sheet is {bokfoert}.
+
+nb: «{hva}» under «Børsnoterte aksjer» er {oppgitt}, men {kilde} gir {gir}.
+en: "{hva}" under "Børsnoterte aksjer" is {oppgitt}, but {kilde} gives {gir}.

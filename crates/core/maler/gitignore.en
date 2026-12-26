@@ -22,6 +22,9 @@ aksjonaerregister_*.xml
 # The transactions from the bank. To keep them in git, remove the line below
 */bankeksport.csv
 
+# The movements on the account with the broker, when the company has one
+*/megler.csv
+
 # The SAF-T file from ekorn sjekk has all the transactions
 */saf-t.xml
 

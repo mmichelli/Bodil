@@ -21,6 +21,9 @@ aksjonaerregister_*.xml
 # Transaksjonene fra banken. Vil du ha dem i git, fjern linja under
 */bankeksport.csv
 
+# Bevegelsene på kontoen hos megleren, når selskapet har en
+*/megler.csv
+
 # SAF-T-fila fra ekorn sjekk har alle transaksjonene
 */saf-t.xml
 

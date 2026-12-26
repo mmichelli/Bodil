@@ -157,7 +157,7 @@ fn biter_fra_utsiden(rot: &std::path::Path, aar: i32) -> Vec<(String, &'static s
 
 /// Navnene på filene og mappene i `mappe` som Ekorn ikke har laget selv.
 fn filnavn(mappe: &std::path::Path) -> Vec<String> {
-    const EKORNS: [&str; 14] = ["bilag", "innsending", "bankeksport.csv", "svar.yaml", "regnskap.md", "spesifikasjoner.md", "saf-t.xml", "protokoll.md", "config.yaml", "bilag.yaml", "grunnlag.txt", "regnskapsforer.yaml", "regnskapsforer-pakker", "laast.json"];
+    const EKORNS: [&str; 15] = ["bilag", "innsending", "bankeksport.csv", "megler.csv", "svar.yaml", "regnskap.md", "spesifikasjoner.md", "saf-t.xml", "protokoll.md", "config.yaml", "bilag.yaml", "grunnlag.txt", "regnskapsforer.yaml", "regnskapsforer-pakker", "laast.json"];
     let mut ut = Vec::new();
     for e in std::fs::read_dir(mappe).into_iter().flatten().flatten() {
         let navn = e.file_name().to_string_lossy().into_owned();

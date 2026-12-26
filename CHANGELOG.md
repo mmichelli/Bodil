@@ -72,12 +72,24 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   siden av overkursen. Nå stopper veiviseren og forklarer hvorfor.
 - **Et feltnavn Ekorn ikke kjenner** under `aapningsbalanse` nevnes når balansen ikke går opp.
 
-### Børsnoterte aksjer: reglene er i modellen
+### Børsnoterte aksjer
 
-- **Modellen har regler for norske børsnoterte aksjer på en konto hos en megler:** overføringer, kjøp,
-  salg, utbytte, renter, gebyr, og nedskrivning til markedsverdi 31.12 med reversering opp til kostpris
-  (regnskapsloven § 5-2 og § 5-8 andre ledd). De er sjekket i `tla/Ekorn.tla` med en egen modellsjekk
-  (`MCMarked.cfg`). **Veiviseren fører dem ikke ennå,** og stopper som før på penger flyttet til megler.
+- **Veiviseren fører norske børsnoterte aksjer på en konto hos en megler,** fra en fil med årets
+  bevegelser der: `ekorn foer <år> --megler <fil>` legger den i `<år>/megler.csv`. Oppsettet står i
+  `docs/megler.md`. Overføringer mellom banken og megleren pares og føres én gang, kjøp og salg holdes
+  orden på per verdipapir (først kjøpt er først solgt), og beholdningen følger med til neste år.
+- **Aksjene står til den laveste av kostpris og markedsverdi 31.12** (regnskapsloven § 5-2 og § 5-8
+  andre ledd), for hvert selskap for seg. Du oppgir markedsverdien og innskuddet hos megleren fra
+  årsoppgaven, og Ekorn sammenligner innskuddet med det fila gir. Nedskrivning og reversering endrer
+  ikke skattepliktig inntekt.
+- **Året stopper** på fond og utenlandske verdipapirer, på en overføring som bare står ett sted, og på
+  et kjøp for mer enn det som står hos megleren.
+- **Innsendingen lages ikke for et slikt år ennå:** `ekorn config` stopper og sier hvorfor. Pakken til
+  regnskapsføreren har fila fra megleren og viser hva som er ført fra den.
+- Reglene er sjekket i `tla/Ekorn.tla` med en egen modellsjekk (`MCMarked.cfg`), og
+  `scripts/tla_sjekk.py` kjører et år med konto hos megler gjennom den.
+- Eier selskapet børsnoterte aksjer ved starten av det første året i Ekorn, står de i `selskap.yaml`
+  (`boersnoterte_aksjer` og `innskudd_hos_megler`).
 
 ### Formatet
 

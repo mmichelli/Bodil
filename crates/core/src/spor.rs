@@ -5,18 +5,21 @@ use std::collections::BTreeMap;
 
 use yaml_rust2::Yaml;
 
+use crate::megler::Parti;
 use crate::modell::{Aapning, Bilag, Hendelse, Kategori, Tilstand};
 use crate::regnskap::{finn_seksjon, kr, les_tabeller, norm, tall, til_ore, Rader, BALANSELINJER};
 use crate::tr;
 
-pub(crate) const RESULTATLINJER: [(&str, &str); 9] = [
+pub(crate) const RESULTATLINJER: [(&str, &str); 11] = [
     ("andre_driftskostnader", "andre driftskostnader"),
     ("utbytte_fra_datterselskap", "utbytte fra datterselskap"),
     ("utbytte_fra_andre_aksjer", "utbytte fra andre aksjer"),
     ("gevinst_ved_realisasjon_av_aksjer", "gevinst ved realisasjon"),
     ("andre_finansinntekter", "andre finansinntekter"),
+    ("reversering_av_nedskrivning", "reversering av nedskrivning"),
     ("rentekostnader", "rentekostnader"),
     ("tap_ved_realisasjon_av_aksjer", "tap ved realisasjon"),
+    ("nedskrivning_av_markedsbaserte_aksjer", "nedskrivning av markedsbaserte aksjer"),
     ("skattekostnad", "skattekostnad"),
     ("aarsresultat", "årsresultat"),
 ];
@@ -137,6 +140,10 @@ pub struct Selskap {
     /// Årene noen andre sender inn, og som eieren bare fører for å sammenligne. De kan ikke
     /// sendes fra Ekorn.
     pub bare_sammenligning: Vec<i32>,
+    /// Børsnoterte aksjer hos megler ved inngangen til det første året i Ekorn: partiene, og
+    /// det hvert verdipapir er skrevet ned med.
+    pub boers: Vec<Parti>,
+    pub boers_nedskrevet: Vec<(String, i64)>,
 }
 
 /// `bare_sammenligning`: ett år eller en liste. Et merke som ikke kan leses, er en feil: ble det
@@ -267,7 +274,7 @@ fn uleselig_tall(y: &Yaml, belop: bool) -> Option<String> {
 }
 
 /// Feltene i `aapningsbalanse`.
-const AAPNINGSFELT: [&str; 8] = ["bankinnskudd", "overkursfond", "annen_egenkapital", "laan_fra_aksjonaer", "andre_langsiktige_laan", "leverandoergjeld", "betalbar_skatt", "avsatt_utbytte"];
+const AAPNINGSFELT: [&str; 9] = ["bankinnskudd", "innskudd_hos_megler", "overkursfond", "annen_egenkapital", "laan_fra_aksjonaer", "andre_langsiktige_laan", "leverandoergjeld", "betalbar_skatt", "avsatt_utbytte"];
 
 /// Tallene i selskap.yaml som ikke kan leses, med navnet på feltet.
 fn tallfeil(rot: &Yaml) -> Vec<String> {
@@ -327,6 +334,19 @@ impl Selskap {
         if for_stort.get() {
             return Err(for_stort_beloep());
         }
+        let (mut boers, mut boers_nedskrevet): (Vec<Parti>, Vec<(String, i64)>) = (Vec::new(), Vec::new());
+        for p in rot["boersnoterte_aksjer"].as_vec().into_iter().flatten() {
+            let isin = tekst(&p["isin"]);
+            let dato = crate::veiviser::iso_dato(&tekst(&p["kjopt"])).ok_or_else(|| tr!("selskap.yaml: «kjopt» for {isin} under boersnoterte_aksjer er ikke en dato. Skriv den som ÅÅÅÅ-MM-DD.", isin = isin.clone()))?;
+            boers.push(Parti { isin: isin.clone(), navn: tekst(&p["navn"]), dato, antall: p["antall"].as_i64().unwrap_or(0), kost: kr(&p["kostpris"]) });
+            let ned = kr(&p["nedskrevet"]);
+            match boers_nedskrevet.iter_mut().find(|(i, _)| *i == isin) {
+                Some(x) => x.1 += ned,
+                None if ned != 0 => boers_nedskrevet.push((isin, ned)),
+                None => {}
+            }
+        }
+        let portefolje = crate::megler::Portefolje::ny(boers.clone(), boers_nedskrevet.clone()).map_err(|e| format!("selskap.yaml, boersnoterte_aksjer: {e}"))?;
         let mut aapning = Aapning::default();
         for p in eierposter.iter().filter(|p| p.kjopt_aar.is_none()) {
             // Uavklart kategori stopper først når åpningsbalansen faktisk må bygges herfra.
@@ -346,11 +366,13 @@ impl Selskap {
             kontaktperson: [tekst(&s["daglig_leder"]), tekst(&s["styreleder"])].into_iter().find(|t| !t.trim().is_empty()).unwrap_or_default(),
             aksjer: rot["aksjonaerer"].as_vec().map(|v| v.iter().filter(|e| !tekst(&e["navn"]).is_empty()).map(|e| e["antall_aksjer"].as_i64().unwrap_or(0)).collect()).unwrap_or_default(),
             eiere: rot["aksjonaerer"].as_vec().map(|v| v.iter().map(|e| (tekst(&e["navn"]), tekst(&e["org_nummer"]))).filter(|(n, _)| !n.is_empty()).collect()).unwrap_or_default(),
-            aapning: Aapning { bank: kr(&a["bankinnskudd"]), datter, tilknyttet, andre, aksjekapital, overkurs: kr(&a["overkursfond"]), annen_ek: kr(&a["annen_egenkapital"]), laan: kr(&a["laan_fra_aksjonaer"]), andre_laan: kr(&a["andre_langsiktige_laan"]), lev: kr(&a["leverandoergjeld"]), skatt: kr(&a["betalbar_skatt"]), avsatt: kr(&a["avsatt_utbytte"]), fremfoert: 0, ..Default::default() },
+            aapning: Aapning { bank: kr(&a["bankinnskudd"]), megler: kr(&a["innskudd_hos_megler"]), marked: portefolje.kost(), marked_ned: portefolje.nedskrevet(), datter, tilknyttet, andre, aksjekapital, overkurs: kr(&a["overkursfond"]), annen_ek: kr(&a["annen_egenkapital"]), laan: kr(&a["laan_fra_aksjonaer"]), andre_laan: kr(&a["andre_langsiktige_laan"]), lev: kr(&a["leverandoergjeld"]), skatt: kr(&a["betalbar_skatt"]), avsatt: kr(&a["avsatt_utbytte"]), fremfoert: 0, ..Default::default() },
             ukjente_aapningsfelt: a.as_hash().map(|h| h.keys().map(tekst).filter(|k| !AAPNINGSFELT.contains(&k.as_str())).collect()).unwrap_or_default(),
             eierposter,
             laangivere: rot["laangivere"].as_vec().map(|v| v.iter().map(|l| (tekst(&l["selskap"]), tekst(&l["org_nummer"]))).filter(|(n, _)| !n.trim().is_empty()).collect()).unwrap_or_default(),
             bare_sammenligning: sammenligningsaar(&rot["bare_sammenligning"])?,
+            boers,
+            boers_nedskrevet,
         };
         if for_stort.get() { Err(for_stort_beloep()) } else { Ok(selskap) }
     }
@@ -370,6 +392,86 @@ pub struct Regnskap {
     /// «Lån fra selskap»: renter lagt til lånet står her, ikke i banken.
     pub selskapslaan: Rader,
     pub logg: Rader,
+    /// «Børsnoterte aksjer»: kostpris og nedskrivning 01.01 og 31.12, og årets verdsetting.
+    pub boers: Rader,
+    /// «Beholdning 31.12»: én rad per verdipapir.
+    pub beholdning: Rader,
+    /// «Partier 31.12»: én rad per kjøp som står igjen. Neste år starter herfra.
+    pub partier: Rader,
+}
+
+/// «Børsnoterte aksjer» i regnskap.md skal henge sammen med seg selv og med balansen: partiene
+/// gir kostprisen, og hvert verdipapir står til det laveste av kostpris og markedsverdi.
+fn megleravvik(r: &Regnskap) -> Vec<String> {
+    if r.boers.is_empty() {
+        return Vec::new();
+    }
+    let rad = |navn: &str| tall(&r.boers, 1, navn).unwrap_or(0);
+    let ulik = |hva: &str, oppgitt: i64, kilde: String, gir: i64| (oppgitt != gir).then(|| tr!("«{hva}» under «Børsnoterte aksjer» er {oppgitt}, men {kilde} gir {gir}.", hva, oppgitt = kr(oppgitt), kilde, gir = kr(gir)));
+    let tabellen = |navn: &str| tr!("tabellen «{navn}»", navn);
+    let (kost, ned) = (rad("kostpris 31.12"), rad("nedskrevet 31.12"));
+    let mut avvik: Vec<String> = Vec::new();
+    let bokfoert = tall(&r.balanse, 1, "markedsbaserte aksjer").unwrap_or(0);
+    if kost - ned != bokfoert {
+        avvik.push(tr!("«Kostpris 31.12» minus «Nedskrevet 31.12» under «Børsnoterte aksjer» er {oppgitt}, men «Markedsbaserte aksjer» i balansen er {bokfoert}.", oppgitt = kr(kost - ned), bokfoert = kr(bokfoert)));
+    }
+    let hos_megler = tall(&r.balanse, 1, "innskudd hos megler").unwrap_or(0);
+    if rad("innskudd hos megler 31.12") != hos_megler {
+        avvik.push(tr!("«Innskudd hos megler 31.12» under «Børsnoterte aksjer» er {oppgitt}, men «Innskudd hos megler» i balansen er {bokfoert}.", oppgitt = kr(rad("innskudd hos megler 31.12")), bokfoert = kr(hos_megler)));
+    }
+    let (partier, nedskrevet) = match beholdning(r) {
+        Ok(b) => b,
+        Err(feil) => {
+            avvik.push(feil);
+            return avvik;
+        }
+    };
+    avvik.extend(ulik("Kostpris 31.12", kost, tabellen("Partier 31.12"), partier.iter().map(|p| p.kost).sum()));
+    avvik.extend(ulik("Nedskrevet 31.12", ned, tabellen("Beholdning 31.12"), nedskrevet.iter().map(|(_, n)| n).sum()));
+    let mut i_beholdningen = 0;
+    for rad in r.beholdning.iter().filter(|rad| rad.first().is_some_and(|c| crate::megler::gyldig_isin(c))) {
+        let isin = &rad[0];
+        let celle = |kol: usize| rad.get(kol).and_then(|c| til_ore(c)).unwrap_or(0);
+        let (antall, kostpris, verdi, nedskrevet) = (rad.get(2).and_then(|c| c.parse::<i64>().ok()).unwrap_or(0), celle(3), celle(4), celle(5));
+        let egne = || partier.iter().filter(|p| p.isin == *isin);
+        i_beholdningen += kostpris;
+        if antall != egne().map(|p| p.antall).sum::<i64>() || kostpris != egne().map(|p| p.kost).sum::<i64>() {
+            avvik.push(tr!("{isin}: antall og kostpris under «Beholdning 31.12» stemmer ikke med «Partier 31.12».", isin));
+        }
+        if nedskrevet != (kostpris - verdi).max(0) {
+            avvik.push(tr!("{isin} står ikke til det laveste av kostpris ({kost}) og markedsverdi ({verdi}): nedskrevet er {ned}.", isin, kost = kr(kostpris), verdi = kr(verdi), ned = kr(nedskrevet)));
+        }
+    }
+    avvik.extend(ulik("Kostpris 31.12", kost, tabellen("Beholdning 31.12"), i_beholdningen));
+    avvik
+}
+
+/// Om regnskapet har noe på en konto hos megler, i år eller i sammenligningstallene.
+pub fn har_megler(r: &Regnskap) -> bool {
+    let rader = [(&r.balanse, "markedsbaserte aksjer"), (&r.balanse, "innskudd hos megler"), (&r.resultat, "nedskrivning av markedsbaserte aksjer"), (&r.resultat, "reversering av nedskrivning")];
+    !r.boers.is_empty() || rader.iter().any(|(tabell, rad)| [1, 2].iter().any(|kol| tall(tabell, *kol, rad).is_some_and(|v| v != 0)))
+}
+
+/// Beholdningen hos megleren 31.12, slik regnskap.md har den: partiene, og det hvert
+/// verdipapir er skrevet ned med.
+pub fn beholdning(r: &Regnskap) -> Result<(Vec<Parti>, Vec<(String, i64)>), String> {
+    let isin = |rad: &Vec<String>| rad.first().filter(|c| crate::megler::gyldig_isin(c)).cloned();
+    let uleselig = |isin: &str, tabell: &str| tr!("raden for {isin} under «{tabell}» kan ikke leses.", isin, tabell);
+    let mut partier = Vec::new();
+    for rad in &r.partier {
+        let Some(isin) = isin(rad) else { continue };
+        let les = || Some(Parti { isin: isin.clone(), navn: rad.get(1)?.clone(), dato: rad.get(2).filter(|d| er_dato(d))?.clone(), antall: rad.get(3)?.parse().ok()?, kost: til_ore(rad.get(4)?)? });
+        partier.push(les().ok_or_else(|| uleselig(&isin, "Partier 31.12"))?);
+    }
+    let mut nedskrevet = Vec::new();
+    for rad in &r.beholdning {
+        let Some(isin) = isin(rad) else { continue };
+        let ned = rad.get(5).and_then(|c| til_ore(c)).ok_or_else(|| uleselig(&isin, "Beholdning 31.12"))?;
+        if ned != 0 {
+            nedskrevet.push((isin, ned));
+        }
+    }
+    Ok((partier, nedskrevet))
 }
 
 pub fn les_regnskap(tekst: &str) -> Result<Regnskap, String> {
@@ -395,7 +497,7 @@ pub fn les_regnskap(tekst: &str) -> Result<Regnskap, String> {
     if resultat.is_empty() || balanse.is_empty() {
         return Err(tr!("regnskap.md mangler tabellene for resultatregnskap eller balanse."));
     }
-    Ok(Regnskap { aar, navn, resultat, balanse, skatt: finn_seksjon(&tab, "skattemessig"), utbytte: finn_seksjon(&tab, "utbytte"), ubetalte: finn_seksjon(&tab, "ubetalte regninger"), selskapslaan: finn_seksjon(&tab, "lån fra selskap"), logg: finn_seksjon(&tab, "transaksjonslogg") })
+    Ok(Regnskap { aar, navn, resultat, balanse, skatt: finn_seksjon(&tab, "skattemessig"), utbytte: finn_seksjon(&tab, "utbytte"), ubetalte: finn_seksjon(&tab, "ubetalte regninger"), selskapslaan: finn_seksjon(&tab, "lån fra selskap"), logg: finn_seksjon(&tab, "transaksjonslogg"), boers: finn_seksjon(&tab, "børsnoterte aksjer"), beholdning: finn_seksjon(&tab, "beholdning 31.12"), partier: finn_seksjon(&tab, "partier 31.12") })
 }
 
 /// Åpningsbalansen 01.01: fjorårskolonnen i regnskap.md hvis den har tall, ellers selskap.yaml.
@@ -408,7 +510,7 @@ pub fn aapningsbalanse(r: &Regnskap, selskap: Option<&Selskap>) -> Result<(Aapni
                 return Err(tr!("Åpningsbalansen har «{linje}» ulik 0. Det er utenfor det Ekorn kan føre.", linje = navn));
             }
             let f = |p: &str| fjor(p).unwrap_or(0);
-            Aapning { bank, datter: f("aksjer i datterselskap"), tilknyttet: f(TILKNYTTET_RAD), andre: f("andre aksjer"), aksjekapital, overkurs: f("overkursfond"), annen_ek: f("annen egenkapital"), laan: f("lån fra aksjonær"), andre_laan: f("andre langsiktige lån"), lev: f("leverandørgjeld"), skatt: f("betalbar skatt"), avsatt: f("avsatt utbytte"), fremfoert: 0, ..Default::default() }
+            Aapning { bank, megler: f("innskudd hos megler"), marked: tall(&r.boers, 1, "kostpris 01.01").unwrap_or(0), marked_ned: tall(&r.boers, 1, "nedskrevet 01.01").unwrap_or(0), datter: f("aksjer i datterselskap"), tilknyttet: f(TILKNYTTET_RAD), andre: f("andre aksjer"), aksjekapital, overkurs: f("overkursfond"), annen_ek: f("annen egenkapital"), laan: f("lån fra aksjonær"), andre_laan: f("andre langsiktige lån"), lev: f("leverandørgjeld"), skatt: f("betalbar skatt"), avsatt: f("avsatt utbytte"), fremfoert: 0, ..Default::default() }
         }
         _ => {
             let Some(s) = selskap else { return Err(tr!("regnskap.md har ingen fjorårstall i balansen, og selskap.yaml finnes ikke. Åpningsbalansen kan ikke fastslås.")) };
@@ -468,6 +570,30 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
         }
         Ok(h)
     };
+    // Kontoen hos megleren. Betegnelsene er de veiviseren skriver, og kjennes igjen på starten.
+    let tall_etter = |ord: &str| {
+        let rest = k[k.find(ord)? + ord.len()..].trim_start();
+        let slutt = rest.find(|c: char| !(c.is_ascii_digit() || c.is_whitespace() || matches!(c, '.' | ',' | '\u{a0}'))).unwrap_or(rest.len());
+        til_ore(rest[..slutt].trim_end_matches(|c: char| !c.is_ascii_digit()))
+    };
+    for (start, h) in [
+        ("overføring til konto hos megler", TilMegler { belop: b }),
+        ("overføring fra konto hos megler", FraMegler { belop: b }),
+        ("kjøp av børsnoterte aksjer", KjopMarked { belop: b }),
+        ("utbytte fra børsnoterte aksjer", UtbytteMarked { belop: b }),
+        ("renter på konto hos megler", RenteMegler { belop: b }),
+        ("gebyr hos megler", KostnadMegler { belop: b }),
+    ] {
+        if k.starts_with(start) {
+            return krev(matches!(h, FraMegler { .. } | UtbytteMarked { .. } | RenteMegler { .. }), h);
+        }
+    }
+    if k.starts_with("salg av børsnoterte aksjer") {
+        return match (tall_etter("kostpris"), tall_etter("nedskrevet")) {
+            (Some(kost), Some(nedskrevet)) => krev(true, SalgMarked { belop: b, kost, nedskrevet }),
+            _ => Err(tr!("Salget «{beskrivelse}» mangler kostpris eller nedskrivning. Skriv dem i «Klassifisert som», for eksempel «Salg av børsnoterte aksjer (kostpris 50000, nedskrevet 0)».", beskrivelse)),
+        };
+    }
     if k.contains("utbytte") && k.contains("vedtatt i") {
         return krev(false, UtbytteVedtatt { belop: b });
     }
@@ -574,9 +700,21 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
         spor.push(Post { dato: dato.to_string(), beskrivelse: beskrivelse.clone(), bilag: rad.get(4).map(|s| s.trim().to_string()).unwrap_or_default(), hendelse: klassifiser(belop, klass, beskrivelse, selskap)? });
     }
     spor.sort_by(|a, b| a.dato.cmp(&b.dato)); // stabil: beholder rekkefølgen innen dagen
-    for (n, p) in spor.iter_mut().enumerate() {
+    // Linjene fra banken og linjene fra megleren nummereres hver for seg.
+    let (mut i_banken, mut hos_megler) = (0, 0);
+    for p in spor.iter_mut() {
+        let megler = matches!(p.hendelse, Hendelse::KjopMarked { .. } | Hendelse::SalgMarked { .. } | Hendelse::UtbytteMarked { .. } | Hendelse::RenteMegler { .. } | Hendelse::KostnadMegler { .. });
+        let nr = if megler { &mut hos_megler } else { &mut i_banken };
+        *nr += 1;
         if p.bilag.is_empty() {
-            p.bilag = format!("Bankeksport {aar} nr. {}", n + 1);
+            p.bilag = if megler { format!("Megler {aar} nr. {nr}") } else { format!("Bankeksport {aar} nr. {nr}") };
+        }
+    }
+    // Verdsettingen 31.12 er ikke en linje på en konto. Den står under «Børsnoterte aksjer».
+    for (rad, beskrivelse, opp) in [("reversering 31.12", "Reversering av nedskrivning av børsnoterte aksjer", true), ("nedskrivning 31.12", "Nedskrivning av børsnoterte aksjer til markedsverdi", false)] {
+        if let Some(belop) = tall(&r.boers, 1, rad).filter(|b| *b != 0) {
+            let hendelse = if opp { Hendelse::ReverseringMarked { belop } } else { Hendelse::NedskrivningMarked { belop } };
+            spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: beskrivelse.into(), bilag: format!("Oppgaven fra megleren over beholdningen 31.12.{aar}"), hendelse });
         }
     }
     // Fjorårets skatt som ikke kreves inn, er ikke en banklinje. Den står under «Skattemessig».
@@ -665,11 +803,14 @@ fn egenkontroll(r: &Regnskap, aap: &Aapning) -> Vec<String> {
         ("Utestående avsatt utbytte 01.01", tall(&r.utbytte, 1, "utestående avsatt utbytte 01.01"), aap.avsatt),
         ("Leverandørgjeld 01.01", tall(&r.ubetalte, 1, "leverandørgjeld 01.01"), aap.lev),
         ("Lån fra selskap 01.01", tall(&r.selskapslaan, 1, "lån fra selskap 01.01"), aap.andre_laan),
+        ("Markedsbaserte aksjer 01.01", tall(&r.balanse, 2, "markedsbaserte aksjer"), aap.marked - aap.marked_ned),
+        ("Innskudd hos megler 01.01", tall(&r.boers, 1, "innskudd hos megler 01.01"), aap.megler),
     ] {
         if let Some(o) = oppgitt.filter(|o| *o != aapning) {
             avvik.push(tr!("«{linje}» er {oppgitt}, men åpningsbalansen har {aapning}.", linje = navn, oppgitt = kr(o), aapning = kr(aapning)));
         }
     }
+    avvik.extend(megleravvik(r));
     if let (Some(b), Some(s)) = (tall(&r.skatt, 1, "beregnet skatt"), tall(&r.resultat, 1, "skattekostnad")) {
         match skatt_ikke_krevd(r).filter(|k| *k != 0) {
             None if b != s => avvik.push(tr!("«Beregnet skatt» ({beregnet}) og «Skattekostnad» ({kostnad}) er ulike.", beregnet = kr(b), kostnad = kr(s))),

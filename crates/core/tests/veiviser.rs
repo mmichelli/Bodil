@@ -11,7 +11,7 @@ const BANK: &str = include_str!("../../../bankeksport.example.csv");
 const FASIT: &str = include_str!("../../../tests/fixtures/regnskap/regnskap.2025.md");
 
 fn grunnlag(aar: i32, selskap: &str, bank: &str, fjor: Option<&str>) -> Grunnlag {
-    Grunnlag { aar, selskap: Selskap::les(selskap).unwrap(), bank: v::les_bankeksport(bank, aar).unwrap(), fjor_md: fjor.map(str::to_string), svar: Svarliste::default() }
+    Grunnlag { aar, selskap: Selskap::les(selskap).unwrap(), bank: v::les_bankeksport(bank, aar).unwrap(), fjor_md: fjor.map(str::to_string), svar: Svarliste::default(), megler: None }
 }
 
 /// Svarer på spørsmålene i tur og orden. Hvert svar er (id, valg, felt).
