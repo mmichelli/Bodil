@@ -1,6 +1,6 @@
-# Børsnoterte aksjer på konto hos megler
+# Børsnoterte aksjer og aksjefond på konto hos megler
 
-Har selskapet en konto hos en megler med aksjer i norske børsnoterte selskaper, fører Ekorn den fra en fil med årets bevegelser der, ved siden av bankfila. Regnskapsreglene står i [modellen](modellen.md#børsnoterte-aksjer).
+Har selskapet en konto hos en megler med aksjer i norske børsnoterte selskaper eller andeler i norske aksjefond, fører Ekorn den fra en fil med årets bevegelser der, ved siden av bankfila. Regnskapsreglene står i [modellen](modellen.md#børsnoterte-aksjer).
 
 ## Fila
 
@@ -20,13 +20,13 @@ dato;type;verdipapir;isin;antall;belop
 |---|---|---|
 | `innskudd` | Penger fra selskapets bankkonto til kontoen hos megleren | Det som kom inn |
 | `uttak` | Penger fra megleren tilbake til bankkontoen | Det som gikk ut |
-| `kjop` | Kjøp av aksjer. Trenger `isin` og `antall` | Det du betalte, med kurtasjen |
-| `salg` | Salg av aksjer. Trenger `isin` og `antall` | Det du fikk, etter kurtasjen |
-| `utbytte` | Utbytte satt inn på kontoen. Trenger `isin` | Det som kom inn |
+| `kjop` | Kjøp av aksjer eller andeler. Trenger `isin` og `antall` | Det du betalte, med kurtasjen |
+| `salg` | Salg av aksjer eller andeler. Trenger `isin` og `antall` | Det du fikk, etter kurtasjen |
+| `utbytte` | Utbytte, eller utdeling fra et fond, satt inn på kontoen. Trenger `isin` | Det som kom inn |
 | `rente` | Renter megleren har godskrevet kontoen | Det som kom inn |
 | `gebyr` | Gebyr megleren har trukket fra kontoen, utenom kurtasje | Det som gikk ut |
 
-Beløpet skrives uten fortegn: typen sier om pengene gikk inn eller ut. Skilletegnet er semikolon eller komma, datoen `ÅÅÅÅ-MM-DD` eller `DD.MM.ÅÅÅÅ`, og rekkefølgen kan være eldste eller nyeste først. Antallet er hele aksjer. Fila har bare linjer fra det året du fører, og en konto uten bevegelser i året har bare overskriften.
+Beløpet skrives uten fortegn: typen sier om pengene gikk inn eller ut. Skilletegnet er semikolon eller komma, datoen `ÅÅÅÅ-MM-DD` eller `DD.MM.ÅÅÅÅ`, og rekkefølgen kan være eldste eller nyeste først. Antallet er hele aksjer, eller andeler i et fond med inntil fire desimaler (`12,3456`). Fila har bare linjer fra det året du fører, og en konto uten bevegelser i året har bare overskriften.
 
 ```bash
 ekorn foer 2026 --bank ~/Nedlastinger/kontoutskrift.csv --megler ~/Nedlastinger/megler.csv
@@ -35,6 +35,15 @@ ekorn foer 2026 --bank ~/Nedlastinger/kontoutskrift.csv --megler ~/Nedlastinger/
 I vinduet ber veiviseren om fila når den trengs: når selskapet hadde noe hos megleren ved inngangen til året, når du svarer at penger på en banklinje er flyttet til en megler, og når du svarer at selskapet har en konto hos en megler på spørsmålet om andre kontoer. Da viser den «Velg fila fra megleren …», og går videre når fila er lagt inn. Fra terminalen stopper året på det samme svaret til fila er lagt ved, og spørsmålet om andre kontoer stilles på nytt etterpå, siden det da gjelder begge kontoene.
 
 Ekorn kopierer fila inn i `2026/megler.csv` og lar originalen stå. Kan den ikke leses, legges den ikke inn, og meldingen sier hvilken linje som er feil. Som bankfila ligger den ikke i git, men den blir med i låsen og i den krypterte kopien.
+
+## Andeler i aksjefond
+
+Ekorn fører andeler i norske aksjefond sammen med aksjene, når aksjeandelen i fondet har vært over 80 prosent ved inngangen til hvert år selskapet har eid andelene. Da gjelder fritaksmetoden hele gevinsten, og en utdeling skattlegges som utbytte (skatteloven § 10-20). Aksjeandelen står i årsoppgaven fra fondet. Veiviseren spør hva hvert verdipapir er, og du bekrefter aksjeandelen der.
+
+- **Kjøpt rett fra bankkontoen?** Skriv et `innskudd` og et `kjop` med samme dato og beløp. Da står ingenting igjen hos forvalteren, og du svarer 0 på spørsmålet om innskuddet 31.12.
+- **I balansen** står andelene sammen med aksjene på «Markedsbaserte aksjer», til det laveste av kostpris og verdien 31.12, hvert fond for seg. Regnskapsloven § 6-2 har også linja «Andre markedsbaserte finansielle instrumenter». Vil regnskapsføreren ha andelene der, er det en omplassering mellom to linjer under investeringer, uten virkning for resultat eller skatt. I skattemeldingen deler aksjer og andeler posten 1810.
+- **I formuen** bak aksjene i selskapet teller andelene med andelsverdien 31.12 (skatteloven § 4-12).
+- **Utenfor:** kombinasjonsfond og rentefond (aksjeandel på 80 prosent eller lavere), børshandlede fond og utenlandske fond. Da stopper året.
 
 ## Det Ekorn gjør med den
 
@@ -98,10 +107,10 @@ Skjemaet for selskapet i vinduet har ikke felt for dette. Legg linjene inn i `se
 
 ## Det som stopper året
 
-- Utenlandske verdipapirer (et ISIN-nummer som ikke begynner på `NO`), fond og annet enn aksjer.
+- Utenlandske verdipapirer (et ISIN-nummer som ikke begynner på `NO`), andre fond enn norske aksjefond, og annet enn aksjer og andeler.
 - Splitt, fusjon, emisjon, tegningsretter og annet som endrer antall aksjer uten et kjøp eller salg.
 - Tilbakebetaling av innbetalt kapital fra et selskap du eier aksjer i. Den er ikke utbytte: den reduserer kostprisen, og Ekorn fører den ikke. Skriv den ikke som `utbytte` i fila.
-- Deler av en aksje.
+- Deler av en aksje. Deler av en andel i et aksjefond går bra.
 - En overføring som bare står ett sted, eller som krysser årsskiftet.
 - Kreditt hos megleren.
 

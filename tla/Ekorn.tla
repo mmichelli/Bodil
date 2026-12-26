@@ -479,6 +479,12 @@ RenterLagtTilLaan(h) ==
 (* selskapets penger, på linje med bankkontoen. Aksjene er omløpsmidler og  *)
 (* står til den laveste av kostpris og markedsverdi.                        *)
 
+\* Andeler i norske aksjefond med aksjeandel over 80 % følger de samme
+\* handlingene som aksjene: «Utdeling fra verdipapirfond med mer enn 80 prosent
+\* aksjeandel skattlegges som aksjeutbytte» (skatteloven § 10-20 andre ledd a),
+\* og gevinst og tap følger fritaksmetoden (§ 10-20 sjette ledd, § 2-38).
+\* Andre fond er utenfor modellen.
+
 \* Penger flyttet mellom bankkontoen og kontoen hos megleren: verken inntekt
 \* eller kostnad. Kontoen hos megleren går ikke i minus: kreditt hos megler er
 \* utenfor modellen.

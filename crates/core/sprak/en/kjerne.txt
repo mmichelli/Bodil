@@ -1441,12 +1441,6 @@ en: {hvor}: Ekorn does not handle "{slag}". The types are innskudd, uttak, kjop,
 nb: {hvor}: «{verdi}» er ikke et gyldig beløp. Beløpet skrives uten fortegn og er større enn null: typen sier om pengene gikk inn eller ut.
 en: {hvor}: "{verdi}" is not a valid amount. Write the amount without a sign and greater than zero: the type says whether the money came in or went out.
 
-nb: {hvor}: antallet «{verdi}» har desimaler. Det er andeler i et fond, ikke aksjer, og fond fører ikke Ekorn ennå: fritaksmetoden gjelder bare aksjeandelen i fondet (skatteloven § 10-20).
-en: {hvor}: the quantity "{verdi}" has decimals. Those are units in a fund, not shares, and Ekorn does not handle funds yet: the exemption method only applies to the share part of the fund (skatteloven § 10-20).
-
-nb: {hvor}: et kjøp eller salg må ha antall aksjer, som et helt tall over null. Her står «{verdi}».
-en: {hvor}: a purchase or sale needs the number of shares, as a whole number above zero. It says "{verdi}".
-
 nb: Beholdningen 01.01, {isin}
 en: Holdings at 1 January, {isin}
 
@@ -1527,3 +1521,6 @@ en: "{hva}" under "Børsnoterte aksjer" is {oppgitt}, but {kilde} gives {gir}.
 
 nb: Veiviseren venter på fila med bevegelsene hos megleren i {aar} (ekorn foer {aar} --megler <fil>).
 en: The guide is waiting for the file with the movements at the broker in {aar} (ekorn foer {aar} --megler <file>).
+
+nb: {hvor}: et kjøp eller salg må ha antall aksjer eller andeler, over null og med høyst fire desimaler. Her står «{verdi}».
+en: {hvor}: a purchase or sale needs the number of shares or units, above zero and with at most four decimals. It says "{verdi}".

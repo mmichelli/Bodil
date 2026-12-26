@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use ekorn_core::megler::{les_megler, Parti, Portefolje, Slag};
+use ekorn_core::megler::{les_megler, Parti, Portefolje, Slag, ANDEL};
 use ekorn_core::modell::{Aapning, Hendelse as H, Tilstand};
 
 const EQNR: &str = "NO0010096985";
@@ -14,7 +14,7 @@ fn fil(linjer: &[&str]) -> String {
 }
 
 fn parti(isin: &str, dato: &str, antall: i64, kost: i64) -> Parti {
-    Parti { isin: isin.into(), navn: "Selskap ASA".into(), dato: dato.into(), antall, kost }
+    Parti { isin: isin.into(), navn: "Selskap ASA".into(), dato: dato.into(), antall: antall * ANDEL, kost }
 }
 
 /// Fører hele fila og gir hendelsene.
@@ -30,7 +30,7 @@ fn verdier(par: &[(&str, i64)]) -> BTreeMap<String, i64> {
 fn fila_leses_med_typer_antall_og_beloep() {
     let l = les_megler(&fil(&["2026-02-01;Innskudd;;;;50 000,00", "02.02.2026;Kjøp;Equinor;NO0010096985;100;30 029,00", "2026-06-01;utbytte;Equinor;NO0010096985;;370,50", "2026-07-01;GEBYR;;;;99", "2026-08-01;rente;;;;12,34", "2026-09-01;salg;Equinor;NO0010096985;40;13 000", "2026-10-01;uttak;;;;1000"]), 2026).unwrap();
     assert_eq!(l.iter().map(|x| x.slag).collect::<Vec<_>>(), [Slag::Innskudd, Slag::Kjop, Slag::Utbytte, Slag::Gebyr, Slag::Rente, Slag::Salg, Slag::Uttak]);
-    assert_eq!((l[1].dato.as_str(), l[1].isin.as_str(), l[1].antall, l[1].belop, l[1].nr), ("2026-02-02", EQNR, 100, 3_002_900, 2));
+    assert_eq!((l[1].dato.as_str(), l[1].isin.as_str(), l[1].antall, l[1].belop, l[1].nr), ("2026-02-02", EQNR, 100 * ANDEL, 3_002_900, 2));
     assert_eq!((l[2].belop, l[4].belop), (37_050, 1_234));
     // Komma som skilletegn og «beløp» i overskriften går også.
     let l = les_megler("dato,type,verdipapir,isin,antall,beløp\n2026-02-01,innskudd,,,,500\n", 2026).unwrap();
@@ -47,7 +47,9 @@ fn en_eksport_med_nyeste_linje_foerst_snus() {
 fn det_ekorn_ikke_foerer_stopper_med_en_forklaring() {
     let feil = |linje: &str| les_megler(&fil(&[linje]), 2026).unwrap_err();
     assert!(feil("2026-02-02;kjop;Apple;US0378331005;10;2500").contains("utenlandsk"), "{}", feil("2026-02-02;kjop;Apple;US0378331005;10;2500"));
-    assert!(feil("2026-02-02;kjop;Fond;NO0010096985;10,5;2500").contains("fond"));
+    // Deler av en andel leses: veiviseren spør hva verdipapiret er. Mer enn fire desimaler er ikke et antall.
+    assert_eq!(les_megler(&fil(&["2026-02-02;kjop;Fond;NO0010096985;10,5;2500"]), 2026).unwrap()[0].antall, 105_000);
+    assert!(feil("2026-02-02;kjop;Fond;NO0010096985;10,55555;2500").contains("fire desimaler"));
     assert!(feil("2026-02-02;splitt;Equinor;NO0010096985;10;0").contains("splitt"));
     assert!(feil("2026-02-02;kjop;Equinor;NO0010096986;10;2500").contains("ISIN"));
     assert!(feil("2026-02-02;kjop;Equinor;;10;2500").contains("ISIN"));
@@ -65,7 +67,7 @@ fn foerst_kjoept_er_foerst_solgt() {
     let h = foer(&mut p, &fil(&["2026-02-01;innskudd;;;;20000", "2026-02-02;kjop;Equinor;NO0010096985;100;10000", "2026-03-02;kjop;Equinor;NO0010096985;50;7500", "2026-04-02;salg;Equinor;NO0010096985;120;15000"]));
     // De 100 første (10 000 kr) og 20 av de 50 neste (3 000 kr) er solgt.
     assert_eq!(h[3], H::SalgMarked { belop: 1_500_000, kost: 1_300_000, nedskrevet: 0 });
-    assert_eq!((p.kost(), p.antall(EQNR)), (450_000, 30));
+    assert_eq!((p.kost(), p.antall(EQNR)), (450_000, 30 * ANDEL));
     assert_eq!(h[..3], [H::TilMegler { belop: 2_000_000 }, H::KjopMarked { belop: 1_000_000 }, H::KjopMarked { belop: 750_000 }]);
 }
 
@@ -85,7 +87,7 @@ fn salg_av_mer_enn_selskapet_eier_stopper() {
     assert!(p.foer(&l[1]).is_err());
     // Utbytte fra aksjer selskapet aldri har eid, er noe annet enn det ser ut som.
     assert!(p.foer(&l[2]).is_err());
-    assert_eq!(p.antall(EQNR), 10, "en avvist linje endrer ingenting");
+    assert_eq!(p.antall(EQNR), 10 * ANDEL, "en avvist linje endrer ingenting");
 }
 
 #[test]
@@ -169,7 +171,7 @@ fn et_helt_aar_gaar_gjennom_modellen_og_stemmer_med_beholdningen() {
     assert_eq!((t.bal.marked, t.bal.marked_ned), (p.kost(), p.nedskrevet()));
     // Igjen: 20 Equinor (kost 6 600 kr) til markedsverdien 5 000 kr, og 30 DNB til kostprisen 3 000 kr:
     // de er verdt 3 300 kr, så nedskrivningen på 480 kr er reversert, men ikke mer.
-    assert_eq!((p.antall(EQNR), p.antall(DNB)), (20, 30));
+    assert_eq!((p.antall(EQNR), p.antall(DNB)), (20 * ANDEL, 30 * ANDEL));
     assert_eq!(t.bal.marked - t.bal.marked_ned, 500_000 + 300_000);
 }
 
@@ -185,7 +187,7 @@ fn tilfeldige_kjoep_salg_og_verdsettinger_godtas_alltid_av_modellen() {
             let isin = PAPIRER[r.neste(3) as usize];
             let hendelser = match r.neste(5) {
                 0 | 1 => vec![p.foer(&linje(Slag::Kjop, isin, 1 + r.neste(50) as i64, 1 + r.neste(1_000_000) as i64)).unwrap()],
-                2 | 3 if p.antall(isin) > 0 => vec![p.foer(&linje(Slag::Salg, isin, 1 + r.neste(p.antall(isin) as u64) as i64, 1 + r.neste(1_000_000) as i64)).unwrap()],
+                2 | 3 if p.antall(isin) > 0 => vec![p.foer(&linje(Slag::Salg, isin, 1 + r.neste((p.antall(isin) / ANDEL) as u64) as i64, 1 + r.neste(1_000_000) as i64)).unwrap()],
                 _ => p.verdsett(&PAPIRER.iter().filter(|i| p.antall(i) > 0).map(|i| (i.to_string(), r.neste(2_000_000) as i64)).collect()).unwrap(),
             };
             for h in &hendelser {
@@ -199,5 +201,5 @@ fn tilfeldige_kjoep_salg_og_verdsettinger_godtas_alltid_av_modellen() {
 }
 
 fn linje(slag: Slag, isin: &str, antall: i64, belop: i64) -> ekorn_core::megler::Meglerlinje {
-    ekorn_core::megler::Meglerlinje { nr: 1, dato: "2026-03-01".into(), slag, verdipapir: "Selskap ASA".into(), isin: isin.into(), antall, belop }
+    ekorn_core::megler::Meglerlinje { nr: 1, dato: "2026-03-01".into(), slag, verdipapir: "Selskap ASA".into(), isin: isin.into(), antall: antall * ANDEL, belop }
 }

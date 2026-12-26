@@ -39,7 +39,7 @@ pub struct Meglerlinje {
     pub verdipapir: String,
     /// Tom for linjer som ikke gjelder et verdipapir.
     pub isin: String,
-    /// Antall aksjer kjøpt eller solgt. 0 for andre linjer.
+    /// Antall aksjer eller andeler kjøpt eller solgt, i titusendeler ([`ANDEL`]). 0 for andre linjer.
     pub antall: i64,
     /// Øre, alltid positivt. For et kjøp er kurtasjen med, for et salg er den trukket fra.
     pub belop: i64,
@@ -52,6 +52,7 @@ pub struct Parti {
     pub navn: String,
     /// Kjøpsdatoen, ISO.
     pub dato: String,
+    /// I titusendeler ([`ANDEL`]): andeler i fond handles i deler av en andel.
     pub antall: i64,
     /// Kostprisen for det som står igjen av partiet, i øre.
     pub kost: i64,
@@ -64,6 +65,8 @@ struct Beholdning {
     partier: Vec<Parti>,
     /// Det aksjene er skrevet ned med, fra kostpris til markedsverdi.
     nedskrevet: i64,
+    /// Et antall selskapet har kjøpt som ikke er helt: bare andeler i fond handles i deler.
+    deler: Option<i64>,
 }
 
 impl Beholdning {
@@ -182,8 +185,8 @@ impl Meglerlinje {
         match self.slag {
             Slag::Innskudd => "Innskudd hos megleren".into(),
             Slag::Uttak => "Uttak fra megleren".into(),
-            Slag::Kjop => format!("Kjøp {} {papir}", self.antall),
-            Slag::Salg => format!("Salg {} {papir}", self.antall),
+            Slag::Kjop => format!("Kjøp {} {papir}", vis_antall(self.antall)),
+            Slag::Salg => format!("Salg {} {papir}", vis_antall(self.antall)),
             Slag::Utbytte => format!("Utbytte {papir}"),
             Slag::Gebyr => "Gebyr hos megleren".into(),
             Slag::Rente => "Renter fra megleren".into(),
@@ -234,14 +237,34 @@ pub fn par_overfoeringer(bank: &[Banklinje], linjer: &[Meglerlinje]) -> Result<V
     Ok(par)
 }
 
-/// Antall aksjer: et helt tall over null. Desimaler betyr andeler i et fond.
-fn antall(felt: &str, hvor: &str) -> Result<i64, String> {
+/// Én aksje eller andel. Antall regnes i titusendeler, for andeler i fond handles med inntil
+/// fire desimaler.
+pub const ANDEL: i64 = 10_000;
+
+/// Et antall over null med inntil fire desimaler, i titusendeler. Komma eller punktum.
+pub fn les_antall(felt: &str) -> Option<i64> {
     let s: String = felt.chars().filter(|c| !c.is_whitespace() && *c != '\u{a0}' && *c != '\u{202f}').collect();
     let (hele, desimaler) = s.split_once([',', '.']).unwrap_or((&s, ""));
-    if !desimaler.chars().all(|c| c == '0') {
-        return Err(tr!("{hvor}: antallet «{verdi}» har desimaler. Det er andeler i et fond, ikke aksjer, og fond fører ikke Ekorn ennå: fritaksmetoden gjelder bare aksjeandelen i fondet (skatteloven § 10-20).", hvor, verdi = felt));
+    let sifre = |t: &str| t.bytes().all(|c| c.is_ascii_digit());
+    if hele.is_empty() || !sifre(hele) || !sifre(desimaler) || desimaler.len() > 4 {
+        return None;
     }
-    hele.parse::<i64>().ok().filter(|n| *n > 0 && hele.bytes().all(|c| c.is_ascii_digit())).ok_or_else(|| tr!("{hvor}: et kjøp eller salg må ha antall aksjer, som et helt tall over null. Her står «{verdi}».", hvor, verdi = felt))
+    let deler = format!("{desimaler:0<4}").parse::<i64>().ok()?;
+    hele.parse::<i64>().ok()?.checked_mul(ANDEL)?.checked_add(deler).filter(|n| *n > 0)
+}
+
+/// Antallet slik det skrives: hele tall uten desimaler, ellers med komma og uten nuller bakerst.
+pub fn vis_antall(antall: i64) -> String {
+    let (hele, deler) = (antall / ANDEL, antall % ANDEL);
+    match deler {
+        0 => hele.to_string(),
+        _ => format!("{hele},{}", format!("{deler:04}").trim_end_matches('0')),
+    }
+}
+
+/// Antall aksjer eller andeler på en linje i fila: over null, med inntil fire desimaler.
+fn antall(felt: &str, hvor: &str) -> Result<i64, String> {
+    les_antall(felt).ok_or_else(|| tr!("{hvor}: et kjøp eller salg må ha antall aksjer eller andeler, over null og med høyst fire desimaler. Her står «{verdi}».", hvor, verdi = felt))
 }
 
 impl Portefolje {
@@ -256,6 +279,7 @@ impl Portefolje {
             }
             let b = p.0.entry(parti.isin.clone()).or_default();
             b.navn.clone_from(&parti.navn);
+            b.deler = b.deler.or(Some(parti.antall).filter(|n| n % ANDEL != 0));
             b.partier.push(parti);
         }
         for b in p.0.values_mut() {
@@ -287,6 +311,13 @@ impl Portefolje {
         self.0.get(isin).map(|b| b.nedskrevet).unwrap_or(0)
     }
 
+    /// Et antall selskapet har kjøpt av verdipapiret som ikke er helt, i titusendeler. Da er
+    /// det ikke aksjer.
+    pub fn deler(&self, isin: &str) -> Option<i64> {
+        self.0.get(isin).and_then(|b| b.deler)
+    }
+
+    /// I titusendeler ([`ANDEL`]).
     pub fn antall(&self, isin: &str) -> i64 {
         self.0.get(isin).map(Beholdning::antall).unwrap_or(0)
     }
@@ -325,12 +356,13 @@ impl Portefolje {
             Slag::Kjop => {
                 let b = self.0.entry(l.isin.clone()).or_default();
                 b.navn.clone_from(&l.verdipapir);
+                b.deler = b.deler.or(Some(l.antall).filter(|n| n % ANDEL != 0));
                 b.partier.push(Parti { isin: l.isin.clone(), navn: l.verdipapir.clone(), dato: l.dato.clone(), antall: l.antall, kost: belop });
                 Hendelse::KjopMarked { belop }
             }
             Slag::Salg => {
                 let Some(b) = self.0.get_mut(&l.isin).filter(|b| b.antall() >= l.antall) else {
-                    return Err(tr!("{hvor}: salg av {solgt} aksjer i {isin}, men selskapet eier {eid}. Mangler et kjøp i fila, eller i beholdningen 01.01?", hvor, solgt = l.antall, isin = l.isin, eid = self.antall(&l.isin)));
+                    return Err(tr!("{hvor}: salg av {solgt} aksjer i {isin}, men selskapet eier {eid}. Mangler et kjøp i fila, eller i beholdningen 01.01?", hvor, solgt = vis_antall(l.antall), isin = l.isin, eid = vis_antall(self.antall(&l.isin))));
                 };
                 let kost_foer = b.kost();
                 // Først inn, først ut. Av et parti som selges delvis, går en forholdsmessig del av kostprisen.
