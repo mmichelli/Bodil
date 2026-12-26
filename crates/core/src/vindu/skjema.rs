@@ -208,6 +208,7 @@ pub fn les(verdi: Leser, aksjonaerer: &[Leser], poster: &[Leser]) -> (Skjema, Ve
         eierposter: Vec::new(),
         // Leses fra fila, ikke fra feltene: `skjema::fyll_fra_fil`.
         hos_megler: 0,
+        til_gode: 0,
     };
     for (i, a) in aksjonaerer.iter().enumerate() {
         let antall_aksjer = tall(a("antall_aksjer"), format!("aksjonaer.{i}.antall_aksjer"));
@@ -287,6 +288,9 @@ pub fn balanse(s: &Skjema) -> (String, bool) {
     // Det som står hos megler, har ikke et felt i skjemaet: si at det er regnet med.
     if s.hos_megler != 0 {
         tekst = format!("{tekst} {}", tr!("Eiendelene har med {belop} hos megler, slik det står i selskap.yaml.", belop = kr(s.hos_megler)));
+    }
+    if s.til_gode != 0 {
+        tekst = format!("{tekst} {}", tr!("Eiendelene har med {belop} i utbytte til gode, slik det står i selskap.yaml.", belop = kr(s.til_gode)));
     }
     (tekst, gaar_opp)
 }

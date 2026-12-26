@@ -52,6 +52,7 @@ Beregnet ==
      <<"andre_aksjer", bal.andre>>,
      <<"markedsbaserte_aksjer", Marked>>,
      <<"innskudd_hos_megler", bal.megler>>,
+     <<"kortsiktige_fordringer", bal.fordring>>,
      <<"sum_eiendeler", Eiendeler>>,
      <<"aksjekapital", bal.aksjekapital>>,
      <<"overkursfond", bal.overkurs>>,

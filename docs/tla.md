@@ -109,6 +109,7 @@ Slått opp i Norsk Lovtidend 18.12.2026. `lov.py` viser gjeldende tekst, så end
 - **Skatt betales ikke** så lenge det står fremførbart underskudd igjen.
 - **Et avsluttet år er disponert fullt ut:** resultatkontoene går i null.
 - **Et utbytte vedtatt i året og ikke betalt er gjeld** 31.12, og er med i det som er vedtatt.
+- **Et utbytte selskapet har til gode er inntekt det året det ble vedtatt**, like stor som fordringen, og betalingen senere er ikke en ny inntekt. Fordringen står aldri i minus.
 - **Børsnoterte aksjer står aldri over kostpris og aldri under null**, og kontoen hos megleren står aldri i minus.
 - **Penger flyttet mellom banken og megleren, og kjøp av børsnoterte aksjer, er verken inntekt eller kostnad.**
 - **Nedskrivning og reversering endrer aldri skattepliktig inntekt**, og resultatet krone for krone.
@@ -120,9 +121,10 @@ cd tla && java -cp tla2tools.jar tlc2.TLC -config MC.cfg MC.tla
 cd tla && java -cp tla2tools.jar tlc2.TLC -config MCSelskapslaan.cfg MC.tla
 cd tla && java -cp tla2tools.jar tlc2.TLC -config MCUtbytte.cfg MC.tla
 cd tla && java -cp tla2tools.jar tlc2.TLC -config MCMarked.cfg MC.tla
+cd tla && java -cp tla2tools.jar tlc2.TLC -config MCFordring.cfg MC.tla
 ```
 
-Den andre sjekken tar med lån fra et annet selskap (innbetaling, nedbetaling, renter betalt og renter lagt til lånet), med færre hendelser per år. Den tredje tar med utbytte vedtatt i året og ikke betalt. Den fjerde tar med børsnoterte aksjer hos en megler: overføringer, kjøp, salg, utbytte, renter, gebyr, nedskrivning og reversering, fra en åpningsbalanse der aksjene alt er skrevet ned. Med alle hendelsene i ett søk blir det for stort.
+Den andre sjekken tar med lån fra et annet selskap (innbetaling, nedbetaling, renter betalt og renter lagt til lånet), med færre hendelser per år. Den tredje tar med utbytte vedtatt i året og ikke betalt. Den fjerde tar med børsnoterte aksjer hos en megler: overføringer, kjøp, salg, utbytte, renter, gebyr, nedskrivning og reversering, fra en åpningsbalanse der aksjene alt er skrevet ned. Den femte tar med utbytte selskapet har til gode: vedtatt og ikke betalt, sammen med mottatt utbytte, og innbetalingen, fra en åpningsbalanse der det alt står et utbytte til gode. Med alle hendelsene i ett søk blir det for stort.
 
 Den går gjennom rundt 3,6 millioner tilstander og tar et kvarters tid, og kjøres i CI når modellen endres. **Endres den låste modellen i `CLAUDE.md` eller i `bokforing`-skillen, skal `tla/Ekorn.tla` endres i samme PR.**
 
@@ -139,6 +141,7 @@ Hver egenskap i modellen bygger på en bestemmelse du kan slå opp i gjeldende l
 | Skattekostnad som egen linje før årsresultatet | Regnskapsloven § 6-1 | `lov.py rskl 6-1` |
 | Årsregnskapet sendes inn senest én måned etter fastsetting | Regnskapsloven § 8-2 | `lov.py rskl 8-2` |
 | Tre prosent av fritatt utbytte er skattepliktig, unntatt i konsern | Skatteloven § 2-38 | `lov.py sktl 2-38` |
+| Utbytte er inntekt når selskapet får en ubetinget rett til det, altså når det vedtas | Skatteloven § 14-2 og regnskapsloven § 4-1 | `lov.py sktl 14-2` |
 | Konsern krever mer enn 90 % | Skatteloven § 10-4 | `lov.py sktl 10-4` |
 | Hovedbok med bokførings- og kontospesifikasjon | Bokføringsloven § 5 | `lov.py bokfl 5` |
 | Dokumentasjonsdato og dokumentasjonshenvisning på hver postering | Bokføringsforskriften § 3-1 | `lov.py bokff 3-1` |
@@ -167,6 +170,7 @@ Sporsjekken leser kolonnen «Klassifisert som» i transaksjonsloggen. `bokforing
 | `Utbytte vedtatt i året` | Utbytte vedtatt og utbetalt i året |
 | `Utbytte fra datterselskap (NN %)` | Mottatt utbytte, eierandel 20 % eller mer |
 | `Utbytte fra andre aksjer (NN %)` | Mottatt utbytte, eierandel under 20 % |
+| `Utbytte selskapet hadde til gode` | Betaling av et utbytte som ble vedtatt og inntektsført et tidligere år |
 | `Andre finansinntekter` | Renteinntekt fra banken |
 | `Rentekostnader` | Renter belastet av banken |
 | `Andre driftskostnader` | Alle andre utbetalinger |

@@ -79,6 +79,10 @@ aapningsbalanse:
                                      # Paying them this year reduces the debt and is not a
                                      # new cost
   # innskudd_hos_megler: 0           # cash with the broker on 01.01. Optional
+  # utbytte_til_gode: 0              # dividend owed to the company: decided before 01.01 by a
+                                     # company you own shares in, and not yet paid then. It was
+                                     # income in the year it was decided, and is part of
+                                     # annen_egenkapital above. Optional
 
 # Listed shares and units in equity funds in an account with a broker at the start of the
 # year (optional). One entry

@@ -29,7 +29,7 @@ const UTENFOR_RESULTAT: [&str; 5] = ["salgsinntekter", "andre driftsinntekter", 
 /// Linjen for tilknyttet selskap (rskl. § 6-2 A III nr. 4). Et regnskap uten den har slike
 /// eierposter under andre aksjer.
 pub const TILKNYTTET_RAD: &str = "investeringer i tilknyttet selskap";
-const UTENFOR_BALANSE: [&str; 4] = ["langsiktige fordringer", "kortsiktige fordringer", "skyldige offentlige avgifter", "annen kortsiktig gjeld"];
+const UTENFOR_BALANSE: [&str; 3] = ["langsiktige fordringer", "skyldige offentlige avgifter", "annen kortsiktig gjeld"];
 
 fn stor_forbokstav(s: &str) -> String {
     let mut c = s.chars();
@@ -57,7 +57,8 @@ fn hvorfor(h: &Hendelse) -> String {
         Hendelse::NedbetalingLaan { .. } => tr!("Nedbetalingen er større enn utestående lån fra aksjonær."),
         Hendelse::UtbetalingAvsetning { .. } => tr!("Utbetalingen er større enn utestående avsatt utbytte."),
         Hendelse::UtbytteVedtatt { .. } | Hendelse::UtbytteVedtattUbetalt { .. } => tr!("Utbyttet har ikke dekning i opptjent egenkapital i sist godkjente balanse (aksjeloven § 8-1), medregnet det som alt er vedtatt i år. Utbytte av overkurs fører ikke Ekorn."),
-        Hendelse::UtbytteMottatt { .. } => tr!("Eierandelen er ugyldig, eller året har utbytte fra eierposter på 20 % eller mer både over og på eller under 90 %. Det fører ikke Ekorn: avklar det med regnskapsfører."),
+        Hendelse::FordringInnbetalt { .. } => tr!("Innbetalingen er større enn utbyttet selskapet har til gode."),
+        Hendelse::UtbytteMottatt { .. } | Hendelse::UtbytteTilGode { .. } => tr!("Eierandelen er ugyldig, eller året har utbytte fra eierposter på 20 % eller mer både over og på eller under 90 %. Det fører ikke Ekorn: avklar det med regnskapsfører."),
         Hendelse::Salg { .. } => tr!("Kostprisen som går ut er større enn det som står på balanselinjen."),
         Hendelse::SkattBetalt { .. } => tr!("Betalingen er større enn betalbar skatt i balansen."),
         Hendelse::SkattIkkeKrevd { .. } => tr!("Bare betalbar skatt under 100 kr ved inngangen til året kreves ikke inn (skattebetalingsforskriften § 10-4-1), og aldri mer enn det som står igjen. Avklar med regnskapsfører."),
@@ -276,7 +277,7 @@ fn uleselig_tall(y: &Yaml, belop: bool) -> Option<String> {
 }
 
 /// Feltene i `aapningsbalanse`.
-const AAPNINGSFELT: [&str; 9] = ["bankinnskudd", "innskudd_hos_megler", "overkursfond", "annen_egenkapital", "laan_fra_aksjonaer", "andre_langsiktige_laan", "leverandoergjeld", "betalbar_skatt", "avsatt_utbytte"];
+const AAPNINGSFELT: [&str; 10] = ["bankinnskudd", "innskudd_hos_megler", "utbytte_til_gode", "overkursfond", "annen_egenkapital", "laan_fra_aksjonaer", "andre_langsiktige_laan", "leverandoergjeld", "betalbar_skatt", "avsatt_utbytte"];
 
 /// Tallene i selskap.yaml som ikke kan leses, med navnet på feltet.
 fn tallfeil(rot: &Yaml) -> Vec<String> {
@@ -368,7 +369,7 @@ impl Selskap {
             kontaktperson: [tekst(&s["daglig_leder"]), tekst(&s["styreleder"])].into_iter().find(|t| !t.trim().is_empty()).unwrap_or_default(),
             aksjer: rot["aksjonaerer"].as_vec().map(|v| v.iter().filter(|e| !tekst(&e["navn"]).is_empty()).map(|e| e["antall_aksjer"].as_i64().unwrap_or(0)).collect()).unwrap_or_default(),
             eiere: rot["aksjonaerer"].as_vec().map(|v| v.iter().map(|e| (tekst(&e["navn"]), tekst(&e["org_nummer"]))).filter(|(n, _)| !n.is_empty()).collect()).unwrap_or_default(),
-            aapning: Aapning { bank: kr(&a["bankinnskudd"]), megler: kr(&a["innskudd_hos_megler"]), marked: portefolje.kost(), marked_ned: portefolje.nedskrevet(), datter, tilknyttet, andre, aksjekapital, overkurs: kr(&a["overkursfond"]), annen_ek: kr(&a["annen_egenkapital"]), laan: kr(&a["laan_fra_aksjonaer"]), andre_laan: kr(&a["andre_langsiktige_laan"]), lev: kr(&a["leverandoergjeld"]), skatt: kr(&a["betalbar_skatt"]), avsatt: kr(&a["avsatt_utbytte"]), fremfoert: 0, ..Default::default() },
+            aapning: Aapning { bank: kr(&a["bankinnskudd"]), megler: kr(&a["innskudd_hos_megler"]), fordring: kr(&a["utbytte_til_gode"]), marked: portefolje.kost(), marked_ned: portefolje.nedskrevet(), datter, tilknyttet, andre, aksjekapital, overkurs: kr(&a["overkursfond"]), annen_ek: kr(&a["annen_egenkapital"]), laan: kr(&a["laan_fra_aksjonaer"]), andre_laan: kr(&a["andre_langsiktige_laan"]), lev: kr(&a["leverandoergjeld"]), skatt: kr(&a["betalbar_skatt"]), avsatt: kr(&a["avsatt_utbytte"]), fremfoert: 0, ..Default::default() },
             ukjente_aapningsfelt: a.as_hash().map(|h| h.keys().map(tekst).filter(|k| !AAPNINGSFELT.contains(&k.as_str())).collect()).unwrap_or_default(),
             eierposter,
             laangivere: rot["laangivere"].as_vec().map(|v| v.iter().map(|l| (tekst(&l["selskap"]), tekst(&l["org_nummer"]))).filter(|(n, _)| !n.trim().is_empty()).collect()).unwrap_or_default(),
@@ -393,6 +394,8 @@ pub struct Regnskap {
     pub ubetalte: Rader,
     /// «Lån fra selskap»: renter lagt til lånet står her, ikke i banken.
     pub selskapslaan: Rader,
+    /// «Fordringer»: utbytte eierposter har vedtatt og ikke betalt, og det som er betalt inn.
+    pub fordringer: Rader,
     pub logg: Rader,
     /// «Børsnoterte aksjer»: kostpris og nedskrivning 01.01 og 31.12, og årets verdsetting.
     pub boers: Rader,
@@ -508,7 +511,7 @@ pub fn les_regnskap(tekst: &str) -> Result<Regnskap, String> {
     if resultat.is_empty() || balanse.is_empty() {
         return Err(tr!("regnskap.md mangler tabellene for resultatregnskap eller balanse."));
     }
-    Ok(Regnskap { aar, navn, resultat, balanse, skatt: finn_seksjon(&tab, "skattemessig"), utbytte: finn_seksjon(&tab, "utbytte"), ubetalte: finn_seksjon(&tab, "ubetalte regninger"), selskapslaan: finn_seksjon(&tab, "lån fra selskap"), logg: finn_seksjon(&tab, "transaksjonslogg"), boers: finn_seksjon(&tab, "børsnoterte aksjer"), beholdning: finn_seksjon(&tab, "beholdning 31.12"), partier: finn_seksjon(&tab, "partier 31.12") })
+    Ok(Regnskap { aar, navn, resultat, balanse, skatt: finn_seksjon(&tab, "skattemessig"), utbytte: finn_seksjon(&tab, "utbytte"), ubetalte: finn_seksjon(&tab, "ubetalte regninger"), selskapslaan: finn_seksjon(&tab, "lån fra selskap"), fordringer: finn_seksjon(&tab, "fordringer"), logg: finn_seksjon(&tab, "transaksjonslogg"), boers: finn_seksjon(&tab, "børsnoterte aksjer"), beholdning: finn_seksjon(&tab, "beholdning 31.12"), partier: finn_seksjon(&tab, "partier 31.12") })
 }
 
 /// Åpningsbalansen 01.01: fjorårskolonnen i regnskap.md hvis den har tall, ellers selskap.yaml.
@@ -521,7 +524,7 @@ pub fn aapningsbalanse(r: &Regnskap, selskap: Option<&Selskap>) -> Result<(Aapni
                 return Err(tr!("Åpningsbalansen har «{linje}» ulik 0. Det er utenfor det Ekorn kan føre.", linje = navn));
             }
             let f = |p: &str| fjor(p).unwrap_or(0);
-            Aapning { bank, megler: f("innskudd hos megler"), marked: tall(&r.boers, 1, "kostpris 01.01").unwrap_or(0), marked_ned: tall(&r.boers, 1, "nedskrevet 01.01").unwrap_or(0), datter: f("aksjer i datterselskap"), tilknyttet: f(TILKNYTTET_RAD), andre: f("andre aksjer"), aksjekapital, overkurs: f("overkursfond"), annen_ek: f("annen egenkapital"), laan: f("lån fra aksjonær"), andre_laan: f("andre langsiktige lån"), lev: f("leverandørgjeld"), skatt: f("betalbar skatt"), avsatt: f("avsatt utbytte"), fremfoert: 0, ..Default::default() }
+            Aapning { bank, megler: f("innskudd hos megler"), fordring: f("kortsiktige fordringer"), marked: tall(&r.boers, 1, "kostpris 01.01").unwrap_or(0), marked_ned: tall(&r.boers, 1, "nedskrevet 01.01").unwrap_or(0), datter: f("aksjer i datterselskap"), tilknyttet: f(TILKNYTTET_RAD), andre: f("andre aksjer"), aksjekapital, overkurs: f("overkursfond"), annen_ek: f("annen egenkapital"), laan: f("lån fra aksjonær"), andre_laan: f("andre langsiktige lån"), lev: f("leverandørgjeld"), skatt: f("betalbar skatt"), avsatt: f("avsatt utbytte"), fremfoert: 0, ..Default::default() }
         }
         _ => {
             let Some(s) = selskap else { return Err(tr!("regnskap.md har ingen fjorårstall i balansen, og selskap.yaml finnes ikke. Åpningsbalansen kan ikke fastslås.")) };
@@ -620,6 +623,10 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
     }
     if k.contains("lån fra aksjonær") {
         return Ok(if inn { InnskuddEier { belop: b } } else { NedbetalingLaan { belop: b } });
+    }
+    // Utbytte selskapet hadde til gode er ikke en ny inntekt når det kommer inn.
+    if k.contains("hadde til gode") {
+        return krev(true, FordringInnbetalt { belop: b });
     }
     if k.contains("utbytte fra") {
         krev(true, Renteinntekt { belop: b })?;
@@ -738,6 +745,18 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
     if let Some(belop) = renter_lagt_til(r).filter(|b| *b != 0) {
         spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: format!("Renter for {aar} lagt til lånet fra selskap"), bilag: format!("Renteoppgaven fra långiveren for {aar}"), hendelse: Hendelse::RenterLagtTilLaan { belop } });
     }
+    // Utbytte en eierpost har vedtatt og ikke betalt, er ikke en banklinje. Det står under
+    // «Fordringer», én rad per eierpost, med eierandelen.
+    for rad in r.fordringer.iter().filter(|rad| rad.first().is_some_and(|c| norm(c).starts_with(TIL_GODE_RAD))) {
+        let (tekst, belop) = (&rad[0], rad.get(1).and_then(|c| til_ore(c)).unwrap_or(0));
+        if belop == 0 {
+            continue;
+        }
+        let Some(andel) = tekst.rfind("eierandel").and_then(|i| prosent(&tekst[i..])) else {
+            return Err(tr!("«{rad}» under Fordringer mangler eierandelen. Skriv den slik: (eierandel 25 %).", rad = tekst));
+        };
+        spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: tekst.clone(), bilag: "Protokollen fra generalforsamlingen i selskapet som vedtok utbyttet".into(), hendelse: Hendelse::UtbytteTilGode { belop, andel } });
+    }
     // Utbytte vedtatt i året som ikke er betalt, er ikke en banklinje. Det står under «Utbytte».
     if let Some(belop) = vedtatt_ubetalt(r).filter(|b| *b != 0) {
         spor.push(Post { dato: format!("{aar}-12-31"), beskrivelse: format!("Utbytte vedtatt i {aar}, ikke betalt per 31.12"), bilag: "Protokollen fra generalforsamlingen som vedtok utbyttet".into(), hendelse: Hendelse::UtbytteVedtattUbetalt { belop } });
@@ -750,6 +769,9 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
     });
     Ok(spor)
 }
+
+/// Radene under «Fordringer» for utbytte en eierpost har vedtatt i året og ikke betalt.
+pub(crate) const TIL_GODE_RAD: &str = "vedtatt og ikke betalt 31.12";
 
 /// Raden under «Skattemessig» for fjorårets skatt som ikke kreves inn, som et positivt beløp.
 /// Raden står med minus, fordi den trekkes fra skattekostnaden.
@@ -824,6 +846,7 @@ fn egenkontroll(r: &Regnskap, aap: &Aapning) -> Vec<String> {
         ("Utestående avsatt utbytte 01.01", tall(&r.utbytte, 1, "utestående avsatt utbytte 01.01"), aap.avsatt),
         ("Leverandørgjeld 01.01", tall(&r.ubetalte, 1, "leverandørgjeld 01.01"), aap.lev),
         ("Lån fra selskap 01.01", tall(&r.selskapslaan, 1, "lån fra selskap 01.01"), aap.andre_laan),
+        ("Utbytte til gode 01.01", tall(&r.fordringer, 1, "utbytte til gode 01.01"), aap.fordring),
         ("Markedsbaserte aksjer 01.01", tall(&r.balanse, 2, "markedsbaserte aksjer"), aap.marked - aap.marked_ned),
         ("Innskudd hos megler 01.01", tall(&r.boers, 1, "innskudd hos megler 01.01"), aap.megler),
     ] {
@@ -832,6 +855,13 @@ fn egenkontroll(r: &Regnskap, aap: &Aapning) -> Vec<String> {
         }
     }
     avvik.extend(megleravvik(r));
+    // Det selskapet har til gode 31.12 er det samme under «Fordringer» som i balansen.
+    if let Some(til_gode) = tall(&r.fordringer, 1, "utbytte til gode 31.12") {
+        let i_balansen = tall(&r.balanse, 1, "kortsiktige fordringer").unwrap_or(0);
+        if til_gode != i_balansen {
+            avvik.push(tr!("«Utbytte til gode 31.12» er {til_gode}, men «Kortsiktige fordringer» i balansen er {i_balansen}.", til_gode = kr(til_gode), i_balansen = kr(i_balansen)));
+        }
+    }
     if let (Some(b), Some(s)) = (tall(&r.skatt, 1, "beregnet skatt"), tall(&r.resultat, 1, "skattekostnad")) {
         let (k, kilde) = (skatt_ikke_krevd(r).unwrap_or(0), kildeskatt(r).unwrap_or(0));
         if b + kilde - k != s {

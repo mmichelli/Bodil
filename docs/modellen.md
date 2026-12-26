@@ -8,6 +8,8 @@ Ekorn fører etter en bevisst minimal, låst bokføringsmodell. Den dekker det e
 |---|---|
 | Penger inn fra eier | Lån fra aksjonær (gjeld), når teksten sier lån og navngir eieren, eller eieren bekrefter at det er et lån. Flagges hvis beskrivelsen tyder på kapitalforhøyelse eller tilleggsinnbetaling |
 | Utbytte mottatt fra en eierpost | Finansinntekt: utbytte fra datterselskap ved eierandel 20 % eller mer, ellers utbytte fra andre aksjer |
+| Utbytte en eierpost har vedtatt i året og ikke betalt per 31.12 (ikke en banktransaksjon) | Finansinntekt i vedtaksåret, med kortsiktige fordringer som motpost |
+| Penger inn fra en eierpost, bekreftet som betaling av utbytte selskapet hadde til gode | Reduserer kortsiktige fordringer, ikke en ny inntekt |
 | Penger ut til eier, opp til utestående avsatt utbytte | Reduserer avsatt utbytte (gjeld), ikke egenkapital. Flagges hvis selskapet også har lån fra aksjonær |
 | Penger ut til eier, bekreftet som nedbetaling, opp til utestående lån fra aksjonær | Reduserer lån fra aksjonær (gjeld), ikke egenkapital |
 | Penger ut til eier utover det | Flagges: nedbetaling av lån fra aksjonær, utbytte vedtatt i året, lån til aksjonær, eller tilbakebetaling av kapital |
@@ -59,6 +61,16 @@ Det første året i Ekorn finnes ingen `protokoll.md` fra året før. Skyldte se
 Styrets forslag for i fjor er det ordinære utbyttet, og det står alt avsatt. Derfor godtar ikke Ekorn et ordinært utbytte som nytt når det finnes et forslag, og heller ikke et nytt utbytte med samme dato som det avsatte. Gjelder én betaling både det avsatte og et nytt utbytte, deles den. En betaling føres mot det avsatte uten spørsmål bare når beløpet er hele resten, et helt vedtak eller nøyaktig én eiers del. Ellers spør veiviseren.
 
 Et utbytte som ble vedtatt i året og ikke var betalt 31.12, står ikke i bankeksporten. Veiviseren spør om det til slutt. Det føres som avsatt utbytte, og betalingen året etter gjør opp gjelden.
+
+### Utbytte selskapet har til gode
+
+Et utbytte er inntekt det året generalforsamlingen i selskapet som deler ut, vedtok det (skatteloven § 14-2 og regnskapsloven § 4-1), også når pengene kommer året etter. Veiviseren spør derfor til slutt om et selskap dere eier aksjer i, vedtok et utbytte i året som ikke var kommet inn 31.12. Svarer du ja, føres utbyttet som inntekt i året og som «Kortsiktige fordringer» i balansen, med samme linje og samme skatt som et utbytte som er betalt. Protokollen fra den generalforsamlingen er påkrevd bilag.
+
+Året etter spør Ekorn om en innbetaling fra selskapet er den betalingen eller et nytt utbytte. Betalingen reduserer fordringen og er ikke en ny inntekt. `regnskap.md` viser bevegelsen under «Fordringer».
+
+Var det første året i Ekorn et år der selskapet alt hadde et utbytte til gode 01.01, står beløpet som `utbytte_til_gode` under `aapningsbalanse` i `selskap.yaml`.
+
+Dette stopper Ekorn: en innbetaling som er større enn det selskapet har til gode, og et utbytte til gode fra et selskap dere eier over 90 % av i et år der aksjer i et datterselskap er solgt. Blir et utbytte til gode aldri betalt, er det et tap på fordringen, og det fører ikke Ekorn. Andre fordringer enn utbytte (en salgssum som ikke er betalt, lån til andre) fører Ekorn heller ikke, og heller ikke et utbytte til gode på aksjer som står hos megleren.
 
 Viser banken at én eier har fått mer enn aksjene gir rett til, sier `ekorn config` fra, men stopper ikke: én eier kan ha fått pengene for flere.
 

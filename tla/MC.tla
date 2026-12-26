@@ -37,7 +37,7 @@ MCHendelser ==
 \* Nystiftet selskap: aksjekapitalen står i banken. I sjekken av lån fra selskap har
 \* selskapet også lånt 1 av et annet selskap, så nedbetalingen kan treffe taket.
 MCAapning == [bank |-> 30 + MCAndreLaan, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
-              marked |-> 0, markedNed |-> 0, megler |-> 0, aksjekapital |-> 30,
+              marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, aksjekapital |-> 30,
               overkurs |-> 0, annenEK |-> 0, laan |-> 0, andreLaan |-> MCAndreLaan, lev |-> 0, skatt |-> 0,
               avsatt |-> 0, fremfoert |-> 0]
 
@@ -52,7 +52,7 @@ MCUtbytteHendelser ==
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 1, 10}]
 
 MCUtbytteAapning == [bank |-> 62, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
-                     marked |-> 0, markedNed |-> 0, megler |-> 0, aksjekapital |-> 30,
+                     marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 0, aksjekapital |-> 30,
                      overkurs |-> 10, annenEK |-> 12, laan |-> 0, andreLaan |-> 0, lev |-> 0, skatt |-> 0,
                      avsatt |-> 10, fremfoert |-> 0]
 
@@ -70,9 +70,26 @@ MCMarkedHendelser ==
     \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
 
 MCMarkedAapning == [bank |-> 20, datter |-> 0, tilknyttet |-> 0, andre |-> 0,
-                    marked |-> 14, markedNed |-> 4, megler |-> 10, aksjekapital |-> 30,
+                    marked |-> 14, markedNed |-> 4, megler |-> 10, fordring |-> 0,
+                    aksjekapital |-> 30,
                     overkurs |-> 0, annenEK |-> 10, laan |-> 0, andreLaan |-> 0, lev |-> 0,
                     skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
+
+\* Utbytte selskapet har til gode har en egen sjekk (MCFordring.cfg). Selskapet har en
+\* fordring på 10 fra før. Da kan den betales i to deler, betalingen når taket, og et
+\* nytt utbytte til gode kan komme i samme år som det gamle betales. Utbytte til gode
+\* og mottatt utbytte prøves med eierandeler på hver side av 20 % og 90 %.
+MCFordringHendelser ==
+         [type : {"utbytte_til_gode"}, belop : {40}, andel : {1000, 2000, 9001}]
+    \cup [type : {"utbytte_mottatt"}, belop : {40}, andel : {1000, 9001}]
+    \cup [type : {"fordring_innbetalt"}, belop : {4, 10, 40}]
+    \cup [type : {"driftskostnad"}, belop : {10}]
+    \cup [type : {"aarsslutt"}, ubetalt : {0}, avsetning : {0, 10}]
+
+MCFordringAapning == [bank |-> 20, datter |-> 0, tilknyttet |-> 0, andre |-> 10,
+                      marked |-> 0, markedNed |-> 0, megler |-> 0, fordring |-> 10,
+                      aksjekapital |-> 30, overkurs |-> 0, annenEK |-> 10, laan |-> 0,
+                      andreLaan |-> 0, lev |-> 0, skatt |-> 0, avsatt |-> 0, fremfoert |-> 0]
 
 MCInit == Init /\ steg = 0
 

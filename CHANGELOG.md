@@ -119,6 +119,30 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   kontrollen krever at beregnet skatt pluss kildeskatten er skattekostnaden.
 - Tilbakebetaling av for mye trukket kildeskatt, og konto i annen valuta hos megleren, er utenfor.
 
+### Utbytte selskapet har til gode
+
+- **Ny regel i bokføringsmodellen: et utbytte en eierpost har vedtatt i året og ikke betalt per
+  31.12, er inntekt i vedtaksåret** (skatteloven § 14-2 første ledd, regnskapsloven § 4-1), på samme
+  linje og med samme skatt som et mottatt utbytte, og står som «Kortsiktige fordringer» (konto
+  1570). Betalingen året etter reduserer fordringen og er ikke en ny inntekt. Regelen står i
+  tabellen, i `tla/Ekorn.tla` (`UtbytteTilGode` og `FordringInnbetalt`, med egenskapene
+  `FordringErInntekt` og `InnbetaltFordringErIkkeInntekt`) og i `modell.rs`, og er modellsjekket
+  (`tla/MCFordring.cfg`).
+- Veiviseren har et nytt svar på spørsmålet om noe utenfor Ekorn: et selskap dere eier aksjer i,
+  vedtok et utbytte som ikke var kommet inn 31.12. Før stoppet det året. Protokollen fra
+  generalforsamlingen i selskapet som delte ut, er påkrevd bilag.
+- Står det et utbytte til gode, spør Ekorn om en innbetaling fra selskapet er den betalingen eller
+  et nytt utbytte, også når teksten i banken sier utbytte. En innbetaling som er større enn
+  fordringen, stopper.
+- `regnskap.md` har en ny seksjon, «Fordringer», og kontrollen krever at den stemmer med balansen
+  og åpningsbalansen. `selskap.yaml` har et nytt valgfritt felt under `aapningsbalanse`,
+  `utbytte_til_gode`, for det første året i Ekorn.
+- Fordringen følger med til det som sendes inn: «Andre fordringer» i årsregnskapet, kode 1570 i
+  næringsspesifikasjonen, og formuen i skattemeldingen.
+- Utenfor fortsatt: tap på fordringen, en salgssum som ikke er betalt, lån til andre, utbytte til
+  gode på aksjer hos megleren, og et utbytte til gode fra et selskap dere eier over 90 % av i et år
+  der aksjer i et datterselskap er solgt.
+
 ### Aksjefond
 
 - **Andeler i norske aksjefond føres sammen med aksjene hos megleren,** når aksjeandelen i fondet har

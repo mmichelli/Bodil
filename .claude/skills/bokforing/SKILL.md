@@ -20,6 +20,8 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 |---|---|
 | Penger inn fra eier | Lån fra aksjonær (øker gjeld). Se «Innbetaling fra eier» under |
 | Utbytte mottatt fra en eierpost | Utbytte fra datterselskap eller utbytte fra andre aksjer (finansinntekt), etter eierandelen. Se «Utbytte fra eierposter» under |
+| Utbytte en eierpost har vedtatt i året og ikke betalt per 31.12 (ikke en banktransaksjon) | Finansinntekt i vedtaksåret, med kortsiktige fordringer som motpost. Se «Utbytte til gode» under |
+| Penger inn fra en eierpost, bekreftet som betaling av utbytte selskapet hadde til gode, opp til fordringen | Reduserer kortsiktige fordringer. Ikke en ny inntekt. Se «Utbytte til gode» under |
 | Penger ut til eier, opp til utestående avsatt utbytte | Reduserer avsatt utbytte (gjeld). Utbetalingen gjør opp en forpliktelse og rører ikke egenkapitalen. Har selskapet også utestående lån fra aksjonær, **spør** om det er utbytte eller nedbetaling, se «Utbytte eller nedbetaling» under |
 | Penger ut til eier, bekreftet som nedbetaling, opp til utestående lån fra aksjonær | Reduserer lån fra aksjonær (gjeld). Rører verken resultat eller egenkapital |
 | Penger ut til eier utover utestående avsatt utbytte | **Flagg og spør.** Se «Utbetaling uten avsetning» under |
@@ -104,6 +106,22 @@ Knytt hver utbyttebetaling til en eierpost ut fra beskrivelsen i bankeksporten. 
 Merk at feltnavnet `utbytte_fra_datterselskap` også dekker tilknyttet selskap, slik linjen i årsregnskapet gjør. Balanselinjen skiller i tillegg datterselskap fra tilknyttet selskap (se «Datterselskap, tilknyttet selskap eller andre aksjer»). En eierpost på 30 % står derfor under `investeringer_i_tilknyttet_selskap` i balansen, og utbyttet derfra står som `utbytte_fra_datterselskap`. Det er riktig.
 
 **Overgang fra Ekorn 1.1.0 og eldre:** da sto alt utbytte som utbytte fra datterselskap. Står utbytte fra en eierpost under 20 % på den linjen i fjorårets `regnskap.md`, skal du omklassifisere fjorårets beløp til «Utbytte fra andre aksjer» i sammenligningskolonnen. Årsresultatet endres ikke. Skriv omklassifiseringen under Merknader, og ikke endre fjorårets `regnskap.md`.
+
+### Utbytte til gode
+
+Et utbytte er inntekt for selskapet det året generalforsamlingen i selskapet som deler ut, vedtok det, også når pengene kommer året etter: «Fordeler som innvinnes ved overføring fra andre, tas til inntekt når skattyteren får en ubetinget rett til ytelsen» (skatteloven § 14-2 første ledd), og inntekt resultatføres når den er opptjent (regnskapsloven § 4-1).
+
+**Spør alltid** om et selskap dere eier aksjer i, vedtok et utbytte i året som ikke var kommet inn på kontoen 31.12. Det står ikke i bankeksporten.
+
+- Utbyttet føres som finansinntekt på samme linje og med samme skatt som et mottatt utbytte (se «Utbytte fra eierposter» og «Skattekostnad»), med **kortsiktige fordringer** som motpost.
+- `regnskap.md` får seksjonen `## Fordringer` med radene `Utbytte til gode 01.01`, én rad per eierpost `Vedtatt og ikke betalt 31.12: <selskap> (eierandel <x> %)`, `Betalt inn i året` og `**Utbytte til gode 31.12**`. Den siste er lik «Kortsiktige fordringer» i balansen. Eierandelen må stå i raden: kontrollen leser den derfra.
+- Protokollen fra generalforsamlingen i selskapet som delte ut, er påkrevd bilag.
+- Når pengene kommer, klassifiseres banklinjen som `Utbytte selskapet hadde til gode`. Den reduserer fordringen og er ikke en ny inntekt. Står det et utbytte til gode, **spør** om en innbetaling fra eierposten er den betalingen eller et nytt utbytte, også når teksten bare sier utbytte.
+- Det første året i Ekorn står utbyttet selskapet hadde til gode 01.01 som `utbytte_til_gode` under `aapningsbalanse` i `selskap.yaml`.
+
+**Flagg og stopp:** en innbetaling som er større enn fordringen, et utbytte til gode som aldri blir betalt (tap på fordringen), et utbytte til gode fra et selskap med eierandel over 90 % i et år der aksjer i et datterselskap er solgt (fullt fritak avhenger av eierandelen 31.12), et utbytte til gode på børsnoterte aksjer hos megler, og andre fordringer enn utbytte (salgssum til gode, lån til andre). De er utenfor modellen.
+
+For et datterselskap finnes det en regnskapsmessig adgang til å inntektsføre utbyttet i datterselskapets regnskapsår, før vedtaket. Den bruker ikke Ekorn: utbyttet føres det året det vedtas.
 
 ### Ubetalte regninger
 
@@ -208,7 +226,7 @@ Skriv en lesbar markdown-fil med disse seksjonene (ikke skriv fødselsnummer i d
 | Investeringer i tilknyttet selskap | <x> | ... |
 | Andre aksjer | <x> | ... |
 | Langsiktige fordringer | 0 | ... |
-| Kortsiktige fordringer | 0 | ... |
+| Kortsiktige fordringer | <x> | ... |
 | Bankinnskudd | <x> | ... |
 | **Sum eiendeler** | <x> | ... |
 
@@ -319,6 +337,7 @@ Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start c
 | `Utbytte vedtatt i året` | Utbytte vedtatt og utbetalt i året, uten forutgående avsetning |
 | `Utbytte fra datterselskap (NN %)` | Mottatt utbytte, eierandel 20 % eller mer. NN er eierandelen |
 | `Utbytte fra andre aksjer (NN %)` | Mottatt utbytte, eierandel under 20 % |
+| `Utbytte selskapet hadde til gode` | Betaling av et utbytte som ble vedtatt og inntektsført et tidligere år |
 | `Andre finansinntekter` | Renteinntekt fra banken |
 | `Rentekostnader` | Renter belastet av banken på kontoen |
 | `Andre driftskostnader` | Alle andre utbetalinger |

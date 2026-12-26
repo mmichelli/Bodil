@@ -1602,3 +1602,12 @@ en: Tax return: checked. Calculated tax {beregnet}, booked tax expense {foert}: 
 
 nb: Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}: årets skatt og {kildeskatt} i kildeskatt trukket i utlandet.
 en: Tax return: checked. Calculated tax {beregnet}, booked tax expense {foert}: this year's tax and {kildeskatt} in tax withheld abroad.
+
+nb: Innbetalingen er større enn utbyttet selskapet har til gode.
+en: The payment is larger than the dividends the company is owed.
+
+nb: «{rad}» under Fordringer mangler eierandelen. Skriv den slik: (eierandel 25 %).
+en: "{rad}" under Fordringer has no ownership share. Write it like this: (eierandel 25 %).
+
+nb: «Utbytte til gode 31.12» er {til_gode}, men «Kortsiktige fordringer» i balansen er {i_balansen}.
+en: "Utbytte til gode 31.12" is {til_gode}, but "Kortsiktige fordringer" in the balance sheet is {i_balansen}.
