@@ -61,5 +61,17 @@ echo "Bygget target/Ekorn.app ($VERSJON)"
 # En diskfil å dele ut: åpne den og dra appen til Programmer.
 DMG=target/dmg; rm -rf "$DMG" target/Ekorn.dmg; mkdir -p "$DMG"
 cp -R "target/Ekorn.app" "$DMG/"; ln -s /Applications "$DMG/Applications"
-hdiutil create -quiet -volname "Ekorn" -srcfolder "$DMG" -ov -format UDZO target/Ekorn.dmg
+# hdiutil kan feile forbigående på GitHubs Mac-maskiner (ofte «Resource busy» mens systemet
+# ennå leser mappa). Prøv derfor noen ganger, og vis meldingen fra hdiutil hver gang.
+for forsoek in 1 2 3 4; do
+  if hdiutil create -volname "Ekorn" -srcfolder "$DMG" -ov -format UDZO target/Ekorn.dmg; then
+    break
+  fi
+  if [ "$forsoek" = 4 ]; then
+    echo "Kunne ikke lage target/Ekorn.dmg etter fire forsøk." >&2
+    exit 1
+  fi
+  echo "hdiutil feilet (forsøk $forsoek). Venter og prøver igjen." >&2
+  sleep $((forsoek * 5))
+done
 echo "Bygget target/Ekorn.dmg"
