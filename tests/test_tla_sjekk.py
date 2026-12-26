@@ -409,6 +409,44 @@ def test_selskapslaan_gaar_gjennom_tlc() -> None:
         assert any("Andre langsiktige lån" in a for a in ut["avvik"]), ut["avvik"]
 
 
+KILDESKATT = ROT / "tests" / "fixtures" / "regnskap" / "regnskap.kildeskatt.2026.md"
+
+
+def _kildeskatt(endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på året med kildeskatt på utbytte fra utlandet, slik veiviseren
+    skriver det."""
+    tekst = KILDESKATT.read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        sti = Path(tmp) / "regnskap.md"
+        sti.write_text(tekst, encoding="utf-8")
+        return t.sjekk(sti, SELSKAP, _jar())
+
+
+def test_kildeskatt_er_skattekostnad_uten_fradrag() -> None:
+    r = t.les_regnskap(KILDESKATT)
+    assert [h["type"] for h in t.bygg_spor(r, None)] == [
+        "til_megler", "kjop_marked", "driftskostnad", "utbytte_marked", "kildeskatt_marked",
+        "aarsslutt"]
+    ut = _kildeskatt()
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    # Utbyttet er 1 000 kr og kildeskatten 150 kr. Tre prosent regnes av hele utbyttet, og
+    # det blir ingen norsk skatt: skattekostnaden er kildeskatten alene.
+    assert (b["kildeskatt"], b["skattekostnad"], b["betalbar_skatt"]) == (15000, 15000, 0), b
+    assert (b["skattepliktig_utbytte"], b["aarsresultat"]) == (3000, 55000), b
+    assert b["underskudd_til_fremfoering_neste_aar"] == 27000, b
+
+
+def test_kildeskatt_som_ikke_stemmer_fanges() -> None:
+    # Et annet beløp i raden under «Skattemessig» enn i fila fra megleren.
+    rad = "| Kildeskatt på utbytte fra utlandet, uten fradrag i norsk skatt (skatteloven § 16-20) | 150 |"
+    ut = _kildeskatt([(rad, rad.replace("| 150 |", "| 100 |"))])
+    assert any("kildeskatt" in a.lower() for a in ut["avvik"]), ut["avvik"]
+
+
 MEGLER = ROT / "tests" / "fixtures" / "regnskap" / "regnskap.megler.2026.md"
 
 
@@ -483,7 +521,9 @@ def main() -> int:
                test_saft_med_leverandorgjeld, test_skatteetatens_eksempelfiler,
                test_skatt_som_ikke_kreves_inn, test_tilknyttet_selskap,
                test_utbytte_vedtatt_og_ikke_betalt,
-               test_selskapslaan_gaar_gjennom_tlc, test_megler_gaar_gjennom_tlc]
+               test_selskapslaan_gaar_gjennom_tlc, test_megler_gaar_gjennom_tlc,
+               test_kildeskatt_er_skattekostnad_uten_fradrag,
+               test_kildeskatt_som_ikke_stemmer_fanges]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

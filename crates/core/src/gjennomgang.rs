@@ -192,11 +192,14 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 ("Fradrag: driftskostnader og rentekostnader", kroner("andre_driftskostnader") + kroner("rentekostnader")),
                 ("Skattepliktig inntekt før fremført underskudd", tall("skattepliktig_inntekt_foer_fradrag")),
                 ("Anvendt fremført underskudd", tall("anvendt_fremfoert_underskudd")),
-                ("Beregnet skatt (22 %, rundet ned til hele kroner etter skattebetalingsforskriften § 10-4-4)", tall("skattekostnad") + tall("skatt_ikke_krevd")),
+                ("Beregnet skatt (22 %, rundet ned til hele kroner etter skattebetalingsforskriften § 10-4-4)", tall("skattekostnad") + tall("skatt_ikke_krevd") - tall("kildeskatt")),
             ]
             .into_iter()
             // Fjorårets skatt under 100 kr som ikke kreves inn, går ut mot skattekostnaden.
-            .chain((tall("skatt_ikke_krevd") != 0).then(|| [("Avsatt skatt for fjoråret som ikke kreves inn (skattebetalingsforskriften § 10-4-1), trukket fra", -tall("skatt_ikke_krevd")), ("Skattekostnad i resultatregnskapet", tall("skattekostnad"))]).into_iter().flatten())
+            .chain((tall("skatt_ikke_krevd") != 0).then(|| ("Avsatt skatt for fjoråret som ikke kreves inn (skattebetalingsforskriften § 10-4-1), trukket fra", -tall("skatt_ikke_krevd"))))
+            // Kildeskatt trukket i utlandet på utbytte kommer i tillegg til den norske skatten.
+            .chain((tall("kildeskatt") != 0).then(|| ("Kildeskatt trukket i utlandet på utbytte, uten fradrag i norsk skatt (skatteloven § 16-20), lagt til", tall("kildeskatt"))))
+            .chain((tall("skatt_ikke_krevd") != 0 || tall("kildeskatt") != 0).then(|| ("Skattekostnad i resultatregnskapet", tall("skattekostnad"))))
             .chain([
                 ("Underskudd til fremføring neste år", tall("underskudd_til_fremfoering_neste_aar")),
                 ("Utbytte utbetalt til eier i året", tall("utbytte_utbetalt")),

@@ -43,6 +43,7 @@ fn etikett(felt: &str) -> String {
         "anvendt_fremfoert_underskudd" => "Anvendt fremført underskudd".into(),
         "underskudd_til_fremfoering_neste_aar" => "Underskudd til fremføring neste år".into(),
         "skatt_ikke_krevd" => "Avsatt skatt for fjoråret som ikke kreves inn".into(),
+        "kildeskatt" => "Kildeskatt på utbytte fra utlandet".into(),
         "utbytte_vedtatt_i_aaret" => "Utbytte vedtatt i året (sum)".into(),
         "utbytte_vedtatt_ubetalt" => "Utbytte vedtatt i året, ikke betalt per 31.12".into(),
         "utbytte_utbetalt" => "Utbytte utbetalt i året (sum)".into(),
@@ -63,6 +64,7 @@ fn hvorfor(h: &Hendelse) -> String {
         Hendelse::LeverandorBetalt { .. } => tr!("Betalingen er større enn leverandørgjelden i balansen."),
         Hendelse::NedbetalingSelskapslaan { .. } => tr!("Nedbetalingen er større enn utestående lån fra selskap."),
         Hendelse::Aarsslutt { .. } => tr!("Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt i året) har ikke dekning (aksjeloven § 8-1; utbytte av overkurs fører ikke Ekorn), eller netto rentekostnader er over 5 millioner kroner, der rentefradraget kan avskjæres (skatteloven § 6-41). Avklar med regnskapsfører."),
+        Hendelse::KildeskattMarked { .. } => tr!("Kildeskatten er større enn årets utbytte fra aksjene hos megleren, eller større enn det som står på kontoen der. Utbyttet skal stå med hele beløpet, før kildeskatten."),
         Hendelse::FraMegler { .. } | Hendelse::KjopMarked { .. } | Hendelse::KostnadMegler { .. } => tr!("Beløpet er større enn det som står på kontoen hos megleren. Kreditt hos megler fører ikke Ekorn."),
         Hendelse::SalgMarked { .. } => tr!("Kostprisen eller nedskrivningen som går ut, er større enn det børsnoterte aksjer står til i balansen."),
         Hendelse::NedskrivningMarked { .. } => tr!("Nedskrivningen er større enn det de børsnoterte aksjene står til i balansen."),
@@ -590,6 +592,7 @@ pub fn klassifiser(belop: i64, klass: &str, beskrivelse: &str, selskap: Option<&
         ("overføring fra konto hos megler", FraMegler { belop: b }),
         ("kjøp av børsnoterte aksjer", KjopMarked { belop: b }),
         ("utbytte fra børsnoterte aksjer", UtbytteMarked { belop: b }),
+        ("kildeskatt på utbytte fra utlandet", KildeskattMarked { belop: b }),
         ("renter på konto hos megler", RenteMegler { belop: b }),
         ("gebyr hos megler", KostnadMegler { belop: b }),
     ] {
@@ -712,7 +715,7 @@ pub fn bygg_spor(r: &Regnskap, selskap: Option<&Selskap>) -> Result<Vec<Post>, S
     // Linjene fra banken og linjene fra megleren nummereres hver for seg.
     let (mut i_banken, mut hos_megler) = (0, 0);
     for p in spor.iter_mut() {
-        let megler = matches!(p.hendelse, Hendelse::KjopMarked { .. } | Hendelse::SalgMarked { .. } | Hendelse::UtbytteMarked { .. } | Hendelse::RenteMegler { .. } | Hendelse::KostnadMegler { .. });
+        let megler = matches!(p.hendelse, Hendelse::KjopMarked { .. } | Hendelse::SalgMarked { .. } | Hendelse::UtbytteMarked { .. } | Hendelse::KildeskattMarked { .. } | Hendelse::RenteMegler { .. } | Hendelse::KostnadMegler { .. });
         let nr = if megler { &mut hos_megler } else { &mut i_banken };
         *nr += 1;
         if p.bilag.is_empty() {
@@ -756,6 +759,14 @@ pub fn skatt_ikke_krevd(r: &Regnskap) -> Option<i64> {
     tall(&r.skatt, 1, IKKE_KREVD_RAD).map(i64::abs)
 }
 
+/// Raden under «Skattemessige tall» for kildeskatt trukket i utlandet på utbytte.
+pub(crate) const KILDESKATT_RAD: &str = "kildeskatt på utbytte fra utlandet";
+
+/// Kildeskatt trukket i utlandet på årets utbytte. Raden finnes bare når det er noe.
+pub fn kildeskatt(r: &Regnskap) -> Option<i64> {
+    tall(&r.skatt, 1, KILDESKATT_RAD)
+}
+
 /// Raden under «Lån fra selskap» for renter lagt til lånet i året.
 pub(crate) const RENTER_LAGT_TIL_RAD: &str = "renter lagt til lånet";
 
@@ -790,6 +801,7 @@ pub fn rapportert(r: &Regnskap) -> Vec<(&'static str, i64)> {
     ut.push(("anvendt_fremfoert_underskudd", tall(s, 1, "anvendt fremført underskudd")));
     ut.push(("underskudd_til_fremfoering_neste_aar", tall(s, 1, "underskudd til fremføring neste år")));
     ut.push(("skatt_ikke_krevd", skatt_ikke_krevd(r)));
+    ut.push(("kildeskatt", kildeskatt(r)));
     let mot = tall(u, 1, "utbetalt i året mot den avsetningen");
     let vedtatt_betalt = tall(u, 1, "utbytte vedtatt og utbetalt i året");
     let ubetalt = vedtatt_ubetalt(r).unwrap_or(0);
@@ -821,10 +833,15 @@ fn egenkontroll(r: &Regnskap, aap: &Aapning) -> Vec<String> {
     }
     avvik.extend(megleravvik(r));
     if let (Some(b), Some(s)) = (tall(&r.skatt, 1, "beregnet skatt"), tall(&r.resultat, 1, "skattekostnad")) {
-        match skatt_ikke_krevd(r).filter(|k| *k != 0) {
-            None if b != s => avvik.push(tr!("«Beregnet skatt» ({beregnet}) og «Skattekostnad» ({kostnad}) er ulike.", beregnet = kr(b), kostnad = kr(s))),
-            Some(k) if b - k != s => avvik.push(tr!("«Beregnet skatt» ({beregnet}) minus skatt som ikke kreves inn ({ikke_krevd}) skal være «Skattekostnad» ({kostnad}).", beregnet = kr(b), ikke_krevd = kr(k), kostnad = kr(s))),
-            _ => {}
+        let (k, kilde) = (skatt_ikke_krevd(r).unwrap_or(0), kildeskatt(r).unwrap_or(0));
+        if b + kilde - k != s {
+            avvik.push(if kilde != 0 {
+                tr!("«Beregnet skatt» ({beregnet}) pluss kildeskatt ({kildeskatt}) minus skatt som ikke kreves inn ({ikke_krevd}) skal være «Skattekostnad» ({kostnad}).", beregnet = kr(b), kildeskatt = kr(kilde), ikke_krevd = kr(k), kostnad = kr(s))
+            } else if k != 0 {
+                tr!("«Beregnet skatt» ({beregnet}) minus skatt som ikke kreves inn ({ikke_krevd}) skal være «Skattekostnad» ({kostnad}).", beregnet = kr(b), ikke_krevd = kr(k), kostnad = kr(s))
+            } else {
+                tr!("«Beregnet skatt» ({beregnet}) og «Skattekostnad» ({kostnad}) er ulike.", beregnet = kr(b), kostnad = kr(s))
+            });
         }
     }
     avvik

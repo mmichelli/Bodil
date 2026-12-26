@@ -86,9 +86,11 @@ BANKHENDELSER = {"innskudd_eier", "nedbetaling_laan", "utbetaling_avsetning", "u
                  "utbytte_mottatt", "renteinntekt", "debetrente", "driftskostnad", "kjop",
                  "salg", "skatt_betalt", "leverandor_betalt", "laan_fra_selskap",
                  "nedbetaling_selskapslaan", "renter_selskapslaan", "til_megler", "fra_megler",
-                 "kjop_marked", "salg_marked", "utbytte_marked", "rente_megler", "kostnad_megler"}
+                 "kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked",
+                 "rente_megler", "kostnad_megler"}
 # Hendelsene som er en linje i fila fra megleren, og ikke i bankeksporten.
-MEGLERHENDELSER = {"kjop_marked", "salg_marked", "utbytte_marked", "rente_megler", "kostnad_megler"}
+MEGLERHENDELSER = {"kjop_marked", "salg_marked", "utbytte_marked", "kildeskatt_marked",
+                   "rente_megler", "kostnad_megler"}
 
 HVORFOR = {
     "nedbetaling_laan": "Nedbetalingen er større enn utestående lån fra aksjonær.",
@@ -109,6 +111,9 @@ HVORFOR = {
     "fra_megler": "Uttaket er større enn det som står på kontoen hos megleren.",
     "kjop_marked": "Kjøpet er større enn det som står på kontoen hos megleren.",
     "kostnad_megler": "Gebyret er større enn det som står på kontoen hos megleren.",
+    "kildeskatt_marked": "Kildeskatten er større enn årets utbytte fra aksjene hos megleren, "
+                         "eller større enn det som står på kontoen der. Utbyttet skal stå med "
+                         "hele beløpet, før kildeskatten.",
     "salg_marked": "Kostprisen eller nedskrivningen som går ut er større enn det som står "
                    "i balansen, eller resten ville stått over kostpris.",
     "nedskrivning_marked": "Aksjene kan ikke skrives ned til under null.",
@@ -439,6 +444,7 @@ MEGLERBETEGNELSER = [
     ("overføring fra konto hos megler", True, "fra_megler"),
     ("kjøp av børsnoterte aksjer", False, "kjop_marked"),
     ("utbytte fra børsnoterte aksjer", True, "utbytte_marked"),
+    ("kildeskatt på utbytte fra utlandet", False, "kildeskatt_marked"),
     ("renter på konto hos megler", True, "rente_megler"),
     ("gebyr hos megler", False, "kostnad_megler"),
 ]
@@ -521,6 +527,11 @@ def skatt_ikke_krevd(r: dict) -> int | None:
     return None if v is None else abs(v)
 
 
+def kildeskatt(r: dict) -> int | None:
+    """Raden under «Skattemessig» for kildeskatt trukket i utlandet på årets utbytte."""
+    return tall(r["skatt"], 1, "kildeskatt på utbytte fra utlandet")
+
+
 def rapportert(r: dict) -> dict[str, int]:
     """Tallene regnskap.md oppgir for året, i øre. Bare de som finnes."""
     ut: dict[str, int | None] = {}
@@ -534,6 +545,7 @@ def rapportert(r: dict) -> dict[str, int]:
     ut["anvendt_fremfoert_underskudd"] = tall(s, 1, "anvendt fremført underskudd")
     ut["underskudd_til_fremfoering_neste_aar"] = tall(s, 1, "underskudd til fremføring neste år")
     ut["skatt_ikke_krevd"] = skatt_ikke_krevd(r)
+    ut["kildeskatt"] = kildeskatt(r)
     mot = tall(u, 1, "utbetalt i året mot den avsetningen")
     vedtatt_betalt = tall(u, 1, "utbytte vedtatt og utbetalt i året")
     if vedtatt_betalt is not None:
@@ -569,14 +581,20 @@ def egenkontroll(r: dict, aap: dict) -> list[str]:
             avvik.append(f"«{navn}» er {kr(oppgitt)}, men åpningsbalansen har {kr(aapning)}.")
     beregnet_skatt = tall(r["skatt"], 1, "beregnet skatt")
     skattekostnad = tall(r["resultat"], 1, "skattekostnad")
-    ikke_krevd = skatt_ikke_krevd(r)
-    if beregnet_skatt is not None and skattekostnad is not None:
-        if not ikke_krevd and beregnet_skatt != skattekostnad:
-            avvik.append(f"«Beregnet skatt» ({kr(beregnet_skatt)}) og «Skattekostnad» "
-                         f"({kr(skattekostnad)}) er ulike.")
-        elif ikke_krevd and beregnet_skatt - ikke_krevd != skattekostnad:
+    ikke_krevd = skatt_ikke_krevd(r) or 0
+    kilde = kildeskatt(r) or 0
+    if (beregnet_skatt is not None and skattekostnad is not None
+            and beregnet_skatt + kilde - ikke_krevd != skattekostnad):
+        if kilde:
+            avvik.append(f"«Beregnet skatt» ({kr(beregnet_skatt)}) pluss kildeskatt ({kr(kilde)}) "
+                         f"minus skatt som ikke kreves inn ({kr(ikke_krevd)}) skal være "
+                         f"«Skattekostnad» ({kr(skattekostnad)}).")
+        elif ikke_krevd:
             avvik.append(f"«Beregnet skatt» ({kr(beregnet_skatt)}) minus skatt som ikke kreves "
                          f"inn ({kr(ikke_krevd)}) skal være «Skattekostnad» ({kr(skattekostnad)}).")
+        else:
+            avvik.append(f"«Beregnet skatt» ({kr(beregnet_skatt)}) og «Skattekostnad» "
+                         f"({kr(skattekostnad)}) er ulike.")
     return avvik
 
 
@@ -620,7 +638,7 @@ def skriv_modul(mappe: Path, aap: dict, spor: list[dict]) -> None:
         "INVARIANTS\n"
         "    Proevebalanse\n    BalansenGaarOpp\n    HovedbokStemmer\n"
         "    IngenNegativePoster\n    MarkedTilLavesteVerdi\n    VedtattHarDekning\n    UtdelingHarDekning\n"
-        "    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n    IkkeKrevdUnder100\n"
+        "    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n    IkkeKrevdUnder100\n    KildeskattUnderUtbytte\n"
         "    AvsluttetAarErDisponert\n    SporResultat\n",
         encoding="utf-8")
 
@@ -1066,6 +1084,7 @@ ETIKETT = {**{k: v.capitalize() for k, v in RESULTATLINJER.items()},
            "anvendt_fremfoert_underskudd": "Anvendt fremført underskudd",
            "underskudd_til_fremfoering_neste_aar": "Underskudd til fremføring neste år",
            "skatt_ikke_krevd": "Avsatt skatt for fjoråret som ikke kreves inn",
+           "kildeskatt": "Kildeskatt på utbytte fra utlandet",
            "utbytte_vedtatt_i_aaret": "Utbytte vedtatt i året (sum)",
            "utbytte_vedtatt_ubetalt": "Utbytte vedtatt i året, ikke betalt per 31.12",
            "utbytte_utbetalt": "Utbytte utbetalt i året (sum)"}

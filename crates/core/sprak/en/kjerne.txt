@@ -1400,7 +1400,7 @@ nb: Utbyttet har ikke dekning i opptjent egenkapital i sist godkjente balanse (a
 en: The dividend is not covered by retained equity in the last approved balance sheet (aksjeloven § 8-1), counting what has already been decided this year. Ekorn does not handle dividends paid out of share premium.
 
 nb: Året kan ikke avsluttes: utdelingen (avsetning eller utbytte vedtatt i året) har ikke dekning (aksjeloven § 8-1; utbytte av overkurs fører ikke Ekorn), eller netto rentekostnader er over 5 millioner kroner, der rentefradraget kan avskjæres (skatteloven § 6-41). Avklar med regnskapsfører.
-en: The year cannot be closed: the distribution (dividend provided for, or decided during the year) is not covered (aksjeloven § 8-1; Ekorn does not handle dividends paid out of share premium), or net interest costs are above 5 million kroner, where the interest deduction may be limited (skatteloven § 6-41). Check with an accountant.
+en: The year cannot be closed: the distribution (dividend provided for, or decided during the year) is not covered (aksjeloven § 8-1; Ekorn does not handle dividends paid out of share premium), or net interest costs are above 5 million kroner, where the interest deduction may be limited (skatteloven § 6-41). Check with your accountant.
 
 nb: Beløpet er større enn det som står på kontoen hos megleren. Kreditt hos megler fører ikke Ekorn.
 en: The amount is larger than the balance on the broker account. Ekorn does not handle credit with a broker.
@@ -1417,9 +1417,6 @@ en: The reversal is larger than the amount written down. The shares are not writ
 nb: {hvor}: «{isin}» er ikke et gyldig ISIN-nummer. Det står på sluttseddelen og i oversikten hos megleren, og har tolv tegn (for eksempel NO0010096985).
 en: {hvor}: "{isin}" is not a valid ISIN. It is on the contract note and in the broker's overview, and has twelve characters (for example NO0010096985).
 
-nb: {hvor}: {isin} er et utenlandsk verdipapir. Ekorn fører bare aksjer i norske selskaper hos megleren: for utenlandske aksjer gjelder fritaksmetoden ikke alltid, og utbyttet kan være trukket for kildeskatt. Avklar med regnskapsfører.
-en: {hvor}: {isin} is a foreign security. Ekorn only handles shares in Norwegian companies at the broker: for foreign shares the exemption method does not always apply, and tax may have been withheld from the dividend. Check with your accountant.
-
 nb: Fila fra megleren er tom. Den skal ha en overskrift med kolonnene dato, type, verdipapir, isin, antall og belop.
 en: The broker file is empty. It needs a header with the columns dato, type, verdipapir, isin, antall and belop.
 
@@ -1434,9 +1431,6 @@ en: {hvor}: has {felt} fields, but the header has {kolonner}.
 
 nb: {hvor}: datoen {dato} ligger utenfor {aar}. Fila for {aar} skal bare ha linjer fra {aar}.
 en: {hvor}: the date {dato} is outside {aar}. The file for {aar} should only have lines from {aar}.
-
-nb: {hvor}: «{slag}» fører ikke Ekorn. Typene er innskudd, uttak, kjop, salg, utbytte, gebyr og rente. Splitt, fusjon, emisjon, tegningsretter og annet som endrer antall aksjer uten et kjøp eller salg, må avklares med regnskapsfører.
-en: {hvor}: Ekorn does not handle "{slag}". The types are innskudd, uttak, kjop, salg, utbytte, gebyr and rente. A split, merger, share issue, subscription rights or anything else that changes the number of shares without a purchase or sale needs to be checked with your accountant.
 
 nb: {hvor}: «{verdi}» er ikke et gyldig beløp. Beløpet skrives uten fortegn og er større enn null: typen sier om pengene gikk inn eller ut.
 en: {hvor}: "{verdi}" is not a valid amount. Write the amount without a sign and greater than zero: the type says whether the money came in or went out.
@@ -1524,3 +1518,87 @@ en: The guide is waiting for the file with the movements at the broker in {aar} 
 
 nb: {hvor}: et kjøp eller salg må ha antall aksjer eller andeler, over null og med høyst fire desimaler. Her står «{verdi}».
 en: {hvor}: a purchase or sale needs the number of shares or units, above zero and with at most four decimals. It says "{verdi}".
+
+nb: Kildeskatten er større enn årets utbytte fra aksjene hos megleren, eller større enn det som står på kontoen der. Utbyttet skal stå med hele beløpet, før kildeskatten.
+en: The withholding tax is larger than the year's dividends from the shares at the broker, or larger than the cash in the account there. The dividend should be entered in full, before the withholding tax.
+
+nb: «Beregnet skatt» ({beregnet}) pluss kildeskatt ({kildeskatt}) minus skatt som ikke kreves inn ({ikke_krevd}) skal være «Skattekostnad» ({kostnad}).
+en: "Beregnet skatt" ({beregnet}) plus the withholding tax ({kildeskatt}) minus the tax that won't be collected ({ikke_krevd}) should equal "Skattekostnad" ({kostnad}).
+
+nb: Norge
+en: Norway
+
+nb: Sverige
+en: Sweden
+
+nb: Danmark
+en: Denmark
+
+nb: Finland
+en: Finland
+
+nb: Island
+en: Iceland
+
+nb: Tyskland
+en: Germany
+
+nb: Frankrike
+en: France
+
+nb: Nederland
+en: the Netherlands
+
+nb: Belgia
+en: Belgium
+
+nb: Østerrike
+en: Austria
+
+nb: Italia
+en: Italy
+
+nb: Spania
+en: Spain
+
+nb: Portugal
+en: Portugal
+
+nb: Hellas
+en: Greece
+
+nb: Luxembourg
+en: Luxembourg
+
+nb: Polen
+en: Poland
+
+nb: Tsjekkia
+en: Czechia
+
+nb: Slovakia
+en: Slovakia
+
+nb: Slovenia
+en: Slovenia
+
+nb: Kroatia
+en: Croatia
+
+nb: {hvor}: «{slag}» fører ikke Ekorn. Typene er innskudd, uttak, kjop, salg, utbytte, kildeskatt, gebyr og rente. Splitt, fusjon, emisjon, tegningsretter og annet som endrer antall aksjer uten et kjøp eller salg, må avklares med regnskapsfører.
+en: {hvor}: Ekorn does not handle "{slag}". The types are innskudd, uttak, kjop, salg, utbytte, kildeskatt, gebyr and rente. A split, merger, share issue, subscription rights or anything else that changes the number of shares without a purchase or sale needs to be checked with your accountant.
+
+nb: {hvor}: {isin} har landkoden {kode}. Ekorn fører aksjer i selskaper i Norge og i disse EØS-landene: Sverige, Danmark, Finland, Island, Tyskland, Frankrike, Nederland, Belgia, Østerrike, Italia, Spania, Portugal, Hellas, Luxembourg, Polen, Tsjekkia, Slovakia, Slovenia og Kroatia. Utenfor EØS gjelder fritaksmetoden ikke for slike aksjer, og i et lavskatteland gjelder den ikke alltid (skatteloven § 2-38 tredje ledd). Avklar med regnskapsfører.
+en: {hvor}: {isin} has the country code {kode}. Ekorn books shares in companies in Norway and in these EEA countries: Sweden, Denmark, Finland, Iceland, Germany, France, the Netherlands, Belgium, Austria, Italy, Spain, Portugal, Greece, Luxembourg, Poland, Czechia, Slovakia, Slovenia and Croatia. Outside the EEA the exemption method doesn't cover such shares, and in a low-tax country it doesn't always apply (skatteloven § 2-38 third paragraph). Check with your accountant.
+
+nb: {hvor}: kildeskatt på {isin}, som er et norsk verdipapir. Et norsk selskap trekker ikke kildeskatt av utbytte til et norsk selskap. Er det et gebyr, skriv typen gebyr.
+en: {hvor}: withholding tax on {isin}, which is a Norwegian security. A Norwegian company doesn't withhold tax on dividends to a Norwegian company. If it is a fee, use the type gebyr.
+
+nb: {hvor}: kildeskatt på {belop} fra {isin}, men årets utbytte derfra er {utbytte} så langt. Utbyttet skal stå i fila med hele beløpet, før kildeskatten er trukket, og kildeskatten på en egen linje.
+en: {hvor}: withholding tax of {belop} from {isin}, but the year's dividends from it are {utbytte} so far. Enter the dividend in the file in full, before the withholding tax, and the withholding tax on a line of its own.
+
+nb: Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}: årets skatt og {kildeskatt} i kildeskatt trukket i utlandet, minus {ikke_krevd} i skatt for fjoråret som ikke kreves inn.
+en: Tax return: checked. Calculated tax {beregnet}, booked tax expense {foert}: this year's tax and {kildeskatt} in tax withheld abroad, minus {ikke_krevd} in tax for last year that won't be collected.
+
+nb: Skattemelding: kontrollert. Beregnet skatt {beregnet}, ført skattekostnad {foert}: årets skatt og {kildeskatt} i kildeskatt trukket i utlandet.
+en: Tax return: checked. Calculated tax {beregnet}, booked tax expense {foert}: this year's tax and {kildeskatt} in tax withheld abroad.

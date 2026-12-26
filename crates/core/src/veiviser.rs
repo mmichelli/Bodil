@@ -672,7 +672,7 @@ fn bilagskrav(id: &str, l: &Banklinje, h: &Hendelse, automatisk: bool, vedtak: O
         // Det som skjer hos megleren, er dokumentert av oversikten derfra over årets transaksjoner,
         // som kreves én gang. Nedskrivning og reversering er ikke en linje på en konto: oppgaven
         // over beholdningen 31.12 kreves i steget om den.
-        KjopMarked { .. } | SalgMarked { .. } | TilMegler { .. } | FraMegler { .. } | UtbytteMarked { .. } | RenteMegler { .. } | KostnadMegler { .. } | NedskrivningMarked { .. } | ReverseringMarked { .. } => return None,
+        KjopMarked { .. } | SalgMarked { .. } | TilMegler { .. } | FraMegler { .. } | UtbytteMarked { .. } | KildeskattMarked { .. } | RenteMegler { .. } | KostnadMegler { .. } | NedskrivningMarked { .. } | ReverseringMarked { .. } => return None,
     };
     Some(Bilagskrav { id: id.into(), gjelder: format!("{} {} ({})", dato_no(&l.dato), l.beskrivelse, kr(l.belop)), dokument, hvorfor, paakrevd })
 }
@@ -798,6 +798,7 @@ fn betegnelse(h: &Hendelse) -> String {
         KjopMarked { .. } => tr!("Kjøp av børsnoterte aksjer"),
         SalgMarked { kost, nedskrevet, .. } => tr!("Salg av børsnoterte aksjer (kostpris {kost}, nedskrevet {ned})", kost = t(kost).replace(' ', ""), ned = t(nedskrevet).replace(' ', "")),
         UtbytteMarked { .. } => tr!("Utbytte fra børsnoterte aksjer"),
+        KildeskattMarked { .. } => tr!("Kildeskatt på utbytte fra utlandet"),
         RenteMegler { .. } => tr!("Renter på konto hos megler"),
         KostnadMegler { .. } => tr!("Gebyr hos megler"),
         NedskrivningMarked { .. } => tr!("Nedskrivning av børsnoterte aksjer til markedsverdi"),
@@ -2060,21 +2061,34 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     if med_megler {
         let papir = |isin: &str, navn: &str| if navn.is_empty() { isin.to_string() } else { format!("{navn} ({isin})") };
         let papirer = portefolje.verdipapirer();
+        let norsk = crate::megler::norsk;
+        let land = |isin: &str| crate::megler::land(isin).unwrap_or_default();
         if !papirer.is_empty() {
+            let utenlandsk = papirer.iter().any(|(isin, _)| !norsk(isin));
             let liste = papirer.iter().map(|(isin, navn)| papir(isin, navn)).collect::<Vec<_>>().join(", ");
+            let mut hjelp = vec![
+                tr!("Ekorn fører aksjer i norske selskaper som handles på børs. Gevinst er skattefri og tap gir ikke fradrag (fritaksmetoden, skatteloven § 2-38), og tre prosent av utbyttet er skattepliktig."),
+                tr!("Andeler i norske aksjefond fører Ekorn når aksjeandelen i fondet har vært over 80 prosent ved inngangen til hvert år selskapet har eid andelene. Da gjelder fritaksmetoden hele gevinsten og utdelingen (skatteloven § 10-20). Aksjeandelen står i årsoppgaven fra fondet."),
+            ];
+            if utenlandsk {
+                hjelp.push(tr!("Aksjer i selskaper som hører hjemme i et annet EØS-land, fører Ekorn som norske aksjer: fritaksmetoden gjelder også for dem (skatteloven § 2-38 annet ledd a). Landkoden i ISIN-nummeret sier hvor verdipapiret er utstedt. Du bekrefter at selskapet hører hjemme i det landet."));
+                hjelp.push(tr!("Et depotbevis på en aksje i et selskap utenfor EØS (for eksempel et svensk depotbevis, SDR), et fond og et børshandlet fond med utenlandsk ISIN-nummer er ikke en aksje i et selskap i landet. Da er svaret nei."));
+                hjelp.push(tr!("Har landet trukket kildeskatt av utbyttet, står utbyttet i fila med hele beløpet og kildeskatten på en egen linje. Kildeskatten gir ikke fradrag i norsk skatt (skatteloven § 16-20 første ledd)."));
+            }
+            hjelp.push(tr!("Andre fond (kombinasjonsfond, rentefond, børshandlede fond og utenlandske fond), egenkapitalbevis, obligasjoner, tegningsretter og andre verdipapirer fører Ekorn ikke, selv om nummeret (ISIN) begynner på NO. For slike fond gjelder fritaksmetoden bare aksjeandelen."));
+            hjelp.push(tr!("Et selskap som er registrert i utlandet, er ikke norsk, selv om aksjen handles i Oslo."));
             let s = Spoersmaal {
                 gjelder: liste.clone(),
-                lov: vec!["sktl 2-38".into(), "sktl 10-20".into()],
+                lov: ["sktl 2-38", "sktl 10-20"].into_iter().chain(utenlandsk.then_some("sktl 16-20")).map(String::from).collect(),
                 ..enkelt(
                     "megler_papirer",
                     tr!("Det selskapet har hatt hos megleren"),
-                    tr!("Er alt dette aksjer i norske aksjeselskaper og allmennaksjeselskaper, eller andeler i norske aksjefond? {liste}", liste),
-                    vec![
-                        tr!("Ekorn fører aksjer i norske selskaper som handles på børs. Gevinst er skattefri og tap gir ikke fradrag (fritaksmetoden, skatteloven § 2-38), og tre prosent av utbyttet er skattepliktig."),
-                        tr!("Andeler i norske aksjefond fører Ekorn når aksjeandelen i fondet har vært over 80 prosent ved inngangen til hvert år selskapet har eid andelene. Da gjelder fritaksmetoden hele gevinsten og utdelingen (skatteloven § 10-20). Aksjeandelen står i årsoppgaven fra fondet."),
-                        tr!("Andre fond (kombinasjonsfond, rentefond, børshandlede fond og utenlandske fond), egenkapitalbevis, obligasjoner, tegningsretter og andre verdipapirer fører Ekorn ikke, selv om nummeret (ISIN) begynner på NO. For slike fond gjelder fritaksmetoden bare aksjeandelen."),
-                        tr!("Et selskap som er registrert i utlandet, er ikke norsk, selv om aksjen handles i Oslo."),
-                    ],
+                    if utenlandsk {
+                        tr!("Er alt dette aksjer i selskaper som hører hjemme i Norge eller et annet EØS-land, eller andeler i norske aksjefond? {liste}", liste)
+                    } else {
+                        tr!("Er alt dette aksjer i norske aksjeselskaper og allmennaksjeselskaper, eller andeler i norske aksjefond? {liste}", liste)
+                    },
+                    hjelp,
                     vec![
                         valg("ja", &tr!("Ja, alt er aksjer i norske selskaper"), &tr!("Da fører Ekorn kjøp, salg og utbytte etter fritaksmetoden.")),
                         Valg {
@@ -2083,11 +2097,15 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
                                 .map(|(isin, navn)| Felt {
                                     id: isin.clone(),
                                     ledetekst: papir(isin, navn),
-                                    slag: Feltslag::Valg(vec![("aksje".into(), tr!("Aksje i norsk selskap")), ("fond".into(), tr!("Andel i norsk aksjefond, med aksjeandel over 80 prosent hvert år selskapet har eid det"))]),
+                                    slag: Feltslag::Valg(if norsk(isin) {
+                                        vec![("aksje".into(), tr!("Aksje i norsk selskap")), ("fond".into(), tr!("Andel i norsk aksjefond, med aksjeandel over 80 prosent hvert år selskapet har eid det"))]
+                                    } else {
+                                        vec![("aksje".into(), tr!("Aksje i et selskap som hører hjemme i {land}", land = land(isin)))]
+                                    }),
                                     valgfritt: false,
                                 })
                                 .collect(),
-                            ..valg("fond", &tr!("Alt er aksjer i norske selskaper eller andeler i norske aksjefond"), &tr!("Da fører Ekorn andelene som aksjene: gevinst er skattefri, tap gir ikke fradrag, og tre prosent av en utdeling er skattepliktig."))
+                            ..valg("fond", &if utenlandsk { tr!("Alt er aksjer i selskaper i landet som står ved hvert av dem, eller andeler i norske aksjefond") } else { tr!("Alt er aksjer i norske selskaper eller andeler i norske aksjefond") }, &tr!("Da fører Ekorn andelene som aksjene: gevinst er skattefri, tap gir ikke fradrag, og tre prosent av en utdeling er skattepliktig."))
                         },
                         utenfor("nei", &tr!("Nei, noe av det er andre fond, andre verdipapirer eller aksjer i utenlandske selskaper"), &tr!("Det er utenfor det Ekorn fører i dag. Året stopper, og en regnskapsfører må føre det.")),
                     ],
@@ -2104,10 +2122,13 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
             }
             for (isin, navn) in &papirer {
                 match (svar.valg.as_str(), svar.felt.get(isin).map(String::as_str)) {
-                    ("fond", Some("fond")) => {
+                    ("fond", Some("fond")) if norsk(isin) => {
                         fond.insert(isin.clone());
                     }
-                    ("fond", Some("aksje")) | ("ja", _) => {}
+                    ("fond", Some("aksje")) => {}
+                    ("ja", _) if norsk(isin) => {}
+                    // Et utenlandsk verdipapir føres bare når eieren har bekreftet landet.
+                    _ if !norsk(isin) => spoer!(Spoersmaal { feil: Some(tr!("{papir} har et utenlandsk ISIN-nummer ({land}). Velg alternativet under, og bekreft der at selskapet hører hjemme i {land}.", papir = papir(isin, navn), land = land(isin))), ..s }),
                     _ => spoer!(Spoersmaal { feil: Some(tr!("Velg hva {papir} er: aksje i norsk selskap, eller andel i norsk aksjefond.", papir = papir(isin, navn))), ..s }),
                 }
                 // Aksjer handles ikke i deler.
@@ -2567,6 +2588,10 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
         let (ikke_krevd, skatt) = (foer.res.ikke_krevd, aarets_skatt.max(0));
         merknader.legg(|| tr!("Skattekostnaden for {aar} er {kostnad}: årets skatt er {skatt}, og {ikke_krevd} i skatt for {fjoraar} som ikke kreves inn, trekkes fra. Derfor kan den bli negativ, og årsresultatet blir like mye høyere.", aar, kostnad = kr(skatt - ikke_krevd), skatt = kr(skatt), ikke_krevd = kr(ikke_krevd), fjoraar = aar - 1));
     }
+    if foer.res.kildeskatt > 0 {
+        let kildeskatt = foer.res.kildeskatt;
+        merknader.legg(|| tr!("{kildeskatt} er trukket i kildeskatt i utlandet på årets utbytte. Den står i skattekostnaden, og gir verken fradrag i inntekten eller i norsk skatt (skatteloven § 16-20 første ledd). Har landet trukket mer enn skatteavtalen med Norge tillater, kan det overskytende søkes tilbake derfra. En slik tilbakebetaling fører Ekorn ikke: avklar den med regnskapsfører.", kildeskatt = kr(kildeskatt)));
+    }
     let meglerdel = med_megler.then_some(Meglerdel { portefolje: &portefolje, verdier: &markedsverdier, fond: &fond, reversert: reversert_31_12, nedskrevet: nedskrevet_31_12 });
     let md = skriv_md(g, &aapning, &foer, &slutt, &fjortall, &fjor_resultat, &logg, &ubetalte, &etter_svar, &merknader.md, laan_kortsiktig, renter_lagt_til, ikke_forfalt, &salg, meglerdel.as_ref());
     // Det ferdige regnskapet må gå gjennom samme kontroll som `ekorn sjekk`.
@@ -2705,7 +2730,7 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
         ("Skattepliktig inntekt før fradrag", f.skl_inntekt),
         ("Anvendt fremført underskudd", f.anvendt),
         ("Skattepliktig inntekt", f.skl_inntekt - f.anvendt),
-        ("Beregnet skatt (22 %)", f.skattekostnad + f.skatt_ikke_krevd),
+        ("Beregnet skatt (22 %)", f.skattekostnad + f.skatt_ikke_krevd - f.kildeskatt),
     ] {
         if med_megler || navn != NEDSKRIVNING_SKATT {
             ut += &en(navn, v);
@@ -2714,6 +2739,10 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
     // Fjorårets skatt som ikke kreves inn, trekkes fra skattekostnaden (spor::IKKE_KREVD_RAD).
     if f.skatt_ikke_krevd != 0 {
         ut += &en(&format!("Avsatt skatt for {} som ikke kreves inn (skattebetalingsforskriften § 10-4-1)", aar - 1), -f.skatt_ikke_krevd);
+    }
+    // Kildeskatt trukket i utlandet legges til skattekostnaden (spor::KILDESKATT_RAD).
+    if f.kildeskatt != 0 {
+        ut += &en("Kildeskatt på utbytte fra utlandet, uten fradrag i norsk skatt (skatteloven § 16-20)", f.kildeskatt);
     }
     ut += &en("**Underskudd til fremføring neste år**", slutt.fremfoert);
     ut += &format!("\n## Utbytte\n{hode1}");
@@ -2763,7 +2792,10 @@ fn skriv_md(g: &Grunnlag, aap: &crate::modell::Aapning, foer: &Tilstand, slutt: 
     if let Some(m) = megler {
         let fondene: Vec<String> = m.portefolje.verdipapirer().into_iter().filter(|(isin, _)| m.fond.contains(isin)).map(|(isin, navn)| if navn.is_empty() { isin } else { format!("{navn} ({isin})") }).collect();
         let om_fond = if fondene.is_empty() { String::new() } else { format!(" Disse er andeler i aksjefond, og står sammen med aksjene: {}.", fondene.join(", ")) };
-        ut += &format!("\n## Børsnoterte aksjer\nAksjer i norske børsnoterte selskaper på konto hos megler. De står til det laveste av kostpris og markedsverdi 31.12, hvert selskap for seg (regnskapsloven § 5-2).{om_fond}\n\n{hode1}");
+        let utland: Vec<String> = m.portefolje.verdipapirer().into_iter().filter(|(isin, _)| !crate::megler::norsk(isin)).map(|(isin, navn)| format!("{} ({isin}, {})", if navn.is_empty() { "Aksje" } else { &navn }, crate::megler::land_nb(&isin).unwrap_or_default())).collect();
+        let om_fond = if utland.is_empty() { om_fond } else { format!("{om_fond} Disse er aksjer i selskaper i andre EØS-land: {}.", utland.join(", ")) };
+        let hvilke = if utland.is_empty() { "Aksjer i norske børsnoterte selskaper" } else { "Aksjer i børsnoterte selskaper i Norge og andre EØS-land" };
+        ut += &format!("\n## Børsnoterte aksjer\n{hvilke} på konto hos megler. De står til det laveste av kostpris og markedsverdi 31.12, hvert selskap for seg (regnskapsloven § 5-2).{om_fond}\n\n{hode1}");
         for (navn, v) in [
             ("Innskudd hos megler 01.01", aap.megler),
             ("Kostpris 01.01", aap.marked),
@@ -2874,6 +2906,9 @@ fn noter(g: &Grunnlag, slutt: &Tilstand, laan_kortsiktig: bool, renter_lagt_til:
             kr(f.reversert)
         );
         note("Børsnoterte aksjer", tekst);
+    }
+    if f.kildeskatt != 0 {
+        note("Skattekostnad", format!("Skattekostnaden inneholder {} i kildeskatt trukket i utlandet på utbytte. Den gir ikke fradrag i norsk skatt.", kr(f.kildeskatt)));
     }
     let ek_slutt = slutt.egenkapital();
     let utdelt = f.vedtatt + f.avsetning;

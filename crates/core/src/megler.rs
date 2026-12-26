@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 
 use crate::modell::Hendelse;
 use crate::regnskap::{kr, norm, til_ore};
-use crate::tr;
+use crate::{n_, tr};
 use crate::veiviser::{csv_felt, dato_no, iso_dato, Banklinje};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,6 +24,8 @@ pub enum Slag {
     Kjop,
     Salg,
     Utbytte,
+    /// Kildeskatt trukket i utlandet på et utbytte. Utbyttet står med hele beløpet.
+    Kildeskatt,
     Gebyr,
     Rente,
 }
@@ -67,6 +69,9 @@ struct Beholdning {
     nedskrevet: i64,
     /// Et antall selskapet har kjøpt som ikke er helt: bare andeler i fond handles i deler.
     deler: Option<i64>,
+    /// Årets utbytte fra verdipapiret, og kildeskatten som er trukket av det.
+    utbytte: i64,
+    kildeskatt: i64,
 }
 
 impl Beholdning {
@@ -101,14 +106,60 @@ pub fn gyldig_isin(isin: &str) -> bool {
     sum % 10 == 0
 }
 
-/// Stopper på det som ikke er en aksje i et norsk selskap. Et norsk ISIN kan også være et fond
-/// eller en obligasjon: det spør veiviseren om.
+/// Landet de to første tegnene i et ISIN-nummer står for, når Ekorn fører aksjer i selskaper
+/// derfra: Norge, og EØS-land der den alminnelige selskapsskatten ligger godt over to
+/// tredjedeler av den norske, så landet ikke er et lavskatteland (skatteloven § 10-63).
+/// Fritaksmetoden gjelder da som for norske aksjer (§ 2-38 annet ledd a og tredje ledd a).
+/// Landkoden sier hvor verdipapiret er utstedt: veiviseren spør om selskapet hører hjemme der.
+pub fn land_nb(isin: &str) -> Option<&'static str> {
+    Some(match isin.get(..2)? {
+        "NO" => n_!("Norge"),
+        "SE" => n_!("Sverige"),
+        "DK" => n_!("Danmark"),
+        "FI" => n_!("Finland"),
+        "IS" => n_!("Island"),
+        "DE" => n_!("Tyskland"),
+        "FR" => n_!("Frankrike"),
+        "NL" => n_!("Nederland"),
+        "BE" => n_!("Belgia"),
+        "AT" => n_!("Østerrike"),
+        "IT" => n_!("Italia"),
+        "ES" => n_!("Spania"),
+        "PT" => n_!("Portugal"),
+        "GR" => n_!("Hellas"),
+        "LU" => n_!("Luxembourg"),
+        "PL" => n_!("Polen"),
+        "CZ" => n_!("Tsjekkia"),
+        "SK" => n_!("Slovakia"),
+        "SI" => n_!("Slovenia"),
+        "HR" => n_!("Kroatia"),
+        _ => return None,
+    })
+}
+
+/// Landet slik det vises til eieren. I regnskap.md står det på bokmål ([`land_nb`]).
+pub fn land(isin: &str) -> Option<String> {
+    land_nb(isin).map(crate::sprak::tr)
+}
+
+/// Om verdipapiret er utstedt i Norge.
+pub fn norsk(isin: &str) -> bool {
+    isin.starts_with("NO")
+}
+
+/// Stopper på verdipapirer fra land Ekorn ikke fører aksjer fra. Et ISIN-nummer fra et land på
+/// lista kan også være et fond, et depotbevis eller en obligasjon: det spør veiviseren om.
 fn kontroller_isin(isin: &str, hvor: &str) -> Result<(), String> {
     if !gyldig_isin(isin) {
         return Err(tr!("{hvor}: «{isin}» er ikke et gyldig ISIN-nummer. Det står på sluttseddelen og i oversikten hos megleren, og har tolv tegn (for eksempel NO0010096985).", hvor, isin));
     }
-    if !isin.starts_with("NO") {
-        return Err(tr!("{hvor}: {isin} er et utenlandsk verdipapir. Ekorn fører bare aksjer i norske selskaper hos megleren: for utenlandske aksjer gjelder fritaksmetoden ikke alltid, og utbyttet kan være trukket for kildeskatt. Avklar med regnskapsfører.", hvor, isin));
+    if land(isin).is_none() {
+        return Err(tr!(
+            "{hvor}: {isin} har landkoden {kode}. Ekorn fører aksjer i selskaper i Norge og i disse EØS-landene: Sverige, Danmark, Finland, Island, Tyskland, Frankrike, Nederland, Belgia, Østerrike, Italia, Spania, Portugal, Hellas, Luxembourg, Polen, Tsjekkia, Slovakia, Slovenia og Kroatia. Utenfor EØS gjelder fritaksmetoden ikke for slike aksjer, og i et lavskatteland gjelder den ikke alltid (skatteloven § 2-38 tredje ledd). Avklar med regnskapsfører.",
+            hvor,
+            isin,
+            kode = &isin[..2]
+        ));
     }
     Ok(())
 }
@@ -140,14 +191,18 @@ pub fn les_megler(csv: &str, aar: i32) -> Result<Vec<Meglerlinje>, String> {
             "kjop" => Slag::Kjop,
             "salg" => Slag::Salg,
             "utbytte" => Slag::Utbytte,
+            "kildeskatt" => Slag::Kildeskatt,
             "gebyr" => Slag::Gebyr,
             "rente" => Slag::Rente,
-            _ => return Err(tr!("{hvor}: «{slag}» fører ikke Ekorn. Typene er innskudd, uttak, kjop, salg, utbytte, gebyr og rente. Splitt, fusjon, emisjon, tegningsretter og annet som endrer antall aksjer uten et kjøp eller salg, må avklares med regnskapsfører.", hvor, slag = felt[k_type])),
+            _ => return Err(tr!("{hvor}: «{slag}» fører ikke Ekorn. Typene er innskudd, uttak, kjop, salg, utbytte, kildeskatt, gebyr og rente. Splitt, fusjon, emisjon, tegningsretter og annet som endrer antall aksjer uten et kjøp eller salg, må avklares med regnskapsfører.", hvor, slag = felt[k_type])),
         };
         let belop = til_ore(&felt[k_belop]).filter(|b| *b > 0).ok_or_else(|| tr!("{hvor}: «{verdi}» er ikke et gyldig beløp. Beløpet skrives uten fortegn og er større enn null: typen sier om pengene gikk inn eller ut.", hvor, verdi = felt[k_belop]))?;
-        let gjelder_papir = matches!(slag, Slag::Kjop | Slag::Salg | Slag::Utbytte);
+        let gjelder_papir = matches!(slag, Slag::Kjop | Slag::Salg | Slag::Utbytte | Slag::Kildeskatt);
         if gjelder_papir {
             kontroller_isin(&felt[k_isin], &hvor)?;
+        }
+        if slag == Slag::Kildeskatt && norsk(&felt[k_isin]) {
+            return Err(tr!("{hvor}: kildeskatt på {isin}, som er et norsk verdipapir. Et norsk selskap trekker ikke kildeskatt av utbytte til et norsk selskap. Er det et gebyr, skriv typen gebyr.", hvor, isin = felt[k_isin]));
         }
         let antall = if matches!(slag, Slag::Kjop | Slag::Salg) { antall(&felt[k_antall], &hvor)? } else { 0 };
         let verdipapir = felt[k_papir].replace('|', "/").split_whitespace().collect::<Vec<_>>().join(" ");
@@ -158,7 +213,8 @@ pub fn les_megler(csv: &str, aar: i32) -> Result<Vec<Meglerlinje>, String> {
     if ut.first().map(|l| &l.dato) > ut.last().map(|l| &l.dato) {
         ut.reverse();
     }
-    ut.sort_by(|a, b| a.dato.cmp(&b.dato));
+    // Kildeskatten er trukket av et utbytte, og føres etter utbyttene samme dag.
+    ut.sort_by(|a, b| (&a.dato, a.slag == Slag::Kildeskatt).cmp(&(&b.dato, b.slag == Slag::Kildeskatt)));
     // Nummeret følger rekkefølgen linjene føres i.
     for (i, l) in ut.iter_mut().enumerate() {
         l.nr = i + 1;
@@ -188,6 +244,7 @@ impl Meglerlinje {
             Slag::Kjop => format!("Kjøp {} {papir}", vis_antall(self.antall)),
             Slag::Salg => format!("Salg {} {papir}", vis_antall(self.antall)),
             Slag::Utbytte => format!("Utbytte {papir}"),
+            Slag::Kildeskatt => format!("Kildeskatt {papir}"),
             Slag::Gebyr => "Gebyr hos megleren".into(),
             Slag::Rente => "Renter fra megleren".into(),
         }
@@ -348,10 +405,20 @@ impl Portefolje {
             Slag::Gebyr => Hendelse::KostnadMegler { belop },
             Slag::Rente => Hendelse::RenteMegler { belop },
             Slag::Utbytte => {
-                if !self.0.contains_key(&l.isin) {
+                let Some(b) = self.0.get_mut(&l.isin) else {
                     return Err(tr!("{hvor}: utbytte fra {isin}, som selskapet ikke har eid hos megleren. Mangler et kjøp i fila, eller i beholdningen 01.01?", hvor, isin = l.isin));
-                }
+                };
+                b.utbytte += belop;
                 Hendelse::UtbytteMarked { belop }
+            }
+            Slag::Kildeskatt => {
+                // Et verdipapir selskapet ikke har eid, har ikke gitt utbytte.
+                let b = self.0.entry(l.isin.clone()).or_default();
+                if b.kildeskatt + belop > b.utbytte {
+                    return Err(tr!("{hvor}: kildeskatt på {belop} fra {isin}, men årets utbytte derfra er {utbytte} så langt. Utbyttet skal stå i fila med hele beløpet, før kildeskatten er trukket, og kildeskatten på en egen linje.", hvor, belop = kr(b.kildeskatt + belop), isin = l.isin, utbytte = kr(b.utbytte)));
+                }
+                b.kildeskatt += belop;
+                Hendelse::KildeskattMarked { belop }
             }
             Slag::Kjop => {
                 let b = self.0.entry(l.isin.clone()).or_default();

@@ -103,6 +103,22 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   andre kontoer har fått valget «en konto hos en megler», og stilles på nytt når fila er kommet.
 - Selskapsskjemaet regner med det som står hos megleren i `selskap.yaml` når åpningsbalansen summeres.
 
+### Aksjer i selskaper i andre EØS-land
+
+- **Børsnoterte aksjer i selskaper i andre EØS-land føres som de norske** (skatteloven § 2-38 annet
+  ledd a), når fila fra megleren har dem: Sverige, Danmark, Finland, Island, Tyskland, Frankrike,
+  Nederland, Belgia, Østerrike, Italia, Spania, Portugal, Hellas, Luxembourg, Polen, Tsjekkia,
+  Slovakia, Slovenia og Kroatia. Veiviseren spør om selskapet hører hjemme i landet ISIN-nummeret
+  viser. Land utenfor EØS, lavskatteland og depotbevis stopper fortsatt året.
+- **Ny regel i bokføringsmodellen: kildeskatt trukket i utlandet på utbytte er skattekostnad.**
+  Fila fra megleren har en ny type, `kildeskatt`. Utbyttet står med hele beløpet, tre prosent regnes
+  av det, og kildeskatten gir verken fradrag i inntekten eller i norsk skatt (skatteloven § 16-20
+  første ledd). Regelen står i tabellen, i `tla/Ekorn.tla` (`KildeskattMarked`, med invarianten
+  `KildeskattUnderUtbytte`) og i `modell.rs`, og er modellsjekket.
+- `regnskap.md` har en ny rad under «Skattemessige tall», «Kildeskatt på utbytte fra utlandet», og
+  kontrollen krever at beregnet skatt pluss kildeskatten er skattekostnaden.
+- Tilbakebetaling av for mye trukket kildeskatt, og konto i annen valuta hos megleren, er utenfor.
+
 ### Aksjefond
 
 - **Andeler i norske aksjefond føres sammen med aksjene hos megleren,** når aksjeandelen i fondet har
