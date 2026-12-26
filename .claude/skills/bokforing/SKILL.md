@@ -31,6 +31,10 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Penger ut til långiveren, bekreftet som nedbetaling, opp til utestående lån fra selskap | Reduserer andre langsiktige lån (gjeld). Rører verken resultat eller egenkapital |
 | Renter på lån fra selskap, betalt fra kontoen | Rentekostnader |
 | Renter långiveren har lagt til lånet (ikke en banktransaksjon) | Rentekostnader, med andre langsiktige lån som motpost. Se «Lån fra selskap» under |
+| Penger ut til et annet selskap, bekreftet som lån | Fordring (anleggsmiddel), ikke en kostnad. Se «Lån til selskap» under |
+| Penger inn fra låntakeren, bekreftet som nedbetaling, opp til utestående lån til låntakeren | Reduserer fordringen. Ikke en inntekt |
+| Renter på lån selskapet har gitt, betalt inn på kontoen | Finansinntekt, fullt skattepliktig. Se «Lån til selskap» under |
+| Renter selskapet har lagt til lånet det har gitt (ikke en banktransaksjon) | Finansinntekt, med fordringen som motpost. Se «Lån til selskap» under |
 | Renter på lån i banken, renter betalt til eier (f.eks. på aksjonærlån) eller til Skatteetaten (rentetillegg, forsinkelsesrenter) | **Flagg og spør.** Et lån i banken er utenfor den låste modellen, renter til eier forutsetter en låneavtale, og renter til Skatteetaten kan blandes med skattebetalingen og har egne fradragsregler |
 | Betaling av en regning som sto som leverandørgjeld 01.01 | Reduserer leverandørgjeld (gjeld), er ikke en ny kostnad. Se «Ubetalte regninger» under |
 | Penger ut til eier for noe eieren har betalt for selskapet, med kvittering | Andre driftskostnader (utlegg). Flagg linja for regnskapsføreren. Lønn og honorar til eier er utenfor modellen |
@@ -142,6 +146,31 @@ Et holdingselskap kan ha lånt penger av et annet selskap, for eksempel til å k
 - **Flagg og stopp** når lånet er gjort opp helt eller delvis uten at pengene gikk over kontoen, for eksempel når selskapet selger en eierpost til långiveren og salget gjøres opp mot lånet (motregning). Verken salget eller nedbetalingen står da i bankeksporten.
 - **Flagg og spør** når lånet skal betales tilbake innen ett år eller kan kreves tilbake når som helst (kortsiktig gjeld), når det er i en annen valuta, eller har andre vilkår enn rente og nedbetaling. Det er utenfor modellen.
 
+### Lån til selskap
+
+Et holdingselskap kan ha lånt penger til et annet selskap, typisk et datterselskap. Lånet er en fordring og ikke en kostnad, og låntakeren står i `selskap.yaml` under `laantakere` (selskap og org.nr.). Forholdet til låntakeren avgjør linjen i balansen, og følger eierposten med samme navn:
+
+| Låntakeren er | Linje i balansen | Konto | Renteinntekten |
+|---|---|---|---|
+| Datterselskap | Lån til foretak i samme konsern | 1320 | Renteinntekt fra foretak i samme konsern (8030) |
+| Tilknyttet selskap | Lån til tilknyttet selskap | 1340 | Andre finansinntekter (8050) |
+| Annet selskap | Andre langsiktige fordringer | 1390 | Andre finansinntekter (8050) |
+
+- **Spør brukeren** om hver banklinje til eller fra låntakeren: nytt lån, nedbetaling, renter, eller avdrag og renter i samme betaling. Beskrivelsen alene avgjør det ikke. Låneavtalen er påkrevd bilag.
+- **Renter som legges til lånet** i stedet for å betales, står ikke i bankeksporten. Spør etter renteberegningen for året, før rentene som finansinntekt med fordringen som motpost, og kontroller at saldoen 31.12 stemmer med det låntakeren skylder. Renteberegningen er påkrevd bilag.
+- Rentene er skattepliktige fullt ut (22 %), og teller som renteinntekt når netto rentekostnader måles mot grensen på 5 millioner kroner.
+- **Er det ikke renter på lånet i året, flagg det.** Mellom selskaper med samme eiere, eller når selskapet eier aksjer i låntakeren, kan Skatteetaten fastsette inntekten ved skjønn (skatteloven § 13-1, slå opp med `ekorn lov sktl 13-1`). Be brukeren avklare renten med regnskapsfører.
+- Det første året i Ekorn står lånene selskapet hadde gitt 01.01 under `aapningsbalanse` i `selskap.yaml`: `laan_til_foretak_i_samme_konsern`, `laan_til_tilknyttet_selskap` og `andre_langsiktige_fordringer`.
+
+**Flagg og stopp:**
+
+- En del av lånet skal betales tilbake innen ett år etter 31.12. Den delen kan ikke stå som anleggsmiddel (regnskapsloven § 5-1), og kortsiktige lån til andre er utenfor modellen.
+- Låntakeren er en aksjonær, eller et selskap en aksjonær eller aksjonærens nære familie har bestemmende innflytelse over, og er ikke et datterselskap (for eksempel et søsterselskap). Kreditten kan bare gis innenfor fri egenkapital og mot betryggende sikkerhet (aksjeloven § 8-7, og § 1-5 om nærstående). Slå opp med `ekorn lov asl 8-7`.
+- Det er usikkert om låntakeren kan betale tilbake (nedskrivning, regnskapsloven § 5-3).
+- Lånet er gjort opp helt eller delvis uten at pengene gikk over kontoen: motregning, ettergivelse eller omgjøring til aksjer.
+- Selskapet har 25 millioner kroner eller mer til gode på lånene 31.12, eller utlån, nedbetalinger og renter i året er 10 millioner kroner eller mer til sammen. Er låntakeren et selskap selskapet eier eller kontrollerer minst 50 prosent av, skal det leveres melding om kontrollerte transaksjoner (skatteforvaltningsloven § 8-11, slå opp med `ekorn lov sktfvl 8-11`; grensene står i skatteforvaltningsforskriften § 8-11-1). Den er utenfor modellen.
+- En nedbetaling som er større enn lånet, og et lån til et selskap det er kjøpt eller solgt aksjer i samme år (linjen i balansen ville byttet).
+
 ### Salg av eierpost
 
 Eierposten står til kostpris. Ved salg fjernes kostprisen fra balanselinjen posten står på (`aksjer_i_datterselskap`, `investeringer_i_tilknyttet_selskap` eller `andre_aksjer`), og salgssummen kommer inn på bankkontoen. Differansen er et regnskapsmessig resultat:
@@ -211,6 +240,7 @@ Skriv en lesbar markdown-fil med disse seksjonene (ikke skriv fødselsnummer i d
 | Utbytte fra datterselskap | <x> | ... |
 | Utbytte fra andre aksjer | <x> | ... |
 | Gevinst ved realisasjon av aksjer | <x> | ... |
+| Renteinntekt fra foretak i samme konsern | <x> | ... |
 | Andre finansinntekter (renteinntekter) | <x> | ... |
 | Rentekostnader | <x> | ... |
 | Tap ved realisasjon av aksjer | <x> | ... |
@@ -223,8 +253,11 @@ Skriv en lesbar markdown-fil med disse seksjonene (ikke skriv fødselsnummer i d
 | Post | <år> | <år-1> |
 |---|--:|--:|
 | Aksjer i datterselskap | <x> | ... |
+| Lån til foretak i samme konsern | <x> | ... |
 | Investeringer i tilknyttet selskap | <x> | ... |
+| Lån til tilknyttet selskap | <x> | ... |
 | Andre aksjer | <x> | ... |
+| Andre langsiktige fordringer | <x> | ... |
 | Langsiktige fordringer | 0 | ... |
 | Kortsiktige fordringer | <x> | ... |
 | Bankinnskudd | <x> | ... |
@@ -312,6 +345,21 @@ Långiver: <selskap> (org.nr. <org.nr.>).
 
 «Renter lagt til lånet» er ikke en banklinje: `ekorn sjekk` og `scripts/tla_sjekk.py` fører den som en hendelse 31.12. Lån fra selskap 31.12 er `andre_langsiktige_laan` i balansen.
 
+## Lån til selskap
+Bare når selskapet har lånt penger til et annet selskap.
+
+Lån selskapet har gitt andre selskaper. Låntaker: <selskap> (org.nr. <org.nr.>, <datterselskap | tilknyttet selskap | annet selskap>).
+
+| Post | <år> |
+|---|--:|
+| Lån til datterselskap 01.01 | <x> |
+| Lånt ut til datterselskap i året | <x> |
+| Nedbetalt av datterselskap i året | <x> |
+| Renter lagt til lånet til datterselskap | <x> |
+| **Lån til datterselskap 31.12** | <x> |
+
+Radene gjentas for `tilknyttet selskap` og `annet selskap` når selskapet har slike lån. «Renter lagt til lånet til …» er ikke en banklinje: `ekorn sjekk` og `scripts/tla_sjekk.py` fører den som en hendelse 31.12. Saldoen 31.12 er lik linjen i balansen. De tre linjene for lån og linjen «Renteinntekt fra foretak i samme konsern» står bare i resultatregnskapet og balansen når selskapet har eller hadde slike lån, og da står ikke raden «Langsiktige fordringer».
+
 ## Transaksjonslogg
 | Dato | Beskrivelse | Beløp | Klassifisert som |
 |---|---|--:|---|
@@ -333,6 +381,9 @@ Kolonnen «Klassifisert som» leses maskinelt av `scripts/tla_sjekk.py`. Start c
 | `Lån fra selskap (innbetaling)` | Penger inn fra et annet selskap, bekreftet som lån |
 | `Lån fra selskap (nedbetaling)` | Penger ut til långiveren, bekreftet som nedbetaling |
 | `Renter på lån fra selskap` | Renter på lånet, betalt fra kontoen |
+| `Lån til datterselskap (utbetaling)` | Penger ut til en låntaker, bekreftet som lån. `tilknyttet selskap` eller `annet selskap` i stedet for `datterselskap` etter forholdet til låntakeren |
+| `Lån til datterselskap (nedbetaling)` | Penger inn fra låntakeren, bekreftet som nedbetaling. Samme tre forhold |
+| `Renter på lån til datterselskap` | Renter låntakeren har betalt inn på kontoen. Samme tre forhold |
 | `Avsatt utbytte (utbetaling)` | Penger ut til eier mot utestående avsatt utbytte |
 | `Utbytte vedtatt i året` | Utbytte vedtatt og utbetalt i året, uten forutgående avsetning |
 | `Utbytte fra datterselskap (NN %)` | Mottatt utbytte, eierandel 20 % eller mer. NN er eierandelen |

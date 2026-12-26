@@ -63,8 +63,13 @@ vars == <<bal, res, fremfoert, friEKSist, skattIB, fjor, aarNr, saldo, ub>>
 \*   8079 Reversering av nedskrivning   8115 Nedskrivning av markedsbaserte
 \*        av markedsbaserte aksjer           aksjer til markedsverdi
 \*   1570 Andre kortsiktige fordringer (utbytte selskapet har til gode)
-Kontoer == {1300, 1330, 1350, 1570, 1810, 1920, 1930, 2000, 2020, 2050, 2250, 2290, 2400, 2500,
-            2800, 7790, 8000, 8050, 8071, 8078, 8079, 8115, 8150, 8178, 8300, 8920, 8960}
+\*   1320 Lån til foretak i samme       1340 Lån til tilknyttet selskap
+\*        konsern (datterselskap)
+\*   1390 Andre langsiktige fordringer  8030 Renteinntekt fra foretak i samme
+\*        (lån til andre selskaper)          konsern
+Kontoer == {1300, 1320, 1330, 1340, 1350, 1390, 1570, 1810, 1920, 1930, 2000, 2020, 2050, 2250,
+            2290, 2400, 2500, 2800, 7790, 8000, 8030, 8050, 8071, 8078, 8079, 8115, 8150, 8178,
+            8300, 8920, 8960}
 
 \* Eierpostene i balansen, etter rskl. § 1-3 og § 1-4: datterselskap ved kontroll
 \* (over 50 % av stemmene), tilknyttet selskap ved betydelig innflytelse (normalt
@@ -80,11 +85,12 @@ Resultatkontoer == {k \in Kontoer : k >= 3000}
 RenteTerskel == 5000000
 
 NullRes == [drift |-> 0, utbFritatt |-> 0, utbDatterSjablon |-> 0, utbAndre |-> 0,
-            fin |-> 0, rente |-> 0, gevinst |-> 0, tap |-> 0,
+            fin |-> 0, renteKonsern |-> 0, rente |-> 0, gevinst |-> 0, tap |-> 0,
             vedtatt |-> 0, vedtattUbetalt |-> 0, utbetalt |-> 0, ikkeKrevd |-> 0,
             nedskrevet |-> 0, reversert |-> 0, kildeskatt |-> 0]
 
-NullFjor == [drift |-> 0, utbDatter |-> 0, utbAndre |-> 0, fin |-> 0, rente |-> 0,
+NullFjor == [drift |-> 0, utbDatter |-> 0, utbAndre |-> 0, fin |-> 0, renteKonsern |-> 0,
+             rente |-> 0,
              gevinst |-> 0, tap |-> 0, nedskrevet |-> 0, reversert |-> 0,
              sklUtbytte |-> 0, sklInntekt |-> 0,
              anvendt |-> 0, skattekostnad |-> 0, skattIkkeKrevd |-> 0, kildeskatt |-> 0,
@@ -118,12 +124,18 @@ HeleKroner(n) ==
 \* bruke den regelen på markedsbaserte finansielle omløpsmidler (§ 5-8 andre ledd).
 Marked == bal.marked - bal.markedNed
 
-Eiendeler == bal.bank + bal.megler + bal.fordring + bal.datter + bal.tilknyttet + bal.andre + Marked
+\* Langsiktige lån til andre selskaper, på linjen for forholdet til låntakeren
+\* (rskl. § 6-2): datterselskap, tilknyttet selskap eller et annet selskap.
+Utlaan == bal.utlaanDatter + bal.utlaanTilknyttet + bal.utlaanAndre
+
+Eiendeler ==
+    bal.bank + bal.megler + bal.fordring + bal.datter + bal.tilknyttet + bal.andre + Utlaan
+    + Marked
 
 \* Løpende resultat før skatt og før ubetalte regninger per 31.12.
 ResultatHittil ==
-    res.utbFritatt + res.utbDatterSjablon + res.utbAndre + res.fin + res.gevinst
-    + res.reversert - res.tap - res.nedskrevet - res.drift - res.rente
+    res.utbFritatt + res.utbDatterSjablon + res.utbAndre + res.fin + res.renteKonsern
+    + res.gevinst + res.reversert - res.tap - res.nedskrevet - res.drift - res.rente
 
 \* Utbytte vedtatt i året reduserer egenkapitalen det året, også når det ikke er
 \* betalt. Skatt som ikke kreves inn, øker den, og kildeskatt reduserer den.
@@ -147,7 +159,8 @@ SklUtbytte ==
 \* ikke realisert, og gevinst og tap på aksjene er uansett utenfor (fritaksmetoden,
 \* skatteloven § 2-38).
 SklInntekt(u) ==
-    SklUtbytte + HeleKroner(res.fin) - HeleKroner(Driftskost(u)) - HeleKroner(res.rente)
+    SklUtbytte + HeleKroner(res.fin) + HeleKroner(res.renteKonsern)
+    - HeleKroner(Driftskost(u)) - HeleKroner(res.rente)
 
 \* Fremført underskudd slik skattemeldingen har det: uten øre.
 FremfoertKroner == RundNed(fremfoert, 1)
@@ -187,6 +200,20 @@ PosterAlle(s, bilag) ==
 Aksjekonto(h) == CASE h.kategori = "datter"     -> 1300
                      [] h.kategori = "tilknyttet" -> 1330
                      [] OTHER                     -> 1350
+
+\* Et lån til et annet selskap står på linjen for forholdet til låntakeren, og
+\* rentene fra et datterselskap er renteinntekt fra foretak i samme konsern.
+Utlaanskonto(h) == CASE h.kategori = "datter"     -> 1320
+                       [] h.kategori = "tilknyttet" -> 1340
+                       [] OTHER                     -> 1390
+
+Utlaansfelt(k) == CASE k = "datter"     -> "utlaanDatter"
+                    [] k = "tilknyttet" -> "utlaanTilknyttet"
+                    [] OTHER            -> "utlaanAndre"
+
+Rentekonto(h) == IF h.kategori = "datter" THEN 8030 ELSE 8050
+
+Rentefelt(k) == IF k = "datter" THEN "renteKonsern" ELSE "fin"
 
 \* Bilagene en hendelse gir. Årsavslutningen gir fire: ubetalte regninger,
 \* skattekostnad, avsetning av utbytte, og overføring av resten av
@@ -237,6 +264,14 @@ Bilag(h) ==
             <<(8150 :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "renter_lagt_til_laan" ->
             <<(8150 :> h.belop) @@ (2290 :> -h.belop)>>
+      [] h.type = "laan_gitt" ->
+            <<(Utlaanskonto(h) :> h.belop) @@ (1920 :> -h.belop)>>
+      [] h.type = "utlaan_nedbetalt" ->
+            <<(1920 :> h.belop) @@ (Utlaanskonto(h) :> -h.belop)>>
+      [] h.type = "renter_utlaan" ->
+            <<(1920 :> h.belop) @@ (Rentekonto(h) :> -h.belop)>>
+      [] h.type = "renter_lagt_til_utlaan" ->
+            <<(Utlaanskonto(h) :> h.belop) @@ (Rentekonto(h) :> -h.belop)>>
       [] h.type = "til_megler" ->
             <<(1930 :> h.belop) @@ (1920 :> -h.belop)>>
       [] h.type = "fra_megler" ->
@@ -278,6 +313,9 @@ Init ==
               tilknyttet |-> Aapning.tilknyttet, andre |-> Aapning.andre,
               marked |-> Aapning.marked, markedNed |-> Aapning.markedNed,
               megler |-> Aapning.megler, fordring |-> Aapning.fordring,
+              utlaanDatter |-> Aapning.utlaanDatter,
+              utlaanTilknyttet |-> Aapning.utlaanTilknyttet,
+              utlaanAndre |-> Aapning.utlaanAndre,
               aksjekapital |-> Aapning.aksjekapital, overkurs |-> Aapning.overkurs,
               annenEK |-> Aapning.annenEK, laan |-> Aapning.laan,
               andreLaan |-> Aapning.andreLaan, lev |-> Aapning.lev,
@@ -294,6 +332,9 @@ Init ==
                    [] k = 1330 -> Aapning.tilknyttet
                    [] k = 1350 -> Aapning.andre
                    [] k = 1570 -> Aapning.fordring
+                   [] k = 1320 -> Aapning.utlaanDatter
+                   [] k = 1340 -> Aapning.utlaanTilknyttet
+                   [] k = 1390 -> Aapning.utlaanAndre
                    [] k = 1810 -> Aapning.marked - Aapning.markedNed
                    [] k = 1930 -> Aapning.megler
                    [] k = 2000 -> -Aapning.aksjekapital
@@ -509,6 +550,44 @@ RenterLagtTilLaan(h) ==
     /\ res' = [res EXCEPT !.rente = @ + h.belop]
     /\ Uendret
 
+\* Lån selskapet gir til et annet selskap. h.kategori er forholdet til
+\* låntakeren (Kategorier). Lånet er ikke en kostnad: pengene blir en fordring.
+LaanGitt(h) ==
+    /\ h.type = "laan_gitt"
+    /\ h.belop > 0
+    /\ h.kategori \in Kategorier
+    /\ bal' = [bal EXCEPT !.bank = @ - h.belop, ![Utlaansfelt(h.kategori)] = @ + h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+\* Låntakeren betaler ned: ikke en inntekt, og aldri mer enn det som er lånt ut
+\* på den linjen.
+UtlaanNedbetalt(h) ==
+    /\ h.type = "utlaan_nedbetalt"
+    /\ h.belop > 0
+    /\ h.kategori \in Kategorier
+    /\ h.belop <= bal[Utlaansfelt(h.kategori)]
+    /\ bal' = [bal EXCEPT !.bank = @ + h.belop, ![Utlaansfelt(h.kategori)] = @ - h.belop]
+    /\ UNCHANGED res /\ Uendret
+
+\* Renter på lånet, betalt inn på kontoen: renteinntekt, fullt skattepliktig.
+RenterUtlaan(h) ==
+    /\ h.type = "renter_utlaan"
+    /\ h.belop > 0
+    /\ h.kategori \in Kategorier
+    /\ bal' = [bal EXCEPT !.bank = @ + h.belop]
+    /\ res' = [res EXCEPT ![Rentefelt(h.kategori)] = @ + h.belop]
+    /\ Uendret
+
+\* Renter som er lagt til lånet i stedet for å bli betalt. Ingen banktransaksjon:
+\* låneavtalen og renteberegningen er bilaget. Renteinntekt, og lånet øker like mye.
+RenterLagtTilUtlaan(h) ==
+    /\ h.type = "renter_lagt_til_utlaan"
+    /\ h.belop > 0
+    /\ h.kategori \in Kategorier
+    /\ bal' = [bal EXCEPT ![Utlaansfelt(h.kategori)] = @ + h.belop]
+    /\ res' = [res EXCEPT ![Rentefelt(h.kategori)] = @ + h.belop]
+    /\ Uendret
+
 -----------------------------------------------------------------------------
 (* Børsnoterte aksjer på en konto hos en megler. Kontoen hos megleren er    *)
 (* selskapets penger, på linje med bankkontoen. Aksjene er omløpsmidler og  *)
@@ -627,7 +706,7 @@ Aarsslutt(h) ==
     /\ h.type = "aarsslutt"
     /\ h.ubetalt >= 0
     /\ h.avsetning >= 0
-    /\ res.rente - res.fin <= RenteTerskel * Krone
+    /\ res.rente - res.fin - res.renteKonsern <= RenteTerskel * Krone
     /\ LET u       == h.ubetalt
            skatt   == Skattekostnad(u)
            nyEK    == bal.annenEK + Aarsresultat(u) - h.avsetning - res.vedtatt
@@ -646,7 +725,8 @@ Aarsslutt(h) ==
            /\ fjor' = [drift |-> Driftskost(u),
                        utbDatter |-> res.utbFritatt + res.utbDatterSjablon,
                        utbAndre |-> res.utbAndre,
-                       fin |-> res.fin, rente |-> res.rente,
+                       fin |-> res.fin, renteKonsern |-> res.renteKonsern,
+                       rente |-> res.rente,
                        gevinst |-> res.gevinst, tap |-> res.tap,
                        nedskrevet |-> res.nedskrevet, reversert |-> res.reversert,
                        sklUtbytte |-> SklUtbytte, sklInntekt |-> SklInntekt(u),
@@ -685,6 +765,10 @@ Modell(h) ==
     \/ NedbetalingSelskapslaan(h)
     \/ RenterSelskapslaan(h)
     \/ RenterLagtTilLaan(h)
+    \/ LaanGitt(h)
+    \/ UtlaanNedbetalt(h)
+    \/ RenterUtlaan(h)
+    \/ RenterLagtTilUtlaan(h)
     \/ TilMegler(h)
     \/ FraMegler(h)
     \/ KjopMarked(h)
@@ -730,6 +814,9 @@ HovedbokStemmer ==
     /\ saldo[1330] = bal.tilknyttet
     /\ saldo[1350] = bal.andre
     /\ saldo[1570] = bal.fordring
+    /\ saldo[1320] = bal.utlaanDatter
+    /\ saldo[1340] = bal.utlaanTilknyttet
+    /\ saldo[1390] = bal.utlaanAndre
     /\ saldo[1810] = Marked
     /\ saldo[1930] = bal.megler
     /\ -saldo[2000] = bal.aksjekapital
@@ -744,6 +831,7 @@ HovedbokStemmer ==
     /\ -saldo[8000] = res.utbFritatt + res.utbDatterSjablon
     /\ -saldo[8071] = res.utbAndre
     /\ -saldo[8050] = res.fin
+    /\ -saldo[8030] = res.renteKonsern
     /\ saldo[8150] = res.rente
     /\ -saldo[8078] = res.gevinst
     /\ saldo[8178] = res.tap
@@ -768,6 +856,7 @@ IngenNegativePoster ==
     /\ bal.datter >= 0 /\ bal.tilknyttet >= 0 /\ bal.andre >= 0
     /\ bal.megler >= 0
     /\ bal.fordring >= 0
+    /\ bal.utlaanDatter >= 0 /\ bal.utlaanTilknyttet >= 0 /\ bal.utlaanAndre >= 0
     /\ fremfoert >= 0
 
 \* Markedsbaserte aksjer står aldri over kostpris og aldri under null.
@@ -826,6 +915,18 @@ SelskapslaanBareRenterIResultat ==
          \/ Egenkapital' = Egenkapital /\ res' = res
          \/ /\ bal'.bank = bal.bank
             /\ res' = [res EXCEPT !.rente = @ + (bal'.andreLaan - bal.andreLaan)]]_vars
+
+\* Lån til andre selskaper: utbetalingen er ikke en kostnad og nedbetalingen ikke
+\* en inntekt, for pengene flyttes mellom banken og fordringen. Det eneste som
+\* endrer lånet ellers, er renter lagt til det, og de er en inntekt like stor som
+\* økningen, uten bevegelse i banken.
+UtlaanBareRenterIResultat ==
+    [][Utlaan' # Utlaan =>
+         \/ /\ Egenkapital' = Egenkapital /\ res' = res
+            /\ bal'.bank + Utlaan' = bal.bank + Utlaan
+         \/ /\ bal'.bank = bal.bank
+            /\ Utlaan' > Utlaan
+            /\ Egenkapital' - Egenkapital = Utlaan' - Utlaan]_vars
 
 BetalingErIkkeKostnad ==
     [][(bal'.bank < bal.bank /\ (bal'.skatt < bal.skatt \/ bal'.lev < bal.lev))

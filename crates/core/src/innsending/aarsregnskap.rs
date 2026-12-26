@@ -148,7 +148,10 @@ fn resultat_xml(l: &mut Linjer, r: &Resultatregnskap, f: &Resultatregnskap) -> S
         sum("nettoFinans", r.sum_finansinntekter() - r.sum_finanskostnader(), "158", "7999", f.sum_finansinntekter() - f.sum_finanskostnader()),
         l.linje("investeringDatterforetakTilknyttetSelskap", r.utbytte_fra_datterselskap, "Utbytte fra datterselskap og tilknyttet selskap", "29004", "27934", "27935", f.utbytte_fra_datterselskap),
         l.linje("andreInvesteringer", r.utbytte_fra_andre_aksjer, "Utbytte fra andre aksjer", "29005", "27936", "27937", f.utbytte_fra_andre_aksjer),
-        enkel("annenRenteinntekt", r.andre_finansinntekter, "150", "7030", f.andre_finansinntekter),
+        flere(&[
+            enkel("renteinntektSammeKonsern", r.renteinntekt_fra_foretak_i_samme_konsern, "149", "7029", f.renteinntekt_fra_foretak_i_samme_konsern),
+            enkel("annenRenteinntekt", r.andre_finansinntekter, "150", "7030", f.andre_finansinntekter),
+        ]),
         flere(&[
             l.linje("annenFinansinntekt", r.gevinst_ved_realisasjon_av_aksjer, "Gevinst ved realisasjon av aksjer", "29006", "152", "7032", f.gevinst_ved_realisasjon_av_aksjer),
             l.linje("annenFinansinntekt", r.reversering_av_nedskrivning, "Reversering av nedskrivning av markedsbaserte aksjer", "29006", "152", "7032", f.reversering_av_nedskrivning),
@@ -219,10 +222,16 @@ fn eiendeler_xml(l: &mut Linjer, b: &Balanse, f: &Balanse) -> String {
     let d = [
         sum("sumEiendeler", b.sum_eiendeler(), "219", "7127", f.sum_eiendeler()),
         sum("sumAnleggsmidler", b.sum_anleggsmidler(), "217", "7108", f.sum_anleggsmidler()),
-        sum("investeringDatterselskap", b.aksjer_i_datterselskap, "9686", "10289", f.aksjer_i_datterselskap),
-        enkel("investeringTilknyttetSelskap", b.investeringer_i_tilknyttet_selskap, "7726", "8013", f.investeringer_i_tilknyttet_selskap),
+        flere(&[
+            sum("investeringDatterselskap", b.aksjer_i_datterselskap, "9686", "10289", f.aksjer_i_datterselskap),
+            enkel("laanForetakSammeKonsern", b.laan_til_foretak_i_samme_konsern, "6500", "7093", f.laan_til_foretak_i_samme_konsern),
+        ]),
+        flere(&[
+            enkel("investeringTilknyttetSelskap", b.investeringer_i_tilknyttet_selskap, "7726", "8013", f.investeringer_i_tilknyttet_selskap),
+            enkel("laanTilknyttetSelskapFelleskontrollertVirksomhet", b.laan_til_tilknyttet_selskap, "7098", "7099", f.laan_til_tilknyttet_selskap),
+        ]),
         l.linje("investeringAksjerAndeler", b.andre_aksjer, "Andre aksjer", "29024", "7100", "7101", f.andre_aksjer),
-        l.linje("annenFordring", b.langsiktige_fordringer, "Langsiktige fordringer", "29025", "203", "27585", f.langsiktige_fordringer),
+        l.linje("annenFordring", b.langsiktige_fordringer, "Andre langsiktige fordringer", "29025", "203", "27585", f.langsiktige_fordringer),
         sum("sumFinansielleAnleggsmidler", b.sum_anleggsmidler(), "5267", "8014", f.sum_anleggsmidler()),
         sum("sumOmloepsmidler", b.sum_omloepsmidler(), "194", "7126", f.sum_omloepsmidler()),
         l.linje("andreFordringer", b.kortsiktige_fordringer, "Kortsiktige fordringer", "29028", "282", "7112", f.kortsiktige_fordringer),
@@ -367,11 +376,28 @@ pub fn underskjema(r: &Aarsregnskap, rad_id: &mut dyn FnMut() -> String) -> Stri
     <noter>
       <noteAarsverkTjenestePensjon>
         <antallAarsverk orid="37467">{aarsverk}</antallAarsverk>
-      </noteAarsverkTjenestePensjon>
+      </noteAarsverkTjenestePensjon>{fordringer}
     </noter>
   </Skjemainnhold-RR0002U>
 </melding>"#,
-        aarsverk = r.antall_ansatte
+        aarsverk = r.antall_ansatte,
+        fordringer = note_fordringer(&r.balanse)
+    )
+}
+
+/// Noten om hvor stor del av fordringene som forfaller senere enn ett år etter regnskapsårets
+/// slutt (rskl. § 7-40 første ledd). Lånene Ekorn fører som anleggsmidler, gjør alle det: et
+/// lån som skal tilbake innen ett år, stopper året i veiviseren. Uten slike lån er noten tom.
+fn note_fordringer(b: &Balanse) -> String {
+    let langsiktige = heltall(b.sum_langsiktige_fordringer());
+    if langsiktige == 0 {
+        return String::new();
+    }
+    format!(
+        r#"
+      <noteKundefordringer>
+        <fordringerForfallerMerEnnEttAarEtterRegnskapsaaretsSlutt orid="39938">{langsiktige}</fordringerForfallerMerEnnEttAarEtterRegnskapsaaretsSlutt>
+      </noteKundefordringer>"#
     )
 }
 

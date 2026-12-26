@@ -14,6 +14,10 @@ pub struct Gjennomgang {
     pub funn: Vec<String>,
 }
 
+/// Linjene for lån selskapet har gitt andre selskaper: (navnet i balansen, feltet i modellen).
+const UTLAANSLINJER: [(&str, &str); 3] =
+    [("Lån til foretak i samme konsern", "laan_til_foretak_i_samme_konsern"), ("Lån til tilknyttet selskap", "laan_til_tilknyttet_selskap"), ("Andre langsiktige fordringer", "andre_langsiktige_fordringer")];
+
 fn tabell(hode: &str, rader: impl IntoIterator<Item = String>) -> String {
     let kolonner = hode.matches('|').count() - 1;
     format!("{hode}\n|{}\n{}\n", "---|".repeat(kolonner), rader.into_iter().collect::<Vec<_>>().join("\n"))
@@ -142,7 +146,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
     );
     ut += &tabell(
         "| Post | 01.01 |",
-        [("Bankinnskudd", a.bank), ("Aksjer i datterselskap", a.datter), ("Investeringer i tilknyttet selskap", a.tilknyttet), ("Andre aksjer", a.andre), ("Aksjekapital", a.aksjekapital), ("Overkursfond", a.overkurs), ("Annen egenkapital", a.annen_ek), ("Lån fra aksjonær", a.laan), ("Andre langsiktige lån", a.andre_laan), ("Leverandørgjeld", a.lev), ("Betalbar skatt", a.skatt), ("Avsatt utbytte", a.avsatt), ("Fremførbart underskudd", a.fremfoert)].into_iter().chain((a.fordring != 0).then_some(("Kortsiktige fordringer (utbytte til gode)", a.fordring))).map(|(n, v)| format!("| {n} | {} |", kr(v))),
+        [("Bankinnskudd", a.bank), ("Aksjer i datterselskap", a.datter), ("Investeringer i tilknyttet selskap", a.tilknyttet), ("Andre aksjer", a.andre), ("Aksjekapital", a.aksjekapital), ("Overkursfond", a.overkurs), ("Annen egenkapital", a.annen_ek), ("Lån fra aksjonær", a.laan), ("Andre langsiktige lån", a.andre_laan), ("Leverandørgjeld", a.lev), ("Betalbar skatt", a.skatt), ("Avsatt utbytte", a.avsatt), ("Fremførbart underskudd", a.fremfoert)].into_iter().chain((a.fordring != 0).then_some(("Kortsiktige fordringer (utbytte til gode)", a.fordring))).chain(UTLAANSLINJER.into_iter().zip([a.utlaan_datter, a.utlaan_tilknyttet, a.utlaan_andre]).filter(|(_, v)| *v != 0).map(|((navn, _), v)| (navn, v))).map(|(n, v)| format!("| {n} | {} |", kr(v))),
     );
 
     let tall = |k: &str| sjekk.beregnet.iter().find(|(n, _)| *n == k).map(|(_, v)| *v).unwrap_or(0);
@@ -167,6 +171,11 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 ("Aksjer i datterselskap", "aksjer_i_datterselskap"),
                 ("Investeringer i tilknyttet selskap", "investeringer_i_tilknyttet_selskap"),
                 ("Andre aksjer", "andre_aksjer"),
+            ]
+            .into_iter()
+            // Lånene selskapet har gitt, og rentene fra datterselskapet, når det finnes noen.
+            .chain(UTLAANSLINJER.into_iter().chain([("Renteinntekt fra foretak i samme konsern", "renteinntekt_fra_foretak_i_samme_konsern")]).filter(|(_, k)| tall(k) != 0))
+            .chain([
                 ("Sum eiendeler", "sum_eiendeler"),
                 ("Aksjekapital", "aksjekapital"),
                 ("Overkursfond", "overkursfond"),
@@ -177,8 +186,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 ("Betalbar skatt", "betalbar_skatt"),
                 ("Avsatt utbytte", "avsatt_utbytte"),
                 ("Sum egenkapital og gjeld", "sum_egenkapital_og_gjeld"),
-            ]
-            .into_iter()
+            ])
             .map(|(n, k)| format!("| {n} | {} |", kr(tall(k)))),
         );
         ut += "\n## Skatteberegningen\n\nRegnet i hele kroner, hver post rundet for seg, som i skattemeldingen.\n\n";
@@ -188,7 +196,7 @@ Se særlig etter: klassifiseringen av penger til og fra eier, at det finnes vedt
                 ("Fremførbart underskudd 01.01", a.fremfoert),
                 ("Mottatt utbytte", kroner("utbytte_fra_datterselskap") + kroner("utbytte_fra_andre_aksjer")),
                 ("Skattepliktig del av utbyttet (3 %, 0 ved eierandel over 90 %)", tall("skattepliktig_utbytte")),
-                ("Renteinntekter (fullt skattepliktige)", kroner("andre_finansinntekter")),
+                ("Renteinntekter (fullt skattepliktige)", kroner("andre_finansinntekter") + kroner("renteinntekt_fra_foretak_i_samme_konsern")),
                 ("Fradrag: driftskostnader og rentekostnader", kroner("andre_driftskostnader") + kroner("rentekostnader")),
                 ("Skattepliktig inntekt før fremført underskudd", tall("skattepliktig_inntekt_foer_fradrag")),
                 ("Anvendt fremført underskudd", tall("anvendt_fremfoert_underskudd")),
@@ -314,6 +322,10 @@ fn uferdig(rot: &Path, aar: i32, i_dag: &str) -> Result<Gjennomgang, String> {
     let a = &g.selskap.aapning_for(g.aar);
     if g.fjor_md.is_none() {
         ut += &format!("\nÅpningsbalansen i selskap.yaml: bankinnskudd {}, aksjer {}, aksjekapital {}, annen egenkapital {}, lån fra aksjonær {}, andre langsiktige lån {}, avsatt utbytte {}.\n", kr(a.bank), kr(a.datter + a.tilknyttet + a.andre), kr(a.aksjekapital), kr(a.annen_ek), kr(a.laan), kr(a.andre_laan), kr(a.avsatt));
+        let utlaan = a.utlaan_datter + a.utlaan_tilknyttet + a.utlaan_andre;
+        if utlaan != 0 {
+            ut += &format!("Den har også lån til andre selskaper: {}.\n", kr(utlaan));
+        }
     } else {
         ut += &format!("\nÅpningsbalansen er utgående balanse i {}/regnskap.md.\n", aar - 1);
     }

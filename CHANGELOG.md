@@ -143,6 +143,44 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   gode på aksjer hos megleren, og et utbytte til gode fra et selskap dere eier over 90 % av i et år
   der aksjer i et datterselskap er solgt.
 
+### Lån til andre selskaper
+
+- **Ny regel i bokføringsmodellen: penger selskapet låner til et annet selskap er en fordring, ikke
+  en kostnad.** Lånet står på «Lån til foretak i samme konsern» (konto 1320) når låntakeren er et
+  datterselskap, «Lån til tilknyttet selskap» (1340) når det er et tilknyttet selskap, og «Andre
+  langsiktige fordringer» (1390) ellers. Nedbetalingen reduserer fordringen og er ikke en inntekt.
+  Rentene er inntekt og skattepliktige fullt ut, betalt eller lagt til lånet, og renter fra et
+  datterselskap står på «Renteinntekt fra foretak i samme konsern» (8030). Regelen står i tabellen, i
+  `tla/Ekorn.tla` (`LaanGitt`, `UtlaanNedbetalt`, `RenterUtlaan` og `RenterLagtTilUtlaan`, med
+  egenskapen `UtlaanBareRenterIResultat`) og i `modell.rs`, og er modellsjekket
+  (`tla/MCUtlaan.cfg`).
+- `selskap.yaml` har en ny valgfri liste, `laantakere`, og tre nye valgfrie felt under
+  `aapningsbalanse` for lån selskapet hadde gitt 01.01. Veiviseren spør hva en banklinje som navngir
+  en låntaker var (nytt lån, nedbetaling, renter, eller avdrag og renter i samme betaling), og fører
+  den aldri av seg selv. Ved årets slutt spør den hvor mye renter som er lagt til lånet og hva
+  låntakeren skylder 31.12, og saldoen skal stemme. Låneavtalen og renteberegningen er påkrevde
+  bilag.
+- **Året stopper** når en del av lånet skal betales tilbake innen ett år (regnskapsloven § 5-1), når
+  låntakeren er en aksjonær eller et selskap en aksjonær eller aksjonærens nære familie har
+  bestemmende innflytelse over og ikke er et datterselskap (aksjeloven § 8-7), når det er usikkert om
+  låntakeren kan betale (regnskapsloven § 5-3), og når lånet er gjort opp uten at pengene gikk over
+  kontoen. Året stopper også når selskapet har 25 millioner kroner eller mer til gode 31.12, eller
+  har lånt ut, fått tilbake og fått renter for 10 millioner kroner eller mer i året: da kan
+  selskapet ha plikt til å levere melding om kontrollerte transaksjoner (skatteforvaltningsloven
+  § 8-11), og den lager ikke Ekorn. Er det ikke renter på lånet i året, får året en merknad om
+  skatteloven § 13-1.
+- `regnskap.md` har en ny seksjon, «Lån til selskap», og en note om lånene. Kontrollen krever at
+  seksjonen stemmer med balansen og åpningsbalansen.
+- Lånene følger med til det som sendes inn: egne linjer for lån til foretak i samme konsern og lån
+  til tilknyttet selskap i årsregnskapet, og feltet for fordringer som forfaller senere enn ett år
+  (regnskapsloven § 7-40), kodene 1320, 1340, 1390 og 8030 i næringsspesifikasjonen og SAF-T, og
+  formuen i skattemeldingen. `config.yaml` har to nye linjer under anleggsmidler og én under
+  finansposter, som bare står der når de har et beløp, og `langsiktige_fordringer` er lånene til
+  andre selskaper.
+- Utenfor fortsatt: kortsiktige lån til andre, lån til aksjonærer og deres nærstående, nedskrivning
+  av et lån, og feltet for samlede fordringer på foretak i samme konsern i notene til årsregnskapet
+  (regnskapsloven § 7-36). Beløpene står på egne linjer i balansen.
+
 ### Aksjefond
 
 - **Andeler i norske aksjefond føres sammen med aksjene hos megleren,** når aksjeandelen i fondet har

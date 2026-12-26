@@ -95,7 +95,7 @@ pub fn formue_inputs(r: &Aarsregnskap, konfig: &SkattemeldingKonfig, aarets_skat
     // Børsnoterte aksjer teller med kursverdien 31.12, uten rabatt (skatteloven § 4-12 første og
     // sjuende ledd), ikke med det de står til i balansen.
     let boersnoterte = konfig.markedsverdi_boersnoterte_aksjer.unwrap_or(0.0);
-    Some((heltall(aksjer + boersnoterte + b.sum_bankinnskudd() + b.kortsiktige_fordringer + b.langsiktige_fordringer), gjeld))
+    Some((heltall(aksjer + boersnoterte + b.sum_bankinnskudd() + b.kortsiktige_fordringer + b.sum_langsiktige_fordringer()), gjeld))
 }
 
 /// Det skattemeldingen krever av et år med børsnoterte aksjer. Tom liste betyr at den kan bygges.

@@ -58,6 +58,10 @@ aapningsbalanse:
   andre_langsiktige_laan: 0          # Lån fra et annet selskap ved årets start (med renter
                                      # som er lagt til lånet). Långiveren føres i
                                      # laangivere lenger ned. 0 = ingen slike lån
+  # laan_til_foretak_i_samme_konsern: 0  # Valgfri. Lån selskapet hadde gitt et datterselskap
+  # laan_til_tilknyttet_selskap: 0       # 01.01, et tilknyttet selskap, eller et annet selskap
+  # andre_langsiktige_fordringer: 0      # (med renter som er lagt til lånet). Låntakeren føres
+                                     # i laantakere lenger ned
   avsatt_utbytte: 0                  # Utbytte vedtatt i fjorårets regnskap, ennå ikke utbetalt
                                      # 01.01. Utbetalingen i år gjør opp denne gjelden og
                                      # reduserer ikke egenkapitalen på nytt
@@ -86,6 +90,15 @@ aapningsbalanse:
 laangivere: []
 #   - selskap: "Långiver AS"
 #     org_nummer: "987654321"
+
+# Selskap som selskapet har lånt penger til (valgfri). Ekorn kjenner igjen banklinjer til og
+# fra dem på navnet, og spør ved årets slutt hvor mye renter som er lagt til lånet og hva
+# låntakeren skylder 31.12. Er låntakeren også en eierpost under, skriv navnet likt: da står
+# lånet som lån til datterselskap eller tilknyttet selskap. Låneavtalen og renteberegningen
+# er bilag. Ekorn fører bare lån der ingenting skal betales tilbake det neste året.
+laantakere: []
+#   - selskap: "Låntaker AS"
+#     org_nummer: "912345678"
 
 # Eierposter i andre selskap, ført til kostpris (finansielle anleggsmidler).
 # Endres bare når du kjøper eller selger. En post som er solgt, blir stående med solgt_aar.

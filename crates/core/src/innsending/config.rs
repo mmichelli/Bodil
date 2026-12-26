@@ -49,6 +49,8 @@ pub struct Resultatregnskap {
     pub andre_driftskostnader: f64,
     pub utbytte_fra_datterselskap: f64,
     pub utbytte_fra_andre_aksjer: f64,
+    /// Renter på lån selskapet har gitt et datterselskap.
+    pub renteinntekt_fra_foretak_i_samme_konsern: f64,
     pub andre_finansinntekter: f64,
     pub gevinst_ved_realisasjon_av_aksjer: f64,
     /// Tidligere nedskrivning av børsnoterte aksjer som er tatt tilbake: annen finansinntekt.
@@ -74,6 +76,7 @@ impl Resultatregnskap {
             andre_driftskostnader: k(self.andre_driftskostnader),
             utbytte_fra_datterselskap: k(self.utbytte_fra_datterselskap),
             utbytte_fra_andre_aksjer: k(self.utbytte_fra_andre_aksjer),
+            renteinntekt_fra_foretak_i_samme_konsern: k(self.renteinntekt_fra_foretak_i_samme_konsern),
             andre_finansinntekter: k(self.andre_finansinntekter),
             gevinst_ved_realisasjon_av_aksjer: k(self.gevinst_ved_realisasjon_av_aksjer),
             reversering_av_nedskrivning: k(self.reversering_av_nedskrivning),
@@ -98,7 +101,11 @@ impl Resultatregnskap {
         self.utbytte_fra_datterselskap + self.utbytte_fra_andre_aksjer
     }
     pub fn sum_finansinntekter(&self) -> f64 {
-        self.sum_utbytte() + self.andre_finansinntekter + self.gevinst_ved_realisasjon_av_aksjer + self.reversering_av_nedskrivning
+        self.sum_utbytte() + self.sum_renteinntekter() + self.gevinst_ved_realisasjon_av_aksjer + self.reversering_av_nedskrivning
+    }
+    /// Renter fra banken og renter på lån selskapet har gitt. Alt er skattepliktig fullt ut.
+    pub fn sum_renteinntekter(&self) -> f64 {
+        self.renteinntekt_fra_foretak_i_samme_konsern + self.andre_finansinntekter
     }
     pub fn sum_finanskostnader(&self) -> f64 {
         self.rentekostnader + self.andre_finanskostnader + self.tap_ved_realisasjon_av_aksjer + self.nedskrivning_av_markedsbaserte_aksjer
@@ -116,6 +123,11 @@ pub struct Balanse {
     pub aksjer_i_datterselskap: f64,
     pub investeringer_i_tilknyttet_selskap: f64,
     pub andre_aksjer: f64,
+    /// Lån selskapet har gitt et datterselskap.
+    pub laan_til_foretak_i_samme_konsern: f64,
+    /// Lån selskapet har gitt et tilknyttet selskap.
+    pub laan_til_tilknyttet_selskap: f64,
+    /// Andre langsiktige fordringer: lån selskapet har gitt andre selskaper.
     pub langsiktige_fordringer: f64,
     pub kortsiktige_fordringer: f64,
     /// Børsnoterte aksjer på konto hos megler, til det laveste av kostpris og markedsverdi.
@@ -145,6 +157,8 @@ impl Balanse {
             aksjer_i_datterselskap: k(self.aksjer_i_datterselskap),
             investeringer_i_tilknyttet_selskap: k(self.investeringer_i_tilknyttet_selskap),
             andre_aksjer: k(self.andre_aksjer),
+            laan_til_foretak_i_samme_konsern: k(self.laan_til_foretak_i_samme_konsern),
+            laan_til_tilknyttet_selskap: k(self.laan_til_tilknyttet_selskap),
             langsiktige_fordringer: k(self.langsiktige_fordringer),
             kortsiktige_fordringer: k(self.kortsiktige_fordringer),
             markedsbaserte_aksjer: k(self.markedsbaserte_aksjer),
@@ -168,7 +182,11 @@ impl Balanse {
     }
 
     pub fn sum_anleggsmidler(&self) -> f64 {
-        self.aksjer_i_datterselskap + self.investeringer_i_tilknyttet_selskap + self.andre_aksjer + self.langsiktige_fordringer
+        self.aksjer_i_datterselskap + self.investeringer_i_tilknyttet_selskap + self.andre_aksjer + self.sum_langsiktige_fordringer()
+    }
+    /// Lånene selskapet har gitt: til datterselskap, tilknyttet selskap og andre selskaper.
+    pub fn sum_langsiktige_fordringer(&self) -> f64 {
+        self.laan_til_foretak_i_samme_konsern + self.laan_til_tilknyttet_selskap + self.langsiktige_fordringer
     }
     pub fn sum_omloepsmidler(&self) -> f64 {
         self.kortsiktige_fordringer + self.markedsbaserte_aksjer + self.sum_bankinnskudd()
@@ -509,6 +527,7 @@ fn les_resultat(r: &Yaml, felt: &str) -> Result<Resultatregnskap, KonfigFeil> {
         andre_driftskostnader: t("driftskostnader", "andre_driftskostnader")?,
         utbytte_fra_datterselskap: t("finansposter", "utbytte_fra_datterselskap")?,
         utbytte_fra_andre_aksjer: t("finansposter", "utbytte_fra_andre_aksjer")?,
+        renteinntekt_fra_foretak_i_samme_konsern: t("finansposter", "renteinntekt_fra_foretak_i_samme_konsern")?,
         andre_finansinntekter: t("finansposter", "andre_finansinntekter")?,
         gevinst_ved_realisasjon_av_aksjer: t("finansposter", "gevinst_ved_realisasjon_av_aksjer")?,
         reversering_av_nedskrivning: t("finansposter", "reversering_av_nedskrivning")?,
@@ -531,6 +550,8 @@ fn les_balanse(b: &Yaml, felt: &str) -> Result<Balanse, KonfigFeil> {
         aksjer_i_datterselskap: t(am, "aksjer_i_datterselskap")?,
         investeringer_i_tilknyttet_selskap: t(am, "investeringer_i_tilknyttet_selskap")?,
         andre_aksjer: t(am, "andre_aksjer")?,
+        laan_til_foretak_i_samme_konsern: t(am, "laan_til_foretak_i_samme_konsern")?,
+        laan_til_tilknyttet_selskap: t(am, "laan_til_tilknyttet_selskap")?,
         langsiktige_fordringer: t(am, "langsiktige_fordringer")?,
         kortsiktige_fordringer: t(om, "kortsiktige_fordringer")?,
         markedsbaserte_aksjer: t(om, "markedsbaserte_aksjer")?,
