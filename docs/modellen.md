@@ -22,6 +22,7 @@ Ekorn fører etter en bevisst minimal, låst bokføringsmodell. Den dekker det e
 | Alle andre utbetalinger | Driftskostnad (typisk bankgebyrer) |
 | Kjøp av eierpost | Finansielle anleggsmidler til kostpris (fra `selskap.yaml`): aksjer i datterselskap, investeringer i tilknyttet selskap eller andre aksjer |
 | Kjøp av andeler i et fond, eller penger flyttet til en konto hos en megler (for eksempel Nordnet) | Flagg og stopp. Fritaksmetoden gjelder bare aksjeandelen i et fond (skatteloven § 10-20), og pengene hos megleren er en konto til |
+| Børsnoterte norske aksjer på en konto hos en megler | Modellen har reglene (`docs/modellen.md`, «Børsnoterte aksjer»): pengene hos megleren er innskudd, aksjene står til den laveste av kostpris og markedsverdi (rskl. § 5-2, og § 5-8 andre ledd for små foretak), og nedskrivning og reversering endrer ikke skattepliktig inntekt. Appen fører dem ikke ennå: flagg og stopp til den gjør det |
 | Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst eller tap ved realisasjon av aksjer. Utbetalingen når et selskap er oppløst, er også oppgjør for aksjene og ikke utbytte (skatteloven § 10-37) |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), ikke en kostnad |
 | Regning for regnskapsåret som er ubetalt per 31.12 (ikke en banktransaksjon) | Driftskostnad i året, med leverandørgjeld som motpost. Betalingen året etter reduserer leverandørgjelden og er ikke en ny kostnad |
@@ -65,6 +66,25 @@ Viser banken at én eier har fått mer enn aksjene gir rett til, sier `ekorn con
 Overkurs er det aksjonærene har skutt inn utover aksjekapitalen. Den står i åpningsbalansen som `overkursfond`, og endres ikke i modellen: en kapitalforhøyelse eller en tilbakebetaling er utenfor. Aksjonærregisteroppgaven skal ha det som er betalt inn i alt (post 6), også når noe av overkursen er brukt siden. Det tallet står i `selskap.yaml` som `innbetalt_overkurs`.
 
 Aksjeloven regner overkurs som fri egenkapital, så selskapet kan dele den ut. Ekorn gjør det ikke. Får aksjonærene tilbake det de har skutt inn, er det ikke utbytte (skatteloven § 10-11 andre ledd), og det skal oppgis på en annen måte. Utbytte dekkes derfor bare av opptjent egenkapital, og et større beløp stopper med en forklaring. Et tap etter at et lovlig utbytte er delt ut, kan stå mot overkursen.
+
+## Børsnoterte aksjer
+
+Reglene under står i modellen (`tla/Ekorn.tla` og `crates/core/src/modell.rs`) og er sjekket der. **Appen fører dem ikke ennå:** veiviseren stopper fortsatt på penger flyttet til en megler, til den kan lese kontoen hos megleren og holde orden på beholdningen. Reglene gjelder aksjer i norske selskaper som er notert på børs. Fond, utenlandske aksjer, obligasjoner og kreditt hos megleren er utenfor.
+
+| Hendelse | Føres som |
+|---|---|
+| Penger flyttet mellom bankkontoen og kontoen hos megleren | Innskudd hos megler (omløpsmiddel). Verken inntekt eller kostnad. Kontoen hos megleren kan ikke stå i minus |
+| Kjøp | Markedsbaserte aksjer (omløpsmiddel) til kostpris, med kurtasjen |
+| Salg | Kostprisen til de solgte aksjene ut av balansen, først kjøpt er først solgt (skatteloven § 10-36). Differansen mot det som kom inn etter kurtasje er gevinst eller tap ved realisasjon av aksjer |
+| Utbytte | Utbytte fra andre aksjer, med 3 %-sjablonen |
+| Renter på kontoen hos megleren | Andre finansinntekter, fullt skattepliktig |
+| Gebyr megleren trekker fra kontoen | Andre driftskostnader |
+| Markedsverdien 31.12 er lavere enn det aksjene står til | Nedskrivning av markedsbaserte aksjer (finanskostnad), ned til markedsverdien. Ikke en banktransaksjon: oppgaven fra megleren over beholdning og kurser 31.12 er bilaget |
+| Markedsverdien 31.12 er høyere enn det nedskrevne aksjer står til | Reversering av nedskrivningen (finansinntekt), høyst opp til kostprisen |
+
+Aksjene står altså til den laveste av kostpris og markedsverdi: «Omløpsmidler skal vurderes til laveste av anskaffelseskost og virkelig verdi» (regnskapsloven § 5-2), og små foretak kan bruke den regelen på markedsbaserte finansielle omløpsmidler i stedet for virkelig verdi (§ 5-8 andre ledd). De skrives aldri opp over kostpris.
+
+Nedskrivning og reversering endrer resultatet, men ikke skattepliktig inntekt: verdiendringen er ikke realisert, og gevinst og tap på aksjene er uansett utenfor skatten (fritaksmetoden, skatteloven § 2-38). Selges aksjer som er skrevet ned, regnes gevinst eller tap mot kostprisen, som i skattemeldingen, og nedskrivningen på de solgte aksjene går ut som reversering. Summen er den samme som gevinst eller tap mot bokført verdi.
 
 ## Lån fra aksjonær
 

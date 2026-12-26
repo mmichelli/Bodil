@@ -72,6 +72,13 @@ Ekorn fører flere av de tilfellene et holdingselskap faktisk har, i stedet for 
   siden av overkursen. Nå stopper veiviseren og forklarer hvorfor.
 - **Et feltnavn Ekorn ikke kjenner** under `aapningsbalanse` nevnes når balansen ikke går opp.
 
+### Børsnoterte aksjer: reglene er i modellen
+
+- **Modellen har regler for norske børsnoterte aksjer på en konto hos en megler:** overføringer, kjøp,
+  salg, utbytte, renter, gebyr, og nedskrivning til markedsverdi 31.12 med reversering opp til kostpris
+  (regnskapsloven § 5-2 og § 5-8 andre ledd). De er sjekket i `tla/Ekorn.tla` med en egen modellsjekk
+  (`MCMarked.cfg`). **Veiviseren fører dem ikke ennå,** og stopper som før på penger flyttet til megler.
+
 ### Formatet
 
 I `config.yaml` står vedtakene nå i `utbytte_vedtak`. En eldre `config.yaml` med

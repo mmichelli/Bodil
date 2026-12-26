@@ -1554,3 +1554,36 @@ en: That is an upper limit, not advice. The company has {bank} in the bank, and 
 
 nb: {belop} er mer enn Ekorn kan føre: opptjent egenkapital etter årets resultat er {fri}. Velg et lavere beløp, eller svar nei.
 en: {belop} is more than Ekorn can handle: retained equity after the year's result is {fri}. Choose a lower amount, or answer no.
+
+nb: Sluttseddel fra megleren
+en: Contract note from the broker
+
+nb: Bokførte opplysninger skal være dokumentert (bokføringsloven § 10). Sluttseddelen viser hvilke aksjer, hvor mange, kursen og kurtasjen.
+en: Everything in the books must be documented (bokføringsloven § 10). The contract note shows which shares, how many, the price and the brokerage fee.
+
+nb: Overføring til konto hos megler
+en: Transfer to the broker account
+
+nb: Overføring fra konto hos megler
+en: Transfer from the broker account
+
+nb: Kjøp av børsnoterte aksjer
+en: Purchase of listed shares
+
+nb: Salg av børsnoterte aksjer (kostpris {kost}, nedskrevet {ned})
+en: Sale of listed shares (cost {kost}, written down {ned})
+
+nb: Utbytte fra børsnoterte aksjer
+en: Dividend from listed shares
+
+nb: Renter på konto hos megler
+en: Interest on the broker account
+
+nb: Gebyr hos megler
+en: Broker fee
+
+nb: Nedskrivning av børsnoterte aksjer til markedsverdi
+en: Write-down of listed shares to market value
+
+nb: Reversering av nedskrivning av børsnoterte aksjer
+en: Reversal of write-down of listed shares

@@ -36,6 +36,7 @@ Fører ett regnskapsår for et passivt holdingselskap fra en bankeksport. Du pro
 | Alle andre utbetalinger | Andre driftskostnader |
 | Kjøp av eierpost | Aksjer i datterselskap, investeringer i tilknyttet selskap eller andre aksjer (finansielt anleggsmiddel) til kostpris. Se «Datterselskap, tilknyttet selskap eller andre aksjer» under |
 | Kjøp av andeler i et fond, eller penger flyttet til en konto hos en megler (for eksempel Nordnet) | Flagg og stopp. Fritaksmetoden gjelder bare aksjeandelen i et fond (skatteloven § 10-20), og pengene hos megleren er en konto til |
+| Børsnoterte norske aksjer på en konto hos en megler | Modellen har reglene (`docs/modellen.md`, «Børsnoterte aksjer»): pengene hos megleren er innskudd, aksjene står til den laveste av kostpris og markedsverdi (rskl. § 5-2, og § 5-8 andre ledd for små foretak), og nedskrivning og reversering endrer ikke skattepliktig inntekt. Appen fører dem ikke ennå: flagg og stopp til den gjør det |
 | Salg av eierpost | Kostprisen ut av balansen, differansen mot salgssummen er gevinst eller tap ved realisasjon av aksjer. Utbetalingen når et selskap er oppløst, er også oppgjør for aksjene og ikke utbytte (skatteloven § 10-37). Se «Salg av eierpost» under |
 | Betaling av skatt til Skatteetaten | Reduserer betalbar skatt (gjeld), er ikke en kostnad |
 | Betalbar skatt for fjoråret som ikke kreves inn (ikke en banktransaksjon) | Reduserer betalbar skatt mot årets skattekostnad. Se «Skatt som ikke kreves inn» under |

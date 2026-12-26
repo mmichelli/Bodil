@@ -25,6 +25,10 @@ pub fn hendelse(h: &Hendelse) -> String {
             par.push(("kost", kost.to_string()));
             par.push(("kategori", format!("\"{}\"", kategori.navn())));
         }
+        SalgMarked { kost, nedskrevet, .. } => {
+            par.push(("kost", kost.to_string()));
+            par.push(("nedskrevet", nedskrevet.to_string()));
+        }
         Aarsslutt { ubetalt, avsetning } => {
             par.push(("ubetalt", ubetalt.to_string()));
             par.push(("avsetning", avsetning.to_string()));
@@ -35,7 +39,7 @@ pub fn hendelse(h: &Hendelse) -> String {
 }
 
 fn aapning(a: &Aapning) -> String {
-    felt(&[("bank", a.bank.to_string()), ("datter", a.datter.to_string()), ("tilknyttet", a.tilknyttet.to_string()), ("andre", a.andre.to_string()), ("aksjekapital", a.aksjekapital.to_string()), ("overkurs", a.overkurs.to_string()), ("annenEK", a.annen_ek.to_string()), ("laan", a.laan.to_string()), ("andreLaan", a.andre_laan.to_string()), ("lev", a.lev.to_string()), ("skatt", a.skatt.to_string()), ("avsatt", a.avsatt.to_string()), ("fremfoert", a.fremfoert.to_string())])
+    felt(&[("bank", a.bank.to_string()), ("datter", a.datter.to_string()), ("tilknyttet", a.tilknyttet.to_string()), ("andre", a.andre.to_string()), ("marked", a.marked.to_string()), ("markedNed", a.marked_ned.to_string()), ("megler", a.megler.to_string()), ("aksjekapital", a.aksjekapital.to_string()), ("overkurs", a.overkurs.to_string()), ("annenEK", a.annen_ek.to_string()), ("laan", a.laan.to_string()), ("andreLaan", a.andre_laan.to_string()), ("lev", a.lev.to_string()), ("skatt", a.skatt.to_string()), ("avsatt", a.avsatt.to_string()), ("fremfoert", a.fremfoert.to_string())])
 }
 
 fn saldo(s: &Saldo) -> String {
@@ -46,12 +50,12 @@ pub fn tilstand(t: &Tilstand) -> String {
     let (b, r, f) = (&t.bal, &t.res, &t.fjor);
     let n = |v: i64| v.to_string();
     felt(&[
-        ("bal", felt(&[("bank", n(b.bank)), ("datter", n(b.datter)), ("tilknyttet", n(b.tilknyttet)), ("andre", n(b.andre)), ("aksjekapital", n(b.aksjekapital)), ("overkurs", n(b.overkurs)), ("annenEK", n(b.annen_ek)), ("laan", n(b.laan)), ("andreLaan", n(b.andre_laan)), ("lev", n(b.lev)), ("skatt", n(b.skatt)), ("avsatt", n(b.avsatt))])),
-        ("res", felt(&[("drift", n(r.drift)), ("utbFritatt", n(r.utb_fritatt)), ("utbDatterSjablon", n(r.utb_datter_sjablon)), ("utbAndre", n(r.utb_andre)), ("fin", n(r.fin)), ("rente", n(r.rente)), ("gevinst", n(r.gevinst)), ("tap", n(r.tap)), ("vedtatt", n(r.vedtatt)), ("vedtattUbetalt", n(r.vedtatt_ubetalt)), ("utbetalt", n(r.utbetalt)), ("ikkeKrevd", n(r.ikke_krevd))])),
+        ("bal", felt(&[("bank", n(b.bank)), ("datter", n(b.datter)), ("tilknyttet", n(b.tilknyttet)), ("andre", n(b.andre)), ("marked", n(b.marked)), ("markedNed", n(b.marked_ned)), ("megler", n(b.megler)), ("aksjekapital", n(b.aksjekapital)), ("overkurs", n(b.overkurs)), ("annenEK", n(b.annen_ek)), ("laan", n(b.laan)), ("andreLaan", n(b.andre_laan)), ("lev", n(b.lev)), ("skatt", n(b.skatt)), ("avsatt", n(b.avsatt))])),
+        ("res", felt(&[("drift", n(r.drift)), ("utbFritatt", n(r.utb_fritatt)), ("utbDatterSjablon", n(r.utb_datter_sjablon)), ("utbAndre", n(r.utb_andre)), ("fin", n(r.fin)), ("rente", n(r.rente)), ("gevinst", n(r.gevinst)), ("tap", n(r.tap)), ("nedskrevet", n(r.nedskrevet)), ("reversert", n(r.reversert)), ("vedtatt", n(r.vedtatt)), ("vedtattUbetalt", n(r.vedtatt_ubetalt)), ("utbetalt", n(r.utbetalt)), ("ikkeKrevd", n(r.ikke_krevd))])),
         ("fremfoert", n(t.fremfoert)),
         ("friEKSist", n(t.fri_ek_sist)),
         ("skattIB", n(t.skatt_ib)),
-        ("fjor", felt(&[("drift", n(f.drift)), ("utbDatter", n(f.utb_datter)), ("utbAndre", n(f.utb_andre)), ("fin", n(f.fin)), ("rente", n(f.rente)), ("gevinst", n(f.gevinst)), ("tap", n(f.tap)), ("sklUtbytte", n(f.skl_utbytte)), ("sklInntekt", n(f.skl_inntekt)), ("anvendt", n(f.anvendt)), ("skattekostnad", n(f.skattekostnad)), ("skattIkkeKrevd", n(f.skatt_ikke_krevd)), ("aarsresultat", n(f.aarsresultat)), ("vedtatt", n(f.vedtatt)), ("vedtattUbetalt", n(f.vedtatt_ubetalt)), ("utbetalt", n(f.utbetalt)), ("avsetning", n(f.avsetning))])),
+        ("fjor", felt(&[("drift", n(f.drift)), ("utbDatter", n(f.utb_datter)), ("utbAndre", n(f.utb_andre)), ("fin", n(f.fin)), ("rente", n(f.rente)), ("gevinst", n(f.gevinst)), ("tap", n(f.tap)), ("nedskrevet", n(f.nedskrevet)), ("reversert", n(f.reversert)), ("sklUtbytte", n(f.skl_utbytte)), ("sklInntekt", n(f.skl_inntekt)), ("anvendt", n(f.anvendt)), ("skattekostnad", n(f.skattekostnad)), ("skattIkkeKrevd", n(f.skatt_ikke_krevd)), ("aarsresultat", n(f.aarsresultat)), ("vedtatt", n(f.vedtatt)), ("vedtattUbetalt", n(f.vedtatt_ubetalt)), ("utbetalt", n(f.utbetalt)), ("avsetning", n(f.avsetning))])),
         ("aarNr", n(t.aar_nr)),
         ("saldo", saldo(&t.saldo)),
         ("ub", saldo(&t.ub)),
@@ -75,7 +79,7 @@ pub fn modul(a: &Aapning, spor: &[Hendelse], tilstander: &[Tilstand], proever: &
         sekvens(proever.iter().map(|p| format!("<<{}>>", p.iter().map(|(h, ok)| felt(&[("h", hendelse(h)), ("ok", sann(*ok))])).collect::<Vec<_>>().join(", "))).collect()),
     );
     let cfg = format!(
-        "SPECIFICATION SporSpec\nCONSTANTS\n    Krone = {KRONE}\n    Aapning <- d_Aapning\n    Hendelser <- d_Hendelser\n    Spor <- d_Spor\n    Forventet <- d_Forventet\n    Proever <- d_Proever\nINVARIANTS\n    Proevebalanse\n    BalansenGaarOpp\n    HovedbokStemmer\n    IngenNegativePoster\n    VedtattHarDekning\n    UtdelingHarDekning\n    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n    IkkeKrevdUnder100\n    AvsluttetAarErDisponert\n    RustStemmer\n    RustVakter\n"
+        "SPECIFICATION SporSpec\nCONSTANTS\n    Krone = {KRONE}\n    Aapning <- d_Aapning\n    Hendelser <- d_Hendelser\n    Spor <- d_Spor\n    Forventet <- d_Forventet\n    Proever <- d_Proever\nINVARIANTS\n    Proevebalanse\n    BalansenGaarOpp\n    HovedbokStemmer\n    IngenNegativePoster\n    MarkedTilLavesteVerdi\n    VedtattHarDekning\n    UtdelingHarDekning\n    IngenSkattMedUnderskudd\n    SkattKreverInntekt\n    IkkeKrevdUnder100\n    AvsluttetAarErDisponert\n    RustStemmer\n    RustVakter\n"
     );
     (tla, cfg)
 }
@@ -102,7 +106,7 @@ impl Tilfeldig {
         use Hendelse::*;
         const ANDELER: [i64; 8] = [0, 1, 1999, 2000, 9000, 9001, 10_000, 10_001];
         let belop = self.belop();
-        match self.neste(20) {
+        match self.neste(29) {
             0 => InnskuddEier { belop },
             1 => NedbetalingLaan { belop },
             2 => UtbetalingAvsetning { belop },
@@ -121,6 +125,15 @@ impl Tilfeldig {
             15 => RenterSelskapslaan { belop },
             16 => RenterLagtTilLaan { belop },
             17 => UtbytteVedtattUbetalt { belop },
+            18 => TilMegler { belop },
+            19 => FraMegler { belop },
+            20 => KjopMarked { belop },
+            21 => SalgMarked { belop, kost: self.belop(), nedskrevet: [0, 0, 33, 5_000, 100_000][self.neste(5) as usize] },
+            22 => UtbytteMarked { belop },
+            23 => RenteMegler { belop },
+            24 => KostnadMegler { belop },
+            25 => NedskrivningMarked { belop },
+            26 => ReverseringMarked { belop },
             _ => Aarsslutt { ubetalt: self.belop() - if self.neste(20) == 0 { 1 } else { 0 }, avsetning: if self.neste(2) == 0 { 0 } else { self.belop() } },
         }
     }
@@ -134,8 +147,10 @@ pub fn tilfeldig_forloep(froe: u64, lengde: usize, per_steg: usize) -> (Aapning,
     let skatt = SKATT[t.neste(4) as usize];
     // Overkurs i noen av forløpene: den kan ikke deles ut.
     let overkurs = [0, 200_000][t.neste(2) as usize];
-    let a = Aapning { tilknyttet: 500_000, andre: 1_000_000, aksjekapital: 3_000_000, overkurs, annen_ek: 500_000 + t.belop(), laan: 500_000, andre_laan: 700_000, skatt, ..Default::default() };
-    let a = Aapning { bank: a.aksjekapital + a.overkurs + a.annen_ek + a.laan + a.andre_laan + a.skatt - a.tilknyttet - a.andre, ..a };
+    // Børsnoterte aksjer, noen skrevet ned, og penger hos megleren i noen av forløpene.
+    let (marked, marked_ned, megler) = [(0, 0, 0), (1_000_000, 0, 500_000), (1_000_000, 105_000, 12_345)][t.neste(3) as usize];
+    let a = Aapning { marked, marked_ned, megler, tilknyttet: 500_000, andre: 1_000_000, aksjekapital: 3_000_000, overkurs, annen_ek: 500_000 + t.belop(), laan: 500_000, andre_laan: 700_000, skatt, ..Default::default() };
+    let a = Aapning { bank: a.aksjekapital + a.overkurs + a.annen_ek + a.laan + a.andre_laan + a.skatt - a.tilknyttet - a.andre - (a.marked - a.marked_ned) - a.megler, ..a };
     let (mut spor, mut tilstander, mut proever) = (Vec::new(), vec![Tilstand::ny(&a)], Vec::new());
     while spor.len() < lengde {
         let naa = tilstander.last().unwrap().clone();
@@ -177,9 +192,24 @@ mod tester {
     }
 
     #[test]
+    fn hendelsene_for_boersnoterte_aksjer_proeves_begge_veier() {
+        let proevd: Vec<(&'static str, bool)> = (1..=12).flat_map(|f| tilfeldig_forloep(f, 40, 6).3.into_iter().flatten()).map(|(h, ok)| (h.navn(), ok)).collect();
+        for navn in ["til_megler", "fra_megler", "kjop_marked", "salg_marked", "utbytte_marked", "rente_megler", "kostnad_megler", "nedskrivning_marked", "reversering_marked"] {
+            for utfall in [true, false] {
+                assert!(proevd.contains(&(navn, utfall)), "{navn} ble aldri {}", if utfall { "tillatt" } else { "nektet" });
+            }
+        }
+        // Et salg av nedskrevne aksjer skal også ha gått gjennom, ikke bare salg uten nedskrivning.
+        let nedskrevet_solgt = (1..=12).flat_map(|f| tilfeldig_forloep(f, 40, 6).3.into_iter().flatten()).any(|(h, ok)| ok && matches!(h, Hendelse::SalgMarked { nedskrevet, .. } if nedskrevet > 0));
+        assert!(nedskrevet_solgt);
+    }
+
+    #[test]
     fn hendelser_skrives_som_i_ekorn_tla() {
         assert_eq!(hendelse(&Hendelse::Salg { belop: 5, kost: 3, kategori: Kategori::Tilknyttet }), "[type |-> \"salg\", belop |-> 5, kost |-> 3, kategori |-> \"tilknyttet\"]");
         assert_eq!(hendelse(&Hendelse::Aarsslutt { ubetalt: 0, avsetning: 7 }), "[type |-> \"aarsslutt\", ubetalt |-> 0, avsetning |-> 7]");
+        assert_eq!(hendelse(&Hendelse::SalgMarked { belop: 5, kost: 3, nedskrevet: 1 }), "[type |-> \"salg_marked\", belop |-> 5, kost |-> 3, nedskrevet |-> 1]");
+        assert_eq!(hendelse(&Hendelse::NedskrivningMarked { belop: 4 }), "[type |-> \"nedskrivning_marked\", belop |-> 4]");
         assert_eq!(hendelse(&Hendelse::SkattIkkeKrevd { belop: 6300 }), "[type |-> \"skatt_ikke_krevd\", belop |-> 6300]");
     }
 }

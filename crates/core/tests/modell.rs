@@ -578,3 +578,101 @@ fn tap_etter_et_lovlig_utbytte_kan_staa_mot_overkursen() {
     assert_eq!((t.bal.annen_ek, t.fri_ek_sist, t.brutt_invariant()), (-50_000, -50_000, None));
     assert!(t.utfoer(&H::UtbytteVedtatt { belop: 1 }).is_none());
 }
+
+/// Selskapet har flyttet 20 000 kr til kontoen hos megleren.
+fn hos_megler() -> Tilstand {
+    kjor(&[H::TilMegler { belop: 2_000_000 }])
+}
+
+#[test]
+fn overfoering_til_megler_er_verken_inntekt_eller_kostnad() {
+    let foer = Tilstand::ny(&aapning());
+    let t = hos_megler();
+    assert_eq!((t.bal.bank, t.bal.megler), (2_500_000, 2_000_000));
+    assert_eq!((t.egenkapital(), t.eiendeler(), &t.res), (foer.egenkapital(), foer.eiendeler(), &foer.res));
+    assert_eq!((t.saldo[&1920], t.saldo[&1930]), (2_500_000, 2_000_000));
+    let t = steg(&t, H::FraMegler { belop: 500_000 });
+    assert_eq!((t.bal.bank, t.bal.megler), (3_000_000, 1_500_000));
+    // Kontoen hos megleren kan ikke gå i minus: kreditt hos megler er utenfor modellen.
+    assert!(t.utfoer(&H::FraMegler { belop: 1_500_001 }).is_none());
+    assert!(t.utfoer(&H::KjopMarked { belop: 1_500_001 }).is_none());
+    assert!(t.utfoer(&H::KostnadMegler { belop: 1_500_001 }).is_none());
+    assert!(t.utfoer(&H::TilMegler { belop: 0 }).is_none());
+}
+
+#[test]
+fn markedsbaserte_aksjer_kjoepes_til_kost_og_gevinsten_er_utenfor_skatten() {
+    let t = kjor(&[H::TilMegler { belop: 2_000_000 }, H::KjopMarked { belop: 1_500_000 }]);
+    assert_eq!((t.bal.megler, t.bal.marked, t.bal.marked_ned, t.saldo[&1810]), (500_000, 1_500_000, 0, 1_500_000));
+    assert_eq!(t.egenkapital(), Tilstand::ny(&aapning()).egenkapital(), "et kjøp er ikke en kostnad");
+    // Kost 5 000 kr selges for 7 000 kr: gevinst 2 000 kr.
+    let solgt = steg(&t, H::SalgMarked { belop: 700_000, kost: 500_000, nedskrevet: 0 });
+    assert_eq!((solgt.bal.megler, solgt.bal.marked, solgt.res.gevinst, solgt.res.tap), (1_200_000, 1_000_000, 200_000, 0));
+    // Kost 5 000 kr selges for 3 000 kr: tap 2 000 kr.
+    let tap = steg(&t, H::SalgMarked { belop: 300_000, kost: 500_000, nedskrevet: 0 });
+    assert_eq!((tap.res.gevinst, tap.res.tap), (0, 200_000));
+    for (navn, s) in [("gevinst", &solgt), ("tap", &tap)] {
+        let slutt = steg(s, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+        assert_eq!((tall(&slutt, "skattepliktig_inntekt_foer_fradrag"), tall(&slutt, "skattekostnad")), (0, 0), "{navn}");
+    }
+    // Mer enn det selskapet eier, kan ikke selges.
+    assert!(t.utfoer(&H::SalgMarked { belop: 1, kost: 1_500_001, nedskrevet: 0 }).is_none());
+    assert!(t.utfoer(&H::SalgMarked { belop: 1, kost: 0, nedskrevet: 0 }).is_none());
+}
+
+#[test]
+fn nedskrivning_til_markedsverdi_gir_ikke_fradrag_og_kan_reverseres_opp_til_kost() {
+    let t = kjor(&[H::TilMegler { belop: 2_000_000 }, H::KjopMarked { belop: 1_500_000 }, H::Renteinntekt { belop: 100_000 }]);
+    // Markedsverdien 31.12 er 11 000 kr: 4 000 kr skrives ned.
+    let ned = steg(&t, H::NedskrivningMarked { belop: 400_000 });
+    assert_eq!((ned.bal.marked, ned.bal.marked_ned, ned.saldo[&1810], ned.saldo[&8115]), (1_500_000, 400_000, 1_100_000, 400_000));
+    assert_eq!(ned.egenkapital(), t.egenkapital() - 400_000);
+    // Aldri under null: nedskrivningen kan ikke bli større enn kostprisen.
+    assert!(ned.utfoer(&H::NedskrivningMarked { belop: 1_100_001 }).is_none());
+    assert!(ned.utfoer(&H::NedskrivningMarked { belop: 0 }).is_none());
+    let aar1 = steg(&ned, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!(tall(&aar1, "markedsbaserte_aksjer"), 1_100_000);
+    assert_eq!(tall(&aar1, "nedskrivning_av_markedsbaserte_aksjer"), 400_000);
+    // Skatten er 22 % av rentene på 1 000 kr. Nedskrivningen gir ikke fradrag.
+    assert_eq!((tall(&aar1, "skattepliktig_inntekt_foer_fradrag"), tall(&aar1, "skattekostnad")), (100_000, 22_000));
+    assert_eq!(tall(&aar1, "aarsresultat"), 100_000 - 400_000 - 22_000);
+    assert_eq!(tall(&aar1, "sum_eiendeler"), tall(&aar1, "sum_egenkapital_og_gjeld"));
+
+    // Året etter er kursen oppe igjen: reversering, men aldri over kostprisen.
+    assert!(aar1.utfoer(&H::ReverseringMarked { belop: 400_001 }).is_none());
+    let opp = steg(&aar1, H::ReverseringMarked { belop: 150_000 });
+    assert_eq!((opp.bal.marked_ned, opp.saldo[&1810], opp.saldo[&8079]), (250_000, 1_250_000, -150_000));
+    let aar2 = steg(&opp, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    assert_eq!(tall(&aar2, "reversering_av_nedskrivning"), 150_000);
+    assert_eq!((tall(&aar2, "skattepliktig_inntekt_foer_fradrag"), tall(&aar2, "skattekostnad")), (0, 0), "reverseringen er ikke skattepliktig");
+    assert_eq!(tall(&aar2, "aarsresultat"), 150_000);
+}
+
+#[test]
+fn salg_av_nedskrevne_aksjer_loeser_opp_nedskrivningen() {
+    let t = kjor(&[H::TilMegler { belop: 2_000_000 }, H::KjopMarked { belop: 1_500_000 }, H::NedskrivningMarked { belop: 400_000 }, H::Aarsslutt { ubetalt: 0, avsetning: 0 }]);
+    // En tredel (kost 5 000 kr, nedskrevet 1 000 kr) selges for 3 000 kr.
+    let s = steg(&t, H::SalgMarked { belop: 300_000, kost: 500_000, nedskrevet: 100_000 });
+    assert_eq!((s.bal.marked, s.bal.marked_ned, s.saldo[&1810]), (1_000_000, 300_000, 700_000));
+    // Tapet regnes mot kostprisen, som i skattemeldingen, og nedskrivningen på de solgte går ut.
+    assert_eq!((s.res.tap, s.res.gevinst, s.res.reversert), (200_000, 0, 100_000));
+    assert_eq!(s.egenkapital(), t.egenkapital() - 100_000, "bokført verdi var 4 000 kr, solgt for 3 000 kr");
+    // Nedskrivningen på de solgte kan ikke være større enn kostprisen deres eller enn det som er skrevet ned,
+    // og det som står igjen, kan ikke være skrevet ned under null.
+    assert!(t.utfoer(&H::SalgMarked { belop: 300_000, kost: 500_000, nedskrevet: 500_001 }).is_none());
+    assert!(t.utfoer(&H::SalgMarked { belop: 300_000, kost: 1_500_000, nedskrevet: 400_001 }).is_none());
+    assert!(t.utfoer(&H::SalgMarked { belop: 300_000, kost: 1_200_000, nedskrevet: 0 }).is_none());
+    assert!(t.utfoer(&H::SalgMarked { belop: 300_000, kost: 500_000, nedskrevet: -1 }).is_none());
+}
+
+#[test]
+fn utbytte_rente_og_gebyr_hos_megleren() {
+    let t = kjor(&[H::TilMegler { belop: 2_000_000 }, H::UtbytteMarked { belop: 100_000 }, H::RenteMegler { belop: 5_000 }, H::KostnadMegler { belop: 9_900 }]);
+    assert_eq!((t.bal.megler, t.bal.bank), (2_000_000 + 100_000 + 5_000 - 9_900, 2_500_000));
+    assert_eq!((t.res.utb_andre, t.res.fin, t.res.drift), (100_000, 5_000, 9_900));
+    let slutt = steg(&t, H::Aarsslutt { ubetalt: 0, avsetning: 0 });
+    // 3 % av utbyttet på 1 000 kr er skattepliktig (fritaksmetoden), rentene fullt ut, gebyret gir fradrag.
+    assert_eq!(tall(&slutt, "skattepliktig_utbytte"), 3_000);
+    assert_eq!(tall(&slutt, "skattepliktig_inntekt_foer_fradrag"), 3_000 + 5_000 - 9_900);
+    assert_eq!(tall(&slutt, "innskudd_hos_megler"), t.bal.megler);
+}

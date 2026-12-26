@@ -109,6 +109,9 @@ Slått opp i Norsk Lovtidend 18.12.2026. `lov.py` viser gjeldende tekst, så end
 - **Skatt betales ikke** så lenge det står fremførbart underskudd igjen.
 - **Et avsluttet år er disponert fullt ut:** resultatkontoene går i null.
 - **Et utbytte vedtatt i året og ikke betalt er gjeld** 31.12, og er med i det som er vedtatt.
+- **Børsnoterte aksjer står aldri over kostpris og aldri under null**, og kontoen hos megleren står aldri i minus.
+- **Penger flyttet mellom banken og megleren, og kjøp av børsnoterte aksjer, er verken inntekt eller kostnad.**
+- **Nedskrivning og reversering endrer aldri skattepliktig inntekt**, og resultatet krone for krone.
 
 Modellsjekken prøver alle hendelsesforløp innenfor små grenser (to år, noen få hendelser per år, små beløp valgt for å treffe avrunding og tak):
 
@@ -116,9 +119,10 @@ Modellsjekken prøver alle hendelsesforløp innenfor små grenser (to år, noen 
 cd tla && java -cp tla2tools.jar tlc2.TLC -config MC.cfg MC.tla
 cd tla && java -cp tla2tools.jar tlc2.TLC -config MCSelskapslaan.cfg MC.tla
 cd tla && java -cp tla2tools.jar tlc2.TLC -config MCUtbytte.cfg MC.tla
+cd tla && java -cp tla2tools.jar tlc2.TLC -config MCMarked.cfg MC.tla
 ```
 
-Den andre sjekken tar med lån fra et annet selskap (innbetaling, nedbetaling, renter betalt og renter lagt til lånet), med færre hendelser per år. Den tredje tar med utbytte vedtatt i året og ikke betalt. Med alle hendelsene i ett søk blir det for stort.
+Den andre sjekken tar med lån fra et annet selskap (innbetaling, nedbetaling, renter betalt og renter lagt til lånet), med færre hendelser per år. Den tredje tar med utbytte vedtatt i året og ikke betalt. Den fjerde tar med børsnoterte aksjer hos en megler: overføringer, kjøp, salg, utbytte, renter, gebyr, nedskrivning og reversering, fra en åpningsbalanse der aksjene alt er skrevet ned. Med alle hendelsene i ett søk blir det for stort.
 
 Den går gjennom rundt 3,6 millioner tilstander og tar et kvarters tid, og kjøres i CI når modellen endres. **Endres den låste modellen i `CLAUDE.md` eller i `bokforing`-skillen, skal `tla/Ekorn.tla` endres i samme PR.**
 
