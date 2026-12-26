@@ -1788,6 +1788,15 @@ pub fn kjor(g: &Grunnlag) -> Result<Veiviser, String> {
     };
     // Det aksjene i hvert selskap var skrevet ned med 01.01, etter nummeret i eierposter.
     let mut ned_eierposter = Nedskrevet::default();
+    if fjor.is_none() {
+        // Det første året: nedskrivningen står på eierposten i selskap.yaml.
+        for (i, p) in g.selskap.eid_i(aar).filter(|(_, p)| p.kjopt_aar.is_none() && p.nedskrevet != 0) {
+            if g.selskap.eid_i(aar).filter(|(_, andre)| norm(&andre.selskap) == norm(&p.selskap)).count() > 1 {
+                return Err(tr!("Aksjene i {selskap} står som flere eierposter i selskap.yaml. Da kan ikke Ekorn følge nedskrivningen fra år til år, og fører den ikke. En regnskapsfører må føre {aar}.", selskap = p.selskap, aar));
+            }
+            ned_eierposter.foer.insert(i, p.nedskrevet);
+        }
+    }
     if let Some(f) = &fjor {
         for rad in spor::nedskrivningsrader(f).map_err(|e| format!("{fjoraar}/regnskap.md: {e}"))?.into_iter().filter(|rad| rad.ut != 0) {
             let treff: Vec<usize> = g.selskap.eid_i(aar).filter(|(_, p)| p.kjopt_aar != Some(aar) && norm(&p.selskap) == norm(&rad.selskap)).map(|(i, _)| i).collect();

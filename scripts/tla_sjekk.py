@@ -413,15 +413,26 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
         if not selskap:
             raise Feil("regnskap.md har ingen fjorårstall i balansen, og selskap.yaml "
                        "finnes ikke. Åpningsbalansen kan ikke fastslås.")
-        if any(rd["inn"] for rd in nedskrivningsrader(r)):
-            raise Feil("«Nedskrivning av aksjer» har aksjer som var skrevet ned 01.01, men "
-                       "regnskap.md har ingen fjorårstall i balansen. Ekorn fører ikke aksjer "
-                       "som var skrevet ned før det første året.")
-        merknader.append("Åpningsbalansen er hentet fra selskap.yaml (ingen fjorårstall "
-                         "i regnskap.md).")
         a = selskap.get("aapningsbalanse") or {}
         kr = lambda v: int(Decimal(str(v or 0)) * ORE)  # noqa: E731
         poster = selskap.get("eierposter") or []
+        # I det første året står nedskrivningen 01.01 på eierposten i selskap.yaml.
+        i_selskap: dict[str, int] = {}
+        for p in poster:
+            i_selskap[norm(str(p.get("selskap") or ""))] = (
+                i_selskap.get(norm(str(p.get("selskap") or "")), 0) + kr(p.get("nedskrevet")))
+        i_regnskapet: dict[str, int] = {}
+        for rd in nedskrivningsrader(r):
+            i_regnskapet[norm(rd["selskap"])] = i_regnskapet.get(norm(rd["selskap"]), 0) + rd["inn"]
+        for navn in sorted(set(i_selskap) | set(i_regnskapet)):
+            if i_selskap.get(navn, 0) != i_regnskapet.get(navn, 0):
+                raise Feil(f"Aksjene i {navn} var skrevet ned med "
+                           f"{i_regnskapet.get(navn, 0) / ORE:g} kr 01.01 etter «Nedskrivning av "
+                           f"aksjer», men eierposten i selskap.yaml sier "
+                           f"{i_selskap.get(navn, 0) / ORE:g} kr («nedskrevet»). Det første året "
+                           "i Ekorn starter fra selskap.yaml.")
+        merknader.append("Åpningsbalansen er hentet fra selskap.yaml (ingen fjorårstall "
+                         "i regnskap.md).")
         aap = {
             "bank": kr(a.get("bankinnskudd")),
             **{k: sum(kr(p.get("kostpris")) for p in poster if kategori(p) == k)
@@ -439,12 +450,15 @@ def aapningsbalanse(r: dict, selskap: dict | None) -> tuple[dict, list[str]]:
             "utlaanDatter": kr(a.get("laan_til_foretak_i_samme_konsern")),
             "utlaanTilknyttet": kr(a.get("laan_til_tilknyttet_selskap")),
             "utlaanAndre": kr(a.get("andre_langsiktige_fordringer")),
-            "nedDatter": 0, "nedTilknyttet": 0, "nedAndre": 0,
+            **{NEDFELT[k]: sum(kr(p.get("nedskrevet")) for p in poster if kategori(p) == k)
+               for k in ("datter", "tilknyttet", "andre")},
         }
         # Et regnskap uten linjen for tilknyttet selskap har slike eierposter under andre aksjer.
         if tall(b, 1, BALANSELINJER["investeringer_i_tilknyttet_selskap"]) is None:
             aap["andre"] += aap.pop("tilknyttet")
             aap["tilknyttet"] = 0
+            aap["nedAndre"] += aap.pop("nedTilknyttet")
+            aap["nedTilknyttet"] = 0
     fremfoert = tall(r["skatt"], 1, "fremførbart underskudd 01.01")
     if fremfoert is None:
         merknader.append("Fant ikke «Fremførbart underskudd 01.01» under Skattemessig. "

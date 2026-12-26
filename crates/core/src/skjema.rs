@@ -78,6 +78,8 @@ pub struct Eierpost {
     /// Som skrevet, for eksempel «25» eller «33,3».
     pub eierandel_prosent: String,
     pub kostpris: i64,
+    /// Det aksjene var skrevet ned med i balansen før det første året i Ekorn, i kroner.
+    pub nedskrevet: i64,
     /// Kjøpt i et år Ekorn fører: da er posten ikke med i åpningsbalansen.
     pub kjopt_aar: Option<i32>,
     /// Året hele posten ble solgt. Den blir stående, for åpningsbalansen bygger på den.
@@ -150,7 +152,7 @@ pub fn les_fil(rot: &Path) -> Option<Skjema> {
         leverandoergjeld: tall(&aap["leverandoergjeld"]),
         eierposter: dok["eierposter"]
             .as_vec()
-            .map(|v| v.iter().map(|p| Eierpost { selskap: t(&p["selskap"]), org_nummer: t(&p["org_nummer"]), eierandel_prosent: t(&p["eierandel_prosent"]), kostpris: tall(&p["kostpris"]), kjopt_aar: aarstall(&p["kjopt_aar"]), solgt_aar: aarstall(&p["solgt_aar"]) }).collect())
+            .map(|v| v.iter().map(|p| Eierpost { selskap: t(&p["selskap"]), org_nummer: t(&p["org_nummer"]), eierandel_prosent: t(&p["eierandel_prosent"]), kostpris: tall(&p["kostpris"]), nedskrevet: tall(&p["nedskrevet"]), kjopt_aar: aarstall(&p["kjopt_aar"]), solgt_aar: aarstall(&p["solgt_aar"]) }).collect())
             .unwrap_or_default(),
         hos_megler: hos_megler(&tekst),
         til_gode: til_gode(&tekst),
@@ -337,6 +339,11 @@ pub fn feil(s: &Skjema) -> Vec<(String, String)> {
         if p.kostpris <= 0 {
             legg("eierpost.kostpris", tr!("Skriv hva aksjene i {selskap} kostet.", selskap = p.selskap.trim()));
         }
+        if p.nedskrevet < 0 || p.nedskrevet > p.kostpris {
+            legg("eierpost.nedskrevet", tr!("Aksjene i {selskap} kan ikke være skrevet ned med mer enn de kostet.", selskap = p.selskap.trim()));
+        } else if p.nedskrevet != 0 && p.kjopt_aar.is_some() {
+            legg("eierpost.nedskrevet", tr!("Aksjene i {selskap} har et kjøpsår, så de er ikke med i åpningsbalansen. La «Skrevet ned» stå tomt: en nedskrivning etter kjøpet kommer når du svarer på spørsmålet om verdien ved slutten av året.", selskap = p.selskap.trim()));
+        }
         if p.kjopt_aar.zip(p.solgt_aar).is_some_and(|(kjopt, solgt)| solgt < kjopt) {
             legg("eierpost.solgt_aar", tr!("Aksjene i {selskap} kan ikke være solgt før de ble kjøpt.", selskap = p.selskap.trim()));
         }
@@ -345,10 +352,11 @@ pub fn feil(s: &Skjema) -> Vec<(String, String)> {
 }
 
 /// Eiendelene og egenkapital og gjeld i åpningsbalansen, i øre. Eiendelene er bankinnskuddet,
-/// eierpostene som ikke er kjøpt i et år Ekorn fører, og det som står hos megler, som
-/// utbytte til gode og som lån til andre selskaper i fila.
+/// eierpostene som ikke er kjøpt i et år Ekorn fører, til det de sto til i balansen (kostprisen
+/// minus det de var skrevet ned med), og det som står hos megler, som utbytte til gode og som
+/// lån til andre selskaper i fila.
 pub fn aapning_sider(s: &Skjema) -> (i64, i64) {
-    let eiendeler = s.bankinnskudd + s.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).map(|p| p.kostpris).sum::<i64>();
+    let eiendeler = s.bankinnskudd + s.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).map(|p| p.kostpris - p.nedskrevet).sum::<i64>();
     let ek_gjeld = s.aksjekapital + s.overkursfond + s.annen_egenkapital + s.laan_fra_aksjonaer + s.andre_langsiktige_laan + s.avsatt_utbytte + s.betalbar_skatt + s.leverandoergjeld;
     (eiendeler * 100 + s.hos_megler + s.til_gode + s.salgssum + s.utlaan, ek_gjeld * 100)
 }
@@ -476,6 +484,9 @@ pub fn yaml(mal: &str, s: &Skjema) -> String {
             nye.push(format!("    org_nummer: {}", sitat(&uten_mellomrom(&p.org_nummer))));
             nye.push(format!("    eierandel_prosent: {}", prosent(&p.eierandel_prosent).map_or_else(String::new, |x| if x.fract() == 0.0 { format!("{x:.0}") } else { format!("{x}") })));
             nye.push(format!("    kostpris: {}", p.kostpris));
+            if p.nedskrevet != 0 {
+                nye.push(format!("    nedskrevet: {}", p.nedskrevet));
+            }
             if let Some(a) = p.kjopt_aar {
                 nye.push(format!("    kjopt_aar: {a}"));
             }

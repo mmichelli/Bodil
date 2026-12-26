@@ -99,6 +99,7 @@ pub fn postfelt() -> Vec<Felt> {
         felt("org_nummer", tr!("Organisasjonsnummeret til selskapet"), "tall"),
         felt("eierandel_prosent", tr!("Eierandel i prosent"), "tekst"),
         felt("kostpris", tr!("Kostpris i kroner"), "tall"),
+        felt("nedskrevet", tr!("Skrevet ned i balansen før det første året i Ekorn, i kroner (tomt hvis aksjene sto til kostpris)"), "tall"),
         felt("kjopt_aar", tr!("Kjøpsår (tomt hvis kjøpt før det første året i Ekorn)"), "tall"),
         felt("solgt_aar", tr!("Salgsår (tomt så lenge selskapet eier aksjene)"), "tall"),
     ]
@@ -231,7 +232,8 @@ pub fn les(verdi: Leser, aksjonaerer: &[Leser], poster: &[Leser]) -> (Skjema, Ve
         let kjopt_aar = aarstall("kjopt_aar", tr!("Kjøpsåret skal være et årstall, for eksempel 2025, eller tomt."));
         let solgt_aar = aarstall("solgt_aar", tr!("Salgsåret skal være et årstall, for eksempel 2025, eller tomt."));
         let kostpris = tall(p("kostpris"), "eierpost.kostpris".into());
-        s.eierposter.push(Eierpost { selskap: p("selskap"), org_nummer: p("org_nummer").replace(' ', ""), eierandel_prosent: p("eierandel_prosent"), kostpris, kjopt_aar, solgt_aar });
+        let nedskrevet = tall(p("nedskrevet"), "eierpost.nedskrevet".into());
+        s.eierposter.push(Eierpost { selskap: p("selskap"), org_nummer: p("org_nummer").replace(' ', ""), eierandel_prosent: p("eierandel_prosent"), kostpris, nedskrevet, kjopt_aar, solgt_aar });
     }
     feil.extend(postfeil);
     (s, feil)
@@ -352,7 +354,7 @@ pub fn aksjonaer_verdier(a: &Aksjonaer) -> Vec<(&'static str, String)> {
 /// Feltene for en eierpost: (id, tekst).
 pub fn post_verdier(p: &Eierpost) -> Vec<(&'static str, String)> {
     let aar = |a: Option<i32>| a.map(|a| a.to_string()).unwrap_or_default();
-    vec![("selskap", p.selskap.clone()), ("org_nummer", p.org_nummer.clone()), ("eierandel_prosent", p.eierandel_prosent.clone()), ("kostpris", p.kostpris.to_string()), ("kjopt_aar", aar(p.kjopt_aar)), ("solgt_aar", aar(p.solgt_aar))]
+    vec![("selskap", p.selskap.clone()), ("org_nummer", p.org_nummer.clone()), ("eierandel_prosent", p.eierandel_prosent.clone()), ("kostpris", p.kostpris.to_string()), ("nedskrevet", if p.nedskrevet == 0 { String::new() } else { p.nedskrevet.to_string() }), ("kjopt_aar", aar(p.kjopt_aar)), ("solgt_aar", aar(p.solgt_aar))]
 }
 
 /// Et treff i søket, slik det vises.
@@ -516,11 +518,12 @@ pub fn fyll_regnskap(s: &mut Skjema, r: &brreg::Aarsregnskap) -> FraRegnskap {
         None => sjekk.push(tr!("Årsregnskapet har ikke gjelden. Fyll den inn fra årsregnskapet, eller spør regnskapsføreren.")),
     }
     // Aksjene i andre selskaper står som én sum: hvilke selskaper det er, står i notene.
-    let poster: i64 = s.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).map(|p| p.kostpris).sum();
+    // Balansen viser kostprisen minus det aksjene er skrevet ned med.
+    let poster: i64 = s.eierposter.iter().filter(|p| p.kjopt_aar.is_none()).map(|p| p.kostpris - p.nedskrevet).sum();
     match r.anleggsmidler.unwrap_or(0) {
         0 => {}
         a if s.eierposter.is_empty() => sjekk.push(tr!("Selskapet hadde anleggsmidler for {a}, trolig aksjer i andre selskaper. Legg dem inn under «Aksjer selskapet eier», én post per selskap med kostprisen. Hvilke selskaper det er, står i notene til årsregnskapet.", a = k(a))),
-        a if a != poster => sjekk.push(tr!("Aksjene under «Aksjer selskapet eier» er til sammen {p}, men anleggsmidlene i årsregnskapet var {a}. Se over kostprisene og kjøpsårene.", p = k(poster), a = k(a))),
+        a if a != poster => sjekk.push(tr!("Aksjene under «Aksjer selskapet eier» er til sammen {p}, men anleggsmidlene i årsregnskapet var {a}. Se over kostprisene og kjøpsårene. Sto aksjene til mindre enn de kostet, er de skrevet ned: skriv beløpet under «Skrevet ned».", p = k(poster), a = k(a))),
         _ => {}
     }
     if let Some(i) = r.investeringer.filter(|i| *i != 0) {

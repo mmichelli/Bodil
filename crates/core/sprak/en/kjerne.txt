@@ -1648,11 +1648,17 @@ en: "{rad}" under "Nedskrivning av aksjer" must have five amounts: written down 
 nb: «{rad}» under «Nedskrivning av aksjer» går ikke opp: {inn} 01.01, pluss {ned} skrevet ned, minus {tilbake} ført tilbake og {salg} gått ut ved salg, er ikke {ved_slutt}.
 en: "{rad}" under "Nedskrivning av aksjer" does not add up: {inn} on 01.01, plus {ned} written down, minus {tilbake} reversed and {salg} gone out at a sale, is not {ved_slutt}.
 
-nb: «Nedskrivning av aksjer» har aksjer som var skrevet ned 01.01, men regnskap.md har ingen fjorårstall i balansen. Ekorn fører ikke aksjer som var skrevet ned før det første året.
-en: "Nedskrivning av aksjer" has shares that were written down on 01.01, but regnskap.md has no figures for the previous year in the balance sheet. Ekorn does not book shares that were written down before the first year.
+nb: Aksjene i {selskap} var skrevet ned med {oppgitt} 01.01 etter «Nedskrivning av aksjer», men eierposten i selskap.yaml sier {i_selskap} («nedskrevet»). Det første året i Ekorn starter fra selskap.yaml.
+en: The shares in {selskap} were written down by {oppgitt} on 01.01 according to "Nedskrivning av aksjer", but the shareholding in selskap.yaml says {i_selskap} ("nedskrevet"). The first year in Ekorn starts from selskap.yaml.
 
 nb: «{selskap}» under «Nedskrivning av aksjer» har {belop} som er gått ut ved salg, men regnskapet har ikke noe salg av aksjer fra den linjen i året.
 en: "{selskap}" under "Nedskrivning av aksjer" has {belop} that has gone out at a sale, but the accounts have no sale of shares from that line in the year.
 
 nb: Aksjene i {selskap} er skrevet ned med {ned} 31.12 under «Nedskrivning av aksjer», men etter selskap.yaml er de solgt. Nedskrivningen på aksjer som er solgt, skal ut ved salget.
 en: The shares in {selskap} are written down by {ned} on 31.12 under "Nedskrivning av aksjer", but according to selskap.yaml they are sold. The write-down on shares that are sold goes out at the sale.
+
+nb: selskap.yaml: «nedskrevet» for aksjene i {selskap} er {ned}, men kostprisen er {kost}. Aksjer kan være skrevet ned med fra 0 til kostprisen.
+en: selskap.yaml: "nedskrevet" for the shares in {selskap} is {ned}, but the cost price is {kost}. Shares can be written down by anything from 0 to the cost price.
+
+nb: selskap.yaml: aksjene i {selskap} har både kjopt_aar og «nedskrevet». «nedskrevet» er det aksjene var skrevet ned med før det første året i Ekorn. Aksjer kjøpt i et år Ekorn fører, skrives ned når du svarer på spørsmålet om verdien ved slutten av året.
+en: selskap.yaml: the shares in {selskap} have both kjopt_aar and "nedskrevet". "nedskrevet" is what the shares were written down by before the first year in Ekorn. Shares bought in a year Ekorn keeps are written down when you answer the question about the value at the end of the year.

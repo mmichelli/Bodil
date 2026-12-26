@@ -704,6 +704,62 @@ def test_salg_av_nedskrevne_aksjer_tar_nedskrivningen_med_seg() -> None:
     assert _nedskrivning("salg", [(SOLGT_NEDSKREVET_RAD, feil)])["avvik"]
 
 
+# Selskapet i tests/fixtures/regnskap/regnskap.nedskrivning.foerste.2026.md: aksjene i Fjordheim
+# kostet 50 000 kr og var skrevet ned med 30 000 kr før det første året i Ekorn. Syntetisk.
+SELSKAP_NEDSKREVET = """
+selskap:
+  navn: "Test Holding AS"
+  org_nummer: "999999999"
+  aksjekapital: 30000
+aapningsbalanse:
+  bankinnskudd: 50000
+  annen_egenkapital: 80000
+eierposter:
+  - selskap: "Fjordheim Teknologi AS"
+    org_nummer: "987654321"
+    eierandel_prosent: 10
+    kostpris: 50000
+    nedskrevet: 30000
+  - selskap: "Nordlys Drift AS"
+    org_nummer: "912345678"
+    eierandel_prosent: 60
+    kostpris: 40000
+"""
+
+
+def _foerste_aar(selskap: str = SELSKAP_NEDSKREVET, endringer: list[tuple[str, str]] = ()) -> dict:
+    """Kjører sporsjekken på et første år uten fjorårstall, der åpningsbalansen og
+    nedskrivningen 01.01 kommer fra selskap.yaml."""
+    tekst = (ROT / "tests" / "fixtures" / "regnskap" / "regnskap.nedskrivning.foerste.2026.md").read_text(encoding="utf-8")
+    for gammel, ny in endringer:
+        assert gammel in tekst, f"fixturet har ikke lenger: {gammel!r}"
+        tekst = tekst.replace(gammel, ny)
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "regnskap.md").write_text(tekst, encoding="utf-8")
+        (Path(tmp) / "selskap.yaml").write_text(selskap, encoding="utf-8")
+        return t.sjekk(Path(tmp) / "regnskap.md", Path(tmp) / "selskap.yaml", _jar())
+
+
+def test_aksjer_skrevet_ned_foer_det_foerste_aaret() -> None:
+    ut = _foerste_aar()
+    assert ut["avvik"] == [], ut["avvik"]
+    b = ut["res"]["beregnet"]
+    # Aksjene står til kostprisen minus nedskrivningen fra selskap.yaml, og året endrer den ikke.
+    assert (b["andre_aksjer"], b["aksjer_i_datterselskap"], b["aarsresultat"]) == (2000000, 4000000, -90000), b
+    assert ut["res"]["ib"][1350] == 2000000 and ut["res"]["ub"][1350] == 2000000, ut["res"]
+    # Regnskapet og selskap.yaml må si det samme om nedskrivningen 01.01.
+    rad = "| Fjordheim Teknologi AS (andre aksjer) | 30 000 | 0 | 0 | 0 | 30 000 |"
+    for selskap, endringer in [
+            (SELSKAP_NEDSKREVET, [(rad, rad.replace("30 000", "20 000"))]),
+            (SELSKAP_NEDSKREVET.replace("    nedskrevet: 30000\n", "").replace("80000", "110000"), [])]:
+        try:
+            _foerste_aar(selskap, endringer)
+        except t.Feil as e:
+            assert "fjordheim teknologi as" in str(e).lower() and "selskap.yaml" in str(e), e
+        else:
+            raise AssertionError("nedskrivningen 01.01 ble godtatt uten å stemme med selskap.yaml")
+
+
 def test_utlaan_leses() -> None:
     r = t.les_regnskap(UTLAAN)
     spor = t.bygg_spor(r, None)
@@ -835,7 +891,8 @@ def main() -> int:
                test_salgssum_som_ikke_stemmer_fanges,
                test_nedskrivning_av_aksjer_er_kostnad_uten_fradrag,
                test_nedskrivning_som_ikke_stemmer_fanges,
-               test_salg_av_nedskrevne_aksjer_tar_nedskrivningen_med_seg]
+               test_salg_av_nedskrevne_aksjer_tar_nedskrivningen_med_seg,
+               test_aksjer_skrevet_ned_foer_det_foerste_aaret]
     tester = list(uten_tlc)
     if _jar():
         tester += med_tlc

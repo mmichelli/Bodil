@@ -138,6 +138,11 @@ eierposter:
     org_nummer: "987654321"              # its organisation number
     eierandel_prosent: 25                # ownership share in per cent
     kostpris: 50000                      # cost: what the shares cost
+    # nedskrevet: 30000             # written down. Optional. If the shares stood at less than
+                                     # cost in the balance sheet on 31.12 of the year before the
+                                     # first year you do in Ekorn, they have been written down:
+                                     # enter the amount they were written down by. Later
+                                     # write-downs come from the wizard's question about the value
     # kjopt_aar: 2025               # year bought. Optional. Set it when the shares were bought
                                      # in a year you do the books for in Ekorn: then they are
                                      # not counted in the opening balance, but come in when

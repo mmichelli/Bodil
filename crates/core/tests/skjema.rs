@@ -38,7 +38,7 @@ fn jonas() -> Skjema {
 fn laan_fra_et_annet_selskap_krever_laangiveren_og_lagres_med_den() {
     let t = tempfile::tempdir().unwrap();
     let mut s = Skjema { bankinnskudd: 20_000, annen_egenkapital: -10_000, andre_langsiktige_laan: 1_000_000, ..jonas() };
-    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "10".into(), kostpris: 1_000_000, kjopt_aar: None, solgt_aar: None });
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "10".into(), kostpris: 1_000_000, nedskrevet: 0, kjopt_aar: None, solgt_aar: None });
     let ids: Vec<String> = skjema::feil(&s).into_iter().map(|(id, _)| id).collect();
     assert!(ids.contains(&"laangiver".to_string()) && ids.contains(&"laangiver_org_nummer".to_string()), "{ids:?}");
     s.laangiver = "Långiver Eiendom AS".into();
@@ -61,7 +61,7 @@ fn et_utfylt_skjema_gir_en_selskap_yaml_som_leses_og_ikke_har_eksempeldata() {
     let mut s = jonas();
     // Kjøpt i året som føres nå, så kjøpet ikke hører til åpningsbalansen.
     let i_aar = chrono::Datelike::year(&ekorn_core::i_dag());
-    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "100".into(), kostpris: 30_000, kjopt_aar: Some(i_aar - 1), solgt_aar: Some(i_aar) });
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "100".into(), kostpris: 30_000, nedskrevet: 0, kjopt_aar: Some(i_aar - 1), solgt_aar: Some(i_aar) });
     assert!(skjema::feil(&s).is_empty(), "{:?}", skjema::feil(&s));
     skjema::skriv(t.path(), &s).unwrap();
     let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
@@ -109,7 +109,7 @@ fn feil_i_skjemaet_sies_ved_feltet_og_ingenting_skrives() {
     s.stiftelsesdato = "31.02.2025".into();
     s.navn = " ".into();
     s.aksjonaerer[0].antall_aksjer = 0;
-    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "12345".into(), eierandel_prosent: "mye".into(), kostpris: 1, kjopt_aar: Some(2025), solgt_aar: Some(2024) });
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "12345".into(), eierandel_prosent: "mye".into(), kostpris: 1, nedskrevet: 0, kjopt_aar: Some(2025), solgt_aar: Some(2024) });
     let feil = skjema::feil(&s);
     let felt: Vec<&str> = feil.iter().map(|(f, _)| f.as_str()).collect();
     for f in ["navn", "org_nummer", "aksjonaer.0.fodselsnummer", "stiftelsesdato", "aksjonaer.0.antall_aksjer", "eierpost.org_nummer", "eierpost.eierandel_prosent", "eierpost.solgt_aar"] {
@@ -133,7 +133,7 @@ fn aapningsbalansen_som_ikke_gaar_opp_stopper_ikke_lagringen() {
     assert!(m.len() < 120, "kort: {m}");
     // Kjøpt i et år Ekorn fører: ikke med i åpningsbalansen.
     let mut s = jonas();
-    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "40".into(), kostpris: 10_000, kjopt_aar: None, solgt_aar: None });
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "40".into(), kostpris: 10_000, nedskrevet: 0, kjopt_aar: None, solgt_aar: None });
     assert!(skjema::aapning_avvik(&s).is_some());
     s.bankinnskudd = 20_000;
     assert!(skjema::aapning_avvik(&s).is_none());
@@ -474,4 +474,34 @@ fn skjemaet_regner_med_laan_selskapet_har_gitt_i_fila() {
     let yaml = fs::read_to_string(rot.join("selskap.yaml")).unwrap();
     assert!(yaml.contains("andre_langsiktige_fordringer: 40000") && yaml.contains("laantakere:\n  - selskap: \"Nabo Eiendom AS\""), "{yaml}");
     assert_eq!(kjerne::aapning_uferdig(rot, 2025), None);
+}
+
+/// Aksjer som var skrevet ned før det første året i Ekorn: skjemaet tar imot beløpet, balansen
+/// regner med det aksjene sto til, og selskap.yaml får det med.
+#[test]
+fn aksjer_som_var_skrevet_ned_lagres_med_nedskrivningen() {
+    let t = tempfile::tempdir().unwrap();
+    // Aksjene kostet 50 000 kr og sto til 20 000 kr i balansen.
+    let mut s = Skjema { bankinnskudd: 30_000, annen_egenkapital: 20_000, ..jonas() };
+    s.eierposter.push(Eierpost { selskap: "Bekk Design AS".into(), org_nummer: "920000010".into(), eierandel_prosent: "10".into(), kostpris: 50_000, nedskrevet: 30_000, kjopt_aar: None, solgt_aar: None });
+    assert!(skjema::feil(&s).is_empty(), "{:?}", skjema::feil(&s));
+    assert_eq!(skjema::aapning_sider(&s), (5_000_000, 5_000_000));
+    skjema::skriv(t.path(), &s).unwrap();
+    let yaml = fs::read_to_string(t.path().join("selskap.yaml")).unwrap();
+    assert!(yaml.contains("    kostpris: 50000\n    nedskrevet: 30000\n"), "{yaml}");
+    let selskap = Selskap::les(&yaml).unwrap();
+    assert_eq!((selskap.aapning.andre, selskap.aapning.ned_andre), (5_000_000, 3_000_000));
+    assert_eq!(skjema::les_fil(t.path()).unwrap().eierposter[0].nedskrevet, 30_000);
+    // Uten nedskrivning står ikke linja i fila.
+    s.eierposter[0].nedskrevet = 0;
+    s.annen_egenkapital = 50_000;
+    let uten = tempfile::tempdir().unwrap();
+    skjema::skriv(uten.path(), &s).unwrap();
+    assert!(fs::read_to_string(uten.path().join("selskap.yaml")).unwrap().lines().all(|l| !l.starts_with("    nedskrevet:")));
+    // Mer enn aksjene kostet, eller på aksjer kjøpt i et år Ekorn fører, sies ved feltet.
+    for (nedskrevet, kjopt_aar) in [(60_000, None), (10_000, Some(2025))] {
+        s.eierposter[0] = Eierpost { nedskrevet, kjopt_aar, ..s.eierposter[0].clone() };
+        let felt: Vec<String> = skjema::feil(&s).into_iter().map(|(f, _)| f).collect();
+        assert!(felt.contains(&"eierpost.nedskrevet".to_string()), "{felt:?}");
+    }
 }

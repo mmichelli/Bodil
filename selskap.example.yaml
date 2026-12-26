@@ -116,6 +116,10 @@ eierposter:
     org_nummer: "987654321"
     eierandel_prosent: 25
     kostpris: 50000
+    # nedskrevet: 30000             # Valgfri. Sto aksjene til mindre enn kostprisen i balansen
+                                     # 31.12 året før det første året du fører i Ekorn, er de
+                                     # skrevet ned: skriv det de var skrevet ned med. Senere
+                                     # nedskrivninger kommer fra spørsmålet om verdien i veiviseren
     # kjopt_aar: 2025               # Valgfri. Sett kjøpsåret når aksjene er kjøpt i et år du fører i
                                      # Ekorn: da regnes de ikke med i åpningsbalansen, men kommer
                                      # inn når kjøpet føres fra bankeksporten

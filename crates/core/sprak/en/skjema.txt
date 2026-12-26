@@ -252,8 +252,8 @@ en: Save the company
 nb: Aksjekapitalen er satt til innskutt egenkapital, {inn}. Har selskapet overkursfond, er aksjekapitalen mindre: se Enhetsregisteret.
 en: The share capital is set to the paid-in equity, {inn}. If the company has a share premium reserve, the share capital is less: check the Brønnøysund Register Centre.
 
-nb: Aksjene under «Aksjer selskapet eier» er til sammen {p}, men anleggsmidlene i årsregnskapet var {a}. Se over kostprisene og kjøpsårene.
-en: The shares under "Shares the company owns" come to {p}, but the fixed assets in the annual accounts were {a}. Check the costs and the years of purchase.
+nb: Aksjene under «Aksjer selskapet eier» er til sammen {p}, men anleggsmidlene i årsregnskapet var {a}. Se over kostprisene og kjøpsårene. Sto aksjene til mindre enn de kostet, er de skrevet ned: skriv beløpet under «Skrevet ned».
+en: The shares under "Shares the company owns" come to {p}, but the fixed assets in the annual accounts were {a}. Check the costs and the years of purchase. If the shares stood at less than they cost, they have been written down: enter the amount under "Written down".
 
 nb: Aksjonær {nr}
 en: Shareholder {nr}
@@ -395,3 +395,12 @@ en: Paid-in equity is {inn} and the share capital is {ak}, so {f} has been enter
 
 nb: Innskutt egenkapital er {inn}, men aksjekapitalen er {ak}. Se etter i årsregnskapet og i Enhetsregisteret hva som er riktig, eller spør regnskapsføreren.
 en: Paid-in equity is {inn}, but the share capital is {ak}. Check the annual accounts and the Brønnøysund Register Centre to see which is right, or ask the accountant.
+
+nb: Skrevet ned i balansen før det første året i Ekorn, i kroner (tomt hvis aksjene sto til kostpris)
+en: Written down in the balance sheet before the first year in Ekorn, in kroner (blank if the shares stood at cost)
+
+nb: Aksjene i {selskap} kan ikke være skrevet ned med mer enn de kostet.
+en: The shares in {selskap} cannot be written down by more than they cost.
+
+nb: Aksjene i {selskap} har et kjøpsår, så de er ikke med i åpningsbalansen. La «Skrevet ned» stå tomt: en nedskrivning etter kjøpet kommer når du svarer på spørsmålet om verdien ved slutten av året.
+en: The shares in {selskap} have a year of purchase, so they are not part of the opening balance. Leave "Written down" blank: a write-down after the purchase comes when you answer the question about the value at the end of the year.

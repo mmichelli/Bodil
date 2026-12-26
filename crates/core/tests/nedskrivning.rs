@@ -192,7 +192,7 @@ fn aksjer_skrives_aldri_opp_over_kostpris() {
     let md = ferdig(&vv);
     assert_eq!(sjekk(md, Some(&g.selskap)).unwrap().avvik, Vec::<String>::new(), "{md}");
     assert!(rad(md, "Andre aksjer").contains("| 50 000 | 20 000 |"), "{md}");
-    assert!(rad(md, "Fjordheim Teknologi AS (andre aksjer)").contains("| 30 000 | 0 | 30 000 | 0 |"), "{md}");
+    assert!(rad(md, "Fjordheim Teknologi AS (andre aksjer)").contains("| 30 000 | 0 | 30 000 | 0 | 0 |"), "{md}");
     // Aksjer som står til kostpris, kan ikke skrives opp.
     let svar = med(SVAR_2027, "verdifall", "verdi", &[("post1", "90000")]);
     let mut g = grunnlag(2027, SELSKAP, BANK_2027, Some(&fjor));
@@ -532,4 +532,140 @@ fn fjoraarets_nedskrivning_maa_finne_eierposten() {
     let annen_linje = SELSKAP.replace("    eierandel_prosent: 10\n", "    eierandel_prosent: 30\n");
     let g = grunnlag(2027, &annen_linje, BANK_2027, Some(&fjor));
     assert!(v::kjor(&g).is_err_and(|e| e.contains("annen linje")));
+}
+
+/// Aksjene i Fjordheim var skrevet ned med 30 000 kr i balansen før det første året i Ekorn.
+fn skrevet_ned_fra_foer() -> String {
+    SELSKAP.replace("    eierandel_prosent: 10\n    kostpris: 50000\n", "    eierandel_prosent: 10\n    kostpris: 50000\n    nedskrevet: 30000\n").replace("annen_egenkapital: 110000", "annen_egenkapital: 80000")
+}
+
+/// Aksjer som var skrevet ned før det første året i Ekorn, står i selskap.yaml med kostprisen
+/// og det de var skrevet ned med. Året starter derfra.
+#[test]
+fn aksjer_skrevet_ned_foer_det_foerste_aaret() {
+    let selskap = skrevet_ned_fra_foer();
+    // Verdien er den samme: aksjene står til 20 000 kr, og nedskrivningen står.
+    let uendret = med(SVAR_2026, "verdifall", "ja", &[]);
+    let mut g = grunnlag(2026, &selskap, BANK_2026, None);
+    let vv = kjor(&mut g, &uendret, &[]);
+    let md = ferdig(&vv).to_string();
+    assert_eq!(sjekk(&md, Some(&g.selskap)).unwrap().avvik, Vec::<String>::new(), "{md}");
+    assert!(rad(&md, "Andre aksjer").starts_with("| Andre aksjer | 20 000 |"), "{md}");
+    assert!(rad(&md, "Fjordheim Teknologi AS (andre aksjer)").contains("| 30 000 | 0 | 0 | 0 | 30 000 |"), "{md}");
+    assert!(rad(&md, "**Årsresultat**").contains("| -900 |"), "{md}");
+    assert!(md.contains("- Fjordheim Teknologi AS: eierandel 10 %, kostpris 50 000 kr, skrevet ned med 30 000 kr til 20 000 kr, andre aksjer."), "{md}");
+    // Spørsmålet om verdien sier hva aksjene står til.
+    let uten: Vec<_> = SVAR_2026.iter().copied().filter(|s| s.0 != "verdifall").collect();
+    let mut g = grunnlag(2026, &selskap, BANK_2026, None);
+    let vv = kjor(&mut g, &uten, &[]);
+    let s = vv.neste.as_ref().expect("spørsmålet om verdien");
+    let felt = &s.valg.iter().find(|v| v.id == "verdi").unwrap().felt;
+    assert!(s.id == "verdifall" && felt[0].ledetekst.contains("20 000 kr"), "{:?}", felt[0].ledetekst);
+    // Verdien er tilbake på 35 000 kr: 15 000 kr føres tilbake.
+    let tilbake = med(SVAR_2026, "verdifall", "verdi", &[("post0", "35000")]);
+    let mut g = grunnlag(2026, &selskap, BANK_2026, None);
+    let vv = kjor(&mut g, &tilbake, &[]);
+    let md_tilbake = ferdig(&vv);
+    assert_eq!(sjekk(md_tilbake, Some(&g.selskap)).unwrap().avvik, Vec::<String>::new(), "{md_tilbake}");
+    assert!(rad(md_tilbake, "Reversering av nedskrivning av finansielle eiendeler").contains("| 15 000 |"), "{md_tilbake}");
+    assert!(rad(md_tilbake, "Fjordheim Teknologi AS (andre aksjer)").contains("| 30 000 | 0 | 15 000 | 0 | 15 000 |"), "{md_tilbake}");
+    // Aldri over kostprisen: er aksjene verdt mer, føres hele nedskrivningen tilbake, og ikke mer.
+    let over = med(SVAR_2026, "verdifall", "verdi", &[("post0", "60000")]);
+    let mut g = grunnlag(2026, &selskap, BANK_2026, None);
+    let vv = kjor(&mut g, &over, &[]);
+    let md_over = ferdig(&vv);
+    assert_eq!(sjekk(md_over, Some(&g.selskap)).unwrap().avvik, Vec::<String>::new(), "{md_over}");
+    assert!(rad(md_over, "Andre aksjer").starts_with("| Andre aksjer | 50 000 | 20 000 |"), "{md_over}");
+    assert!(rad(md_over, "Fjordheim Teknologi AS (andre aksjer)").contains("| 30 000 | 0 | 30 000 | 0 | 0 |"), "{md_over}");
+    // Året etter starter fra regnskapet for 2026, og selskap.yaml teller ikke en gang til.
+    let mut g = grunnlag(2027, &selskap, BANK_2027, Some(&md));
+    let vv = kjor(&mut g, &med(SVAR_2027, "verdifall", "ja", &[]), &[]);
+    let neste = ferdig(&vv);
+    assert_eq!(sjekk(neste, Some(&g.selskap)).unwrap().avvik, Vec::<String>::new(), "{neste}");
+    assert!(rad(neste, "Andre aksjer").starts_with("| Andre aksjer | 20 000 | 20 000 |"), "{neste}");
+    assert!(rad(neste, "Fjordheim Teknologi AS (andre aksjer)").contains("| 30 000 | 0 | 0 | 0 | 30 000 |"), "{neste}");
+}
+
+/// Selges aksjene i det første året, går nedskrivningen fra selskap.yaml ut ved salget.
+#[test]
+fn aksjer_skrevet_ned_foer_det_foerste_aaret_selges() {
+    let selskap = skrevet_ned_fra_foer().replace("    nedskrevet: 30000\n", "    nedskrevet: 30000\n    solgt_aar: 2026\n");
+    let bank = "dato,beskrivelse,belop\n2026-03-31,Gebyr nettbank,-900\n2026-06-01,Oppgjør aksjer Fjordheim Teknologi AS,25000\n";
+    let linjer: Svarene = &[("Oppgjør aksjer", "salg", &[("slag", "andre"), ("kostpris", "50000")])];
+    let svar = med(SVAR_2026, "verdifall", "ja", &[]);
+    let svar = med(&svar, "saldo", "oppgi", &[("belop", "74100")]);
+    let mut g = grunnlag(2026, &selskap, bank, None);
+    let vv = kjor(&mut g, &svar, linjer);
+    let md = ferdig(&vv);
+    assert_eq!(sjekk(md, Some(&g.selskap)).unwrap().avvik, Vec::<String>::new(), "{md}");
+    assert!(rad(md, "Tap ved realisasjon av aksjer").contains("| 25 000 |"), "{md}");
+    assert!(rad(md, "Reversering av nedskrivning av finansielle eiendeler").contains("| 30 000 |"), "{md}");
+    assert!(rad(md, "**Årsresultat**").contains("| 4 100 |"), "{md}");
+    assert!(rad(md, "Fjordheim Teknologi AS (andre aksjer)").contains("| 30 000 | 0 | 0 | 30 000 | 0 |"), "{md}");
+}
+
+/// selskap.yaml tar ikke imot en nedskrivning som ikke kan stemme.
+#[test]
+fn nedskrivningen_i_selskap_yaml_maa_kunne_stemme() {
+    let selskap = skrevet_ned_fra_foer();
+    for (ny, bit) in [
+        ("    nedskrevet: 60000\n", "kostprisen"),
+        ("    nedskrevet: -5\n", "nedskrevet"),
+        ("    nedskrevet: 30000\n    kjopt_aar: 2026\n", "kjopt_aar"),
+    ] {
+        let feil = Selskap::les(&selskap.replace("    nedskrevet: 30000\n", ny)).expect_err(ny);
+        assert!(feil.contains(bit) && feil.contains("Fjordheim Teknologi AS"), "{feil}");
+    }
+}
+
+/// Regnskapet uten fjorårstallene i balansen, slik et år ført for hånd kan se ut det første året.
+fn uten_fjortall(md: &str) -> String {
+    let mut i_balansen = false;
+    md.lines()
+        .map(|l| {
+            if l.starts_with("## ") {
+                i_balansen = l.starts_with("## Balanse");
+            }
+            let celler: Vec<&str> = l.split('|').collect();
+            if i_balansen && celler.len() == 5 { format!("{}|\n", celler[..3].join("|")) } else { format!("{l}\n") }
+        })
+        .collect()
+}
+
+/// Har regnskapet ingen fjorårstall, kommer åpningsbalansen fra selskap.yaml. Da holder
+/// kontrollen nedskrivningen 01.01 opp mot eierpostene der.
+#[test]
+fn kontrollen_holder_foerste_aar_mot_selskap_yaml() {
+    let selskap = skrevet_ned_fra_foer();
+    let mut g = grunnlag(2026, &selskap, BANK_2026, None);
+    let med_fjortall = ferdig(&kjor(&mut g, &med(SVAR_2026, "verdifall", "ja", &[]), &[])).to_string();
+    assert!(rad(&med_fjortall, "Andre aksjer").starts_with("| Andre aksjer | 20 000 | 20 000 |"), "{med_fjortall}");
+    let md = uten_fjortall(&med_fjortall);
+    assert!(rad(&md, "Andre aksjer").trim_end() == "| Andre aksjer | 20 000 |", "{md}");
+    let kontroll = sjekk(&md, Some(&g.selskap)).unwrap();
+    assert_eq!(kontroll.avvik, Vec::<String>::new(), "{md}");
+    assert!(kontroll.merknader.iter().any(|m| m.contains("selskap.yaml")), "{:?}", kontroll.merknader);
+    fixtur("regnskap.nedskrivning.foerste.2026.md", &md);
+    let rad_i_md = "| Fjordheim Teknologi AS (andre aksjer) | 30 000 | 0 | 0 | 0 | 30 000 |";
+    assert!(md.contains(rad_i_md), "{md}");
+    // Et annet beløp enn selskap.yaml sier.
+    let feil = md.replace(rad_i_md, "| Fjordheim Teknologi AS (andre aksjer) | 20 000 | 0 | 0 | 0 | 20 000 |");
+    assert!(sjekk(&feil, Some(&g.selskap)).is_err_and(|e| e.contains("Fjordheim Teknologi AS") && e.contains("selskap.yaml")), "{:?}", sjekk(&feil, Some(&g.selskap)).map(|r| r.avvik));
+    // selskap.yaml uten nedskrivningen.
+    assert!(sjekk(&md, Some(&Selskap::les(SELSKAP).unwrap())).is_err_and(|e| e.contains("Fjordheim Teknologi AS")));
+    // Uten selskap.yaml kan ikke åpningsbalansen fastslås.
+    assert!(sjekk(&md, None).is_err());
+    // Seksjonen er borte: da mangler nedskrivningen fra selskap.yaml.
+    let uten: String = md.lines().filter(|l| !l.contains("(andre aksjer) | 30 000 |") && !l.starts_with("| **Sum** | 30 000")).map(|l| format!("{l}\n")).collect();
+    assert!(sjekk(&uten, Some(&g.selskap)).is_err_and(|e| e.contains("Fjordheim Teknologi AS")));
+}
+
+/// Står aksjene i selskapet som flere eierposter, kan ikke Ekorn følge nedskrivningen fra
+/// selskap.yaml videre, og året føres ikke.
+#[test]
+fn nedskrevet_fra_foer_paa_to_eierposter_i_samme_selskap_foeres_ikke() {
+    let to = format!("{}  - selskap: \"Fjordheim Teknologi AS\"\n    org_nummer: \"987654321\"\n    eierandel_prosent: 5\n    kostpris: 10000\n", skrevet_ned_fra_foer()).replace("annen_egenkapital: 80000", "annen_egenkapital: 90000");
+    let mut g = grunnlag(2026, &to, BANK_2026, None);
+    let feil = v::kjor(&mut g).err().expect("året føres ikke");
+    assert!(feil.contains("Fjordheim Teknologi AS") && feil.contains("flere eierposter") && feil.contains("regnskapsfører"), "{feil}");
 }
